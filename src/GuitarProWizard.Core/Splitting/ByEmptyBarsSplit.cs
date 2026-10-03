@@ -1,0 +1,77 @@
+using GuitarProWizard.Core.Analysis;
+
+namespace GuitarProWizard.Core.Splitting;
+
+/// <summary>
+/// Runs of at least N empty bars (analysis tracks) cut the song; the run itself is left out.
+/// Runs are found on all given bars, because "Leave out empty bars" may already have dropped them from the kept bars.
+/// </summary>
+public sealed class ByEmptyBarsSplit : ISplitMethod
+{
+    public List<PartDraft> FindParts(SplitContext context)
+    {
+        var allBars = context.AllBars;
+        bool[] inLongRun = FindLongEmptyRuns(context);
+        var keptBars = context.KeptBars.ToHashSet();
+        var parts = new List<PartDraft>();
+        var current = new PartDraft([], BoundaryReason.SongStart);
+        for (int position = 0; position < allBars.Count; position++)
+        {
+            if (inLongRun[position])
+            {
+                current = CloseIfNotEmpty(parts, current);
+                continue;
+            }
+
+            if (keptBars.Contains(allBars[position]))
+            {
+                current.Bars.Add(allBars[position]);
+            }
+        }
+
+        CloseIfNotEmpty(parts, current);
+        return parts;
+    }
+
+    /// <summary>Adds the part when it has bars and returns a fresh part that starts after empty bars.</summary>
+    private static PartDraft CloseIfNotEmpty(List<PartDraft> parts, PartDraft current)
+    {
+        if (current.Bars.Count == 0)
+        {
+            return current;
+        }
+
+        parts.Add(current);
+        return new PartDraft([], BoundaryReason.EmptyBars);
+    }
+
+    /// <summary>result[position] = the bar is part of a run of at least "Empty bars in a row" empty bars.</summary>
+    private static bool[] FindLongEmptyRuns(SplitContext context)
+    {
+        var allBars = context.AllBars;
+        int runLength = Math.Max(1, context.Settings.EmptyBarsInRow);
+        var inLongRun = new bool[allBars.Count];
+        int position = 0;
+        while (position < allBars.Count)
+        {
+            int runEnd = position;
+            while (runEnd < allBars.Count && IsEmpty(context.Analysis, allBars[runEnd]))
+            {
+                runEnd++;
+            }
+
+            bool isLongRun = runEnd - position >= runLength;
+            for (int marked = position; isLongRun && marked < runEnd; marked++)
+            {
+                inLongRun[marked] = true;
+            }
+
+            position = Math.Max(runEnd, position + 1);
+        }
+
+        return inLongRun;
+    }
+
+    private static bool IsEmpty(SongAnalysis analysis, int bar) =>
+        bar < analysis.EmptyBars.Length && analysis.EmptyBars[bar];
+}
