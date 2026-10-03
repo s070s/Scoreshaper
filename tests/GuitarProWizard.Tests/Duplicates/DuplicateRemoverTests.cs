@@ -1,0 +1,160 @@
+using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Duplicates;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Splitting;
+using static GuitarProWizard.Tests.Duplicates.DuplicateTestHelpers;
+
+namespace GuitarProWizard.Tests.Duplicates;
+
+// One collection: alphaTab's first settings load is not safe to run on several threads at once.
+[Collection("Duplicates")]
+public class DuplicateRemoverTests
+{
+    // A A A B B C C, one bar each.
+    private static readonly int[] RepeatedFrets = [0, 0, 0, 2, 2, 5, 5];
+    private static readonly int[] AllSevenBars = [0, 1, 2, 3, 4, 5, 6];
+
+    [Fact]
+    public void RemoveRepeats_KeepsFirstCopies()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(RepeatedFrets), match);
+
+        var result = DuplicateRemover.RemoveRepeats(AllSevenBars, analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 3, 5], result.KeptBars);
+        Assert.Equal(
+            ["bar 2 left out: repeat of P1", "bar 3 left out: repeat of P1", "bar 5 left out: repeat of P2",
+                "bar 7 left out: repeat of P3"],
+            result.Removed);
+    }
+
+    [Fact]
+    public void RemoveRepeats_KeepsLastCopies()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(RepeatedFrets), match);
+        var duplicates = new DuplicateSettings { Keep = KeepWhichCopies.Last };
+
+        var result = DuplicateRemover.RemoveRepeats(AllSevenBars, analysis, match, duplicates);
+
+        Assert.Equal([2, 4, 6], result.KeptBars);
+    }
+
+    [Fact]
+    public void RemoveRepeats_KeepsTwoCopies()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(RepeatedFrets), match);
+        var duplicates = new DuplicateSettings { CopiesToKeep = 2 };
+
+        var result = DuplicateRemover.RemoveRepeats(AllSevenBars, analysis, match, duplicates);
+
+        Assert.Equal([0, 1, 3, 4, 5, 6], result.KeptBars);
+    }
+
+    [Fact]
+    public void RemoveRepeats_DescribesLongerBlocks()
+    {
+        var match = Settings(2, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(0, 2, 5, 7, 0, 2, 5, 7, 9), match);
+
+        var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 1, 2, 3, 8], result.KeptBars);
+        Assert.Equal(["bars 5-8 left out: repeat of P1"], result.Removed);
+    }
+
+    [Fact]
+    public void RemoveRepeats_RemovesRepeatBlockOnlyAsWhole()
+    {
+        // A B A B where bars 3-4 are a repeat block: a 1-bar copy would cut it, a 2-bar copy takes all of it.
+        var score = TestSongs.FromBarFrets(0, 2, 0, 2);
+        var repeatBlock = new RepeatBlock(2, 3, 2);
+        var oneBar = Settings(1, 1);
+        var upToTwoBars = Settings(1, 2);
+
+        var cutResult = DuplicateRemover.RemoveRepeats(
+            [0, 1, 2, 3], Analysis(score, oneBar, repeatBlock), oneBar, new DuplicateSettings());
+        var wholeResult = DuplicateRemover.RemoveRepeats(
+            [0, 1, 2, 3], Analysis(score, upToTwoBars, repeatBlock), upToTwoBars, new DuplicateSettings());
+
+        Assert.Equal([0, 1, 2, 3], cutResult.KeptBars);
+        Assert.Equal([0, 1], wholeResult.KeptBars);
+    }
+
+    [Fact]
+    public void RemoveRepeats_WorksOnBarListWithGaps()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(RepeatedFrets), match);
+
+        var result = DuplicateRemover.RemoveRepeats([0, 2, 3, 6], analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 3, 6], result.KeptBars);
+    }
+
+    [Fact]
+    public void RemoveAfterSplitting_RemovesInsidePartsAndMarksSameParts()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(0, 0, 2, 5, 7, 5, 7), match);
+        var parts = new List<PartPlan>
+        {
+            new() { PartNumber = 1, Bars = [0, 1, 2] },
+            new() { PartNumber = 2, Bars = [3, 4] },
+            new() { PartNumber = 3, Bars = [5, 6] },
+        };
+
+        DuplicateRemover.RemoveAfterSplitting(parts, analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 2], parts[0].Bars);
+        Assert.Single(parts[0].RemovedDuplicates);
+        Assert.False(parts[0].IsDropped);
+        Assert.False(parts[1].IsDropped);
+        Assert.Equal("Part 2", parts[2].SameAs);
+    }
+
+    [Fact]
+    public void RemoveRepeats_LargeSongIsFast()
+    {
+        const int barCount = 320;
+        const int maximumSeconds = 5;
+        var bars = Enumerable.Range(0, barCount)
+            .Select(bar => QuarterBar(bar % 7 == 0 ? 20 + bar % 90 : 40 + bar % 12))
+            .ToArray();
+        var music = Song(Enumerable.Range(0, 10).Select(track => Track(track, false, bars)).ToArray());
+        var match = new MatchSettings();
+        var analysis = new SongAnalysis
+        {
+            Bars = [],
+            AnalysisMusic = music,
+            OutputMusic = music,
+            Comparer = new PatternMatcher(music, match),
+        };
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = DuplicateRemover.RemoveRepeats(
+            Enumerable.Range(0, barCount).ToArray(), analysis, match, new DuplicateSettings());
+
+        Assert.True(result.KeptBars.Count < barCount);
+        Assert.True(stopwatch.Elapsed.TotalSeconds < maximumSeconds, $"took {stopwatch.Elapsed.TotalSeconds:F1} s");
+    }
+
+    [Fact]
+    public void RemoveAfterSplitting_KeepLastMarksEarlierPart()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(5, 7, 5, 7), match);
+        var parts = new List<PartPlan>
+        {
+            new() { PartNumber = 1, Bars = [0, 1] },
+            new() { PartNumber = 2, Bars = [2, 3] },
+        };
+
+        DuplicateRemover.RemoveAfterSplitting(parts, analysis, match, new DuplicateSettings { Keep = KeepWhichCopies.Last });
+
+        Assert.Equal("Part 2", parts[0].SameAs);
+        Assert.False(parts[1].IsDropped);
+    }
+}

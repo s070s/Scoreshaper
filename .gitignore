@@ -5,3 +5,4 @@ output/
 .vs/
 *.user
 TestResults/
+.claude/worktrees/
