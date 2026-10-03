@@ -1,0 +1,206 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>Patterns, duplicates, tracks, keep in output, output and run settings.</summary>
+public sealed partial class SettingsViewModel
+{
+    // ----- Patterns (matching) -----
+
+    public CompareMode Compare
+    {
+        get => settings.Match.Compare;
+        set => SetProperty(settings.Match.Compare, value, settings.Match, (match, newValue) => match.Compare = newValue);
+    }
+
+    public bool TransposedCopiesMatch
+    {
+        get => settings.Match.TransposedCopiesMatch;
+        set => SetProperty(settings.Match.TransposedCopiesMatch, value, settings.Match, (match, newValue) => match.TransposedCopiesMatch = newValue);
+    }
+
+    public bool OctaveCopiesMatch
+    {
+        get => settings.Match.OctaveCopiesMatch;
+        set => SetProperty(settings.Match.OctaveCopiesMatch, value, settings.Match, (match, newValue) => match.OctaveCopiesMatch = newValue);
+    }
+
+    public int SimilarityPercent
+    {
+        get => settings.Match.SimilarityPercent;
+        set => SetProperty(settings.Match.SimilarityPercent, value, settings.Match, (match, newValue) => match.SimilarityPercent = newValue);
+    }
+
+    public bool MatchAcrossTracks
+    {
+        get => settings.Match.MatchAcrossTracks;
+        set => SetProperty(settings.Match.MatchAcrossTracks, value, settings.Match, (match, newValue) => match.MatchAcrossTracks = newValue);
+    }
+
+    public int MinimumPatternBars
+    {
+        get => settings.Match.MinimumPatternBars;
+        set => SetProperty(settings.Match.MinimumPatternBars, value, settings.Match, (match, newValue) => match.MinimumPatternBars = newValue);
+    }
+
+    public int MaximumPatternBars
+    {
+        get => settings.Match.MaximumPatternBars;
+        set => SetProperty(settings.Match.MaximumPatternBars, value, settings.Match, (match, newValue) => match.MaximumPatternBars = newValue);
+    }
+
+    // ----- Duplicates -----
+
+    public DuplicateRemovalMode DuplicateMode
+    {
+        get => settings.Duplicates.Mode;
+        set
+        {
+            if (SetProperty(settings.Duplicates.Mode, value, settings.Duplicates, (duplicates, newValue) => duplicates.Mode = newValue))
+            {
+                OnPropertyChanged(nameof(RemovesDuplicates));
+            }
+        }
+    }
+
+    public bool RemovesDuplicates => DuplicateMode != DuplicateRemovalMode.Off;
+
+    public int CopiesToKeep
+    {
+        get => settings.Duplicates.CopiesToKeep;
+        set => SetProperty(settings.Duplicates.CopiesToKeep, value, settings.Duplicates, (duplicates, newValue) => duplicates.CopiesToKeep = newValue);
+    }
+
+    public KeepWhichCopies KeepCopies
+    {
+        get => settings.Duplicates.Keep;
+        set => SetProperty(settings.Duplicates.Keep, value, settings.Duplicates, (duplicates, newValue) => duplicates.Keep = newValue);
+    }
+
+    // ----- Tracks -----
+
+    public string KeepTracks
+    {
+        get => settings.Tracks.KeepTracks;
+        set => SetProperty(settings.Tracks.KeepTracks, value, settings.Tracks, (tracks, newValue) => tracks.KeepTracks = newValue);
+    }
+
+    public AnalysisTracksMode AnalysisMode
+    {
+        get => settings.Tracks.AnalysisMode;
+        set
+        {
+            if (SetProperty(settings.Tracks.AnalysisMode, value, settings.Tracks, (tracks, newValue) => tracks.AnalysisMode = newValue))
+            {
+                OnPropertyChanged(nameof(UsesAnalysisRule));
+            }
+        }
+    }
+
+    public bool UsesAnalysisRule => AnalysisMode == AnalysisTracksMode.TrackRule;
+
+    public string AnalysisRule
+    {
+        get => settings.Tracks.AnalysisRule;
+        set => SetProperty(settings.Tracks.AnalysisRule, value, settings.Tracks, (tracks, newValue) => tracks.AnalysisRule = newValue);
+    }
+
+    public OutputFilesMode OutputFiles
+    {
+        get => settings.Tracks.OutputFiles;
+        set
+        {
+            if (SetProperty(settings.Tracks.OutputFiles, value, settings.Tracks, (tracks, newValue) => tracks.OutputFiles = newValue))
+            {
+                OnPropertyChanged(nameof(UsesFilePerTrack));
+            }
+        }
+    }
+
+    /// <summary>"Folder per track/family" only matters with one file per track or family.</summary>
+    public bool UsesFilePerTrack => OutputFiles != OutputFilesMode.AllTogether;
+
+    // ----- Keep in output -----
+
+    public bool KeepLyrics
+    {
+        get => settings.Keep.Lyrics;
+        set => SetProperty(settings.Keep.Lyrics, value, settings.Keep, (keep, newValue) => keep.Lyrics = newValue);
+    }
+
+    public bool KeepChordNames
+    {
+        get => settings.Keep.ChordNames;
+        set => SetProperty(settings.Keep.ChordNames, value, settings.Keep, (keep, newValue) => keep.ChordNames = newValue);
+    }
+
+    public bool KeepSectionMarkers
+    {
+        get => settings.Keep.SectionMarkers;
+        set => SetProperty(settings.Keep.SectionMarkers, value, settings.Keep, (keep, newValue) => keep.SectionMarkers = newValue);
+    }
+
+    public bool KeepDynamics
+    {
+        get => settings.Keep.Dynamics;
+        set => SetProperty(settings.Keep.Dynamics, value, settings.Keep, (keep, newValue) => keep.Dynamics = newValue);
+    }
+
+    public bool KeepPlayingTechniques
+    {
+        get => settings.Keep.PlayingTechniques;
+        set => SetProperty(settings.Keep.PlayingTechniques, value, settings.Keep, (keep, newValue) => keep.PlayingTechniques = newValue);
+    }
+
+    // ----- Output -----
+
+    public string OutputFolder
+    {
+        get => settings.Output.OutputFolder;
+        set => SetProperty(settings.Output.OutputFolder, value, settings.Output, (output, newValue) => output.OutputFolder = newValue);
+    }
+
+    public OutputFormat Format
+    {
+        get => settings.Output.Format;
+        set => SetProperty(settings.Output.Format, value, settings.Output, (output, newValue) => output.Format = newValue);
+    }
+
+    public bool FolderPerSong
+    {
+        get => settings.Output.FolderPerSong;
+        set => SetProperty(settings.Output.FolderPerSong, value, settings.Output, (output, newValue) => output.FolderPerSong = newValue);
+    }
+
+    public bool FolderPerTrack
+    {
+        get => settings.Output.FolderPerTrack;
+        set => SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue);
+    }
+
+    public string FileNameTemplate
+    {
+        get => settings.Output.FileNameTemplate;
+        set => SetProperty(settings.Output.FileNameTemplate, value, settings.Output, (output, newValue) => output.FileNameTemplate = newValue);
+    }
+
+    public ExistingFileMode IfFileExists
+    {
+        get => settings.Output.IfFileExists;
+        set => SetProperty(settings.Output.IfFileExists, value, settings.Output, (output, newValue) => output.IfFileExists = newValue);
+    }
+
+    // ----- Run -----
+
+    public bool ParallelFiles
+    {
+        get => settings.Run.ParallelFiles;
+        set => SetProperty(settings.Run.ParallelFiles, value, settings.Run, (run, newValue) => run.ParallelFiles = newValue);
+    }
+
+    public bool ValidateOutputs
+    {
+        get => settings.Run.ValidateOutputs;
+        set => SetProperty(settings.Run.ValidateOutputs, value, settings.Run, (run, newValue) => run.ValidateOutputs = newValue);
+    }
+}
