@@ -59,12 +59,14 @@
                           ToolTip="Also look for songs in the folders inside the input folder." />
 
                 <TextBlock Text="File types" Style="{StaticResource SectionTitle}" />
-                <WrapPanel ToolTip="Which kinds of Guitar Pro files to read.">
+                <WrapPanel ToolTip="Which kinds of song files to read.">
                   <CheckBox Content=".gp" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
                   <CheckBox Content=".gpx" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
                   <CheckBox Content=".gp5" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro5}" ToolTip="Guitar Pro 5" />
                   <CheckBox Content=".gp4" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
                   <CheckBox Content=".gp3" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
+                  <CheckBox Content="MIDI (.mid)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
+                            ToolTip="MIDI files (.mid and .midi). Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
                 </WrapPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
               </StackPanel>

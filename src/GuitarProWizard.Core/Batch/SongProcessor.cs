@@ -4,6 +4,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
@@ -105,11 +106,10 @@ public sealed partial class SongProcessor
 
     private LoadedSong? LoadSong(FileReport report)
     {
-        ScoreSource source = new(File.ReadAllBytes(report.SourcePath));
-        Score score;
+        LoadedSong song;
         try
         {
-            score = source.LoadFresh();
+            song = ReadSong(report);
         }
         catch (Exception error)
         {
@@ -118,7 +118,6 @@ public sealed partial class SongProcessor
             return null;
         }
 
-        var song = new LoadedSong(source, score, Enumerable.Range(0, score.MasterBars.Count).ToList());
         if (settings.Split.WriteOutRepeats)
         {
             var written = RepeatWriter.WriteOut(song.Pool);
@@ -138,6 +137,23 @@ public sealed partial class SongProcessor
         var changedSource = new ScoreSource(() => AlphaTabBytes.ExportGuitarPro(changed));
         return new LoadedSong(changedSource, changed, song.OriginalBars);
     }
+
+    private static LoadedSong ReadSong(FileReport report)
+    {
+        byte[] bytes = File.ReadAllBytes(report.SourcePath);
+        if (MidiImporter.IsMidi(bytes))
+        {
+            // The converted MIDI song is used as it is; its Guitar Pro bytes (a slow export) are only made if a copy is needed.
+            var midiScore = MidiImporter.ToScore(bytes, report.Warnings);
+            return new LoadedSong(new ScoreSource(() => GuitarProWriter.ToBytes(midiScore)), midiScore, AllBars(midiScore));
+        }
+
+        var source = new ScoreSource(bytes);
+        var score = source.LoadFresh();
+        return new LoadedSong(source, score, AllBars(score));
+    }
+
+    private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();
 
     private void WriteJobs(FileReport report, LoadedSong song, List<SongJob> jobs, Action<double> reportProgress, CancellationToken token)
     {

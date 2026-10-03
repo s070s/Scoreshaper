@@ -79,8 +79,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        // Choosing a preset keeps the chosen folders.
-        presetSettings.Input.InputFolder = Settings.InputFolder;
+        // Choosing a preset keeps the whole Input tab (folder, subfolders, file types) and the output folder.
+        presetSettings.Input = Settings.ToSettings().Input;
         presetSettings.Output.OutputFolder = Settings.OutputFolder;
         presetSettings.PresetName = presetName;
 

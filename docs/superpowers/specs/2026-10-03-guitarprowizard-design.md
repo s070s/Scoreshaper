@@ -209,6 +209,15 @@ Built-in presets (everything not listed = defaults):
 | Standard track order | Whole song, Reorder `Vocals, Guitars, Keys, Bass, Drums` |
 | Custom | Whatever the user set |
 
+### 10a. MIDI input (added after delivery, user request; package Melanchall.DryWetMidi.Nativeless 8.0.3 approved)
+
+- File types `.mid` / `.midi` (one tick box, on by default); a file is treated as MIDI when it starts with `MThd`.
+- MIDI → `MidiSong` (DryWetMIDI) → alphaTex text → alphaTab song → Guitar Pro 7 bytes; from there the normal pipeline (step 1 below) runs unchanged.
+- One track per MIDI track and channel; channel 10 = drums. Names, programs, time signatures and tempos kept; changes inside a bar start at the next bar line.
+- Timing rounded to 32nd notes; up to 4 voices; long notes split into tied notes; bar lines tie notes over.
+- Strings and frets chosen by the app: guitar E standard (7/8 strings when lower notes need them, then all strings tuned down), bass 4 strings (5 when needed, then tuned down), cheapest placement near the previous chord, max fret 24. Other families are written as pitched notes without tab.
+- Anything shortened, joined or left out is reported as a warning on the file.
+
 ## 11. Pipeline per source file (deterministic order)
 
 1. Load with alphaTab; unreadable → Failed with reason.

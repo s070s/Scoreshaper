@@ -1,6 +1,6 @@
 # GuitarProWizard
 
-Windows app that batch-processes Guitar Pro files without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed.
+Windows app that batch-processes Guitar Pro files (and MIDI files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed.
 
 Full design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
 
@@ -52,6 +52,16 @@ Built-in presets (29):
 | Track changes | Split track by pitch · Merge tracks · Standard track order (Vocals, Guitars, Keys, Bass, Drums) |
 
 A song with nothing to keep (for example "Drums only" on a song without drums) is reported as Skipped with the reason, not as Failed.
+
+## MIDI input
+
+MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" on the Input tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
+
+- Each MIDI track and channel becomes a track; channel 10 becomes drums. Track names, instruments, time signatures and tempo changes are kept (changes inside a bar start at the next bar line).
+- Timing is rounded to the nearest 32nd note, so triplets and swing come out as straight notes.
+- MIDI has no tablature, so the app chooses strings and frets: standard guitar tuning (7 or 8 strings when the music goes lower, and all strings tuned down when it goes lower still), 4-string bass (5 strings, then tuned down, when needed), frets kept close to the previous chord. Tested on MIDI copies of 146 songs: 98.8% of the notes came back with the right pitch, and 212 of about 1 million notes were left out (too high, or more notes than strings). Other instruments (keys, strings, synths…) are written as plain notes without tab.
+- Overlapping notes use up to 4 voices; beyond that notes are shortened or joined into chords. Notes that fit no string and drum sounds outside General MIDI 35–81 are left out. Every change is listed as a warning in the report.
+- Playing techniques (bends, slides, palm mutes) are not in MIDI files, so they cannot be recovered.
 
 ## Output
 

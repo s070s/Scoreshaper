@@ -40,7 +40,12 @@ public static class InstrumentFamilies
             return InstrumentFamily.Vocals;
         }
 
-        int program = (int)track.PlaybackInfo.Program;
+        return OfProgram((int)track.PlaybackInfo.Program);
+    }
+
+    /// <summary>Family of a General MIDI program number (0-127); not for drum tracks.</summary>
+    public static InstrumentFamily OfProgram(int program)
+    {
         foreach (var group in ProgramGroups)
         {
             if (program <= group.LastProgram)

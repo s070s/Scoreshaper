@@ -102,4 +102,13 @@ public class TimeEstimatorTests
         Assert.Equal("3 min 20 s", TimeEstimator.FormatDuration(TimeSpan.FromSeconds(200)));
         Assert.Equal("45 s", TimeEstimator.FormatDuration(TimeSpan.FromSeconds(45)));
     }
+
+    [Fact]
+    public void WorkPerFile_CapsOneGiantFile()
+    {
+        // Median size is 120 bytes, so no file counts as more than 20 × 120.
+        long[] work = TimeEstimator.WorkPerFile([100, 120, 90, 328_000_000]);
+
+        Assert.Equal([100, 120, 90, 2_400], work);
+    }
 }

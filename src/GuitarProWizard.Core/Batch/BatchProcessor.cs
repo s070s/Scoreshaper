@@ -66,8 +66,8 @@ public sealed class BatchProcessor
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
             var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder);
-            log.Write($"Found {files.Count} Guitar Pro files.");
-            var sizes = files.Select(file => Math.Max(1, new FileInfo(file).Length)).ToArray();
+            log.Write($"Found {files.Count} song files.");
+            var sizes = TimeEstimator.WorkPerFile(files.Select(file => new FileInfo(file).Length).ToList());
             estimator = new TimeEstimator(sizes.Sum(), clock);
             reports = files.Select(file => new FileReport
             {
@@ -244,7 +244,7 @@ public sealed class BatchProcessor
                 double errorPercent = (estimate.PredictedTotal - actual).TotalSeconds / Math.Max(0.001, actual.TotalSeconds) * 100;
                 string verdict = Math.Abs(errorPercent) <= 20 ? "within ±20%" : "outside ±20%";
                 log.Write($"Estimate check at {estimate.Fraction:P0}: predicted {TimeEstimator.FormatDuration(estimate.PredictedTotal)}, " +
-                    $"actual {TimeEstimator.FormatDuration(actual)} ({errorPercent:+0;-0}%, {verdict}).");
+                    $"actual {TimeEstimator.FormatDuration(actual)} ({Math.Round(errorPercent):+0;-0;0}%, {verdict}).");
             }
         }
 

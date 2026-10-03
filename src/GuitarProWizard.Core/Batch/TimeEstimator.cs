@@ -31,6 +31,23 @@ public sealed class TimeEstimator
 
     public TimeSpan Elapsed => clock();
 
+    // One file may count as at most this many typical (median) files. A single giant file (seen: a 328 MB MIDI file
+    // among 100 KB ones) would otherwise hold most of the "work" and make every estimate wrong.
+    private const long LargestFileInMedians = 20;
+
+    /// <summary>Work per file: its size in bytes, with oversized files capped.</summary>
+    public static long[] WorkPerFile(IReadOnlyList<long> fileSizes)
+    {
+        if (fileSizes.Count == 0)
+        {
+            return [];
+        }
+
+        long median = Math.Max(1, fileSizes.Order().ElementAt(fileSizes.Count / 2));
+        long cap = median * LargestFileInMedians;
+        return fileSizes.Select(size => Math.Clamp(size, 1, cap)).ToArray();
+    }
+
     /// <summary>Share of all work done, 0..1.</summary>
     public double Fraction
     {

@@ -20,6 +20,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private const string GuitarPro5Type = ".gp5";
     private const string GuitarPro4Type = ".gp4";
     private const string GuitarPro3Type = ".gp3";
+    private const string MidiType = ".mid";
+    private const string MidiLongType = ".midi";
 
     private WizardSettings settings;
 
@@ -79,6 +81,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IncludeGuitarPro5 { get => HasFileType(GuitarPro5Type); set => SetFileType(GuitarPro5Type, value); }
     public bool IncludeGuitarPro4 { get => HasFileType(GuitarPro4Type); set => SetFileType(GuitarPro4Type, value); }
     public bool IncludeGuitarPro3 { get => HasFileType(GuitarPro3Type); set => SetFileType(GuitarPro3Type, value); }
+
+    /// <summary>One tick box for both MIDI file name endings (.mid and .midi).</summary>
+    public bool IncludeMidi
+    {
+        get => HasFileType(MidiType);
+        set
+        {
+            SetFileType(MidiType, value);
+            SetFileType(MidiLongType, value);
+        }
+    }
 
     // ----- Split method -----
 

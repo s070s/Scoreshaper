@@ -26,7 +26,7 @@ public sealed class InputSettings
 {
     public string InputFolder { get; set; } = "";
     public bool IncludeSubfolders { get; set; } = true;
-    public List<string> FileTypes { get; set; } = [".gp", ".gpx", ".gp5", ".gp4", ".gp3"];
+    public List<string> FileTypes { get; set; } = [".gp", ".gpx", ".gp5", ".gp4", ".gp3", ".mid", ".midi"];
 }
 
 public sealed class SplitSettings
