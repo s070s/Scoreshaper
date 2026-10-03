@@ -224,22 +224,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasProblems = problems.Count > 0;
     }
 
-    /// <summary>
-    /// TEMPORARY until the track rule module is merged: SettingsValidator calls TrackRule.TryParse and
-    /// TrackOperationRunner.Validate, which still throw NotImplementedException. Until then no problems are
-    /// shown, so the window can open. Remove the try/catch after integration.
-    /// </summary>
-    private static List<SettingsProblem> ValidateSettings(WizardSettings settings)
-    {
-        try
-        {
-            return SettingsValidator.Validate(settings);
-        }
-        catch (NotImplementedException)
-        {
-            return [];
-        }
-    }
+    private static List<SettingsProblem> ValidateSettings(WizardSettings settings) => SettingsValidator.Validate(settings);
 
     // ----- Folders -----
 
