@@ -37,6 +37,7 @@ public static class ScoreBuilder
         PartFixer.Apply(part, bars, pool, removeRepeatSigns, result.Warnings);
         OptionalContentFilter.Apply(part, keep);
         part.RebuildRepeatGroups();
+        Tracks.TrackListEditor.RenumberIds(part);
         part.Finish(ScoreReader.CreateAlphaTabSettings());
         return result;
     }

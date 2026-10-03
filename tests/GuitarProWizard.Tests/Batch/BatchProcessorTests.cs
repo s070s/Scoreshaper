@@ -81,7 +81,8 @@ public sealed class BatchProcessorTests : IDisposable
         var result = await new BatchProcessor().RunAsync(SettingsFor(BuiltInPresets.DefaultPresetName), true, null, CancellationToken.None);
 
         Assert.False(Directory.Exists(output));
-        Assert.NotEmpty(result.Files.Single(file => file.RelativePath == "song.gp").Parts);
+        var song = result.Files.Single(file => file.RelativePath == "song.gp");
+        Assert.True(song.Parts.Count > 0, song.Status + ": " + song.Reason);
     }
 
     [Fact]
