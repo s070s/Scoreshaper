@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Midi;
 
-/// <summary>Notes that start and end together, on the 32nd-note grid (End is not included).</summary>
+/// <summary>Notes that start and end together, on the rhythm grid (End is not included).</summary>
 public sealed class Chord
 {
     public int Start { get; init; }
@@ -24,22 +24,22 @@ public static class VoiceBuilder
     // A drum hit is written until the next hit, but never longer than a quarter note.
     private const int LongestDrumHit = BarLayout.StepsPerQuarter;
 
-    public static List<List<Chord>> Build(MidiPart part, int ticksPerQuarter, List<string> warnings)
+    public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings)
     {
         if (part.IsDrums)
         {
-            return [DrumChords(part, ticksPerQuarter)];
+            return [DrumChords(part, grid)];
         }
 
-        return AssignVoices(part, PitchedChords(part, ticksPerQuarter), warnings);
+        return AssignVoices(part, PitchedChords(part, grid), warnings);
     }
 
-    private static List<Chord> PitchedChords(MidiPart part, int ticksPerQuarter)
+    private static List<Chord> PitchedChords(MidiPart part, RhythmGrid grid)
     {
         var notes = part.Notes.Select(note =>
         {
-            int start = BarLayout.ToStep(note.StartTick, ticksPerQuarter);
-            int end = Math.Max(start + 1, BarLayout.ToStep(note.EndTick, ticksPerQuarter));
+            int start = grid.ToStep(note.StartTick);
+            int end = Math.Max(grid.NextStep(start), grid.ToStep(note.EndTick));
             return (Start: start, End: end, note.Pitch);
         });
 
@@ -50,15 +50,16 @@ public static class VoiceBuilder
             .ToList();
     }
 
-    private static List<Chord> DrumChords(MidiPart part, int ticksPerQuarter)
+    private static List<Chord> DrumChords(MidiPart part, RhythmGrid grid)
     {
-        var hits = part.Notes.GroupBy(note => BarLayout.ToStep(note.StartTick, ticksPerQuarter)).OrderBy(group => group.Key).ToList();
+        var hits = part.Notes.GroupBy(note => grid.ToStep(note.StartTick)).OrderBy(group => group.Key).ToList();
         var chords = new List<Chord>();
         for (int index = 0; index < hits.Count; index++)
         {
             int start = hits[index].Key;
-            int nextStart = index + 1 < hits.Count ? hits[index + 1].Key : start + LongestDrumHit;
-            int end = Math.Min(nextStart, start + LongestDrumHit);
+            int nextStart = index + 1 < hits.Count ? hits[index + 1].Key : int.MaxValue;
+            // Rounded to the grid, since a quarter note after a triplet note may fall between straight grid steps.
+            int end = Math.Min(nextStart, grid.Snap(start + LongestDrumHit));
             chords.Add(MakeChord(start, end, hits[index].Select(note => note.Pitch)));
         }
 

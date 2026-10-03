@@ -22,6 +22,13 @@ public static class BuiltInPresets
             SetEveryNBars(settings, 4);
             settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
         },
+        ["Every beat"] = settings => SetEveryNBeats(settings, 1),
+        ["Every 2 beats"] = settings => SetEveryNBeats(settings, 2),
+        ["Every 2 beats, each once"] = settings =>
+        {
+            SetEveryNBeats(settings, 2);
+            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+        },
         ["By sections"] = settings => SetMethodOnly(settings, SplitMethod.BySections),
         ["Each section once"] = settings =>
         {
@@ -81,6 +88,9 @@ public static class BuiltInPresets
             settings.Tracks.KeepTracks = GuitarsBassDrums;
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
+        // Every track (or instrument) is cut and de-duplicated on its own, with its own Patterns; no track list needed.
+        ["Split every track separately"] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack,
+        ["Split every instrument separately"] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily,
         ["Guitars only"] = settings => SetOnlyTracks(settings, "Guitars"),
         ["Bass only"] = settings => SetOnlyTracks(settings, "Bass"),
         ["Drums only"] = settings => SetOnlyTracks(settings, "Drums"),
@@ -134,6 +144,13 @@ public static class BuiltInPresets
     {
         settings.Split.Method = SplitMethod.EveryNBars;
         settings.Split.BarsPerPart = barsPerPart;
+        settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+    }
+
+    private static void SetEveryNBeats(WizardSettings settings, int beatsPerPart)
+    {
+        settings.Split.Method = SplitMethod.EveryNBeats;
+        settings.Split.BeatsPerPart = beatsPerPart;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
     }
 

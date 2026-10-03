@@ -1,0 +1,108 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Tests.Building;
+
+public class BeatChunkerTests
+{
+    private static List<(double Start, double Length, double Pitch)> NoteTimes(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices)
+            .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes.Select(note => (beat.AbsolutePlaybackStart, beat.PlaybackDuration, note.RealValue)))
+            .Order().ToList();
+
+    [Fact]
+    public void Cut_MakesTwoBeatBarsAndKeepsEveryNoteWhereItWas()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" :4 0.6 2.6 3.6 5.6 | 7.6.2 8.6.2 |");
+        var before = NoteTimes(score);
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.All(score.MasterBars, masterBar => Assert.Equal((2.0, 4.0), (masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator)));
+        Assert.Equal(before, NoteTimes(score));
+        Assert.Equal(["beats 1-2", "beats 3-4", "beats 1-2", "beats 3-4"], song.Chunks.Select(chunk => chunk.Label));
+        Assert.Equal([0, 0, 1, 1], song.Chunks.Select(chunk => chunk.OriginalBar));
+        Assert.Empty(song.Warnings);
+    }
+
+    [Fact]
+    public void Cut_NeverCutsAHeldNote()
+    {
+        // The half note on beat 2 sounds across beat 3, so this bar stays whole; the second bar is cut.
+        var score = TestSongs.FromAlphaTex("\\track \"G\" :4 0.6 2.6.2 3.6 | 0.6 2.6 3.6 5.6 |");
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal(3, score.MasterBars.Count);
+        Assert.Equal(4, score.MasterBars[0].TimeSignatureNumerator);
+        Assert.Equal("", song.Chunks[0].Label);
+        Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
+    }
+
+    [Fact]
+    public void Cut_NeverCutsATie()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" :2 0.6 -.6 |");
+
+        BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Single(score.MasterBars);
+    }
+
+    [Fact]
+    public void Cut_SplitsRestsAndShortensDrumHits()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\track \"G\" :4 0.6 r.2 3.6.4 | \\track \"D\" \\instrument percussion :1 36 |");
+        var guitarBefore = NoteTimes(score).Where(note => note.Pitch > 36).ToList();
+
+        BeatChunker.Cut(score, 1, [0, 1]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.Equal(guitarBefore, NoteTimes(score).Where(note => note.Pitch > 36).ToList());
+        foreach (var bar in score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        {
+            Assert.Equal(bar.MasterBar.CalculateDuration(), bar.Voices[0].Beats.Sum(beat => beat.PlaybackDuration));
+        }
+    }
+
+    [Fact]
+    public void Cut_NotesOfOtherTracksDoNotStopACut()
+    {
+        // Track 1 holds a whole note, but only track 0 is written, so the bar is still cut.
+        var score = TestSongs.FromAlphaTex("\\track \"G\" :4 0.6 2.6 3.6 5.6 | \\track \"Pad\" \\instrument 89 :1 C4 |");
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.Empty(song.Warnings);
+    }
+
+    [Fact]
+    public void Cut_SongStillSavesAndReloads()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 7 8 :8 0.6 2.6 3.6 5.6 7.6 8.6 10.6 |");
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+        var reloaded = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal(["beats 1-2", "beats 3-4"], song.Chunks.Select(chunk => chunk.Label));
+        Assert.Equal([4.0, 3.0], reloaded.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Equal(7, reloaded.Tracks[0].Staves[0].Bars.Sum(ScoreFacts.CountNotes));
+    }
+
+    [Fact]
+    public void RemoveBrokenTempos_DropsATempoOfZero()
+    {
+        var score = TestSongs.FromBarFrets(0, 2);
+        score.MasterBars[1].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 0 });
+
+        var warnings = TempoFixer.RemoveBrokenTempos(score);
+
+        Assert.Equal("Bar 2: a tempo of 0 BPM was ignored.", Assert.Single(warnings));
+        Assert.Empty(score.MasterBars[1].TempoAutomations);
+    }
+}

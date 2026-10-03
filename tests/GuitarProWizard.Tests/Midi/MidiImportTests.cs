@@ -130,6 +130,45 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_WritesTripletsAsTripletsAndUnevenSixteenthsAsSixteenths()
+    {
+        const int Third = Quarter / 3;
+        const int Sixteenth = Quarter / 4;
+        // Beat 1: three eighth-note triplets. Beat 2: four sixteenths played slightly early or late.
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30,
+            (0, Third, 40), (Third, 2 * Third, 42), (2 * Third, Quarter, 43),
+            (Quarter, Quarter + Sixteenth, 45), (Quarter + Sixteenth + 8, Quarter + 2 * Sixteenth, 47),
+            (Quarter + 2 * Sixteenth - 6, Quarter + 3 * Sixteenth, 48), (Quarter + 3 * Sixteenth + 5, 2 * Quarter, 50));
+        var file = new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream);
+
+        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(stream.ToArray(), []));
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => !beat.IsRest).ToList();
+        Assert.Equal([0.0, 320, 640, 960, 1200, 1440, 1680], beats.Select(beat => beat.PlaybackStart));
+        Assert.All(beats.Take(3), beat => Assert.Equal(3, beat.TupletNumerator));
+        Assert.All(beats.Skip(3), beat => Assert.False(beat.HasTuplet));
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_SongEndingOnDrumTriplets()
+    {
+        // The last hit (second note of a triplet) has no next hit, so its written length must still fit the next beat's grid.
+        const int Third = Quarter / 3;
+        var drums = NoteChunk("Drums", channel: 9, program: 0, (0, 60, 36), (Third, Third + 60, 38));
+        var file = new MidiFile(drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream);
+
+        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(stream.ToArray(), []));
+
+        Assert.Equal([36, 38], TrackSongs.SortedPitches(score.Tracks[0]));
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
     public void IsMidi_LooksAtTheFileStartNotTheName()
     {
         Assert.True(MidiImporter.IsMidi(BandMidi()));

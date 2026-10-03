@@ -33,6 +33,8 @@ public sealed class SplitSettings
 {
     public SplitMethod Method { get; set; } = SplitMethod.EveryNBars;
     public int BarsPerPart { get; set; } = 16;
+    /// <summary>Every N beats: quarter beats per part. Parts never cross a bar line.</summary>
+    public int BeatsPerPart { get; set; } = 2;
     public bool UseSectionMarkers { get; set; } = true;
     public bool FindSectionsFromMusic { get; set; } = true;
     public int NumberOfParts { get; set; } = 4;

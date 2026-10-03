@@ -40,25 +40,29 @@ dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --outpu
 
 Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only). Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings.
 
-Built-in presets (29):
+Built-in presets (34):
 
 | Group | Presets |
 |---|---|
-| Cutting songs into parts | Split + match + remove duplicates (default) · Every 4 / 8 / 16 / 32 bars · Practice loops: 4 bars, each once · By sections · Each section once · By repeats · By empty bars · Equal parts |
+| Cutting songs into parts | Split + match + remove duplicates (default) · Every 4 / 8 / 16 / 32 bars · Practice loops: 4 bars, each once · Every beat · Every 2 beats · Every 2 beats, each once · By sections · Each section once · By repeats · By empty bars · Equal parts |
 | Duplicates | Remove duplicate Patterns · Remove duplicate Patterns in any key |
 | Whole songs | Whole song → MIDI · Whole song → Guitar Pro · Whole song, repeats written out · Plain notes only (no lyrics, chords, markers, dynamics or techniques) |
-| Instruments in separate files | One file per instrument · One file per track · Split guitar, bass and drums separately · Guitars only · Bass only · Drums only |
+| Instruments in separate files | One file per instrument · One file per track · Split every track separately · Split every instrument separately · Split guitar, bass and drums separately · Guitars only · Bass only · Drums only |
 | Play-along backing tracks | Backing track without guitars / bass / drums → MIDI |
 | Track changes | Split track by pitch · Merge tracks · Standard track order (Vocals, Guitars, Keys, Bass, Drums) |
 
 A song with nothing to keep (for example "Drums only" on a song without drums) is reported as Skipped with the reason, not as Failed.
+
+"Split every track separately" and "Split every instrument separately" cut every track (or instrument family) on its own, with its own Patterns and duplicate removal, without a track list.
+
+**Every N beats** (Split tab) cuts every bar into parts of N quarter beats (at least 1), for short practice loops. Each part is saved as a short bar (for example 2/4) and the report shows which beats it holds ("12 (beats 3-4)"). Parts never cross a bar line, and the part-length rules (minimum, maximum, snapping) are not used. A note is never cut: when a written note sounds across a cut, or is tied, slid or hammered into the next beat, that cut is left out and the part is longer (the report counts these). Rests across a cut are split into shorter rests, and drum hits may be shortened, because neither changes the sound. With one file per track or instrument, only that file's own notes can stop a cut.
 
 ## MIDI input
 
 MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" on the Input tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
 
 - Each MIDI track and channel becomes a track; channel 10 becomes drums. Track names, instruments, time signatures and tempo changes are kept (changes inside a bar start at the next bar line).
-- Timing is rounded to the nearest 32nd note, so triplets and swing come out as straight notes.
+- Timing is rounded beat by beat: to 32nd notes, or to 16th-note triplets when a beat's notes clearly fit triplets better (this also covers swing). On MIDI copies of 146 songs 98.3% of notes start at exactly the right time (a straight 32nd grid alone could reach at most 92.9%). Beats that mix triplets with straight notes, quintuplets and 32nd-note triplets are rounded to the nearest point.
 - MIDI has no tablature, so the app chooses strings and frets: standard guitar tuning (7 or 8 strings when the music goes lower, and all strings tuned down when it goes lower still), 4-string bass (5 strings, then tuned down, when needed), frets kept close to the previous chord. Tested on MIDI copies of 146 songs: 98.8% of the notes came back with the right pitch, and 212 of about 1 million notes were left out (too high, or more notes than strings). Other instruments (keys, strings, synths…) are written as plain notes without tab.
 - Overlapping notes use up to 4 voices; beyond that notes are shortened or joined into chords. Notes that fit no string and drum sounds outside General MIDI 35–81 are left out. Every change is listed as a warning in the report.
 - Playing techniques (bends, slides, palm mutes) are not in MIDI files, so they cannot be recovered.
@@ -90,3 +94,5 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").
+- A tempo mark of 0 BPM (seen in "Angra - Temple Of Hate") is ignored with a warning; at tempo 0 alphaTab wrote a 343 MB MIDI file (now 72 KB).
+- Every N beats: a few files tie notes across several empty bars; after cutting, alphaTab no longer finds the start of such a tie, so the later note is played again instead of held (seen in 4 of 146 songs; timing is unchanged).

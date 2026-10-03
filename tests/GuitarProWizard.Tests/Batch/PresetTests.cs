@@ -85,6 +85,27 @@ public sealed class PresetTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(output, "band", "Drums")));
     }
 
+    [Fact]
+    public async Task EveryTrackSeparately_MakesOneSetOfPartsPerTrackWithoutATrackList()
+    {
+        var result = await Run("Split every track separately");
+
+        var band = result.Files.Single(file => file.RelativePath == BandSong);
+        var tracks = band.Parts.Select(part => part.Tracks).Distinct().Order().ToList();
+        Assert.Equal(["Bass", "Drums", "Guitar"], tracks);
+    }
+
+    [Fact]
+    public async Task EveryTwoBeats_MakesHalfBarParts()
+    {
+        var result = await Run("Every 2 beats");
+
+        var solo = result.Files.Single(file => file.RelativePath == GuitarSong);
+        Assert.Equal(BarCount * 2, solo.Parts.Count);
+        Assert.Equal("1 (beats 1-2)", solo.Parts[0].OriginalBars);
+        Assert.Equal("1 (beats 3-4)", solo.Parts[1].OriginalBars);
+    }
+
     [Theory]
     [InlineData("Drums only")]
     [InlineData("Backing track without guitars → MIDI")]

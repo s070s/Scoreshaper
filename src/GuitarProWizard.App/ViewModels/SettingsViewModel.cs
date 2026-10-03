@@ -114,6 +114,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsByRepeats { get => Method == SplitMethod.ByRepeats; set => ChooseMethod(SplitMethod.ByRepeats, value); }
     public bool IsEqualParts { get => Method == SplitMethod.EqualParts; set => ChooseMethod(SplitMethod.EqualParts, value); }
     public bool IsByEmptyBars { get => Method == SplitMethod.ByEmptyBars; set => ChooseMethod(SplitMethod.ByEmptyBars, value); }
+    public bool IsEveryNBeats { get => Method == SplitMethod.EveryNBeats; set => ChooseMethod(SplitMethod.EveryNBeats, value); }
 
     /// <summary>Snapping is used only by Every N bars and Equal parts.</summary>
     public bool UsesSnap => IsEveryNBars || IsEqualParts;
@@ -125,6 +126,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         get => settings.Split.BarsPerPart;
         set => SetProperty(settings.Split.BarsPerPart, value, settings.Split, (split, newValue) => split.BarsPerPart = newValue);
+    }
+
+    public int BeatsPerPart
+    {
+        get => settings.Split.BeatsPerPart;
+        set => SetProperty(settings.Split.BeatsPerPart, value, settings.Split, (split, newValue) => split.BeatsPerPart = newValue);
     }
 
     public bool UseSectionMarkers

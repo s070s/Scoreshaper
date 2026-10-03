@@ -57,6 +57,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 | By repeats | — | Each repeat block is a part; bars between repeat blocks form parts. Disabled when "Write out repeats" is on. |
 | Equal parts | Number of parts (4) | N parts with near-equal bar counts. |
 | By empty bars | Empty bars in a row (2) | Runs of at least that many empty bars (analysis tracks) cut the song; the run itself is left out. |
+| Every N beats (added after delivery) | Beats per part (2, 1-64) | Every bar is cut into parts of N quarter beats, saved as short bars (e.g. 2/4); parts never cross a bar line and the 5.2 rules are not used. A cut is left out when a note of a written pitched track sounds across it or continues into it (tie, slide, hammer-on, slur) or it falls inside a tuplet, so notes are never shortened; rests across a cut are split, drum hits and notes of unwritten tracks may be shortened. Each output file group is cut on its own copy, so only its own notes can stop a cut. |
 
 ### 5.2 Rules for every method (replaces "Hybrid")
 
@@ -204,6 +205,9 @@ Built-in presets (everything not listed = defaults):
 | Plain notes only | Whole song, Guitar Pro only, keep no lyrics, chords, markers, dynamics or techniques |
 | One file per track | Whole song, one file per track |
 | Split guitar, bass and drums separately | Defaults, Keep tracks `Guitars, Bass, Drums`, one file per instrument family |
+| Split every track separately · Split every instrument separately | Defaults, all tracks, one file per track / per instrument family |
+| Every beat · Every 2 beats | Every N beats (1 / 2), duplicates Off |
+| Every 2 beats, each once | Every N beats (2), duplicates After splitting |
 | Guitars only · Bass only · Drums only | Whole song, Keep tracks = that family |
 | Backing track without guitars / bass / drums → MIDI | Whole song, MIDI only, Remove that family, Before split |
 | Standard track order | Whole song, Reorder `Vocals, Guitars, Keys, Bass, Drums` |
@@ -214,7 +218,8 @@ Built-in presets (everything not listed = defaults):
 - File types `.mid` / `.midi` (one tick box, on by default); a file is treated as MIDI when it starts with `MThd`.
 - MIDI → `MidiSong` (DryWetMIDI) → alphaTex text → alphaTab song → Guitar Pro 7 bytes; from there the normal pipeline (step 1 below) runs unchanged.
 - One track per MIDI track and channel; channel 10 = drums. Names, programs, time signatures and tempos kept; changes inside a bar start at the next bar line.
-- Timing rounded to 32nd notes; up to 4 voices; long notes split into tied notes; bar lines tie notes over.
+- Grid of 24 steps per quarter note. Each beat of each track is straight (32nd notes) or triplet (16th-note triplets), chosen by which grid fits the note starts better (triplet only when its rounding error is at most half the straight error); triplet beats are written with `{tu 3}`. Up to 4 voices; long notes split into tied notes; bar lines tie notes over.
+- Tempo marks below 1 BPM are removed on load with a warning (any input file), because alphaTab's MIDI writer runs away at tempo 0.
 - Strings and frets chosen by the app: guitar E standard (7/8 strings when lower notes need them, then all strings tuned down), bass 4 strings (5 when needed, then tuned down), cheapest placement near the previous chord, max fret 24. Other families are written as pitched notes without tab.
 - Anything shortened, joined or left out is reported as a warning on the file.
 

@@ -85,15 +85,24 @@ public sealed partial class SongProcessor
         }
 
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
-        var jobs = groups.Select(group => SongPlanner.Plan(song.Score, song.Pool, group, settings)).ToList();
+        var songs = settings.Split.Method == SplitMethod.EveryNBeats
+            ? CutIntoBeats(report, song, groups)
+            : groups.Select(_ => song).ToList();
+        var jobs = groups.Select((group, index) => new PlannedJob(songs[index], SongPlanner.Plan(songs[index].Score, songs[index].Pool, group, settings))).ToList();
         reportProgress(LoadShare + AnalyzeShare);
-        PrepareSourceIfBarsRepeat(song, jobs);
-        WriteJobs(report, song, jobs, reportProgress, token);
+        foreach (var songJobs in jobs.GroupBy(job => job.Song))
+        {
+            PrepareSourceIfBarsRepeat(songJobs.Key, songJobs.Select(job => job.Job).ToList());
+        }
+
+        WriteJobs(report, jobs, reportProgress, token);
         report.Status = OverallStatus(report);
     }
 
+    private sealed record PlannedJob(LoadedSong Song, SongJob Job);
+
     /// <summary>A bar used twice needs a second copy, which must be exported before building moves bars away.</summary>
-    private void PrepareSourceIfBarsRepeat(LoadedSong song, List<SongJob> jobs)
+    private static void PrepareSourceIfBarsRepeat(LoadedSong song, List<SongJob> jobs)
     {
         var usedBars = new HashSet<int>();
         bool repeats = jobs.SelectMany(job => job.Parts).Where(part => !part.IsDropped)
@@ -125,6 +134,11 @@ public sealed partial class SongProcessor
             song = new LoadedSong(written.Source, written.Source.LoadFresh(), written.OriginalBars);
         }
 
+        return ApplyBeforeSplitOperations(report, song);
+    }
+
+    private LoadedSong ApplyBeforeSplitOperations(FileReport report, LoadedSong song)
+    {
         bool hasBeforeSplit = settings.Tracks.Operations.Any(operation => operation.When == OperationTiming.BeforeSplit);
         if (!hasBeforeSplit)
         {
@@ -136,6 +150,31 @@ public sealed partial class SongProcessor
         // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
         var changedSource = new ScoreSource(() => AlphaTabBytes.ExportGuitarPro(changed));
         return new LoadedSong(changedSource, changed, song.OriginalBars);
+    }
+
+    /// <summary>
+    /// Every N beats: each bar becomes short bars of N beats (see BeatChunker), which the splitter then parts.
+    /// Each output file group gets its own copy, so only notes of its own tracks can stop a cut.
+    /// </summary>
+    private List<LoadedSong> CutIntoBeats(FileReport report, LoadedSong song, IReadOnlyList<TrackGroup> groups)
+    {
+        // Copies are loaded before the first cut, because cutting changes the song a lazy source would export.
+        var scores = groups.Select((_, index) => index == 0 ? song.Score : song.Source.LoadFresh()).ToList();
+        var songs = new List<LoadedSong>();
+        for (int index = 0; index < groups.Count; index++)
+        {
+            var score = scores[index];
+            var chunked = BeatChunker.Cut(score, settings.Split.BeatsPerPart, groups[index].TrackIndexes);
+            string prefix = groups.Count > 1 ? $"{groups[index].Name}: " : "";
+            report.Warnings.AddRange(chunked.Warnings.Select(warning => prefix + warning));
+            ScoreCopier.ForgetSourceBytes(score);
+            var source = new ScoreSource(() => GuitarProWriter.ToBytes(score));
+            var originalBars = chunked.Chunks.Select(chunk => song.OriginalBars[chunk.OriginalBar]).ToList();
+            var labels = chunked.Chunks.Select(chunk => chunk.Label).ToList();
+            songs.Add(new LoadedSong(source, score, originalBars, labels));
+        }
+
+        return songs;
     }
 
     private static LoadedSong ReadSong(FileReport report)
@@ -150,16 +189,25 @@ public sealed partial class SongProcessor
 
         var source = new ScoreSource(bytes);
         var score = source.LoadFresh();
+        var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
+        if (tempoWarnings.Count > 0)
+        {
+            // Copies of bars must come from the fixed song, not from the file, so the source becomes the fixed song.
+            report.Warnings.AddRange(tempoWarnings);
+            ScoreCopier.ForgetSourceBytes(score);
+            source = new ScoreSource(() => GuitarProWriter.ToBytes(score));
+        }
+
         return new LoadedSong(source, score, AllBars(score));
     }
 
     private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();
 
-    private void WriteJobs(FileReport report, LoadedSong song, List<SongJob> jobs, Action<double> reportProgress, CancellationToken token)
+    private void WriteJobs(FileReport report, List<PlannedJob> jobs, Action<double> reportProgress, CancellationToken token)
     {
-        int totalParts = Math.Max(1, jobs.Sum(job => job.Parts.Count));
+        int totalParts = Math.Max(1, jobs.Sum(planned => planned.Job.Parts.Count));
         int partsDone = 0;
-        foreach (var job in jobs)
+        foreach (var (song, job) in jobs)
         {
             report.Warnings.AddRange(job.Warnings);
             foreach (var part in job.Parts)
@@ -228,7 +276,7 @@ public sealed partial class SongProcessor
         return new PartReport
         {
             PartNumber = part.PartNumber,
-            OriginalBars = BarRanges.Format(originalBars),
+            OriginalBars = BarRanges.Format(originalBars) + BeatsLabel(song, part),
             Section = part.SectionName,
             BoundaryReason = part.StartReason.ToString(),
             Patterns = string.Join(", ", part.PatternIds),
@@ -237,6 +285,18 @@ public sealed partial class SongProcessor
             Tracks = TrackNames(song.Score, job.Group),
             Warnings = [.. part.Warnings],
         };
+    }
+
+    /// <summary>" (beats 3-4)" for a part that is a piece of one bar (Every N beats), otherwise "".</summary>
+    private static string BeatsLabel(LoadedSong song, PartPlan part)
+    {
+        if (song.BarLabels is null || part.Bars.Count != 1)
+        {
+            return "";
+        }
+
+        string label = song.BarLabels[part.Bars[0]];
+        return label.Length > 0 ? $" ({label})" : "";
     }
 
     /// <summary>Whole-song removals are shown on the part that covers the removed bars.</summary>
@@ -377,11 +437,12 @@ public sealed partial class SongProcessor
 
     private sealed class LoadedSong
     {
-        public LoadedSong(ScoreSource source, Score score, IReadOnlyList<int> originalBars)
+        public LoadedSong(ScoreSource source, Score score, IReadOnlyList<int> originalBars, IReadOnlyList<string>? barLabels = null)
         {
             Source = source;
             Score = score;
             OriginalBars = originalBars;
+            BarLabels = barLabels;
             Pool = new BarPool(source, score);
         }
 
@@ -389,6 +450,9 @@ public sealed partial class SongProcessor
         public Score Score { get; }
         public BarPool Pool { get; }
         public IReadOnlyList<int> OriginalBars { get; }
+
+        /// <summary>Which beats of the original bar each bar holds ("beats 1-2"; "" = whole bar); null = no beat cutting.</summary>
+        public IReadOnlyList<string>? BarLabels { get; }
     }
 }
 

@@ -32,8 +32,9 @@ public static class Splitter
             return result;
         }
 
-        // "Whole song" is a plain conversion, so the part rules never cut it.
-        if (settings.Method != SplitMethod.WholeSong)
+        // "Whole song" is a plain conversion and "Every N beats" parts are already as short as asked, so the part rules
+        // (minimum and maximum length, snapping) never change them.
+        if (settings.Method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats))
         {
             parts = ApplyRules(parts, context, result.Warnings);
         }
@@ -54,6 +55,7 @@ public static class Splitter
         SplitMethod.ByRepeats => new ByRepeatsSplit(),
         SplitMethod.EqualParts => new EqualPartsSplit(),
         SplitMethod.ByEmptyBars => new ByEmptyBarsSplit(),
+        SplitMethod.EveryNBeats => new EveryNBeatsSplit(),
         _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Unknown split method."),
     };
 

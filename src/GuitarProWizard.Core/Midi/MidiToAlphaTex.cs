@@ -10,13 +10,6 @@ namespace GuitarProWizard.Core.Midi;
 /// </summary>
 public static class MidiToAlphaTex
 {
-    // Note lengths in 32nd-note steps, longest first, as alphaTex durations (1 = whole note).
-    private static readonly (int Steps, int Value, bool Dotted)[] NoteLengths =
-    [
-        (32, 1, false), (24, 2, true), (16, 2, false), (12, 4, true), (8, 4, false),
-        (6, 8, true), (4, 8, false), (3, 16, true), (2, 16, false), (1, 32, false),
-    ];
-
     // General MIDI drum sounds alphaTab can write (Acoustic Bass Drum to Open Triangle).
     private const int LowestDrumSound = 35;
     private const int HighestDrumSound = 81;
@@ -34,7 +27,7 @@ public static class MidiToAlphaTex
             throw new InvalidDataException("This MIDI file has no notes.");
         }
 
-        int endStep = parts.SelectMany(part => part.Notes).Max(note => BarLayout.ToStep(note.EndTick, song.TicksPerQuarter));
+        int endStep = BarLayout.StepAtOrAfter(parts.SelectMany(part => part.Notes).Max(note => note.EndTick), song.TicksPerQuarter);
         var bars = BarLayout.Build(song, endStep, warnings);
         var text = new StringBuilder();
         if (song.Title.Length > 0)
@@ -54,7 +47,8 @@ public static class MidiToAlphaTex
 
     private static void AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings)
     {
-        var voices = VoiceBuilder.Build(part, ticksPerQuarter, warnings);
+        var grid = RhythmGrid.Build(bars, part, ticksPerQuarter);
+        var voices = VoiceBuilder.Build(part, grid, warnings);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
         int leftOut = tuning.IsFretted ? PlaceOnStrings(voices, tuning) : 0;
@@ -78,7 +72,7 @@ public static class MidiToAlphaTex
                 text.Append("\\voice ");
             }
 
-            AppendVoice(text, voices[voiceIndex], bars, tuning, part.IsDrums, writeBarSettings && voiceIndex == 0);
+            AppendVoice(text, voices[voiceIndex], bars, grid, tuning, part.IsDrums, writeBarSettings && voiceIndex == 0);
         }
     }
 
@@ -114,7 +108,7 @@ public static class MidiToAlphaTex
         return removed;
     }
 
-    private static void AppendVoice(StringBuilder text, List<Chord> voice, List<BarSlot> bars, Tuning tuning, bool isDrums, bool writeBarSettings)
+    private static void AppendVoice(StringBuilder text, List<Chord> voice, List<BarSlot> bars, RhythmGrid grid, Tuning tuning, bool isDrums, bool writeBarSettings)
     {
         int chordIndex = 0;
         BarSlot? previous = null;
@@ -126,7 +120,7 @@ public static class MidiToAlphaTex
             }
 
             text.Append(BarContentStart);
-            chordIndex = AppendBar(text, voice, chordIndex, bar, tuning, isDrums);
+            chordIndex = AppendBar(text, voice, chordIndex, bar, grid, tuning, isDrums);
             text.Append("| ");
             previous = bar;
         }
@@ -150,7 +144,7 @@ public static class MidiToAlphaTex
     }
 
     /// <summary>Writes one bar of one voice and returns the first chord that is not finished yet.</summary>
-    private static int AppendBar(StringBuilder text, List<Chord> voice, int chordIndex, BarSlot bar, Tuning tuning, bool isDrums)
+    private static int AppendBar(StringBuilder text, List<Chord> voice, int chordIndex, BarSlot bar, RhythmGrid grid, Tuning tuning, bool isDrums)
     {
         int cursor = bar.Start;
         while (chordIndex < voice.Count && voice[chordIndex].Start < bar.End)
@@ -158,8 +152,9 @@ public static class MidiToAlphaTex
             var chord = voice[chordIndex];
             int pieceStart = Math.Max(chord.Start, cursor);
             int pieceEnd = Math.Min(chord.End, bar.End);
-            AppendRests(text, pieceStart - cursor);
-            AppendChord(text, chord, pieceEnd - pieceStart, tiedFromBefore: chord.Start < bar.Start, tuning, isDrums);
+            AppendRests(text, grid, cursor, pieceStart);
+            var lengths = grid.SplitIntoNotes(pieceStart, pieceEnd);
+            AppendChord(text, chord, lengths, tiedFromBefore: chord.Start < bar.Start, tuning, isDrums);
             cursor = Math.Max(cursor, pieceEnd);
             if (chord.End > bar.End)
             {
@@ -170,23 +165,23 @@ public static class MidiToAlphaTex
             chordIndex++;
         }
 
-        AppendRests(text, bar.End - cursor);
+        AppendRests(text, grid, cursor, bar.End);
         return chordIndex;
     }
 
-    private static void AppendRests(StringBuilder text, int steps)
+    private static void AppendRests(StringBuilder text, RhythmGrid grid, int start, int end)
     {
-        foreach (var length in SplitLength(steps))
+        foreach (var length in grid.SplitIntoNotes(start, end))
         {
             AppendBeat(text, "r", length);
         }
     }
 
     /// <summary>A chord longer than one written note is written as several notes tied together.</summary>
-    private static void AppendChord(StringBuilder text, Chord chord, int steps, bool tiedFromBefore, Tuning tuning, bool isDrums)
+    private static void AppendChord(StringBuilder text, Chord chord, List<NoteLength> lengths, bool tiedFromBefore, Tuning tuning, bool isDrums)
     {
         bool tied = tiedFromBefore;
-        foreach (var length in SplitLength(steps))
+        foreach (var length in lengths)
         {
             string notes = isDrums && tied ? "" : ChordNotes(chord, tied, tuning, isDrums);
             AppendBeat(text, notes.Length == 0 ? "r" : $"({notes})", length);
@@ -210,27 +205,11 @@ public static class MidiToAlphaTex
         return string.Join(" ", places.Select(place => tied ? $"-.{place.String}" : $"{place.Fret}.{place.String}"));
     }
 
-    private static void AppendBeat(StringBuilder text, string content, (int Value, bool Dotted) length)
+    private static void AppendBeat(StringBuilder text, string content, NoteLength length)
     {
         text.Append(content).Append('.').Append(length.Value.ToString(CultureInfo.InvariantCulture));
-        text.Append(length.Dotted ? " {d} " : " ");
-    }
-
-    /// <summary>Splits a length into written note lengths, longest first (5 sixteenths = quarter + sixteenth).</summary>
-    private static List<(int Value, bool Dotted)> SplitLength(int steps)
-    {
-        var lengths = new List<(int Value, bool Dotted)>();
-        int left = steps;
-        foreach (var length in NoteLengths)
-        {
-            while (left >= length.Steps)
-            {
-                lengths.Add((length.Value, length.Dotted));
-                left -= length.Steps;
-            }
-        }
-
-        return lengths;
+        string effect = length.Dotted ? "{d} " : length.Triplet ? "{tu 3} " : "";
+        text.Append(' ').Append(effect);
     }
 
     private static string Quote(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";

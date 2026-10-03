@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Settings;
 
-public enum SplitMethod { WholeSong, EveryNBars, BySections, ByRepeats, EqualParts, ByEmptyBars }
+public enum SplitMethod { WholeSong, EveryNBars, BySections, ByRepeats, EqualParts, ByEmptyBars, EveryNBeats }
 
 public enum CompareMode { NotesAndRhythm, Exact }
 

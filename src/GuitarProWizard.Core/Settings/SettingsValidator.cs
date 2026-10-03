@@ -57,6 +57,7 @@ public static class SettingsValidator
     private static void CheckSplit(SplitSettings split, List<SettingsProblem> problems)
     {
         CheckRange(problems, "Split.BarsPerPart", "Bars per part", split.BarsPerPart, 1, 999);
+        CheckRange(problems, "Split.BeatsPerPart", "Beats per part", split.BeatsPerPart, 1, 64);
         CheckRange(problems, "Split.NumberOfParts", "Number of parts", split.NumberOfParts, 1, 999);
         CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars in a row", split.EmptyBarsInRow, 1, 999);
         CheckRange(problems, "Split.MinimumBarsPerPart", "Minimum bars per part", split.MinimumBarsPerPart, 1, 999);

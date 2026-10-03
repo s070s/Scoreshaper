@@ -82,6 +82,8 @@
                              ToolTip="One part per song: plain conversion, track changes and duplicate removal." />
                 <RadioButton Content="Every N bars" IsChecked="{Binding Settings.IsEveryNBars}"
                              ToolTip="Cut every few bars." />
+                <RadioButton Content="Every N beats (shorter than a bar)" IsChecked="{Binding Settings.IsEveryNBeats}"
+                             ToolTip="Cut every bar into pieces of a few quarter beats, for short practice loops." />
                 <RadioButton Content="By sections" IsChecked="{Binding Settings.IsBySections}"
                              ToolTip="One part per section (verse, chorus…)." />
                 <RadioButton Content="By repeats" IsChecked="{Binding Settings.IsByRepeats}" IsEnabled="{Binding Settings.CanUseByRepeats}"
@@ -99,6 +101,16 @@
                     <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding Settings.IsEveryNBeats, Converter={StaticResource ShowWhenTrue}}">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="How many quarter beats go into each part (at least 1).">
+                    <TextBlock Text="Beats per part" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.BeatsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
+                  <TextBlock Style="{StaticResource Hint}"
+                             Text="Parts never cross a bar line, and the rules below are not used. A held note is never cut: that cut is left out, so the part is longer." />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding Settings.IsBySections, Converter={StaticResource ShowWhenTrue}}">
