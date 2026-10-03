@@ -36,6 +36,11 @@ public static class Dialogs
         MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    public static void ShowProblem(string message)
+    {
+        MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+
     /// <summary>Yes/No question; "No" is the default so Enter never deletes by accident.</summary>
     public static bool Confirm(string message)
     {

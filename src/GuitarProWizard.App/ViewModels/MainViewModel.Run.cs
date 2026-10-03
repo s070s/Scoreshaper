@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
@@ -42,6 +44,9 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string timeText = "";
 
+    [ObservableProperty]
+    private bool showOnlyFailed;
+
     public bool IsIdle => !IsRunning;
 
     public ObservableCollection<string> LogLines { get; } = [];
@@ -49,6 +54,15 @@ public sealed partial class MainViewModel
     public ObservableCollection<ResultRow> Results { get; } = [];
 
     private bool CanRun() => !IsRunning && !HasProblems;
+
+    /// <summary>The table shows the default view of Results, so filtering that view hides rows without removing them.</summary>
+    partial void OnShowOnlyFailedChanged(bool value)
+    {
+        ICollectionView view = CollectionViewSource.GetDefaultView(Results);
+        view.Filter = value ? IsFailedRow : null;
+    }
+
+    private static bool IsFailedRow(object row) => row is ResultRow result && result.Status == nameof(FileStatus.Failed);
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task PreviewAsync() => RunBatchAsync(previewOnly: true);

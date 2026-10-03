@@ -271,6 +271,10 @@ public class TrackOperationTests
     [InlineData(TrackOperationKind.SplitByPitch, "All", 1, "x", "H2", "", "")]
     [InlineData(TrackOperationKind.SplitByPitch, "All", 1, "x", "C4", "C5-, C3-B4", "")]
     [InlineData(TrackOperationKind.Remove, "Guitarz", 1, "x", "C4", "", "")]
+    [InlineData(TrackOperationKind.Remove, "All", 1, "x", "C4", "", "")]
+    [InlineData(TrackOperationKind.Remove, "Guitars, all", 1, "x", "C4", "", "")]
+    [InlineData(TrackOperationKind.KeepOnly, "", 1, "x", "C4", "", "")]
+    [InlineData(TrackOperationKind.Merge, "  ", 1, "x", "C4", "", "")]
     public void ValidateFindsProblems(
         TrackOperationKind kind, string rule, int copies, string replaceText, string splitNote, string ranges, string familyOrder)
     {
@@ -285,7 +289,6 @@ public class TrackOperationTests
     }
 
     [Theory]
-    [InlineData(TrackOperationKind.Remove)]
     [InlineData(TrackOperationKind.Merge)]
     [InlineData(TrackOperationKind.SplitByPitch)]
     [InlineData(TrackOperationKind.Duplicate)]

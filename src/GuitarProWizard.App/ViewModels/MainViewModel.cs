@@ -269,6 +269,18 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void CleanOutputFolder()
     {
+        try
+        {
+            AskAndCleanOutputFolder();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AddLog($"Could not clean everything (a file may be open in another program, or a folder may be locked): {error.Message}");
+        }
+    }
+
+    private void AskAndCleanOutputFolder()
+    {
         var plan = OutputCleaner.Plan(Settings.OutputFolder, Settings.InputFolder);
         if (plan.Problem.Length > 0)
         {
@@ -290,16 +302,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        try
-        {
-            int deleted = OutputCleaner.Clean(plan);
-            Results.Clear();
-            AddLog($"Cleaned the output folder: {deleted} files deleted{reportsText}.");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            AddLog($"Could not clean everything (a file may be open in another program): {error.Message}");
-        }
+        int deleted = OutputCleaner.Clean(plan);
+        Results.Clear();
+        AddLog($"Cleaned the output folder: {deleted} files deleted{reportsText}.");
     }
 
     // ----- Start-up loading -----

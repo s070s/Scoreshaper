@@ -24,6 +24,14 @@ dotnet run --project src/GuitarProWizard.App
 
 Choose the input folder, the output folder and a preset, then press **Preview** (shows the plan, writes nothing) or **Process**. Settings and your own presets are kept in `%AppData%\GuitarProWizard\`.
 
+## Make a release
+
+```bash
+dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Share only `publish\GuitarProWizard.exe` (about 140 MB). It runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**.
+
 ## Run from the command line
 
 ```bash

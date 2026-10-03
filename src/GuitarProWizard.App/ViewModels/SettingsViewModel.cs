@@ -193,7 +193,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void AddOperation()
     {
-        Operations.Add(CreateRow(new TrackOperationSettings()));
+        // Starts with an empty Tracks box: the musician must choose tracks, so a new row can never remove everything by itself.
+        Operations.Add(CreateRow(new TrackOperationSettings { Rule = "" }));
     }
 
     [RelayCommand]

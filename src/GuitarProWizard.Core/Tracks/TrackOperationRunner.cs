@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Loading;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
@@ -47,7 +48,34 @@ public static class TrackOperationRunner
             return "This track operation is not known.";
         }
 
+        string choiceProblem = TrackChoiceProblem(operation);
+        if (choiceProblem.Length > 0)
+        {
+            return choiceProblem;
+        }
+
         return trackOperation.Validate(operation);
+    }
+
+    /// <summary>
+    /// Every change except Reorder works on chosen tracks, so an empty Tracks box is a mistake, not "All".
+    /// Removing all tracks would fail every song, so it is stopped before the run.
+    /// </summary>
+    private static string TrackChoiceProblem(TrackOperationSettings operation)
+    {
+        if (operation.Kind == TrackOperationKind.Reorder)
+        {
+            return "";
+        }
+
+        if (string.IsNullOrWhiteSpace(operation.Rule))
+        {
+            return "Enter which tracks this change is for, for example Guitars, #2 or All.";
+        }
+
+        bool removesEveryTrack = operation.Kind == TrackOperationKind.Remove
+            && TrackRule.TryParse(operation.Rule, out TrackRule rule, out _) && rule.IsAll;
+        return removesEveryTrack ? "Removing all tracks would leave nothing to save. Choose which tracks to remove." : "";
     }
 
     private static ITrackOperation? Create(TrackOperationKind kind) => kind switch

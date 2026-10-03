@@ -42,4 +42,5 @@
 ## After delivery — 12:56
 - Decision (user): 'One file per track / family' stays as is (each track or family is split and de-duplicated on its own).
 - Added 'Clean output folder' button: deletes this app's outputs (.gp, .mid, unfinished temp files, _reports) and empty folders after a Yes/No question (default No); keeps other files; refuses when input is the output folder or inside it, or the output is a drive root. 3 new tests (206 total). Live-tested in the app on output\gui: 1162 files + reports deleted, input/ untouched.
-
+- Release: single-file exe via dotnet publish (README "Make a release"); exe renamed to GuitarProWizard.exe with an app icon; publish/ ignored by Git.
+- Critical-issue fixes: new track-change rows start with an empty Tracks box and "Remove All" or an empty box is blocked before the run; closing during a run asks, stops cleanly and keeps the report; unexpected window errors show a message instead of closing the app (Clean output folder scan now inside error handling); results table shows Status and reason first plus "Show only failed"; unused field labels are grey and the unused "Folder per track or family" shows unticked; row button renamed "Delete row"; estimate checks are skipped in the log when a run is stopped. 209 tests. Live-tested in the app and in the published exe.

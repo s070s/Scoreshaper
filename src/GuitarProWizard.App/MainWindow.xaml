@@ -238,7 +238,7 @@
                           <Button Content="Down" MinWidth="0" Margin="0,0,4,0" ToolTip="Do this change later."
                                   Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                   CommandParameter="{Binding}" />
-                          <Button Content="Remove" MinWidth="0" ToolTip="Delete this change from the list."
+                          <Button Content="Delete row" MinWidth="0" ToolTip="Delete this change from the list."
                                   Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                   CommandParameter="{Binding}" />
                         </WrapPanel>
@@ -415,23 +415,35 @@
 
         <TabControl Grid.Row="4">
           <TabItem Header="Parts">
-            <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="File" Binding="{Binding File}" />
-                <DataGridTextColumn Header="Part" Binding="{Binding Part}" />
-                <DataGridTextColumn Header="Original bars" Binding="{Binding OriginalBars}" />
-                <DataGridTextColumn Header="Section" Binding="{Binding Section}" />
-                <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}" />
-                <DataGridTextColumn Header="Patterns" Binding="{Binding Patterns}" />
-                <DataGridTextColumn Header="Removed duplicates" Binding="{Binding RemovedDuplicates}" />
-                <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}" />
-                <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}" />
-                <DataGridTextColumn Header="File names" Binding="{Binding FileNames}" />
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
-                <DataGridTextColumn Header="Warnings / reason" Binding="{Binding Notes}" />
-              </DataGrid.Columns>
-            </DataGrid>
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Top" Content="Show only failed" IsChecked="{Binding ShowOnlyFailed}"
+                        ToolTip="Hide the parts that worked, so problems are easy to find." />
+              <!-- Status and reason come right after File and Part, so they are visible without scrolling sideways. -->
+              <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
+                        HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="File" Binding="{Binding File}" MaxWidth="260" />
+                  <DataGridTextColumn Header="Part" Binding="{Binding Part}" />
+                  <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
+                  <DataGridTextColumn Header="Warnings / reason" Binding="{Binding Notes}" MaxWidth="420">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="ToolTip" Value="{Binding Notes}" />
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Header="Original bars" Binding="{Binding OriginalBars}" />
+                  <DataGridTextColumn Header="Section" Binding="{Binding Section}" />
+                  <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}" />
+                  <DataGridTextColumn Header="Patterns" Binding="{Binding Patterns}" />
+                  <DataGridTextColumn Header="Removed duplicates" Binding="{Binding RemovedDuplicates}" />
+                  <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}" />
+                  <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}" />
+                  <DataGridTextColumn Header="File names" Binding="{Binding FileNames}" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </DockPanel>
           </TabItem>
           <TabItem Header="Log">
             <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" />

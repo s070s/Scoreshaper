@@ -9,11 +9,15 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
 
+    /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
+    private bool closeWhenStopped;
+
     public MainWindow()
     {
         InitializeComponent();
         DataContext = viewModel;
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
     }
 
@@ -30,6 +34,44 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
-        viewModel.SaveLastSettings();
+        if (!viewModel.IsRunning)
+        {
+            viewModel.SaveLastSettings();
+            return;
+        }
+
+        // Closing in the middle of a run would cut files off and lose the report, so stop properly first.
+        eventArgs.Cancel = true;
+        if (closeWhenStopped)
+        {
+            return;
+        }
+
+        bool stop = Dialogs.Confirm("A run is in progress.\n\nStop it and close when the current songs are finished? " +
+            "Finished files and the report are kept.");
+        if (!stop)
+        {
+            return;
+        }
+
+        closeWhenStopped = true;
+        if (!viewModel.IsRunning)
+        {
+            // The run ended while the question was open, so there is nothing left to stop.
+            Dispatcher.BeginInvoke(Close);
+            return;
+        }
+
+        viewModel.CancelCommand.Execute(null);
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
+        if (runEnded && closeWhenStopped)
+        {
+            // Close after the run has finished updating the window.
+            Dispatcher.BeginInvoke(Close);
+        }
     }
 }

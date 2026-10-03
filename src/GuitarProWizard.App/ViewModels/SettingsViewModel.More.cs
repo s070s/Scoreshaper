@@ -113,6 +113,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Tracks.OutputFiles, value, settings.Tracks, (tracks, newValue) => tracks.OutputFiles = newValue))
             {
                 OnPropertyChanged(nameof(UsesFilePerTrack));
+                OnPropertyChanged(nameof(FolderPerTrack));
             }
         }
     }
@@ -174,7 +175,8 @@ public sealed partial class SettingsViewModel
 
     public bool FolderPerTrack
     {
-        get => settings.Output.FolderPerTrack;
+        // Shown unticked while not used, so the screen never shows a choice that has no effect.
+        get => settings.Output.FolderPerTrack && UsesFilePerTrack;
         set => SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue);
     }
 

@@ -181,7 +181,7 @@ public sealed class BatchProcessor
                 WasCancelled = token.IsCancellationRequested,
                 Elapsed = clock(),
             };
-            LogEstimateAccuracy(result.Elapsed);
+            LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
             if (previewOnly || result.Files.Count == 0)
@@ -194,8 +194,15 @@ public sealed class BatchProcessor
             return result;
         }
 
-        private void LogEstimateAccuracy(TimeSpan actual)
+        private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)
         {
+            if (wasCancelled && estimates.Count > 0)
+            {
+                // A stopped run never reaches its real end time, so comparing would report a false error.
+                log.Write("Estimate checks skipped: the run was stopped early.");
+                return;
+            }
+
             foreach (var estimate in estimates)
             {
                 double errorPercent = (estimate.PredictedTotal - actual).TotalSeconds / Math.Max(0.001, actual.TotalSeconds) * 100;
