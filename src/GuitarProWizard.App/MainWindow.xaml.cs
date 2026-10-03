@@ -1,23 +1,35 @@
-﻿using System.Text;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
+    private readonly MainViewModel viewModel = new();
+
     public MainWindow()
     {
         InitializeComponent();
+        DataContext = viewModel;
+        viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        Closing += OnClosing;
+    }
+
+    /// <summary>Keeps the newest log line in view.</summary>
+    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+    {
+        if (viewModel.LogLines.Count == 0)
+        {
+            return;
+        }
+
+        LogList.ScrollIntoView(viewModel.LogLines[^1]);
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs eventArgs)
+    {
+        viewModel.SaveLastSettings();
     }
 }

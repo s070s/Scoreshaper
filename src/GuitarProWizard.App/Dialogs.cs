@@ -1,0 +1,52 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using Microsoft.Win32;
+
+namespace GuitarProWizard.App;
+
+/// <summary>Small windows and Explorer calls used by the view model.</summary>
+public static class Dialogs
+{
+    private const string AppTitle = "GuitarProWizard";
+
+    /// <summary>Returns the chosen folder, or null when the musician cancels.</summary>
+    public static string? PickFolder(string title, string currentFolder)
+    {
+        var dialog = new OpenFolderDialog { Title = title };
+        if (Directory.Exists(currentFolder))
+        {
+            dialog.InitialDirectory = currentFolder;
+        }
+
+        bool? chosen = dialog.ShowDialog(Application.Current.MainWindow);
+        return chosen == true ? dialog.FolderName : null;
+    }
+
+    /// <summary>Returns the typed preset name (trimmed), or null when the musician cancels.</summary>
+    public static string? AskPresetName()
+    {
+        var window = new PresetNameWindow { Owner = Application.Current.MainWindow };
+        return window.ShowDialog() == true ? window.PresetName : null;
+    }
+
+    public static void ShowMessage(string message)
+    {
+        MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem.</summary>
+    public static string OpenFolder(string folder)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+            return "";
+        }
+        catch (Win32Exception exception)
+        {
+            return $"Could not open the output folder: {exception.Message}";
+        }
+    }
+}

@@ -1,0 +1,308 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// Wraps one WizardSettings object for the window. Every property reads and writes the settings object
+/// directly, so the settings object is always up to date. Any change raises PropertyChanged.
+/// This file: loading, input, split and track operations. SettingsViewModel.More.cs: everything else.
+/// </summary>
+public sealed partial class SettingsViewModel : ObservableObject
+{
+    private const string GuitarPro7Type = ".gp";
+    private const string GuitarPro6Type = ".gpx";
+    private const string GuitarPro5Type = ".gp5";
+    private const string GuitarPro4Type = ".gp4";
+    private const string GuitarPro3Type = ".gp3";
+
+    private WizardSettings settings;
+
+    public SettingsViewModel(WizardSettings startSettings)
+    {
+        settings = startSettings;
+        Operations.CollectionChanged += OnOperationsChanged;
+        LoadOperations();
+    }
+
+    public ObservableCollection<TrackOperationViewModel> Operations { get; } = [];
+
+    /// <summary>Replaces all settings at once (used for presets) and refreshes the whole window.</summary>
+    public void Load(WizardSettings newSettings)
+    {
+        settings = newSettings;
+        LoadOperations();
+        OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>Returns a copy, so a running batch is not affected by later edits.</summary>
+    public WizardSettings ToSettings() => settings.Clone();
+
+    /// <summary>Shows each track operation problem next to its row.</summary>
+    public void ShowOperationErrors(List<SettingsProblem> problems)
+    {
+        for (int index = 0; index < Operations.Count; index++)
+        {
+            string field = $"Tracks.Operations[{index}]";
+            SettingsProblem? problem = problems.FirstOrDefault(item => item.Field == field);
+            Operations[index].ErrorText = problem?.Message ?? "";
+        }
+    }
+
+    public string PresetName
+    {
+        get => settings.PresetName;
+        set => SetProperty(settings.PresetName, value, settings, (all, newValue) => all.PresetName = newValue);
+    }
+
+    // ----- Input -----
+
+    public string InputFolder
+    {
+        get => settings.Input.InputFolder;
+        set => SetProperty(settings.Input.InputFolder, value, settings.Input, (input, newValue) => input.InputFolder = newValue);
+    }
+
+    public bool IncludeSubfolders
+    {
+        get => settings.Input.IncludeSubfolders;
+        set => SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue);
+    }
+
+    public bool IncludeGuitarPro7 { get => HasFileType(GuitarPro7Type); set => SetFileType(GuitarPro7Type, value); }
+    public bool IncludeGuitarPro6 { get => HasFileType(GuitarPro6Type); set => SetFileType(GuitarPro6Type, value); }
+    public bool IncludeGuitarPro5 { get => HasFileType(GuitarPro5Type); set => SetFileType(GuitarPro5Type, value); }
+    public bool IncludeGuitarPro4 { get => HasFileType(GuitarPro4Type); set => SetFileType(GuitarPro4Type, value); }
+    public bool IncludeGuitarPro3 { get => HasFileType(GuitarPro3Type); set => SetFileType(GuitarPro3Type, value); }
+
+    // ----- Split method -----
+
+    public SplitMethod Method
+    {
+        get => settings.Split.Method;
+        set
+        {
+            if (SetProperty(settings.Split.Method, value, settings.Split, (split, newValue) => split.Method = newValue))
+            {
+                // The radio buttons and the visible method settings all follow the method.
+                OnPropertyChanged(string.Empty);
+            }
+        }
+    }
+
+    public bool IsWholeSong { get => Method == SplitMethod.WholeSong; set => ChooseMethod(SplitMethod.WholeSong, value); }
+    public bool IsEveryNBars { get => Method == SplitMethod.EveryNBars; set => ChooseMethod(SplitMethod.EveryNBars, value); }
+    public bool IsBySections { get => Method == SplitMethod.BySections; set => ChooseMethod(SplitMethod.BySections, value); }
+    public bool IsByRepeats { get => Method == SplitMethod.ByRepeats; set => ChooseMethod(SplitMethod.ByRepeats, value); }
+    public bool IsEqualParts { get => Method == SplitMethod.EqualParts; set => ChooseMethod(SplitMethod.EqualParts, value); }
+    public bool IsByEmptyBars { get => Method == SplitMethod.ByEmptyBars; set => ChooseMethod(SplitMethod.ByEmptyBars, value); }
+
+    /// <summary>Snapping is used only by Every N bars and Equal parts.</summary>
+    public bool UsesSnap => IsEveryNBars || IsEqualParts;
+
+    /// <summary>"By repeats" makes no sense once repeats are written out as plain bars.</summary>
+    public bool CanUseByRepeats => !WriteOutRepeats;
+
+    public int BarsPerPart
+    {
+        get => settings.Split.BarsPerPart;
+        set => SetProperty(settings.Split.BarsPerPart, value, settings.Split, (split, newValue) => split.BarsPerPart = newValue);
+    }
+
+    public bool UseSectionMarkers
+    {
+        get => settings.Split.UseSectionMarkers;
+        set => SetProperty(settings.Split.UseSectionMarkers, value, settings.Split, (split, newValue) => split.UseSectionMarkers = newValue);
+    }
+
+    public bool FindSectionsFromMusic
+    {
+        get => settings.Split.FindSectionsFromMusic;
+        set => SetProperty(settings.Split.FindSectionsFromMusic, value, settings.Split, (split, newValue) => split.FindSectionsFromMusic = newValue);
+    }
+
+    public int NumberOfParts
+    {
+        get => settings.Split.NumberOfParts;
+        set => SetProperty(settings.Split.NumberOfParts, value, settings.Split, (split, newValue) => split.NumberOfParts = newValue);
+    }
+
+    public int EmptyBarsInRow
+    {
+        get => settings.Split.EmptyBarsInRow;
+        set => SetProperty(settings.Split.EmptyBarsInRow, value, settings.Split, (split, newValue) => split.EmptyBarsInRow = newValue);
+    }
+
+    // ----- Split rules -----
+
+    public int MinimumBarsPerPart
+    {
+        get => settings.Split.MinimumBarsPerPart;
+        set => SetProperty(settings.Split.MinimumBarsPerPart, value, settings.Split, (split, newValue) => split.MinimumBarsPerPart = newValue);
+    }
+
+    public int MaximumBarsPerPart
+    {
+        get => settings.Split.MaximumBarsPerPart;
+        set => SetProperty(settings.Split.MaximumBarsPerPart, value, settings.Split, (split, newValue) => split.MaximumBarsPerPart = newValue);
+    }
+
+    public int SnapWithinBars
+    {
+        get => settings.Split.SnapWithinBars;
+        set => SetProperty(settings.Split.SnapWithinBars, value, settings.Split, (split, newValue) => split.SnapWithinBars = newValue);
+    }
+
+    public bool KeepRepeatBlocksWhole
+    {
+        get => settings.Split.KeepRepeatBlocksWhole;
+        set => SetProperty(settings.Split.KeepRepeatBlocksWhole, value, settings.Split, (split, newValue) => split.KeepRepeatBlocksWhole = newValue);
+    }
+
+    public bool AllowShorterLastPart
+    {
+        get => settings.Split.AllowShorterLastPart;
+        set => SetProperty(settings.Split.AllowShorterLastPart, value, settings.Split, (split, newValue) => split.AllowShorterLastPart = newValue);
+    }
+
+    public bool LeaveOutEmptyBars
+    {
+        get => settings.Split.LeaveOutEmptyBars;
+        set => SetProperty(settings.Split.LeaveOutEmptyBars, value, settings.Split, (split, newValue) => split.LeaveOutEmptyBars = newValue);
+    }
+
+    public bool WriteOutRepeats
+    {
+        get => settings.Split.WriteOutRepeats;
+        set
+        {
+            if (SetProperty(settings.Split.WriteOutRepeats, value, settings.Split, (split, newValue) => split.WriteOutRepeats = newValue))
+            {
+                OnPropertyChanged(nameof(CanUseByRepeats));
+            }
+        }
+    }
+
+    // ----- Track operations -----
+
+    [RelayCommand]
+    private void AddOperation()
+    {
+        Operations.Add(CreateRow(new TrackOperationSettings()));
+    }
+
+    [RelayCommand]
+    private void RemoveOperation(TrackOperationViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        row.PropertyChanged -= OnOperationRowChanged;
+        Operations.Remove(row);
+    }
+
+    [RelayCommand]
+    private void MoveOperationUp(TrackOperationViewModel? row)
+    {
+        int index = row is null ? -1 : Operations.IndexOf(row);
+        if (index <= 0)
+        {
+            return;
+        }
+
+        Operations.Move(index, index - 1);
+    }
+
+    [RelayCommand]
+    private void MoveOperationDown(TrackOperationViewModel? row)
+    {
+        int index = row is null ? -1 : Operations.IndexOf(row);
+        if (index < 0 || index >= Operations.Count - 1)
+        {
+            return;
+        }
+
+        Operations.Move(index, index + 1);
+    }
+
+    private void LoadOperations()
+    {
+        // Copy first: clearing the rows below writes a new list back into the settings.
+        List<TrackOperationSettings> models = [.. settings.Tracks.Operations];
+        foreach (TrackOperationViewModel row in Operations)
+        {
+            row.PropertyChanged -= OnOperationRowChanged;
+        }
+
+        Operations.Clear();
+        foreach (TrackOperationSettings model in models)
+        {
+            Operations.Add(CreateRow(model));
+        }
+    }
+
+    private TrackOperationViewModel CreateRow(TrackOperationSettings model)
+    {
+        var row = new TrackOperationViewModel(model);
+        row.PropertyChanged += OnOperationRowChanged;
+        return row;
+    }
+
+    private void OnOperationsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+    {
+        // Keep the settings list in the same order as the rows on screen.
+        settings.Tracks.Operations = [.. Operations.Select(row => row.Model)];
+        OnPropertyChanged(nameof(Operations));
+    }
+
+    private void OnOperationRowChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        // The error text is not a setting; passing it on would check the settings again forever.
+        if (eventArgs.PropertyName == nameof(TrackOperationViewModel.ErrorText))
+        {
+            return;
+        }
+
+        OnPropertyChanged(nameof(Operations));
+    }
+
+    // ----- Helpers -----
+
+    private void ChooseMethod(SplitMethod method, bool isChosen)
+    {
+        // A radio button reports "false" when another one is picked; only the picked one counts.
+        if (isChosen)
+        {
+            Method = method;
+        }
+    }
+
+    private bool HasFileType(string fileType) => settings.Input.FileTypes.Contains(fileType);
+
+    private void SetFileType(string fileType, bool include, [CallerMemberName] string? propertyName = null)
+    {
+        List<string> fileTypes = settings.Input.FileTypes;
+        if (fileTypes.Contains(fileType) == include)
+        {
+            return;
+        }
+
+        if (include)
+        {
+            fileTypes.Add(fileType);
+        }
+        else
+        {
+            fileTypes.Remove(fileType);
+        }
+
+        OnPropertyChanged(propertyName);
+    }
+}

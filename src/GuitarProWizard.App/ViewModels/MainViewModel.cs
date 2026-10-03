@@ -1,0 +1,308 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The main window: presets, settings checks, folders. MainViewModel.Run.cs holds Preview/Process.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly SettingsStore store = new();
+    private Dictionary<string, WizardSettings> userPresets;
+
+    /// <summary>True while the program itself changes settings or the preset, so it is not seen as a manual change.</summary>
+    private bool isChangingQuietly;
+
+    [ObservableProperty]
+    private string? selectedPreset;
+
+    [ObservableProperty]
+    private FieldErrors errors = FieldErrors.None;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand))]
+    private bool hasProblems;
+
+    public MainViewModel()
+    {
+        WizardSettings startSettings = LoadStartSettings();
+        userPresets = LoadUserPresets();
+        Settings = new SettingsViewModel(startSettings);
+        Settings.PropertyChanged += OnSettingsChanged;
+        RefreshPresetNames(startSettings.PresetName);
+        CheckSettings();
+    }
+
+    public SettingsViewModel Settings { get; }
+
+    public ObservableCollection<string> PresetNames { get; } = [];
+
+    /// <summary>All problem messages, shown as a summary in the run area.</summary>
+    public ObservableCollection<string> Problems { get; } = [];
+
+    /// <summary>Saves the current settings so they come back at the next start.</summary>
+    public void SaveLastSettings()
+    {
+        try
+        {
+            store.SaveLast(Settings.ToSettings());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            AddLog($"Could not save the settings: {exception.Message}");
+        }
+    }
+
+    // ----- Presets -----
+
+    partial void OnSelectedPresetChanged(string? value)
+    {
+        if (isChangingQuietly || value is null || value == BuiltInPresets.CustomPresetName)
+        {
+            return;
+        }
+
+        ApplyPreset(value);
+    }
+
+    private void ApplyPreset(string presetName)
+    {
+        WizardSettings? presetSettings = CreatePresetSettings(presetName);
+        if (presetSettings is null)
+        {
+            return;
+        }
+
+        // Choosing a preset keeps the chosen folders.
+        presetSettings.Input.InputFolder = Settings.InputFolder;
+        presetSettings.Output.OutputFolder = Settings.OutputFolder;
+        presetSettings.PresetName = presetName;
+
+        isChangingQuietly = true;
+        Settings.Load(presetSettings);
+        isChangingQuietly = false;
+        CheckSettings();
+    }
+
+    private WizardSettings? CreatePresetSettings(string presetName)
+    {
+        if (BuiltInPresets.Exists(presetName))
+        {
+            return BuiltInPresets.Create(presetName);
+        }
+
+        if (userPresets.TryGetValue(presetName, out WizardSettings? userSettings))
+        {
+            return userSettings.Clone();
+        }
+
+        return null;
+    }
+
+    [RelayCommand]
+    private void SavePreset()
+    {
+        string? presetName = Dialogs.AskPresetName();
+        if (presetName is null)
+        {
+            return;
+        }
+
+        string problem = CheckPresetName(presetName);
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowMessage(problem);
+            return;
+        }
+
+        try
+        {
+            store.SaveUserPreset(presetName, Settings.ToSettings());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Dialogs.ShowMessage($"Could not save the preset: {exception.Message}");
+            return;
+        }
+
+        userPresets = LoadUserPresets();
+        RefreshPresetNames(presetName);
+    }
+
+    private static string CheckPresetName(string presetName)
+    {
+        if (presetName.Length == 0)
+        {
+            return "Please enter a name for the preset.";
+        }
+
+        bool isReservedName = presetName == BuiltInPresets.CustomPresetName || BuiltInPresets.Exists(presetName);
+        if (isReservedName)
+        {
+            return "That name belongs to a built-in preset. Please choose another name.";
+        }
+
+        return "";
+    }
+
+    /// <summary>Rebuilds the preset list (built-in, then saved, then Custom) and selects the given one.</summary>
+    private void RefreshPresetNames(string presetToSelect)
+    {
+        isChangingQuietly = true;
+        PresetNames.Clear();
+        foreach (string name in BuiltInPresets.Names)
+        {
+            PresetNames.Add(name);
+        }
+
+        foreach (string name in userPresets.Keys.Order())
+        {
+            bool isReservedName = name == BuiltInPresets.CustomPresetName || BuiltInPresets.Exists(name);
+            if (!isReservedName)
+            {
+                PresetNames.Add(name);
+            }
+        }
+
+        PresetNames.Add(BuiltInPresets.CustomPresetName);
+        string knownPreset = PresetNames.Contains(presetToSelect) ? presetToSelect : BuiltInPresets.CustomPresetName;
+        SelectedPreset = knownPreset;
+        Settings.PresetName = knownPreset;
+        isChangingQuietly = false;
+    }
+
+    // ----- Settings changes and checks -----
+
+    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (isChangingQuietly)
+        {
+            return;
+        }
+
+        if (!IsFolderSetting(eventArgs.PropertyName))
+        {
+            MarkAsCustom();
+        }
+
+        CheckSettings();
+    }
+
+    /// <summary>Folders are kept when presets change, so changing a folder does not make the preset "Custom".</summary>
+    private static bool IsFolderSetting(string? propertyName) =>
+        propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder);
+
+    private void MarkAsCustom()
+    {
+        if (SelectedPreset == BuiltInPresets.CustomPresetName)
+        {
+            return;
+        }
+
+        isChangingQuietly = true;
+        SelectedPreset = BuiltInPresets.CustomPresetName;
+        Settings.PresetName = BuiltInPresets.CustomPresetName;
+        isChangingQuietly = false;
+    }
+
+    private void CheckSettings()
+    {
+        List<SettingsProblem> problems = ValidateSettings(Settings.ToSettings());
+        Errors = new FieldErrors(problems);
+        Settings.ShowOperationErrors(problems);
+        Problems.Clear();
+        foreach (SettingsProblem problem in problems)
+        {
+            Problems.Add(problem.Message);
+        }
+
+        HasProblems = problems.Count > 0;
+    }
+
+    /// <summary>
+    /// TEMPORARY until the track rule module is merged: SettingsValidator calls TrackRule.TryParse and
+    /// TrackOperationRunner.Validate, which still throw NotImplementedException. Until then no problems are
+    /// shown, so the window can open. Remove the try/catch after integration.
+    /// </summary>
+    private static List<SettingsProblem> ValidateSettings(WizardSettings settings)
+    {
+        try
+        {
+            return SettingsValidator.Validate(settings);
+        }
+        catch (NotImplementedException)
+        {
+            return [];
+        }
+    }
+
+    // ----- Folders -----
+
+    [RelayCommand]
+    private void BrowseInputFolder()
+    {
+        string? folder = Dialogs.PickFolder("Choose the folder with your Guitar Pro files", Settings.InputFolder);
+        if (folder is not null)
+        {
+            Settings.InputFolder = folder;
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseOutputFolder()
+    {
+        string? folder = Dialogs.PickFolder("Choose where the new files go", Settings.OutputFolder);
+        if (folder is not null)
+        {
+            Settings.OutputFolder = folder;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenOutputFolder()
+    {
+        string folder = Settings.OutputFolder;
+        if (!Directory.Exists(folder))
+        {
+            AddLog("The output folder does not exist yet.");
+            return;
+        }
+
+        string problem = Dialogs.OpenFolder(folder);
+        if (problem.Length > 0)
+        {
+            AddLog(problem);
+        }
+    }
+
+    // ----- Start-up loading -----
+
+    private WizardSettings LoadStartSettings()
+    {
+        try
+        {
+            return store.LoadLast();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new WizardSettings();
+        }
+    }
+
+    private Dictionary<string, WizardSettings> LoadUserPresets()
+    {
+        try
+        {
+            return store.LoadUserPresets();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+}
