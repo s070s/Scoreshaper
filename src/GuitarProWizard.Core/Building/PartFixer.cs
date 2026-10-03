@@ -1,0 +1,245 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Building;
+
+/// <summary>
+/// Fix-ups after bars were taken out of their song: tempo carry-over, ties across gaps, moved section markers,
+/// pickup bar, and broken repeat blocks / alternate endings (closed by removing the broken signs, with a warning).
+/// </summary>
+public static class PartFixer
+{
+    public static void Apply(Score part, IReadOnlyList<int> sourceBars, BarPool pool, bool removeRepeatSigns, List<string> warnings)
+    {
+        double partTempo = -1;
+        for (int position = 0; position < sourceBars.Count; position++)
+        {
+            var masterBar = part.MasterBars[position];
+            bool startsAfterGap = position == 0 || sourceBars[position] != sourceBars[position - 1] + 1;
+            if (startsAfterGap)
+            {
+                CarryTempo(masterBar, pool.BarInfos[sourceBars[position]].Tempo, partTempo);
+                ClearTiesAcrossGap(part, position);
+                MoveMarkerFromRemovedBars(masterBar, sourceBars, position, pool);
+            }
+
+            partTempo = CurrentTempo(masterBar, partTempo);
+            bool isSongPickup = position == 0 && sourceBars[0] == 0;
+            if (!isSongPickup)
+            {
+                masterBar.IsAnacrusis = false;
+            }
+        }
+
+        if (removeRepeatSigns)
+        {
+            RemoveAllRepeatSigns(part);
+            return;
+        }
+
+        RepeatFixer.CloseBrokenRepeats(part, sourceBars, warnings);
+    }
+
+    private static void CarryTempo(MasterBar masterBar, double tempoInEffect, double partTempo)
+    {
+        if (masterBar.TempoAutomations.Count > 0 || tempoInEffect == partTempo)
+        {
+            return;
+        }
+
+        masterBar.TempoAutomations.Add(new Automation
+        {
+            Type = AutomationType.Tempo,
+            Value = tempoInEffect,
+            RatioPosition = 0,
+            IsLinear = false,
+        });
+    }
+
+    private static double CurrentTempo(MasterBar masterBar, double partTempo)
+    {
+        int count = masterBar.TempoAutomations.Count;
+        return count == 0 ? partTempo : masterBar.TempoAutomations[count - 1].Value;
+    }
+
+    /// <summary>Ties into a bar that is no longer next to it are cleared on both sides.</summary>
+    private static void ClearTiesAcrossGap(Score part, int position)
+    {
+        foreach (var track in part.Tracks)
+        {
+            foreach (var staff in track.Staves)
+            {
+                ClearTieDestinations(staff.Bars[position]);
+                if (position > 0)
+                {
+                    ClearTieOrigins(staff.Bars[position - 1]);
+                }
+            }
+        }
+    }
+
+    private static void ClearTieDestinations(Bar bar)
+    {
+        foreach (var voice in bar.Voices)
+        {
+            if (voice.Beats.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var note in voice.Beats[0].Notes)
+            {
+                note.IsTieDestination = false;
+                note.TieOrigin = null;
+            }
+        }
+    }
+
+    private static void ClearTieOrigins(Bar bar)
+    {
+        foreach (var voice in bar.Voices)
+        {
+            if (voice.Beats.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var note in voice.Beats[voice.Beats.Count - 1].Notes)
+            {
+                note.TieDestination = null;
+            }
+        }
+    }
+
+    /// <summary>A section marker on a removed bar moves to the next kept bar.</summary>
+    private static void MoveMarkerFromRemovedBars(MasterBar masterBar, IReadOnlyList<int> sourceBars, int position, BarPool pool)
+    {
+        if (position == 0 || masterBar.Section != null)
+        {
+            return;
+        }
+
+        int firstRemoved = sourceBars[position - 1] + 1;
+        int lastRemoved = sourceBars[position] - 1;
+        for (int barIndex = lastRemoved; barIndex >= firstRemoved; barIndex--)
+        {
+            var section = pool.Sections[barIndex];
+            if (section != null)
+            {
+                masterBar.Section = new Section { Marker = section.Marker, Text = section.Text };
+                return;
+            }
+        }
+    }
+
+    private static void RemoveAllRepeatSigns(Score part)
+    {
+        foreach (var masterBar in part.MasterBars)
+        {
+            masterBar.IsRepeatStart = false;
+            masterBar.RepeatCount = 0;
+            masterBar.AlternateEndings = 0;
+        }
+    }
+}
+
+/// <summary>Keeps only complete repeat blocks inside a part; broken signs are removed with a warning.</summary>
+public static class RepeatFixer
+{
+    public static void CloseBrokenRepeats(Score part, IReadOnlyList<int> sourceBars, List<string> warnings)
+    {
+        var bars = part.MasterBars;
+        var insideValidRepeat = new bool[bars.Count];
+        int openStart = -1;
+        for (int position = 0; position < bars.Count; position++)
+        {
+            var masterBar = bars[position];
+            if (masterBar.IsRepeatStart)
+            {
+                RemoveUnclosedStart(bars, openStart, warnings);
+                openStart = position;
+            }
+
+            if (!masterBar.IsRepeatEnd)
+            {
+                continue;
+            }
+
+            int blockStart = openStart >= 0 ? openStart : ImplicitStart(sourceBars);
+            if (blockStart < 0 || HasGap(sourceBars, blockStart, position))
+            {
+                masterBar.RepeatCount = 0;
+                RemoveUnclosedStart(bars, openStart, warnings);
+                warnings.Add($"Repeat end at bar {sourceBars[position] + 1} had no matching start in this part; repeat sign removed.");
+            }
+            else
+            {
+                MarkRange(insideValidRepeat, blockStart, position);
+            }
+
+            openStart = -1;
+        }
+
+        RemoveUnclosedStart(bars, openStart, warnings);
+        RemoveStrayAlternateEndings(bars, insideValidRepeat, sourceBars, warnings);
+    }
+
+    /// <summary>A repeat end without a start repeats from the song start, which only holds when the part starts there.</summary>
+    private static int ImplicitStart(IReadOnlyList<int> sourceBars) => sourceBars.Count > 0 && sourceBars[0] == 0 ? 0 : -1;
+
+    private static bool HasGap(IReadOnlyList<int> sourceBars, int from, int to)
+    {
+        for (int position = from + 1; position <= to; position++)
+        {
+            if (sourceBars[position] != sourceBars[position - 1] + 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void MarkRange(bool[] marks, int from, int to)
+    {
+        for (int position = from; position <= to; position++)
+        {
+            marks[position] = true;
+        }
+    }
+
+    private static void RemoveUnclosedStart(IList<MasterBar> bars, int openStart, List<string> warnings)
+    {
+        if (openStart < 0 || !bars[openStart].IsRepeatStart)
+        {
+            return;
+        }
+
+        bars[openStart].IsRepeatStart = false;
+        warnings.Add($"Repeat start in part bar {openStart + 1} had no end in this part; repeat sign removed.");
+    }
+
+    /// <summary>Alternate endings stay only inside a complete repeat or directly after one.</summary>
+    private static void RemoveStrayAlternateEndings(
+        IList<MasterBar> bars, bool[] insideValidRepeat, IReadOnlyList<int> sourceBars, List<string> warnings)
+    {
+        for (int position = 0; position < bars.Count; position++)
+        {
+            if (bars[position].AlternateEndings == 0)
+            {
+                continue;
+            }
+
+            bool follows = position > 0
+                && (insideValidRepeat[position - 1] || bars[position - 1].AlternateEndings != 0)
+                && sourceBars[position] == sourceBars[position - 1] + 1;
+            if (insideValidRepeat[position] || follows)
+            {
+                insideValidRepeat[position] = true;
+                continue;
+            }
+
+            bars[position].AlternateEndings = 0;
+            warnings.Add($"Alternate ending at bar {sourceBars[position] + 1} lost its repeat in this part; ending removed.");
+        }
+    }
+}

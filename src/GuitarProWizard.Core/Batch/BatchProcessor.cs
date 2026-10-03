@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
@@ -5,7 +7,212 @@ namespace GuitarProWizard.Core.Batch;
 /// <summary>Runs Preview (previewOnly = true, nothing written) or Process over the input folder.</summary>
 public sealed class BatchProcessor
 {
+    private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
+    private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
+
+    private readonly Func<TimeSpan>? clockOverride;
+
+    public BatchProcessor(Func<TimeSpan>? clockOverride = null)
+    {
+        this.clockOverride = clockOverride;
+    }
+
     public Task<BatchResult> RunAsync(
-        WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    {
+        var problems = SettingsValidator.Validate(settings);
+        if (problems.Count > 0)
+        {
+            throw new ArgumentException(string.Join(Environment.NewLine, problems.Select(problem => problem.Message)));
+        }
+
+        var frozenSettings = settings.Clone();
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride).Run(cancellationToken));
+    }
+
+    /// <summary>State of one run; all counters change under one lock.</summary>
+    private sealed class BatchRun
+    {
+        private readonly object gate = new();
+        private readonly WizardSettings settings;
+        private readonly bool previewOnly;
+        private readonly IProgress<BatchProgress>? progress;
+        private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+        private readonly Func<TimeSpan> clock;
+        private readonly RunLog log;
+        private readonly List<(double Fraction, TimeSpan Elapsed, TimeSpan PredictedTotal)> estimates = [];
+        private TimeEstimator estimator = new(1, () => TimeSpan.Zero);
+        private FileReport[] reports = [];
+        private int filesDone;
+        private string currentFile = "";
+        private int nextCheckpoint;
+        private CancellationToken token;
+
+        public BatchRun(WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride)
+        {
+            this.settings = settings;
+            this.previewOnly = previewOnly;
+            this.progress = progress;
+            clock = clockOverride ?? (() => stopwatch.Elapsed);
+            log = new RunLog();
+        }
+
+        public BatchResult Run(CancellationToken cancellationToken)
+        {
+            token = cancellationToken;
+            DateTime startedAt = DateTime.Now;
+            log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
+            Send("Scanning the input folder…", null);
+            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder);
+            log.Write($"Found {files.Count} Guitar Pro files.");
+            var sizes = files.Select(file => Math.Max(1, new FileInfo(file).Length)).ToArray();
+            estimator = new TimeEstimator(sizes.Sum(), clock);
+            reports = files.Select(file => new FileReport
+            {
+                SourcePath = file,
+                RelativePath = Path.GetRelativePath(settings.Input.InputFolder, file),
+            }).ToArray();
+
+            using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
+            {
+                ProcessAll(files, sizes);
+            }
+
+            var result = Summarize(startedAt);
+            Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");
+            return result;
+        }
+
+        private void ProcessAll(List<string> files, long[] sizes)
+        {
+            var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int degree = settings.Run.ParallelFiles ? Math.Max(1, Environment.ProcessorCount / 2) : 1;
+            var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
+            Parallel.For(0, files.Count, options, index =>
+            {
+                if (token.IsCancellationRequested)
+                {
+                    reports[index].Status = FileStatus.Cancelled;
+                    reports[index].Reason = "Cancelled before this file started.";
+                    return;
+                }
+
+                ProcessOne(index, sizes[index], usedPaths);
+            });
+        }
+
+        private void ProcessOne(int index, long size, ISet<string> usedPaths)
+        {
+            var report = reports[index];
+            lock (gate)
+            {
+                currentFile = report.RelativePath;
+            }
+
+            var processor = new SongProcessor(settings, previewOnly, usedPaths);
+            var finished = processor.Process(
+                report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
+            reports[index] = finished;
+            estimator.FinishFile(index, size);
+            string line = $"{finished.Status}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
+            lock (gate)
+            {
+                filesDone++;
+            }
+
+            log.Write(line);
+            RecordEstimateCheckpoint();
+            Send(null, line);
+        }
+
+        private void RecordEstimateCheckpoint()
+        {
+            lock (gate)
+            {
+                double fraction = estimator.Fraction;
+                if (nextCheckpoint >= EstimateCheckpoints.Length || fraction < EstimateCheckpoints[nextCheckpoint])
+                {
+                    return;
+                }
+
+                nextCheckpoint++;
+                var left = estimator.EstimateTimeLeft();
+                if (left == null)
+                {
+                    return;
+                }
+
+                var elapsed = clock();
+                estimates.Add((fraction, elapsed, elapsed + left.Value));
+                log.Write($"Time estimate at {fraction:P0} done: about {TimeEstimator.FormatDuration(left.Value)} left " +
+                    $"(predicted total {TimeEstimator.FormatDuration(elapsed + left.Value)}).");
+            }
+        }
+
+        private BatchResult Summarize(DateTime startedAt)
+        {
+            var result = new BatchResult
+            {
+                Files = [.. reports],
+                Successful = reports.Count(report => report.Status == FileStatus.Success),
+                Failed = reports.Count(report => report.Status == FileStatus.Failed),
+                Skipped = reports.Count(report => report.Status == FileStatus.Skipped),
+                Cancelled = reports.Count(report => report.Status == FileStatus.Cancelled),
+                WasCancelled = token.IsCancellationRequested,
+                Elapsed = clock(),
+            };
+            LogEstimateAccuracy(result.Elapsed);
+            log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
+                $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
+            if (previewOnly || result.Files.Count == 0)
+            {
+                return result;
+            }
+
+            result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+            ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+            return result;
+        }
+
+        private void LogEstimateAccuracy(TimeSpan actual)
+        {
+            foreach (var estimate in estimates)
+            {
+                double errorPercent = (estimate.PredictedTotal - actual).TotalSeconds / Math.Max(0.001, actual.TotalSeconds) * 100;
+                string verdict = Math.Abs(errorPercent) <= 20 ? "within ±20%" : "outside ±20%";
+                log.Write($"Estimate check at {estimate.Fraction:P0}: predicted {TimeEstimator.FormatDuration(estimate.PredictedTotal)}, " +
+                    $"actual {TimeEstimator.FormatDuration(actual)} ({errorPercent:+0;-0}%, {verdict}).");
+            }
+        }
+
+        private void Send(string? timeTextOverride, string? logLine)
+        {
+            if (progress == null)
+            {
+                return;
+            }
+
+            BatchProgress snapshot;
+            lock (gate)
+            {
+                string timeText = timeTextOverride ?? (token.IsCancellationRequested
+                    ? "Stopping after the current file…"
+                    : estimator.TimeLeftText());
+                snapshot = new BatchProgress(
+                    filesDone,
+                    reports.Length,
+                    currentFile,
+                    reports.Count(report => report.Status == FileStatus.Success),
+                    reports.Count(report => report.Status == FileStatus.Failed),
+                    reports.Count(report => report.Status == FileStatus.Skipped),
+                    estimator.Fraction,
+                    clock(),
+                    timeText,
+                    logLine,
+                    token.IsCancellationRequested);
+            }
+
+            progress.Report(snapshot);
+        }
+    }
 }

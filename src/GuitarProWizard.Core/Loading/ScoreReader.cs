@@ -11,6 +11,24 @@ namespace GuitarProWizard.Core.Loading;
 public static class ScoreReader
 {
     private static readonly byte[] ZipSignature = [(byte)'P', (byte)'K'];
+    private const string WarmUpSong = ". :4 0.6 2.6 3.6 0.6 |";
+
+    /// <summary>
+    /// alphaTab fills shared lookup tables on first use and is not thread-safe while doing so; using every part once
+    /// here (the runtime runs this only once, on one thread) makes later parallel use safe.
+    /// </summary>
+    static ScoreReader()
+    {
+        var settings = new AlphaTab.Settings();
+        var importer = new AlphaTexImporter();
+        importer.InitFromString(WarmUpSong, settings);
+        var score = importer.ReadScore();
+        var bytes = AlphaTabBytes.ToArray(new Gp7Exporter().Export(score, settings));
+        ScoreLoader.LoadScoreFromBytes(bytes, settings);
+        var midiFile = new AlphaTab.Midi.MidiFile { Format = AlphaTab.Midi.MidiFileFormat.MultiTrack };
+        new AlphaTab.Midi.MidiFileGenerator(score, settings, new AlphaTab.Midi.AlphaSynthMidiFileHandler(midiFile, true)).Generate();
+        midiFile.ToBinary();
+    }
 
     /// <summary>New alphaTab settings per call, so parallel files never share state.</summary>
     public static AlphaTab.Settings CreateAlphaTabSettings() => new();

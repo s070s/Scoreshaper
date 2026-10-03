@@ -1,0 +1,100 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Duplicates;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Splitting;
+using GuitarProWizard.Core.Tracks;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Core.Batch;
+
+/// <summary>The plan for one output track group of a song: analysis plus its parts.</summary>
+public sealed class SongJob
+{
+    public required TrackGroup Group { get; init; }
+    public required SongAnalysis Analysis { get; init; }
+    public List<PartPlan> Parts { get; set; } = [];
+    public List<string> WholeSongRemoved { get; } = [];
+    public List<string> Warnings { get; } = [];
+}
+
+/// <summary>A planning rule was broken (bar lost or doubled); the file fails with this reason.</summary>
+public sealed class PlanException(string message) : Exception(message);
+
+/// <summary>Pipeline steps 4–7 (spec section 11): analyze, remove duplicates, split.</summary>
+public static class SongPlanner
+{
+    public static SongJob Plan(Score score, BarPool pool, TrackGroup group, WizardSettings settings)
+    {
+        var analysis = Analyze(score, pool, group, settings);
+        var job = new SongJob { Group = group, Analysis = analysis };
+        var removedOnPurpose = new HashSet<int>();
+        var bars = Enumerable.Range(0, pool.BarCount).ToList();
+        var mode = settings.Duplicates.Mode;
+        if (mode is DuplicateRemovalMode.InWholeSong or DuplicateRemovalMode.Both)
+        {
+            var removal = DuplicateRemover.RemoveRepeats(bars, analysis, settings.Match, settings.Duplicates);
+            removedOnPurpose.UnionWith(bars.Except(removal.KeptBars));
+            job.WholeSongRemoved.AddRange(removal.Removed);
+            bars = removal.KeptBars;
+        }
+
+        var split = Splitter.Split(analysis, bars, settings.Split);
+        job.Parts = split.Parts;
+        job.Warnings.AddRange(split.Warnings);
+        if (mode is DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both)
+        {
+            var barsBefore = job.Parts.SelectMany(part => part.Bars).ToHashSet();
+            DuplicateRemover.RemoveAfterSplitting(job.Parts, analysis, settings.Match, settings.Duplicates);
+            barsBefore.ExceptWith(job.Parts.SelectMany(part => part.Bars));
+            removedOnPurpose.UnionWith(barsBefore);
+        }
+
+        string problem = PlanChecker.Check(pool.BarCount, job.Parts, removedOnPurpose, analysis.EmptyInOutputTracks);
+        if (problem.Length > 0)
+        {
+            throw new PlanException(problem);
+        }
+
+        return job;
+    }
+
+    private static SongAnalysis Analyze(Score score, BarPool pool, TrackGroup group, WizardSettings settings)
+    {
+        var analysisTracks = ChooseAnalysisTracks(score, group, settings.Tracks);
+        var analysisMusic = MusicReader.Read(score, analysisTracks, settings.Match.Compare);
+        var outputMusic = MusicReader.Read(score, group.TrackIndexes, CompareMode.NotesAndRhythm);
+        var analysis = new SongAnalysis
+        {
+            Bars = pool.BarInfos,
+            AnalysisMusic = analysisMusic,
+            OutputMusic = outputMusic,
+            Comparer = new PatternMatcher(analysisMusic, settings.Match),
+        };
+        analysis.EmptyBars = EmptyBarFinder.Find(analysisMusic);
+        analysis.EmptyInOutputTracks = EmptyBarFinder.Find(outputMusic);
+        analysis.RepeatBlocks = RepeatBlockFinder.Find(pool.BarInfos);
+        analysis.Patterns = PatternFinder.Find(analysisMusic, settings.Match);
+        analysis.Sections = SectionFinder.Find(analysis, settings.Split, settings.Match);
+        return analysis;
+    }
+
+    private static IReadOnlyList<int> ChooseAnalysisTracks(Score score, TrackGroup group, TrackSettings tracks)
+    {
+        if (tracks.AnalysisMode == AnalysisTracksMode.AllTracks)
+        {
+            return Enumerable.Range(0, score.Tracks.Count).ToList();
+        }
+
+        if (tracks.AnalysisMode == AnalysisTracksMode.OutputTracks)
+        {
+            return group.TrackIndexes;
+        }
+
+        var chosen = TrackRule.Parse(tracks.AnalysisRule).Select(score);
+        // A rule that matches nothing in this song falls back to the output tracks.
+        return chosen.Count > 0 ? chosen : group.TrackIndexes;
+    }
+}

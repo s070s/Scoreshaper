@@ -1,0 +1,137 @@
+namespace GuitarProWizard.Core.Batch;
+
+/// <summary>
+/// Time-left estimate (spec section 10). Work per file = its size in bytes; a running file counts by step.
+/// Speed = finished work ÷ elapsed time over a recent window (this also covers parallel files).
+/// Thread-safe; the clock is injectable for tests.
+/// </summary>
+public sealed class TimeEstimator
+{
+    public const string EstimatingText = "Estimating…";
+    private const int FilesBeforeEstimate = 2;
+    private static readonly TimeSpan TimeBeforeEstimate = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan SpeedWindow = TimeSpan.FromSeconds(30);
+    // The shown time may move at most this share per update, so it never jumps wildly.
+    private const double MaximumChangePerUpdate = 0.25;
+
+    private readonly object gate = new();
+    private readonly Func<TimeSpan> clock;
+    private readonly long totalWork;
+    private readonly Dictionary<int, double> runningWork = [];
+    private readonly Queue<(TimeSpan Time, double Done)> samples = new();
+    private double finishedWork;
+    private int filesFinished;
+    private TimeSpan? lastShownLeft;
+
+    public TimeEstimator(long totalWork, Func<TimeSpan> clock)
+    {
+        this.totalWork = Math.Max(1, totalWork);
+        this.clock = clock;
+    }
+
+    public TimeSpan Elapsed => clock();
+
+    /// <summary>Share of all work done, 0..1.</summary>
+    public double Fraction
+    {
+        get
+        {
+            lock (gate)
+            {
+                return Math.Clamp(DoneWork() / totalWork, 0, 1);
+            }
+        }
+    }
+
+    /// <summary>Sets how much of a running file is done (0..1 of its size).</summary>
+    public void SetFileProgress(int fileId, long fileWork, double fileFraction)
+    {
+        lock (gate)
+        {
+            runningWork[fileId] = fileWork * Math.Clamp(fileFraction, 0, 1);
+        }
+    }
+
+    public void FinishFile(int fileId, long fileWork)
+    {
+        lock (gate)
+        {
+            runningWork.Remove(fileId);
+            finishedWork += fileWork;
+            filesFinished++;
+        }
+    }
+
+    /// <summary>Time left, or null while still estimating.</summary>
+    public TimeSpan? EstimateTimeLeft()
+    {
+        lock (gate)
+        {
+            TimeSpan now = clock();
+            double done = DoneWork();
+            samples.Enqueue((now, done));
+            while (samples.Count > 2 && now - samples.Peek().Time > SpeedWindow)
+            {
+                samples.Dequeue();
+            }
+
+            bool tooEarly = filesFinished < FilesBeforeEstimate && now < TimeBeforeEstimate;
+            if (tooEarly || done <= 0)
+            {
+                return null;
+            }
+
+            TimeSpan raw = RawTimeLeft(now, done);
+            TimeSpan shown = Smooth(raw);
+            lastShownLeft = shown;
+            return shown;
+        }
+    }
+
+    public string TimeLeftText()
+    {
+        var left = EstimateTimeLeft();
+        return left == null ? EstimatingText : $"about {FormatDuration(left.Value)} left";
+    }
+
+    public static string FormatDuration(TimeSpan duration)
+    {
+        int totalSeconds = Math.Max(0, (int)Math.Round(duration.TotalSeconds));
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        if (minutes >= 60)
+        {
+            return $"{minutes / 60} h {minutes % 60} min";
+        }
+
+        return minutes > 0 ? $"{minutes} min {seconds} s" : $"{seconds} s";
+    }
+
+    private double DoneWork() => finishedWork + runningWork.Values.Sum();
+
+    private TimeSpan RawTimeLeft(TimeSpan now, double done)
+    {
+        double remaining = Math.Max(0, totalWork - done);
+        var oldest = samples.Peek();
+        double windowSeconds = (now - oldest.Time).TotalSeconds;
+        double windowWork = done - oldest.Done;
+        // A short or idle window says little; fall back to the average speed since the start.
+        double speed = windowSeconds >= 5 && windowWork > 0
+            ? windowWork / windowSeconds
+            : done / Math.Max(0.001, now.TotalSeconds);
+        return TimeSpan.FromSeconds(remaining / speed);
+    }
+
+    private TimeSpan Smooth(TimeSpan raw)
+    {
+        if (lastShownLeft == null)
+        {
+            return raw;
+        }
+
+        double previous = lastShownLeft.Value.TotalSeconds;
+        double allowedChange = Math.Max(2, previous * MaximumChangePerUpdate);
+        double limited = Math.Clamp(raw.TotalSeconds, previous - allowedChange, previous + allowedChange);
+        return TimeSpan.FromSeconds(Math.Max(0, limited));
+    }
+}

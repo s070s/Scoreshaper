@@ -10,14 +10,124 @@ public sealed class BuildResult
     public List<string> Warnings { get; } = [];
 }
 
-/// <summary>Builds a new score from a source bar list and a track list (main session owns this).</summary>
+/// <summary>Builds a new score from a source bar list and a track list.</summary>
 public static class ScoreBuilder
 {
     /// <summary>
-    /// bars = source bar indexes (0-based) in output order (gaps allowed); trackIndexes = source tracks to keep.
-    /// Applies the per-part fix-ups (tempo/time/key carry-over, ties across gaps, repeat closing, pickup bar) and
-    /// drops optional content per KeepSettings.
+    /// bars = source bar indexes (0-based) in output order (gaps and repeats allowed); trackIndexes = source tracks.
+    /// Applies the per-part fix-ups and drops optional content per KeepSettings.
+    /// removeRepeatSigns = true when repeats were written out (all repeat signs become plain bars).
     /// </summary>
-    public static BuildResult Build(ScoreSource source, IReadOnlyList<int> bars, IReadOnlyList<int> trackIndexes, KeepSettings keep) =>
-        throw new NotImplementedException();
+    public static BuildResult Build(
+        BarPool pool, IReadOnlyList<int> bars, IReadOnlyList<int> trackIndexes, KeepSettings keep, bool removeRepeatSigns = false)
+    {
+        var part = new Score();
+        CopySongInfo(pool.Template, part);
+        foreach (int trackIndex in trackIndexes)
+        {
+            part.AddTrack(TrackCopier.CreateEmptyCopy(pool.Template.Tracks[trackIndex]));
+        }
+
+        foreach (int sourceBar in bars)
+        {
+            MoveBar(pool.TakeCopyFor(sourceBar), sourceBar, trackIndexes, part);
+        }
+
+        var result = new BuildResult { Score = part };
+        PartFixer.Apply(part, bars, pool, removeRepeatSigns, result.Warnings);
+        OptionalContentFilter.Apply(part, keep);
+        part.RebuildRepeatGroups();
+        part.Finish(ScoreReader.CreateAlphaTabSettings());
+        return result;
+    }
+
+    private static void MoveBar(Score copy, int sourceBar, IReadOnlyList<int> trackIndexes, Score part)
+    {
+        var masterBar = copy.MasterBars[sourceBar];
+        masterBar.PreviousMasterBar = null;
+        masterBar.NextMasterBar = null;
+        part.AddMasterBar(masterBar);
+        for (int partTrack = 0; partTrack < trackIndexes.Count; partTrack++)
+        {
+            var sourceStaves = copy.Tracks[trackIndexes[partTrack]].Staves;
+            for (int staffIndex = 0; staffIndex < sourceStaves.Count; staffIndex++)
+            {
+                var bar = sourceStaves[staffIndex].Bars[sourceBar];
+                bar.PreviousBar = null;
+                bar.NextBar = null;
+                part.Tracks[partTrack].Staves[staffIndex].AddBar(bar);
+            }
+        }
+    }
+
+    private static void CopySongInfo(Score from, Score to)
+    {
+        to.Title = from.Title;
+        to.SubTitle = from.SubTitle;
+        to.Artist = from.Artist;
+        to.Album = from.Album;
+        to.Words = from.Words;
+        to.Music = from.Music;
+        to.Copyright = from.Copyright;
+        to.Tab = from.Tab;
+        to.Instructions = from.Instructions;
+        to.Notices = from.Notices;
+        to.Stylesheet = from.Stylesheet;
+    }
+}
+
+/// <summary>Creates a track with the same settings and staves but no bars.</summary>
+public static class TrackCopier
+{
+    public static Track CreateEmptyCopy(Track source)
+    {
+        var track = new Track
+        {
+            Name = source.Name,
+            ShortName = source.ShortName,
+            Color = source.Color,
+            PlaybackInfo = source.PlaybackInfo,
+            IsVisibleOnMultiTrack = source.IsVisibleOnMultiTrack,
+            Style = source.Style,
+        };
+        foreach (var articulation in source.PercussionArticulations)
+        {
+            track.PercussionArticulations.Add(articulation);
+        }
+
+        foreach (var sourceStaff in source.Staves)
+        {
+            track.AddStaff(CreateEmptyStaff(sourceStaff));
+        }
+
+        return track;
+    }
+
+    private static Staff CreateEmptyStaff(Staff source)
+    {
+        var staff = new Staff
+        {
+            StringTuning = source.StringTuning,
+            Capo = source.Capo,
+            TranspositionPitch = source.TranspositionPitch,
+            DisplayTranspositionPitch = source.DisplayTranspositionPitch,
+            ShowTablature = source.ShowTablature,
+            ShowStandardNotation = source.ShowStandardNotation,
+            ShowSlash = source.ShowSlash,
+            ShowNumbered = source.ShowNumbered,
+            IsPercussion = source.IsPercussion,
+            StandardNotationLineCount = source.StandardNotationLineCount,
+        };
+        if (source.Chords == null)
+        {
+            return staff;
+        }
+
+        foreach (var chord in source.Chords)
+        {
+            staff.AddChord(chord.Key, chord.Value);
+        }
+
+        return staff;
+    }
 }

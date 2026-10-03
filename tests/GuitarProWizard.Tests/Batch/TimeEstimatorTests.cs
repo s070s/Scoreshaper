@@ -1,0 +1,105 @@
+using GuitarProWizard.Core.Batch;
+
+namespace GuitarProWizard.Tests.Batch;
+
+public class TimeEstimatorTests
+{
+    private sealed class FakeClock
+    {
+        public TimeSpan Now { get; set; }
+    }
+
+    [Fact]
+    public void StartsWithEstimating()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+
+        clock.Now = TimeSpan.FromSeconds(1);
+        estimator.SetFileProgress(0, 100, 0.5);
+
+        Assert.Equal(TimeEstimator.EstimatingText, estimator.TimeLeftText());
+    }
+
+    [Fact]
+    public void SteadySpeed_GivesExactTime()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+
+        for (int file = 0; file < 4; file++)
+        {
+            clock.Now += TimeSpan.FromSeconds(10);
+            estimator.FinishFile(file, 100);
+            estimator.EstimateTimeLeft();
+        }
+
+        // 400 of 1000 done in 40 s → 600 left at 10 per second = 60 s.
+        Assert.Equal(60, estimator.EstimateTimeLeft()!.Value.TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void MixedFileSizes_UseBytesNotFileCount()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+
+        clock.Now = TimeSpan.FromSeconds(10);
+        estimator.FinishFile(0, 100);
+        clock.Now = TimeSpan.FromSeconds(50);
+        estimator.FinishFile(1, 400);
+
+        // 500 bytes in 50 s → 500 left = 50 s.
+        Assert.Equal(50, estimator.EstimateTimeLeft()!.Value.TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void ParallelFiles_CountRunningWork()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+
+        clock.Now = TimeSpan.FromSeconds(10);
+        estimator.SetFileProgress(0, 200, 0.5);
+        estimator.SetFileProgress(1, 200, 0.5);
+
+        // 200 done in 10 s (two files at once) → 800 left = 40 s.
+        Assert.Equal(40, estimator.EstimateTimeLeft()!.Value.TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void NeverNegative()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(100, () => clock.Now);
+
+        clock.Now = TimeSpan.FromSeconds(5);
+        estimator.FinishFile(0, 300);
+
+        Assert.True(estimator.EstimateTimeLeft()!.Value >= TimeSpan.Zero);
+        Assert.Equal(1, estimator.Fraction);
+    }
+
+    [Fact]
+    public void NoWildJumps()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+        clock.Now = TimeSpan.FromSeconds(10);
+        estimator.FinishFile(0, 100);
+        double first = estimator.EstimateTimeLeft()!.Value.TotalSeconds;
+
+        clock.Now = TimeSpan.FromSeconds(11);
+        estimator.FinishFile(1, 500);
+        double second = estimator.EstimateTimeLeft()!.Value.TotalSeconds;
+
+        Assert.True(second >= first * 0.75 - 2);
+    }
+
+    [Fact]
+    public void FormatsPlainText()
+    {
+        Assert.Equal("3 min 20 s", TimeEstimator.FormatDuration(TimeSpan.FromSeconds(200)));
+        Assert.Equal("45 s", TimeEstimator.FormatDuration(TimeSpan.FromSeconds(45)));
+    }
+}
