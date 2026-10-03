@@ -1,0 +1,103 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Tracks;
+
+/// <summary>Shared helpers for track operations: rule checks, track selection and replacing the track list.</summary>
+internal static class TrackListEditor
+{
+    /// <summary>Returns "" when the rule is valid, else the rule's problem.</summary>
+    public static string RuleProblem(string rule)
+    {
+        TrackRule.TryParse(rule, out _, out string error);
+        return error;
+    }
+
+    /// <summary>Indexes of tracks matching the row's rule; adds a warning when none match.</summary>
+    public static HashSet<int> SelectTracks(Score score, TrackOperationSettings settings, List<string> warnings)
+    {
+        var selected = new HashSet<int>(TrackRule.Parse(settings.Rule).Select(score));
+        if (selected.Count == 0)
+        {
+            warnings.Add($"{settings.Kind}: no tracks match \"{settings.Rule}\", so nothing changed.");
+        }
+
+        return selected;
+    }
+
+    /// <summary>Makes tracks the score's track list (tracks may come from a copied score) and finishes the score.</summary>
+    public static void SetTracks(Score score, IReadOnlyList<Track> tracks, TrackOperationKind kind)
+    {
+        if (tracks.Count == 0)
+        {
+            throw new TrackOperationException($"{kind}: no tracks would be left in the song.");
+        }
+
+        score.Tracks.Clear();
+        for (int index = 0; index < tracks.Count; index++)
+        {
+            var track = tracks[index];
+            track.Score = score;
+            track.Index = index;
+            score.Tracks.Add(track);
+        }
+
+        RenumberIds(score);
+        score.Finish(ScoreReader.CreateAlphaTabSettings());
+    }
+
+    /// <summary>
+    /// Every alphaTab load restarts its id counters, so tracks taken from copies repeat ids, and the
+    /// Guitar Pro writer links bars, voices, beats and notes by id. Links between notes are object references.
+    /// </summary>
+    private static void RenumberIds(Score score)
+    {
+        var bars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        var voices = bars.SelectMany(bar => bar.Voices).ToList();
+        var beats = voices.SelectMany(voice => voice.Beats).ToList();
+        var notes = beats.SelectMany(beat => beat.Notes).ToList();
+        for (int index = 0; index < bars.Count; index++)
+        {
+            bars[index].Id = index;
+        }
+
+        for (int index = 0; index < voices.Count; index++)
+        {
+            voices[index].Id = index;
+        }
+
+        for (int index = 0; index < beats.Count; index++)
+        {
+            beats[index].Id = index;
+        }
+
+        for (int index = 0; index < notes.Count; index++)
+        {
+            notes[index].Id = index;
+        }
+    }
+
+    /// <summary>Keeps the tracks whose index passes keep, in their current order.</summary>
+    public static void KeepTracks(Score score, Func<int, bool> keep, TrackOperationKind kind)
+    {
+        var kept = new List<Track>();
+        for (int index = 0; index < score.Tracks.Count; index++)
+        {
+            if (keep(index))
+            {
+                kept.Add(score.Tracks[index]);
+            }
+        }
+
+        SetTracks(score, kept, kind);
+    }
+
+    /// <summary>Every beat of every voice in the track.</summary>
+    public static IEnumerable<Beat> AllBeats(Track track) =>
+        track.Staves
+            .SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices)
+            .SelectMany(voice => voice.Beats);
+}
