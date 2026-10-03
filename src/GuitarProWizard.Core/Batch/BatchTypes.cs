@@ -44,6 +44,8 @@ public sealed class FileReport
     public string Reason { get; set; } = "";
     public List<PartReport> Parts { get; set; } = [];
     public List<string> Warnings { get; set; } = [];
+    /// <summary>Technical error details for log.txt only (never shown in the table).</summary>
+    public List<string> Details { get; set; } = [];
     public TimeSpan TimeTaken { get; set; }
 }
 

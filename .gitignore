@@ -6,3 +6,4 @@ output/
 *.user
 TestResults/
 .claude/worktrees/
+*.log

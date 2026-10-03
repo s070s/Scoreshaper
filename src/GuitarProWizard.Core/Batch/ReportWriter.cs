@@ -35,15 +35,17 @@ public static class ReportWriter
         var sortedFiles = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
         foreach (var file in sortedFiles)
         {
-            if (file.Parts.Count == 0)
-            {
-                AppendFileRow(csv, file);
-                continue;
-            }
-
             foreach (var part in file.Parts.OrderBy(part => part.PartNumber))
             {
                 AppendPartRow(csv, file, part);
+            }
+
+            // A file-level result (unreadable file, or a failure no part explains) gets its own row.
+            bool partsExplainFailure = file.Parts.Any(part => part.Status == FileStatus.Failed);
+            bool needsFileRow = file.Parts.Count == 0 || (file.Status == FileStatus.Failed && !partsExplainFailure);
+            if (needsFileRow)
+            {
+                AppendFileRow(csv, file);
             }
         }
 
@@ -63,12 +65,11 @@ public static class ReportWriter
     private static void AppendPartRow(StringBuilder csv, FileReport file, PartReport part)
     {
         var warnings = file.Warnings.Concat(part.Warnings);
-        string reason = part.Reason.Length > 0 ? part.Reason : file.Reason;
         string[] cells =
         [
             file.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
             part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
-            string.Join(" | ", warnings), reason, Seconds(part.TimeTaken),
+            string.Join(" | ", warnings), part.Reason, Seconds(part.TimeTaken),
         ];
         csv.AppendLine(string.Join(",", cells.Select(Quote)));
     }

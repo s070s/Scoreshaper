@@ -9,7 +9,30 @@ public static class GuitarProWriter
 {
     public const string Extension = ".gp";
 
-    public static byte[] ToBytes(Score score) => AlphaTabBytes.ExportGuitarPro(score);
+    private const int LowestMidiPitch = 0;
+    private const int HighestMidiPitch = 127;
+
+    public static byte[] ToBytes(Score score)
+    {
+        try
+        {
+            return AlphaTabBytes.ExportGuitarPro(score);
+        }
+        catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            string hint = HasPitchOutsideMidiRange(score)
+                ? " A note in this part sounds outside the normal pitch range (0-127)."
+                : "";
+            throw new InvalidDataException($"The Guitar Pro writer (alphaTab) could not save this part.{hint}", error);
+        }
+    }
+
+    private static bool HasPitchOutsideMidiRange(Score score)
+    {
+        var notes = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
+        return notes.Any(note => !note.IsPercussion && (note.RealValue < LowestMidiPitch || note.RealValue > HighestMidiPitch));
+    }
 }
 
 /// <summary>Standard MIDI File type 1 ".mid" bytes with all tracks of the score.</summary>

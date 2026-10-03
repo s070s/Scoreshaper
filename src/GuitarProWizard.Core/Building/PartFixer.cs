@@ -30,6 +30,7 @@ public static class PartFixer
             }
         }
 
+        FixInvalidKeySignatures(part, warnings);
         if (removeRepeatSigns)
         {
             RemoveAllRepeatSigns(part);
@@ -131,6 +132,38 @@ public static class PartFixer
         }
     }
 
+    /// <summary>
+    /// Some old files store a key outside 7 flats..7 sharps; the Guitar Pro writer cannot spell notes in such a key,
+    /// so it becomes C major (sound is unchanged; only the written accidentals differ).
+    /// </summary>
+    private static void FixInvalidKeySignatures(Score part, List<string> warnings)
+    {
+        const int MostAccidentals = 7;
+        bool changed = false;
+        foreach (var masterBar in part.MasterBars)
+        {
+            if (Math.Abs((int)masterBar.KeySignature) > MostAccidentals)
+            {
+                masterBar.KeySignature = KeySignature.C;
+                changed = true;
+            }
+        }
+
+        foreach (var bar in part.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        {
+            if (Math.Abs((int)bar.KeySignature) > MostAccidentals)
+            {
+                bar.KeySignature = KeySignature.C;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            warnings.Add("An invalid key signature was replaced by C major.");
+        }
+    }
+
     private static void RemoveAllRepeatSigns(Score part)
     {
         foreach (var masterBar in part.MasterBars)
@@ -150,6 +183,8 @@ public static class RepeatFixer
         var bars = part.MasterBars;
         var insideValidRepeat = new bool[bars.Count];
         int openStart = -1;
+        int lastBlockStart = -1;
+        bool seenRepeatEnd = false;
         for (int position = 0; position < bars.Count; position++)
         {
             var masterBar = bars[position];
@@ -164,7 +199,8 @@ public static class RepeatFixer
                 continue;
             }
 
-            int blockStart = openStart >= 0 ? openStart : ImplicitStart(sourceBars);
+            int blockStart = BlockStartFor(masterBar, openStart, lastBlockStart, seenRepeatEnd, sourceBars);
+            seenRepeatEnd = true;
             if (blockStart < 0 || HasGap(sourceBars, blockStart, position))
             {
                 masterBar.RepeatCount = 0;
@@ -174,6 +210,7 @@ public static class RepeatFixer
             else
             {
                 MarkRange(insideValidRepeat, blockStart, position);
+                lastBlockStart = blockStart;
             }
 
             openStart = -1;
@@ -183,8 +220,24 @@ public static class RepeatFixer
         RemoveStrayAlternateEndings(bars, insideValidRepeat, sourceBars, warnings);
     }
 
-    /// <summary>A repeat end without a start repeats from the song start, which only holds when the part starts there.</summary>
-    private static int ImplicitStart(IReadOnlyList<int> sourceBars) => sourceBars.Count > 0 && sourceBars[0] == 0 ? 0 : -1;
+    /// <summary>
+    /// Where the repeat that ends here starts: its own start sign; for a later alternate ending, the block before it;
+    /// for the first repeat end without a start, the song start (only when the part starts there). -1 = broken.
+    /// </summary>
+    private static int BlockStartFor(MasterBar end, int openStart, int lastBlockStart, bool seenRepeatEnd, IReadOnlyList<int> sourceBars)
+    {
+        if (openStart >= 0)
+        {
+            return openStart;
+        }
+
+        if (seenRepeatEnd)
+        {
+            return end.AlternateEndings != 0 ? lastBlockStart : -1;
+        }
+
+        return sourceBars.Count > 0 && sourceBars[0] == 0 ? 0 : -1;
+    }
 
     private static bool HasGap(IReadOnlyList<int> sourceBars, int from, int to)
     {

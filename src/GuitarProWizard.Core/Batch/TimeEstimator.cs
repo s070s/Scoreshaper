@@ -10,7 +10,7 @@ public sealed class TimeEstimator
     public const string EstimatingText = "Estimating…";
     private const int FilesBeforeEstimate = 2;
     private static readonly TimeSpan TimeBeforeEstimate = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan SpeedWindow = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan SpeedWindow = TimeSpan.FromSeconds(60);
     // The shown time may move at most this share per update, so it never jumps wildly.
     private const double MaximumChangePerUpdate = 0.25;
 

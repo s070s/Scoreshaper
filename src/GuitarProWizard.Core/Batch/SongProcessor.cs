@@ -49,6 +49,7 @@ public sealed partial class SongProcessor
         catch (Exception error)
         {
             Fail(report, $"Unexpected problem: {error.Message}");
+            report.Details.Add(error.ToString());
         }
 
         report.TimeTaken = watch.Elapsed;
@@ -159,6 +160,19 @@ public sealed partial class SongProcessor
         {
             partReport.Status = FileStatus.Failed;
             partReport.Reason = error.Message;
+        }
+        catch (InvalidDataException error)
+        {
+            partReport.Status = FileStatus.Failed;
+            partReport.Reason = error.Message;
+            report.Details.Add($"Part {part.PartNumber}: {error}");
+        }
+        catch (Exception error)
+        {
+            // One broken part fails the file but never hides the parts that were written fine.
+            partReport.Status = FileStatus.Failed;
+            partReport.Reason = $"Unexpected problem: {error.Message}";
+            report.Details.Add($"Part {part.PartNumber}: {error}");
         }
 
         partReport.TimeTaken = watch.Elapsed;

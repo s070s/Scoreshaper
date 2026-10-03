@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -88,7 +89,11 @@ public sealed class BatchProcessor
             var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int degree = settings.Run.ParallelFiles ? Math.Max(1, Environment.ProcessorCount / 2) : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
-            Parallel.For(0, files.Count, options, index =>
+            // Files are worked on in a fixed mixed order (not by name), so the speed stays steady and the time
+            // estimate holds; NoBuffering hands out one file at a time. The report is still sorted by name.
+            var order = Enumerable.Range(0, files.Count).OrderBy(index => StableHash(files[index])).ToList();
+            var partitioner = Partitioner.Create(order, EnumerablePartitionerOptions.NoBuffering);
+            Parallel.ForEach(partitioner, options, index =>
             {
                 if (token.IsCancellationRequested)
                 {
@@ -99,6 +104,20 @@ public sealed class BatchProcessor
 
                 ProcessOne(index, sizes[index], usedPaths);
             });
+        }
+
+        /// <summary>FNV-1a hash: the same on every run (string.GetHashCode changes per process).</summary>
+        private static uint StableHash(string text)
+        {
+            const uint OffsetBasis = 2166136261;
+            const uint Prime = 16777619;
+            uint hash = OffsetBasis;
+            foreach (char character in text)
+            {
+                hash = (hash ^ character) * Prime;
+            }
+
+            return hash;
         }
 
         private void ProcessOne(int index, long size, ISet<string> usedPaths)
@@ -121,6 +140,7 @@ public sealed class BatchProcessor
             }
 
             log.Write(line);
+            finished.Details.ForEach(detail => log.Write($"Details for {finished.RelativePath}: {detail}"));
             RecordEstimateCheckpoint();
             Send(null, line);
         }

@@ -54,29 +54,34 @@ public static class OutputValidator
         return Encoding.ASCII.GetString(bytes).Contains("MTrk") ? "" : "The MIDI output has no tracks.";
     }
 
-    /// <summary>Every repeat end has its start and alternate endings sit inside a repeat.</summary>
+    /// <summary>
+    /// Every repeat end has its start. Allowed without a start sign: the first repeat end (repeats from the song
+    /// start) and a later repeat end on an alternate ending (repeats the same block again).
+    /// </summary>
     public static string CheckRepeats(Score score)
     {
         bool open = false;
-        bool seenStartOrSongStart = true;
+        bool seenRepeatEnd = false;
         foreach (var masterBar in score.MasterBars)
         {
             if (masterBar.IsRepeatStart)
             {
                 open = true;
-                seenStartOrSongStart = true;
             }
 
-            if (masterBar.IsRepeatEnd && !open && !seenStartOrSongStart)
+            if (!masterBar.IsRepeatEnd)
+            {
+                continue;
+            }
+
+            bool hasStart = open || !seenRepeatEnd || masterBar.AlternateEndings != 0;
+            if (!hasStart)
             {
                 return $"Repeat end in bar {masterBar.Index + 1} has no start.";
             }
 
-            if (masterBar.IsRepeatEnd)
-            {
-                open = false;
-                seenStartOrSongStart = false;
-            }
+            open = false;
+            seenRepeatEnd = true;
         }
 
         return open ? "A repeat start has no end." : "";

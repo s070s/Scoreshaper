@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
@@ -6,6 +6,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Many parallel alphaTab loads allocate heavily; server GC keeps all worker threads busy. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
