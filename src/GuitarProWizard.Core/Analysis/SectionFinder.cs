@@ -1,0 +1,246 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Analysis;
+
+/// <summary>
+/// Spec 5.3. Needs analysis.Bars, EmptyBars, RepeatBlocks, Patterns and Comparer filled in.
+/// Returns sections covering every bar 0..BarCount-1 in order, named per 5.3 step 4.
+/// </summary>
+public static class SectionFinder
+{
+    private const int StrongBoundaryPoints = 3;
+    private const int MediumBoundaryPoints = 2;
+    private const int GridPoints = 1;
+    private const int GridBars = 4;
+    private const string SectionNamePrefix = "Section ";
+    private const int LettersInAlphabet = 26;
+
+    /// <summary>Where a section starts; MarkerName is null when the name comes from the music.</summary>
+    private sealed record SectionStart(int Bar, BoundaryReason Reason, string? MarkerName);
+
+    /// <summary>Sections that share a letter because they hold the same music.</summary>
+    private sealed class LetterGroup
+    {
+        public required string Letter { get; init; }
+        public required List<int> FirstBars { get; init; }
+        public int Count { get; set; } = 1;
+    }
+
+    public static List<Section> Find(SongAnalysis analysis, SplitSettings split, MatchSettings match)
+    {
+        if (analysis.BarCount == 0)
+        {
+            return [];
+        }
+
+        var starts = new List<SectionStart>();
+        if (!split.UseSectionMarkers && !split.FindSectionsFromMusic)
+        {
+            starts.Add(new SectionStart(0, BoundaryReason.SongStart, null));
+            return NameSections(analysis, starts);
+        }
+
+        var markerStarts = FindMarkerStarts(analysis, split);
+        foreach (var markerStart in markerStarts)
+        {
+            starts.Add(markerStart);
+            int stretchEnd = NextStartBar(markerStarts, markerStart.Bar, analysis.BarCount);
+            if (split.FindSectionsFromMusic)
+            {
+                AddMusicStarts(analysis, split, match, markerStart.Bar, stretchEnd, starts);
+            }
+        }
+
+        return NameSections(analysis, starts);
+    }
+
+    /// <summary>Bar 0 plus every bar with a section marker (when markers are used).</summary>
+    private static List<SectionStart> FindMarkerStarts(SongAnalysis analysis, SplitSettings split)
+    {
+        var starts = new List<SectionStart>();
+        foreach (var bar in analysis.Bars)
+        {
+            bool hasMarker = split.UseSectionMarkers && bar.Marker != null;
+            if (hasMarker)
+            {
+                starts.Add(new SectionStart(bar.Index, BoundaryReason.Marker, bar.Marker));
+                continue;
+            }
+
+            if (bar.Index == 0)
+            {
+                starts.Add(new SectionStart(0, BoundaryReason.SongStart, null));
+            }
+        }
+
+        return starts;
+    }
+
+    private static int NextStartBar(List<SectionStart> starts, int startBar, int barCount)
+    {
+        foreach (var start in starts)
+        {
+            if (start.Bar > startBar)
+            {
+                return start.Bar;
+            }
+        }
+
+        return barCount;
+    }
+
+    /// <summary>Walks one stretch without markers and adds the best-scoring boundaries (5.3 steps 2-3).</summary>
+    private static void AddMusicStarts(
+        SongAnalysis analysis, SplitSettings split, MatchSettings match, int stretchStart, int stretchEnd,
+        List<SectionStart> starts)
+    {
+        int minimum = Math.Max(1, split.MinimumBarsPerPart);
+        int maximum = Math.Max(minimum, split.MaximumBarsPerPart);
+        int lastBoundary = stretchStart;
+        while (stretchEnd - lastBoundary > minimum)
+        {
+            var best = FindBestCandidate(analysis, match, lastBoundary, stretchEnd, minimum, maximum);
+            bool mustCut = stretchEnd - lastBoundary > maximum;
+            if (best == null && !mustCut)
+            {
+                return;
+            }
+
+            best ??= new SectionStart(lastBoundary + maximum, BoundaryReason.Maximum, null);
+            starts.Add(best);
+            lastBoundary = best.Bar;
+        }
+    }
+
+    /// <summary>Highest score between minimum and maximum length (tie → earliest); the rest keeps at least the minimum.</summary>
+    private static SectionStart? FindBestCandidate(
+        SongAnalysis analysis, MatchSettings match, int lastBoundary, int stretchEnd, int minimum, int maximum)
+    {
+        int firstCandidate = lastBoundary + minimum;
+        int lastCandidate = Math.Min(lastBoundary + maximum, stretchEnd - minimum);
+        SectionStart? best = null;
+        int bestScore = 0;
+        for (int candidate = firstCandidate; candidate <= lastCandidate; candidate++)
+        {
+            int score = ScoreCandidate(analysis, match, candidate, lastBoundary);
+            if (score <= bestScore)
+            {
+                continue;
+            }
+
+            bestScore = score;
+            best = new SectionStart(candidate, ReasonFor(analysis, match, candidate), null);
+        }
+
+        return best;
+    }
+
+    /// <summary>Points for a boundary before bar "candidate" (5.3 step 2).</summary>
+    private static int ScoreCandidate(SongAnalysis analysis, MatchSettings match, int candidate, int lastBoundary)
+    {
+        var bar = analysis.Bars[candidate];
+        int score = 0;
+        score += IsRepeatEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
+        score += bar.IsDoubleBar ? StrongBoundaryPoints : 0;
+        score += bar.KeyChange ? StrongBoundaryPoints : 0;
+        score += bar.TimeChange ? StrongBoundaryPoints : 0;
+        score += IsEmptyRunEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
+        score += bar.TempoChange ? MediumBoundaryPoints : 0;
+        score += StartsPattern(analysis, match, candidate) ? MediumBoundaryPoints : 0;
+        score += (candidate - lastBoundary) % GridBars == 0 ? GridPoints : 0;
+        return score;
+    }
+
+    private static BoundaryReason ReasonFor(SongAnalysis analysis, MatchSettings match, int candidate)
+    {
+        if (IsRepeatEdge(analysis, candidate))
+        {
+            return BoundaryReason.Repeat;
+        }
+
+        if (IsEmptyRunEdge(analysis, candidate))
+        {
+            return BoundaryReason.EmptyBars;
+        }
+
+        var bar = analysis.Bars[candidate];
+        bool musicChange = bar.IsDoubleBar || bar.KeyChange || bar.TimeChange || bar.TempoChange;
+        return musicChange || StartsPattern(analysis, match, candidate) ? BoundaryReason.Music : BoundaryReason.EveryN;
+    }
+
+    private static bool IsRepeatEdge(SongAnalysis analysis, int candidate)
+    {
+        if (analysis.Bars[candidate].IsRepeatStart || analysis.Bars[candidate - 1].IsRepeatEnd)
+        {
+            return true;
+        }
+
+        return analysis.RepeatBlocks.Any(block => block.StartBar == candidate || block.EndBar == candidate - 1);
+    }
+
+    private static bool IsEmptyRunEdge(SongAnalysis analysis, int candidate)
+    {
+        bool[] emptyBars = analysis.EmptyBars;
+        if (candidate >= emptyBars.Length)
+        {
+            return false;
+        }
+
+        return emptyBars[candidate] != emptyBars[candidate - 1];
+    }
+
+    private static bool StartsPattern(SongAnalysis analysis, MatchSettings match, int candidate) =>
+        analysis.Patterns.Any(pattern => pattern.StartBar == candidate && pattern.BarCount >= match.MinimumPatternBars);
+
+    /// <summary>Marker text, else "Section A", "Section B"…; same music shares a letter: "Section A 2" (5.3 step 4).</summary>
+    private static List<Section> NameSections(SongAnalysis analysis, List<SectionStart> starts)
+    {
+        var sortedStarts = starts.OrderBy(start => start.Bar).ToList();
+        var sections = new List<Section>();
+        var letterGroups = new List<LetterGroup>();
+        for (int index = 0; index < sortedStarts.Count; index++)
+        {
+            var start = sortedStarts[index];
+            int endBar = index + 1 < sortedStarts.Count ? sortedStarts[index + 1].Bar - 1 : analysis.BarCount - 1;
+            string name = string.IsNullOrWhiteSpace(start.MarkerName)
+                ? NameFromMusic(analysis, letterGroups, start.Bar, endBar)
+                : start.MarkerName;
+            sections.Add(new Section(start.Bar, endBar, name, start.Reason));
+        }
+
+        return sections;
+    }
+
+    private static string NameFromMusic(SongAnalysis analysis, List<LetterGroup> letterGroups, int startBar, int endBar)
+    {
+        var bars = Enumerable.Range(startBar, endBar - startBar + 1).ToList();
+        foreach (var group in letterGroups)
+        {
+            if (!analysis.Comparer.SameMusic(group.FirstBars, bars))
+            {
+                continue;
+            }
+
+            group.Count++;
+            return SectionNamePrefix + group.Letter + " " + group.Count;
+        }
+
+        var newGroup = new LetterGroup { Letter = LetterFor(letterGroups.Count), FirstBars = bars };
+        letterGroups.Add(newGroup);
+        return SectionNamePrefix + newGroup.Letter;
+    }
+
+    /// <summary>0 → "A", 25 → "Z", 26 → "AA" (so very long songs still get unique letters).</summary>
+    private static string LetterFor(int groupIndex)
+    {
+        string letters = "";
+        int remaining = groupIndex;
+        while (remaining >= 0)
+        {
+            letters = (char)('A' + remaining % LettersInAlphabet) + letters;
+            remaining = remaining / LettersInAlphabet - 1;
+        }
+
+        return letters;
+    }
+}

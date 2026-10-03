@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.Core.Splitting;
 
 /// <summary>
-/// OWNER: module A. Spec 5.1 + 5.2. Entry point for splitting.
+/// Spec 5.1 + 5.2. Entry point for splitting.
 /// bars = source bar indexes left after "In the whole song" duplicate removal (increasing order).
 /// Applies "Leave out empty bars" (analysis.EmptyInOutputTracks), the chosen method, then the shared rules
 /// (min, max, snap, keep repeat blocks whole, shorter last part). Names each part after the section where
@@ -12,6 +12,107 @@ namespace GuitarProWizard.Core.Splitting;
 /// </summary>
 public static class Splitter
 {
-    public static SplitResult Split(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings) =>
-        throw new NotImplementedException();
+    public static SplitResult Split(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
+    {
+        CheckBarsAreInSong(analysis, bars);
+        var result = new SplitResult();
+        var context = new SplitContext
+        {
+            Analysis = analysis,
+            Settings = settings,
+            AllBars = bars,
+            KeptBars = LeaveOutEmptyBars(analysis, bars, settings),
+            Boundaries = new SplitBoundaries(analysis),
+        };
+
+        var parts = CreateMethod(settings.Method).FindParts(context);
+        if (parts.Count == 0)
+        {
+            result.Warnings.Add("No bars left to split.");
+            return result;
+        }
+
+        // "Whole song" is a plain conversion, so the part rules never cut it.
+        if (settings.Method != SplitMethod.WholeSong)
+        {
+            parts = ApplyRules(parts, context, result.Warnings);
+        }
+
+        for (int index = 0; index < parts.Count; index++)
+        {
+            result.Parts.Add(CreatePlan(parts[index], index, context));
+        }
+
+        return result;
+    }
+
+    public static ISplitMethod CreateMethod(SplitMethod method) => method switch
+    {
+        SplitMethod.WholeSong => new WholeSongSplit(),
+        SplitMethod.EveryNBars => new EveryNBarsSplit(),
+        SplitMethod.BySections => new BySectionsSplit(),
+        SplitMethod.ByRepeats => new ByRepeatsSplit(),
+        SplitMethod.EqualParts => new EqualPartsSplit(),
+        SplitMethod.ByEmptyBars => new ByEmptyBarsSplit(),
+        _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Unknown split method."),
+    };
+
+    private static void CheckBarsAreInSong(SongAnalysis analysis, IReadOnlyList<int> bars)
+    {
+        foreach (int bar in bars)
+        {
+            if (bar < 0 || bar >= analysis.BarCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(bars), bar, "Bar index is outside the song.");
+            }
+        }
+    }
+
+    /// <summary>A bar is left out only when it is empty in all output tracks, so no music is lost.</summary>
+    private static List<int> LeaveOutEmptyBars(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
+    {
+        if (!settings.LeaveOutEmptyBars)
+        {
+            return [.. bars];
+        }
+
+        bool[] emptyInOutput = analysis.EmptyInOutputTracks;
+        return bars.Where(bar => bar >= emptyInOutput.Length || !emptyInOutput[bar]).ToList();
+    }
+
+    private static List<PartDraft> ApplyRules(List<PartDraft> parts, SplitContext context, List<string> warnings)
+    {
+        SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
+        SplitRules.JoinShortParts(parts, context.Settings);
+        return SplitRules.CutLongParts(parts, context);
+    }
+
+    private static PartPlan CreatePlan(PartDraft part, int index, SplitContext context)
+    {
+        return new PartPlan
+        {
+            PartNumber = index + 1,
+            Bars = part.Bars,
+            SectionName = context.Boundaries.SectionNameOf(part.Bars[0]),
+            StartReason = index == 0 ? BoundaryReason.SongStart : part.StartReason,
+            PatternIds = FindPatternIds(part.Bars, context.Analysis.Patterns),
+        };
+    }
+
+    /// <summary>Pattern IDs that start inside the part, in the order they appear in the part (first = main).</summary>
+    private static List<string> FindPatternIds(List<int> bars, List<PatternOccurrence> patterns)
+    {
+        var positionByBar = new Dictionary<int, int>();
+        for (int position = 0; position < bars.Count; position++)
+        {
+            positionByBar[bars[position]] = position;
+        }
+
+        return patterns
+            .Where(pattern => positionByBar.ContainsKey(pattern.StartBar))
+            .OrderBy(pattern => positionByBar[pattern.StartBar])
+            .Select(pattern => pattern.PatternId)
+            .Distinct()
+            .ToList();
+    }
 }
