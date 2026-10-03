@@ -1,0 +1,61 @@
+namespace GuitarProWizard.Core.Batch;
+
+public enum FileStatus { Pending, Processing, Success, Skipped, Failed, Cancelled }
+
+/// <summary>Progress snapshot sent about once a second and on every file change.</summary>
+public sealed record BatchProgress(
+    int FilesDone,
+    int FilesTotal,
+    string CurrentFile,
+    int Successful,
+    int Failed,
+    int Skipped,
+    double Fraction,
+    TimeSpan Elapsed,
+    string TimeLeftText,
+    string? LogLine,
+    bool IsStopping);
+
+/// <summary>One output part (one report.csv row; one preview row).</summary>
+public sealed class PartReport
+{
+    public int PartNumber { get; set; }
+    public FileStatus Status { get; set; } = FileStatus.Pending;
+    public List<string> Outputs { get; set; } = [];
+    /// <summary>Original 1-based bar numbers, e.g. "1-16" or "1-8, 13-16".</summary>
+    public string OriginalBars { get; set; } = "";
+    public string Section { get; set; } = "";
+    public string BoundaryReason { get; set; } = "";
+    public string Patterns { get; set; } = "";
+    public string RemovedDuplicates { get; set; } = "";
+    public string SameAs { get; set; } = "";
+    public string Tracks { get; set; } = "";
+    public List<string> Warnings { get; set; } = [];
+    public string Reason { get; set; } = "";
+    public TimeSpan TimeTaken { get; set; }
+}
+
+public sealed class FileReport
+{
+    public string SourcePath { get; set; } = "";
+    public string RelativePath { get; set; } = "";
+    public FileStatus Status { get; set; } = FileStatus.Pending;
+    /// <summary>Why the file failed or was skipped.</summary>
+    public string Reason { get; set; } = "";
+    public List<PartReport> Parts { get; set; } = [];
+    public List<string> Warnings { get; set; } = [];
+    public TimeSpan TimeTaken { get; set; }
+}
+
+public sealed class BatchResult
+{
+    public List<FileReport> Files { get; set; } = [];
+    public int Successful { get; set; }
+    public int Failed { get; set; }
+    public int Skipped { get; set; }
+    public int Cancelled { get; set; }
+    public bool WasCancelled { get; set; }
+    public TimeSpan Elapsed { get; set; }
+    /// <summary>Folder with report.csv and log.txt ("" for Preview).</summary>
+    public string ReportFolder { get; set; } = "";
+}

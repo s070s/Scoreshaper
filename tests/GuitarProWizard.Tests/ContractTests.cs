@@ -1,0 +1,58 @@
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests;
+
+public class ContractTests
+{
+    [Fact]
+    public void FromBarFrets_BuildsOneBarPerFret()
+    {
+        var score = TestSongs.FromBarFrets(0, 2, -1);
+
+        Assert.Equal(3, score.MasterBars.Count);
+        var music = MusicReader.Read(score, [0], CompareMode.NotesAndRhythm);
+        Assert.Equal(4, music.Tracks[0].Bars[0].Notes.Count);
+        Assert.Equal(40, music.Tracks[0].Bars[0].Notes[0].Pitch);
+        Assert.Equal(42, music.Tracks[0].Bars[1].Notes[0].Pitch);
+        Assert.True(music.IsBarEmpty(2));
+    }
+
+    [Fact]
+    public void ScoreCopier_ReturnsIndependentCopy()
+    {
+        var score = TestSongs.FromBarFrets(0, 2);
+
+        var copy = ScoreCopier.DeepCopy(score);
+
+        Assert.NotSame(score.Tracks[0], copy.Tracks[0]);
+        Assert.Equal(2, copy.MasterBars.Count);
+    }
+
+    [Fact]
+    public void Presets_AllCreate()
+    {
+        foreach (string name in BuiltInPresets.Names)
+        {
+            Assert.Equal(name, BuiltInPresets.Create(name).PresetName);
+        }
+
+        Assert.Equal(OutputFormat.Midi, BuiltInPresets.Create("Whole song → MIDI").Output.Format);
+    }
+
+    [Fact]
+    public void SettingsStore_SavesAndLoads()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gpw-store-" + Guid.NewGuid().ToString("N"));
+        var store = new SettingsStore(folder);
+        var settings = BuiltInPresets.Create("Every 8 bars");
+
+        store.SaveLast(settings);
+        store.SaveUserPreset("Mine", settings);
+
+        Assert.Equal(8, store.LoadLast().Split.BarsPerPart);
+        Assert.True(store.LoadUserPresets().ContainsKey("Mine"));
+        Directory.Delete(folder, true);
+    }
+}

@@ -4,10 +4,6 @@
     <ProjectReference Include="..\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="AlphaTab" Version="1.8.4" />
-  </ItemGroup>
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

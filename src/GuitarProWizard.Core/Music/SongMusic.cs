@@ -1,0 +1,51 @@
+namespace GuitarProWizard.Core.Music;
+
+/// <summary>
+/// One sounding note inside a bar. Start and Duration are MIDI ticks (960 per quarter) relative to the bar start.
+/// Pitch is the sounding MIDI pitch, or the drum sound number on drum tracks.
+/// Technique is empty when comparing "Notes and rhythm"; with "Exact" it lists techniques and dynamics.
+/// </summary>
+public readonly record struct NoteEvent(int Start, int Duration, int Pitch, string Technique);
+
+/// <summary>All notes of one track in one bar, sorted by Start then Pitch.</summary>
+public sealed class BarMusic
+{
+    public BarMusic(IReadOnlyList<NoteEvent> notes)
+    {
+        Notes = notes;
+    }
+
+    public IReadOnlyList<NoteEvent> Notes { get; }
+
+    public bool IsEmpty => Notes.Count == 0;
+}
+
+/// <summary>The music of one score track, one entry per bar (index = source bar index).</summary>
+public sealed class TrackMusic
+{
+    public required int TrackIndex { get; init; }
+    public required string Name { get; init; }
+    public required bool IsDrums { get; init; }
+    public required IReadOnlyList<BarMusic> Bars { get; init; }
+}
+
+/// <summary>The music of the chosen tracks of a song (analysis tracks or output tracks).</summary>
+public sealed class SongMusic
+{
+    public required IReadOnlyList<TrackMusic> Tracks { get; init; }
+    public required int BarCount { get; init; }
+
+    /// <summary>True when the bar holds only rests in every track of this music.</summary>
+    public bool IsBarEmpty(int barIndex)
+    {
+        foreach (var track in Tracks)
+        {
+            if (!track.Bars[barIndex].IsEmpty)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

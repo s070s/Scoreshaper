@@ -1,0 +1,133 @@
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Tracks;
+
+namespace GuitarProWizard.Core.Settings;
+
+/// <summary>A settings problem. Field is the setting path, e.g. "Split.BarsPerPart" or "Tracks.Operations[0]".</summary>
+public sealed record SettingsProblem(string Field, string Message);
+
+/// <summary>Checks settings before a run (spec section 10, "Input validation").</summary>
+public static class SettingsValidator
+{
+    public static List<SettingsProblem> Validate(WizardSettings settings, bool checkFolders = true)
+    {
+        var problems = new List<SettingsProblem>();
+        if (checkFolders)
+        {
+            CheckFolders(settings, problems);
+        }
+
+        CheckSplit(settings.Split, problems);
+        CheckMatch(settings.Match, problems);
+        CheckDuplicates(settings.Duplicates, problems);
+        CheckTracks(settings.Tracks, problems);
+        CheckOutput(settings.Output, problems);
+        return problems;
+    }
+
+    private static void CheckFolders(WizardSettings settings, List<SettingsProblem> problems)
+    {
+        string input = settings.Input.InputFolder;
+        string output = settings.Output.OutputFolder;
+        if (string.IsNullOrWhiteSpace(input) || !Directory.Exists(input))
+        {
+            problems.Add(new("Input.InputFolder", "Choose an input folder that exists."));
+        }
+
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            problems.Add(new("Output.OutputFolder", "Choose an output folder."));
+            return;
+        }
+
+        bool sameFolder = string.Equals(
+            SourceScanner.NormalizeFolder(input), SourceScanner.NormalizeFolder(output), StringComparison.OrdinalIgnoreCase);
+        if (sameFolder)
+        {
+            problems.Add(new("Output.OutputFolder", "The output folder must differ from the input folder."));
+        }
+
+        if (settings.Input.FileTypes.Count == 0)
+        {
+            problems.Add(new("Input.FileTypes", "Choose at least one file type."));
+        }
+    }
+
+    private static void CheckSplit(SplitSettings split, List<SettingsProblem> problems)
+    {
+        CheckRange(problems, "Split.BarsPerPart", "Bars per part", split.BarsPerPart, 1, 999);
+        CheckRange(problems, "Split.NumberOfParts", "Number of parts", split.NumberOfParts, 1, 999);
+        CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars in a row", split.EmptyBarsInRow, 1, 999);
+        CheckRange(problems, "Split.MinimumBarsPerPart", "Minimum bars per part", split.MinimumBarsPerPart, 1, 999);
+        CheckRange(problems, "Split.MaximumBarsPerPart", "Maximum bars per part", split.MaximumBarsPerPart, 1, 999);
+        CheckRange(problems, "Split.SnapWithinBars", "Snap within bars", split.SnapWithinBars, 0, 64);
+        if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
+        {
+            problems.Add(new("Split.MaximumBarsPerPart", "Maximum bars per part must be at least the minimum."));
+        }
+
+        if (split.Method == SplitMethod.ByRepeats && split.WriteOutRepeats)
+        {
+            problems.Add(new("Split.Method", "\"By repeats\" cannot be used while \"Write out repeats\" is on."));
+        }
+    }
+
+    private static void CheckMatch(MatchSettings match, List<SettingsProblem> problems)
+    {
+        CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent, 50, 100);
+        CheckRange(problems, "Match.MinimumPatternBars", "Shortest Pattern", match.MinimumPatternBars, 1, 64);
+        CheckRange(problems, "Match.MaximumPatternBars", "Longest Pattern", match.MaximumPatternBars, 1, 64);
+        if (match.MinimumPatternBars > match.MaximumPatternBars)
+        {
+            problems.Add(new("Match.MaximumPatternBars", "Longest Pattern must be at least the shortest Pattern."));
+        }
+    }
+
+    private static void CheckDuplicates(DuplicateSettings duplicates, List<SettingsProblem> problems)
+    {
+        CheckRange(problems, "Duplicates.CopiesToKeep", "Copies to keep", duplicates.CopiesToKeep, 1, 99);
+    }
+
+    private static void CheckTracks(TrackSettings tracks, List<SettingsProblem> problems)
+    {
+        CheckRule(problems, "Tracks.KeepTracks", tracks.KeepTracks);
+        if (tracks.AnalysisMode == AnalysisTracksMode.TrackRule)
+        {
+            CheckRule(problems, "Tracks.AnalysisRule", tracks.AnalysisRule);
+        }
+
+        for (int index = 0; index < tracks.Operations.Count; index++)
+        {
+            string message = TrackOperationRunner.Validate(tracks.Operations[index]);
+            if (message.Length > 0)
+            {
+                problems.Add(new($"Tracks.Operations[{index}]", $"Track operation {index + 1}: {message}"));
+            }
+        }
+    }
+
+    private static void CheckOutput(OutputSettings output, List<SettingsProblem> problems)
+    {
+        if (string.IsNullOrWhiteSpace(output.FileNameTemplate))
+        {
+            problems.Add(new("Output.FileNameTemplate", "Enter a file name template."));
+        }
+    }
+
+    private static void CheckRule(List<SettingsProblem> problems, string field, string rule)
+    {
+        if (!TrackRule.TryParse(rule, out _, out string error))
+        {
+            problems.Add(new(field, error));
+        }
+    }
+
+    private static void CheckRange(List<SettingsProblem> problems, string field, string label, int value, int minimum, int maximum)
+    {
+        if (value < minimum || value > maximum)
+        {
+            problems.Add(new(field, $"{label} must be between {minimum} and {maximum}."));
+        }
+    }
+}
