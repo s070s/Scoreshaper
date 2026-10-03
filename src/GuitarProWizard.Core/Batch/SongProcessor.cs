@@ -75,8 +75,21 @@ public sealed partial class SongProcessor
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
         var jobs = groups.Select(group => SongPlanner.Plan(song.Score, song.Pool, group, settings)).ToList();
         reportProgress(LoadShare + AnalyzeShare);
+        PrepareSourceIfBarsRepeat(song, jobs);
         WriteJobs(report, song, jobs, reportProgress, token);
         report.Status = OverallStatus(report);
+    }
+
+    /// <summary>A bar used twice needs a second copy, which must be exported before building moves bars away.</summary>
+    private void PrepareSourceIfBarsRepeat(LoadedSong song, List<SongJob> jobs)
+    {
+        var usedBars = new HashSet<int>();
+        bool repeats = jobs.SelectMany(job => job.Parts).Where(part => !part.IsDropped)
+            .SelectMany(part => part.Bars).Any(bar => !usedBars.Add(bar));
+        if (repeats || jobs.Count > 1)
+        {
+            _ = song.Source.Bytes;
+        }
     }
 
     private LoadedSong? LoadSong(FileReport report)
@@ -109,8 +122,9 @@ public sealed partial class SongProcessor
 
         var changed = song.Source.LoadFresh();
         report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit));
-        var changedSource = ScoreSource.FromScore(changed);
-        return new LoadedSong(changedSource, changedSource.LoadFresh(), song.OriginalBars);
+        // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
+        var changedSource = new ScoreSource(() => AlphaTabBytes.ExportGuitarPro(changed));
+        return new LoadedSong(changedSource, changed, song.OriginalBars);
     }
 
     private void WriteJobs(FileReport report, LoadedSong song, List<SongJob> jobs, Action<double> reportProgress, CancellationToken token)

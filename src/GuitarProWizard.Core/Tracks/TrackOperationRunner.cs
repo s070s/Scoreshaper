@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Loading;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Settings;
 
@@ -30,6 +31,8 @@ public static class TrackOperationRunner
 
             // Each operation finishes the score itself after changing its track list.
             Create(settings.Kind)!.Apply(score, settings, warnings);
+            // The score no longer matches the bytes it was loaded from, so later copies must come from an export.
+            ScoreCopier.ForgetSourceBytes(score);
         }
 
         return warnings;

@@ -81,19 +81,57 @@ public static class ScoreReader
 }
 
 /// <summary>Source bytes of a song (original file, or a Guitar Pro 7 snapshot after changes).</summary>
-public sealed class ScoreSource(byte[] bytes)
+public sealed class ScoreSource
 {
-    public byte[] Bytes { get; } = bytes;
+    private readonly Lazy<byte[]> bytes;
 
-    public Score LoadFresh() => ScoreReader.Load(Bytes);
+    public ScoreSource(byte[] bytes)
+    {
+        this.bytes = new Lazy<byte[]>(bytes);
+    }
+
+    /// <summary>Bytes made on first use (for a snapshot that is often never needed).</summary>
+    public ScoreSource(Func<byte[]> makeBytes)
+    {
+        bytes = new Lazy<byte[]>(makeBytes);
+    }
+
+    public byte[] Bytes => bytes.Value;
+
+    /// <summary>Loads a new independent copy and remembers its bytes, so copying it unchanged is a cheap reload.</summary>
+    public Score LoadFresh()
+    {
+        var score = ScoreReader.Load(Bytes);
+        ScoreCopier.RememberSourceBytes(score, Bytes);
+        return score;
+    }
 
     public static ScoreSource FromScore(Score score) => new(AlphaTabBytes.ExportGuitarPro(score));
 }
 
 public static class ScoreCopier
 {
-    /// <summary>Independent copy of a finished score (via an in-memory Guitar Pro 7 round trip).</summary>
-    public static Score DeepCopy(Score score) => ScoreReader.Load(AlphaTabBytes.ExportGuitarPro(score));
+    // Scores still equal to the bytes they were loaded from; weak keys so scores can be freed.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Score, byte[]> UnchangedSources = new();
+
+    /// <summary>
+    /// Independent copy of a finished score: a reload of its source bytes while unchanged, otherwise an in-memory
+    /// Guitar Pro 7 round trip (much slower).
+    /// </summary>
+    public static Score DeepCopy(Score score)
+    {
+        if (UnchangedSources.TryGetValue(score, out byte[]? bytes))
+        {
+            return ScoreReader.Load(bytes);
+        }
+
+        return ScoreReader.Load(AlphaTabBytes.ExportGuitarPro(score));
+    }
+
+    public static void RememberSourceBytes(Score score, byte[] bytes) => UnchangedSources.AddOrUpdate(score, bytes);
+
+    /// <summary>Call after changing a score loaded with ScoreSource.LoadFresh.</summary>
+    public static void ForgetSourceBytes(Score score) => UnchangedSources.Remove(score);
 }
 
 public static class AlphaTabBytes

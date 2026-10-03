@@ -53,6 +53,8 @@ public sealed class BarPool
             copies.Add(source.LoadFresh());
         }
 
+        // Bars are about to be moved out, so this copy no longer equals its source bytes.
+        ScoreCopier.ForgetSourceBytes(copies[use]);
         return copies[use];
     }
 
