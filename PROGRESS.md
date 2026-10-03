@@ -30,3 +30,11 @@
 - Found: alphaTab MIDI generator hangs on one merged song (Merge tracks preset, Angra - Temple Of Hate). Fix: alphaTab writing runs under a 60 s time limit -> part Failed with a clear reason.
 - Next: rerun Split and Family presets without other CPU load (25% estimates were +22/23% while I ran probes alongside), GUI test, README. Time left ~1:03.
 
+
+## M4 GUI live test + M5 final — done 12:49 (time used ~1:41 of 2:00)
+- WPF app: Preview on input/ (1163 files, 35 s, 1162 ok, 1 failed) and Process with 'Whole song -> MIDI' (1162 .mid, 59 s); screenshots checked. Fixed blank/black window drawing by switching the app to software drawing.
+- Final CLI live test (all 1163 files): Split track by pitch 1161 ok (9 min 47 s); Split + match + remove duplicates 1161 ok, 9617 parts (8 min); One file per instrument 1161 ok, 4248 files (7 min 41 s); Whole song -> MIDI 1162 ok (1 min 40 s). Every failure has a reason; sampled outputs reopen; no leftover temp files; all time-estimate checks within ±20% (-10% .. +9%).
+- Track copies of an unchanged song reload its bytes (pitch preset 41 min -> 10 min); snapshot export only when a bar is reused.
+- Merge tracks preset: 14/15 sample files ok; 1 (Angra - Temple Of Hate) fails with 'MIDI writer did not finish within 60 seconds' (alphaTab hang).
+- Build 0 warnings / 0 errors; 203 tests pass.
+

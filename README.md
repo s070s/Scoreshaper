@@ -51,3 +51,7 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with alphaTab's reason. The app first retries Guitar Pro 7/8 archives after unpacking them itself.
 - Preview plans every part and file name but does not build the scores, so problems that only appear while building (for example a failed "After split" track merge) show up during Process.
 - "One file per track / family" plans each track or family on its own (its own sections, Patterns and duplicate removal).
+- alphaTab can get stuck writing rare content (seen once: MIDI for a merged song). Each Guitar Pro or MIDI write has a 60-second limit; after that the part fails with a clear reason. The stuck work keeps one processor core busy until the app or command ends.
+- A few old files hold notes that alphaTab's Guitar Pro writer cannot save (pitch outside 0-127); those parts fail with that reason.
+- The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
+- In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").
