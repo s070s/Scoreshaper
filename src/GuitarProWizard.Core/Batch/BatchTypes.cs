@@ -58,6 +58,8 @@ public sealed class BatchResult
     public int Cancelled { get; set; }
     public bool WasCancelled { get; set; }
     public TimeSpan Elapsed { get; set; }
-    /// <summary>Folder with report.csv and log.txt ("" for Preview).</summary>
+    /// <summary>Folder with report.csv and log.txt ("" for Preview or when the report could not be saved).</summary>
     public string ReportFolder { get; set; } = "";
+    /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>
+    public List<string> Notices { get; set; } = [];
 }

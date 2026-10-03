@@ -194,6 +194,19 @@ Built-in presets (everything not listed = defaults):
 | One file per instrument | Whole song, one file per instrument family |
 | Split track by pitch | Whole song, Split by pitch `Guitars, Keys` at C4, Before split |
 | Merge tracks | Whole song, Merge `Guitars`, Before split |
+| Added after delivery (user request): | |
+| Every 4 bars | Every N bars (4), duplicates Off |
+| Practice loops: 4 bars, each once | Every 4 bars, duplicates After splitting |
+| Each section once | By sections, duplicates After splitting |
+| Remove duplicate Patterns in any key | Whole song, duplicates In the whole song, transposed and octave copies match |
+| Whole song → Guitar Pro | Whole song, duplicates Off, Guitar Pro only |
+| Whole song, repeats written out | Whole song, duplicates Off, Write out repeats |
+| Plain notes only | Whole song, Guitar Pro only, keep no lyrics, chords, markers, dynamics or techniques |
+| One file per track | Whole song, one file per track |
+| Split guitar, bass and drums separately | Defaults, Keep tracks `Guitars, Bass, Drums`, one file per instrument family |
+| Guitars only · Bass only · Drums only | Whole song, Keep tracks = that family |
+| Backing track without guitars / bass / drums → MIDI | Whole song, MIDI only, Remove that family, Before split |
+| Standard track order | Whole song, Reorder `Vocals, Guitars, Keys, Bass, Drums` |
 | Custom | Whatever the user set |
 
 ## 11. Pipeline per source file (deterministic order)

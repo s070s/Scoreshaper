@@ -10,6 +10,8 @@ namespace GuitarProWizard.Core.Batch;
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
 {
+    /// <summary>Reason on a part whose files were already there (If a file exists = Skip).</summary>
+    public const string ExistsReason = "Output files already exist.";
     private const string TemporarySuffix = ".partial";
 
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<string> plannedPaths, PartReport report)
@@ -63,7 +65,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         report.Status = anyWritten ? FileStatus.Success : FileStatus.Skipped;
         if (!anyWritten)
         {
-            report.Reason = "Output files already exist.";
+            report.Reason = ExistsReason;
         }
     }
 

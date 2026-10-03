@@ -26,7 +26,9 @@ public static class RepeatWriter
         var allTracks = Enumerable.Range(0, pool.Template.Tracks.Count).ToList();
         var keepEverything = new KeepSettings();
         var built = ScoreBuilder.Build(pool, order, allTracks, keepEverything, removeRepeatSigns: true);
-        var song = new WrittenOutSong { Source = ScoreSource.FromScore(built.Score), OriginalBars = order };
+        // The same safe writer as the outputs: a clear reason for notes it cannot save, and the time limit.
+        var source = new ScoreSource(Export.GuitarProWriter.ToBytes(built.Score));
+        var song = new WrittenOutSong { Source = source, OriginalBars = order };
         if (pool.HasJumps)
         {
             song.Warnings.Add("D.C./D.S./Coda jumps are not written out.");

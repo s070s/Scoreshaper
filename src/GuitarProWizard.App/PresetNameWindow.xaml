@@ -5,14 +5,15 @@
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="12" Width="320">
-    <TextBlock Text="Preset name" />
-    <TextBox x:Name="NameBox" Margin="0,4,0,12"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <StackPanel Margin="20" Width="360">
+    <TextBlock Text="Preset name" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+    <TextBox x:Name="NameBox" Margin="0,0,0,16"
              ToolTip="A name you will recognise later, for example &quot;Bass lessons, 8 bars&quot;." />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Content="Save" IsDefault="True" Click="OnSaveClick" />
-      <Button Content="Cancel" IsCancel="True" Margin="8,0,0,0" />
+      <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
+      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
     </StackPanel>
   </StackPanel>
 </Window>

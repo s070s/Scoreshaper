@@ -26,6 +26,25 @@ public class FileNamerTests
     }
 
     [Fact]
+    public void Shorten_CutsWithoutDanglingSeparators()
+    {
+        Assert.Equal("Short", FileNamer.Shorten("Short", 10));
+        Assert.Equal("Joe Satriani", FileNamer.Shorten("Joe Satriani - Mind Storm", 14));
+    }
+
+    [Fact]
+    public void FitFileName_KeepsFullPathWithinTheLimit()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), new string('f', 120));
+        string longName = new('n', 200);
+
+        string fitted = FileNamer.FitFileName(folder, longName, ".mid");
+
+        Assert.True(Path.Combine(Path.GetFullPath(folder), fitted + ".mid").Length <= FileNamer.MaxPathLength);
+        Assert.Equal("short", FileNamer.FitFileName(folder, "short", ".mid"));
+    }
+
+    [Fact]
     public void Render_ReplacesInvalidCharacters()
     {
         var values = new FileNameValues { Song = "AC/DC: Live?", Part = 1 };

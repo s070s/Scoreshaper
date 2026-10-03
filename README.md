@@ -40,7 +40,18 @@ dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --outpu
 
 Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only). Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings.
 
-Built-in presets: Split + match + remove duplicates · Whole song → MIDI · Every 8 / 16 / 32 bars · By sections · By repeats · By empty bars · Equal parts · Remove duplicate Patterns · One file per instrument · Split track by pitch · Merge tracks.
+Built-in presets (29):
+
+| Group | Presets |
+|---|---|
+| Cutting songs into parts | Split + match + remove duplicates (default) · Every 4 / 8 / 16 / 32 bars · Practice loops: 4 bars, each once · By sections · Each section once · By repeats · By empty bars · Equal parts |
+| Duplicates | Remove duplicate Patterns · Remove duplicate Patterns in any key |
+| Whole songs | Whole song → MIDI · Whole song → Guitar Pro · Whole song, repeats written out · Plain notes only (no lyrics, chords, markers, dynamics or techniques) |
+| Instruments in separate files | One file per instrument · One file per track · Split guitar, bass and drums separately · Guitars only · Bass only · Drums only |
+| Play-along backing tracks | Backing track without guitars / bass / drums → MIDI |
+| Track changes | Split track by pitch · Merge tracks · Standard track order (Vocals, Guitars, Keys, Bass, Drums) |
+
+A song with nothing to keep (for example "Drums only" on a song without drums) is reported as Skipped with the reason, not as Failed.
 
 ## Output
 
@@ -64,4 +75,8 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - alphaTab can get stuck writing rare content (seen once: MIDI for a merged song). Each Guitar Pro or MIDI write has a 60-second limit; after that the part fails with a clear reason. The stuck work keeps one processor core busy until the app or command ends.
 - A few old files hold notes that alphaTab's Guitar Pro writer cannot save (pitch outside 0-127); those parts fail with that reason.
 - The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
+- Song names longer than 60 characters are shortened in output folder and file names, and file names are shortened further when a full path would pass 250 characters (Windows' usual limit is 260).
+- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once.
+- When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
+- The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").

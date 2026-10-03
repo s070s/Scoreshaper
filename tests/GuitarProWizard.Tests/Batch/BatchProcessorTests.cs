@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -73,6 +74,35 @@ public sealed class BatchProcessorTests : IDisposable
         var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(2, second.Skipped);
+        Assert.Contains(second.Notices, notice => notice.StartsWith("2 songs were skipped because the output files already exist"));
+    }
+
+    [Fact]
+    public async Task Process_ReportThatCannotBeSaved_KeepsTheResults()
+    {
+        Directory.CreateDirectory(output);
+        // A file where the report folder must go makes saving the report fail.
+        File.WriteAllText(Path.Combine(output, ReportWriter.ReportsFolderName), "blocks the report folder");
+
+        var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        Assert.Equal(2, result.Successful);
+        Assert.Equal("", result.ReportFolder);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("Could not save the report"));
+    }
+
+    [Fact]
+    public async Task Process_LongSongName_KeepsPathsShort()
+    {
+        string longName = new string('L', 120) + ".gp";
+        File.Copy(Path.Combine(input, "song.gp"), Path.Combine(input, longName));
+
+        var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        var song = result.Files.Single(file => file.RelativePath == longName);
+        Assert.Equal(FileStatus.Success, song.Status);
+        var outputs = song.Parts.SelectMany(part => part.Outputs).ToList();
+        Assert.All(outputs, path => Assert.True(File.Exists(path) && path.Length <= FileNamer.MaxPathLength, path));
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -182,6 +183,8 @@ public sealed class BatchProcessor
                 Elapsed = clock(),
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
+            AddNotices(result);
+            result.Notices.ForEach(log.Write);
             log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
             if (previewOnly || result.Files.Count == 0)
@@ -189,9 +192,42 @@ public sealed class BatchProcessor
                 return result;
             }
 
-            result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
-            ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+            SaveReport(result, startedAt);
             return result;
+        }
+
+        private void SaveReport(BatchResult result, DateTime startedAt)
+        {
+            try
+            {
+                result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+                ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The new files are already saved; a report that cannot be written must not hide the results.
+                result.ReportFolder = "";
+                result.Notices.Add($"Could not save the report: {error.Message}");
+            }
+        }
+
+        /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
+        private static void AddNotices(BatchResult result)
+        {
+            int existing = result.Files.Count(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+            if (existing > 0)
+            {
+                string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
+                result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose " +
+                    "\"Overwrite\" under \"If a file exists\", or clean the output folder first.");
+            }
+
+            int stuck = TimeLimit.StuckCount;
+            if (stuck > 0)
+            {
+                string saves = stuck == 1 ? "1 save is" : $"{stuck} saves are";
+                result.Notices.Add($"{saves} stuck in the background and keep the processor busy. Close and reopen the app to free it.");
+            }
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)

@@ -1,4 +1,3 @@
-using AlphaTab.Importer;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Loading;
 
@@ -11,12 +10,7 @@ public static class TestSongs
     /// Parses alphaTex, e.g. "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | r r r r |".
     /// Note syntax: fret.string (string 6 = low E); "r" = rest; ":4" = quarter notes; "|" ends a bar.
     /// </summary>
-    public static Score FromAlphaTex(string alphaTex)
-    {
-        var importer = new AlphaTexImporter();
-        importer.InitFromString(alphaTex, ScoreReader.CreateAlphaTabSettings());
-        return importer.ReadScore();
-    }
+    public static Score FromAlphaTex(string alphaTex) => ScoreReader.ImportAlphaTex(alphaTex);
 
     /// <summary>One-track song where each bar is four quarter notes of the given fret on string 6 (or rests for -1).</summary>
     public static Score FromBarFrets(params int[] fretPerBar)

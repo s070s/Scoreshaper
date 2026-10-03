@@ -3,66 +3,108 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
-    <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
+    <ResourceDictionary>
+      <!-- WPF's built-in Windows 11 (Fluent) look; it follows the Windows light or dark setting. No extra package. -->
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
+      </ResourceDictionary.MergedDictionaries>
 
-    <Style x:Key="SectionTitle" TargetType="TextBlock">
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="Margin" Value="0,12,0,4" />
-    </Style>
+      <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
 
-    <Style x:Key="FieldLabel" TargetType="TextBlock">
-      <Setter Property="Width" Value="190" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <!-- A text label does not grey out by itself; this shows clearly when its field is not used. -->
-      <Style.Triggers>
-        <Trigger Property="IsEnabled" Value="False">
-          <Setter Property="Foreground" Value="Gray" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <!-- Colours come from the theme (DynamicResource), so light and dark mode both work. -->
+      <Style x:Key="WindowStyle" TargetType="Window">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      </Style>
 
-    <Style x:Key="Field" TargetType="DockPanel">
-      <Setter Property="Margin" Value="0,3" />
-      <Setter Property="LastChildFill" Value="True" />
-    </Style>
+      <!-- A rounded panel that groups related things. -->
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16" />
+      </Style>
 
-    <Style x:Key="NumberBox" TargetType="TextBox">
-      <Setter Property="Width" Value="70" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
+      <Style x:Key="AppTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
 
-    <Style x:Key="Hint" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="DimGray" />
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,2,0,4" />
-    </Style>
+      <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Margin" Value="0,16,0,6" />
+      </Style>
 
-    <!-- Shows a settings problem under its field; hidden when there is no problem. -->
-    <Style x:Key="ErrorText" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="Firebrick" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,0,0,4" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="Width" Value="230" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <!-- A text label does not grey out by itself; this shows clearly when its field is not used. -->
+        <Style.Triggers>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
 
-    <Style TargetType="CheckBox">
-      <Setter Property="Margin" Value="0,4" />
-    </Style>
+      <Style x:Key="Field" TargetType="DockPanel">
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="LastChildFill" Value="True" />
+      </Style>
 
-    <Style TargetType="RadioButton">
-      <Setter Property="Margin" Value="0,3" />
-    </Style>
+      <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Width" Value="96" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+      </Style>
 
-    <Style TargetType="Button">
-      <Setter Property="Padding" Value="12,3" />
-      <Setter Property="MinWidth" Value="70" />
-    </Style>
+      <Style x:Key="Hint" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,2,0,6" />
+      </Style>
+
+      <Style x:Key="Caption" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="FontSize" Value="12" />
+      </Style>
+
+      <!-- Shows a settings problem under its field; hidden when there is no problem. -->
+      <Style x:Key="ErrorText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Style.Triggers>
+          <Trigger Property="Text" Value="">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+
+      <!-- Coloured message panels: problems (red) and notices after a run (yellow). -->
+      <Style x:Key="ProblemPanel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+      </Style>
+
+      <Style x:Key="NoticePanel" TargetType="Border" BasedOn="{StaticResource ProblemPanel}">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCautionBrush}" />
+      </Style>
+
+      <!-- Small rounded label for the Successful / Failed / Skipped counts. -->
+      <Style x:Key="CountChip" TargetType="Border">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+      </Style>
+    </ResourceDictionary>
   </Application.Resources>
 </Application>

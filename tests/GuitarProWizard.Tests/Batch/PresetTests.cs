@@ -1,0 +1,142 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Batch;
+
+/// <summary>Runs every built-in preset on a small band song (guitar, bass, drums) and a guitar-only song.</summary>
+public sealed class PresetTests : IDisposable
+{
+    private const int BarCount = 24;
+    private const string BandSong = "band.gp";
+    private const string GuitarSong = "solo.gp";
+
+    private readonly string root = Path.Combine(Path.GetTempPath(), "gpw-presets-" + Guid.NewGuid().ToString("N"));
+    private readonly string input;
+    private readonly string output;
+
+    public PresetTests()
+    {
+        input = Path.Combine(root, "in");
+        output = Path.Combine(root, "out");
+        Directory.CreateDirectory(input);
+        File.WriteAllBytes(Path.Combine(input, BandSong), TestSongs.ToGuitarProBytes(Band()));
+        var guitarFrets = Enumerable.Range(0, BarCount).Select(bar => bar % 4).ToArray();
+        File.WriteAllBytes(Path.Combine(input, GuitarSong), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(guitarFrets)));
+    }
+
+    public void Dispose() => Directory.Delete(root, true);
+
+    public static TheoryData<string> PresetNames()
+    {
+        var names = new TheoryData<string>();
+        foreach (string name in BuiltInPresets.Names)
+        {
+            names.Add(name);
+        }
+
+        return names;
+    }
+
+    [Theory]
+    [MemberData(nameof(PresetNames))]
+    public async Task EveryPreset_IsValidAndWritesCheckedFiles(string preset)
+    {
+        Assert.Empty(SettingsValidator.Validate(BuiltInPresets.Create(preset), checkFolders: false));
+
+        var result = await Run(preset);
+
+        var failures = result.Files.Where(file => file.Status == FileStatus.Failed)
+            .Select(file => $"{file.RelativePath}: {file.Reason} {string.Join(" ", file.Details)}").ToList();
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        var band = result.Files.Single(file => file.RelativePath == BandSong);
+        Assert.Equal(FileStatus.Success, band.Status);
+        var outputs = band.Parts.SelectMany(part => part.Outputs).ToList();
+        Assert.NotEmpty(outputs);
+        Assert.All(outputs, path => Assert.True(File.Exists(path), path));
+        var allowed = AllowedExtensions(BuiltInPresets.Create(preset).Output.Format);
+        Assert.All(outputs, path => Assert.Contains(Path.GetExtension(path), allowed));
+    }
+
+    [Theory]
+    [InlineData("Guitars only", "Guitar")]
+    [InlineData("Bass only", "Bass")]
+    [InlineData("Drums only", "Drums")]
+    [InlineData("Backing track without guitars → MIDI", "Bass, Drums")]
+    [InlineData("Backing track without bass → MIDI", "Guitar, Drums")]
+    [InlineData("Backing track without drums → MIDI", "Guitar, Bass")]
+    public async Task TrackPresets_KeepTheRightTracks(string preset, string expectedTracks)
+    {
+        var result = await Run(preset);
+
+        var band = result.Files.Single(file => file.RelativePath == BandSong);
+        Assert.All(band.Parts, part => Assert.Equal(expectedTracks, part.Tracks));
+    }
+
+    [Fact]
+    public async Task GuitarBassDrumsSeparately_MakesOneSetOfPartsPerFamily()
+    {
+        var result = await Run("Split guitar, bass and drums separately");
+
+        var band = result.Files.Single(file => file.RelativePath == BandSong);
+        var families = band.Parts.Select(part => part.Tracks).Distinct().Order().ToList();
+        Assert.Equal(["Bass", "Drums", "Guitars"], families);
+        Assert.True(Directory.Exists(Path.Combine(output, "band", "Drums")));
+    }
+
+    [Theory]
+    [InlineData("Drums only")]
+    [InlineData("Backing track without guitars → MIDI")]
+    public async Task SongWithNothingToKeep_IsSkippedNotFailed(string preset)
+    {
+        var result = await Run(preset);
+
+        var solo = result.Files.Single(file => file.RelativePath == GuitarSong);
+        Assert.Equal(FileStatus.Skipped, solo.Status);
+        Assert.Contains("nothing to save", solo.Reason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TrackWithoutNotes_IsSkippedWithAClearReason()
+    {
+        var silentDrums = TrackSongs.Build("\\track \"Guitar\" :4 0.6 2.6 r r |", "\\track \"Drums\" \\instrument percussion :4 r r r r |");
+        File.WriteAllBytes(Path.Combine(input, "silent.gp"), TestSongs.ToGuitarProBytes(silentDrums));
+
+        var result = await Run("Drums only");
+
+        var silent = result.Files.Single(file => file.RelativePath == "silent.gp");
+        Assert.Equal(FileStatus.Skipped, silent.Status);
+        Assert.StartsWith("Nothing to save", silent.Reason);
+    }
+
+    private Task<BatchResult> Run(string preset)
+    {
+        var settings = BuiltInPresets.Create(preset);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        return new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+    }
+
+    private static string[] AllowedExtensions(OutputFormat format) => format switch
+    {
+        OutputFormat.Midi => [".mid"],
+        OutputFormat.GuitarPro => [".gp"],
+        _ => [".gp", ".mid"],
+    };
+
+    /// <summary>Guitar, bass and drums with a 4-bar riff that repeats, so Patterns and duplicates are found.</summary>
+    private static Score Band()
+    {
+        string guitar = Bars(bar => $":4 {bar % 4}.6 {bar % 4 + 2}.6 {bar % 4 + 3}.5 r");
+        string bass = Bars(bar => $":4 {bar % 4}.4 {bar % 4}.4 r r");
+        string drums = Bars(_ => ":4 36 38 42 38");
+        return TrackSongs.Build(
+            $"\\track \"Guitar\" {guitar}",
+            $"\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 {bass}",
+            $"\\track \"Drums\" \\instrument percussion {drums}");
+    }
+
+    private static string Bars(Func<int, string> barText) =>
+        string.Join(" | ", Enumerable.Range(0, BarCount).Select(barText)) + " |";
+}

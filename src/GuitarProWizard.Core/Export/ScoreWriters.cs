@@ -62,10 +62,23 @@ public static class TimeLimit
 {
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
 
-    public static T Run<T>(Func<T> work, string whatFailed)
+    // States of one piece of work, so "stuck" is counted once and uncounted once even when both sides race.
+    private const int Waiting = 0;
+    private const int GaveUp = 1;
+    private const int Ended = 2;
+
+    private static int stuckCount;
+
+    /// <summary>Work that passed its time limit and is still running in the background; each keeps one processor core busy.</summary>
+    public static int StuckCount => Volatile.Read(ref stuckCount);
+
+    public static T Run<T>(Func<T> work, string whatFailed) => Run(work, whatFailed, Limit);
+
+    public static T Run<T>(Func<T> work, string whatFailed, TimeSpan limit)
     {
         T? result = default;
         Exception? failure = null;
+        int state = Waiting;
         var thread = new Thread(() =>
         {
             try
@@ -76,14 +89,26 @@ public static class TimeLimit
             {
                 failure = error;
             }
+            finally
+            {
+                if (Interlocked.Exchange(ref state, Ended) == GaveUp)
+                {
+                    Interlocked.Decrement(ref stuckCount);
+                }
+            }
         })
         {
             IsBackground = true,
         };
         thread.Start();
-        if (!thread.Join(Limit))
+        if (!thread.Join(limit))
         {
-            throw new InvalidDataException($"{whatFailed} within {Limit.TotalSeconds:0} seconds and was stopped.");
+            if (Interlocked.CompareExchange(ref state, GaveUp, Waiting) == Waiting)
+            {
+                Interlocked.Increment(ref stuckCount);
+            }
+
+            throw new InvalidDataException($"{whatFailed} within {limit.TotalSeconds:0} seconds and was stopped.");
         }
 
         if (failure != null)

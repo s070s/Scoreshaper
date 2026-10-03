@@ -21,6 +21,14 @@ public static partial class FileNamer
 {
     private const string FallbackName = "Part";
 
+    /// <summary>Long song names are used twice (folder and file), so they are shortened to keep paths short.</summary>
+    public const int MaxSongNameLength = 60;
+
+    // Windows normally allows 260 characters for a full path; this leaves room for the ".partial" temporary suffix.
+    public const int MaxPathLength = 250;
+    private const int MinimumFileNameLength = 12;
+    private static readonly char[] TrailingCharacters = [' ', '.', '-', '_'];
+
     [GeneratedRegex(@"\{(\w+)(?::(0+))?\}")]
     private static partial Regex VariablePattern();
 
@@ -42,6 +50,32 @@ public static partial class FileNamer
         name = EdgeSeparators().Replace(name, "");
         name = ReplaceInvalidCharacters(name);
         return name.Length == 0 ? $"{FallbackName} {values.Part}" : name;
+    }
+
+    /// <summary>Cuts the name to at most maxLength characters, without a dangling space, dot or dash at the end.</summary>
+    public static string Shorten(string name, int maxLength)
+    {
+        if (name.Length <= maxLength)
+        {
+            return name;
+        }
+
+        return name[..maxLength].TrimEnd(TrailingCharacters);
+    }
+
+    /// <summary>
+    /// Shortens the file name (not the folder) so folder + name + extension stays within MaxPathLength. A folder that
+    /// is already too deep is left as it is; Windows then reports a clear error for that part.
+    /// </summary>
+    public static string FitFileName(string folder, string fileName, string extension)
+    {
+        int room = MaxPathLength - Path.GetFullPath(folder).Length - 1 - extension.Length;
+        if (fileName.Length <= room || room < MinimumFileNameLength)
+        {
+            return fileName;
+        }
+
+        return Shorten(fileName, room);
     }
 
     public static string ReplaceInvalidCharacters(string name)

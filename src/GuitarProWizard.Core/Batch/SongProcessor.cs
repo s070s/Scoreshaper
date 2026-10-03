@@ -38,6 +38,10 @@ public sealed partial class SongProcessor
         {
             ProcessSong(report, reportProgress, token);
         }
+        catch (TrackOperationException error) when (error.LeavesNoTracks)
+        {
+            Skip(report, $"{error.Message} Nothing to save for this song.");
+        }
         catch (TrackOperationException error)
         {
             Fail(report, error.Message);
@@ -45,6 +49,12 @@ public sealed partial class SongProcessor
         catch (PlanException error)
         {
             Fail(report, error.Message);
+        }
+        catch (InvalidDataException error)
+        {
+            // A clear reason from our own checks or writers (for example a note the Guitar Pro writer cannot save).
+            Fail(report, error.Message);
+            report.Details.Add(error.ToString());
         }
         catch (Exception error)
         {
@@ -68,7 +78,8 @@ public sealed partial class SongProcessor
         var outputTracks = TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score);
         if (outputTracks.Count == 0)
         {
-            Fail(report, "No track matches the \"Keep tracks\" rule.");
+            // For example "Drums only" on a song without drums: nothing to save, which is not an error.
+            Skip(report, "No track matches the \"Keep tracks\" rule, so there is nothing to save.");
             return;
         }
 
@@ -103,6 +114,7 @@ public sealed partial class SongProcessor
         catch (Exception error)
         {
             Fail(report, $"Could not read this file: {error.Message}");
+            report.Details.Add(error.ToString());
             return null;
         }
 
@@ -243,12 +255,12 @@ public sealed partial class SongProcessor
 
     private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part)
     {
-        string songName = Path.GetFileNameWithoutExtension(report.SourcePath);
+        string songName = FileNamer.Shorten(Path.GetFileNameWithoutExtension(report.SourcePath), FileNamer.MaxSongNameLength);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
         var values = new FileNameValues
         {
             Song = songName,
-            Title = song.Score.Title ?? "",
+            Title = FileNamer.Shorten(song.Score.Title ?? "", FileNamer.MaxSongNameLength),
             Part = part.PartNumber,
             Parts = job.Parts.Count,
             Section = part.SectionName,
@@ -258,8 +270,10 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name);
-        string baseName = FileNamer.Render(settings.Output.FileNameTemplate, values);
-        return OutputExtensions().Select(extension => Path.Combine(folder, baseName + extension)).ToList();
+        var extensions = OutputExtensions();
+        string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
+        string baseName = FileNamer.FitFileName(folder, FileNamer.Render(settings.Output.FileNameTemplate, values), longestExtension);
+        return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
     }
 
     private string OutputFolderFor(string relativePath, string songName, string groupName)
@@ -273,7 +287,7 @@ public sealed partial class SongProcessor
         bool perGroup = settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether;
         if (perGroup && groupName.Length > 0)
         {
-            folder = Path.Combine(folder, FileNamer.ReplaceInvalidCharacters(groupName));
+            folder = Path.Combine(folder, FileNamer.ReplaceInvalidCharacters(FileNamer.Shorten(groupName, FileNamer.MaxSongNameLength)));
         }
 
         return folder;
@@ -324,7 +338,10 @@ public sealed partial class SongProcessor
         bool wroteSomething = report.Parts.Any(part => part.Status == FileStatus.Success);
         if (!wroteSomething)
         {
-            report.Reason = "All outputs already exist or were the same as earlier parts.";
+            // No parts at all means every bar was empty in the chosen tracks (for example a drum track with no notes).
+            report.Reason = report.Parts.Count == 0
+                ? "Nothing to save: the chosen tracks have no notes in this song."
+                : "All outputs already exist or were the same as earlier parts.";
         }
 
         return wroteSomething ? FileStatus.Success : FileStatus.Skipped;
@@ -333,6 +350,12 @@ public sealed partial class SongProcessor
     private static void Fail(FileReport report, string reason)
     {
         report.Status = FileStatus.Failed;
+        report.Reason = reason;
+    }
+
+    private static void Skip(FileReport report, string reason)
+    {
+        report.Status = FileStatus.Skipped;
         report.Reason = reason;
     }
 

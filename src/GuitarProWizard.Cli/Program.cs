@@ -79,6 +79,7 @@ public static class Program
         var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token);
         Console.WriteLine($"Successful {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Cancelled {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
+        result.Notices.ForEach(Console.WriteLine);
         if (result.ReportFolder.Length > 0)
         {
             Console.WriteLine($"Report: {result.ReportFolder}");

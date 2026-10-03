@@ -303,7 +303,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         int deleted = OutputCleaner.Clean(plan);
-        Results.Clear();
+        Results = [];
+        RunNotice = "";
         AddLog($"Cleaned the output folder: {deleted} files deleted{reportsText}.");
     }
 

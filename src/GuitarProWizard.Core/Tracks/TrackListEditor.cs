@@ -32,7 +32,7 @@ internal static class TrackListEditor
     {
         if (tracks.Count == 0)
         {
-            throw new TrackOperationException($"{kind}: no tracks would be left in the song.");
+            throw new TrackOperationException($"{kind}: no tracks would be left in the song.", leavesNoTracks: true);
         }
 
         score.Tracks.Clear();

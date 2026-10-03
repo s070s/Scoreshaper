@@ -94,6 +94,10 @@ public static class OptionalContentFilter
         beat.Vibrato = VibratoType.None;
         beat.WhammyBarPoints?.Clear();
         beat.WhammyBarType = WhammyType.None;
+        // Links set when the song was loaded; left in place they point at the removed whammy and alphaTab fails.
+        beat.IsContinuedWhammy = false;
+        beat.MaxWhammyPoint = null;
+        beat.MinWhammyPoint = null;
         beat.TremoloSpeed = null;
         beat.Tap = false;
         beat.Slap = false;
@@ -106,6 +110,10 @@ public static class OptionalContentFilter
     {
         note.BendPoints?.Clear();
         note.BendType = BendType.None;
+        // A note tied to a bent note keeps a link to that bend; without the bend, alphaTab fails when it finishes the part.
+        note.BendOrigin = null;
+        note.IsContinuedBend = false;
+        note.MaxBendPoint = null;
         note.SlideInType = SlideInType.None;
         note.SlideOutType = SlideOutType.None;
         note.IsHammerPullOrigin = false;

@@ -11,7 +11,11 @@ namespace GuitarProWizard.Core.Loading;
 public static class ScoreReader
 {
     private static readonly byte[] ZipSignature = [(byte)'P', (byte)'K'];
-    private const string WarmUpSong = ". :4 0.6 2.6 3.6 0.6 |";
+    // Guitar, bass and drums: drum tracks use their own lookup tables, so the warm-up must include one.
+    private const string WarmUpSong = "\\title \"Warm-up\" . " +
+        "\\track \"Guitar\" :4 0.6 2.6 3.6 0.6 | " +
+        "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 r r | " +
+        "\\track \"Drums\" \\instrument percussion :4 36 38 42 38 |";
 
     /// <summary>
     /// alphaTab fills shared lookup tables on first use and is not thread-safe while doing so; using every part once
@@ -20,24 +24,40 @@ public static class ScoreReader
     static ScoreReader()
     {
         var settings = new AlphaTab.Settings();
-        var importer = new AlphaTexImporter();
-        importer.InitFromString(WarmUpSong, settings);
-        var score = importer.ReadScore();
+        var score = ImportAlphaTex(WarmUpSong);
         var bytes = AlphaTabBytes.ToArray(new Gp7Exporter().Export(score, settings));
-        ScoreLoader.LoadScoreFromBytes(bytes, settings);
+        Import(bytes);
         var midiFile = new AlphaTab.Midi.MidiFile { Format = AlphaTab.Midi.MidiFileFormat.MultiTrack };
         new AlphaTab.Midi.MidiFileGenerator(score, settings, new AlphaTab.Midi.AlphaSynthMidiFileHandler(midiFile, true)).Generate();
         midiFile.ToBinary();
     }
 
+    /// <summary>
+    /// Every alphaTab import starts by resetting alphaTab's global id counters. Two imports at the same time can
+    /// therefore give two notes or beats of one song the same id, which breaks loading at random. Imports run one
+    /// at a time; everything else (building, writing, checking) stays parallel.
+    /// </summary>
+    private static readonly Lock ImportLock = new();
+
     /// <summary>New alphaTab settings per call, so parallel files never share state.</summary>
     public static AlphaTab.Settings CreateAlphaTabSettings() => new();
+
+    /// <summary>Reads alphaTex text (used for small test songs and the warm-up).</summary>
+    public static Score ImportAlphaTex(string alphaTex)
+    {
+        lock (ImportLock)
+        {
+            var importer = new AlphaTexImporter();
+            importer.InitFromString(alphaTex, CreateAlphaTabSettings());
+            return importer.ReadScore();
+        }
+    }
 
     public static Score Load(byte[] bytes)
     {
         try
         {
-            return ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+            return Import(bytes);
         }
         catch (Exception firstError) when (IsZip(bytes))
         {
@@ -52,11 +72,19 @@ public static class ScoreReader
                 throw firstError;
             }
 
-            return ScoreLoader.LoadScoreFromBytes(repacked, CreateAlphaTabSettings());
+            return Import(repacked);
         }
     }
 
     public static Score LoadFile(string path) => Load(File.ReadAllBytes(path));
+
+    private static Score Import(byte[] bytes)
+    {
+        lock (ImportLock)
+        {
+            return ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+        }
+    }
 
     private static bool IsZip(byte[] bytes) =>
         bytes.Length > 2 && bytes[0] == ZipSignature[0] && bytes[1] == ZipSignature[1];
@@ -105,8 +133,6 @@ public sealed class ScoreSource
         ScoreCopier.RememberSourceBytes(score, Bytes);
         return score;
     }
-
-    public static ScoreSource FromScore(Score score) => new(AlphaTabBytes.ExportGuitarPro(score));
 }
 
 public static class ScoreCopier

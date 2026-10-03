@@ -1,57 +1,115 @@
 namespace GuitarProWizard.Core.Settings;
 
-/// <summary>Built-in presets (spec section 10). Everything not set here keeps its default.</summary>
+/// <summary>Built-in presets (spec section 10). Everything not set here keeps its default. The list order is the menu order.</summary>
 public static class BuiltInPresets
 {
     public const string DefaultPresetName = "Split + match + remove duplicates";
     public const string CustomPresetName = "Custom";
 
+    private const string GuitarsBassDrums = "Guitars, Bass, Drums";
+    private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
+
     private static readonly Dictionary<string, Action<WizardSettings>> PresetChanges = new()
     {
+        // ----- Cutting songs into parts -----
         [DefaultPresetName] = settings => { },
-        ["Whole song → MIDI"] = settings =>
-        {
-            settings.Split.Method = SplitMethod.WholeSong;
-            settings.Duplicates.Mode = DuplicateRemovalMode.Off;
-            settings.Output.Format = OutputFormat.Midi;
-        },
+        ["Every 4 bars"] = settings => SetEveryNBars(settings, 4),
         ["Every 8 bars"] = settings => SetEveryNBars(settings, 8),
         ["Every 16 bars"] = settings => SetEveryNBars(settings, 16),
         ["Every 32 bars"] = settings => SetEveryNBars(settings, 32),
+        ["Practice loops: 4 bars, each once"] = settings =>
+        {
+            SetEveryNBars(settings, 4);
+            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+        },
         ["By sections"] = settings => SetMethodOnly(settings, SplitMethod.BySections),
+        ["Each section once"] = settings =>
+        {
+            settings.Split.Method = SplitMethod.BySections;
+            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+        },
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
         ["Equal parts"] = settings => SetMethodOnly(settings, SplitMethod.EqualParts),
+
+        // ----- Duplicates -----
         ["Remove duplicate Patterns"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
             settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
         },
+        ["Remove duplicate Patterns in any key"] = settings =>
+        {
+            settings.Split.Method = SplitMethod.WholeSong;
+            settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
+            settings.Match.TransposedCopiesMatch = true;
+            settings.Match.OctaveCopiesMatch = true;
+        },
+
+        // ----- Whole songs (conversion and clean-up) -----
+        ["Whole song → MIDI"] = settings => SetWholeSong(settings, OutputFormat.Midi),
+        ["Whole song → Guitar Pro"] = settings => SetWholeSong(settings, OutputFormat.GuitarPro),
+        ["Whole song, repeats written out"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            settings.Split.WriteOutRepeats = true;
+        },
+        ["Plain notes only"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarPro);
+            settings.Keep.Lyrics = false;
+            settings.Keep.ChordNames = false;
+            settings.Keep.SectionMarkers = false;
+            settings.Keep.Dynamics = false;
+            settings.Keep.PlayingTechniques = false;
+        },
+
+        // ----- Instruments in separate files -----
         ["One file per instrument"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
+        ["One file per track"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
+        },
+        ["Split guitar, bass and drums separately"] = settings =>
+        {
+            // Each family is cut and de-duplicated on its own (default cutting: every 16 bars, duplicates Both).
+            settings.Tracks.KeepTracks = GuitarsBassDrums;
+            settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+        },
+        ["Guitars only"] = settings => SetOnlyTracks(settings, "Guitars"),
+        ["Bass only"] = settings => SetOnlyTracks(settings, "Bass"),
+        ["Drums only"] = settings => SetOnlyTracks(settings, "Drums"),
+
+        // ----- Play-along backing tracks -----
+        ["Backing track without guitars → MIDI"] = settings => SetBackingTrack(settings, "Guitars"),
+        ["Backing track without bass → MIDI"] = settings => SetBackingTrack(settings, "Bass"),
+        ["Backing track without drums → MIDI"] = settings => SetBackingTrack(settings, "Drums"),
+
+        // ----- Track changes -----
         ["Split track by pitch"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
-            settings.Tracks.Operations.Add(new TrackOperationSettings
+            AddOperation(settings, new TrackOperationSettings
             {
                 Kind = TrackOperationKind.SplitByPitch,
                 Rule = "Guitars, Keys",
                 SplitNote = "C4",
-                When = OperationTiming.BeforeSplit,
             });
         },
         ["Merge tracks"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
-            settings.Tracks.Operations.Add(new TrackOperationSettings
-            {
-                Kind = TrackOperationKind.Merge,
-                Rule = "Guitars",
-                When = OperationTiming.BeforeSplit,
-            });
+            AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Guitars" });
+        },
+        ["Standard track order"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Reorder, FamilyOrder = StandardFamilyOrder });
         },
     };
 
@@ -83,5 +141,32 @@ public static class BuiltInPresets
     {
         settings.Split.Method = method;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+    }
+
+    private static void SetWholeSong(WizardSettings settings, OutputFormat format)
+    {
+        settings.Split.Method = SplitMethod.WholeSong;
+        settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+        settings.Output.Format = format;
+    }
+
+    /// <summary>Whole song with only these tracks; songs without them are skipped, not failed.</summary>
+    private static void SetOnlyTracks(WizardSettings settings, string trackRule)
+    {
+        SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+        settings.Tracks.KeepTracks = trackRule;
+    }
+
+    /// <summary>Whole song as MIDI with these tracks taken out, to play along with.</summary>
+    private static void SetBackingTrack(WizardSettings settings, string trackRule)
+    {
+        SetWholeSong(settings, OutputFormat.Midi);
+        AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = trackRule });
+    }
+
+    private static void AddOperation(WizardSettings settings, TrackOperationSettings operation)
+    {
+        operation.When = OperationTiming.BeforeSplit;
+        settings.Tracks.Operations.Add(operation);
     }
 }

@@ -47,19 +47,29 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool showOnlyFailed;
 
+    /// <summary>Messages from the last run that need attention (shown above the table); "" when there are none.</summary>
+    [ObservableProperty]
+    private string runNotice = "";
+
+    /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
+    [ObservableProperty]
+    private ObservableCollection<ResultRow> results = [];
+
     public bool IsIdle => !IsRunning;
 
     public ObservableCollection<string> LogLines { get; } = [];
 
-    public ObservableCollection<ResultRow> Results { get; } = [];
-
     private bool CanRun() => !IsRunning && !HasProblems;
 
+    partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
+
+    partial void OnResultsChanged(ObservableCollection<ResultRow> value) => ApplyResultFilter();
+
     /// <summary>The table shows the default view of Results, so filtering that view hides rows without removing them.</summary>
-    partial void OnShowOnlyFailedChanged(bool value)
+    private void ApplyResultFilter()
     {
         ICollectionView view = CollectionViewSource.GetDefaultView(Results);
-        view.Filter = value ? IsFailedRow : null;
+        view.Filter = ShowOnlyFailed ? IsFailedRow : null;
     }
 
     private static bool IsFailedRow(object row) => row is ResultRow result && result.Status == nameof(FileStatus.Failed);
@@ -114,7 +124,8 @@ public sealed partial class MainViewModel
 
     private void PrepareForRun(bool previewOnly)
     {
-        Results.Clear();
+        Results = [];
+        RunNotice = "";
         LogLines.Clear();
         ProgressPercent = 0;
         FilesText = "0 / 0";
@@ -150,14 +161,8 @@ public sealed partial class MainViewModel
 
     private void ShowResult(BatchResult result)
     {
-        foreach (FileReport file in result.Files)
-        {
-            foreach (ResultRow row in ResultRow.FromFileReport(file))
-            {
-                Results.Add(row);
-            }
-        }
-
+        Results = new ObservableCollection<ResultRow>(result.Files.SelectMany(ResultRow.FromFileReport));
+        RunNotice = string.Join(Environment.NewLine, result.Notices);
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;
         SkippedCount = result.Skipped;
@@ -172,6 +177,7 @@ public sealed partial class MainViewModel
         string ending = result.WasCancelled ? "Stopped early" : "Finished";
         AddLog($"{ending}: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
             $"{result.Cancelled} not started, in {FormatDuration(result.Elapsed)}.");
+        result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {
             AddLog($"Report saved in {result.ReportFolder}");
