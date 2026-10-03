@@ -7,3 +7,9 @@ output/
 TestResults/
 .claude/worktrees/
 *.log
+publish/
+.idea/
+*.suo
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
