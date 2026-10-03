@@ -36,6 +36,14 @@ public static class Dialogs
         MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    /// <summary>Yes/No question; "No" is the default so Enter never deletes by accident.</summary>
+    public static bool Confirm(string message)
+    {
+        var answer = MessageBox.Show(
+            Application.Current.MainWindow, message, AppTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        return answer == MessageBoxResult.Yes;
+    }
+
     /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem.</summary>
     public static string OpenFolder(string folder)
     {

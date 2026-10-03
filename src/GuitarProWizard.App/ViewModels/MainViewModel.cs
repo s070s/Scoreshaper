@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Export;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -262,6 +263,42 @@ public sealed partial class MainViewModel : ObservableObject
         if (problem.Length > 0)
         {
             AddLog(problem);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private void CleanOutputFolder()
+    {
+        var plan = OutputCleaner.Plan(Settings.OutputFolder, Settings.InputFolder);
+        if (plan.Problem.Length > 0)
+        {
+            AddLog(plan.Problem);
+            return;
+        }
+
+        if (plan.Files.Count == 0 && !plan.HasReports)
+        {
+            AddLog("The output folder has no Guitar Pro or MIDI files to clean.");
+            return;
+        }
+
+        string reportsText = plan.HasReports ? " and the reports" : "";
+        string question = $"Delete {plan.Files.Count} Guitar Pro and MIDI files{reportsText} from\n{plan.Folder}?\n\n" +
+            "Other files in that folder are kept. Deleted files cannot be restored.";
+        if (!Dialogs.Confirm(question))
+        {
+            return;
+        }
+
+        try
+        {
+            int deleted = OutputCleaner.Clean(plan);
+            Results.Clear();
+            AddLog($"Cleaned the output folder: {deleted} files deleted{reportsText}.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AddLog($"Could not clean everything (a file may be open in another program): {error.Message}");
         }
     }
 

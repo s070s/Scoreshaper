@@ -40,6 +40,8 @@ Built-in presets: Split + match + remove duplicates · Whole song → MIDI · Ev
 - `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, warnings, time taken).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
+**Clean output folder** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
+
 Every written file is checked first (bar, track and note counts; the `.gp` is reopened; the `.mid` must have a MIDI header). A file that fails the check is deleted and the part is reported as Failed with the reason.
 
 ## Known limits

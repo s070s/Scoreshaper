@@ -38,3 +38,8 @@
 - Merge tracks preset: 14/15 sample files ok; 1 (Angra - Temple Of Hate) fails with 'MIDI writer did not finish within 60 seconds' (alphaTab hang).
 - Build 0 warnings / 0 errors; 203 tests pass.
 
+
+## After delivery — 12:56
+- Decision (user): 'One file per track / family' stays as is (each track or family is split and de-duplicated on its own).
+- Added 'Clean output folder' button: deletes this app's outputs (.gp, .mid, unfinished temp files, _reports) and empty folders after a Yes/No question (default No); keeps other files; refuses when input is the output folder or inside it, or the output is a drive root. 3 new tests (206 total). Live-tested in the app on output\gui: 1162 files + reports deleted, input/ untouched.
+

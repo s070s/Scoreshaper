@@ -377,6 +377,8 @@
                   ToolTip="Stop after the current file. Finished files stay." />
           <Button Content="Open output folder" Margin="0,0,6,6" Command="{Binding OpenOutputFolderCommand}"
                   ToolTip="Show the output folder in Explorer." />
+          <Button Content="Clean output folder" Margin="0,0,6,6" Command="{Binding CleanOutputFolderCommand}"
+                  ToolTip="Delete the Guitar Pro and MIDI files and reports this app made in the output folder. Asks first; other files are kept." />
         </WrapPanel>
 
         <ProgressBar Grid.Row="1" Height="18" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" />
