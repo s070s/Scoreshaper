@@ -23,3 +23,10 @@
 - Decisions: one bar object can go into one part only (no alphaTab clone), so a BarPool loads another copy only when a bar is reused (written-out repeats, per-track files). Preview runs analysis, removal, split and naming but does not build scores (speed). 'One file per track/family' plans each group on its own (before split).
 - Fix: alphaTab first-use race across threads -> one-time warm-up in ScoreReader static constructor.
 
+
+## M3 Integrate — 12:05
+- All modules merged; 203 tests green. Server GC tripled speed (1 core -> 3 cores busy). Files run in a fixed mixed order so the time estimate stays steady.
+- Live test (CLI, all 1163 files): Split preset 1161 ok; Whole song -> MIDI 1162 ok; One file per instrument 1161 ok. Failures: Mind Storm.gp4 (alphaTab cannot read it), Forbidden City.gp4 (alphaTab cannot write one part: a note outside pitch 0-127). The ~40 'Invalid huffman' .gp files now load via the zip re-pack retry.
+- Found: alphaTab MIDI generator hangs on one merged song (Merge tracks preset, Angra - Temple Of Hate). Fix: alphaTab writing runs under a 60 s time limit -> part Failed with a clear reason.
+- Next: rerun Split and Family presets without other CPU load (25% estimates were +22/23% while I ran probes alongside), GUI test, README. Time left ~1:03.
+
