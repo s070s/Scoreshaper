@@ -1,0 +1,296 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Tracks;
+
+namespace GuitarProWizard.Tests.Tracks;
+
+[Collection(AlphaTabCollection.Name)]
+public class TrackOperationTests
+{
+    private static IReadOnlyList<string> Run(Score score, TrackOperationSettings operation) =>
+        TrackOperationRunner.Apply(score, [operation], OperationTiming.BeforeSplit);
+
+    [Fact]
+    public void RemoveTakesOutMatchingTracks()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "Bass" });
+
+        Assert.Equal(["Guitar", "Drums"], TrackSongs.Names(score));
+        Assert.Equal(1, (int)score.Tracks[1].Index);
+        Assert.Equal(2, TrackSongs.RoundTrip(score).Tracks.Count);
+    }
+
+    [Fact]
+    public void RemoveWithNoMatchWarns()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "Keys" });
+
+        Assert.Single(warnings);
+        Assert.Equal(3, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void KeepOnlyRemovesOtherTracks()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.KeepOnly, Rule = "#1, Drums" });
+
+        Assert.Equal(["Guitar", "Drums"], TrackSongs.Names(score));
+    }
+
+    [Fact]
+    public void KeepOnlyThatLeavesNoTracksFails()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var operation = new TrackOperationSettings { Kind = TrackOperationKind.KeepOnly, Rule = "Keys" };
+
+        Assert.Throws<TrackOperationException>(() => Run(score, operation));
+    }
+
+    [Fact]
+    public void DuplicateAddsCopiesAfterTheTrack()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "Guitars", Copies = 2 });
+
+        Assert.Equal(["Guitar", "Guitar (copy)", "Guitar (copy)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal(3, TrackSongs.NoteCount(score.Tracks[2]));
+        Assert.NotSame(score.Tracks[0].Staves[0].Bars[0], score.Tracks[1].Staves[0].Bars[0]);
+        var reloaded = TrackSongs.RoundTrip(score);
+        Assert.Equal(5, reloaded.Tracks.Count);
+        Assert.Equal(TrackSongs.SortedPitches(reloaded.Tracks[0]), TrackSongs.SortedPitches(reloaded.Tracks[1]));
+    }
+
+    [Fact]
+    public void RenameReplacesTextInAnyCase()
+    {
+        var score = TrackSongs.TwoGuitars();
+
+        Run(score, new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Rename, Rule = "All", ReplaceText = "guitar", WithText = "Gtr",
+        });
+
+        Assert.Equal(["Gtr", "Rhythm Gtr"], TrackSongs.Names(score));
+    }
+
+    [Fact]
+    public void ReorderPutsFamiliesFirstInOrder()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Reorder, FamilyOrder = "Drums, Bass" });
+
+        Assert.Equal(["Drums", "Bass", "Guitar"], TrackSongs.Names(score));
+        Assert.Equal(3, TrackSongs.NoteCount(score.Tracks[0]));
+    }
+
+    [Fact]
+    public void OnlyOperationsForTheTimingRun()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var operation = new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Remove, Rule = "Bass", When = OperationTiming.AfterSplit,
+        };
+
+        TrackOperationRunner.Apply(score, [operation], OperationTiming.BeforeSplit);
+
+        Assert.Equal(3, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void OperationsRunInListOrder()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        TrackOperationSettings[] operations =
+        [
+            new() { Kind = TrackOperationKind.Duplicate, Rule = "Bass" },
+            new() { Kind = TrackOperationKind.Remove, Rule = "#2" },
+        ];
+
+        TrackOperationRunner.Apply(score, operations, OperationTiming.BeforeSplit);
+
+        Assert.Equal(["Guitar", "Bass (copy)", "Drums"], TrackSongs.Names(score));
+    }
+
+    [Fact]
+    public void MergeSameTuningMakesOneTrackWithTwoVoices()
+    {
+        var score = TrackSongs.TwoGuitars();
+        var expectedPitches = TrackSongs.SortedPitches(score.Tracks[0])
+            .Concat(TrackSongs.SortedPitches(score.Tracks[1])).Order().ToList();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Guitars" });
+
+        Assert.Equal(["Guitar"], TrackSongs.Names(score));
+        Assert.Equal(6, TrackSongs.NoteCount(score.Tracks[0]));
+        Assert.Equal(2, score.Tracks[0].Staves[0].Bars[0].Voices.Count);
+        var reloaded = TrackSongs.RoundTrip(score);
+        Assert.Equal(expectedPitches, TrackSongs.SortedPitches(reloaded.Tracks[0]));
+    }
+
+    [Fact]
+    public void MergeUsesNewName()
+    {
+        var score = TrackSongs.TwoGuitars();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All", NewName = "Guitars" });
+
+        Assert.Equal(["Guitars"], TrackSongs.Names(score));
+    }
+
+    [Fact]
+    public void MergeDifferentTuningRefretsAndKeepsPitches()
+    {
+        var score = TrackSongs.GuitarThenBass();
+        var expectedPitches = TrackSongs.SortedPitches(score.Tracks[0])
+            .Concat(TrackSongs.SortedPitches(score.Tracks[1])).Order().ToList();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        Assert.Single(score.Tracks);
+        Assert.Equal(5, TrackSongs.NoteCount(score.Tracks[0]));
+        Assert.Equal(expectedPitches, TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal(expectedPitches, TrackSongs.SortedPitches(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void MergeDrumTracksKeepsDrumSounds()
+    {
+        var score = TrackSongs.TwoDrumTracks();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Drums" });
+
+        Assert.Single(score.Tracks);
+        Assert.Equal([36, 38, 42, 42, 49], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal([36, 38, 42, 42, 49], TrackSongs.SortedPitches(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void MergeDrumsWithPitchedTracksFails()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var operation = new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Guitars, Drums" };
+
+        var error = Assert.Throws<TrackOperationException>(() => Run(score, operation));
+
+        Assert.Contains("drum", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(3, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void MergeMoreThanFourVoicesFails()
+    {
+        var score = TrackSongs.ManyGuitars(5);
+        var operation = new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" };
+
+        var error = Assert.Throws<TrackOperationException>(() => Run(score, operation));
+
+        Assert.Contains("voices", error.Message);
+        Assert.Equal(5, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void MergeNoteThatCannotBePlacedFails()
+    {
+        var score = TrackSongs.BassThenGuitar();
+        var operation = new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" };
+
+        var error = Assert.Throws<TrackOperationException>(() => Run(score, operation));
+
+        Assert.Contains("E5", error.Message);
+        Assert.Equal(2, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void SplitByNoteMakesLowAndHighTracks()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", SplitNote = "C4" });
+
+        Assert.Equal(["Guitar (Low)", "Guitar (High)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal([40], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal([60, 76], TrackSongs.SortedPitches(score.Tracks[1]));
+        Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].IsRest);
+        var reloaded = TrackSongs.RoundTrip(score);
+        Assert.Equal(1, TrackSongs.NoteCount(reloaded.Tracks[0]));
+        Assert.Equal(2, TrackSongs.NoteCount(reloaded.Tracks[1]));
+    }
+
+    [Fact]
+    public void SplitByRangesKeepsFrets()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.SplitByPitch, Rule = "#1", PitchRanges = "E1-B2, C3-B4, C5-",
+        });
+
+        Assert.Equal(["Guitar (E1-B2)", "Guitar (C3-B4)", "Guitar (C5-)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal([1, 1, 1], score.Tracks.Take(3).Select(TrackSongs.NoteCount));
+        var highNote = TrackSongs.Notes(score.Tracks[2]).Single();
+        Assert.Equal(12, (int)highNote.Fret);
+    }
+
+    [Fact]
+    public void SplitDrumsUsesDrumSoundNumber()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "Drums", SplitNote = "D2" });
+
+        Assert.Equal([36], TrackSongs.SortedPitches(score.Tracks[2]));
+        Assert.Equal([38, 42], TrackSongs.SortedPitches(score.Tracks[3]));
+    }
+
+    [Fact]
+    public void SplitNoteOutsideEveryRangeFails()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var operation = new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", PitchRanges = "C3-B4",
+        };
+
+        Assert.Throws<TrackOperationException>(() => Run(score, operation));
+    }
+
+    [Theory]
+    [InlineData(TrackOperationKind.Duplicate, "All", 0, "x", "C4", "", "")]
+    [InlineData(TrackOperationKind.Rename, "All", 1, "", "C4", "", "")]
+    [InlineData(TrackOperationKind.Reorder, "All", 1, "x", "C4", "", "Guitars, Flutes")]
+    [InlineData(TrackOperationKind.SplitByPitch, "All", 1, "x", "H2", "", "")]
+    [InlineData(TrackOperationKind.SplitByPitch, "All", 1, "x", "C4", "C5-, C3-B4", "")]
+    [InlineData(TrackOperationKind.Remove, "Guitarz", 1, "x", "C4", "", "")]
+    public void ValidateFindsProblems(
+        TrackOperationKind kind, string rule, int copies, string replaceText, string splitNote, string ranges, string familyOrder)
+    {
+        var operation = new TrackOperationSettings
+        {
+            Kind = kind, Rule = rule, Copies = copies, ReplaceText = replaceText,
+            SplitNote = splitNote, PitchRanges = ranges, FamilyOrder = familyOrder,
+        };
+
+        Assert.NotEqual("", TrackOperationRunner.Validate(operation));
+        Assert.Throws<TrackOperationException>(() => Run(TrackSongs.GuitarBassDrums(), operation));
+    }
+
+    [Theory]
+    [InlineData(TrackOperationKind.Remove)]
+    [InlineData(TrackOperationKind.Merge)]
+    [InlineData(TrackOperationKind.SplitByPitch)]
+    [InlineData(TrackOperationKind.Duplicate)]
+    public void ValidateAcceptsDefaults(TrackOperationKind kind)
+    {
+        Assert.Equal("", TrackOperationRunner.Validate(new TrackOperationSettings { Kind = kind }));
+    }
+}
