@@ -7,6 +7,7 @@ namespace GuitarProWizard.Core.Tracks;
 /// <summary>
 /// Merge: matching tracks become one track at the first track's place. Every voice with notes (from every staff
 /// of every matching track) becomes its own voice in the first track's first staff, at most 4 per bar.
+/// A source voice keeps its voice slot from bar to bar, because alphaTab finds a tie's start in the same slot.
 /// Notes from a different tuning or instrument type are re-fretted for the first track.
 /// </summary>
 internal sealed class MergeOperation : ITrackOperation
@@ -73,9 +74,10 @@ internal sealed class MergeOperation : ITrackOperation
         var mergedTrack = sourceTracks[0];
         var targetStaff = mergedTrack.Staves[0];
         var sourceStaves = sourceTracks.SelectMany(track => track.Staves).ToList();
+        var previousSlots = new Dictionary<VoiceSource, int>();
         for (int barIndex = 0; barIndex < barCount; barIndex++)
         {
-            MergeBar(sourceStaves, targetStaff, barIndex);
+            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots);
         }
 
         PadVoices(targetStaff);
@@ -89,7 +91,9 @@ internal sealed class MergeOperation : ITrackOperation
         return mergedTrack;
     }
 
-    private static void MergeBar(List<Staff> sourceStaves, Staff targetStaff, int barIndex)
+    /// <summary>Merges one bar and returns the slot each source voice got, so the next bar can keep it.</summary>
+    private static Dictionary<VoiceSource, int> MergeBar(
+        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots)
     {
         var targetBar = targetStaff.Bars[barIndex];
         var noteVoices = CollectNoteVoices(sourceStaves, barIndex);
@@ -102,28 +106,66 @@ internal sealed class MergeOperation : ITrackOperation
         if (noteVoices.Count == 0)
         {
             // Only rests: keep the first track's first voice so the bar stays valid.
-            noteVoices.Add((targetBar.Voices[0], targetStaff));
+            noteVoices.Add(new NoteVoice(targetBar.Voices[0], targetStaff, new VoiceSource(0, 0)));
         }
 
-        foreach (var (voice, staff) in noteVoices)
+        foreach (var noteVoice in noteVoices)
         {
-            NoteRefretter.FitVoice(voice, staff, targetStaff, barIndex + 1);
+            NoteRefretter.FitVoice(noteVoice.Voice, noteVoice.Staff, targetStaff, barIndex + 1);
         }
 
+        var slots = ChooseSlots(noteVoices, previousSlots);
+        var voiceInSlot = noteVoices.ToDictionary(noteVoice => slots[noteVoice.Source], noteVoice => noteVoice.Voice);
+        int slotCount = slots.Values.Max() + 1;
         targetBar.Voices.Clear();
-        foreach (var (voice, _) in noteVoices)
+        for (int slot = 0; slot < slotCount; slot++)
         {
-            targetBar.AddVoice(voice);
+            targetBar.AddVoice(voiceInSlot.GetValueOrDefault(slot) ?? CreateEmptyVoice());
         }
+
+        return slots;
     }
 
-    private static List<(Voice Voice, Staff Staff)> CollectNoteVoices(List<Staff> sourceStaves, int barIndex)
+    /// <summary>Voices from the previous bar keep their slot; new voices take the lowest free slots.</summary>
+    private static Dictionary<VoiceSource, int> ChooseSlots(List<NoteVoice> noteVoices, Dictionary<VoiceSource, int> previousSlots)
     {
-        var noteVoices = new List<(Voice Voice, Staff Staff)>();
-        foreach (var staff in sourceStaves)
+        var slots = new Dictionary<VoiceSource, int>();
+        foreach (var noteVoice in noteVoices)
         {
-            var voicesWithNotes = staff.Bars[barIndex].Voices.Where(HasNotes);
-            noteVoices.AddRange(voicesWithNotes.Select(voice => (voice, staff)));
+            if (previousSlots.TryGetValue(noteVoice.Source, out int previousSlot))
+            {
+                slots[noteVoice.Source] = previousSlot;
+            }
+        }
+
+        int freeSlot = 0;
+        foreach (var noteVoice in noteVoices.Where(noteVoice => !slots.ContainsKey(noteVoice.Source)))
+        {
+            while (slots.ContainsValue(freeSlot))
+            {
+                freeSlot++;
+            }
+
+            slots[noteVoice.Source] = freeSlot;
+        }
+
+        return slots;
+    }
+
+    private static List<NoteVoice> CollectNoteVoices(List<Staff> sourceStaves, int barIndex)
+    {
+        var noteVoices = new List<NoteVoice>();
+        for (int staffNumber = 0; staffNumber < sourceStaves.Count; staffNumber++)
+        {
+            var staff = sourceStaves[staffNumber];
+            var voices = staff.Bars[barIndex].Voices;
+            for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
+            {
+                if (HasNotes(voices[voiceIndex]))
+                {
+                    noteVoices.Add(new NoteVoice(voices[voiceIndex], staff, new VoiceSource(staffNumber, voiceIndex)));
+                }
+            }
         }
 
         return noteVoices;
@@ -150,4 +192,9 @@ internal sealed class MergeOperation : ITrackOperation
         voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Whole });
         return voice;
     }
+
+    /// <summary>Where a voice came from: its staff among the merged staves, and its voice slot there.</summary>
+    private readonly record struct VoiceSource(int StaffNumber, int VoiceIndex);
+
+    private sealed record NoteVoice(Voice Voice, Staff Staff, VoiceSource Source);
 }

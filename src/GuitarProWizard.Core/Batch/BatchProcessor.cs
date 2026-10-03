@@ -11,6 +11,8 @@ public sealed class BatchProcessor
 {
     private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
+    /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
+    private const int MostFoldersNamed = 3;
 
     private readonly Func<TimeSpan>? clockOverride;
 
@@ -49,6 +51,7 @@ public sealed class BatchProcessor
         private string currentFile = "";
         private int nextCheckpoint;
         private CancellationToken token;
+        private readonly List<string> unreadableFolders = [];
 
         public BatchRun(WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride)
         {
@@ -65,7 +68,8 @@ public sealed class BatchProcessor
             DateTime startedAt = DateTime.Now;
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
-            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder);
+            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders);
+            unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
             log.Write($"Found {files.Count} song files.");
             var sizes = TimeEstimator.WorkPerFile(files.Select(file => new FileInfo(file).Length).ToList());
             estimator = new TimeEstimator(sizes.Sum(), clock);
@@ -183,7 +187,7 @@ public sealed class BatchProcessor
                 Elapsed = clock(),
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
-            AddNotices(result);
+            AddNotices(result, unreadableFolders);
             result.Notices.ForEach(log.Write);
             log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
@@ -212,8 +216,15 @@ public sealed class BatchProcessor
         }
 
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
-        private static void AddNotices(BatchResult result)
+        private static void AddNotices(BatchResult result, List<string> unreadableFolders)
         {
+            if (unreadableFolders.Count > 0)
+            {
+                string names = string.Join(", ", unreadableFolders.Take(MostFoldersNamed));
+                string more = unreadableFolders.Count > MostFoldersNamed ? " and more (see log.txt)" : "";
+                result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
+            }
+
             int existing = result.Files.Count(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
             if (existing > 0)
             {

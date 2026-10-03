@@ -48,6 +48,18 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public void Validator_RejectsInputFolderInsideOutputFolder()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        settings.Output.OutputFolder = root;
+
+        var problems = SettingsValidator.Validate(settings);
+
+        Assert.Contains(problems, problem => problem.Field == "Output.OutputFolder");
+        Assert.Empty(SettingsValidator.Validate(SettingsFor("Every 8 bars")));
+    }
+
+    [Fact]
     public async Task Process_BadFileDoesNotStopBatch_AndWritesReport()
     {
         var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);

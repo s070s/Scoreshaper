@@ -162,6 +162,33 @@ public class TrackOperationTests
     }
 
     [Fact]
+    public void MergeCountsCapoAndKeepsPitches()
+    {
+        // Same tuning, but the second guitar has a capo on fret 2, so its open string sounds 2 semitones higher.
+        var score = TrackSongs.Build("\\track \"G1\" :1 0.6 |", "\\track \"G2\" \\capo 2 :1 0.6 |");
+        var expectedPitches = TrackSongs.SortedPitches(score.Tracks[0])
+            .Concat(TrackSongs.SortedPitches(score.Tracks[1])).Order().ToList();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        Assert.Equal([40, 42], expectedPitches);
+        Assert.Equal(expectedPitches, TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal(expectedPitches, TrackSongs.SortedPitches(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void MergeKeepsTiesOnTheirOwnTrack()
+    {
+        // Track B ties A2 into bar 2 while track A rests there; the tie must not attach to track A's G2.
+        var score = TrackSongs.Build("\\track \"A\" :1 3.6 | r |", "\\track \"B\" :1 5.6 | -.6 |");
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        var reloaded = TrackSongs.RoundTrip(score);
+        Assert.Equal([43, 45, 45], TrackSongs.SortedPitches(reloaded.Tracks[0]));
+    }
+
+    [Fact]
     public void MergeDrumTracksKeepsDrumSounds()
     {
         var score = TrackSongs.TwoDrumTracks();

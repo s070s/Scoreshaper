@@ -40,17 +40,20 @@ public static class PartFixer
         RepeatFixer.CloseBrokenRepeats(part, sourceBars, warnings);
     }
 
-    private static void CarryTempo(MasterBar masterBar, double tempoInEffect, double partTempo)
+    /// <summary>Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start.</summary>
+    private static void CarryTempo(MasterBar masterBar, double tempoAtStart, double partTempo)
     {
-        if (masterBar.TempoAutomations.Count > 0 || tempoInEffect == partTempo)
+        bool setsTempoAtStart = masterBar.TempoAutomations.Any(automation => automation.RatioPosition <= 0);
+        if (setsTempoAtStart || tempoAtStart == partTempo)
         {
             return;
         }
 
-        masterBar.TempoAutomations.Add(new Automation
+        // Inserted first so a tempo change later in the bar still follows it.
+        masterBar.TempoAutomations.Insert(0, new Automation
         {
             Type = AutomationType.Tempo,
-            Value = tempoInEffect,
+            Value = tempoAtStart,
             RatioPosition = 0,
             IsLinear = false,
         });
@@ -58,8 +61,12 @@ public static class PartFixer
 
     private static double CurrentTempo(MasterBar masterBar, double partTempo)
     {
-        int count = masterBar.TempoAutomations.Count;
-        return count == 0 ? partTempo : masterBar.TempoAutomations[count - 1].Value;
+        if (masterBar.TempoAutomations.Count == 0)
+        {
+            return partTempo;
+        }
+
+        return masterBar.TempoAutomations.MaxBy(automation => automation.RatioPosition)!.Value;
     }
 
     /// <summary>Ties into a bar that is no longer next to it are cleared on both sides.</summary>

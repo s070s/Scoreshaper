@@ -7,7 +7,8 @@ public static class SourceScanner
 {
     private const string OfficeTempPrefix = "~$";
 
-    public static List<string> Scan(InputSettings input, string outputFolder)
+    /// <summary>Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.</summary>
+    public static List<string> Scan(InputSettings input, string outputFolder, List<string>? unreadableFolders = null)
     {
         var files = new List<string>();
         if (!Directory.Exists(input.InputFolder))
@@ -16,29 +17,28 @@ public static class SourceScanner
         }
 
         var allowedTypes = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
-        string fullOutputFolder = NormalizeFolder(outputFolder);
         var pending = new Stack<string>();
         pending.Push(input.InputFolder);
         while (pending.Count > 0)
         {
             string folder = pending.Pop();
-            if (IsSkippedFolder(folder, fullOutputFolder))
+            // The output folder (and its _reports folder inside it) is never read as input.
+            if (IsSameOrInside(folder, outputFolder))
             {
                 continue;
             }
 
-            AddMatchingFiles(folder, allowedTypes, files);
-            if (!input.IncludeSubfolders)
+            try
             {
-                continue;
-            }
-
-            foreach (string subfolder in Directory.GetDirectories(folder))
-            {
-                if (!IsHiddenOrSystem(subfolder))
+                AddMatchingFiles(folder, allowedTypes, files);
+                if (input.IncludeSubfolders)
                 {
-                    pending.Push(subfolder);
+                    AddSubfolders(folder, pending);
                 }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                unreadableFolders?.Add(folder);
             }
         }
 
@@ -61,16 +61,22 @@ public static class SourceScanner
         }
     }
 
-    private static bool IsSkippedFolder(string folder, string fullOutputFolder)
+    private static void AddSubfolders(string folder, Stack<string> pending)
     {
-        if (fullOutputFolder.Length == 0)
+        foreach (string subfolder in Directory.GetDirectories(folder))
         {
-            return false;
+            if (!IsHiddenOrSystem(subfolder))
+            {
+                pending.Push(subfolder);
+            }
         }
+    }
 
-        // The output folder (and its _reports folder inside it) is never read as input.
-        string fullFolder = NormalizeFolder(folder);
-        return fullFolder.StartsWith(fullOutputFolder, StringComparison.OrdinalIgnoreCase);
+    /// <summary>True when the folder is the parent folder itself or anywhere inside it.</summary>
+    public static bool IsSameOrInside(string folder, string parentFolder)
+    {
+        string fullParent = NormalizeFolder(parentFolder);
+        return fullParent.Length > 0 && NormalizeFolder(folder).StartsWith(fullParent, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsHiddenOrSystem(string path)

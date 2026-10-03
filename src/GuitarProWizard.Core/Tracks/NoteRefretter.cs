@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Tracks;
 /// <summary>
 /// Rewrites notes that move to another staff so they keep their pitch: fret = pitch - string tuning on a string
 /// that fits, or octave/tone for a piano-style staff; drum notes keep their drum sound.
-/// Capo and transposition are not counted.
+/// Pitches are sounding pitches, so the capo and transposition of both staves are counted.
 /// </summary>
 internal static class NoteRefretter
 {
@@ -46,7 +46,8 @@ internal static class NoteRefretter
             return sourceStaff.IsStringed;
         }
 
-        return !sourceStaff.IsStringed || !sourceStaff.Tuning.SequenceEqual(targetStaff.Tuning);
+        bool sameShift = sourceStaff.Capo == targetStaff.Capo && sourceStaff.TranspositionPitch == targetStaff.TranspositionPitch;
+        return !sourceStaff.IsStringed || !sameShift || !sourceStaff.Tuning.SequenceEqual(targetStaff.Tuning);
     }
 
     private static void FitBeat(Beat beat, Staff targetStaff, int barNumber)
@@ -67,11 +68,12 @@ internal static class NoteRefretter
         }
     }
 
+    /// <summary>The sounding pitch; StringTuning already includes the capo.</summary>
     private static int SourcePitch(Note note)
     {
         if (note.IsStringed)
         {
-            return (int)(note.Fret + note.StringTuning);
+            return (int)(note.Fret + note.StringTuning - note.Beat.Voice.Bar.Staff.TranspositionPitch);
         }
 
         return (int)note.RealValueWithoutHarmonic;
@@ -79,16 +81,18 @@ internal static class NoteRefretter
 
     private static void Place(Note note, int pitch, Staff targetStaff, HashSet<int> usedStrings, int barNumber)
     {
+        // The written value that sounds at this pitch on the target staff.
+        int writtenPitch = pitch + (int)targetStaff.TranspositionPitch;
         if (!targetStaff.IsStringed)
         {
             note.String = NoValue;
             note.Fret = NoValue;
-            note.Octave = pitch / SemitonesPerOctave;
-            note.Tone = pitch % SemitonesPerOctave;
+            note.Octave = writtenPitch / SemitonesPerOctave;
+            note.Tone = writtenPitch % SemitonesPerOctave;
             return;
         }
 
-        int stringNumber = FindString(pitch, targetStaff, usedStrings);
+        int stringNumber = FindString(writtenPitch, targetStaff, usedStrings);
         if (stringNumber == NoValue)
         {
             throw new TrackOperationException(
@@ -97,7 +101,7 @@ internal static class NoteRefretter
 
         usedStrings.Add(stringNumber);
         note.String = stringNumber;
-        note.Fret = pitch - StringPitch(targetStaff, stringNumber);
+        note.Fret = writtenPitch - StringPitch(targetStaff, stringNumber);
         note.Octave = NoValue;
         note.Tone = NoValue;
     }
@@ -121,7 +125,9 @@ internal static class NoteRefretter
         return bestString;
     }
 
-    /// <summary>alphaTab numbers strings from 1 = lowest, while Tuning lists the highest string first.</summary>
+    /// <summary>
+    /// Open string pitch with the capo. alphaTab numbers strings from 1 = lowest, while Tuning lists the highest string first.
+    /// </summary>
     private static int StringPitch(Staff staff, int stringNumber) =>
-        (int)staff.Tuning[staff.Tuning.Count - stringNumber];
+        (int)(staff.Tuning[staff.Tuning.Count - stringNumber] + staff.Capo);
 }

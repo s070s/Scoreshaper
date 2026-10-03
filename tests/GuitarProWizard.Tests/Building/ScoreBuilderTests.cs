@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
@@ -48,6 +49,22 @@ public class ScoreBuilderTests
         var built = ScoreBuilder.Build(pool, [2], [0], new KeepSettings()).Score;
 
         Assert.Equal(140, built.MasterBars[0].TempoAutomations[0].Value);
+    }
+
+    [Fact]
+    public void Build_StartsAtTheTempoInEffectAfterMidBarChanges()
+    {
+        // Bar 1 slows from 90 to 60 halfway; bar 3 speeds up to 150 halfway.
+        var score = TestSongs.FromAlphaTex("\\tempo 90 . :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |");
+        score.MasterBars[0].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 60, RatioPosition = 0.5 });
+        score.MasterBars[2].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 150, RatioPosition = 0.5 });
+        var pool = new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+
+        var fromBarTwo = ScoreBuilder.Build(pool, [1], [0], new KeepSettings()).Score;
+        var fromBarThree = ScoreBuilder.Build(pool, [2], [0], new KeepSettings()).Score;
+
+        Assert.Equal([(60.0, 0.0)], fromBarTwo.MasterBars[0].TempoAutomations.Select(tempo => (tempo.Value, tempo.RatioPosition)));
+        Assert.Equal([(60.0, 0.0), (150.0, 0.5)], fromBarThree.MasterBars[0].TempoAutomations.Select(tempo => (tempo.Value, tempo.RatioPosition)));
     }
 
     [Fact]

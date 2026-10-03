@@ -121,6 +121,12 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        bool replaces = userPresets.ContainsKey(presetName);
+        if (replaces && !Dialogs.Confirm($"A saved preset named \"{presetName}\" already exists. Replace it?"))
+        {
+            return;
+        }
+
         try
         {
             store.SaveUserPreset(presetName, Settings.ToSettings());

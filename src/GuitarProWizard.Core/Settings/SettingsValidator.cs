@@ -41,11 +41,10 @@ public static class SettingsValidator
             return;
         }
 
-        bool sameFolder = string.Equals(
-            SourceScanner.NormalizeFolder(input), SourceScanner.NormalizeFolder(output), StringComparison.OrdinalIgnoreCase);
-        if (sameFolder)
+        // The output folder is never read as input, so an input folder inside it would find no songs.
+        if (SourceScanner.IsSameOrInside(input, output))
         {
-            problems.Add(new("Output.OutputFolder", "The output folder must differ from the input folder."));
+            problems.Add(new("Output.OutputFolder", "The output folder must differ from the input folder and must not contain it."));
         }
 
         if (settings.Input.FileTypes.Count == 0)

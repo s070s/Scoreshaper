@@ -64,3 +64,10 @@
 - Every N beats (1-64 quarter beats per part): bars become short bars; held, tied, slid or hammered notes are never cut (the cut is left out), rests are split, drum hits may be shortened; each output file group is cut on its own. Sample of 146 songs: Every 2 beats 145/146 ok (Forbidden City known); every note's time and pitch unchanged in memory; per-track run 145/146, 176,275 files, 21% of cuts left out (55% when all tracks are written together).
 - Presets: Every beat, Every 2 beats, Every 2 beats each once, Split every track separately, Split every instrument separately (34 presets). 283 tests.
 - Live read-back of MIDI copies of all 1163 songs (Whole song → Guitar Pro): 1162/1162 ok after fixing the last drum hit after a triplet (it failed 4 files first). New 1-beat/2-beat option and the release exe checked in the app.
+
+## App-wide review fixes (2026-10-04)
+- Parts now start at the tempo in effect at their first bar, also after a tempo change in the middle of the previous bar; a mid-bar change in the first bar keeps the tempo before it.
+- Merge counts capo and transposition (a capo-2 track no longer drops 2 semitones) and keeps each source voice in the same voice slot from bar to bar, so ties stay on their own track.
+- A folder that cannot be opened is skipped with a notice instead of stopping the run; an input folder inside the output folder is refused.
+- Settings and presets are saved through a temporary file; a damaged file is kept as a dated copy before it is replaced. Saving a preset under an existing own name asks first.
+- 288 tests. Live: locked subfolder and nested output checked in the CLI; the replace question checked in the app. Sample of 146: default preset 145/146, Every 2 beats 145/146, Merge tracks 130/146 (the same 16 fail on the previous build: too many voices or notes that fit no string).

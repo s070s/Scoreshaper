@@ -2,7 +2,7 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Music;
 
-/// <summary>Bar-level facts from the score's master bars (0-based Index = source bar index).</summary>
+/// <summary>Bar-level facts from the score's master bars (0-based Index = source bar index; Tempo = tempo when the bar starts).</summary>
 public sealed record BarInfo(
     int Index,
     string? Marker,
@@ -27,9 +27,13 @@ public static class BarInfoReader
         foreach (var masterBar in score.MasterBars)
         {
             bool tempoChange = masterBar.TempoAutomations.Count > 0 && previous != null;
-            if (masterBar.TempoAutomations.Count > 0)
+            var tempoChanges = masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition).ToList();
+            bool setsTempoAtStart = tempoChanges.Count > 0 && tempoChanges[0].RatioPosition <= 0;
+            double tempoAtStart = setsTempoAtStart ? tempoChanges[0].Value : tempo;
+            if (tempoChanges.Count > 0)
             {
-                tempo = masterBar.TempoAutomations[0].Value;
+                // The last change in the bar is the tempo the next bar starts with.
+                tempo = tempoChanges[^1].Value;
             }
 
             bool keyChange = previous != null
@@ -54,7 +58,7 @@ public static class BarInfoReader
                 keyChange,
                 timeChange,
                 tempoChange,
-                tempo,
+                tempoAtStart,
                 masterBar.IsAnacrusis));
             previous = masterBar;
         }

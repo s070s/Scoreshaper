@@ -53,6 +53,24 @@ public class ContractTests
 
         Assert.Equal(8, store.LoadLast().Split.BarsPerPart);
         Assert.True(store.LoadUserPresets().ContainsKey("Mine"));
+        Assert.Equal(["presets.json", "settings.json"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
+        Directory.Delete(folder, true);
+    }
+
+    [Fact]
+    public void SettingsStore_KeepsACopyOfADamagedPresetsFile()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gpw-store-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        const string damagedContent = "{ \"Old preset\": { \"PresetName\": ";
+        File.WriteAllText(Path.Combine(folder, "presets.json"), damagedContent);
+        var store = new SettingsStore(folder);
+
+        store.SaveUserPreset("New", BuiltInPresets.Create("Every 8 bars"));
+
+        Assert.Equal(["New"], store.LoadUserPresets().Keys);
+        string copy = Assert.Single(Directory.GetFiles(folder, "presets.damaged-*.json"));
+        Assert.Equal(damagedContent, File.ReadAllText(copy));
         Directory.Delete(folder, true);
     }
 }
