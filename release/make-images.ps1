@@ -5,7 +5,7 @@ $repository = Split-Path $PSScriptRoot -Parent
 $images = Join-Path $PSScriptRoot 'images'
 $icon = (New-Object System.Drawing.Icon (Join-Path $repository 'src\GuitarProWizard.App\app.ico'), 256, 256).ToBitmap()
 $screenshot = [System.Drawing.Image]::FromFile((Join-Path $images 'screenshot-1-results.png'))
-$title = 'GuitarProWizard'
+$title = 'TabWizard'
 $tagline = 'Cut hundreds of Guitar Pro and MIDI songs into practice parts at once'
 $points = @('Split by sections, bars or beats', 'Find repeated riffs, drop duplicates', 'Save as Guitar Pro and MIDI')
 

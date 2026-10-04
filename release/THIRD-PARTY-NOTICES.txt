@@ -1,7 +1,7 @@
-GuitarProWizard - third-party software notices
+TabWizard - third-party software notices
 
-GuitarProWizard includes the open-source components listed below. Each is used under its own
-license, reproduced here. Nothing in the GuitarProWizard license agreement limits the rights
+TabWizard includes the open-source components listed below. Each is used under its own
+license, reproduced here. Nothing in the TabWizard license agreement limits the rights
 these licenses give you for these components.
 
 ==============================================================================
@@ -10,7 +10,7 @@ Copyright (c) 2025, Daniel Kuschny and Contributors
 License: Mozilla Public License 2.0
 Source code: https://github.com/CoderLine/alphaTab (tag v1.8.4) and
              https://www.nuget.org/packages/AlphaTab/1.8.4
-GuitarProWizard uses alphaTab unchanged. The source code of this MPL-licensed component is
+TabWizard uses alphaTab unchanged. The source code of this MPL-licensed component is
 available at the addresses above.
 ==============================================================================
 Mozilla Public License Version 2.0
@@ -685,7 +685,7 @@ SOFTWARE.
 END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 
 ==============================================================================
-.NET runtime and Windows Presentation Foundation (WPF), included in GuitarProWizard.exe
+.NET runtime and Windows Presentation Foundation (WPF), included in TabWizard.exe
 Copyright (c) .NET Foundation and Contributors
 License: MIT. Source code: https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
 Their own third-party notices: https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT

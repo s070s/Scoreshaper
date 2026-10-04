@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace GuitarProWizard.Core.Settings;
 
-/// <summary>Saves last settings and user presets as JSON in %AppData%\GuitarProWizard\.</summary>
+/// <summary>Saves last settings and user presets as JSON in %AppData%\TabWizard\.</summary>
 public sealed class SettingsStore
 {
     private const string LastSettingsFileName = "settings.json";
@@ -21,7 +21,7 @@ public sealed class SettingsStore
     public SettingsStore(string? folder = null)
     {
         this.folder = folder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GuitarProWizard");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
     }
 
     public WizardSettings LoadLast()

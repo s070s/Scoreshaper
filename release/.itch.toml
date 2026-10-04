@@ -1,7 +1,7 @@
-# Tells the itch.io app how to start GuitarProWizard after it installs the download.
+# Tells the itch.io app how to start TabWizard after it installs the download.
 [[actions]]
 name = "play"
-path = "GuitarProWizard.exe"
+path = "TabWizard.exe"
 platform = "windows"
 
 [[actions]]

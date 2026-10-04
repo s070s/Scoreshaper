@@ -1,21 +1,53 @@
-# GuitarProWizard – store listing kit
+# TabWizard – store listing kit
 
-Everything needed to put GuitarProWizard on Gumroad, itch.io and similar small-creator stores.
+Everything needed to put TabWizard on Gumroad, itch.io and similar small-creator stores.
 Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/make-images.ps1` (covers).
 
-## 1. Before the first sale (decide first)
+## 1. Before the first sale
 
-1. **Product name and the Guitar Pro trademark.** "Guitar Pro" is a trademark of Arobas Music. A product
-   name that contains it ("GuitarProWizard") can get a store listing taken down after a complaint.
-   Saying "works with Guitar Pro files" in the text is normally fine; the name itself is the risk.
-   Safer names: **TabSplitter**, **RiffSlicer**, **PracticePartsWizard**, **TabWizard**. Renaming needs
-   changes in the app title, file names and these texts (about an hour).
-2. **Seller name.** The license texts say "s070s"; replace it with your legal name or business name
-   in `LICENSE`, `release/EULA.txt` and `Directory.Build.props` before selling.
-3. **Taxes.** Gumroad, itch.io (when "collect taxes" is on), Payhip, Lemon Squeezy and Paddle handle
+1. **Product name (done).** The product is called **TabWizard**, without the "Guitar Pro" trademark in
+   its name. The texts only say it *works with* Guitar Pro files and carry the trademark note. The code
+   folders keep the old internal name GuitarProWizard; buyers never see it.
+2. **Seller name (done).** The license texts and the program say "s070s". On each store, use your
+   store user name; the store shows the buyer who sells.
+3. **License keys (decided: none for now).** The app does not check keys. Gumroad can still create a
+   key per sale, so you can recognise buyers for support.
+4. **Signing and the "Windows protected your PC" warning.** See section 1a.
+5. **Taxes.** Gumroad, itch.io (when "collect taxes" is on), Payhip, Lemon Squeezy and Paddle handle
    EU VAT for you. Income tax in your own country stays your job.
-4. **Legal check.** The EULA is a plain-language starting point, not legal advice; have it read once
+6. **Legal check.** The EULA is a plain-language starting point, not legal advice; have it read once
    by a lawyer if sales grow.
+
+## 1a. Signing and the "Windows protected your PC" warning
+
+The blue warning comes from Microsoft SmartScreen. It shows for files that **too few people have
+downloaded yet** – signed or not. Since 2024 no certificate type (not even the expensive "EV" one)
+removes it from day one. What signing changes:
+
+| | Unsigned exe | Signed exe |
+|---|---|---|
+| Warning text | "Unknown publisher" | Shows "s070s" (or the name on the certificate) |
+| Reputation is built for | this one file – every new version starts from zero | the certificate – new versions keep it |
+| Typical time until the warning stops | per version, after many downloads | a few weeks to months of sales, then stays away |
+| Cost per year | 0 | about USD 120–400 (see below) |
+
+**Ways to sign a plain exe (no installer, no store package):**
+
+- **Azure Artifact Signing** (Microsoft, about USD 10 per month): cheapest and fastest, but for
+  individuals only in the USA and Canada; organisations in the EU and some other countries can use it.
+- **OV code signing certificate** from a certificate seller (Certum, SSL.com, Sectigo resellers): about
+  USD 120–400 per year. Since 2023 it comes on a USB token or as a cloud certificate, never as a plain
+  file. Certum's "open source / individual" certificates are among the cheapest for single developers.
+- **Microsoft Store** (free for individuals): Microsoft signs the program and no warning appears, but
+  it needs a store package (MSIX) instead of the plain exe – not wanted for now.
+
+**How to sign with this kit:** set one of the `TABWIZARD_SIGN_...` settings described at the top of
+`release/make-release.ps1`, then run it as usual. It signs `TabWizard.exe`, checks the signature, and
+then packs the zip. Without a setting it packs an unsigned exe and prints a warning.
+
+**Until the warning stops,** the store pages, the quick start guide and the FAQ tell buyers what to do:
+click **More info**, then **Run anyway**. Keep the same file name and certificate across versions;
+every change of certificate starts the reputation again.
 
 ## 2. Price
 
@@ -31,7 +63,7 @@ Why this price:
 - **Niche desktop tools** for musicians on these stores mostly sell between USD 9 and 29 one-time.
   Above about USD 30, buyers start comparing with full programs such as Guitar Pro itself, which costs
   several times more (check the current price before quoting it).
-- **The buyer already owns Guitar Pro files** and often Guitar Pro. GuitarProWizard saves them hours of
+- **The buyer already owns Guitar Pro files** and often Guitar Pro. TabWizard saves them hours of
   manual cutting, but it is an add-on, not a replacement, so it should cost a fraction of Guitar Pro.
 - **No subscription:** the app works offline and has no running costs; a one-time price fits what
   buyers of desktop tools expect and avoids refund requests.
@@ -40,7 +72,7 @@ Why this price:
 
 ## 3. Texts
 
-**Name:** GuitarProWizard (see 1.1)
+**Name:** TabWizard
 
 **Tagline (short, about 80 characters):**
 Cut hundreds of Guitar Pro and MIDI songs into practice parts – in one click.
@@ -52,7 +84,7 @@ removes duplicates and saves Guitar Pro and MIDI files.
 **Long description:**
 
 > Practising songs means cutting them into small parts – intro, verse riff, solo, the tricky four
-> bars. Doing that by hand in Guitar Pro takes minutes per song. GuitarProWizard does it for your whole
+> bars. Doing that by hand in Guitar Pro takes minutes per song. TabWizard does it for your whole
 > library at once.
 >
 > **What it does**
@@ -80,7 +112,7 @@ removes duplicates and saves Guitar Pro and MIDI files.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
 > files; any MIDI player opens the .mid results.
 >
-> *Guitar Pro is a trademark of Arobas Music. GuitarProWizard is an independent product and is not
+> *Guitar Pro is a trademark of Arobas Music. TabWizard is an independent product and is not
 > made, endorsed or supported by Arobas Music.*
 
 **Feature list (for stores with bullet fields):**
@@ -102,14 +134,14 @@ teacher, batch, converter, splitter, loops, riffs, windows, tool, utility.
 - *Does it change my files?* No, it only reads them.
 - *Do I need Guitar Pro?* Only to open the .gp results; the app itself does not need it.
 - *Mac or Linux?* Windows only for now.
-- *Why does Windows warn when I start it?* The program is new and not yet signed; click "More info",
-  then "Run anyway".
+- *Why does Windows warn when I start it?* Windows warns about every program that few people have
+  downloaded yet. Click "More info", then "Run anyway"; the warning goes away as more people use it.
 - *Does it work offline?* Yes, completely. It collects no data.
 - *Some files failed – why?* A few damaged or unusual files cannot be read; the report gives the
   reason for each, and the rest of the run carries on.
 
 **Refund policy text:**
-If GuitarProWizard does not work on your PC or with your files, write within 14 days and you get a full
+If TabWizard does not work on your PC or with your files, write within 14 days and you get a full
 refund.
 
 **Support text:**
@@ -120,7 +152,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 
 | File | Use |
 |---|---|
-| `release/out/GuitarProWizard-1.0.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/TabWizard-1.0.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -148,7 +180,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 4. Cover image 630x500, screenshots, banner 1920x1080, description, tags (section 3).
 5. Optional: upload new versions with itch.io's **butler** tool, so buyers get updates in the itch.io
    app:
-   `butler push release/out/GuitarProWizard-1.0.0-win-x64 <your-itch-name>/guitarprowizard:windows --userversion 1.0.0`
+   `butler push release/out/TabWizard-1.0.0-win-x64 <your-itch-name>/tabwizard:windows --userversion 1.0.0`
 6. Visibility: **Draft** → test the download → **Public**.
 
 ## 7. Other small-creator stores
@@ -165,7 +197,7 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 ## 8. Release checklist
 
-- [ ] Product name decided (section 1.1) and seller name filled in (1.2)
+- [ ] Signing set up (section 1a), or the unsigned-exe warning accepted for now
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
 - [ ] `pwsh release/make-release.ps1` – all tests pass, zip made
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)

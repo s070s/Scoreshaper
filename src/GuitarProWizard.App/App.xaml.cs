@@ -29,7 +29,7 @@ public partial class App : Application
             return;
         }
 
-        MessageBox.Show($"The app could not start.\n\n{eventArgs.Exception.Message}", "GuitarProWizard", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show($"The app could not start.\n\n{eventArgs.Exception.Message}", Core.Settings.ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         Shutdown(1);
     }
 }

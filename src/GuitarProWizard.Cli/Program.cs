@@ -129,7 +129,7 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
 public sealed class CommandLineOptions
 {
     public const string Usage =
-        "Usage: GuitarProWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]";
+        "Usage: TabWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]";
 
     private const string OptionPrefix = "--";
     private const string DryRunOption = "--dry-run";

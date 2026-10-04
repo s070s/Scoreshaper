@@ -8,8 +8,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <!-- The released file is GuitarProWizard.exe; code namespaces stay GuitarProWizard.App. -->
-    <AssemblyName>GuitarProWizard</AssemblyName>
+    <!-- The released file is TabWizard.exe; code namespaces keep the older name GuitarProWizard. -->
+    <AssemblyName>TabWizard</AssemblyName>
     <RootNamespace>GuitarProWizard.App</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>

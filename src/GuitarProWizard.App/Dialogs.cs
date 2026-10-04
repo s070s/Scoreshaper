@@ -9,7 +9,7 @@ namespace GuitarProWizard.App;
 /// <summary>Small windows and Explorer calls used by the view model.</summary>
 public static class Dialogs
 {
-    private const string AppTitle = "GuitarProWizard";
+    private const string AppTitle = Core.Settings.ProductInfo.Name;
 
     /// <summary>Returns the chosen folder, or null when the musician cancels.</summary>
     public static string? PickFolder(string title, string currentFolder)

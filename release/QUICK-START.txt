@@ -1,6 +1,6 @@
-GUITARPROWIZARD - QUICK START
+TABWIZARD - QUICK START
 
-GuitarProWizard cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
+TabWizard cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
 riffs, removes duplicates, changes tracks, and saves the results as Guitar Pro (.gp) and/or MIDI (.mid).
 Your original files are only read, never changed.
 
@@ -11,7 +11,7 @@ NEEDS
   player for .mid results.
 
 START
-1. Put GuitarProWizard.exe in any folder and double-click it. There is no installer.
+1. Put TabWizard.exe in any folder and double-click it. There is no installer.
    Windows may show "Windows protected your PC" because the file is new: click "More info", then
    "Run anyway".
 2. Input tab: choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi).
@@ -32,16 +32,16 @@ GOOD TO KNOW
   reason is shown in the table.
 - "Clean output folder" deletes only .gp and .mid files and the reports in the output folder, and
   asks first.
-- Settings and your own presets are kept in %AppData%\GuitarProWizard\.
+- Settings and your own presets are kept in %AppData%\TabWizard\.
 - A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
   run carries on.
 
 COMMAND LINE (optional)
-GuitarProWizard.Cli is available on request for batch jobs and scripts.
+TabWizard.Cli is available on request for batch jobs and scripts.
 
 HELP
-Write through the store page where you bought GuitarProWizard. Please include the version number
+Write through the store page where you bought TabWizard. Please include the version number
 from the window title and, if possible, the log.txt file of the run.
 
-Guitar Pro is a trademark of Arobas Music. GuitarProWizard is an independent product and is not made,
+Guitar Pro is a trademark of Arobas Music. TabWizard is an independent product and is not made,
 endorsed or supported by Arobas Music.

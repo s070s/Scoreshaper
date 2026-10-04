@@ -1,4 +1,4 @@
-# GuitarProWizard
+# TabWizard
 
 Windows app that batch-processes Guitar Pro files (and MIDI files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed.
 
@@ -22,7 +22,7 @@ dotnet test
 dotnet run --project src/GuitarProWizard.App
 ```
 
-Choose the input folder, the output folder and a preset, then press **Preview** (shows the plan, writes nothing) or **Process**. Settings and your own presets are kept in `%AppData%\GuitarProWizard\`.
+Choose the input folder, the output folder and a preset, then press **Preview** (shows the plan, writes nothing) or **Process**. Settings and your own presets are kept in `%AppData%\TabWizard\`.
 
 ## Make a release
 
@@ -30,9 +30,9 @@ Choose the input folder, the output folder and a preset, then press **Preview** 
 dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-The result, `publish\GuitarProWizard.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**.
+The result, `publish\TabWizard.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. Windows may first show "Windows protected your PC" for a new file, signed or not: choose **More info**, then **Run anyway**. The warning goes away once enough people have downloaded the file (see "Signing" in [release/STORE-LISTING.md](release/STORE-LISTING.md)). The program is called TabWizard; the code folders and namespaces keep the older internal name GuitarProWizard.
 
-For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds the program and packs `release/out/GuitarProWizard-<version>-win-x64.zip` with the quick start guide, the EULA, the third-party notices and the version history, plus a SHA-256 checksum. `pwsh release/make-images.ps1` makes the store covers from the screenshots in `release/images`. Store texts, price and step-by-step setup for Gumroad, itch.io and other stores are in [release/STORE-LISTING.md](release/STORE-LISTING.md). The version number lives in `Directory.Build.props`.
+For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds the program, signs it when a certificate is set up (settings at the top of the script) and packs `release/out/TabWizard-<version>-win-x64.zip` with the quick start guide, the EULA, the third-party notices and the version history, plus a SHA-256 checksum. `pwsh release/make-images.ps1` makes the store covers from the screenshots in `release/images`. Store texts, price and step-by-step setup for Gumroad, itch.io and other stores are in [release/STORE-LISTING.md](release/STORE-LISTING.md). The version number lives in `Directory.Build.props`.
 
 ## Run from the command line
 
@@ -120,6 +120,6 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 
 ## License
 
-GuitarProWizard is commercial software: copyright (c) 2026 s070s, all rights reserved (see [LICENSE](LICENSE)). Buyers use the program under the end-user license agreement in [release/EULA.txt](release/EULA.txt).
+TabWizard is commercial software: copyright (c) 2026 s070s, all rights reserved (see [LICENSE](LICENSE)). Buyers use the program under the end-user license agreement in [release/EULA.txt](release/EULA.txt).
 
 The libraries it uses keep their own licenses: [alphaTab](https://github.com/CoderLine/alphaTab) (MPL-2.0, with the Bravura font under the SIL Open Font License), [DryWetMIDI](https://github.com/melanchall/drywetmidi) (MIT), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT) and the .NET runtime and WPF (MIT). Their notices are in [release/THIRD-PARTY-NOTICES.txt](release/THIRD-PARTY-NOTICES.txt), which ships inside every release zip.
