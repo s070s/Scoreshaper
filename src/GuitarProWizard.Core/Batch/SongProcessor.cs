@@ -86,18 +86,43 @@ public sealed partial class SongProcessor
         }
 
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
-        var songs = settings.Split.Method == SplitMethod.EveryNBeats
-            ? CutIntoBeats(report, song, groups)
-            : groups.Select(_ => song).ToList();
-        var jobs = groups.Select((group, index) => new PlannedJob(songs[index], SongPlanner.Plan(songs[index].Score, songs[index].Pool, group, settings))).ToList();
-        reportProgress(LoadShare + AnalyzeShare);
-        foreach (var songJobs in jobs.GroupBy(job => job.Song))
+        if (settings.Split.Method == SplitMethod.EveryNBeats)
         {
-            PrepareSourceIfBarsRepeat(songJobs.Key, songJobs.Select(job => job.Job).ToList());
+            CutAndWriteGroupByGroup(report, song, groups, reportProgress, token);
+        }
+        else
+        {
+            var jobs = groups.Select(group => new PlannedJob(song, SongPlanner.Plan(song.Score, song.Pool, group, settings))).ToList();
+            reportProgress(LoadShare + AnalyzeShare);
+            PrepareSourceIfBarsRepeat(song, jobs.Select(job => job.Job).ToList());
+            WriteJobs(report, jobs, reportProgress, token);
         }
 
-        WriteJobs(report, jobs, reportProgress, token);
         report.Status = OverallStatus(report);
+    }
+
+    /// <summary>
+    /// Every N beats: each track group is cut on its own copy (so only its own notes can stop a cut), then planned and
+    /// written before the next copy is loaded, so only one cut copy is in memory at a time.
+    /// </summary>
+    private void CutAndWriteGroupByGroup(
+        FileReport report, LoadedSong song, IReadOnlyList<TrackGroup> groups, Action<double> reportProgress, CancellationToken token)
+    {
+        if (groups.Count > 1)
+        {
+            // Later copies come from the snapshot, which must be made before the first cut changes the song.
+            _ = song.Source.Bytes;
+        }
+
+        for (int index = 0; index < groups.Count; index++)
+        {
+            var score = index == 0 ? song.Score : song.Source.LoadFresh();
+            var groupSong = CutIntoBeats(report, song, score, groups[index], groups.Count > 1);
+            var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings);
+            PrepareSourceIfBarsRepeat(groupSong, [job]);
+            int groupIndex = index;
+            WriteJobs(report, [new PlannedJob(groupSong, job)], fraction => reportProgress((groupIndex + fraction) / groups.Count), token);
+        }
     }
 
     private sealed record PlannedJob(LoadedSong Song, SongJob Job);
@@ -132,7 +157,7 @@ public sealed partial class SongProcessor
         {
             var written = RepeatWriter.WriteOut(song.Pool);
             report.Warnings.AddRange(written.Warnings);
-            song = new LoadedSong(written.Source, written.Source.LoadFresh(), written.OriginalBars);
+            song = new LoadedSong(written.Source, written.Score, written.OriginalBars);
         }
 
         return ApplyBeforeSplitOperations(report, song);
@@ -153,29 +178,16 @@ public sealed partial class SongProcessor
         return new LoadedSong(changedSource, changed, song.OriginalBars);
     }
 
-    /// <summary>
-    /// Every N beats: each bar becomes short bars of N beats (see BeatChunker), which the splitter then parts.
-    /// Each output file group gets its own copy, so only notes of its own tracks can stop a cut.
-    /// </summary>
-    private List<LoadedSong> CutIntoBeats(FileReport report, LoadedSong song, IReadOnlyList<TrackGroup> groups)
+    /// <summary>Every N beats: each bar of this copy becomes short bars of N beats (see BeatChunker), which the splitter then parts.</summary>
+    private LoadedSong CutIntoBeats(FileReport report, LoadedSong song, Score score, TrackGroup group, bool nameTheGroup)
     {
-        // Copies are loaded before the first cut, because cutting changes the song a lazy source would export.
-        var scores = groups.Select((_, index) => index == 0 ? song.Score : song.Source.LoadFresh()).ToList();
-        var songs = new List<LoadedSong>();
-        for (int index = 0; index < groups.Count; index++)
-        {
-            var score = scores[index];
-            var chunked = BeatChunker.Cut(score, settings.Split.BeatsPerPart, groups[index].TrackIndexes);
-            string prefix = groups.Count > 1 ? $"{groups[index].Name}: " : "";
-            report.Warnings.AddRange(chunked.Warnings.Select(warning => prefix + warning));
-            ScoreCopier.ForgetSourceBytes(score);
-            var source = ScoreSource.SnapshotOf(score);
-            var originalBars = chunked.Chunks.Select(chunk => song.OriginalBars[chunk.OriginalBar]).ToList();
-            var labels = chunked.Chunks.Select(chunk => chunk.Label).ToList();
-            songs.Add(new LoadedSong(source, score, originalBars, labels));
-        }
-
-        return songs;
+        var chunked = BeatChunker.Cut(score, settings.Split.BeatsPerPart, group.TrackIndexes);
+        string prefix = nameTheGroup ? $"{group.Name}: " : "";
+        report.Warnings.AddRange(chunked.Warnings.Select(warning => prefix + warning));
+        ScoreCopier.ForgetSourceBytes(score);
+        var originalBars = chunked.Chunks.Select(chunk => song.OriginalBars[chunk.OriginalBar]).ToList();
+        var labels = chunked.Chunks.Select(chunk => chunk.Label).ToList();
+        return new LoadedSong(ScoreSource.SnapshotOf(score), score, originalBars, labels);
     }
 
     private static LoadedSong ReadSong(FileReport report)
@@ -211,7 +223,9 @@ public sealed partial class SongProcessor
         int partsDone = 0;
         foreach (var (song, job) in jobs)
         {
-            string groupPrefix = jobs.Count > 1 && job.Group.Name.Length > 0 ? $"{job.Group.Name}: " : "";
+            // With one file set per track or family, a warning names its group.
+            bool namedGroups = settings.Tracks.OutputFiles != OutputFilesMode.AllTogether && job.Group.Name.Length > 0;
+            string groupPrefix = namedGroups ? $"{job.Group.Name}: " : "";
             report.Warnings.AddRange(job.Warnings.Select(warning => groupPrefix + warning));
             foreach (var part in job.Parts)
             {

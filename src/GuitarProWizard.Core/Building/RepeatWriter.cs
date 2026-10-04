@@ -6,6 +6,10 @@ namespace GuitarProWizard.Core.Building;
 
 public sealed class WrittenOutSong
 {
+    /// <summary>The written-out song, ready to use (no save and reload needed).</summary>
+    public required AlphaTab.Model.Score Score { get; init; }
+
+    /// <summary>Its Guitar Pro snapshot, made only when a copy is needed.</summary>
     public required ScoreSource Source { get; init; }
 
     /// <summary>OriginalBars[newIndex] = source bar index the written-out bar came from.</summary>
@@ -26,9 +30,8 @@ public static class RepeatWriter
         var allTracks = Enumerable.Range(0, pool.Template.Tracks.Count).ToList();
         var keepEverything = new KeepSettings();
         var built = ScoreBuilder.Build(pool, order, allTracks, keepEverything, removeRepeatSigns: true);
-        // The same safe writer as the outputs: a clear reason for notes it cannot save, and the time limit.
-        var source = new ScoreSource(Export.GuitarProWriter.ToBytes(built.Score));
-        var song = new WrittenOutSong { Source = source, OriginalBars = order };
+        // Saving and loading the whole written-out song again took most of the time; the built song is used directly.
+        var song = new WrittenOutSong { Score = built.Score, Source = ScoreSource.SnapshotOf(built.Score), OriginalBars = order };
         if (pool.HasJumps)
         {
             song.Warnings.Add("D.C./D.S./Coda jumps are not written out.");

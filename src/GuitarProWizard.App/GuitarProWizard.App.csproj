@@ -22,4 +22,10 @@
     <ProjectReference Include="..\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The garbage collector keeps the memory smaller (measured: peak 2.2 GB to 1.8 GB for 146 songs with
+         repeats written out, about 6% slower), which matters on PCs with little memory. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
 </Project>

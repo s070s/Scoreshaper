@@ -6,14 +6,15 @@ namespace GuitarProWizard.Core.Analysis;
 /// <summary>OWNER: module B. Finds all Pattern occurrences (IDs by first appearance). Always runs.</summary>
 public static class PatternFinder
 {
-    public static List<PatternOccurrence> Find(SongMusic music, MatchSettings settings)
+    /// <param name="matcher">The song's matcher, when one exists already (its bar keys are then reused).</param>
+    public static List<PatternOccurrence> Find(SongMusic music, MatchSettings settings, PatternMatcher? matcher = null)
     {
         if (music.Tracks.Count == 0 || music.BarCount == 0)
         {
             return [];
         }
 
-        return new PatternSearch(music, settings).Run();
+        return new PatternSearch(music, settings, matcher ?? new PatternMatcher(music, settings)).Run();
     }
 }
 
@@ -36,11 +37,11 @@ internal sealed class PatternSearch
     private readonly List<PatternOccurrence> occurrences = [];
     private int patternCount;
 
-    public PatternSearch(SongMusic music, MatchSettings settings)
+    public PatternSearch(SongMusic music, MatchSettings settings, PatternMatcher matcher)
     {
         this.music = music;
         this.settings = settings;
-        matcher = new PatternMatcher(music, settings);
+        this.matcher = matcher;
         lanes = settings.MatchAcrossTracks
             ? Enumerable.Range(0, music.Tracks.Count).ToArray()
             : [PatternMatcher.AllTracks];

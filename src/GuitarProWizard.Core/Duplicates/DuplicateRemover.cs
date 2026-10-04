@@ -45,9 +45,14 @@ public static class DuplicateRemover
     public static RemovalResult RemoveRepeats(
         IReadOnlyList<int> bars, SongAnalysis analysis, MatchSettings match, DuplicateSettings duplicates)
     {
-        var matcher = new PatternMatcher(analysis.AnalysisMusic, match);
-        return RemoveRepeats(bars, analysis, matcher, duplicates);
+        return RemoveRepeats(bars, analysis, MatcherFor(analysis, match), duplicates);
     }
+
+    /// <summary>The song's own matcher when it compares under these settings, so its bar keys are built only once.</summary>
+    private static PatternMatcher MatcherFor(SongAnalysis analysis, MatchSettings match) =>
+        analysis.Comparer is PatternMatcher matcher && matcher.Settings == match
+            ? matcher
+            : new PatternMatcher(analysis.AnalysisMusic, match);
 
     /// <summary>
     /// "After splitting": removes repeats inside each part when insideParts is true (updates part.Bars and
@@ -57,7 +62,7 @@ public static class DuplicateRemover
     public static void RemoveAfterSplitting(
         IList<PartPlan> parts, SongAnalysis analysis, MatchSettings match, DuplicateSettings duplicates, bool insideParts = true)
     {
-        var matcher = new PatternMatcher(analysis.AnalysisMusic, match);
+        var matcher = MatcherFor(analysis, match);
         if (insideParts)
         {
             RemoveInsideParts(parts, analysis, matcher, duplicates);

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Runtime;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -119,7 +120,18 @@ public sealed partial class MainViewModel
             cancellation = null;
             IsRunning = false;
             IsStopping = false;
+            ReleaseRunMemory();
         }
+    }
+
+    /// <summary>
+    /// A run of thousands of songs leaves a lot of freed memory behind (about 1 GB after 10,000 songs); one full clean-up
+    /// at the end hands it back to Windows, which matters on a PC with little memory.
+    /// </summary>
+    private static void ReleaseRunMemory()
+    {
+        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect();
     }
 
     private void PrepareForRun(bool previewOnly)

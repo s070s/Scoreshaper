@@ -8,7 +8,10 @@ namespace GuitarProWizard.Core.Batch;
 public sealed class TimeEstimator
 {
     public const string EstimatingText = "Estimating…";
-    private const int FilesBeforeEstimate = 2;
+    // The first estimate waits for enough finished work: on 10,000 files, one finished file after 3 s gave "7 h 14 min
+    // left" for a run that took 1 h 22 min.
+    private const int FilesBeforeEstimate = 10;
+    private const double ShareBeforeEstimate = 0.01;
     private static readonly TimeSpan TimeBeforeEstimate = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan SpeedWindow = TimeSpan.FromSeconds(30);
     // The shown time may move at most this share per update, so it never jumps wildly.
@@ -92,7 +95,8 @@ public sealed class TimeEstimator
                 samples.Dequeue();
             }
 
-            bool tooEarly = filesFinished < FilesBeforeEstimate && now < TimeBeforeEstimate;
+            bool enoughWork = filesFinished >= FilesBeforeEstimate || done / totalWork >= ShareBeforeEstimate;
+            bool tooEarly = now < TimeBeforeEstimate || !enoughWork;
             if (tooEarly || done <= 0)
             {
                 return null;

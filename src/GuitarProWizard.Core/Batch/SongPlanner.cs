@@ -68,17 +68,19 @@ public static class SongPlanner
         var analysisTracks = ChooseAnalysisTracks(score, group, settings.Tracks);
         var analysisMusic = MusicReader.Read(score, analysisTracks, settings.Match.Compare);
         var outputMusic = MusicReader.Read(score, group.TrackIndexes, CompareMode.NotesAndRhythm);
+        // One matcher per song: Pattern finding, sections and duplicate removal share its bar keys.
+        var matcher = new PatternMatcher(analysisMusic, settings.Match);
         var analysis = new SongAnalysis
         {
             Bars = pool.BarInfos,
             AnalysisMusic = analysisMusic,
             OutputMusic = outputMusic,
-            Comparer = new PatternMatcher(analysisMusic, settings.Match),
+            Comparer = matcher,
         };
         analysis.EmptyBars = EmptyBarFinder.Find(analysisMusic);
         analysis.EmptyInOutputTracks = EmptyBarFinder.Find(outputMusic);
         analysis.RepeatBlocks = RepeatBlockFinder.Find(pool.BarInfos);
-        analysis.Patterns = PatternFinder.Find(analysisMusic, settings.Match);
+        analysis.Patterns = PatternFinder.Find(analysisMusic, settings.Match, matcher);
         analysis.Sections = SectionFinder.Find(analysis, settings.Split, settings.Match);
         return analysis;
     }
