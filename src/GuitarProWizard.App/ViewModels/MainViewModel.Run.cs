@@ -133,7 +133,7 @@ public sealed partial class MainViewModel
         SuccessfulCount = 0;
         FailedCount = 0;
         SkippedCount = 0;
-        TimeText = "Estimating…";
+        TimeText = TimeEstimator.EstimatingText;
         IsStopping = false;
         IsRunning = true;
         AddLog(previewOnly ? "Preview started (nothing is written)." : "Processing started.");
@@ -189,18 +189,6 @@ public sealed partial class MainViewModel
         LogLines.Add(line);
     }
 
-    private static string FormatDuration(TimeSpan duration)
-    {
-        if (duration.TotalHours >= 1)
-        {
-            return $"{(int)duration.TotalHours} h {duration.Minutes} min";
-        }
-
-        if (duration.TotalMinutes >= 1)
-        {
-            return $"{duration.Minutes} min {duration.Seconds} s";
-        }
-
-        return $"{duration.Seconds} s";
-    }
+    /// <summary>The same wording as the command line tool and the time estimate.</summary>
+    private static string FormatDuration(TimeSpan duration) => TimeEstimator.FormatDuration(duration);
 }

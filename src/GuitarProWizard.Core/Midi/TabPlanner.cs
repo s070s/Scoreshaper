@@ -17,7 +17,6 @@ public sealed record FretPlace(int String, int Fret);
 /// </summary>
 public static class TabPlanner
 {
-    public const int MaxFret = 24;
 
     private static readonly int[] StandardGuitar = [64, 59, 55, 50, 45, 40];
     private static readonly int[] ExtraGuitarStrings = [35, 30]; // B1 for 7 strings, F#1 for 8 strings
@@ -119,7 +118,7 @@ public static class TabPlanner
             for (int stringIndex = firstFreeString; stringIndex < openStrings.Length; stringIndex++)
             {
                 int fret = pitches[note] - openStrings[stringIndex];
-                if (fret < 0 || fret > MaxFret)
+                if (fret < 0 || fret > MusicLimits.HighestFret)
                 {
                     continue;
                 }

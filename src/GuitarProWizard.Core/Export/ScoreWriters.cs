@@ -9,9 +9,6 @@ public static class GuitarProWriter
 {
     public const string Extension = ".gp";
 
-    private const int LowestMidiPitch = 0;
-    private const int HighestMidiPitch = 127;
-
     public static byte[] ToBytes(Score score)
     {
         try
@@ -31,7 +28,7 @@ public static class GuitarProWriter
     {
         var notes = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
-        return notes.Any(note => !note.IsPercussion && (note.RealValue < LowestMidiPitch || note.RealValue > HighestMidiPitch));
+        return notes.Any(note => !note.IsPercussion && (note.RealValue < Music.MusicLimits.LowestMidiNumber || note.RealValue > Music.MusicLimits.HighestMidiNumber));
     }
 }
 

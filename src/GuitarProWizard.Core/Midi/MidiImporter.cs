@@ -7,11 +7,8 @@ namespace GuitarProWizard.Core.Midi;
 /// <summary>Reads MIDI files (.mid, .midi) as songs: MIDI → alphaTex → alphaTab song → Guitar Pro 7 bytes.</summary>
 public static class MidiImporter
 {
-    private static readonly byte[] MidiSignature = "MThd"u8.ToArray();
-
     /// <summary>True when the bytes start like a Standard MIDI File, whatever the file is called.</summary>
-    public static bool IsMidi(byte[] bytes) =>
-        bytes.Length >= MidiSignature.Length && bytes.AsSpan(0, MidiSignature.Length).SequenceEqual(MidiSignature);
+    public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes);
 
     /// <summary>
     /// Converts a MIDI file to Guitar Pro 7 bytes, so splitting, Patterns and writing work exactly as for Guitar Pro

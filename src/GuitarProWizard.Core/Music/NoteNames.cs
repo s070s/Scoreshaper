@@ -6,9 +6,6 @@ namespace GuitarProWizard.Core.Music;
 /// <summary>Note names: C4 = middle C = MIDI 60; sharps and flats allowed (C#4, Db4). OWNER: module C.</summary>
 public static class NoteNames
 {
-    private const int SemitonesPerOctave = 12;
-    private const int LowestPitch = 0;
-    private const int HighestPitch = 127;
 
     private static readonly string[] SharpNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -39,8 +36,8 @@ public static class NoteNames
         int octave = int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
 
         // Octave -1 starts at MIDI 0, so C4 = (4 + 1) * 12 = 60.
-        int pitch = (octave + 1) * SemitonesPerOctave + letterSemitone + accidental;
-        if (pitch < LowestPitch || pitch > HighestPitch)
+        int pitch = (octave + 1) * MusicLimits.SemitonesPerOctave + letterSemitone + accidental;
+        if (pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber)
         {
             return false;
         }
@@ -52,8 +49,8 @@ public static class NoteNames
     /// <summary>MIDI pitch → name with sharps, e.g. 61 → "C#4".</summary>
     public static string ToName(int midiPitch)
     {
-        int octaveStart = (int)Math.Floor(midiPitch / (double)SemitonesPerOctave);
-        int semitone = midiPitch - octaveStart * SemitonesPerOctave;
+        int octaveStart = (int)Math.Floor(midiPitch / (double)MusicLimits.SemitonesPerOctave);
+        int semitone = midiPitch - octaveStart * MusicLimits.SemitonesPerOctave;
         int octave = octaveStart - 1;
         return SharpNames[semitone] + octave.ToString(CultureInfo.InvariantCulture);
     }

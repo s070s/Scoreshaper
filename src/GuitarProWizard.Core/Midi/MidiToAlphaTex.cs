@@ -77,7 +77,7 @@ public static class MidiToAlphaTex
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>
-        part.IsDrums ? "drum sounds alphaTab does not know" : $"outside {tuning.OpenStrings.Length} strings and {TabPlanner.MaxFret} frets";
+        part.IsDrums ? "drum sounds alphaTab does not know" : $"outside {tuning.OpenStrings.Length} strings and {MusicLimits.HighestFret} frets";
 
     /// <summary>Chooses strings and frets chord by chord, keeping the hand close to the last chord. Returns notes left out.</summary>
     private static int PlaceOnStrings(List<List<Chord>> voices, Tuning tuning)

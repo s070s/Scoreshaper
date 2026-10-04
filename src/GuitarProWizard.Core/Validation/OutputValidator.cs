@@ -47,7 +47,7 @@ public static class OutputValidator
             return "The MIDI output is empty.";
         }
 
-        if (Encoding.ASCII.GetString(bytes, 0, 4) != "MThd")
+        if (!FileSignatures.IsMidi(bytes))
         {
             return "The MIDI output does not start with a MIDI header.";
         }

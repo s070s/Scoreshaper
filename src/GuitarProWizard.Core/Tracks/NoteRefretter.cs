@@ -10,8 +10,6 @@ namespace GuitarProWizard.Core.Tracks;
 /// </summary>
 internal static class NoteRefretter
 {
-    private const int HighestFret = 24;
-    private const int SemitonesPerOctave = 12;
     private const int NoValue = -1;
 
     /// <summary>Call while the voice still belongs to sourceStaff; changes nothing when no re-fretting is needed.</summary>
@@ -87,8 +85,8 @@ internal static class NoteRefretter
         {
             note.String = NoValue;
             note.Fret = NoValue;
-            note.Octave = writtenPitch / SemitonesPerOctave;
-            note.Tone = writtenPitch % SemitonesPerOctave;
+            note.Octave = writtenPitch / MusicLimits.SemitonesPerOctave;
+            note.Tone = writtenPitch % MusicLimits.SemitonesPerOctave;
             return;
         }
 
@@ -114,7 +112,7 @@ internal static class NoteRefretter
         for (int stringNumber = 1; stringNumber <= staff.Tuning.Count; stringNumber++)
         {
             int fret = pitch - StringPitch(staff, stringNumber);
-            bool playable = fret >= 0 && fret <= HighestFret && !usedStrings.Contains(stringNumber);
+            bool playable = fret >= 0 && fret <= MusicLimits.HighestFret && !usedStrings.Contains(stringNumber);
             if (playable && fret < bestFret)
             {
                 bestString = stringNumber;

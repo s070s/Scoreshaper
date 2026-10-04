@@ -7,7 +7,6 @@ namespace GuitarProWizard.Core.Tracks;
 public static class PitchRanges
 {
     private const char RangeSeparator = ',';
-    private const int LowestPitch = 0;
     private const string LowLabel = "Low";
     private const string HighLabel = "High";
     private const string Example = "E1-B2, C3-B4, C5-";
@@ -48,7 +47,7 @@ public static class PitchRanges
     /// <summary>Split note → "(Low)" below it and "(High)" from it upward.</summary>
     public static List<PitchRange> FromSplitNote(int splitPitch) =>
     [
-        new PitchRange(LowLabel, LowestPitch, splitPitch - 1),
+        new PitchRange(LowLabel, MusicLimits.LowestMidiNumber, splitPitch - 1),
         new PitchRange(HighLabel, splitPitch, null),
     ];
 

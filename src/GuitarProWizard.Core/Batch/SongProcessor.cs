@@ -149,7 +149,7 @@ public sealed partial class SongProcessor
         var changed = song.Source.LoadFresh();
         report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit));
         // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
-        var changedSource = new ScoreSource(() => AlphaTabBytes.ExportGuitarPro(changed));
+        var changedSource = ScoreSource.SnapshotOf(changed);
         return new LoadedSong(changedSource, changed, song.OriginalBars);
     }
 
@@ -169,7 +169,7 @@ public sealed partial class SongProcessor
             string prefix = groups.Count > 1 ? $"{groups[index].Name}: " : "";
             report.Warnings.AddRange(chunked.Warnings.Select(warning => prefix + warning));
             ScoreCopier.ForgetSourceBytes(score);
-            var source = new ScoreSource(() => GuitarProWriter.ToBytes(score));
+            var source = ScoreSource.SnapshotOf(score);
             var originalBars = chunked.Chunks.Select(chunk => song.OriginalBars[chunk.OriginalBar]).ToList();
             var labels = chunked.Chunks.Select(chunk => chunk.Label).ToList();
             songs.Add(new LoadedSong(source, score, originalBars, labels));
@@ -185,7 +185,7 @@ public sealed partial class SongProcessor
         {
             // The converted MIDI song is used as it is; its Guitar Pro bytes (a slow export) are only made if a copy is needed.
             var midiScore = MidiImporter.ToScore(bytes, report.Warnings);
-            return new LoadedSong(new ScoreSource(() => GuitarProWriter.ToBytes(midiScore)), midiScore, AllBars(midiScore));
+            return new LoadedSong(ScoreSource.SnapshotOf(midiScore), midiScore, AllBars(midiScore));
         }
 
         NestingGuard.Check(bytes);
@@ -197,7 +197,7 @@ public sealed partial class SongProcessor
             // Copies of bars must come from the fixed song, not from the file, so the source becomes the fixed song.
             report.Warnings.AddRange(tempoWarnings);
             ScoreCopier.ForgetSourceBytes(score);
-            source = new ScoreSource(() => GuitarProWriter.ToBytes(score));
+            source = ScoreSource.SnapshotOf(score);
         }
 
         return new LoadedSong(source, score, AllBars(score));

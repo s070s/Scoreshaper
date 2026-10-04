@@ -10,7 +10,6 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>Loads scores with alphaTab. A fresh deep copy = loading the bytes again.</summary>
 public static class ScoreReader
 {
-    private static readonly byte[] ZipSignature = [(byte)'P', (byte)'K'];
     // Guitar, bass and drums: drum tracks use their own lookup tables, so the warm-up must include one.
     private const string WarmUpSong = "\\title \"Warm-up\" . " +
         "\\track \"Guitar\" :4 0.6 2.6 3.6 0.6 | " +
@@ -59,7 +58,7 @@ public static class ScoreReader
         {
             return Import(bytes);
         }
-        catch (Exception firstError) when (IsZip(bytes))
+        catch (Exception firstError) when (FileSignatures.IsZip(bytes))
         {
             // alphaTab's own unzip fails on some Guitar Pro 7/8 files; retry with the archive stored uncompressed.
             byte[] repacked;
@@ -85,9 +84,6 @@ public static class ScoreReader
             return ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
         }
     }
-
-    private static bool IsZip(byte[] bytes) =>
-        bytes.Length > 2 && bytes[0] == ZipSignature[0] && bytes[1] == ZipSignature[1];
 
     private static byte[] RepackUncompressed(byte[] bytes)
     {
@@ -126,6 +122,9 @@ public sealed class ScoreSource
 
     public byte[] Bytes => bytes.Value;
 
+    /// <summary>A source whose bytes are a Guitar Pro 7 snapshot of the score, made with the safe writer on first use.</summary>
+    public static ScoreSource SnapshotOf(Score score) => new(() => Export.GuitarProWriter.ToBytes(score));
+
     /// <summary>Loads a new independent copy and remembers its bytes, so copying it unchanged is a cheap reload.</summary>
     public Score LoadFresh()
     {
@@ -151,7 +150,8 @@ public static class ScoreCopier
             return ScoreReader.Load(bytes);
         }
 
-        return ScoreReader.Load(AlphaTabBytes.ExportGuitarPro(score));
+        // The safe writer: a time limit and a clear reason when alphaTab cannot save the score.
+        return ScoreReader.Load(Export.GuitarProWriter.ToBytes(score));
     }
 
     public static void RememberSourceBytes(Score score, byte[] bytes) => UnchangedSources.AddOrUpdate(score, bytes);

@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Midi;
 
 /// <summary>Notes that start and end together, on the rhythm grid (End is not included).</summary>
@@ -19,7 +21,6 @@ public sealed class Chord
 /// </summary>
 public static class VoiceBuilder
 {
-    public const int MaxVoices = 4;
 
     // A drum hit is written until the next hit, but never longer than a quarter note.
     private const int LongestDrumHit = BarLayout.StepsPerQuarter;
@@ -86,7 +87,7 @@ public static class VoiceBuilder
                 continue;
             }
 
-            if (voices.Count < MaxVoices)
+            if (voices.Count < MusicLimits.MostVoicesPerBar)
             {
                 voices.Add([chord]);
                 continue;
@@ -98,7 +99,7 @@ public static class VoiceBuilder
 
         if (changedNotes > 0)
         {
-            warnings.Add($"{part.Name}: {changedNotes} notes overlapped more than {MaxVoices} voices allow and were shortened or joined to a chord.");
+            warnings.Add($"{part.Name}: {changedNotes} notes overlapped more than {MusicLimits.MostVoicesPerBar} voices allow and were shortened or joined to a chord.");
         }
 
         return voices;

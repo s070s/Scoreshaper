@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
@@ -12,7 +13,6 @@ namespace GuitarProWizard.Core.Tracks;
 /// </summary>
 internal sealed class MergeOperation : ITrackOperation
 {
-    private const int MaximumVoicesPerBar = 4;
 
     public string Validate(TrackOperationSettings settings) => TrackListEditor.RuleProblem(settings.Rule);
 
@@ -97,10 +97,10 @@ internal sealed class MergeOperation : ITrackOperation
     {
         var targetBar = targetStaff.Bars[barIndex];
         var noteVoices = CollectNoteVoices(sourceStaves, barIndex);
-        if (noteVoices.Count > MaximumVoicesPerBar)
+        if (noteVoices.Count > MusicLimits.MostVoicesPerBar)
         {
             throw new TrackOperationException(
-                $"Merge: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MaximumVoicesPerBar}.");
+                $"Merge: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.");
         }
 
         if (noteVoices.Count == 0)

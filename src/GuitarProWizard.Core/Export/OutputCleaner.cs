@@ -18,8 +18,7 @@ public sealed class CleanPlan
 /// </summary>
 public static class OutputCleaner
 {
-    private const string TemporarySuffix = ".partial";
-    private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, TemporarySuffix];
+    private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, PartWriter.TemporarySuffix];
 
     public static CleanPlan Plan(string outputFolder, string inputFolder)
     {
@@ -85,19 +84,14 @@ public static class OutputCleaner
             return "The output folder is a whole drive; choose a folder on it instead.";
         }
 
-        string output = SourceScanner.NormalizeFolder(outputFolder);
-        string input = SourceScanner.NormalizeFolder(inputFolder);
-        bool inputIsInside = input.Length > 0 && input.StartsWith(output, StringComparison.OrdinalIgnoreCase);
+        bool inputIsInside = !string.IsNullOrWhiteSpace(inputFolder) && SourceScanner.IsSameOrInside(inputFolder, outputFolder);
         return inputIsInside
             ? "The input folder is the output folder or inside it, so cleaning could delete your songs."
             : "";
     }
 
-    private static bool IsReportFile(string outputFolder, string file)
-    {
-        string reports = SourceScanner.NormalizeFolder(Path.Combine(outputFolder, ReportWriter.ReportsFolderName));
-        return file.StartsWith(reports, StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool IsReportFile(string outputFolder, string file) =>
+        SourceScanner.IsSameOrInside(Path.GetDirectoryName(file) ?? "", Path.Combine(outputFolder, ReportWriter.ReportsFolderName));
 
     /// <summary>Deepest folders first, so a folder emptied by its subfolders is removed too. The output folder stays.</summary>
     private static void RemoveEmptyFolders(string outputFolder)

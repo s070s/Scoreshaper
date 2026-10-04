@@ -12,7 +12,6 @@ public sealed class PatternMatcher : IMusicComparer
     /// <summary>Track position meaning "all tracks of the music compared together, track by track".</summary>
     public const int AllTracks = -1;
 
-    private const int SemitonesPerOctave = 12;
     private const int FullSimilarityPercent = 100;
     private const int EmptyBarKey = 0;
 
@@ -260,7 +259,7 @@ public sealed class PatternMatcher : IMusicComparer
             return true;
         }
 
-        return Settings.OctaveCopiesMatch && shift % SemitonesPerOctave == 0;
+        return Settings.OctaveCopiesMatch && shift % MusicLimits.SemitonesPerOctave == 0;
     }
 
     private int[][] BuildTrackBarKeys()
@@ -312,7 +311,7 @@ public sealed class PatternMatcher : IMusicComparer
         var hash = new HashCode();
         if (relativePitches && !Settings.TransposedCopiesMatch)
         {
-            hash.Add(((notes[0].Pitch % SemitonesPerOctave) + SemitonesPerOctave) % SemitonesPerOctave);
+            hash.Add(((notes[0].Pitch % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave);
         }
 
         foreach (var note in notes)

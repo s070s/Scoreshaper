@@ -8,7 +8,6 @@ namespace GuitarProWizard.Core.Building;
 /// </summary>
 public static class SoundCarrier
 {
-    private const int HighestProgram = 127;
     private static readonly AutomationType[] CarriedTypes = [AutomationType.Instrument, AutomationType.Volume, AutomationType.Balance];
 
     /// <summary>For each bar, the changes in effect when it starts (a kind never changed so far is missing).</summary>
@@ -81,7 +80,7 @@ public static class SoundCarrier
 
     /// <summary>Guitar Pro 3-5 files store instrument -1 for "keep the instrument".</summary>
     public static bool IsEmptyInstrumentChange(Automation automation) =>
-        automation.Type == AutomationType.Instrument && (automation.Value < 0 || automation.Value > HighestProgram);
+        automation.Type == AutomationType.Instrument && (automation.Value < Music.MusicLimits.LowestMidiNumber || automation.Value > Music.MusicLimits.HighestMidiNumber);
 
     private static Bar? FirstStaffBar(Track track, int barIndex)
     {

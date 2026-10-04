@@ -56,7 +56,7 @@ public static class PartFixer
     /// <summary>Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start.</summary>
     private static void CarryTempo(MasterBar masterBar, double tempoAtStart, double partTempo)
     {
-        bool setsTempoAtStart = masterBar.TempoAutomations.Any(automation => automation.RatioPosition <= 0);
+        bool setsTempoAtStart = Music.BarInfoReader.TempoSetAtStart(masterBar) != null;
         if (setsTempoAtStart || tempoAtStart == partTempo)
         {
             return;
@@ -72,15 +72,7 @@ public static class PartFixer
         });
     }
 
-    private static double CurrentTempo(MasterBar masterBar, double partTempo)
-    {
-        if (masterBar.TempoAutomations.Count == 0)
-        {
-            return partTempo;
-        }
-
-        return masterBar.TempoAutomations.MaxBy(automation => automation.RatioPosition)!.Value;
-    }
+    private static double CurrentTempo(MasterBar masterBar, double partTempo) => Music.BarInfoReader.TempoAtEnd(masterBar) ?? partTempo;
 
     /// <summary>Ties into a bar that is no longer next to it are cleared on both sides (position may be the part's end).</summary>
     private static void ClearTiesAcrossGap(Score part, int position)

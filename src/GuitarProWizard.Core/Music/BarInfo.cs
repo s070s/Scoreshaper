@@ -27,14 +27,8 @@ public static class BarInfoReader
         foreach (var masterBar in score.MasterBars)
         {
             bool tempoChange = masterBar.TempoAutomations.Count > 0 && previous != null;
-            var tempoChanges = masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition).ToList();
-            bool setsTempoAtStart = tempoChanges.Count > 0 && tempoChanges[0].RatioPosition <= 0;
-            double tempoAtStart = setsTempoAtStart ? tempoChanges[0].Value : tempo;
-            if (tempoChanges.Count > 0)
-            {
-                // The last change in the bar is the tempo the next bar starts with.
-                tempo = tempoChanges[^1].Value;
-            }
+            double tempoAtStart = TempoSetAtStart(masterBar) ?? tempo;
+            tempo = TempoAtEnd(masterBar) ?? tempo;
 
             bool keyChange = previous != null
                 && (previous.KeySignature != masterBar.KeySignature || previous.KeySignatureType != masterBar.KeySignatureType);
@@ -65,6 +59,17 @@ public static class BarInfoReader
 
         return bars;
     }
+
+    /// <summary>The tempo a bar sets right at its start, or null when it starts with the tempo before it.</summary>
+    public static double? TempoSetAtStart(MasterBar masterBar) =>
+        masterBar.TempoAutomations
+            .Where(automation => automation.RatioPosition <= 0)
+            .Select(automation => (double?)automation.Value)
+            .LastOrDefault();
+
+    /// <summary>The bar's last tempo change, which the next bar starts with; null when the bar has none.</summary>
+    public static double? TempoAtEnd(MasterBar masterBar) =>
+        masterBar.TempoAutomations.MaxBy(automation => automation.RatioPosition)?.Value;
 
     /// <summary>A double bar line on the first staff, at the end of the previous bar or start of this one.</summary>
     private static bool IsDoubleBar(Score score, int barIndex)

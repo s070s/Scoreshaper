@@ -18,19 +18,20 @@ public static class NestingGuard
 
     public static void Check(byte[] bytes)
     {
-        if (StartsWith(bytes, "PK"))
+        if (FileSignatures.IsZip(bytes))
         {
             CheckZipEntries(bytes);
             return;
         }
 
-        if (StartsWith(bytes, "BCFZ"))
+        if (FileSignatures.IsPackedGpx(bytes))
         {
             CheckXmlText(UnpackGpx(bytes));
             return;
         }
 
-        if (StartsWith(bytes, "BCFS") || StartsWith(bytes, "<") || StartsWith(bytes, "﻿"))
+        if (FileSignatures.StartsWith(bytes, "BCFS") || FileSignatures.StartsWith(bytes, "<")
+            || FileSignatures.StartsWith(bytes, "\uFEFF"))
         {
             CheckXmlText(bytes);
         }
@@ -140,12 +141,6 @@ public static class NestingGuard
         {
             unpacked.Add(unpacked[start + index]);
         }
-    }
-
-    private static bool StartsWith(byte[] bytes, string start)
-    {
-        byte[] startBytes = Encoding.UTF8.GetBytes(start);
-        return bytes.Length >= startBytes.Length && bytes.AsSpan(0, startBytes.Length).SequenceEqual(startBytes);
     }
 
     /// <summary>Reads bits from the highest bit of each byte down, like alphaTab's BitReader; past the end it reads 0.</summary>

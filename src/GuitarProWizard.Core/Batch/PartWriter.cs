@@ -14,7 +14,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     public const string ExistsReason = "Output files already exist.";
     /// <summary>Ending of an output entry that was not written because the file exists (If a file exists = Skip).</summary>
     private const string SkippedOutputEnding = " (exists, skipped)";
-    private const string TemporarySuffix = ".partial";
+    /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
+    public const string TemporarySuffix = ".partial";
 
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<string> plannedPaths, PartReport report)
     {
