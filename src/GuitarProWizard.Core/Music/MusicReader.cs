@@ -75,15 +75,37 @@ public static class MusicReader
         }
     }
 
-    /// <summary>Sounding MIDI pitch; drums use their drum sound number.</summary>
+    /// <summary>
+    /// Sounding MIDI pitch; drums use their drum sound number (General MIDI). Newer files store a drum note as an index
+    /// into the track's drum list, older ones store the sound number itself; both give the sound number here.
+    /// </summary>
     public static int SoundingPitch(Note note)
     {
-        if (note.IsPercussion)
+        if (!note.IsPercussion)
         {
-            return (int)note.PercussionArticulation;
+            return (int)note.RealValue;
         }
 
-        return (int)note.RealValue;
+        int index = (int)note.PercussionArticulation;
+        var articulations = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
+        bool isListIndex = index >= 0 && index < articulations.Count;
+        return isListIndex ? (int)articulations[index].OutputMidiNumber : index;
+    }
+
+    /// <summary>
+    /// The note a tie starts from. A tied note only holds that note on, so it sounds at the first note's pitch even when
+    /// a file gives it another fret.
+    /// </summary>
+    public static Note TieStart(Note note)
+    {
+        var start = note;
+        var seen = new HashSet<Note>();
+        while (start.IsTieDestination && start.TieOrigin != null && seen.Add(start))
+        {
+            start = start.TieOrigin;
+        }
+
+        return start;
     }
 
     private static string DescribeTechnique(Beat beat, Note note)

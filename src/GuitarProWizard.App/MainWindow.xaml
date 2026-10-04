@@ -68,6 +68,12 @@
                   <CheckBox Content=".gp3" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
                   <CheckBox Content="MIDI (.mid)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
                             ToolTip="MIDI files (.mid and .midi). Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
+                  <CheckBox Content="MusicXML" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
+                            ToolTip="MusicXML files (.musicxml and the compressed .mxl), for example from MuseScore, Sibelius or Finale." />
+                  <CheckBox Content=".xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
+                            ToolTip="MusicXML saved as plain .xml. Off by default, because many other programs use .xml files too." />
+                  <CheckBox Content="Capella" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Capella files (.capx)." />
+                  <CheckBox Content="alphaTex" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
                 </WrapPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
               </StackPanel>
@@ -325,6 +331,65 @@
             </ScrollViewer>
           </TabItem>
 
+          <!-- Pitch -->
+          <TabItem Header="Pitch">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10">
+                <TextBlock Text="Transpose" Style="{StaticResource SectionTitle}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="Move every pitched note (drums stay). By semitones: the same amount for every song. To key: each song moves from its own key to the chosen key.">
+                  <TextBlock Text="Transpose" Style="{StaticResource FieldLabel}" />
+                  <ComboBox ItemsSource="{x:Static viewModels:Choices.TransposeModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectedValue="{Binding Settings.TransposeMode}" />
+                </DockPanel>
+                <StackPanel Visibility="{Binding Settings.UsesSemitones, Converter={StaticResource ShowWhenTrue}}">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Semitones to move, from -24 to 24 (12 = one octave). Minus moves down.">
+                    <TextBlock Text="Semitones" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.Semitones]}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding Settings.UsesTargetKey, Converter={StaticResource ShowWhenTrue}}">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="The key every song moves to. A major key and its relative minor are one key (C/Am).">
+                    <TextBlock Text="Target key" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{x:Static viewModels:Choices.Keys}" SelectedItem="{Binding Settings.TargetKey}" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.TargetKey]}" />
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Nearest: the shorter way (at most 6 semitones); when a note does not fit that way, the other way. Up or Down: always that way.">
+                    <TextBlock Text="Direction" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{x:Static viewModels:Choices.Directions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                              SelectedValue="{Binding Settings.Direction}" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource Hint}"
+                             Text="The key is found from the notes that are played, not from the key signature. Songs that fit several keys equally well wait under Keys in the results until you pick their key." />
+                </StackPanel>
+
+                <TextBlock Text="Retune" Style="{StaticResource SectionTitle}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="Give guitar and bass tracks a new tuning. Every note keeps sounding the same; only strings and frets change. Same frets: the strings move with a transposed song (down 2 = every string down 2), so every fret stays and every song fits.">
+                  <TextBlock Text="New tuning" Style="{StaticResource FieldLabel}" />
+                  <ComboBox ItemsSource="{x:Static viewModels:Choices.RetuneTargets}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectedValue="{Binding Settings.Retune}" />
+                </DockPanel>
+                <StackPanel Visibility="{Binding Settings.UsesCustomTuning, Converter={StaticResource ShowWhenTrue}}">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4. Only tracks with this many strings are retuned.">
+                    <TextBlock Text="Custom tuning" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Settings.CustomTuning, UpdateSourceTrigger=PropertyChanged}" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.CustomTuning]}" />
+                </StackPanel>
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.Retunes}" ToolTipService.ShowOnDisabled="True"
+                           ToolTip="Which tracks get the new tuning, written like Keep tracks on the Tracks tab.">
+                  <TextBlock Text="Retune tracks" Style="{StaticResource FieldLabel}" />
+                  <TextBox Text="{Binding Settings.RetuneTracks, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.RetuneTracks]}" />
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Every changed song is checked note by note before it is saved. A song fails, and nothing is written for it, when a note cannot be played after the change (below the lowest string or above fret 24)." />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
           <!-- Notation -->
           <TabItem Header="Notation">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -370,18 +435,84 @@
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.FileNameTemplate]}" />
                 <TextBlock Style="{StaticResource Hint}"
-                           Text="You can use: {song} file name · {title} song title · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main Pattern. {part:00} adds leading zeros (01, 02…)." />
+                           Text="You can use: {song} file name · {title} song title · {artist} · {album} · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main Pattern · {key} key · {tuning} · {bpm} tempo · {level}. {part:00} adds leading zeros (01, 02…)." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="What to do when a file with the same name is already there.">
                   <TextBlock Text="If file exists" Style="{StaticResource FieldLabel}" />
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.ExistingFileModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.IfFileExists}" />
                 </DockPanel>
 
+                <TextBlock Text="Practice speeds" Style="{StaticResource SectionTitle}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="Percent of the song's tempo, for example 70, 85, 100. Each speed gets its own files, named like &quot;Song - 01 (70%)&quot;. 100 alone = normal files.">
+                  <TextBlock Text="Speeds (%)" Style="{StaticResource FieldLabel}" />
+                  <TextBox Text="{Binding Settings.PracticeSpeeds, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Practice.Speeds]}" />
+                <CheckBox Content="Speed-up file" IsChecked="{Binding Settings.SpeedUpFile}"
+                          ToolTip="Also one file per part that plays the part once at each speed, slowest first. Needs at least two speeds." />
+
                 <TextBlock Text="Processing" Style="{StaticResource SectionTitle}" />
                 <CheckBox Content="Multi-core" IsChecked="{Binding Settings.ParallelFiles}"
                           ToolTip="Work on several songs at once. Faster on computers with several processor cores." />
                 <CheckBox Content="Verify files" IsChecked="{Binding Settings.ValidateOutputs}"
                           ToolTip="Re-open and count bars, tracks and notes of each new file. A file that fails the check is deleted and reported." />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Library -->
+          <TabItem Header="Library">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10">
+                <TextBlock Text="Duplicates" Style="{StaticResource SectionTitle}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="Files whose every byte is the same. Keep: process all. Skip: process only the first (by path). Recycle Bin: Process moves the others to the Windows Recycle Bin (Preview only lists them). The first file always stays.">
+                  <TextBlock Text="Exact copies" Style="{StaticResource FieldLabel}" />
+                  <ComboBox ItemsSource="{x:Static viewModels:Choices.CopyModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectedValue="{Binding Settings.ExactCopies}" />
+                </DockPanel>
+                <CheckBox Content="Skip same music" IsChecked="{Binding Settings.SkipSameMusic}"
+                          ToolTip="A song whose notes, rhythm and techniques equal an earlier song's (by path), even in another file type, writes nothing. The catalog always names such songs." />
+
+                <TextBlock Text="Catalog" Style="{StaticResource SectionTitle}" />
+                <CheckBox Content="Write catalog" IsChecked="{Binding Settings.WriteCatalog}"
+                          ToolTip="catalog.csv and catalog.html in the run's _reports folder: title, artist, key, tunings, tempo, length, techniques and level of every song. &quot;Catalog only&quot; under Output writes just the catalog." />
+
+                <TextBlock Text="Filters" Style="{StaticResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Hint}" Text="Only songs that match are processed. Empty or 0 = any." />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="For example: Standard, Drop D, Eb standard. A song matches when one of its guitar or bass tracks has one of these tunings.">
+                  <TextBlock Text="Tunings" Style="{StaticResource FieldLabel}" />
+                  <TextBox Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource Field}" ToolTip="For example: C/Am, G/Em. Songs whose key is unclear never match.">
+                  <TextBlock Text="Keys" Style="{StaticResource FieldLabel}" />
+                  <TextBox Text="{Binding Settings.FilterKeys, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.Keys]}" />
+                <DockPanel Style="{StaticResource Field}" ToolTip="In BPM. The song's main tempo counts: the one it plays the longest.">
+                  <TextBlock Text="Lowest tempo" Style="{StaticResource FieldLabel}" />
+                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumTempo, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MinimumTempo]}" />
+                <DockPanel Style="{StaticResource Field}" ToolTip="In BPM. The song's main tempo counts: the one it plays the longest.">
+                  <TextBlock Text="Highest tempo" Style="{StaticResource FieldLabel}" />
+                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumTempo, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MaximumTempo]}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
+                  <TextBlock Text="Lowest level" Style="{StaticResource FieldLabel}" />
+                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MinimumLevel]}" />
+                <DockPanel Style="{StaticResource Field}"
+                           ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
+                  <TextBlock Text="Highest level" Style="{StaticResource FieldLabel}" />
+                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MaximumLevel]}" />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
@@ -499,6 +630,8 @@
                         </Style>
                       </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
+                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" />
+                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" />
                     <DataGridTextColumn Header="Original bars" Binding="{Binding OriginalBars}" />
                     <DataGridTextColumn Header="Section" Binding="{Binding Section}" />
                     <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}" />
@@ -507,6 +640,29 @@
                     <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}" />
                     <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}" />
                     <DataGridTextColumn Header="File names" Binding="{Binding FileNames}" />
+                  </DataGrid.Columns>
+                </DataGrid>
+              </DockPanel>
+            </TabItem>
+            <TabItem Header="Keys" Visibility="{Binding HasKeyChoices, Converter={StaticResource ShowWhenTrue}}">
+              <DockPanel Margin="4,8,4,4">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs." />
+                <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Command="{Binding MoveChosenSongsCommand}"
+                        ToolTip="Process only the songs with a picked key, moving each from that key to the target key." />
+                <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="File" Binding="{Binding File}" IsReadOnly="True" MaxWidth="360" />
+                    <DataGridTemplateColumn Header="Key">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140"
+                                    SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                   </DataGrid.Columns>
                 </DataGrid>
               </DockPanel>

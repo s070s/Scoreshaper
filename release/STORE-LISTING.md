@@ -65,14 +65,20 @@ removes duplicates and saves Guitar Pro and MIDI files.
 > - Changes tracks: keep only guitars, remove drums for a backing track, merge or split tracks,
 >   rename and reorder.
 > - Writes out repeats and alternate endings as plain bars.
+> - Transposes, or moves every song to one key (C/Am, G/Em …) – the key is found from the notes played.
+>   Retunes guitars and basses (Drop D, Eb standard, your own tuning) while every note keeps its pitch.
+> - Practice speeds: each part at 70 %, 85 %, 100 % … plus a speed-up file that gets faster each round.
+> - Library tools: finds exact copies and songs with the same music, writes a sortable catalog
+>   (key, tuning, tempo, techniques, difficulty level) and filters songs by tuning, key, tempo or level.
 > - Saves Guitar Pro 7 (.gp) files and standard MIDI (.mid) files.
-> - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp) and MIDI files – it even turns MIDI files into
->   tablature.
-> - 34 ready-made presets, from "Practice loops: 4 bars, each once" to "Backing track without guitars".
+> - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
+>   it even turns MIDI files into tablature.
+> - 39 ready-made presets, from "Practice loops: 4 bars, each once" to "Backing track without guitars".
 >
 > **Safe and transparent**
 > - Your original files are never changed.
-> - Every saved file is opened again and checked before it counts as done.
+> - Every saved file is opened again and checked before it counts as done; every transposed or retuned
+>   song is compared note by note, and a note that cannot be played stops that song instead of changing it.
 > - A report lists every part, its original bars and anything unusual.
 > - Preview shows the plan before anything is written.
 >
@@ -93,16 +99,24 @@ removes duplicates and saves Guitar Pro and MIDI files.
 - Track changes: keep, remove, merge, split, rename, reorder
 - Guitar Pro and MIDI output, every file verified
 - MIDI to tablature conversion
-- 34 presets plus your own
+- Transpose, move to one key, retune with exact pitches
+- Practice speeds and speed-up files
+- Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
+- Reads MusicXML, Capella and alphaTex too
+- 39 presets plus your own
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
 200 MB free disk space plus room for the results.
 
-**Tags / keywords:** guitar, guitar pro, tabs, tablature, midi, practice, music, musician, guitar
-teacher, batch, converter, splitter, loops, riffs, windows, tool, utility.
+**Tags / keywords:** guitar, guitar pro, tabs, tablature, midi, musicxml, practice, music, musician,
+guitar teacher, batch, converter, splitter, transpose, retune, drop d, loops, riffs, catalog, windows,
+tool, utility.
 
 **FAQ:**
-- *Does it change my files?* No, it only reads them.
+- *Does it change my files?* No, it only reads them. The one exception is optional: exact copies can be
+  moved to the Windows Recycle Bin, from where they can be restored.
+- *How sure is the key?* The key comes from the notes played. When several keys fit equally well (common
+  in pentatonic riffs), the app lists them and lets you pick instead of guessing.
 - *Do I need Guitar Pro?* Only to open the .gp results; the app itself does not need it.
 - *Mac or Linux?* Windows only for now.
 - *Why does Windows warn when I start it?* Windows warns about every program that few people have
@@ -123,7 +137,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 
 | File | Use |
 |---|---|
-| `release/out/TabWizard-1.0.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/TabWizard-1.1.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -151,7 +165,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 4. Cover image 630x500, screenshots, banner 1920x1080, description, tags (section 3).
 5. Optional: upload new versions with itch.io's **butler** tool, so buyers get updates in the itch.io
    app:
-   `butler push release/out/TabWizard-1.0.0-win-x64 <your-itch-name>/tabwizard:windows --userversion 1.0.0`
+   `butler push release/out/TabWizard-1.1.0-win-x64 <your-itch-name>/tabwizard:windows --userversion 1.1.0`
 6. Visibility: **Draft** → test the download → **Public**.
 
 ## 7. Other small-creator stores

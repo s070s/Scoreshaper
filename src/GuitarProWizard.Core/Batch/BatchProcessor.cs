@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -23,8 +24,12 @@ public sealed class BatchProcessor
         this.clockOverride = clockOverride;
     }
 
+    /// <param name="onlyFiles">
+    /// Paths inside the input folder to process (for "Move chosen songs"); null = every song in the folder.
+    /// </param>
     public Task<BatchResult> RunAsync(
-        WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? onlyFiles = null)
     {
         var problems = SettingsValidator.Validate(settings);
         if (problems.Count > 0)
@@ -33,7 +38,7 @@ public sealed class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -54,12 +59,17 @@ public sealed class BatchProcessor
         private int nextCheckpoint;
         private CancellationToken token;
         private readonly List<string> unreadableFolders = [];
+        private readonly HashSet<string>? onlyFiles;
+        private HashSet<int> notProcessed = [];
 
-        public BatchRun(WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride)
+        public BatchRun(
+            WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
+            IReadOnlyCollection<string>? onlyFiles)
         {
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
+            this.onlyFiles = onlyFiles == null ? null : new HashSet<string>(onlyFiles, StringComparer.OrdinalIgnoreCase);
             clock = clockOverride ?? (() => stopwatch.Elapsed);
             log = new RunLog();
         }
@@ -72,6 +82,11 @@ public sealed class BatchProcessor
             Send("Scanning the input folder…", null);
             var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders);
             unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
+            if (onlyFiles != null)
+            {
+                files = files.Where(file => onlyFiles.Contains(Path.GetRelativePath(settings.Input.InputFolder, file))).ToList();
+            }
+
             log.Write($"Found {files.Count} song files.");
             var sizes = TimeEstimator.WorkPerFile(files.Select(file => new FileInfo(file).Length).ToList());
             estimator = new TimeEstimator(sizes.Sum(), clock);
@@ -81,10 +96,23 @@ public sealed class BatchProcessor
                 RelativePath = Path.GetRelativePath(settings.Input.InputFolder, file),
             }).ToArray();
 
+            if (settings.Library.ExactCopies != CopyMode.Keep)
+            {
+                Send("Looking for exact copies…", null);
+                notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log);
+                filesDone = notProcessed.Count;
+                foreach (int index in notProcessed)
+                {
+                    estimator.FinishFile(index, sizes[index]);
+                }
+            }
+
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
                 ProcessAll(files, sizes);
             }
+
+            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, log);
 
             var result = Summarize(startedAt);
             Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");
@@ -99,6 +127,7 @@ public sealed class BatchProcessor
             // The biggest files start first, so no long song is left running alone at the end while other cores
             // wait; NoBuffering hands out one file at a time. The report is still sorted by name.
             var order = Enumerable.Range(0, files.Count)
+                .Where(index => !notProcessed.Contains(index))
                 .OrderByDescending(index => sizes[index])
                 .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -210,6 +239,11 @@ public sealed class BatchProcessor
             {
                 result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
                 ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+                bool wantsCatalog = settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
+                if (wantsCatalog)
+                {
+                    CatalogWriter.Write(result.ReportFolder, result.Files);
+                }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -237,6 +271,14 @@ public sealed class BatchProcessor
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
                 result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose " +
                     "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
+            }
+
+            int waiting = result.SongsNeedingKeyChoice.Count();
+            if (waiting > 0)
+            {
+                string songs = waiting == 1 ? "1 song has" : $"{waiting} songs have";
+                result.Notices.Add($"{songs} an unclear key (several keys fit equally well), so they were not moved. Pick their " +
+                    "keys under Key choices, then use \"Move chosen songs\".");
             }
 
             int stuck = TimeLimit.StuckCount;

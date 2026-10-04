@@ -3,7 +3,10 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Cli;
 
-/// <summary>Command line: --input &lt;folder&gt; --output &lt;folder&gt; [--preset "&lt;name&gt;"] [--settings &lt;file&gt;] [--dry-run]</summary>
+/// <summary>
+/// Command line: --input &lt;folder&gt; --output &lt;folder&gt; [--preset "&lt;name&gt;"] [--settings &lt;file&gt;] [--dry-run]
+/// [--key "&lt;song&gt;=&lt;key&gt;"]... [--only-chosen-keys]
+/// </summary>
 public static class Program
 {
     private const int ExitSuccess = 0;
@@ -36,7 +39,8 @@ public static class Program
             return ExitBadArguments;
         }
 
-        return await RunAsync(settings, options.DryRun);
+        var onlyFiles = options.OnlyChosenKeys ? settings.Input.KeyChoices.Select(choice => choice.File).ToList() : null;
+        return await RunAsync(settings, options.DryRun, onlyFiles);
     }
 
     private static WizardSettings? LoadSettings(CommandLineOptions options, out string error)
@@ -64,10 +68,16 @@ public static class Program
 
         settings.Input.InputFolder = Path.GetFullPath(options.Input);
         settings.Output.OutputFolder = Path.GetFullPath(options.Output);
+        foreach (var choice in options.KeyChoices)
+        {
+            settings.Input.KeyChoices.RemoveAll(existing => existing.File.Equals(choice.File, StringComparison.OrdinalIgnoreCase));
+            settings.Input.KeyChoices.Add(choice);
+        }
+
         return settings;
     }
 
-    private static async Task<int> RunAsync(WizardSettings settings, bool dryRun)
+    private static async Task<int> RunAsync(WizardSettings settings, bool dryRun, IReadOnlyCollection<string>? onlyFiles)
     {
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
@@ -77,12 +87,18 @@ public static class Program
         };
 
         var progress = new ConsoleProgress();
-        var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token);
+        var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token, onlyFiles);
         // A dry run writes nothing, so its "successful" songs are only planned.
         string doneWord = dryRun ? "Planned" : "Successful";
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Cancelled {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         result.Notices.ForEach(Console.WriteLine);
+        foreach (var file in result.SongsNeedingKeyChoice)
+        {
+            // Ready to copy: --key "<song>=<one of the keys>" picks the key for the second pass.
+            Console.WriteLine($"  Unclear key: --key \"{file.RelativePath}={file.Facts?.Key.Candidates[0].Text}\"  (fits: {file.Facts?.Key.Text})");
+        }
+
         if (result.ReportFolder.Length > 0)
         {
             Console.WriteLine($"Report: {result.ReportFolder}");
@@ -129,16 +145,21 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
 public sealed class CommandLineOptions
 {
     public const string Usage =
-        "Usage: TabWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]";
+        "Usage: TabWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]\n" +
+        "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys]";
 
     private const string OptionPrefix = "--";
     private const string DryRunOption = "--dry-run";
+    private const string OnlyChosenKeysOption = "--only-chosen-keys";
 
     public string Input { get; private set; } = "";
     public string Output { get; private set; } = "";
     public string Preset { get; private set; } = BuiltInPresets.DefaultPresetName;
     public string SettingsFile { get; private set; } = "";
     public bool DryRun { get; private set; }
+    /// <summary>Process only the songs given a key with --key (or in the settings file): the second pass of "Move to key".</summary>
+    public bool OnlyChosenKeys { get; private set; }
+    public List<KeyChoice> KeyChoices { get; } = [];
 
     public static CommandLineOptions? Parse(string[] args, out string error)
     {
@@ -150,6 +171,12 @@ public sealed class CommandLineOptions
             if (name == DryRunOption)
             {
                 options.DryRun = true;
+                continue;
+            }
+
+            if (name == OnlyChosenKeysOption)
+            {
+                options.OnlyChosenKeys = true;
                 continue;
             }
 
@@ -167,7 +194,11 @@ public sealed class CommandLineOptions
                 return null;
             }
 
-            options.Set(name, args[++index]);
+            error = options.Set(name, args[++index]);
+            if (error.Length > 0)
+            {
+                return null;
+            }
         }
 
         if (options.Input.Length == 0 || options.Output.Length == 0)
@@ -179,9 +210,10 @@ public sealed class CommandLineOptions
         return options;
     }
 
-    private static readonly HashSet<string> KnownValueOptions = ["--input", "--output", "--preset", "--settings"];
+    private static readonly HashSet<string> KnownValueOptions = ["--input", "--output", "--preset", "--settings", "--key"];
 
-    private void Set(string name, string value)
+    /// <summary>Stores one option; returns "" or why the value is wrong.</summary>
+    private string Set(string name, string value)
     {
         switch (name)
         {
@@ -189,6 +221,24 @@ public sealed class CommandLineOptions
             case "--output": Output = value; break;
             case "--preset": Preset = value; break;
             case "--settings": SettingsFile = value; break;
+            case "--key": return AddKeyChoice(value);
         }
+
+        return "";
+    }
+
+    /// <summary>Reads "Some Song.gp5=G/Em": the song's path inside the input folder, then its key.</summary>
+    private string AddKeyChoice(string value)
+    {
+        int separator = value.LastIndexOf('=');
+        string file = separator > 0 ? value[..separator].Trim() : "";
+        string key = separator > 0 ? value[(separator + 1)..].Trim() : "";
+        if (file.Length == 0 || !GuitarProWizard.Core.Pitch.KeyNames.TryParse(key, out _))
+        {
+            return $"--key needs a song and a key, like --key \"Some Song.gp5=G/Em\" (got \"{value}\").";
+        }
+
+        KeyChoices.Add(new KeyChoice { File = file, Key = key });
+        return "";
     }
 }

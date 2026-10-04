@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Core.Settings;
@@ -26,6 +27,9 @@ public static class SettingsValidator
         CheckMatch(settings.Match, problems);
         CheckDuplicates(settings.Duplicates, problems);
         CheckTracks(settings.Tracks, problems);
+        CheckPitch(settings.Pitch, problems);
+        CheckPractice(settings.Practice, problems);
+        CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
         return problems;
     }
@@ -109,6 +113,63 @@ public static class SettingsValidator
             {
                 problems.Add(new(SettingsProblem.OperationField(index), $"Track operation {index + 1}: {message}"));
             }
+        }
+    }
+
+    private const int MostSemitones = 24;
+    private const int FastestTempo = 999;
+
+    private static void CheckPitch(PitchSettings pitch, List<SettingsProblem> problems)
+    {
+        if (pitch.Mode == TransposeMode.BySemitones && (pitch.Semitones == 0 || Math.Abs(pitch.Semitones) > MostSemitones))
+        {
+            problems.Add(new("Pitch.Semitones", $"Semitones must be from -{MostSemitones} to {MostSemitones}, and not 0."));
+        }
+
+        if (pitch.Mode == TransposeMode.ToKey && !KeyNames.TryParse(pitch.TargetKey, out _))
+        {
+            problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C/Am or G/Em."));
+        }
+
+        if (pitch.Retune == RetuneTarget.Off)
+        {
+            return;
+        }
+
+        CheckRule(problems, "Pitch.RetuneTracks", pitch.RetuneTracks);
+        if (pitch.Retune == RetuneTarget.Custom && !Tunings.TryParseCustom(pitch.CustomTuning, out _, out string error))
+        {
+            problems.Add(new("Pitch.CustomTuning", error));
+        }
+    }
+
+    private static void CheckPractice(PracticeSettings practice, List<SettingsProblem> problems)
+    {
+        if (!PracticeSpeeds.TryParse(practice.Speeds, out _, out string error))
+        {
+            problems.Add(new("Practice.Speeds", error));
+        }
+    }
+
+    private static void CheckLibrary(LibrarySettings library, List<SettingsProblem> problems)
+    {
+        if (!KeyNames.TryParseList(library.Keys, out _, out string keyError))
+        {
+            problems.Add(new("Library.Keys", keyError));
+        }
+
+        CheckRange(problems, "Library.MinimumTempo", "Lowest tempo", library.MinimumTempo, 0, FastestTempo);
+        CheckRange(problems, "Library.MaximumTempo", "Highest tempo", library.MaximumTempo, 0, FastestTempo);
+        if (library.MinimumTempo > 0 && library.MaximumTempo > 0 && library.MinimumTempo > library.MaximumTempo)
+        {
+            problems.Add(new("Library.MaximumTempo", "Highest tempo must be at least the lowest tempo."));
+        }
+
+        CheckRange(problems, "Library.MinimumLevel", "Lowest level", library.MinimumLevel, SongLevels.Lowest, SongLevels.Highest);
+        CheckRange(problems, "Library.MaximumLevel", "Highest level", library.MaximumLevel, SongLevels.Lowest, SongLevels.Highest);
+        if (library.MinimumLevel > library.MaximumLevel)
+        {
+            problems.Add(new("Library.MaximumLevel", "Highest level must be at least the lowest level."));
         }
     }
 

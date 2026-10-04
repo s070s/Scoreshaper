@@ -45,7 +45,10 @@ public static class ScoreReader
         {
             var importer = new AlphaTexImporter();
             importer.InitFromString(alphaTex, CreateAlphaTabSettings());
-            return importer.ReadScore();
+            var score = importer.ReadScore();
+            DrumKitFixer.Fix(score);
+            BendSimplifier.Fix(score);
+            return score;
         }
     }
 
@@ -78,7 +81,10 @@ public static class ScoreReader
     {
         lock (ImportLock)
         {
-            return ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+            var score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+            DrumKitFixer.Fix(score);
+            BendSimplifier.Fix(score);
+            return score;
         }
     }
 

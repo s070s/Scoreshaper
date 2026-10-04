@@ -1,0 +1,28 @@
+namespace GuitarProWizard.Core.Pitch;
+
+/// <summary>A note that cannot be placed after transposing or retuning; the song fails with this reason.</summary>
+public sealed class PitchException(string message) : Exception(message);
+
+/// <summary>A new tuning for one track (lowest string first, without capo) and its plain name.</summary>
+public sealed record NewTuning(int[] LowToHigh, string Name);
+
+/// <summary>
+/// What a pitch change does to a song: every pitched note moves by Semitones, and the tracks listed in NewTunings get
+/// that tuning (their notes keep sounding the same, only frets and strings change).
+/// </summary>
+public sealed class PitchPlan
+{
+    public int Semitones { get; init; }
+
+    /// <summary>Track index → new tuning; tracks not listed keep theirs.</summary>
+    public IReadOnlyDictionary<int, NewTuning> NewTunings { get; init; } = new Dictionary<int, NewTuning>();
+
+    /// <summary>When moving to a chosen key: the song's key and the key it moves to (which also gives the spelling).</summary>
+    public MusicalKey? FromKey { get; init; }
+    public MusicalKey? ToKey { get; init; }
+
+    public bool ChangesAnything => Semitones != 0 || NewTunings.Count > 0;
+
+    /// <summary>True when written notes change name (a move by whole octaves keeps every note name).</summary>
+    public bool ChangesNoteNames => KeyNames.Modulo(Semitones, KeyNames.KeyCount) != 0;
+}

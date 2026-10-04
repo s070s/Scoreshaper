@@ -1,0 +1,131 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Pitch;
+
+/// <summary>The plan for one song, or why the song must wait for a key choice.</summary>
+public sealed class PlannedPitch
+{
+    public PitchPlan Plan { get; init; } = new();
+
+    /// <summary>Set when "Move to key" cannot run because several keys fit equally well and none was picked.</summary>
+    public string NeedsKeyChoice { get; init; } = "";
+
+    public List<string> Warnings { get; init; } = [];
+}
+
+/// <summary>Turns the Pitch settings and the song's key into a PitchPlan (spec "Pitch").</summary>
+public static class PitchPlanner
+{
+    private const int HalfOctave = 6;
+
+    /// <param name="chosenKey">The key picked for this song under Key choices, or "".</param>
+    public static PlannedPitch Plan(Score score, KeyResult key, PitchSettings settings, string chosenKey)
+    {
+        var warnings = new List<string>();
+        var (semitones, fromKey, toKey, waitReason) = PlanMove(key, settings, chosenKey, warnings);
+        if (waitReason.Length > 0)
+        {
+            return new PlannedPitch { NeedsKeyChoice = waitReason, Warnings = warnings };
+        }
+
+        var tunings = settings.Retune == RetuneTarget.Off ? [] : PlanRetune(score, settings, semitones, warnings);
+        var plan = new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = fromKey, ToKey = toKey };
+        return new PlannedPitch { Plan = plan, Warnings = warnings };
+    }
+
+    private static (int Semitones, MusicalKey? From, MusicalKey? To, string WaitReason) PlanMove(
+        KeyResult key, PitchSettings settings, string chosenKey, List<string> warnings)
+    {
+        if (settings.Mode == TransposeMode.BySemitones)
+        {
+            MusicalKey? newKey = key.Key is MusicalKey certainKey ? KeyNames.Shift(certainKey, settings.Semitones) : null;
+            return (settings.Semitones, key.Key, newKey, "");
+        }
+
+        if (settings.Mode != TransposeMode.ToKey || !KeyNames.TryParse(settings.TargetKey, out MusicalKey target))
+        {
+            return (0, null, null, "");
+        }
+
+        if (!key.HasNotes)
+        {
+            warnings.Add("The song has no pitched notes, so it was not moved to a key.");
+            return (0, null, null, "");
+        }
+
+        var songKey = SongKey(key, chosenKey, warnings);
+        if (songKey == null)
+        {
+            return (0, null, null, $"Key unclear ({key.Text}): pick its key under Key choices, then use \"Move chosen songs\".");
+        }
+
+        return (Distance(songKey.Value.Class, target.Class, settings.Direction), songKey, target, "");
+    }
+
+    /// <summary>The certain key, or for an unclear key the picked one when it is one of the keys that fit.</summary>
+    private static MusicalKey? SongKey(KeyResult key, string chosenKey, List<string> warnings)
+    {
+        if (key.Key != null || chosenKey.Length == 0)
+        {
+            return key.Key;
+        }
+
+        if (KeyNames.TryParse(chosenKey, out MusicalKey chosen))
+        {
+            var match = key.Candidates.Where(candidate => candidate.Class == chosen.Class).ToList();
+            if (match.Count == 1)
+            {
+                return match[0];
+            }
+        }
+
+        warnings.Add($"The picked key {chosenKey} is not one of this song's keys ({key.Text}), so it was not used.");
+        return null;
+    }
+
+    /// <summary>Semitones from one key to another: the shorter way (-5 to +6), always up (0 to 11) or always down (0 to -11).</summary>
+    public static int Distance(int fromClass, int toClass, TransposeDirection direction)
+    {
+        int up = KeyNames.Modulo(toClass - fromClass, KeyNames.KeyCount);
+        return direction switch
+        {
+            TransposeDirection.Up => up,
+            TransposeDirection.Down => up == 0 ? 0 : up - KeyNames.KeyCount,
+            _ => up > HalfOctave ? up - KeyNames.KeyCount : up,
+        };
+    }
+
+    /// <summary>The new tunings; with Same frets every retuned track's strings move by the song's semitones.</summary>
+    public static Dictionary<int, NewTuning> PlanRetune(Score score, PitchSettings settings, int semitones, List<string> warnings)
+    {
+        var tunings = new Dictionary<int, NewTuning>();
+        var rule = TrackRule.Parse(settings.RetuneTracks);
+        Tunings.TryParseCustom(settings.CustomTuning, out int[] custom, out _);
+        for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
+        {
+            var track = score.Tracks[trackIndex];
+            var staff = track.Staves.FirstOrDefault(candidate => candidate.IsStringed && !candidate.IsPercussion);
+            if (track.IsPercussion || staff == null || !rule.Matches(track))
+            {
+                continue;
+            }
+
+            bool isBass = Tunings.IsBass(track);
+            int[]? target = settings.Retune == RetuneTarget.SameFrets
+                ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
+                : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
+            if (target == null)
+            {
+                string instrument = isBass ? "bass" : "guitar";
+                warnings.Add($"Track \"{track.Name}\" was not retuned: the chosen tuning has no {staff.Tuning.Count}-string {instrument} form.");
+                continue;
+            }
+
+            tunings[trackIndex] = new NewTuning(target, Tunings.NameOf(target, isBass));
+        }
+
+        return tunings;
+    }
+}

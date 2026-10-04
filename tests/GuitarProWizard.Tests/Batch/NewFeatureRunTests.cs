@@ -1,0 +1,262 @@
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Batch;
+
+/// <summary>Whole runs with the pitch, practice-speed and library settings.</summary>
+[Collection(AlphaTabCollection.Name)]
+public sealed class NewFeatureRunTests : IDisposable
+{
+    private const string CMajorRiff = "\\title \"Scale\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |";
+    private const string PentatonicRiff = "\\title \"Riff\" . :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |";
+
+    private readonly TempFolder temp = new("features");
+    private readonly string input;
+    private readonly string output;
+
+    public NewFeatureRunTests()
+    {
+        input = Path.Combine(temp.Path, "in");
+        output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+    }
+
+    public void Dispose() => temp.Dispose();
+
+    private void AddSong(string name, string alphaTex) =>
+        File.WriteAllBytes(Path.Combine(input, name), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex)));
+
+    private WizardSettings WholeSongSettings()
+    {
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        return settings;
+    }
+
+    private static Task<BatchResult> Run(WizardSettings settings, bool previewOnly = false, IReadOnlyCollection<string>? onlyFiles = null) =>
+        new BatchProcessor().RunAsync(settings, previewOnly, null, CancellationToken.None, onlyFiles);
+
+    private static List<int> Pitches(string path) =>
+        TrackSongs.Notes(ScoreReader.LoadFile(path).Tracks[0]).Select(note => (int)note.RealValue).ToList();
+
+    [Fact]
+    public async Task Transpose_WritesEveryNoteMoved()
+    {
+        AddSong("scale.gp", CMajorRiff);
+        var original = Pitches(Path.Combine(input, "scale.gp"));
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Equal("C/Am → D/Bm", file.KeyText);
+        Assert.Equal(original.Select(pitch => pitch + 2), Pitches(file.Parts.Single().Outputs.Single()));
+    }
+
+    [Fact]
+    public async Task Transpose_FailsTheSongWhenANoteCannotBePlayed()
+    {
+        AddSong("low.gp", "\\title \"Low\" . :4 0.6 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = -3;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Failed, file.Status);
+        Assert.Contains("lower than the lowest string", file.Reason);
+        Assert.False(Directory.Exists(output) && Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length > 0);
+    }
+
+    [Fact]
+    public async Task MoveToKey_UnclearSongWaitsThenMovesInTheSecondPass()
+    {
+        AddSong("riff.gp", PentatonicRiff);
+        AddSong("scale.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "A/F#m";
+
+        var first = await Run(settings);
+        var waiting = Assert.Single(first.SongsNeedingKeyChoice);
+        Assert.Equal("riff.gp", waiting.RelativePath);
+        Assert.Equal(FileStatus.Skipped, waiting.Status);
+        Assert.Equal(FileStatus.Success, first.Files.Single(file => file.RelativePath == "scale.gp").Status);
+
+        settings.Input.KeyChoices.Add(new KeyChoice { File = "riff.gp", Key = "D/Bm" });
+        var second = await Run(settings, onlyFiles: ["riff.gp"]);
+
+        var moved = Assert.Single(second.Files);
+        Assert.Equal(FileStatus.Success, moved.Status);
+        Assert.Equal(["Moved -5 semitones"], moved.Changes);
+    }
+
+    [Fact]
+    public async Task MoveToKey_Nearest_GoesTheOtherWayWhenTheShortWayDoesNotFit()
+    {
+        // E major with an open low E: down 4 to C/Am is below the lowest string, so the song moves up 8.
+        AddSong("e.gp", "\\title \"E\" . :4 0.6 2.5 4.5 2.4 | 4.4 1.4 1.3 2.3 |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "C/Am";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Equal(["Moved +8 semitones"], file.Changes);
+        Assert.Contains(file.Warnings, warning => warning.Contains("moved the other way"));
+    }
+
+    [Fact]
+    public async Task SameFrets_TransposesDownWithEveryFretKept()
+    {
+        // The open low E cannot go 2 semitones down in standard tuning, but it can when the strings go down too.
+        AddSong("low.gp", "\\title \"Low\" . :4 0.6 3.6 (0.6 2.5 2.4) 5.1 |");
+        var oldFrets = TrackSongs.Notes(ScoreReader.LoadFile(Path.Combine(input, "low.gp")).Tracks[0]).Select(note => (int)note.Fret).ToList();
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = -2;
+        settings.Pitch.Retune = RetuneTarget.SameFrets;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        var written = ScoreReader.LoadFile(file.Parts.Single().Outputs.Single());
+        Assert.Equal(oldFrets, TrackSongs.Notes(written.Tracks[0]).Select(note => (int)note.Fret));
+        Assert.Equal("D standard", Core.Library.SongFacts.TuningName(written.Tracks[0]));
+    }
+
+    [Fact]
+    public async Task Retune_ReportsTheNewTuning()
+    {
+        AddSong("song.gp", "\\title \"S\" . :4 0.6 3.6 5.6 r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Retune = RetuneTarget.DropD;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Contains(file.Changes, change => change.EndsWith("Standard → Drop D"));
+    }
+
+    [Fact]
+    public async Task CatalogOnly_WritesTheCatalogAndNoSongs()
+    {
+        AddSong("scale.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Output.Format = OutputFormat.CatalogOnly;
+
+        var result = await Run(settings);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+        Assert.True(File.Exists(Path.Combine(result.ReportFolder, CatalogWriter.CsvFileName)));
+        Assert.Empty(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExactCopies_AreSkippedAndSameMusicIsFound()
+    {
+        AddSong("a.gp", CMajorRiff);
+        File.Copy(Path.Combine(input, "a.gp"), Path.Combine(input, "b.gp"));
+        AddSong("c.gp", CMajorRiff.Replace("Scale", "Other title"));
+        var settings = WholeSongSettings();
+        settings.Library.ExactCopies = CopyMode.Skip;
+        settings.Library.SkipSameMusic = true;
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Success, files[0].Status);
+        Assert.Equal("a.gp", files[1].ExactCopyOf);
+        Assert.Equal(FileStatus.Skipped, files[1].Status);
+        Assert.Equal("a.gp", files[2].SameMusicAs);
+        Assert.Equal(FileStatus.Skipped, files[2].Status);
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task PracticeSpeeds_WriteOneFileSetPerSpeedAndASpeedUpFile()
+    {
+        AddSong("scale.gp", "\\title \"Scale\" \\tempo 100 . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |");
+        var settings = WholeSongSettings();
+        settings.Practice.Speeds = "50, 100";
+        settings.Practice.SpeedUpFile = true;
+
+        var outputs = (await Run(settings)).Files.Single().Parts.Single().Outputs;
+
+        Assert.Equal(3, outputs.Count);
+        string slow = Assert.Single(outputs, path => path.Contains("(50%)"));
+        string speedUp = Assert.Single(outputs, path => path.Contains("(speed-up)"));
+        Assert.Equal(50, ScoreReader.LoadFile(slow).Tempo);
+        var rounds = ScoreReader.LoadFile(speedUp);
+        Assert.Equal(4, rounds.MasterBars.Count);
+        Assert.Equal(100, rounds.MasterBars[2].TempoAutomations[0].Value);
+    }
+
+    [Fact]
+    public async Task TuningFilter_LeavesOutOtherSongs()
+    {
+        AddSong("standard.gp", CMajorRiff);
+        AddSong("drop.gp", "\\title \"Drop\" . \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 r r r |");
+        var settings = WholeSongSettings();
+        settings.Library.Tunings = "Drop D";
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Success, files.Single(file => file.RelativePath == "drop.gp").Status);
+        Assert.Contains("tuning filter", files.Single(file => file.RelativePath == "standard.gp").Reason);
+    }
+
+    [Fact]
+    public async Task MusicXmlAndAlphaTexFiles_AreRead()
+    {
+        File.WriteAllText(Path.Combine(input, "song.musicxml"), MusicXmlSong);
+        File.WriteAllText(Path.Combine(input, "riff.atex"), CMajorRiff);
+        var settings = WholeSongSettings();
+
+        var files = (await Run(settings)).Files;
+
+        Assert.All(files, file => Assert.Equal(FileStatus.Success, file.Status));
+        Assert.Equal(2, files.Count);
+    }
+
+    [Fact]
+    public void Validator_ReportsBadNewSettings()
+    {
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "H";
+        settings.Practice.Speeds = "fast";
+        settings.Library.Keys = "C/Am, X";
+        settings.Library.MinimumLevel = 8;
+        settings.Library.MaximumLevel = 3;
+
+        var fields = SettingsValidator.Validate(settings, checkFolders: false).Select(problem => problem.Field).ToList();
+
+        Assert.Contains("Pitch.TargetKey", fields);
+        Assert.Contains("Practice.Speeds", fields);
+        Assert.Contains("Library.Keys", fields);
+        Assert.Contains("Library.MaximumLevel", fields);
+    }
+
+    private const string MusicXmlSong = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <score-partwise version="3.1">
+          <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+          <part id="P1">
+            <measure number="1">
+              <attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+              <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+              <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+              <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+              <note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type></note>
+            </measure>
+          </part>
+        </score-partwise>
+        """;
+}

@@ -1,0 +1,123 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Library;
+
+/// <summary>
+/// What the catalog, the filters and file names know about one song, read from the original file (spec "Library").
+/// Every value is counted from the file, so the same file always gives the same facts.
+/// </summary>
+public sealed class SongFacts
+{
+    public string Title { get; init; } = "";
+    public string Artist { get; init; } = "";
+    public string Album { get; init; } = "";
+    public required KeyResult Key { get; init; }
+
+    /// <summary>"Guitar: Drop D; Bass: Standard" — one entry per guitar or bass track.</summary>
+    public string TuningText { get; init; } = "";
+
+    /// <summary>The distinct tuning names, for the tuning filter.</summary>
+    public IReadOnlyList<string> TuningNames { get; init; } = [];
+
+    /// <summary>The tempo held for the longest time, and the lowest and highest tempo, in BPM.</summary>
+    public int MainTempo { get; init; }
+    public int LowestTempo { get; init; }
+    public int HighestTempo { get; init; }
+
+    public double LengthSeconds { get; init; }
+    public int Bars { get; init; }
+    public int Tracks { get; init; }
+
+    /// <summary>Sustained speed: notes per second that the busiest pitched track keeps up in its faster bars (see SongLevel).</summary>
+    public double NotesPerSecond { get; init; }
+
+    public IReadOnlyList<string> Techniques { get; init; } = [];
+
+    /// <summary>1 (easy) to 10 (hard); see SongLevel for the formula.</summary>
+    public int Level { get; init; }
+
+    /// <summary>SHA-256 of the song's music (every note of every track, tempos and time signatures); equal = same music.</summary>
+    public string MusicFingerprint { get; init; } = "";
+
+    public string TempoText => LowestTempo == HighestTempo ? $"{MainTempo}" : $"{MainTempo} ({LowestTempo}-{HighestTempo})";
+
+    public string LengthText => TimeSpan.FromSeconds(Math.Round(LengthSeconds)).ToString(LengthSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+
+    public static SongFacts Read(Score score)
+    {
+        var timing = SongTiming.Read(score);
+        var stringedTracks = score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
+        double notesPerSecond = SongLevel.NotesPerSecond(score, timing);
+        var techniques = SongLevel.Techniques(score);
+        return new SongFacts
+        {
+            Title = score.Title ?? "",
+            Artist = score.Artist ?? "",
+            Album = score.Album ?? "",
+            Key = KeyFinder.Find(score),
+            TuningText = string.Join("; ", stringedTracks.Select(track => $"{track.Name}: {TuningName(track)}")),
+            TuningNames = stringedTracks.Select(TuningName).Distinct().ToList(),
+            MainTempo = (int)Math.Round(timing.MainTempo),
+            LowestTempo = (int)Math.Round(timing.LowestTempo),
+            HighestTempo = (int)Math.Round(timing.HighestTempo),
+            LengthSeconds = timing.TotalSeconds,
+            Bars = score.MasterBars.Count,
+            Tracks = score.Tracks.Count,
+            NotesPerSecond = notesPerSecond,
+            Techniques = techniques,
+            Level = SongLevel.Rate(notesPerSecond, techniques.Count),
+            MusicFingerprint = Hash(FingerprintText(score)),
+        };
+    }
+
+    public static string TuningName(Track track)
+    {
+        var staff = track.Staves.First(candidate => candidate.IsStringed);
+        return Tunings.NameOf(Tunings.LowToHigh(staff), Tunings.IsBass(track));
+    }
+
+    /// <summary>
+    /// The music as text: per track, per bar, every note's start, length, sounding pitch and playing techniques, plus each
+    /// bar's time signature and tempos. Two songs with the same text sound the same, whatever their file type or names.
+    /// </summary>
+    public static string FingerprintText(Score score)
+    {
+        var text = new StringBuilder();
+        foreach (var masterBar in score.MasterBars)
+        {
+            // Invariant numbers, so the same song gives the same text on every PC.
+            text.Append(string.Create(CultureInfo.InvariantCulture, $"{masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator}"));
+            foreach (var tempo in masterBar.TempoAutomations)
+            {
+                text.Append(string.Create(CultureInfo.InvariantCulture, $"@{tempo.RatioPosition:0.###}={tempo.Value:0.###}"));
+            }
+
+            text.Append('|');
+        }
+
+        var music = MusicReader.Read(score, Enumerable.Range(0, score.Tracks.Count).ToList(), CompareMode.Exact);
+        foreach (var track in music.Tracks)
+        {
+            text.Append(track.IsDrums ? "\nD" : "\nT");
+            foreach (var bar in track.Bars)
+            {
+                text.Append('|');
+                foreach (var note in bar.Notes)
+                {
+                    text.Append($"{note.Start},{note.Duration},{note.Pitch},{note.Technique};");
+                }
+            }
+        }
+
+        return text.ToString();
+    }
+
+    public static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+}

@@ -18,7 +18,8 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
-    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
+        nameof(MoveChosenSongsCommand))]
     private bool isRunning;
 
     [ObservableProperty]
@@ -60,6 +61,11 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<string> LogLines { get; } = [];
 
+    /// <summary>Songs with an unclear key from the last run, so their key can be picked for "Move chosen songs".</summary>
+    public ObservableCollection<KeyChoiceRow> KeyChoiceRows { get; } = [];
+
+    public bool HasKeyChoices => KeyChoiceRows.Count > 0;
+
     private bool CanRun() => !IsRunning && !HasProblems;
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
@@ -81,6 +87,22 @@ public sealed partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task ProcessAsync() => RunBatchAsync(previewOnly: false);
 
+    /// <summary>The second pass of "Move to key": processes only the songs whose unclear key was picked.</summary>
+    [RelayCommand(CanExecute = nameof(CanMoveChosenSongs))]
+    private Task MoveChosenSongsAsync()
+    {
+        var chosenFiles = KeyChoiceRows.Where(row => row.ChosenKey.Length > 0).Select(row => row.File).ToList();
+        return RunBatchAsync(previewOnly: false, chosenFiles);
+    }
+
+    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(row => row.ChosenKey.Length > 0);
+
+    private void OnKeyChosen(string file, string key)
+    {
+        Settings.SetKeyChoice(file, key);
+        MoveChosenSongsCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand(CanExecute = nameof(IsRunning))]
     private void Cancel()
     {
@@ -88,7 +110,7 @@ public sealed partial class MainViewModel
         cancellation?.Cancel();
     }
 
-    private async Task RunBatchAsync(bool previewOnly)
+    private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null)
     {
         WizardSettings runSettings = Settings.ToSettings();
         SaveLastSettings();
@@ -103,7 +125,7 @@ public sealed partial class MainViewModel
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
-            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token), token);
+            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles), token);
             ShowResult(result);
         }
         catch (OperationCanceledException)
@@ -181,7 +203,22 @@ public sealed partial class MainViewModel
         CurrentFile = "";
         TimeText = $"Total time {FormatDuration(result.Elapsed)}";
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
+        ShowKeyChoices(result);
         AddSummaryToLog(result);
+    }
+
+    private void ShowKeyChoices(BatchResult result)
+    {
+        KeyChoiceRows.Clear();
+        foreach (FileReport file in result.SongsNeedingKeyChoice)
+        {
+            var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
+            string chosen = Settings.KeyChoices.FirstOrDefault(choice => choice.File == file.RelativePath)?.Key ?? "";
+            KeyChoiceRows.Add(new KeyChoiceRow(file.RelativePath, candidates, candidates.Contains(chosen) ? chosen : "", OnKeyChosen));
+        }
+
+        OnPropertyChanged(nameof(HasKeyChoices));
+        MoveChosenSongsCommand.NotifyCanExecuteChanged();
     }
 
     private void AddSummaryToLog(BatchResult result)

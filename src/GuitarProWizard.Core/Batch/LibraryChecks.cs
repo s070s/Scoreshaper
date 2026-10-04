@@ -1,0 +1,120 @@
+using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Batch;
+
+/// <summary>
+/// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs with the same
+/// music after. In both, the first file in path order is kept as the original.
+/// </summary>
+public static class LibraryChecks
+{
+    /// <summary>
+    /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen). Returns the indexes of
+    /// the reports that must not be processed.
+    /// </summary>
+    public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log)
+    {
+        var skipped = new HashSet<int>();
+        if (mode == CopyMode.Keep)
+        {
+            return skipped;
+        }
+
+        var copies = ExactCopies.Find(reports.Select(report => report.SourcePath).ToList());
+        var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
+        for (int index = 0; index < reports.Length; index++)
+        {
+            var report = reports[index];
+            if (!copies.TryGetValue(report.SourcePath, out string? original))
+            {
+                continue;
+            }
+
+            report.ExactCopyOf = relativeByPath[original];
+            report.Status = FileStatus.Skipped;
+            report.Reason = CopyReason(report, mode, previewOnly);
+            log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+            skipped.Add(index);
+        }
+
+        return skipped;
+    }
+
+    private static string CopyReason(FileReport report, CopyMode mode, bool previewOnly)
+    {
+        string reason = $"Exact copy of {report.ExactCopyOf}";
+        if (mode != CopyMode.RecycleBin)
+        {
+            return reason + ".";
+        }
+
+        if (previewOnly)
+        {
+            return reason + "; Process moves it to the Recycle Bin.";
+        }
+
+        string problem = RecycleBin.Move(report.SourcePath);
+        return problem.Length == 0
+            ? reason + "; moved to the Recycle Bin."
+            : $"{reason}; it could not be moved to the Recycle Bin: {problem}";
+    }
+
+    /// <summary>
+    /// Finds songs whose music equals an earlier song's. Equal fingerprints are confirmed by reading both files again
+    /// and comparing their full music text, so only songs that truly sound the same are marked. With skipSameMusic,
+    /// such a song's new files are deleted and the song counts as skipped.
+    /// </summary>
+    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, RunLog log)
+    {
+        var groups = reports
+            .Where(report => report.Facts != null && report.Facts.MusicFingerprint.Length > 0)
+            .GroupBy(report => report.Facts!.MusicFingerprint)
+            .Where(group => group.Count() > 1);
+        foreach (var group in groups)
+        {
+            var ordered = group.OrderBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            string? originalText = MusicTextOrNull(ordered[0].SourcePath);
+            foreach (var report in ordered.Skip(1))
+            {
+                if (originalText == null || MusicTextOrNull(report.SourcePath) != originalText)
+                {
+                    continue;
+                }
+
+                report.SameMusicAs = ordered[0].RelativePath;
+                if (skipSameMusic)
+                {
+                    SkipAsSameMusic(report);
+                    log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+                }
+            }
+        }
+    }
+
+    private static void SkipAsSameMusic(FileReport report)
+    {
+        foreach (string output in report.Parts.SelectMany(part => part.Outputs).Where(File.Exists))
+        {
+            File.Delete(output);
+        }
+
+        report.Parts.Clear();
+        report.Status = FileStatus.Skipped;
+        report.Reason = $"Same music as {report.SameMusicAs}.";
+    }
+
+    private static string? MusicTextOrNull(string path)
+    {
+        try
+        {
+            var score = SongProcessor.ReadScore(File.ReadAllBytes(path), [], out _);
+            return SongFacts.FingerprintText(score);
+        }
+        catch (Exception)
+        {
+            // A file that cannot be read again is never called the same as another.
+            return null;
+        }
+    }
+}

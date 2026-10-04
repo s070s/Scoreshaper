@@ -121,6 +121,36 @@ public static class BuiltInPresets
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Reorder, FamilyOrder = StandardFamilyOrder });
         },
+
+        // ----- Pitch, practice speeds and library -----
+        ["Move every song to C/Am"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            settings.Pitch.Mode = TransposeMode.ToKey;
+            settings.Pitch.TargetKey = "C/Am";
+        },
+        ["Retune to standard"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            settings.Pitch.Retune = RetuneTarget.Standard;
+        },
+        ["Retune to Drop D"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
+            settings.Pitch.Retune = RetuneTarget.DropD;
+        },
+        ["Practice loops at 70, 85 and 100%"] = settings =>
+        {
+            SetEveryNBars(settings, 4);
+            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
+            settings.Practice.Speeds = "70, 85, 100";
+            settings.Practice.SpeedUpFile = true;
+        },
+        ["Library catalog only"] = settings =>
+        {
+            SetWholeSong(settings, OutputFormat.CatalogOnly);
+            settings.Library.WriteCatalog = true;
+        },
     };
 
     public static IReadOnlyList<string> Names => [.. PresetChanges.Keys];

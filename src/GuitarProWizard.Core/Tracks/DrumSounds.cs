@@ -10,23 +10,7 @@ namespace GuitarProWizard.Core.Tracks;
 public static class DrumSounds
 {
     /// <summary>Sounding pitch for any note; drum notes give their drum sound number (General MIDI).</summary>
-    public static int SoundingPitch(Note note)
-    {
-        if (!note.IsPercussion)
-        {
-            return MusicReader.SoundingPitch(note);
-        }
-
-        // Without an articulation list (older Guitar Pro files) the number already is the drum sound.
-        var articulations = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
-        int index = MusicReader.SoundingPitch(note);
-        if (index < 0 || index >= articulations.Count)
-        {
-            return index;
-        }
-
-        return (int)articulations[index].OutputMidiNumber;
-    }
+    public static int SoundingPitch(Note note) => MusicReader.SoundingPitch(note);
 
     /// <summary>
     /// Points the voice's drum notes at the same drum sound in the target track's articulation list,

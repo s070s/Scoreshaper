@@ -13,9 +13,24 @@ public enum AnalysisTracksMode { OutputTracks, AllTracks, TrackRule }
 
 public enum OutputFilesMode { AllTogether, OnePerTrack, OnePerFamily }
 
-public enum OutputFormat { GuitarProAndMidi, GuitarPro, Midi }
-
 public enum ExistingFileMode { Skip, Overwrite, AddNumber }
+
+/// <summary>CatalogOnly: songs are only described in the catalog; no song files are written.</summary>
+public enum OutputFormat { GuitarProAndMidi, GuitarPro, Midi, CatalogOnly }
+
+public enum TransposeMode { Off, BySemitones, ToKey }
+
+/// <summary>Which way a song moves to reach the chosen key: the shorter way (up to 6 semitones), always up, or always down.</summary>
+public enum TransposeDirection { Nearest, Up, Down }
+
+/// <summary>
+/// New tuning for retuned tracks; the notes keep sounding the same. SameFrets: the strings move by the same semitones as
+/// the song, so every note keeps its string and fret (a transposed song then always fits).
+/// </summary>
+public enum RetuneTarget { Off, Standard, EbStandard, DStandard, DropD, DropCSharp, DropC, Custom, SameFrets }
+
+/// <summary>Exact copies (identical files) in the input folder: process all, process the first only, or move the others to the Recycle Bin.</summary>
+public enum CopyMode { Keep, Skip, RecycleBin }
 
 public enum TrackOperationKind { Remove, KeepOnly, Duplicate, Rename, Reorder, Merge, SplitByPitch }
 

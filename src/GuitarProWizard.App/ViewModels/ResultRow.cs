@@ -17,6 +17,8 @@ public sealed class ResultRow
     public string RemovedDuplicates { get; init; } = "";
     public string SameAs { get; init; } = "";
     public string Tracks { get; init; } = "";
+    public string Key { get; init; } = "";
+    public string Level { get; init; } = "";
     public string FileNames { get; init; } = "";
     public string Status { get; init; } = "";
     public string Notes { get; init; } = "";
@@ -29,8 +31,10 @@ public sealed class ResultRow
     private static ResultRow FromSong(ReportRow row) => new()
     {
         File = DisplayName(row.File),
+        Key = row.File.KeyText,
+        Level = row.File.LevelText,
         Status = row.File.Status.ToString(),
-        Notes = JoinNotes(row.Reason, row.Warnings),
+        Notes = JoinNotes(row.Reason, [.. row.File.Changes, .. row.Warnings]),
     };
 
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
@@ -44,10 +48,15 @@ public sealed class ResultRow
         RemovedDuplicates = part.RemovedDuplicates,
         SameAs = part.SameAs,
         Tracks = part.Tracks,
+        Key = row.File.KeyText,
+        Level = row.File.LevelText,
         FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
         Status = part.Status.ToString(),
-        Notes = JoinNotes(row.Reason, row.Warnings),
+        Notes = JoinNotes(row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
     };
+
+    /// <summary>The song's pitch changes are shown once, on its first part.</summary>
+    private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;
 
     private static string DisplayName(FileReport file)
     {

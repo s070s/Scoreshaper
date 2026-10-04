@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -48,6 +49,7 @@ public static class Choices
         new(OutputFormat.GuitarProAndMidi, "Guitar Pro + MIDI"),
         new(OutputFormat.GuitarPro, "Guitar Pro"),
         new(OutputFormat.Midi, "MIDI"),
+        new(OutputFormat.CatalogOnly, "Catalog only"),
     ];
 
     public static IReadOnlyList<Choice<ExistingFileMode>> ExistingFileModes { get; } =
@@ -74,5 +76,43 @@ public static class Choices
     [
         new(OperationTiming.BeforeSplit, "Before split"),
         new(OperationTiming.AfterSplit, "After split"),
+    ];
+
+    public static IReadOnlyList<Choice<TransposeMode>> TransposeModes { get; } =
+    [
+        new(TransposeMode.Off, "Off"),
+        new(TransposeMode.BySemitones, "By semitones"),
+        new(TransposeMode.ToKey, "To key"),
+    ];
+
+    public static IReadOnlyList<Choice<TransposeDirection>> Directions { get; } =
+    [
+        new(TransposeDirection.Nearest, "Nearest"),
+        new(TransposeDirection.Up, "Up"),
+        new(TransposeDirection.Down, "Down"),
+    ];
+
+    /// <summary>The twelve keys in their usual spelling, from C/Am up by semitones.</summary>
+    public static IReadOnlyList<string> Keys { get; } =
+        Enumerable.Range(0, KeyNames.KeyCount).Select(keyClass => KeyNames.UsualKey(keyClass).Text).ToList();
+
+    public static IReadOnlyList<Choice<RetuneTarget>> RetuneTargets { get; } =
+    [
+        new(RetuneTarget.Off, "Off"),
+        new(RetuneTarget.Standard, "Standard"),
+        new(RetuneTarget.EbStandard, "Eb standard"),
+        new(RetuneTarget.DStandard, "D standard"),
+        new(RetuneTarget.DropD, "Drop D"),
+        new(RetuneTarget.DropCSharp, "Drop C#"),
+        new(RetuneTarget.DropC, "Drop C"),
+        new(RetuneTarget.Custom, "Custom"),
+        new(RetuneTarget.SameFrets, "Same frets"),
+    ];
+
+    public static IReadOnlyList<Choice<CopyMode>> CopyModes { get; } =
+    [
+        new(CopyMode.Keep, "Keep"),
+        new(CopyMode.Skip, "Skip"),
+        new(CopyMode.RecycleBin, "Recycle Bin"),
     ];
 }

@@ -85,6 +85,30 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>MusicXML (.musicxml and the compressed .mxl); plain .xml has its own tick box.</summary>
+    public bool IncludeMusicXml
+    {
+        get => HasFileType(InputFileTypes.MusicXml) || HasFileType(InputFileTypes.MusicXmlCompressed);
+        set
+        {
+            SetFileType(InputFileTypes.MusicXml, value);
+            SetFileType(InputFileTypes.MusicXmlCompressed, value);
+        }
+    }
+
+    public bool IncludePlainXml { get => HasFileType(InputFileTypes.MusicXmlPlain); set => SetFileType(InputFileTypes.MusicXmlPlain, value); }
+    public bool IncludeCapella { get => HasFileType(InputFileTypes.Capella); set => SetFileType(InputFileTypes.Capella, value); }
+
+    public bool IncludeAlphaTex
+    {
+        get => HasFileType(InputFileTypes.AlphaTex) || HasFileType(InputFileTypes.AlphaTexLong);
+        set
+        {
+            SetFileType(InputFileTypes.AlphaTex, value);
+            SetFileType(InputFileTypes.AlphaTexLong, value);
+        }
+    }
+
     // ----- Split method -----
 
     public SplitMethod Method

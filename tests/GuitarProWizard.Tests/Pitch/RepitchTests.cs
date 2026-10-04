@@ -1,0 +1,300 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Pitch;
+
+[Collection(AlphaTabCollection.Name)]
+public sealed class RepitchTests
+{
+    private static readonly int[] StandardSix = [40, 45, 50, 55, 59, 64];
+    private static readonly int[] DropDSix = [38, 45, 50, 55, 59, 64];
+
+    /// <summary>Changes the song, saves and re-opens it, and proves every note is exactly as planned.</summary>
+    private static Score ChangeAndCheck(Score score, PitchPlan plan)
+    {
+        var verifier = PitchVerifier.Before(score, plan);
+        Repitcher.Apply(score, plan);
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal("", verifier.Check(reopened));
+        return reopened;
+    }
+
+    private static PitchPlan Retune(int track, int[] lowToHigh, string name) =>
+        new() { NewTunings = new Dictionary<int, NewTuning> { [track] = new NewTuning(lowToHigh, name) } };
+
+    private static List<Note> Notes(Score score) => TrackSongs.Notes(score.Tracks[0]).ToList();
+
+    [Fact]
+    public void Transpose_MovesEveryNoteOnItsOwnString()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 5.5 (2.4 2.3) 0.1 |");
+        var oldPitches = Notes(score).Select(note => (int)note.RealValue).ToList();
+        var oldStrings = Notes(score).Select(note => (int)note.String).ToList();
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal(oldPitches.Select(pitch => pitch + 2), Notes(changed).Select(note => (int)note.RealValue));
+        Assert.Equal(oldStrings, Notes(changed).Select(note => (int)note.String));
+    }
+
+    [Fact]
+    public void Transpose_MovesAnOpenStringNoteToAnotherString()
+    {
+        // Open B (B3) one semitone down is Bb3: fret 3 on the G string.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.2 r r r |");
+
+        var note = Notes(ChangeAndCheck(score, new PitchPlan { Semitones = -1 })).Single();
+
+        Assert.Equal(58, (int)note.RealValue);
+        Assert.Equal(4, (int)note.String); // alphaTab counts strings from the lowest: 4 = G string
+        Assert.Equal(3, (int)note.Fret);
+    }
+
+    [Fact]
+    public void Transpose_FailsWhenANoteFallsBelowTheLowestString()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r |");
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = -2 }));
+
+        Assert.Contains("Bar 1", error.Message);
+        Assert.Contains("D2", error.Message);
+        Assert.Contains("lower than the lowest string", error.Message);
+    }
+
+    [Fact]
+    public void FailedChange_LeavesTheSongExactlyAsItWas()
+    {
+        // The guitar track could move, but the bass's low E cannot go 3 semitones down: nothing may change.
+        var score = TrackSongs.Build("\\track \"Guitar\" :4 5.3 r r r |", TrackSongs.BassTrack + " :4 0.4 r r r |");
+        string before = Core.Library.SongFacts.FingerprintText(score);
+
+        Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = -3 }));
+
+        Assert.Equal(before, Core.Library.SongFacts.FingerprintText(score));
+    }
+
+    [Fact]
+    public void Retune_ToDropD_KeepsEveryPitch()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 3.6 (0.6 2.5 2.4) 5.6 |");
+        var oldPitches = Notes(score).Select(note => (int)note.RealValue).ToList();
+
+        var changed = ChangeAndCheck(score, Retune(0, DropDSix, "Drop D"));
+
+        Assert.Equal(oldPitches, Notes(changed).Select(note => (int)note.RealValue));
+        Assert.Equal([2, 5, 2, 2, 2, 7], Notes(changed).Select(note => (int)note.Fret));
+        Assert.Equal("Drop D", Tunings.NameOf(Tunings.LowToHigh(changed.Tracks[0].Staves[0]), false));
+    }
+
+    [Fact]
+    public void Retune_FromDropD_FailsForTheLowD()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 r r r |");
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, Retune(0, StandardSix, "Standard")));
+
+        Assert.Contains("lower than the lowest string", error.Message);
+    }
+
+    [Fact]
+    public void Retune_FromEbStandard_MovesOpenStringsAndKeepsPitch()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tuning D#4 A#3 F#3 C#3 G#2 D#2 :4 0.1 0.2 0.3 0.4 | 0.5 1.6 3.6 5.6 |");
+        var oldPitches = Notes(score).Select(note => (int)note.RealValue).ToList();
+
+        var changed = ChangeAndCheck(score, Retune(0, StandardSix, "Standard"));
+
+        Assert.Equal(oldPitches, Notes(changed).Select(note => (int)note.RealValue));
+    }
+
+    [Fact]
+    public void TiedNotes_StayTogetherOnOneString()
+    {
+        // The tied open B must move; both halves of the tie go to the same new string.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 0.2 -.2 |");
+
+        var notes = Notes(ChangeAndCheck(score, new PitchPlan { Semitones = -1 }));
+
+        Assert.Equal(2, notes.Count);
+        Assert.Equal(notes[0].String, notes[1].String);
+        Assert.True(notes[1].IsTieDestination);
+    }
+
+    [Fact]
+    public void NaturalHarmonic_KeepsItsExactPitch()
+    {
+        // 12th-fret harmonic on the low E sounds E3; moved up 2 it must sound F#3.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 12.6{nh} 7.5{nh} r r |");
+        var oldPitches = Notes(score).Select(note => (int)note.RealValue).ToList();
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal(oldPitches.Select(pitch => pitch + 2), Notes(changed).Select(note => (int)note.RealValue));
+        Assert.All(Notes(changed), note => Assert.True(note.IsHarmonic));
+    }
+
+    [Fact]
+    public void NaturalHarmonic_MovedAnOctave_StaysNatural()
+    {
+        // E3 (12th-fret harmonic on low E) up an octave is E4: the 5th-fret harmonic of the same string.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 12.6{nh} r r r |");
+
+        var note = Notes(ChangeAndCheck(score, new PitchPlan { Semitones = 12 })).Single();
+
+        Assert.Equal(HarmonicType.Natural, note.HarmonicType);
+        Assert.Equal(5, (int)note.Fret);
+    }
+
+    [Fact]
+    public void PianoAndDrums_PianoMovesDrumsStay()
+    {
+        var score = TrackSongs.Build(
+            "\\track \"Piano\" \\instrument piano :4 C4 E4 G4 r |",
+            "\\track \"Drums\" \\instrument percussion :4 36 38 42 r |");
+        var drums = TrackSongs.SortedPitches(score.Tracks[1]);
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = 3 });
+
+        Assert.Equal([63, 67, 70], TrackSongs.SortedPitches(changed.Tracks[0]));
+        Assert.Equal(drums, TrackSongs.SortedPitches(changed.Tracks[1]));
+    }
+
+    [Fact]
+    public void KeySignatures_MoveWithTheSong()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ks G :4 3.6 r r r |");
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal(KeySignature.A, changed.Tracks[0].Staves[0].Bars[0].KeySignature);
+    }
+
+    [Fact]
+    public void MoveToKey_UsesTheChosenKeysSpelling()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ks F :4 1.6 r r r |");
+        KeyNames.TryParse("Gb/Ebm", out MusicalKey target);
+        var plan = new PitchPlan { Semitones = 1, FromKey = new MusicalKey(5, -1), ToKey = target };
+
+        var changed = ChangeAndCheck(score, plan);
+
+        Assert.Equal(KeySignature.Gb, changed.Tracks[0].Staves[0].Bars[0].KeySignature);
+    }
+
+    [Fact]
+    public void Trill_MovesWithItsNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 5.3{tr 7 16} r r r |");
+        int oldGap = (int)(Notes(score)[0].TrillValue - Notes(score)[0].RealValue);
+
+        var note = Notes(ChangeAndCheck(score, new PitchPlan { Semitones = 2 })).Single();
+
+        Assert.Equal(oldGap, (int)(note.TrillValue - note.RealValue));
+    }
+
+    [Fact]
+    public void Verifier_CatchesAWrongNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 5.5 r r |");
+        var verifier = PitchVerifier.Before(score, new PitchPlan { Semitones = 2 });
+
+        string problem = verifier.Check(score);
+
+        Assert.Contains("Pitch check failed in bar 1", problem);
+    }
+
+    [Theory]
+    [InlineData("Am7", 2, null, "Bm7")]
+    [InlineData("C/G", 1, true, "Db/Ab")]
+    [InlineData("F#m7b5", -1, false, "Fm7b5")]
+    [InlineData("Bb", 2, null, "C")]
+    [InlineData("Bridge", 2, null, "Bridge")]
+    [InlineData("N.C.", 2, null, "N.C.")]
+    public void ChordNames_MoveRootAndBass(string name, int semitones, bool? flats, string expected) =>
+        Assert.Equal(expected, ChordNames.Transpose(name, semitones, flats));
+
+    [Fact]
+    public void Tunings_HaveTheirUsualNames()
+    {
+        Assert.Equal("Standard", Tunings.NameOf(StandardSix, false));
+        Assert.Equal("Drop D", Tunings.NameOf(DropDSix, false));
+        Assert.Equal("Eb standard", Tunings.NameOf([39, 44, 49, 54, 58, 63], false));
+        Assert.Equal("D standard", Tunings.NameOf([38, 43, 48, 53, 57, 62], false));
+        Assert.Equal("Drop C#", Tunings.NameOf([37, 44, 49, 54, 58, 63], false));
+        Assert.Equal("Drop A", Tunings.NameOf([33, 40, 45, 50, 55, 59, 64], false));
+        Assert.Equal("Standard", Tunings.NameOf([28, 33, 38, 43], true));
+        Assert.Equal("DADGAD", Tunings.NameOf([38, 45, 50, 55, 57, 62], false));
+        Assert.Equal("E A D G C F", Tunings.NameOf([40, 45, 50, 55, 60, 65], false));
+    }
+
+    [Fact]
+    public void Tunings_TargetsFitTheStringCount()
+    {
+        Assert.Equal(DropDSix, Tunings.TargetFor(RetuneTarget.DropD, 6, false, [])!);
+        Assert.Equal([26, 33, 38, 43], Tunings.TargetFor(RetuneTarget.DropD, 4, true, [])!);
+        Assert.Null(Tunings.TargetFor(RetuneTarget.Standard, 4, false, []));
+        Assert.True(Tunings.TryParseCustom("D2 A2 D3 G3 B3 E4", out int[] custom, out _));
+        Assert.Equal(DropDSix, custom);
+        Assert.False(Tunings.TryParseCustom("D A D G B E", out _, out _));
+    }
+
+    [Fact]
+    public void ChordDiagram_KeepsItsShapeAfterRetune()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\chord \"G\" 3 0 0 0 2 3 :4 3.6{ch \"G\"} r r r |");
+        var changed = ChangeAndCheck(score, Retune(0, DropDSix, "Drop D"));
+
+        var chord = changed.Tracks[0].Staves[0].Chords!.Select(pair => pair.Value).Single();
+
+        // Highest string first: only the low string's fret moves up by 2.
+        Assert.Equal([3, 0, 0, 0, 2, 5], chord.Strings.Select(fret => (int)fret));
+    }
+
+    [Fact]
+    public void Planner_WaitsForAKeyChoiceAndUsesIt()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
+        var key = KeyFinder.Find(score);
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = "C/Am" };
+
+        var waiting = PitchPlanner.Plan(score, key, settings, "");
+        var chosen = PitchPlanner.Plan(score, key, settings, "G/Em");
+        var wrongChoice = PitchPlanner.Plan(score, key, settings, "C/Am");
+
+        Assert.Contains("Key unclear", waiting.NeedsKeyChoice);
+        Assert.Equal(5, chosen.Plan.Semitones);
+        Assert.Contains("Key unclear", wrongChoice.NeedsKeyChoice);
+        Assert.Contains(wrongChoice.Warnings, warning => warning.Contains("not one of this song's keys"));
+    }
+
+    [Fact]
+    public void Planner_RetunesOnlyMatchingTracks()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var settings = new PitchSettings { Retune = RetuneTarget.DropD, RetuneTracks = "Guitars" };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Equal([0], planned.Plan.NewTunings.Keys);
+        Assert.Equal(DropDSix, planned.Plan.NewTunings[0].LowToHigh);
+    }
+
+    [Fact]
+    public void Scores_StayValidAfterManyChanges()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        var plan = new PitchPlan
+        {
+            Semitones = 5,
+            NewTunings = new Dictionary<int, NewTuning> { [1] = new([26, 33, 38, 43], "Drop D") },
+        };
+
+        var changed = ChangeAndCheck(score, plan);
+
+        Assert.Equal(ScoreFacts.CountNotes(score), ScoreFacts.CountNotes(changed));
+    }
+}

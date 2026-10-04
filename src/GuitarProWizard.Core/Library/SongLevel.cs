@@ -1,0 +1,177 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Library;
+
+/// <summary>Seconds per bar and the song's tempos, counted from tempo marks and time signatures.</summary>
+public sealed class SongTiming
+{
+    private const double SecondsPerMinute = 60;
+    private const double QuartersPerWhole = 4;
+
+    public required IReadOnlyList<double> BarSeconds { get; init; }
+    public double TotalSeconds => BarSeconds.Sum();
+    public double MainTempo { get; init; }
+    public double LowestTempo { get; init; }
+    public double HighestTempo { get; init; }
+
+    public static SongTiming Read(Score score)
+    {
+        double tempo = score.Tempo;
+        var barSeconds = new List<double>(score.MasterBars.Count);
+        var quartersPerTempo = new Dictionary<double, double>();
+        foreach (var masterBar in score.MasterBars)
+        {
+            double barQuarters = masterBar.TimeSignatureNumerator * QuartersPerWhole / masterBar.TimeSignatureDenominator;
+            double seconds = 0;
+            double position = 0;
+            // A tempo mark inside the bar starts at its share of the bar (RatioPosition 0 = bar start, 0.5 = middle).
+            foreach (var mark in masterBar.TempoAutomations.OrderBy(mark => mark.RatioPosition))
+            {
+                seconds += Segment(barQuarters * (mark.RatioPosition - position), tempo, quartersPerTempo);
+                position = mark.RatioPosition;
+                tempo = mark.Value;
+            }
+
+            seconds += Segment(barQuarters * (1 - position), tempo, quartersPerTempo);
+            barSeconds.Add(seconds);
+        }
+
+        var tempos = quartersPerTempo.Keys.DefaultIfEmpty(score.Tempo).ToList();
+        return new SongTiming
+        {
+            BarSeconds = barSeconds,
+            MainTempo = quartersPerTempo.Count == 0 ? score.Tempo : quartersPerTempo.MaxBy(pair => pair.Value).Key,
+            LowestTempo = tempos.Min(),
+            HighestTempo = tempos.Max(),
+        };
+    }
+
+    private static double Segment(double quarters, double tempo, Dictionary<double, double> quartersPerTempo)
+    {
+        if (quarters <= 0 || tempo <= 0)
+        {
+            return 0;
+        }
+
+        quartersPerTempo[tempo] = quartersPerTempo.GetValueOrDefault(tempo) + quarters;
+        return quarters * SecondsPerMinute / tempo;
+    }
+}
+
+/// <summary>
+/// The level formula (spec "Library"): level = sustained notes per second ÷ 2 + playing technique kinds ÷ 2,
+/// rounded (halves up) and kept between 1 and 10. Sustained notes per second: for each pitched track, the notes
+/// started per second in every bar that has notes (a chord counts once), and the speed that only the fastest 10% of
+/// those bars go above; the busiest track counts. Drums are left out.
+/// </summary>
+public static class SongLevel
+{
+    private const double SustainedShare = 0.9;
+    private const double NotesPerSecondPerPoint = 2;
+    private const double TechniquesPerPoint = 2;
+
+    public static int Rate(double notesPerSecond, int techniqueKinds)
+    {
+        double points = notesPerSecond / NotesPerSecondPerPoint + techniqueKinds / TechniquesPerPoint;
+        int rounded = (int)Math.Round(points, MidpointRounding.AwayFromZero);
+        return Math.Clamp(rounded, SongLevels.Lowest, SongLevels.Highest);
+    }
+
+    public static double NotesPerSecond(Score score, SongTiming timing)
+    {
+        double busiest = 0;
+        foreach (var track in score.Tracks.Where(track => !track.IsPercussion))
+        {
+            var rates = new List<double>();
+            for (int barIndex = 0; barIndex < score.MasterBars.Count; barIndex++)
+            {
+                int starts = NoteStarts(track, barIndex);
+                double seconds = timing.BarSeconds[barIndex];
+                if (starts > 0 && seconds > 0)
+                {
+                    rates.Add(starts / seconds);
+                }
+            }
+
+            busiest = Math.Max(busiest, Sustained(rates));
+        }
+
+        return busiest;
+    }
+
+    /// <summary>Distinct times in the bar where a new note starts (tied-on notes are not new; a chord counts once).</summary>
+    private static int NoteStarts(Track track, int barIndex)
+    {
+        var starts = new HashSet<double>();
+        foreach (var staff in track.Staves.Where(staff => barIndex < staff.Bars.Count))
+        {
+            var beats = staff.Bars[barIndex].Voices.SelectMany(voice => voice.Beats);
+            foreach (var beat in beats.Where(beat => !beat.IsRest && beat.Notes.Any(note => !note.IsTieDestination)))
+            {
+                starts.Add(beat.PlaybackStart);
+            }
+        }
+
+        return starts.Count;
+    }
+
+    /// <summary>The value at the 90th percentile (nearest rank), or 0 for no bars.</summary>
+    private static double Sustained(List<double> rates)
+    {
+        if (rates.Count == 0)
+        {
+            return 0;
+        }
+
+        rates.Sort();
+        int rank = (int)Math.Ceiling(SustainedShare * rates.Count);
+        return rates[rank - 1];
+    }
+
+    /// <summary>The playing techniques the pitched tracks use, in a fixed order.</summary>
+    public static List<string> Techniques(Score score)
+    {
+        var found = new HashSet<string>();
+        var beats = score.Tracks.Where(track => !track.IsPercussion).SelectMany(ScoreFacts.AllBeats);
+        foreach (var beat in beats)
+        {
+            AddBeatTechniques(beat, found);
+            foreach (var note in beat.Notes)
+            {
+                AddNoteTechniques(note, found);
+            }
+        }
+
+        return TechniqueOrder.Where(found.Contains).ToList();
+    }
+
+    public static readonly string[] TechniqueOrder =
+    [
+        "Bends", "Slides", "Hammer-ons", "Tapping", "Harmonics", "Palm mute", "Vibrato", "Whammy bar",
+        "Tremolo picking", "Trills", "Slap and pop",
+    ];
+
+    private static void AddBeatTechniques(Beat beat, HashSet<string> found)
+    {
+        if (beat.Tap) found.Add("Tapping");
+        if (beat.Slap || beat.Pop) found.Add("Slap and pop");
+        if (beat.HasWhammyBar) found.Add("Whammy bar");
+        if (beat.IsTremolo) found.Add("Tremolo picking");
+        if (beat.Vibrato != VibratoType.None) found.Add("Vibrato");
+        if (beat.IsPalmMute) found.Add("Palm mute");
+    }
+
+    private static void AddNoteTechniques(Note note, HashSet<string> found)
+    {
+        if (note.HasBend) found.Add("Bends");
+        if (note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None) found.Add("Slides");
+        if (note.IsHammerPullOrigin) found.Add("Hammer-ons");
+        if (note.IsHarmonic) found.Add("Harmonics");
+        if (note.IsPalmMute) found.Add("Palm mute");
+        if (note.Vibrato != VibratoType.None) found.Add("Vibrato");
+        if (note.IsTrill) found.Add("Trills");
+        if (note.HarmonicType == HarmonicType.Tap) found.Add("Tapping");
+    }
+}

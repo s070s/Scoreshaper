@@ -1,0 +1,133 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+
+namespace GuitarProWizard.Core.Library;
+
+/// <summary>
+/// Finds files that are exact copies (every byte the same). Files are grouped by size, then by SHA-256, and every
+/// candidate is finally compared byte by byte, so only true copies are reported. In each group the first file in path
+/// order is the original; the others are its copies.
+/// </summary>
+public static class ExactCopies
+{
+    /// <summary>Copy path → the original it copies. Files that cannot be read are left out.</summary>
+    public static Dictionary<string, string> Find(IReadOnlyList<string> sortedFiles)
+    {
+        var copies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var sameSize = sortedFiles.GroupBy(SizeOrMinusOne).Where(group => group.Key >= 0 && group.Count() > 1);
+        foreach (var sizeGroup in sameSize)
+        {
+            var sameHash = sizeGroup.GroupBy(HashOrEmpty).Where(group => group.Key.Length > 0 && group.Count() > 1);
+            foreach (var hashGroup in sameHash)
+            {
+                AddConfirmedCopies(hashGroup.ToList(), copies);
+            }
+        }
+
+        return copies;
+    }
+
+    private static void AddConfirmedCopies(List<string> files, Dictionary<string, string> copies)
+    {
+        var originals = new List<string>();
+        foreach (string file in files)
+        {
+            string? original = originals.FirstOrDefault(candidate => SameBytes(candidate, file));
+            if (original == null)
+            {
+                originals.Add(file);
+            }
+            else
+            {
+                copies[file] = original;
+            }
+        }
+    }
+
+    private static long SizeOrMinusOne(string file)
+    {
+        try
+        {
+            return new FileInfo(file).Length;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return -1;
+        }
+    }
+
+    private static string HashOrEmpty(string file)
+    {
+        try
+        {
+            using var stream = File.OpenRead(file);
+            return Convert.ToHexString(SHA256.HashData(stream));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
+    private static bool SameBytes(string first, string second)
+    {
+        try
+        {
+            return File.ReadAllBytes(first).AsSpan().SequenceEqual(File.ReadAllBytes(second));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+}
+
+/// <summary>Moves a file to the Windows Recycle Bin, so it can be restored from there.</summary>
+public static class RecycleBin
+{
+    private const uint DeleteOperation = 0x0003; // FO_DELETE; with AllowUndo the file goes to the Recycle Bin
+    private const ushort AllowUndo = 0x0040; // FOF_ALLOWUNDO: to the Recycle Bin, not deleted for good
+    private const ushort NoConfirmation = 0x0010; // FOF_NOCONFIRMATION
+    private const ushort Silent = 0x0004; // FOF_SILENT: no progress window
+    private const ushort NoErrorWindow = 0x0400; // FOF_NOERRORUI
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct FileOperation
+    {
+        public IntPtr Window;
+        public uint Operation;
+        public string From;
+        public string? To;
+        public ushort Flags;
+        [MarshalAs(UnmanagedType.Bool)] public bool AnyOperationsAborted;
+        public IntPtr NameMappings;
+        public string? ProgressTitle;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHFileOperation(ref FileOperation operation);
+
+    /// <summary>"" when the file is in the Recycle Bin, otherwise why it could not be moved.</summary>
+    public static string Move(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return "The file no longer exists.";
+        }
+
+        // The list of paths ends with two zero characters.
+        var operation = new FileOperation
+        {
+            Operation = DeleteOperation,
+            From = Path.GetFullPath(path) + "\0\0",
+            Flags = (ushort)(AllowUndo | NoConfirmation | Silent | NoErrorWindow),
+        };
+        int result = SHFileOperation(ref operation);
+        if (result != 0 || operation.AnyOperationsAborted || File.Exists(path))
+        {
+            return $"Windows could not move it to the Recycle Bin (error {result}).";
+        }
+
+        return "";
+    }
+}

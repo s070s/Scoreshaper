@@ -4,9 +4,11 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Core.Tracks;
@@ -24,13 +26,17 @@ public sealed partial class SongProcessor
     private readonly WizardSettings settings;
     private readonly bool previewOnly;
     private readonly ISet<string> usedPaths;
+    private readonly SongFilter filter;
 
     public SongProcessor(WizardSettings settings, bool previewOnly, ISet<string> usedPaths)
     {
         this.settings = settings;
         this.previewOnly = previewOnly;
         this.usedPaths = usedPaths;
+        filter = new SongFilter(settings.Library);
     }
+
+    public const string CatalogOnlyReason = "Described in the catalog (no song files are written).";
 
     public FileReport Process(string sourcePath, string relativePath, Action<double> reportProgress, CancellationToken token)
     {
@@ -49,6 +55,10 @@ public sealed partial class SongProcessor
             Fail(report, error.Message);
         }
         catch (PlanException error)
+        {
+            Fail(report, error.Message);
+        }
+        catch (PitchException error)
         {
             Fail(report, error.Message);
         }
@@ -153,6 +163,28 @@ public sealed partial class SongProcessor
             return null;
         }
 
+        report.Facts = SongFacts.Read(song.Score);
+        string filteredOut = filter.Check(report.Facts);
+        if (filteredOut.Length > 0)
+        {
+            Skip(report, filteredOut);
+            return null;
+        }
+
+        if (settings.Output.Format == OutputFormat.CatalogOnly)
+        {
+            report.Status = FileStatus.Success;
+            report.Reason = CatalogOnlyReason;
+            return null;
+        }
+
+        var changed = ChangePitch(report, song);
+        if (changed == null)
+        {
+            return null;
+        }
+
+        song = changed;
         if (settings.Split.WriteOutRepeats)
         {
             var written = RepeatWriter.WriteOut(song.Pool);
@@ -162,6 +194,105 @@ public sealed partial class SongProcessor
 
         return ApplyBeforeSplitOperations(report, song);
     }
+
+    /// <summary>
+    /// Transposes, moves to a key or retunes the song (spec "Pitch"), then saves and re-opens it and checks every note
+    /// against the plan, so a song is only written when each pitch is exactly right. Null = the song stops here
+    /// (failed, or waiting for a key choice).
+    /// </summary>
+    private LoadedSong? ChangePitch(FileReport report, LoadedSong song)
+    {
+        var key = report.Facts!.Key;
+        var planned = PitchPlanner.Plan(song.Score, key, settings.Pitch, KeyChoiceFor(report.RelativePath));
+        report.Warnings.AddRange(planned.Warnings);
+        if (planned.NeedsKeyChoice.Length > 0)
+        {
+            report.NeedsKeyChoice = true;
+            Skip(report, planned.NeedsKeyChoice);
+            return null;
+        }
+
+        var plan = planned.Plan;
+        if (!plan.ChangesAnything)
+        {
+            return song;
+        }
+
+        var oldTunings = song.Score.Tracks.Select(track => track.Staves.Any(staff => staff.IsStringed) ? SongFacts.TuningName(track) : "").ToList();
+        var verifier = PitchVerifier.Before(song.Score, plan);
+        try
+        {
+            report.Warnings.AddRange(Repitcher.Apply(song.Score, plan));
+        }
+        catch (PitchException firstError) when (CanMoveTheOtherWay(plan))
+        {
+            // "Nearest" moves the shorter way; when a note does not fit that way, the song tries the other way to the
+            // same key. A failed change leaves the song untouched, so it can simply be tried again.
+            int firstSemitones = plan.Semitones;
+            plan = OtherWay(plan, song.Score);
+            verifier = PitchVerifier.Before(song.Score, plan);
+            try
+            {
+                report.Warnings.AddRange(Repitcher.Apply(song.Score, plan));
+            }
+            catch (PitchException secondError)
+            {
+                throw new PitchException($"Neither way fits. Moving {firstSemitones:+0;-0} semitones: {firstError.Message} " +
+                    $"Moving {plan.Semitones:+0;-0} semitones: {secondError.Message}");
+            }
+
+            report.Warnings.Add($"The shorter move did not fit ({firstError.Message.TrimEnd('.')}), so the song moved the other way.");
+        }
+
+        ScoreCopier.ForgetSourceBytes(song.Score);
+        byte[] bytes = GuitarProWriter.ToBytes(song.Score);
+        var changed = ScoreReader.Load(bytes);
+        string problem = verifier.Check(changed);
+        if (problem.Length > 0)
+        {
+            Fail(report, problem);
+            return null;
+        }
+
+        ScoreCopier.RememberSourceBytes(changed, bytes);
+        DescribePitchChange(report, plan, changed, oldTunings);
+        return new LoadedSong(new ScoreSource(bytes), changed, song.OriginalBars);
+    }
+
+    private bool CanMoveTheOtherWay(PitchPlan plan) =>
+        settings.Pitch.Mode == TransposeMode.ToKey && settings.Pitch.Direction == TransposeDirection.Nearest && plan.Semitones != 0;
+
+    /// <summary>The same move to the same key, the other way round; "Same frets" tunings follow the new direction.</summary>
+    private PitchPlan OtherWay(PitchPlan plan, Score score)
+    {
+        int semitones = plan.Semitones > 0 ? plan.Semitones - MusicLimits.SemitonesPerOctave : plan.Semitones + MusicLimits.SemitonesPerOctave;
+        var tunings = settings.Pitch.Retune == RetuneTarget.SameFrets
+            ? PitchPlanner.PlanRetune(score, settings.Pitch, semitones, [])
+            : plan.NewTunings;
+        return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey };
+    }
+
+    private static void DescribePitchChange(FileReport report, PitchPlan plan, Score changed, List<string> oldTunings)
+    {
+        if (plan.Semitones != 0)
+        {
+            report.KeyAfter = plan.ToKey?.Text ?? "";
+            report.Changes.Add($"Moved {plan.Semitones:+0;-0} semitones");
+        }
+
+        foreach (int trackIndex in plan.NewTunings.Keys.Order())
+        {
+            string newTuning = SongFacts.TuningName(changed.Tracks[trackIndex]);
+            if (newTuning != oldTunings[trackIndex])
+            {
+                report.Changes.Add($"{changed.Tracks[trackIndex].Name}: {oldTunings[trackIndex]} → {newTuning}");
+            }
+        }
+    }
+
+    /// <summary>The key picked for this song under Key choices, or "".</summary>
+    private string KeyChoiceFor(string relativePath) =>
+        settings.Input.KeyChoices.FirstOrDefault(choice => choice.File.Equals(relativePath, StringComparison.OrdinalIgnoreCase))?.Key ?? "";
 
     private LoadedSong ApplyBeforeSplitOperations(FileReport report, LoadedSong song)
     {
@@ -193,26 +324,36 @@ public sealed partial class SongProcessor
     private static LoadedSong ReadSong(FileReport report)
     {
         byte[] bytes = File.ReadAllBytes(report.SourcePath);
+        var score = ReadScore(bytes, report.Warnings, out bool changedOnLoad);
+        if (changedOnLoad)
+        {
+            // A converted MIDI song or a song with fixed tempos differs from its file, so copies of bars must come
+            // from the song itself; its Guitar Pro bytes (a slow export) are only made if a copy is needed.
+            return new LoadedSong(ScoreSource.SnapshotOf(score), score, AllBars(score));
+        }
+
+        ScoreCopier.RememberSourceBytes(score, bytes);
+        return new LoadedSong(new ScoreSource(bytes), score, AllBars(score));
+    }
+
+    /// <summary>
+    /// Reads a song file the way every run does: MIDI files are converted, others are checked for safe nesting, and
+    /// broken tempo marks are removed. changedOnLoad = the song no longer equals the file's bytes.
+    /// </summary>
+    public static Score ReadScore(byte[] bytes, List<string> warnings, out bool changedOnLoad)
+    {
         if (MidiImporter.IsMidi(bytes))
         {
-            // The converted MIDI song is used as it is; its Guitar Pro bytes (a slow export) are only made if a copy is needed.
-            var midiScore = MidiImporter.ToScore(bytes, report.Warnings);
-            return new LoadedSong(ScoreSource.SnapshotOf(midiScore), midiScore, AllBars(midiScore));
+            changedOnLoad = true;
+            return MidiImporter.ToScore(bytes, warnings);
         }
 
         NestingGuard.Check(bytes);
-        var source = new ScoreSource(bytes);
-        var score = source.LoadFresh();
+        var score = ScoreReader.Load(bytes);
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
-        if (tempoWarnings.Count > 0)
-        {
-            // Copies of bars must come from the fixed song, not from the file, so the source becomes the fixed song.
-            report.Warnings.AddRange(tempoWarnings);
-            ScoreCopier.ForgetSourceBytes(score);
-            source = ScoreSource.SnapshotOf(score);
-        }
-
-        return new LoadedSong(source, score, AllBars(score));
+        warnings.AddRange(tempoWarnings);
+        changedOnLoad = tempoWarnings.Count > 0;
+        return score;
     }
 
     private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();
@@ -250,17 +391,17 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
-        var paths = PlanOutputPaths(report, song, job, part);
+        var variants = PlanOutputs(report, song, job, part);
         if (previewOnly)
         {
-            PreviewOutputs(paths, partReport);
+            PreviewOutputs(variants, partReport);
             return partReport;
         }
 
         try
         {
             var writer = new PartWriter(settings, usedPaths);
-            writer.Write(song.Pool, job.Group, part, paths, partReport);
+            writer.Write(song.Pool, job.Group, part, variants, partReport);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
         {
@@ -292,14 +433,17 @@ public sealed partial class SongProcessor
     }
 
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
-    private void PreviewOutputs(IReadOnlyList<string> paths, PartReport partReport)
+    private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport)
     {
         bool anyToWrite = false;
-        var finalPaths = FileNamer.ResolveConflicts(paths, settings.Output.IfFileExists, usedPaths);
-        for (int index = 0; index < paths.Count; index++)
+        foreach (var paths in variants.Select(variant => variant.Paths))
         {
-            partReport.Outputs.Add(finalPaths[index] ?? PartWriter.SkippedOutputText(paths[index]));
-            anyToWrite |= finalPaths[index] != null;
+            var finalPaths = FileNamer.ResolveConflicts(paths, settings.Output.IfFileExists, usedPaths);
+            for (int index = 0; index < paths.Count; index++)
+            {
+                partReport.Outputs.Add(finalPaths[index] ?? PartWriter.SkippedOutputText(paths[index]));
+                anyToWrite |= finalPaths[index] != null;
+            }
         }
 
         partReport.Status = anyToWrite ? FileStatus.Pending : FileStatus.Skipped;
@@ -367,7 +511,20 @@ public sealed partial class SongProcessor
         return string.Join(", ", group.TrackIndexes.Select(index => score.Tracks[index].Name));
     }
 
-    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part)
+    /// <summary>The files of one part: one set per practice speed, and the speed-up file when it is on.</summary>
+    private List<OutputVariant> PlanOutputs(FileReport report, LoadedSong song, SongJob job, PartPlan part)
+    {
+        var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
+        var variants = speeds.Select(speed => new OutputVariant(speed, false, [])).ToList();
+        if (settings.Practice.SpeedUpFile && speeds.Count > 1)
+        {
+            variants.Add(new OutputVariant(PracticeSpeeds.FullSpeed, true, []));
+        }
+
+        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, variant.NameSuffix) }).ToList();
+    }
+
+    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, string nameSuffix)
     {
         string songName = SongNameOf(report.SourcePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
@@ -385,11 +542,31 @@ public sealed partial class SongProcessor
             Track = job.Group.Name,
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
+        AddSongValues(values, report);
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name);
         var extensions = OutputExtensions();
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
-        string baseName = FileNamer.FitFileName(folder, FileNamer.Render(settings.Output.FileNameTemplate, values), longestExtension);
+        // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
+        string baseName = FileNamer.FitFileName(folder, FileNamer.Render(settings.Output.FileNameTemplate, values), nameSuffix + longestExtension) + nameSuffix;
         return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
+    }
+
+    /// <summary>Artist, album, key, tunings, tempo and level for the file name, from the song's facts.</summary>
+    private static void AddSongValues(FileNameValues values, FileReport report)
+    {
+        var facts = report.Facts;
+        if (facts == null)
+        {
+            return;
+        }
+
+        var keyNow = report.KeyAfter.Length > 0 && KeyNames.TryParse(report.KeyAfter, out MusicalKey moved) ? moved : facts.Key.Key;
+        values.Artist = FileNamer.Shorten(facts.Artist, FileNamer.MaxSongNameLength);
+        values.Album = FileNamer.Shorten(facts.Album, FileNamer.MaxSongNameLength);
+        values.Key = keyNow?.FileNameText ?? "";
+        values.Tuning = string.Join(", ", facts.TuningNames);
+        values.Bpm = facts.MainTempo;
+        values.Level = facts.Level;
     }
 
     /// <summary>

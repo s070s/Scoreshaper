@@ -50,6 +50,36 @@ public sealed class FileReport
     /// <summary>Technical error details for log.txt only (never shown in the table).</summary>
     public List<string> Details { get; set; } = [];
     public TimeSpan TimeTaken { get; set; }
+
+    /// <summary>Facts read from the original file (key, tunings, tempo, level); null when it could not be read.</summary>
+    public Library.SongFacts? Facts { get; set; }
+
+    /// <summary>The key after a pitch change ("" = unchanged).</summary>
+    public string KeyAfter { get; set; } = "";
+
+    /// <summary>What the pitch change did, such as "Guitar: Standard → Drop D".</summary>
+    public List<string> Changes { get; set; } = [];
+
+    /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally well).</summary>
+    public bool NeedsKeyChoice { get; set; }
+
+    /// <summary>The earlier song (path in the input folder) with exactly the same music, or "".</summary>
+    public string SameMusicAs { get; set; } = "";
+
+    /// <summary>The file this one is an exact copy of, or "".</summary>
+    public string ExactCopyOf { get; set; } = "";
+
+    /// <summary>"C/Am", "E/C#m → C/Am" after a move, every fitting key when unclear, or "".</summary>
+    public string KeyText
+    {
+        get
+        {
+            string before = Facts?.Key.Text ?? "";
+            return KeyAfter.Length > 0 && KeyAfter != before ? $"{before} → {KeyAfter}" : before;
+        }
+    }
+
+    public string LevelText => Facts == null ? "" : Facts.Level.ToString();
 }
 
 public sealed class BatchResult
@@ -65,4 +95,7 @@ public sealed class BatchResult
     public string ReportFolder { get; set; } = "";
     /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>
     public List<string> Notices { get; set; } = [];
+
+    /// <summary>Songs that wait for a key to be picked before "Move to key" can move them.</summary>
+    public IEnumerable<FileReport> SongsNeedingKeyChoice => Files.Where(file => file.NeedsKeyChoice);
 }

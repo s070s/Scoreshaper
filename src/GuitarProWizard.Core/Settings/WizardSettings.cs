@@ -12,6 +12,9 @@ public sealed class WizardSettings
     public DuplicateSettings Duplicates { get; set; } = new();
     public TrackSettings Tracks { get; set; } = new();
     public KeepSettings Keep { get; set; } = new();
+    public PitchSettings Pitch { get; set; } = new();
+    public PracticeSettings Practice { get; set; } = new();
+    public LibrarySettings Library { get; set; } = new();
     public OutputSettings Output { get; set; } = new();
     public RunSettings Run { get; set; } = new();
 
@@ -21,7 +24,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Output, Run];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Run];
         if (sections.Any(section => section == null))
         {
             return false;
@@ -29,10 +32,13 @@ public sealed class WizardSettings
 
         object?[] inner =
         [
-            Input.InputFolder, Input.FileTypes, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
-            Output.OutputFolder, Output.FileNameTemplate,
+            Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
+            Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate,
         ];
-        return inner.All(part => part != null) && Tracks.Operations.All(operation => operation != null);
+        return inner.All(part => part != null)
+            && Tracks.Operations.All(operation => operation != null)
+            && Input.KeyChoices.All(choice => choice is { File: not null, Key: not null });
     }
 
     public WizardSettings Clone()
@@ -52,15 +58,39 @@ public static class InputFileTypes
     public const string GuitarPro3 = ".gp3";
     public const string Midi = ".mid";
     public const string MidiLong = ".midi";
+    public const string MusicXml = ".musicxml";
+    public const string MusicXmlPlain = ".xml";
+    public const string MusicXmlCompressed = ".mxl";
+    public const string Capella = ".capx";
+    public const string AlphaTex = ".atex";
+    public const string AlphaTexLong = ".alphatex";
 
-    public static IReadOnlyList<string> All { get; } = [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong];
+    /// <summary>The endings ticked by default: everything except plain .xml, which many non-music files use too.</summary>
+    public static IReadOnlyList<string> Defaults { get; } =
+        [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong, MusicXml, MusicXmlCompressed, Capella, AlphaTex, AlphaTexLong];
+
+    /// <summary>Every ending the app can read.</summary>
+    public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain];
 }
 
 public sealed class InputSettings
 {
     public string InputFolder { get; set; } = "";
     public bool IncludeSubfolders { get; set; } = true;
-    public List<string> FileTypes { get; set; } = [.. InputFileTypes.All];
+    public List<string> FileTypes { get; set; } = [.. InputFileTypes.Defaults];
+
+    /// <summary>
+    /// Keys picked for songs whose key was unclear (several keys fit equally well), so "Move to key" can move them.
+    /// Kept with the input folder because they belong to its songs.
+    /// </summary>
+    public List<KeyChoice> KeyChoices { get; set; } = [];
+}
+
+/// <summary>The key picked for one song: File is its path inside the input folder, Key is like "G/Em".</summary>
+public sealed class KeyChoice
+{
+    public string File { get; set; } = "";
+    public string Key { get; set; } = "";
 }
 
 public sealed class SplitSettings
@@ -139,6 +169,54 @@ public sealed class KeepSettings
     public bool SectionMarkers { get; set; } = true;
     public bool Dynamics { get; set; } = true;
     public bool PlayingTechniques { get; set; } = true;
+}
+
+/// <summary>Transpose, move to a key, and retune (spec "Pitch").</summary>
+public sealed class PitchSettings
+{
+    public TransposeMode Mode { get; set; } = TransposeMode.Off;
+    /// <summary>BySemitones: -24 to 24, not 0.</summary>
+    public int Semitones { get; set; } = 2;
+    /// <summary>ToKey: the key every song moves to, like "C/Am".</summary>
+    public string TargetKey { get; set; } = "C/Am";
+    public TransposeDirection Direction { get; set; } = TransposeDirection.Nearest;
+    public RetuneTarget Retune { get; set; } = RetuneTarget.Off;
+    /// <summary>Custom retune: notes with octaves, lowest string first, like "D2 A2 D3 G3 B3 E4".</summary>
+    public string CustomTuning { get; set; } = "D2 A2 D3 G3 B3 E4";
+    /// <summary>Track rule for the tracks that are retuned.</summary>
+    public string RetuneTracks { get; set; } = "Guitars, Bass";
+}
+
+/// <summary>Practice tempo versions (spec "Practice speeds").</summary>
+public sealed class PracticeSettings
+{
+    /// <summary>Speeds in percent of the song's tempo, like "70, 85, 100"; "100" = normal files only.</summary>
+    public string Speeds { get; set; } = "100";
+    /// <summary>Also one file per part that plays the part once at each speed, slowest first.</summary>
+    public bool SpeedUpFile { get; set; }
+}
+
+/// <summary>Library tools: exact copies, same-music songs, catalog and filters (spec "Library").</summary>
+public sealed class LibrarySettings
+{
+    public CopyMode ExactCopies { get; set; } = CopyMode.Keep;
+    /// <summary>Songs with exactly the same music as an earlier song (by path) write nothing and are reported.</summary>
+    public bool SkipSameMusic { get; set; }
+    public bool WriteCatalog { get; set; } = true;
+    /// <summary>Filters; empty or 0 = no filter.</summary>
+    public string Tunings { get; set; } = "";
+    public string Keys { get; set; } = "";
+    public int MinimumTempo { get; set; }
+    public int MaximumTempo { get; set; }
+    public int MinimumLevel { get; set; } = SongLevels.Lowest;
+    public int MaximumLevel { get; set; } = SongLevels.Highest;
+}
+
+/// <summary>The difficulty scale shared by the settings, checks and the level formula.</summary>
+public static class SongLevels
+{
+    public const int Lowest = 1;
+    public const int Highest = 10;
 }
 
 public sealed class OutputSettings

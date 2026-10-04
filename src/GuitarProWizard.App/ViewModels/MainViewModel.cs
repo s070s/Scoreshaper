@@ -26,7 +26,7 @@ public sealed partial class MainViewModel : ObservableObject
     private FieldErrors errors = FieldErrors.None;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand))]
     private bool hasProblems;
 
     public MainViewModel()
@@ -200,9 +200,10 @@ public sealed partial class MainViewModel : ObservableObject
         CheckSettings();
     }
 
-    /// <summary>Folders are kept when presets change, so changing a folder does not make the preset "Custom".</summary>
+    /// <summary>Folders and key choices are kept when presets change, so changing them does not make the preset "Custom".</summary>
     private static bool IsFolderSetting(string? propertyName) =>
-        propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder);
+        propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
+        || propertyName == nameof(SettingsViewModel.KeyChoices);
 
     private void MarkAsCustom()
     {

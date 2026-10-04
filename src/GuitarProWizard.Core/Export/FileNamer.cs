@@ -15,6 +15,13 @@ public sealed class FileNameValues
     public int End { get; set; }
     public string Track { get; set; } = "";
     public string Pattern { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string Album { get; set; } = "";
+    /// <summary>The key after any pitch change, as "C-Am"; "" when unclear.</summary>
+    public string Key { get; set; } = "";
+    public string Tuning { get; set; } = "";
+    public int Bpm { get; set; }
+    public int Level { get; set; }
 }
 
 public static partial class FileNamer
@@ -147,6 +154,12 @@ public static partial class FileNamer
             "end" => Pad(values.End, padding),
             "track" => values.Track,
             "pattern" => values.Pattern,
+            "artist" => values.Artist,
+            "album" => values.Album,
+            "key" => values.Key,
+            "tuning" => values.Tuning,
+            "bpm" => values.Bpm > 0 ? Pad(values.Bpm, padding) : "",
+            "level" => values.Level > 0 ? Pad(values.Level, padding) : "",
             _ => match.Value,
         };
     }

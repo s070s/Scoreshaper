@@ -56,6 +56,13 @@ public sealed class PresetTests : IDisposable
         var band = result.Files.Single(file => file.RelativePath == BandSong);
         Assert.Equal(FileStatus.Success, band.Status);
         var outputs = band.Parts.SelectMany(part => part.Outputs).ToList();
+        if (BuiltInPresets.Create(preset).Output.Format == OutputFormat.CatalogOnly)
+        {
+            Assert.Empty(outputs);
+            Assert.True(File.Exists(Path.Combine(result.ReportFolder, Core.Library.CatalogWriter.HtmlFileName)));
+            return;
+        }
+
         Assert.NotEmpty(outputs);
         Assert.All(outputs, path => Assert.True(File.Exists(path), path));
         var allowed = OutputFormats.ExtensionsFor(BuiltInPresets.Create(preset).Output.Format);
@@ -148,12 +155,31 @@ public sealed class PresetTests : IDisposable
         Assert.StartsWith("Nothing to save", silent.Reason);
     }
 
-    private Task<BatchResult> Run(string preset)
+    /// <summary>
+    /// Runs the preset. Songs with an unclear key ("Move to key" presets) get their first possible key picked and are
+    /// run again, like a musician would do under Key choices; their second results replace the first ones.
+    /// </summary>
+    private async Task<BatchResult> Run(string preset)
     {
         var settings = BuiltInPresets.Create(preset);
         settings.Input.InputFolder = input;
         settings.Output.OutputFolder = output;
-        return new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        var waiting = result.SongsNeedingKeyChoice.ToList();
+        if (waiting.Count == 0)
+        {
+            return result;
+        }
+
+        foreach (var file in waiting)
+        {
+            settings.Input.KeyChoices.Add(new KeyChoice { File = file.RelativePath, Key = file.Facts!.Key.Candidates[0].Text });
+        }
+
+        var second = await new BatchProcessor().RunAsync(
+            settings, false, null, CancellationToken.None, waiting.Select(file => file.RelativePath).ToList());
+        result.Files = result.Files.Select(file => second.Files.FirstOrDefault(again => again.RelativePath == file.RelativePath) ?? file).ToList();
+        return result;
     }
 
     /// <summary>Guitar, bass and drums with a 4-bar riff that repeats, so Patterns and duplicates are found.</summary>

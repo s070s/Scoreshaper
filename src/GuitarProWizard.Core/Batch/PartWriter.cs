@@ -1,11 +1,25 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Core.Tracks;
 using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Batch;
+
+/// <summary>
+/// One set of files for a part: the part at one practice speed (100 = as written), or the speed-up file that plays the
+/// part once at each speed. Paths holds one file per output format (.gp, .mid).
+/// </summary>
+public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<string> Paths)
+{
+    public const string SpeedUpLabel = "speed-up";
+
+    /// <summary>Added to file names: " (70%)" for a practice speed, " (speed-up)", or "" at full speed.</summary>
+    public string NameSuffix => IsSpeedUp ? $" ({SpeedUpLabel})" : Speed == PracticeSpeeds.FullSpeed ? "" : $" ({Speed}%)";
+}
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
@@ -17,7 +31,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
     public const string TemporarySuffix = ".partial";
 
-    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<string> plannedPaths, PartReport report)
+    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report)
     {
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
@@ -42,8 +56,51 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             }
         }
 
-        var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         bool anyWritten = false;
+        foreach (var variant in variants)
+        {
+            // The speed-up file already has its own speed in every round.
+            var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score) : score;
+            int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
+            var outcome = (Problem: "", Wrote: false);
+            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report));
+            if (outcome.Problem.Length > 0)
+            {
+                Fail(report, outcome.Problem);
+                return;
+            }
+
+            anyWritten |= outcome.Wrote;
+        }
+
+        report.Status = anyWritten ? FileStatus.Success : FileStatus.Skipped;
+        if (!anyWritten)
+        {
+            report.Reason = ExistsReason;
+        }
+    }
+
+    /// <summary>
+    /// The part once per practice speed, slowest first. The part is saved once and reloaded as the source of its own
+    /// bars, so only the small part (never the whole song) is copied.
+    /// </summary>
+    private Score BuildSpeedUp(Score part)
+    {
+        var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
+        var partPool = new BarPool(new ScoreSource(GuitarProWriter.ToBytes(part)));
+        int barCount = part.MasterBars.Count;
+        var bars = Enumerable.Range(0, speeds.Count).SelectMany(_ => Enumerable.Range(0, barCount)).ToList();
+        var tracks = Enumerable.Range(0, part.Tracks.Count).ToList();
+        var speedUp = ScoreBuilder.Build(partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats).Score;
+        TempoScaler.ApplyRounds(speedUp, barCount, speeds);
+        return speedUp;
+    }
+
+    /// <summary>Writes one file per path; Problem is "" or the reason the part failed.</summary>
+    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report)
+    {
+        bool wrote = false;
+        var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
         for (int index = 0; index < plannedPaths.Count; index++)
         {
@@ -60,19 +117,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             string problem = WriteValidated(finalPath, bytes, isMidi, outputExpected);
             if (problem.Length > 0)
             {
-                Fail(report, problem);
-                return;
+                return (problem, wrote);
             }
 
             report.Outputs.Add(finalPath);
-            anyWritten = true;
+            wrote = true;
         }
 
-        report.Status = anyWritten ? FileStatus.Success : FileStatus.Skipped;
-        if (!anyWritten)
-        {
-            report.Reason = ExistsReason;
-        }
+        return ("", wrote);
     }
 
     public static string SkippedOutputText(string plannedPath) => Path.GetFileName(plannedPath) + SkippedOutputEnding;

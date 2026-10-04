@@ -12,7 +12,7 @@ public static class ReportWriter
     private static readonly string[] Header =
     [
         "source", "outputs", "status", "original bars", "section", "boundary", "Patterns", "removed duplicates",
-        "same as", "tracks", "warnings", "reason", "time taken (s)",
+        "same as", "tracks", "key", "level", "pitch changes", "warnings", "reason", "time taken (s)",
     ];
 
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
@@ -48,12 +48,14 @@ public static class ReportWriter
             ?
             [
                 row.File.RelativePath, "", row.File.Status.ToString(), "", "", "", "", "", "", "",
+                row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken),
             ]
             :
             [
                 row.File.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
                 part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
+                row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken),
             ];
         csv.AppendLine(string.Join(",", cells.Select(Quote)));

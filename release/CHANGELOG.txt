@@ -1,5 +1,24 @@
 TABWIZARD - VERSION HISTORY
 
+1.1.0 (2026-10)
+- Transpose by semitones, or move every song to one key (keys found from the notes played; a
+  major key and its relative minor count as one, shown as C/Am). Songs that fit several keys
+  equally well wait for you to pick their key.
+- Retune guitar and bass tracks (Standard, Eb standard, D standard, Drop D, Drop C#, Drop C or
+  your own tuning); every note keeps its pitch. "Same frets" moves the strings with a transposed
+  song, so every fret stays and every song fits.
+- Every pitch change is checked note by note; a song with a note that cannot be played fails
+  instead of being changed.
+- Practice speeds: files at 70%, 85% ... of the tempo, and a speed-up file per part.
+- Library: exact copies (skip or move to the Recycle Bin), same-music songs, a sortable song
+  catalog, and filters by tuning, key, tempo and level.
+- Reads MusicXML, Capella and alphaTex files too.
+- Shorter, plainer setting names.
+- Fixed: drums from Guitar Pro 3-6, MIDI and alphaTex files could play other drum sounds in the
+  saved .gp files (for example a kick became a bongo).
+- Fixed: long bend curves from older files were left out of saved .gp files; they are now kept in
+  a simpler form (start, peak, end).
+
 1.0.0 (2026-10)
 - First release.
 - Reads Guitar Pro 3-8 (.gp3, .gp4, .gp5, .gpx, .gp) and MIDI (.mid, .midi) files.

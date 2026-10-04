@@ -1,0 +1,417 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Pitch;
+
+/// <summary>Where one note goes: string (1 = lowest), fret and harmonic.</summary>
+public sealed record Placement(int String, int Fret, HarmonicType HarmonicType, double HarmonicValue);
+
+/// <summary>
+/// Finds strings and frets for every note of one guitar or bass staff after a pitch change, so each note sounds at its
+/// new pitch exactly. Notes joined by a tie, slide or hammer-on/pull-off must stay on one string, so such a group
+/// ("chain") always moves as a whole. A tie, slide or hammer-on joins a note to the next note on its string in the same
+/// voice, so a chain keeps its string to itself from its first to its last note: no other note of that voice may land on
+/// the string in between. Each note stays on its own string when it fits there; otherwise its chain moves to the free
+/// string with the lowest frets. When nothing fits, a PitchException names the note and bar.
+/// </summary>
+internal sealed class StringPlacer
+{
+    private readonly Staff staff;
+    private readonly string trackName;
+    private readonly int semitones;
+    private readonly int[] newOpenPitches;
+    private readonly int fretLimit;
+    private readonly List<Chain> chains = [];
+    private readonly Dictionary<Beat, Dictionary<int, Chain>> stringsInUse = [];
+    /// <summary>The beats of each voice in time order, across all bars, and each beat's voice and place in that order.</summary>
+    private readonly Dictionary<int, List<Beat>> beatsByVoice = [];
+    private readonly Dictionary<Beat, (int Voice, int Position)> beatPlaces = [];
+
+    private sealed class NoteSpot
+    {
+        public required Note Note { get; init; }
+        public required int Target { get; init; }
+        public required int BarNumber { get; init; }
+    }
+
+    private sealed class Chain
+    {
+        public List<NoteSpot> Spots { get; } = [];
+        public int OriginalString { get; set; }
+        public int AssignedString { get; set; } = NoString;
+        public List<Placement> Placements { get; set; } = [];
+
+        /// <summary>The beats where the chain holds its string: from its first to its last note in its voice.</summary>
+        public List<Beat> HeldBeats { get; set; } = [];
+    }
+
+    private const int NoString = -1;
+
+    /// <param name="newOpenPitches">Open string pitches with the capo, lowest string first (index 0 = string 1).</param>
+    public StringPlacer(Staff staff, string trackName, int semitones, int[] newOpenPitches, int fretLimit)
+    {
+        this.staff = staff;
+        this.trackName = trackName;
+        this.semitones = semitones;
+        this.newOpenPitches = newOpenPitches;
+        this.fretLimit = fretLimit;
+    }
+
+    /// <summary>The new place of every note of the staff.</summary>
+    public Dictionary<Note, Placement> PlaceAll()
+    {
+        BuildChains();
+        var waiting = new List<Chain>();
+        foreach (var chain in chains)
+        {
+            if (!TryAssign(chain, chain.OriginalString))
+            {
+                waiting.Add(chain);
+            }
+        }
+
+        foreach (var chain in waiting)
+        {
+            PlaceMovedChain(chain);
+        }
+
+        var result = new Dictionary<Note, Placement>();
+        foreach (var chain in chains)
+        {
+            for (int index = 0; index < chain.Spots.Count; index++)
+            {
+                result[chain.Spots[index].Note] = chain.Placements[index];
+            }
+        }
+
+        return result;
+    }
+
+    // ----- Chains -----
+
+    private void BuildChains()
+    {
+        var chainOf = new Dictionary<Note, Chain>();
+        foreach (var bar in staff.Bars)
+        {
+            foreach (var beat in bar.Voices.SelectMany(voice => voice.Beats))
+            {
+                RememberBeatPlace(beat);
+                foreach (var note in beat.Notes.Where(note => note.IsStringed))
+                {
+                    // A tied note sounds at its tie's first note, so it gets that note's new pitch (and fret).
+                    int target = (int)MusicReader.TieStart(note).RealValue + semitones;
+                    var spot = new NoteSpot { Note = note, Target = target, BarNumber = (int)bar.Index + 1 };
+                    var chain = LinkedChain(note, chainOf) ?? NewChain(note);
+                    chain.Spots.Add(spot);
+                    chainOf[note] = chain;
+                }
+            }
+        }
+
+        chains.ForEach(chain => chain.HeldBeats = HeldBeats(chain));
+    }
+
+    private void RememberBeatPlace(Beat beat)
+    {
+        int voice = (int)beat.Voice.Index;
+        if (!beatsByVoice.TryGetValue(voice, out var beats))
+        {
+            beats = [];
+            beatsByVoice[voice] = beats;
+        }
+
+        beatPlaces[beat] = (voice, beats.Count);
+        beats.Add(beat);
+    }
+
+    /// <summary>Every beat of the chain's voice from its first to its last note; just its own beats when it spans voices.</summary>
+    private List<Beat> HeldBeats(Chain chain)
+    {
+        var places = chain.Spots.Select(spot => beatPlaces[spot.Note.Beat]).ToList();
+        if (places.Select(place => place.Voice).Distinct().Count() != 1)
+        {
+            return chain.Spots.Select(spot => spot.Note.Beat).Distinct().ToList();
+        }
+
+        int first = places.Min(place => place.Position);
+        int last = places.Max(place => place.Position);
+        return beatsByVoice[places[0].Voice].GetRange(first, last - first + 1);
+    }
+
+    private Chain NewChain(Note note)
+    {
+        var chain = new Chain { OriginalString = (int)note.String };
+        chains.Add(chain);
+        return chain;
+    }
+
+    /// <summary>
+    /// The chain of the notes this one is tied, slid or hammered from (they always come earlier). When those notes
+    /// belong to different chains, the chains become one.
+    /// </summary>
+    private Chain? LinkedChain(Note note, Dictionary<Note, Chain> chainOf)
+    {
+        Note?[] earlierNotes = [note.TieOrigin, note.SlideOrigin, note.HammerPullOrigin];
+        var linked = earlierNotes
+            .Where(earlier => earlier != null && chainOf.ContainsKey(earlier))
+            .Select(earlier => chainOf[earlier!])
+            .Distinct()
+            .ToList();
+        if (linked.Count == 0)
+        {
+            return null;
+        }
+
+        var kept = linked[0];
+        foreach (var other in linked.Skip(1))
+        {
+            kept.Spots.AddRange(other.Spots);
+            other.Spots.ForEach(spot => chainOf[spot.Note] = kept);
+            chains.Remove(other);
+        }
+
+        return kept;
+    }
+
+    // ----- Choosing strings -----
+
+    /// <summary>Gives the chain this string when every note fits on it and the string is free at each of its beats.</summary>
+    private bool TryAssign(Chain chain, int stringNumber)
+    {
+        var placements = PlacementsOn(chain, stringNumber);
+        if (placements == null || !IsFree(chain, stringNumber))
+        {
+            return false;
+        }
+
+        Take(chain, stringNumber, placements);
+        return true;
+    }
+
+    private void PlaceMovedChain(Chain chain)
+    {
+        var fittingStrings = StringsByPreference(chain);
+        foreach (int stringNumber in fittingStrings)
+        {
+            if (TryAssign(chain, stringNumber))
+            {
+                return;
+            }
+        }
+
+        // A string is fitting but taken: move the one chain that holds it to another free string, if it can go.
+        foreach (int stringNumber in fittingStrings)
+        {
+            if (TryMakeRoom(chain, stringNumber) && TryAssign(chain, stringNumber))
+            {
+                return;
+            }
+        }
+
+        throw new PitchException(Problem(chain, fittingStrings.Count > 0));
+    }
+
+    /// <summary>Strings where every note of the chain fits, the lowest highest-fret first, then the nearest to the old string.</summary>
+    private List<int> StringsByPreference(Chain chain)
+    {
+        var fitting = new List<(int String, int HighestFret)>();
+        for (int stringNumber = 1; stringNumber <= newOpenPitches.Length; stringNumber++)
+        {
+            var placements = PlacementsOn(chain, stringNumber);
+            if (placements != null)
+            {
+                fitting.Add((stringNumber, placements.Max(placement => placement.Fret)));
+            }
+        }
+
+        return fitting
+            .OrderBy(candidate => candidate.HighestFret)
+            .ThenBy(candidate => Math.Abs(candidate.String - chain.OriginalString))
+            .Select(candidate => candidate.String)
+            .ToList();
+    }
+
+    private bool TryMakeRoom(Chain chain, int stringNumber)
+    {
+        var blockers = chain.HeldBeats
+            .Select(beat => stringsInUse.GetValueOrDefault(beat)?.GetValueOrDefault(stringNumber))
+            .Where(blocker => blocker != null)
+            .Distinct()
+            .ToList();
+        if (blockers.Count != 1)
+        {
+            return false;
+        }
+
+        var blocker = blockers[0]!;
+        Release(blocker);
+        // The blocker must not take the string the waiting chain needs.
+        foreach (int otherString in StringsByPreference(blocker).Where(other => other != stringNumber))
+        {
+            if (TryAssign(blocker, otherString))
+            {
+                return true;
+            }
+        }
+
+        // No other place: the blocker goes back where it was.
+        TryAssign(blocker, stringNumber);
+        return false;
+    }
+
+    private bool IsFree(Chain chain, int stringNumber) =>
+        chain.HeldBeats.All(beat =>
+            !stringsInUse.TryGetValue(beat, out var used) || !used.TryGetValue(stringNumber, out Chain? holder) || holder == chain);
+
+    private void Take(Chain chain, int stringNumber, List<Placement> placements)
+    {
+        chain.AssignedString = stringNumber;
+        chain.Placements = placements;
+        foreach (var beat in chain.HeldBeats)
+        {
+            if (!stringsInUse.TryGetValue(beat, out var used))
+            {
+                used = [];
+                stringsInUse[beat] = used;
+            }
+
+            used[stringNumber] = chain;
+        }
+    }
+
+    private void Release(Chain chain)
+    {
+        foreach (var beat in chain.HeldBeats)
+        {
+            stringsInUse[beat].Remove(chain.AssignedString);
+        }
+
+        chain.AssignedString = NoString;
+        chain.Placements = [];
+    }
+
+    // ----- One note on one string -----
+
+    /// <summary>Where each note of the chain goes on this string, or null when one of them does not fit there.</summary>
+    private List<Placement>? PlacementsOn(Chain chain, int stringNumber)
+    {
+        if (stringNumber < 1 || stringNumber > newOpenPitches.Length)
+        {
+            return null;
+        }
+
+        var placements = new List<Placement>(chain.Spots.Count);
+        foreach (var spot in chain.Spots)
+        {
+            var placement = PlacementOn(spot, stringNumber);
+            if (placement == null)
+            {
+                return null;
+            }
+
+            placements.Add(placement);
+        }
+
+        return placements;
+    }
+
+    /// <summary>
+    /// The fret (and harmonic) that sounds the target pitch on this string. alphaTab's sounding pitch is
+    /// fret + open string + harmonic − staff transposition; a natural harmonic ignores the fret and sounds at
+    /// open string + harmonic, so it moves to the harmonic place that gives the new pitch, or becomes an
+    /// artificial harmonic (fretted note + the same harmonic) when the open string has no such place.
+    /// </summary>
+    private Placement? PlacementOn(NoteSpot spot, int stringNumber)
+    {
+        var note = spot.Note;
+        int open = newOpenPitches[stringNumber - 1];
+        int written = spot.Target + (int)staff.TranspositionPitch;
+        int harmonicAbove = HarmonicPitches.Above(note.HarmonicValue);
+        Placement placement;
+        if (note.HarmonicType == HarmonicType.None)
+        {
+            placement = new Placement(stringNumber, written - open, HarmonicType.None, note.HarmonicValue);
+        }
+        else if (note.HarmonicType == HarmonicType.Natural)
+        {
+            placement = NaturalHarmonicPlacement(note, stringNumber, written - open, harmonicAbove);
+        }
+        else
+        {
+            placement = new Placement(stringNumber, written - open - harmonicAbove, note.HarmonicType, note.HarmonicValue);
+        }
+
+        if (note.IsDead)
+        {
+            // A dead note has no pitch; it stays on its string (or the chain's string) at the nearest fret.
+            return placement with { Fret = Math.Clamp(placement.Fret, 0, fretLimit) };
+        }
+
+        return FitsFrets(placement, note, open) ? placement : null;
+    }
+
+    private static Placement NaturalHarmonicPlacement(Note note, int stringNumber, int aboveOpen, int harmonicAbove)
+    {
+        if (harmonicAbove == aboveOpen)
+        {
+            return new Placement(stringNumber, (int)note.Fret, HarmonicType.Natural, note.HarmonicValue);
+        }
+
+        if (HarmonicPitches.TryNaturalNode(aboveOpen, out int nodeFret))
+        {
+            return new Placement(stringNumber, nodeFret, HarmonicType.Natural, nodeFret);
+        }
+
+        return new Placement(stringNumber, aboveOpen - harmonicAbove, HarmonicType.Artificial, note.HarmonicValue);
+    }
+
+    private bool FitsFrets(Placement placement, Note note, int open)
+    {
+        if (placement.Fret < 0 || placement.Fret > fretLimit)
+        {
+            return false;
+        }
+
+        if (!note.IsTrill)
+        {
+            return true;
+        }
+
+        // The trill's second note is stored as a pitch (fret + open string), so it moves with the note.
+        int trillFret = (int)note.TrillValue + semitones - open;
+        return trillFret >= 0 && trillFret <= fretLimit;
+    }
+
+    // ----- Messages -----
+
+    private string Problem(Chain chain, bool hasFittingString)
+    {
+        var spot = chain.Spots.FirstOrDefault(candidate => FirstFittingString(candidate) == NoString) ?? chain.Spots[0];
+        string where = $"Bar {spot.BarNumber}, track \"{trackName}\"";
+        string noteName = NoteNames.ToName(spot.Target);
+        if (hasFittingString)
+        {
+            return $"{where}: the note {noteName} has no free string (other notes at the same time use the strings where it fits).";
+        }
+
+        int lowestOpen = newOpenPitches.Min() - (int)staff.TranspositionPitch;
+        string reason = spot.Target < lowestOpen
+            ? "it is lower than the lowest string"
+            : $"it needs a fret above {fretLimit} or a string its tied or slid notes cannot share";
+        return $"{where}: the note {noteName} cannot be played after this change ({reason}).";
+    }
+
+    private int FirstFittingString(NoteSpot spot)
+    {
+        for (int stringNumber = 1; stringNumber <= newOpenPitches.Length; stringNumber++)
+        {
+            if (PlacementOn(spot, stringNumber) != null)
+            {
+                return stringNumber;
+            }
+        }
+
+        return NoString;
+    }
+}

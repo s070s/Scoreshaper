@@ -1,6 +1,6 @@
 # TabWizard
 
-Windows app that batch-processes Guitar Pro files (and MIDI files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed.
+Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
 Full design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
 
@@ -40,9 +40,9 @@ For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds t
 dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --output output --preset "Whole song → MIDI"
 ```
 
-Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only). Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C. With `--dry-run` the summary says "Planned" instead of "Successful".
+Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C. With `--dry-run` the summary says "Planned" instead of "Successful".
 
-Built-in presets (34):
+Built-in presets (39):
 
 | Group | Presets |
 |---|---|
@@ -52,6 +52,7 @@ Built-in presets (34):
 | Instruments in separate files | One file per instrument · One file per track · Split every track separately · Split every instrument separately · Split guitar, bass and drums separately · Guitars only · Bass only · Drums only |
 | Play-along backing tracks | Backing track without guitars / bass / drums → MIDI |
 | Track changes | Split track by pitch · Merge tracks · Standard track order (Vocals, Guitars, Keys, Bass, Drums) |
+| Pitch, practice and library | Move every song to C/Am · Retune to standard · Retune to Drop D · Practice loops at 70, 85 and 100% · Library catalog only |
 
 A song with nothing to keep (for example "Drums only" on a song without drums) is reported as Skipped with the reason, not as Failed.
 
@@ -60,6 +61,40 @@ A song with nothing to keep (for example "Drums only" on a song without drums) i
 **Remove: Repeated parts** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars. The default preset keeps "Both" on purpose (it also cuts repeats out of each part, for the shortest files); pick "Repeated parts" on the Patterns & duplicates tab to keep parts whole, and presets saved after that keep it.
 
 **Every N beats** (Split tab) cuts every bar into parts of N quarter beats (at least 1), for short practice loops. Each part is saved as a short bar (for example 2/4) and the report shows which beats it holds ("12 (beats 3-4)"). Parts never cross a bar line, and the part-length rules (minimum, maximum, snapping) are not used. A note is never cut: when a written note sounds across a cut, or is tied, slid or hammered into the next beat, that cut is left out and the part is longer (the report counts these). Rests across a cut are split into shorter rests, and drum hits may be shortened, because neither changes the sound. With one file per track or instrument, only that file's own notes can stop a cut.
+
+## Pitch: transpose, move to a key, retune
+
+**Pitch** tab. Drum tracks never change.
+
+- **Transpose by semitones** moves every pitched note by the same amount (-24 to 24).
+- **Transpose to key** moves each song from its own key to the chosen key, the shorter way (**Nearest**; when a note does not fit that way, the other way), or always **Up** or **Down**.
+- **Retune** gives the chosen tracks (default "Guitars, Bass") a new tuning: Standard, Eb standard, D standard, Drop D, Drop C#, Drop C, a custom one such as `D2 A2 D3 G3 B3 E4`, or **Same frets**: with a transpose, the strings move by the same semitones (down 2 = every string down 2), so every note keeps its string and fret and every song fits. Every note keeps sounding the same; only strings and frets change. 7- and 8-string guitars and 4-, 5- and 6-string basses get the matching form (Drop D on a 7-string is Drop A).
+
+How the key is found: every pitched note adds the time it sounds to its note name (C, C#, D …); the key whose seven notes hold the most of that time wins. A major key and its relative minor share their notes, so they are one key, written major first: **C/Am**. The notes decide, not the key signature. The file's key signature is used only when it names one of the keys that fit best: then it settles a tie and gives the spelling (Gb/Ebm instead of F#/D#m). The report gives the key fit, the share of note time inside the key. When several keys fit equally well and the file names none of them (often in pentatonic riffs), the key is **unclear**: all fitting keys are listed ("D/Bm | G/Em | A/F#m"), and "Transpose to key" skips the song. Pick its key under **Keys** in the results and press **Move chosen songs**; that second pass processes only those songs.
+
+How notes are placed: each note stays on its string when it fits there (fret 0 to 24 minus the capo, or the highest fret the song already uses); otherwise it moves to the free string with the lowest frets. Notes joined by a tie, slide or hammer-on/pull-off stay together on one string. A natural harmonic moves to the harmonic place that gives the new pitch, or becomes an artificial harmonic of the same pitch. Trills, chord names, chord diagrams and key signatures move along; forced sharps and flats are cleared because the old spelling no longer fits.
+
+Correctness: every changed song is saved, opened again and compared note by note with the plan (pitch, rhythm, playing techniques, strings within the frets, new tuning). A song where any note cannot be played after the change (below the lowest string, above the highest fret, or no free string) **fails** with the bar, track and note, and nothing is written for it; a failed change never leaves a half-changed song.
+
+## Practice speeds
+
+**Output** tab. **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp`; every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
+
+## Library: copies, same music, catalog, filters
+
+**Library** tab.
+
+- **Exact copies** (files whose every byte is the same, checked by size, SHA-256 and then byte by byte): Keep, Skip (only the first by path is processed), or Recycle Bin (Process moves the others to the Windows Recycle Bin, where they can be restored; Preview only lists them). The first file always stays.
+- **Skip same music**: a song whose notes, rhythm, techniques, tempos and time signatures equal an earlier song's (by path), even in another file type, writes nothing. Equal songs are confirmed by reading both files again; the catalog always names them.
+- **Write catalog**: `catalog.csv` and `catalog.html` (click a heading to sort) in the run's report folder, one row per song: title, artist, album, key and key fit, tunings, tempo, length, bars, tracks, notes per second, techniques, level, same music as, exact copy of. Output **Save as: Catalog only** writes just the catalog.
+- **Filters**: only songs with one of the given tunings ("Standard, Drop D"; "Half step down" = "Eb standard"), keys ("C/Am, G/Em"; unclear keys never match), main tempo (the tempo held longest) and level in range are processed; the others are Skipped with the reason.
+- **Level** (1 easy to 10 hard) is a fixed formula, so the same file always gets the same level: notes per second ÷ 2 + kinds of playing techniques ÷ 2, rounded. Notes per second: for each pitched track, the notes started per second in each bar (a chord counts once, tied notes do not count); the speed that only the fastest 10% of bars go above; the busiest track counts. Techniques: bends, slides, hammer-ons, tapping, harmonics, palm mute, vibrato, whammy bar, tremolo picking, trills, slap and pop.
+
+File name codes for these: `{artist}`, `{album}`, `{key}` (like `C-Am`, after any move), `{tuning}`, `{bpm}`, `{level}`.
+
+## Other input files
+
+MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked), Capella (`.capx`) and alphaTex (`.atex`, `.alphatex`) files are read by alphaTab and go through every preset like Guitar Pro files.
 
 ## MIDI input
 
@@ -74,7 +109,8 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 ## Output
 
 - `<output>/<same subfolders as input>/<song>/<song> - 01 - <section>.gp` (and `.mid`).
-- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, warnings, time taken).
+- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, key, level, pitch changes, warnings, time taken).
+- `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
 **Clean output folder** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
@@ -117,6 +153,9 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Volume and pan changes inside a song (for example a fade-out) are kept in MIDI outputs but not in Guitar Pro outputs, because alphaTab's Guitar Pro writer saves only instrument and tempo changes. The track's starting volume and pan are kept in both.
 - Files whose XML nests more than 1,000 levels deep, MIDI files longer than 10,000 bars and MIDI files with a 0-tick beat are refused as damaged (such files ended the whole run or filled the memory).
 - Folder shortcuts (junctions and links) are followed, but each real folder is read only once.
+- Bends: Guitar Pro 7 files store a bend as a start, one middle height and an end, and alphaTab reads a pre-bend back with only its start and end. Longer or other bend curves from older files are therefore reduced when a song is loaded (to start, peak and end; a pre-bend that goes past its start or end in between to start and end), so every .gp and .mid output has the same bends. Before, alphaTab's writer left bends with more than 4 points out completely.
+- Drums: alphaTab's Guitar Pro 7 writer saved drum notes from Guitar Pro 3-6, MIDI and alphaTex files as the wrong drum sounds (a kick became a bongo). Every loaded song now gets alphaTab's standard drum list, and each drum note points at its own sound in it; drum notes that old files saved like guitar notes become real drum notes.
+- Transpose and Move to key need every note to fit on the same instrument. On the 1,163 test songs (mostly metal in low tunings with solos up to the top frets) many songs cannot move 2 to 6 semitones without leaving the lowest string or passing fret 24, and fail with the note and bar. **Retune: Same frets** moves the strings with the song, so every note keeps its fret and the move always fits.
 
 ## License
 

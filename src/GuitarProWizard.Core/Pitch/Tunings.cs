@@ -1,0 +1,179 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Pitch;
+
+/// <summary>
+/// Tuning names and retune targets. Tunings are MIDI pitches from the lowest string to the highest
+/// (alphaTab lists them the other way round: highest string first).
+/// </summary>
+public static class Tunings
+{
+    private const int HalfStep = 1;
+    private const int WholeStep = 2;
+    /// <summary>A drop tuning lowers the lowest string a whole step more than the others.</summary>
+    private const int DropStep = 2;
+    private const int PitchClassE = 4;
+
+    private static readonly Dictionary<int, int[]> GuitarStandards = new()
+    {
+        [6] = [40, 45, 50, 55, 59, 64],
+        [7] = [35, 40, 45, 50, 55, 59, 64],
+        [8] = [30, 35, 40, 45, 50, 55, 59, 64],
+    };
+
+    private static readonly Dictionary<int, int[]> BassStandards = new()
+    {
+        [4] = [28, 33, 38, 43],
+        [5] = [23, 28, 33, 38, 43],
+        [6] = [23, 28, 33, 38, 43, 48],
+    };
+
+    /// <summary>Well-known 6-string guitar tunings that are not standard or drop tunings.</summary>
+    private static readonly (string Name, int[] Pitches)[] OpenTunings =
+    [
+        ("DADGAD", [38, 45, 50, 55, 57, 62]),
+        ("Open G", [38, 43, 50, 55, 59, 62]),
+        ("Open D", [38, 45, 50, 54, 57, 62]),
+        ("Open E", [40, 47, 52, 56, 59, 64]),
+        ("Open C", [36, 43, 48, 55, 60, 64]),
+    ];
+
+    /// <summary>Other names people use for the same tunings; compared without case.</summary>
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["E standard"] = "Standard",
+        ["Half step down"] = "Eb standard",
+        ["Whole step down"] = "D standard",
+        ["D# standard"] = "Eb standard",
+    };
+
+    /// <summary>Lowest string first, as MIDI pitches with the capo left out.</summary>
+    public static int[] LowToHigh(Staff staff) => staff.Tuning.Reverse().Select(pitch => (int)pitch).ToArray();
+
+    public static bool IsBass(Track track) => InstrumentFamilies.Of(track) == InstrumentFamily.Bass;
+
+    /// <summary>
+    /// The plain name of a tuning: "Standard", "Eb standard", "Drop D", "Drop C#", "DADGAD", "Open G", or its notes
+    /// ("D A D F# A D") when it has no common name.
+    /// </summary>
+    public static string NameOf(IReadOnlyList<int> lowToHigh, bool isBass)
+    {
+        var standards = isBass ? BassStandards : GuitarStandards;
+        if (standards.TryGetValue(lowToHigh.Count, out int[]? standard))
+        {
+            string? name = StandardOrDropName(lowToHigh, standard);
+            if (name != null)
+            {
+                return name;
+            }
+        }
+
+        foreach (var (openName, pitches) in OpenTunings)
+        {
+            if (!isBass && pitches.SequenceEqual(lowToHigh))
+            {
+                return openName;
+            }
+        }
+
+        return string.Join(" ", lowToHigh.Select(pitch => KeyNames.PitchClassName(pitch, useFlats: false)));
+    }
+
+    /// <summary>"Standard"/"Eb standard" for a standard tuning moved evenly, "Drop D"/"Drop C#" for its drop form, else null.</summary>
+    private static string? StandardOrDropName(IReadOnlyList<int> lowToHigh, int[] standard)
+    {
+        int offset = lowToHigh[^1] - standard[^1];
+        bool upperStringsMatch = Enumerable.Range(1, standard.Length - 1).All(index => lowToHigh[index] == standard[index] + offset);
+        if (!upperStringsMatch)
+        {
+            return null;
+        }
+
+        int lowestOffset = lowToHigh[0] - standard[0];
+        if (lowestOffset == offset)
+        {
+            // Named after where the E strings went, as players say: Eb standard, D standard, C# standard.
+            bool useFlats = offset == -HalfStep;
+            return offset == 0 ? "Standard" : $"{KeyNames.PitchClassName(PitchClassE + offset, useFlats)} standard";
+        }
+
+        bool isDrop = lowestOffset == offset - DropStep;
+        return isDrop ? $"Drop {KeyNames.PitchClassName(lowToHigh[0], useFlats: false)}" : null;
+    }
+
+    /// <summary>The name to compare in filters: aliases become their main name; case is ignored by callers.</summary>
+    public static string MainName(string name)
+    {
+        string trimmed = name.Trim();
+        return Aliases.TryGetValue(trimmed, out string? main) ? main : trimmed;
+    }
+
+    /// <summary>
+    /// The tuning a retune target gives a track with this many strings, or null when the target has no tuning for it
+    /// (for example a 4-string ukulele). Custom tunings fit only tracks with the same number of strings.
+    /// </summary>
+    public static int[]? TargetFor(RetuneTarget target, int stringCount, bool isBass, int[] customLowToHigh)
+    {
+        if (target == RetuneTarget.Custom)
+        {
+            return customLowToHigh.Length == stringCount ? customLowToHigh : null;
+        }
+
+        var standards = isBass ? BassStandards : GuitarStandards;
+        if (!standards.TryGetValue(stringCount, out int[]? standard))
+        {
+            return null;
+        }
+
+        return target switch
+        {
+            RetuneTarget.Standard => Moved(standard, 0, 0),
+            RetuneTarget.EbStandard => Moved(standard, -HalfStep, 0),
+            RetuneTarget.DStandard => Moved(standard, -WholeStep, 0),
+            RetuneTarget.DropD => Moved(standard, 0, -DropStep),
+            RetuneTarget.DropCSharp => Moved(standard, -HalfStep, -DropStep),
+            RetuneTarget.DropC => Moved(standard, -WholeStep, -DropStep),
+            _ => null,
+        };
+    }
+
+    private static int[] Moved(int[] standard, int allStrings, int lowestStringExtra)
+    {
+        var moved = standard.Select(pitch => pitch + allStrings).ToArray();
+        moved[0] += lowestStringExtra;
+        return moved;
+    }
+
+    /// <summary>Reads a custom tuning such as "D2 A2 D3 G3 B3 E4" (lowest string first; octave numbers needed).</summary>
+    public static bool TryParseCustom(string? text, out int[] lowToHigh, out string error)
+    {
+        lowToHigh = [];
+        error = "";
+        string[] names = (text ?? "").Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        if (names.Length < MinimumStrings || names.Length > MostStrings)
+        {
+            error = $"Write {MinimumStrings} to {MostStrings} notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4.";
+            return false;
+        }
+
+        var pitches = new List<int>();
+        foreach (string name in names)
+        {
+            if (!NoteNames.TryParse(name, out int pitch))
+            {
+                error = $"\"{name}\" is not a note. Write notes with octave numbers, for example D2 A2 D3 G3 B3 E4.";
+                return false;
+            }
+
+            pitches.Add(pitch);
+        }
+
+        lowToHigh = [.. pitches];
+        return true;
+    }
+
+    private const int MinimumStrings = 3;
+    private const int MostStrings = 10;
+}

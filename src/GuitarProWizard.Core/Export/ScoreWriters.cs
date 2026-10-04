@@ -37,6 +37,11 @@ public static class OutputFormats
     public static List<string> ExtensionsFor(OutputFormat format)
     {
         var extensions = new List<string>();
+        if (format == OutputFormat.CatalogOnly)
+        {
+            return extensions;
+        }
+
         if (format != OutputFormat.Midi)
         {
             extensions.Add(GuitarProWriter.Extension);
