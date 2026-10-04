@@ -176,7 +176,7 @@ public sealed partial class MainViewModel
     {
         string ending = result.WasCancelled ? "Stopped early" : "Finished";
         AddLog($"{ending}: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
-            $"{result.Cancelled} not started, in {FormatDuration(result.Elapsed)}.");
+            $"{result.Cancelled} cancelled, in {FormatDuration(result.Elapsed)}.");
         result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {

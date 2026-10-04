@@ -21,26 +21,21 @@ public sealed class ResultRow
     public string Status { get; init; } = "";
     public string Notes { get; init; } = "";
 
-    public static IEnumerable<ResultRow> FromFileReport(FileReport file)
-    {
-        if (file.Parts.Count == 0)
-        {
-            return [FromFileOnly(file)];
-        }
+    /// <summary>The same rows as report.csv (see ReportRows), so song warnings and failures show in the app too.</summary>
+    public static IEnumerable<ResultRow> FromFileReport(FileReport file) => ReportRows.Of(file).Select(FromRow);
 
-        return file.Parts.Select(part => FromPart(file, part));
-    }
+    private static ResultRow FromRow(ReportRow row) => row.Part == null ? FromSong(row) : FromPart(row, row.Part);
 
-    private static ResultRow FromFileOnly(FileReport file) => new()
+    private static ResultRow FromSong(ReportRow row) => new()
     {
-        File = DisplayName(file),
-        Status = file.Status.ToString(),
-        Notes = JoinNotes(file.Reason, file.Warnings),
+        File = DisplayName(row.File),
+        Status = row.File.Status.ToString(),
+        Notes = JoinNotes(row.Reason, row.Warnings),
     };
 
-    private static ResultRow FromPart(FileReport file, PartReport part) => new()
+    private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
-        File = DisplayName(file),
+        File = DisplayName(row.File),
         Part = part.PartNumber.ToString(),
         OriginalBars = part.OriginalBars,
         Section = part.Section,
@@ -51,7 +46,7 @@ public sealed class ResultRow
         Tracks = part.Tracks,
         FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
         Status = part.Status.ToString(),
-        Notes = JoinNotes(part.Reason, part.Warnings),
+        Notes = JoinNotes(row.Reason, row.Warnings),
     };
 
     private static string DisplayName(FileReport file)
@@ -64,7 +59,7 @@ public sealed class ResultRow
         return Path.GetFileName(file.SourcePath);
     }
 
-    private static string JoinNotes(string reason, List<string> warnings)
+    private static string JoinNotes(string reason, IReadOnlyList<string> warnings)
     {
         var notes = new List<string>();
         if (reason.Length > 0)

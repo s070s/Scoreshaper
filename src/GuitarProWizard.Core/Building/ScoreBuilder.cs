@@ -25,7 +25,10 @@ public static class ScoreBuilder
         CopySongInfo(pool.Template, part);
         foreach (int trackIndex in trackIndexes)
         {
-            part.AddTrack(TrackCopier.CreateEmptyCopy(pool.Template.Tracks[trackIndex]));
+            var track = TrackCopier.CreateEmptyCopy(pool.Template.Tracks[trackIndex]);
+            // "#N" in After-split track rules still means the song's track N.
+            Music.SongTrackNumbers.Remember(track, trackIndex + 1);
+            part.AddTrack(track);
         }
 
         foreach (int sourceBar in bars)

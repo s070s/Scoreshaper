@@ -33,44 +33,29 @@ public static class ReportWriter
         var csv = new StringBuilder();
         csv.AppendLine(string.Join(",", Header.Select(Quote)));
         var sortedFiles = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
-        foreach (var file in sortedFiles)
+        foreach (var row in sortedFiles.SelectMany(ReportRows.Of))
         {
-            foreach (var part in file.Parts.OrderBy(part => part.PartNumber))
-            {
-                AppendPartRow(csv, file, part);
-            }
-
-            // A file-level result (unreadable file, or a failure no part explains) gets its own row.
-            bool partsExplainFailure = file.Parts.Any(part => part.Status == FileStatus.Failed);
-            bool needsFileRow = file.Parts.Count == 0 || (file.Status == FileStatus.Failed && !partsExplainFailure);
-            if (needsFileRow)
-            {
-                AppendFileRow(csv, file);
-            }
+            AppendRow(csv, row);
         }
 
         return csv.ToString();
     }
 
-    private static void AppendFileRow(StringBuilder csv, FileReport file)
+    private static void AppendRow(StringBuilder csv, ReportRow row)
     {
-        string[] cells =
-        [
-            file.RelativePath, "", file.Status.ToString(), "", "", "", "", "", "", "",
-            string.Join(" | ", file.Warnings), file.Reason, Seconds(file.TimeTaken),
-        ];
-        csv.AppendLine(string.Join(",", cells.Select(Quote)));
-    }
-
-    private static void AppendPartRow(StringBuilder csv, FileReport file, PartReport part)
-    {
-        var warnings = file.Warnings.Concat(part.Warnings);
-        string[] cells =
-        [
-            file.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
-            part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
-            string.Join(" | ", warnings), part.Reason, Seconds(part.TimeTaken),
-        ];
+        var part = row.Part;
+        string[] cells = part == null
+            ?
+            [
+                row.File.RelativePath, "", row.File.Status.ToString(), "", "", "", "", "", "", "",
+                string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken),
+            ]
+            :
+            [
+                row.File.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
+                part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
+                string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken),
+            ];
         csv.AppendLine(string.Join(",", cells.Select(Quote)));
     }
 

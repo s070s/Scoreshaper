@@ -79,6 +79,60 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.StartsWith("bars 5-8 left out", parts[1].RemovedDuplicates);
     }
 
+    [Theory]
+    [InlineData(OperationTiming.BeforeSplit)]
+    [InlineData(OperationTiming.AfterSplit)]
+    public async Task TrackOperations_UseSongTrackNumbersAndReportTheResult(OperationTiming when)
+    {
+        // Tracks G, L, R; only #2 and #3 are kept, then "#2" (L) is removed.
+        string songFolder = Path.Combine(root, "tracks");
+        Directory.CreateDirectory(songFolder);
+        var song = Tracks.TrackSongs.Build("\\track \"G\" :1 0.6 |", "\\track \"L\" :1 2.6 |", "\\track \"R\" :1 3.6 |");
+        File.WriteAllBytes(Path.Combine(songFolder, "three.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songFolder;
+        settings.Tracks.KeepTracks = "#2, #3";
+        settings.Tracks.Operations.Add(new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "#2", When = when });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        Assert.Equal("R", part.Tracks);
+    }
+
+    [Fact]
+    public async Task AfterSplitOperationThatLeavesNoTracks_SkipsLikeBeforeSplit()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        settings.Tracks.Operations.Add(new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.KeepOnly, Rule = "Drums", When = OperationTiming.AfterSplit,
+        });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = result.Files.Single(file => file.RelativePath == "song.gp");
+        Assert.Equal(FileStatus.Skipped, song.Status);
+        Assert.Contains("Nothing to save", song.Reason);
+    }
+
+    [Fact]
+    public async Task Preview_ShowsTheNamesProcessWillUse()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        settings.Output.FileNameTemplate = "{song}";
+        settings.Output.Format = OutputFormat.GuitarPro;
+
+        var preview = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        var written = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var previewNames = preview.Files.Single(file => file.RelativePath == "song.gp").Parts.SelectMany(part => part.Outputs);
+        var writtenNames = written.Files.Single(file => file.RelativePath == "song.gp").Parts.SelectMany(part => part.Outputs);
+        Assert.Equal(writtenNames.Select(Path.GetFileName), previewNames.Select(Path.GetFileName));
+        Assert.Contains("song (2).gp", previewNames.Select(Path.GetFileName));
+    }
+
     [Fact]
     public async Task Process_SongsWithTheSameNameGetTheirOwnFolders()
     {

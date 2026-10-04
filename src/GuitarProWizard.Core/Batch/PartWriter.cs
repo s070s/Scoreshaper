@@ -12,6 +12,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
 {
     /// <summary>Reason on a part whose files were already there (If a file exists = Skip).</summary>
     public const string ExistsReason = "Output files already exist.";
+    /// <summary>Ending of an output entry that was not written because the file exists (If a file exists = Skip).</summary>
+    private const string SkippedOutputEnding = " (exists, skipped)";
     private const string TemporarySuffix = ".partial";
 
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<string> plannedPaths, PartReport report)
@@ -24,6 +26,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         if (hasAfterSplit)
         {
             report.Warnings.AddRange(TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit));
+            report.Tracks = string.Join(", ", score.Tracks.Select(track => track.Name));
             // Track operations change the tracks and notes on purpose; the plan is now the changed score.
             expected = new ExpectedContent(part.Bars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         }
@@ -45,7 +48,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             string? finalPath = FileNamer.ResolveConflict(plannedPath, settings.Output.IfFileExists, usedPaths);
             if (finalPath == null)
             {
-                report.Outputs.Add(Path.GetFileName(plannedPath) + " (exists, skipped)");
+                report.Outputs.Add(SkippedOutputText(plannedPath));
                 continue;
             }
 
@@ -68,6 +71,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             report.Reason = ExistsReason;
         }
     }
+
+    public static string SkippedOutputText(string plannedPath) => Path.GetFileName(plannedPath) + SkippedOutputEnding;
 
     /// <summary>Writes to a temporary file, checks it, then renames: no half-written outputs.</summary>
     private string WriteValidated(string finalPath, byte[] bytes, bool isMidi, ExpectedContent expected)

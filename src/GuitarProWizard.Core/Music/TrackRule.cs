@@ -68,7 +68,7 @@ public sealed class TrackRule
             return true;
         }
 
-        int trackNumber = (int)track.Index + 1;
+        int trackNumber = SongTrackNumbers.Of(track);
         if (trackNumberRanges.Any(range => trackNumber >= range.First && trackNumber <= range.Last))
         {
             return true;

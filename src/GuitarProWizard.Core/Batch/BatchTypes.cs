@@ -20,6 +20,8 @@ public sealed record BatchProgress(
 public sealed class PartReport
 {
     public int PartNumber { get; set; }
+    /// <summary>Track or family name when each track (or family) gets its own files, otherwise "".</summary>
+    public string Group { get; set; } = "";
     public FileStatus Status { get; set; } = FileStatus.Pending;
     public List<string> Outputs { get; set; } = [];
     /// <summary>Original 1-based bar numbers, e.g. "1-16" or "1-8, 13-16".</summary>

@@ -211,7 +211,8 @@ public sealed partial class SongProcessor
         int partsDone = 0;
         foreach (var (song, job) in jobs)
         {
-            report.Warnings.AddRange(job.Warnings);
+            string groupPrefix = jobs.Count > 1 && job.Group.Name.Length > 0 ? $"{job.Group.Name}: " : "";
+            report.Warnings.AddRange(job.Warnings.Select(warning => groupPrefix + warning));
             foreach (var part in job.Parts)
             {
                 var partReport = token.IsCancellationRequested
@@ -238,8 +239,7 @@ public sealed partial class SongProcessor
         var paths = PlanOutputPaths(report, song, job, part);
         if (previewOnly)
         {
-            partReport.Outputs = paths;
-            partReport.Status = FileStatus.Pending;
+            PreviewOutputs(paths, partReport);
             return partReport;
         }
 
@@ -247,6 +247,12 @@ public sealed partial class SongProcessor
         {
             var writer = new PartWriter(settings, usedPaths);
             writer.Write(song.Pool, job.Group, part, paths, partReport);
+        }
+        catch (TrackOperationException error) when (error.LeavesNoTracks)
+        {
+            // The same rule before splitting skips the song, so after splitting it skips the part.
+            partReport.Status = FileStatus.Skipped;
+            partReport.Reason = $"{error.Message} Nothing to save for this part.";
         }
         catch (TrackOperationException error)
         {
@@ -271,6 +277,21 @@ public sealed partial class SongProcessor
         return partReport;
     }
 
+    /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If a file exists".</summary>
+    private void PreviewOutputs(IReadOnlyList<string> paths, PartReport partReport)
+    {
+        bool anyToWrite = false;
+        foreach (string plannedPath in paths)
+        {
+            string? finalPath = FileNamer.ResolveConflict(plannedPath, settings.Output.IfFileExists, usedPaths);
+            partReport.Outputs.Add(finalPath ?? PartWriter.SkippedOutputText(plannedPath));
+            anyToWrite |= finalPath != null;
+        }
+
+        partReport.Status = anyToWrite ? FileStatus.Pending : FileStatus.Skipped;
+        partReport.Reason = anyToWrite ? "" : PartWriter.ExistsReason;
+    }
+
     private PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)
     {
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
@@ -279,6 +300,7 @@ public sealed partial class SongProcessor
         return new PartReport
         {
             PartNumber = part.PartNumber,
+            Group = job.Group.Name,
             OriginalBars = BarRanges.Format(originalBars) + BeatsLabel(song, part),
             Section = part.SectionName,
             BoundaryReason = part.StartReason.ToString(),
@@ -412,27 +434,33 @@ public sealed partial class SongProcessor
         var failed = report.Parts.FirstOrDefault(part => part.Status == FileStatus.Failed);
         if (failed != null)
         {
-            report.Reason = $"Part {failed.PartNumber}: {failed.Reason}";
+            string group = failed.Group.Length > 0 ? $" ({failed.Group})" : "";
+            report.Reason = $"Part {failed.PartNumber}{group}: {failed.Reason}";
             return FileStatus.Failed;
         }
 
-        if (report.Parts.Any(part => part.Status == FileStatus.Cancelled))
+        // In Preview a part that would be written is Pending.
+        bool wroteSomething = report.Parts.Any(part =>
+            part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
+        int cancelledParts = report.Parts.Count(part => part.Status == FileStatus.Cancelled);
+        if (cancelledParts > 0 && !wroteSomething)
         {
             return FileStatus.Cancelled;
         }
 
-        if (previewOnly)
+        if (cancelledParts > 0)
         {
+            // The finished parts are valid files, so the song counts as done; the reason says the rest was stopped.
+            report.Reason = $"Stopped after {report.Parts.Count - cancelledParts} of {report.Parts.Count} parts.";
             return FileStatus.Success;
         }
 
-        bool wroteSomething = report.Parts.Any(part => part.Status == FileStatus.Success);
         if (!wroteSomething)
         {
             // No parts at all means every bar was empty in the chosen tracks (for example a drum track with no notes).
             report.Reason = report.Parts.Count == 0
                 ? "Nothing to save: the chosen tracks have no notes in this song."
-                : "All outputs already exist or were the same as earlier parts.";
+                : report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
         }
 
         return wroteSomething ? FileStatus.Success : FileStatus.Skipped;

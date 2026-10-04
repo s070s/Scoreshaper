@@ -82,6 +82,24 @@ public class BeatChunkerTests
     }
 
     [Fact]
+    public void Cut_TripletsOfOtherTracksDoNotStopACut()
+    {
+        // Keys play quarter-note triplets across beat 3, but only the guitar is written.
+        var score = TestSongs.FromAlphaTex(
+            "\\track \"G\" :4 0.6 2.6 3.6 5.6 | \\track \"Keys\" \\instrument 0 :4 C4 C4 {tu 3} C4 {tu 3} C4 {tu 3} C4 |");
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.Empty(song.Warnings);
+        Assert.Equal("", OutputValidatorCheck(score));
+    }
+
+    private static string OutputValidatorCheck(Score score) =>
+        GuitarProWizard.Core.Validation.OutputValidator.CheckGuitarPro(
+            GuitarProWriter.ToBytes(score), new GuitarProWizard.Core.Validation.ExpectedContent(2, 2, 4));
+
+    [Fact]
     public void Cut_SongStillSavesAndReloads()
     {
         var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 7 8 :8 0.6 2.6 3.6 5.6 7.6 8.6 10.6 |");

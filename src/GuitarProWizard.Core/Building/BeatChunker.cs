@@ -61,6 +61,7 @@ public static class BeatChunker
     {
         int chunkTicks = Math.Max(1, beatsPerPart) * TicksPerQuarter;
         var outputSet = outputTracks.ToHashSet();
+        ClearUnwrittenTracks(score, outputSet);
         var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
         var oldMasterBars = score.MasterBars.ToList();
         var oldBars = staves.Select(staff => staff.Bars.ToList()).ToList();
@@ -95,6 +96,21 @@ public static class BeatChunker
         return song;
     }
 
+    /// <summary>
+    /// Tracks that are not written lose their notes in this copy, so nothing in them (a triplet, a long note) can
+    /// block a cut of the tracks that are written.
+    /// </summary>
+    private static void ClearUnwrittenTracks(Score score, HashSet<int> outputSet)
+    {
+        var unwrittenVoices = score.Tracks.Where(track => !outputSet.Contains((int)track.Index))
+            .SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices);
+        foreach (var voice in unwrittenVoices)
+        {
+            voice.Beats.Clear();
+            AddEmptyBeat(voice);
+        }
+    }
+
     // ----- Choosing the cuts -----
 
     private static List<int> ChooseCuts(int barTicks, List<Bar> barsOfStaves, int chunkTicks, HashSet<int> outputSet, ref int leftOutCuts)
@@ -119,8 +135,8 @@ public static class BeatChunker
     }
 
     /// <summary>
-    /// Notes of tracks that are not written may be shortened, and so may drum hits: a drum sounds the same whatever
-    /// length it is written with. Notes of written pitched tracks never are.
+    /// Drum hits may be shortened: a drum sounds the same whatever length it is written with. Notes of written pitched
+    /// tracks never are (tracks that are not written were already cleared).
     /// </summary>
     private static bool MustKeepNotesWhole(Staff staff, HashSet<int> outputSet) =>
         outputSet.Contains((int)staff.Track.Index) && !staff.IsPercussion;
