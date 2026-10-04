@@ -151,7 +151,7 @@ public sealed class BatchProcessor
             log.Write(line);
             finished.Details.ForEach(detail => log.Write($"Details for {finished.RelativePath}: {detail}"));
             RecordEstimateCheckpoint();
-            Send(null, line);
+            Send(null, line, finished.Status);
         }
 
         private void RecordEstimateCheckpoint()
@@ -229,7 +229,9 @@ public sealed class BatchProcessor
                 result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
             }
 
-            int existing = result.Files.Count(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+            // Only songs that wrote nothing because their files were there; a song that wrote some parts was not skipped.
+            int existing = result.Files.Count(file =>
+                file.Status == FileStatus.Skipped && file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
@@ -263,7 +265,8 @@ public sealed class BatchProcessor
             }
         }
 
-        private void Send(string? timeTextOverride, string? logLine)
+        /// <param name="finishedStatus">The status of the file that just finished, when this update is about one.</param>
+        private void Send(string? timeTextOverride, string? logLine, FileStatus? finishedStatus = null)
         {
             if (progress == null)
             {
@@ -287,7 +290,8 @@ public sealed class BatchProcessor
                     clock(),
                     timeText,
                     logLine,
-                    token.IsCancellationRequested);
+                    token.IsCancellationRequested,
+                    finishedStatus);
             }
 
             progress.Report(snapshot);

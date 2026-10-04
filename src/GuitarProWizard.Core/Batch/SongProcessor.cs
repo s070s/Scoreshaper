@@ -281,11 +281,11 @@ public sealed partial class SongProcessor
     private void PreviewOutputs(IReadOnlyList<string> paths, PartReport partReport)
     {
         bool anyToWrite = false;
-        foreach (string plannedPath in paths)
+        var finalPaths = FileNamer.ResolveConflicts(paths, settings.Output.IfFileExists, usedPaths);
+        for (int index = 0; index < paths.Count; index++)
         {
-            string? finalPath = FileNamer.ResolveConflict(plannedPath, settings.Output.IfFileExists, usedPaths);
-            partReport.Outputs.Add(finalPath ?? PartWriter.SkippedOutputText(plannedPath));
-            anyToWrite |= finalPath != null;
+            partReport.Outputs.Add(finalPaths[index] ?? PartWriter.SkippedOutputText(paths[index]));
+            anyToWrite |= finalPaths[index] != null;
         }
 
         partReport.Status = anyToWrite ? FileStatus.Pending : FileStatus.Skipped;
@@ -357,12 +357,14 @@ public sealed partial class SongProcessor
     {
         string songName = SongNameOf(report.SourcePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
+        // {part} and {parts} count the files really written, so names never skip a number for a dropped part.
+        var writtenParts = job.Parts.Where(candidate => !candidate.IsDropped).ToList();
         var values = new FileNameValues
         {
             Song = songName,
             Title = FileNamer.Shorten(song.Score.Title ?? "", FileNamer.MaxSongNameLength),
-            Part = part.PartNumber,
-            Parts = job.Parts.Count,
+            Part = writtenParts.IndexOf(part) + 1,
+            Parts = writtenParts.Count,
             Section = part.SectionName,
             Start = originalBars.Count > 0 ? originalBars.Min() + 1 : 0,
             End = originalBars.Count > 0 ? originalBars.Max() + 1 : 0,

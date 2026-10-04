@@ -25,6 +25,15 @@ public class FileNamerTests
         Assert.Equal("Song - 01", name);
     }
 
+    [Fact]
+    public void Render_KeepsTheSongsOwnName()
+    {
+        var values = new FileNameValues { Song = "Metallica_-_One", Part = 1 };
+
+        Assert.Equal("Metallica_-_One - 1", FileNamer.Render("{song} - {section} - {part}", values));
+        Assert.Equal("my__song_01", FileNamer.Render("{song}_{part:00}", new FileNameValues { Song = "my__song", Part = 1 }));
+    }
+
     [Theory]
     [InlineData("..", "_")]
     [InlineData("Wait For It...", "Wait For It")]
@@ -75,6 +84,20 @@ public class FileNamerTests
         Assert.Null(FileNamer.ResolveConflict(path, ExistingFileMode.Skip, new HashSet<string>()));
         Assert.Equal(path, FileNamer.ResolveConflict(path, ExistingFileMode.Overwrite, new HashSet<string>()));
         Assert.Equal(Path.Combine(folder, "a (2).gp"), FileNamer.ResolveConflict(path, ExistingFileMode.AddNumber, new HashSet<string>()));
+        Directory.Delete(folder, true);
+    }
+
+    [Fact]
+    public void ResolveConflicts_GivesAPartsFilesTheSameNumber()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gpw-names-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "x - 1.gp"), "old");
+        string[] paths = [Path.Combine(folder, "x - 1.gp"), Path.Combine(folder, "x - 1.mid")];
+
+        var finalPaths = FileNamer.ResolveConflicts(paths, ExistingFileMode.AddNumber, new HashSet<string>());
+
+        Assert.Equal(["x - 1 (2).gp", "x - 1 (2).mid"], finalPaths.Select(Path.GetFileName));
         Directory.Delete(folder, true);
     }
 

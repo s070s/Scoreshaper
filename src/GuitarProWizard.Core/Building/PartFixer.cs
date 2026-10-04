@@ -127,15 +127,18 @@ public static class PartFixer
         }
     }
 
-    /// <summary>A section marker on a removed bar moves to the next kept bar.</summary>
+    /// <summary>
+    /// A section marker on a removed bar moves to the next kept bar. A part that starts inside a section starts with
+    /// that section's marker, so a marker on left-out bars before the part (or the section the part starts in) is kept.
+    /// </summary>
     private static void MoveMarkerFromRemovedBars(MasterBar masterBar, IReadOnlyList<int> sourceBars, int position, BarPool pool)
     {
-        if (position == 0 || masterBar.Section != null)
+        if (masterBar.Section != null)
         {
             return;
         }
 
-        int firstRemoved = sourceBars[position - 1] + 1;
+        int firstRemoved = position == 0 ? 0 : sourceBars[position - 1] + 1;
         int lastRemoved = sourceBars[position] - 1;
         for (int barIndex = lastRemoved; barIndex >= firstRemoved; barIndex--)
         {

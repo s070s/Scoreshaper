@@ -187,8 +187,8 @@
                           Value="{Binding Settings.SimilarityPercent}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Match.SimilarityPercent]}" />
-                <CheckBox Content="Same music on different tracks counts as the same" IsChecked="{Binding Settings.MatchAcrossTracks}"
-                          ToolTip="For example a bass line that doubles the guitar. Matters with one file per track or family." />
+                <CheckBox Content="Same music on different tracks gets the same Pattern ID" IsChecked="{Binding Settings.MatchAcrossTracks}"
+                          ToolTip="For example a bass line that doubles the guitar. Only the Pattern IDs change: removing duplicates always compares all tracks of a part together." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="The shortest repeated block of bars that counts as a Pattern.">
                   <TextBlock Text="Shortest Pattern (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumPatternBars, UpdateSourceTrigger=PropertyChanged}" />

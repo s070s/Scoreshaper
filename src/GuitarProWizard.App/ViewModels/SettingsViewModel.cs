@@ -15,14 +15,6 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
-    private const string GuitarPro7Type = ".gp";
-    private const string GuitarPro6Type = ".gpx";
-    private const string GuitarPro5Type = ".gp5";
-    private const string GuitarPro4Type = ".gp4";
-    private const string GuitarPro3Type = ".gp3";
-    private const string MidiType = ".mid";
-    private const string MidiLongType = ".midi";
-
     private WizardSettings settings;
 
     public SettingsViewModel(WizardSettings startSettings)
@@ -76,20 +68,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue);
     }
 
-    public bool IncludeGuitarPro7 { get => HasFileType(GuitarPro7Type); set => SetFileType(GuitarPro7Type, value); }
-    public bool IncludeGuitarPro6 { get => HasFileType(GuitarPro6Type); set => SetFileType(GuitarPro6Type, value); }
-    public bool IncludeGuitarPro5 { get => HasFileType(GuitarPro5Type); set => SetFileType(GuitarPro5Type, value); }
-    public bool IncludeGuitarPro4 { get => HasFileType(GuitarPro4Type); set => SetFileType(GuitarPro4Type, value); }
-    public bool IncludeGuitarPro3 { get => HasFileType(GuitarPro3Type); set => SetFileType(GuitarPro3Type, value); }
+    public bool IncludeGuitarPro7 { get => HasFileType(InputFileTypes.GuitarPro7); set => SetFileType(InputFileTypes.GuitarPro7, value); }
+    public bool IncludeGuitarPro6 { get => HasFileType(InputFileTypes.GuitarPro6); set => SetFileType(InputFileTypes.GuitarPro6, value); }
+    public bool IncludeGuitarPro5 { get => HasFileType(InputFileTypes.GuitarPro5); set => SetFileType(InputFileTypes.GuitarPro5, value); }
+    public bool IncludeGuitarPro4 { get => HasFileType(InputFileTypes.GuitarPro4); set => SetFileType(InputFileTypes.GuitarPro4, value); }
+    public bool IncludeGuitarPro3 { get => HasFileType(InputFileTypes.GuitarPro3); set => SetFileType(InputFileTypes.GuitarPro3, value); }
 
-    /// <summary>One tick box for both MIDI file name endings (.mid and .midi).</summary>
+    /// <summary>One tick box for both MIDI file name endings (.mid and .midi); either one ticks it.</summary>
     public bool IncludeMidi
     {
-        get => HasFileType(MidiType);
+        get => HasFileType(InputFileTypes.Midi) || HasFileType(InputFileTypes.MidiLong);
         set
         {
-            SetFileType(MidiType, value);
-            SetFileType(MidiLongType, value);
+            SetFileType(InputFileTypes.Midi, value);
+            SetFileType(InputFileTypes.MidiLong, value);
         }
     }
 
@@ -305,12 +297,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private bool HasFileType(string fileType) => settings.Input.FileTypes.Contains(fileType);
+    // File endings are matched without regard to letter case, like the scanner does (".GP" is ".gp").
+    private bool HasFileType(string fileType) => settings.Input.FileTypes.Contains(fileType, StringComparer.OrdinalIgnoreCase);
 
     private void SetFileType(string fileType, bool include, [CallerMemberName] string? propertyName = null)
     {
         List<string> fileTypes = settings.Input.FileTypes;
-        if (fileTypes.Contains(fileType) == include)
+        if (HasFileType(fileType) == include)
         {
             return;
         }
@@ -321,7 +314,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         else
         {
-            fileTypes.Remove(fileType);
+            fileTypes.RemoveAll(existing => existing.Equals(fileType, StringComparison.OrdinalIgnoreCase));
         }
 
         OnPropertyChanged(propertyName);

@@ -10,7 +10,8 @@ public sealed class EveryNBarsSplit : ISplitMethod
         var bars = context.KeptBars;
         int barsPerPart = Math.Max(1, context.Settings.BarsPerPart);
         var cuts = new List<Cut>();
-        for (int position = barsPerPart; position < bars.Count; position += barsPerPart)
+        int firstCut = bars.Count == 0 ? barsPerPart : barsPerPart + CutRules.PickupOffset(context.Analysis, bars[0]);
+        for (int position = firstCut; position < bars.Count; position += barsPerPart)
         {
             cuts.Add(new Cut(position, BoundaryReason.EveryN));
         }

@@ -22,11 +22,25 @@ public sealed class WizardSettings
     }
 }
 
+/// <summary>Input file endings: the one list used by the defaults, the scanner and the app's tick boxes.</summary>
+public static class InputFileTypes
+{
+    public const string GuitarPro7 = ".gp";
+    public const string GuitarPro6 = ".gpx";
+    public const string GuitarPro5 = ".gp5";
+    public const string GuitarPro4 = ".gp4";
+    public const string GuitarPro3 = ".gp3";
+    public const string Midi = ".mid";
+    public const string MidiLong = ".midi";
+
+    public static IReadOnlyList<string> All { get; } = [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong];
+}
+
 public sealed class InputSettings
 {
     public string InputFolder { get; set; } = "";
     public bool IncludeSubfolders { get; set; } = true;
-    public List<string> FileTypes { get; set; } = [".gp", ".gpx", ".gp5", ".gp4", ".gp3", ".mid", ".midi"];
+    public List<string> FileTypes { get; set; } = [.. InputFileTypes.All];
 }
 
 public sealed class SplitSettings

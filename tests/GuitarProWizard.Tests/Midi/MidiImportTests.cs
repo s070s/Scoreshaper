@@ -188,6 +188,40 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_KeepsATempoChangeInsideABar()
+    {
+        // 120 BPM, then 60 BPM from the middle of bar 1 (beat 3).
+        var conductor = Chunk((0, new SetTempoEvent(500_000)), (2 * Quarter, new SetTempoEvent(1_000_000)));
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, 4 * Quarter, 40), (4 * Quarter, 8 * Quarter, 42));
+        var file = new MidiFile(conductor, guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream);
+
+        var score = MidiImporter.ToScore(stream.ToArray(), []);
+
+        var change = Assert.Single(score.MasterBars[0].TempoAutomations, automation => automation.RatioPosition > 0);
+        Assert.Equal((60.0, 0.5), (change.Value, change.RatioPosition));
+    }
+
+    [Fact]
+    public void Import_ChannelsWithoutAnInstrumentStayApart()
+    {
+        // One MIDI track, no instrument changes: a bass line on channel 1 and a lead on channel 2.
+        var chunk = Chunk(
+            (0, new NoteOnEvent((SevenBitNumber)40, (SevenBitNumber)100) { Channel = (FourBitNumber)0 }),
+            (Quarter, new NoteOffEvent((SevenBitNumber)40, (SevenBitNumber)0) { Channel = (FourBitNumber)0 }),
+            (0, new NoteOnEvent((SevenBitNumber)72, (SevenBitNumber)100) { Channel = (FourBitNumber)1 }),
+            (Quarter, new NoteOffEvent((SevenBitNumber)72, (SevenBitNumber)0) { Channel = (FourBitNumber)1 }));
+        var file = new MidiFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream);
+
+        var score = MidiImporter.ToScore(stream.ToArray(), []);
+
+        Assert.Equal(2, score.Tracks.Count);
+    }
+
+    [Fact]
     public void IsMidi_LooksAtTheFileStartNotTheName()
     {
         Assert.True(MidiImporter.IsMidi(BandMidi()));

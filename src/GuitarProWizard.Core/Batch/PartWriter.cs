@@ -44,9 +44,11 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
 
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         bool anyWritten = false;
-        foreach (string plannedPath in plannedPaths)
+        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
+        for (int index = 0; index < plannedPaths.Count; index++)
         {
-            string? finalPath = FileNamer.ResolveConflict(plannedPath, settings.Output.IfFileExists, usedPaths);
+            string plannedPath = plannedPaths[index];
+            string? finalPath = finalPaths[index];
             if (finalPath == null)
             {
                 report.Outputs.Add(SkippedOutputText(plannedPath));

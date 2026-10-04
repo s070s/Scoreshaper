@@ -7,6 +7,13 @@ public static class CutRules
     /// Where to cut a stretch that has no good boundary: the length that splits it into equal pieces no longer than the
     /// maximum, so no piece ends up shorter than the minimum when that can be avoided (15 bars, 5-7 → 5, 5, 5).
     /// </summary>
+    /// <summary>
+    /// 1 when the given bar is the song's pickup bar (anacrusis), else 0: counting bars in groups (every N bars, the 4-bar
+    /// grid) starts after the pickup, so parts begin on the first full bar of a phrase.
+    /// </summary>
+    public static int PickupOffset(SongAnalysis analysis, int firstBar) =>
+        firstBar < analysis.Bars.Count && analysis.Bars[firstBar].IsAnacrusis ? 1 : 0;
+
     public static int EvenCutLength(int length, int minimum, int maximum)
     {
         int pieces = (length + maximum - 1) / maximum;

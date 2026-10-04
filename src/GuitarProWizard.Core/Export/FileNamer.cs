@@ -51,12 +51,34 @@ public static partial class FileNamer
     [GeneratedRegex(@"\s{2,}")]
     private static partial Regex RepeatedSpaces();
 
+    // Stands in for a filled value while the separators are tidied; this character never appears in names.
+    private const char ValueMark = '\u0001';
+
+    [GeneratedRegex(@"\u0001(\d+)\u0001")]
+    private static partial Regex ValueMarkPattern();
+
+    /// <summary>
+    /// Fills the template. Separators left over by empty variables are tidied before the values go in, so the tidy-up
+    /// never changes the song's or section's own name ("Metallica_-_One" stays as it is).
+    /// </summary>
     public static string Render(string template, FileNameValues values)
     {
-        string name = VariablePattern().Replace(template, match => ValueFor(match, values));
-        name = RepeatedSeparators().Replace(name, " - ");
-        name = RepeatedSpaces().Replace(name, " ");
-        name = EdgeSeparators().Replace(name, "");
+        var filledValues = new List<string>();
+        string skeleton = VariablePattern().Replace(template, match =>
+        {
+            string value = ValueFor(match, values);
+            if (value.Length == 0 || value == match.Value)
+            {
+                return value;
+            }
+
+            filledValues.Add(value);
+            return $"{ValueMark}{filledValues.Count - 1}{ValueMark}";
+        });
+        skeleton = RepeatedSeparators().Replace(skeleton, " - ");
+        skeleton = RepeatedSpaces().Replace(skeleton, " ");
+        skeleton = EdgeSeparators().Replace(skeleton, "");
+        string name = ValueMarkPattern().Replace(skeleton, match => filledValues[int.Parse(match.Groups[1].Value)]);
         name = ReplaceInvalidCharacters(name);
         return name.Length == 0 ? $"{FallbackName} {values.Part}" : SafeName(name);
     }
@@ -132,39 +154,53 @@ public static partial class FileNamer
     private static string Pad(int number, string padding) =>
         number.ToString().PadLeft(padding.Length, '0');
 
+    /// <summary>Final path for one new output, or null when it must be skipped (see ResolveConflicts).</summary>
+    public static string? ResolveConflict(string path, ExistingFileMode mode, ISet<string> usedInThisRun) =>
+        ResolveConflicts([path], mode, usedInThisRun)[0];
+
     /// <summary>
-    /// Final path for a new output, or null when it must be skipped. Paths already used in this run always get a
-    /// number, so one run never overwrites its own outputs.
+    /// Final paths for one part's outputs (its .gp and .mid), or null for one that must be skipped. Paths already used
+    /// in this run always get a number, so one run never overwrites its own outputs; when a number is needed, all
+    /// outputs of the part get the same number, so they keep matching names.
     /// </summary>
-    public static string? ResolveConflict(string path, ExistingFileMode mode, ISet<string> usedInThisRun)
+    public static List<string?> ResolveConflicts(IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun)
     {
         lock (usedInThisRun)
         {
-            bool usedBefore = usedInThisRun.Contains(path);
-            if (!usedBefore && File.Exists(path) && mode == ExistingFileMode.Skip)
+            bool usedBefore = paths.Any(usedInThisRun.Contains);
+            bool exists = paths.Any(File.Exists);
+            bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
+            var finalPaths = needsNumber
+                ? NextFreePaths(paths, usedInThisRun)
+                : paths.Select(path => File.Exists(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
+            foreach (string? finalPath in finalPaths)
             {
-                return null;
+                if (finalPath != null)
+                {
+                    usedInThisRun.Add(finalPath);
+                }
             }
 
-            bool needsNumber = usedBefore || (File.Exists(path) && mode == ExistingFileMode.AddNumber);
-            string finalPath = needsNumber ? NextFreePath(path, usedInThisRun) : path;
-            usedInThisRun.Add(finalPath);
-            return finalPath;
+            return finalPaths;
         }
     }
 
-    private static string NextFreePath(string path, ISet<string> usedInThisRun)
+    /// <summary>The lowest " (N)" number that is free for every path.</summary>
+    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun)
     {
-        string folder = Path.GetDirectoryName(path) ?? "";
-        string name = Path.GetFileNameWithoutExtension(path);
-        string extension = Path.GetExtension(path);
         for (int number = 2; ; number++)
         {
-            string candidate = Path.Combine(folder, $"{name} ({number}){extension}");
-            if (!File.Exists(candidate) && !usedInThisRun.Contains(candidate))
+            var candidates = paths.Select(path => WithNumber(path, number)).ToList();
+            if (candidates.All(candidate => !File.Exists(candidate) && !usedInThisRun.Contains(candidate)))
             {
-                return candidate;
+                return [.. candidates];
             }
         }
+    }
+
+    private static string WithNumber(string path, int number)
+    {
+        string folder = Path.GetDirectoryName(path) ?? "";
+        return Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(path)} ({number}){Path.GetExtension(path)}");
     }
 }

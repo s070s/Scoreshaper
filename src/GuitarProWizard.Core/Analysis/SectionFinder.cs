@@ -148,7 +148,8 @@ public static class SectionFinder
         score += IsEmptyRunEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
         score += bar.TempoChange ? MediumBoundaryPoints : 0;
         score += StartsPattern(analysis, match, candidate) ? MediumBoundaryPoints : 0;
-        score += (candidate - lastBoundary) % GridBars == 0 ? GridPoints : 0;
+        int gridStart = lastBoundary + CutRules.PickupOffset(analysis, lastBoundary);
+        score += (candidate - gridStart) % GridBars == 0 ? GridPoints : 0;
         return score;
     }
 

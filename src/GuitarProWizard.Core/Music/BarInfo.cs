@@ -26,7 +26,9 @@ public static class BarInfoReader
         MasterBar? previous = null;
         foreach (var masterBar in score.MasterBars)
         {
-            bool tempoChange = masterBar.TempoAutomations.Count > 0 && previous != null;
+            // Only a real change counts: a file that repeats "120 BPM" at a bar keeps the same tempo there.
+            double tempoBefore = tempo;
+            bool tempoChange = previous != null && masterBar.TempoAutomations.Any(automation => automation.Value != tempoBefore);
             double tempoAtStart = TempoSetAtStart(masterBar) ?? tempo;
             tempo = TempoAtEnd(masterBar) ?? tempo;
 

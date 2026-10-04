@@ -9,6 +9,7 @@ public static class Program
     private const int ExitSuccess = 0;
     private const int ExitSomeFilesFailed = 1;
     private const int ExitBadArguments = 2;
+    private const int ExitStopped = 3;
 
     public static async Task<int> Main(string[] args)
     {
@@ -77,12 +78,19 @@ public static class Program
 
         var progress = new ConsoleProgress();
         var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token);
-        Console.WriteLine($"Successful {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Cancelled {result.Cancelled}");
+        // A dry run writes nothing, so its "successful" songs are only planned.
+        string doneWord = dryRun ? "Planned" : "Successful";
+        Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Cancelled {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         result.Notices.ForEach(Console.WriteLine);
         if (result.ReportFolder.Length > 0)
         {
             Console.WriteLine($"Report: {result.ReportFolder}");
+        }
+
+        if (result.WasCancelled)
+        {
+            return ExitStopped;
         }
 
         return result.Failed > 0 ? ExitSomeFilesFailed : ExitSuccess;
@@ -100,7 +108,7 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
     {
         lock (gate)
         {
-            bool isFailure = value.LogLine != null && value.LogLine.StartsWith(nameof(FileStatus.Failed), StringComparison.Ordinal);
+            bool isFailure = value.FinishedFileStatus == FileStatus.Failed;
             if (isFailure)
             {
                 Console.WriteLine("  " + value.LogLine);
@@ -123,6 +131,9 @@ public sealed class CommandLineOptions
     public const string Usage =
         "Usage: GuitarProWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]";
 
+    private const string OptionPrefix = "--";
+    private const string DryRunOption = "--dry-run";
+
     public string Input { get; private set; } = "";
     public string Output { get; private set; } = "";
     public string Preset { get; private set; } = BuiltInPresets.DefaultPresetName;
@@ -136,24 +147,27 @@ public sealed class CommandLineOptions
         for (int index = 0; index < args.Length; index++)
         {
             string name = args[index];
-            if (name == "--dry-run")
+            if (name == DryRunOption)
             {
                 options.DryRun = true;
                 continue;
             }
 
-            if (index + 1 >= args.Length)
+            if (!KnownValueOptions.Contains(name))
+            {
+                error = $"Unknown option {name}.";
+                return null;
+            }
+
+            // A value never starts with "--": "--input --output b" is a missing input folder, not a folder named "--output".
+            bool hasValue = index + 1 < args.Length && !args[index + 1].StartsWith(OptionPrefix, StringComparison.Ordinal);
+            if (!hasValue)
             {
                 error = $"Missing value after {name}.";
                 return null;
             }
 
-            string value = args[++index];
-            if (!options.TrySet(name, value))
-            {
-                error = $"Unknown option {name}.";
-                return null;
-            }
+            options.Set(name, args[++index]);
         }
 
         if (options.Input.Length == 0 || options.Output.Length == 0)
@@ -165,15 +179,16 @@ public sealed class CommandLineOptions
         return options;
     }
 
-    private bool TrySet(string name, string value)
+    private static readonly HashSet<string> KnownValueOptions = ["--input", "--output", "--preset", "--settings"];
+
+    private void Set(string name, string value)
     {
         switch (name)
         {
-            case "--input": Input = value; return true;
-            case "--output": Output = value; return true;
-            case "--preset": Preset = value; return true;
-            case "--settings": SettingsFile = value; return true;
-            default: return false;
+            case "--input": Input = value; break;
+            case "--output": Output = value; break;
+            case "--preset": Preset = value; break;
+            case "--settings": SettingsFile = value; break;
         }
     }
 }

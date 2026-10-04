@@ -83,8 +83,9 @@ public static class MidiFileReader
     }
 
     /// <summary>
-    /// One part per MIDI track and instrument. Channels of one track that play the same instrument are joined: some
-    /// writers (alphaTab too) put bent notes of a guitar on a second channel, which is still the same guitar.
+    /// One part per MIDI track and instrument. Channels of one track that set the same instrument are joined: some
+    /// writers (alphaTab too) put bent notes of a guitar on a second channel, which is still the same guitar. Channels
+    /// that never set an instrument stay apart, since nothing says they are the same instrument.
     /// </summary>
     private static void AddParts(MidiSong song, MidiFile file)
     {
@@ -93,14 +94,14 @@ public static class MidiFileReader
         {
             var chunk = chunks[chunkIndex];
             var instruments = chunk.GetNotes()
-                .GroupBy(note => (IsDrums: note.Channel == DrumChannel, Program: ProgramFor(chunks, chunk, note.Channel)))
+                .GroupBy(note => KeyFor(chunks, chunk, note.Channel))
                 .ToList();
             string chunkName = TrackName(chunk);
             foreach (var instrumentNotes in instruments)
             {
                 var part = new MidiPart
                 {
-                    Name = PartName(chunkName, chunkIndex, instrumentNotes.Key.IsDrums, instrumentNotes.Key.Program, instruments.Count > 1),
+                    Name = PartName(chunkName, chunkIndex, instrumentNotes.Key, instruments.Count > 1),
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
                 };
@@ -110,28 +111,36 @@ public static class MidiFileReader
         }
     }
 
-    /// <summary>The track's own name; without one, the instrument family and track number (e.g. "Guitars (track 2)").</summary>
-    private static string PartName(string chunkName, int chunkIndex, bool isDrums, int program, bool trackHasSeveralInstruments)
-    {
-        string family = isDrums ? "Drums" : InstrumentFamilies.OfProgram(program).ToString();
-        if (chunkName.Length == 0)
-        {
-            return $"{family} (track {chunkIndex + 1})";
-        }
+    /// <summary>Channel = JoinedChannels when channels that set this instrument are one part.</summary>
+    private readonly record struct InstrumentKey(bool IsDrums, int Program, int Channel);
 
-        return trackHasSeveralInstruments ? $"{chunkName} ({family})" : chunkName;
+    private const int JoinedChannels = -1;
+    private const int DefaultProgram = 0;
+
+    /// <summary>
+    /// The channel's instrument: its first instrument change in its own track, else anywhere in the file. A channel
+    /// that never sets one plays piano (0) and stays a part of its own.
+    /// </summary>
+    private static InstrumentKey KeyFor(List<TrackChunk> chunks, TrackChunk ownChunk, int channel)
+    {
+        int? program = FirstProgram(ownChunk, channel)
+            ?? chunks.Select(chunk => FirstProgram(chunk, channel)).FirstOrDefault(found => found.HasValue);
+        bool isDrums = channel == DrumChannel;
+        bool joinable = isDrums || program.HasValue;
+        return new InstrumentKey(isDrums, program ?? DefaultProgram, joinable ? JoinedChannels : channel);
     }
 
-    /// <summary>The first instrument change for the channel in its own track, else anywhere in the file, else piano (0).</summary>
-    private static int ProgramFor(List<TrackChunk> chunks, TrackChunk ownChunk, int channel)
+    /// <summary>The track's own name; without one, the instrument family and track number (e.g. "Guitars (track 2)").</summary>
+    private static string PartName(string chunkName, int chunkIndex, InstrumentKey key, bool trackHasSeveralInstruments)
     {
-        int? own = FirstProgram(ownChunk, channel);
-        if (own.HasValue)
+        string family = key.IsDrums ? "Drums" : InstrumentFamilies.OfProgram(key.Program).ToString();
+        string channel = key.Channel == JoinedChannels || !trackHasSeveralInstruments ? "" : $", channel {key.Channel + 1}";
+        if (chunkName.Length == 0)
         {
-            return own.Value;
+            return $"{family} (track {chunkIndex + 1}{channel})";
         }
 
-        return chunks.Select(chunk => FirstProgram(chunk, channel)).FirstOrDefault(program => program.HasValue) ?? 0;
+        return trackHasSeveralInstruments ? $"{chunkName} ({family}{channel})" : chunkName;
     }
 
     private static int? FirstProgram(TrackChunk chunk, int channel)

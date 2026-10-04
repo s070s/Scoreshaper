@@ -308,7 +308,8 @@ public static class SplitRules
             return RepeatPriority;
         }
 
-        return position % GridBars == 0 ? GridPriority : 0;
+        int gridPosition = position - CutRules.PickupOffset(context.Analysis, bars[0]);
+        return gridPosition % GridBars == 0 ? GridPriority : 0;
     }
 
     private static bool IsInsideShortBlock(int previousBar, int bar, SplitContext context)

@@ -148,6 +148,19 @@ public class SplitRuleTests
     }
 
     [Fact]
+    public void EveryNBars_CountsFromTheFirstFullBarAfterAPickup()
+    {
+        var bars = PlainBars(9);
+        bars[0] = bars[0] with { IsAnacrusis = true };
+        var settings = EveryN(4);
+        settings.MinimumBarsPerPart = 1;
+
+        var result = Split(Analysis(bars), settings);
+
+        Assert.Equal([5, 4], PartSizes(result));
+    }
+
+    [Fact]
     public void Snap_NeverMakesAPartLongerThanTheMaximum()
     {
         var analysis = Analysis(64);
