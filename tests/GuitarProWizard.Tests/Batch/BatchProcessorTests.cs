@@ -60,6 +60,26 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_ShowsAWholeSongRemovalThatFallsBetweenParts()
+    {
+        // A A B, four bars each: the second A is removed before splitting into 4-bar parts, so it lies between the parts.
+        string songFolder = Path.Combine(root, "removal");
+        Directory.CreateDirectory(songFolder);
+        File.WriteAllBytes(Path.Combine(songFolder, "riff.gp"),
+            TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 3, 5, 0, 2, 3, 5, 7, 8, 10, 12)));
+        var settings = SettingsFor("Every 4 bars");
+        settings.Input.InputFolder = songFolder;
+        settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
+
+        var result = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+
+        var parts = result.Files.Single().Parts;
+        Assert.Equal(["1-4", "9-12"], parts.Select(part => part.OriginalBars));
+        Assert.Equal("", parts[0].RemovedDuplicates);
+        Assert.StartsWith("bars 5-8 left out", parts[1].RemovedDuplicates);
+    }
+
+    [Fact]
     public async Task Process_SongsWithTheSameNameGetTheirOwnFolders()
     {
         File.Copy(Path.Combine(input, "song.gp"), Path.Combine(input, "song.gp5"));

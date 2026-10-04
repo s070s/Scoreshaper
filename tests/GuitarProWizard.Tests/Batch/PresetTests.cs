@@ -119,6 +119,20 @@ public sealed class PresetTests : IDisposable
     }
 
     [Fact]
+    public async Task PracticeLoops_KeepEachLoopWholeAndDropRepeatedLoops()
+    {
+        // A riff "A B A B" twice: each 4-bar loop must keep all 4 bars; the second loop is the same as the first.
+        File.WriteAllBytes(Path.Combine(input, "loop.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 0, 2, 0, 2, 0, 2)));
+
+        var result = await Run("Practice loops: 4 bars, each once");
+
+        var parts = result.Files.Single(file => file.RelativePath == "loop.gp").Parts;
+        Assert.Equal(["1-4", "5-8"], parts.Select(part => part.OriginalBars));
+        Assert.Equal([FileStatus.Success, FileStatus.Skipped], parts.Select(part => part.Status));
+        Assert.Equal("", parts[0].RemovedDuplicates);
+    }
+
+    [Fact]
     public async Task TrackWithoutNotes_IsSkippedWithAClearReason()
     {
         var silentDrums = TrackSongs.Build("\\track \"Guitar\" :4 0.6 2.6 r r |", "\\track \"Drums\" \\instrument percussion :4 r r r r |");

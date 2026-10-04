@@ -24,6 +24,7 @@ public sealed class BarPool
         Sections = Template.MasterBars.Select(masterBar => masterBar.Section).ToList();
         NoteCounts = Template.Tracks.Select(CountNotesPerBar).ToList();
         SoundsAtBarStart = Template.Tracks.Select(SoundCarrier.ReadSoundsAtBarStarts).ToList();
+        RepeatBlocks = Analysis.RepeatBlockFinder.Find(BarInfos);
         HasJumps = Template.MasterBars.Any(masterBar => masterBar.Directions != null && masterBar.Directions.Any());
     }
 
@@ -39,6 +40,9 @@ public sealed class BarPool
 
     /// <summary>SoundsAtBarStart[track][bar] = instrument, volume and pan changes in effect when the bar starts.</summary>
     public IReadOnlyList<Dictionary<AutomationType, double>[]> SoundsAtBarStart { get; }
+
+    /// <summary>The song's repeat blocks, which say where a repeat without a start sign begins.</summary>
+    public IReadOnlyList<Analysis.RepeatBlock> RepeatBlocks { get; }
 
     /// <summary>True when the song has D.C./D.S./Coda style jumps.</summary>
     public bool HasJumps { get; }

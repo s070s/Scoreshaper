@@ -106,7 +106,8 @@ public static class SectionFinder
                 return;
             }
 
-            best ??= new SectionStart(lastBoundary + maximum, BoundaryReason.Maximum, null);
+            int evenCut = CutRules.EvenCutLength(stretchEnd - lastBoundary, minimum, maximum);
+            best ??= new SectionStart(lastBoundary + evenCut, BoundaryReason.Maximum, null);
             starts.Add(best);
             lastBoundary = best.Bar;
         }
@@ -170,7 +171,10 @@ public static class SectionFinder
 
     private static bool IsRepeatEdge(SongAnalysis analysis, int candidate)
     {
-        if (analysis.Bars[candidate].IsRepeatStart || analysis.Bars[candidate - 1].IsRepeatEnd)
+        // A repeat end followed by the next ending ("1." then "2.") is still inside the repeated block.
+        var bar = analysis.Bars[candidate];
+        bool afterRepeatEnd = analysis.Bars[candidate - 1].IsRepeatEnd && bar.AlternateEndings == 0;
+        if (bar.IsRepeatStart || afterRepeatEnd)
         {
             return true;
         }

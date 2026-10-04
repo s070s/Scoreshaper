@@ -16,7 +16,8 @@ public sealed class SongJob
     public required TrackGroup Group { get; init; }
     public required SongAnalysis Analysis { get; init; }
     public List<PartPlan> Parts { get; set; } = [];
-    public List<string> WholeSongRemoved { get; } = [];
+    /// <summary>Repeats left out of the whole song before splitting.</summary>
+    public List<RemovedRepeat> WholeSongRemoved { get; } = [];
     public List<string> Warnings { get; } = [];
 }
 
@@ -44,10 +45,11 @@ public static class SongPlanner
         var split = Splitter.Split(analysis, bars, settings.Split);
         job.Parts = split.Parts;
         job.Warnings.AddRange(split.Warnings);
-        if (mode is DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both)
+        if (mode is DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both or DuplicateRemovalMode.RepeatedParts)
         {
             var barsBefore = job.Parts.SelectMany(part => part.Bars).ToHashSet();
-            DuplicateRemover.RemoveAfterSplitting(job.Parts, analysis, settings.Match, settings.Duplicates);
+            bool insideParts = mode != DuplicateRemovalMode.RepeatedParts;
+            DuplicateRemover.RemoveAfterSplitting(job.Parts, analysis, settings.Match, settings.Duplicates, insideParts);
             barsBefore.ExceptWith(job.Parts.SelectMany(part => part.Bars));
             removedOnPurpose.UnionWith(barsBefore);
         }

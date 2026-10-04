@@ -4,7 +4,8 @@ public enum SplitMethod { WholeSong, EveryNBars, BySections, ByRepeats, EqualPar
 
 public enum CompareMode { NotesAndRhythm, Exact }
 
-public enum DuplicateRemovalMode { Off, InWholeSong, AfterSplitting, Both }
+/// <summary>RepeatedParts: only whole parts that sound like an earlier part are dropped; nothing is cut out of a part.</summary>
+public enum DuplicateRemovalMode { Off, InWholeSong, AfterSplitting, Both, RepeatedParts }
 
 public enum KeepWhichCopies { First, Last }
 

@@ -1,16 +1,34 @@
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
 
 namespace GuitarProWizard.Core.Duplicates;
+
+/// <summary>
+/// One left-out copy: its bars and what it repeats (a Pattern ID, or the kept copy's bars). Bars are the song's working
+/// bar indexes; the report turns them into original bar numbers when it writes the text.
+/// </summary>
+public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> CopyOf, string PatternId)
+{
+    /// <summary>"bars 9-12 left out: repeat of P1", with each bar index turned into a song bar by toOriginal.</summary>
+    public string Describe(Func<int, int> toOriginal)
+    {
+        string original = PatternId.Length > 0 ? PatternId : BarRanges.Describe(CopyOf.Select(toOriginal).ToList());
+        return $"{BarRanges.Describe(Bars.Select(toOriginal).ToList())} left out: repeat of {original}";
+    }
+}
 
 public sealed class RemovalResult
 {
     /// <summary>Source bar indexes that stay, in order.</summary>
     public List<int> KeptBars { get; set; } = [];
 
-    /// <summary>Plain descriptions, e.g. "bars 9-12 left out: repeat of P1" (1-based original bar numbers).</summary>
-    public List<string> Removed { get; set; } = [];
+    /// <summary>Left-out copies, in song order.</summary>
+    public List<RemovedRepeat> Removed { get; set; } = [];
+
+    /// <summary>Plain descriptions with bar numbers as they are (no write-out or beat parts).</summary>
+    public List<string> Descriptions => Removed.Select(removed => removed.Describe(bar => bar)).ToList();
 }
 
 /// <summary>OWNER: module B. Spec 6.2. Uses analysis.AnalysisMusic, RepeatBlocks and a PatternMatcher.</summary>
@@ -32,32 +50,43 @@ public static class DuplicateRemover
     }
 
     /// <summary>
-    /// "After splitting": removes repeats inside each part (updates part.Bars and part.RemovedDuplicates), then sets
-    /// part.SameAs = "Part N" for parts whose music matches an earlier kept part (respecting CopiesToKeep/Keep).
+    /// "After splitting": removes repeats inside each part when insideParts is true (updates part.Bars and
+    /// part.RemovedDuplicates), then sets part.SameAs = "Part N" for parts whose music matches an earlier kept part
+    /// (respecting CopiesToKeep/Keep).
     /// </summary>
     public static void RemoveAfterSplitting(
-        IList<PartPlan> parts, SongAnalysis analysis, MatchSettings match, DuplicateSettings duplicates)
+        IList<PartPlan> parts, SongAnalysis analysis, MatchSettings match, DuplicateSettings duplicates, bool insideParts = true)
     {
         var matcher = new PatternMatcher(analysis.AnalysisMusic, match);
+        if (insideParts)
+        {
+            RemoveInsideParts(parts, analysis, matcher, duplicates);
+        }
+
+        MarkSameParts(parts, analysis, matcher, duplicates);
+    }
+
+    private static void RemoveInsideParts(
+        IList<PartPlan> parts, SongAnalysis analysis, PatternMatcher matcher, DuplicateSettings duplicates)
+    {
         foreach (var part in parts)
         {
             var result = RemoveRepeats(part.Bars, analysis, matcher, duplicates);
             part.Bars = result.KeptBars;
             part.RemovedDuplicates.AddRange(result.Removed);
         }
-
-        MarkSameParts(parts, analysis, matcher, duplicates);
     }
 
     private static RemovalResult RemoveRepeats(
         IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher, DuplicateSettings duplicates)
     {
-        var groups = new RepeatScanner(bars, analysis, matcher).FindRepeatGroups();
+        bool earlierCopyIsKept = duplicates.Keep == KeepWhichCopies.First;
+        var groups = new RepeatScanner(bars, analysis, matcher, earlierCopyIsKept).FindRepeatGroups();
         var leftOut = new bool[bars.Count];
-        var descriptions = new List<(int Position, string Text)>();
+        var removed = new List<(int Position, RemovedRepeat Repeat)>();
         foreach (var group in groups)
         {
-            AddLeftOutCopies(group, bars, analysis, duplicates, leftOut, descriptions);
+            AddLeftOutCopies(group, bars, analysis, duplicates, leftOut, removed);
         }
 
         var result = new RemovalResult();
@@ -69,9 +98,7 @@ public static class DuplicateRemover
             }
         }
 
-        result.Removed = descriptions.OrderBy(description => description.Position)
-            .Select(description => description.Text)
-            .ToList();
+        result.Removed = removed.OrderBy(copy => copy.Position).Select(copy => copy.Repeat).ToList();
         return result;
     }
 
@@ -81,11 +108,12 @@ public static class DuplicateRemover
         SongAnalysis analysis,
         DuplicateSettings duplicates,
         bool[] leftOut,
-        List<(int Position, string Text)> descriptions)
+        List<(int Position, RemovedRepeat Repeat)> removed)
     {
         var copiesLeftOut = ChooseCopiesToLeaveOut(group.Starts.Count, duplicates);
         int firstKeptStart = group.Starts[Array.IndexOf(copiesLeftOut, false)];
-        string original = DescribeOriginal(group, firstKeptStart, bars, analysis);
+        var keptBars = bars.Skip(firstKeptStart).Take(group.Length).ToList();
+        string patternId = FindGroupPatternId(group, bars, analysis);
         for (int copy = 0; copy < group.Starts.Count; copy++)
         {
             if (!copiesLeftOut[copy])
@@ -96,7 +124,7 @@ public static class DuplicateRemover
             int start = group.Starts[copy];
             Array.Fill(leftOut, true, start, group.Length);
             var copyBars = bars.Skip(start).Take(group.Length).ToList();
-            descriptions.Add((start, $"{DescribeBars(copyBars)} left out: repeat of {original}"));
+            removed.Add((start, new RemovedRepeat(copyBars, keptBars, patternId)));
         }
     }
 
@@ -116,8 +144,8 @@ public static class DuplicateRemover
         return leaveOut;
     }
 
-    /// <summary>The Pattern ID when the song's Pattern list has this block; otherwise the kept copy's bars.</summary>
-    private static string DescribeOriginal(RepeatGroup group, int keptStart, IReadOnlyList<int> bars, SongAnalysis analysis)
+    /// <summary>The Pattern ID when the song's Pattern list has this block; otherwise "".</summary>
+    private static string FindGroupPatternId(RepeatGroup group, IReadOnlyList<int> bars, SongAnalysis analysis)
     {
         foreach (int start in group.Starts)
         {
@@ -128,7 +156,7 @@ public static class DuplicateRemover
             }
         }
 
-        return DescribeBars(bars.Skip(keptStart).Take(group.Length).ToList());
+        return "";
     }
 
     private static string? FindPatternId(
@@ -143,29 +171,6 @@ public static class DuplicateRemover
 
         var occurrence = patterns.FirstOrDefault(pattern => pattern.StartBar == firstBar && pattern.BarCount == length);
         return occurrence?.PatternId;
-    }
-
-    /// <summary>"bar 5", "bars 9-12" or "bars 9-10, 14-15" (1-based bar numbers).</summary>
-    private static string DescribeBars(IReadOnlyList<int> sourceBars)
-    {
-        var runs = new List<string>();
-        int runStart = 0;
-        for (int index = 1; index <= sourceBars.Count; index++)
-        {
-            bool runContinues = index < sourceBars.Count && sourceBars[index] == sourceBars[index - 1] + 1;
-            if (runContinues)
-            {
-                continue;
-            }
-
-            int firstNumber = sourceBars[runStart] + 1;
-            int lastNumber = sourceBars[index - 1] + 1;
-            runs.Add(firstNumber == lastNumber ? $"{firstNumber}" : $"{firstNumber}-{lastNumber}");
-            runStart = index;
-        }
-
-        string word = sourceBars.Count == 1 ? "bar" : "bars";
-        return $"{word} {string.Join(", ", runs)}";
     }
 
     private static void MarkSameParts(

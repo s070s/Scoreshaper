@@ -20,6 +20,7 @@ public static class Choices
         new(DuplicateRemovalMode.InWholeSong, "In the whole song"),
         new(DuplicateRemovalMode.AfterSplitting, "After splitting"),
         new(DuplicateRemovalMode.Both, "Both"),
+        new(DuplicateRemovalMode.RepeatedParts, "Repeated parts only"),
     ];
 
     public static IReadOnlyList<Choice<KeepWhichCopies>> KeepCopies { get; } =

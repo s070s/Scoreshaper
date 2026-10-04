@@ -28,6 +28,30 @@ public class SectionFinderTests
     }
 
     [Fact]
+    public void FromMusic_NoGoodBoundary_GivesEvenSections()
+    {
+        var sections = FindSections(Analysis(15), SectionSettings(false, true, 5, 7));
+
+        Assert.Equal([0, 5, 10], sections.Select(section => section.StartBar));
+    }
+
+    [Fact]
+    public void FromMusic_SecondEndingIsNotANewSection()
+    {
+        // |: 0 1 2 | 1st ending 3 :| 2nd ending 4 | 5 6 7 ...
+        var bars = PlainBars(12);
+        bars[0] = Bar(0, repeatStart: true);
+        bars[3] = Bar(3, repeatEnd: true, alternateEndings: 1);
+        bars[4] = Bar(4, alternateEndings: 2);
+        var analysis = Analysis(bars);
+        analysis.RepeatBlocks = Core.Analysis.RepeatBlockFinder.Find(bars);
+
+        var sections = FindSections(analysis, SectionSettings(false, true, 2, 32));
+
+        Assert.DoesNotContain(4, sections.Select(section => section.StartBar));
+    }
+
+    [Fact]
     public void Markers_AreBoundariesAndNames()
     {
         var bars = PlainBars(12);

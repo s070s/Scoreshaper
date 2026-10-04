@@ -201,7 +201,7 @@
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Match.MaximumPatternBars]}" />
 
                 <TextBlock Text="Remove duplicates" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="In the whole song: before cutting. After splitting: inside each part, then whole parts that sound like an earlier part.">
+                <DockPanel Style="{StaticResource Field}" ToolTip="In the whole song: before cutting. After splitting: inside each part, then whole parts that sound like an earlier part. Repeated parts only: whole parts that sound like an earlier part; nothing is cut out of a part.">
                   <TextBlock Text="Remove duplicates" Style="{StaticResource FieldLabel}" />
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.DuplicateMode}" />

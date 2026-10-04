@@ -123,15 +123,42 @@ public class SplitRuleTests
     }
 
     [Fact]
-    public void Maximum_NoBoundary_CutsAtMaximum()
+    public void Maximum_NoBoundary_CutsIntoEvenPieces()
     {
         var settings = EveryN(20);
         settings.MaximumBarsPerPart = 3;
 
         var result = Split(Analysis(7), settings);
 
-        Assert.Equal([3, 3, 1], PartSizes(result));
+        // 3, 3, 1 would leave a piece shorter than the minimum of 2.
+        Assert.Equal([3, 2, 2], PartSizes(result));
         Assert.Equal(BoundaryReason.Maximum, result.Parts[1].StartReason);
+    }
+
+    [Fact]
+    public void Maximum_NoBoundary_KeepsTheMinimumWhenItCan()
+    {
+        var settings = EveryN(20);
+        settings.MinimumBarsPerPart = 6;
+        settings.MaximumBarsPerPart = 8;
+
+        var result = Split(Analysis(13), settings);
+
+        Assert.Equal([7, 6], PartSizes(result));
+    }
+
+    [Fact]
+    public void Snap_NeverMakesAPartLongerThanTheMaximum()
+    {
+        var analysis = Analysis(64);
+        analysis.Sections = [new Section(0, 33, "A", BoundaryReason.Marker), new Section(34, 63, "B", BoundaryReason.Marker)];
+        var settings = EveryN(32);
+        settings.MaximumBarsPerPart = 32;
+        settings.SnapWithinBars = 2;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([32, 32], PartSizes(result));
     }
 
     [Fact]

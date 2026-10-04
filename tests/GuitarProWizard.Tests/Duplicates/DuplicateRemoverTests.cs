@@ -26,7 +26,31 @@ public class DuplicateRemoverTests
         Assert.Equal(
             ["bar 2 left out: repeat of P1", "bar 3 left out: repeat of P1", "bar 5 left out: repeat of P2",
                 "bar 7 left out: repeat of P3"],
-            result.Removed);
+            result.Descriptions);
+    }
+
+    [Fact]
+    public void RemoveRepeats_NeverRemovesBarsAnotherRepeatKeeps()
+    {
+        // 0 2 3 | 0 2 | 5 2 5: "2 5" at bars 5-6 overlaps the removed "0 2" copy, so bars 7-8 must stay.
+        var match = Settings(2, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(0, 2, 3, 0, 2, 5, 2, 5), match);
+
+        var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7], analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 1, 2, 5, 6, 7], result.KeptBars);
+    }
+
+    [Fact]
+    public void RemoveRepeats_KeptFirstCopyMayBeInsideARepeatBlock()
+    {
+        // The first "0 2" sits inside the repeat block of bars 4-7; it is kept, so the later copy can still go.
+        var match = Settings(2, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(1, 3, 5, 0, 2, 7, 8, 0, 2), match, new RepeatBlock(2, 5, 2));
+
+        var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6], result.KeptBars);
     }
 
     [Fact]
@@ -62,7 +86,7 @@ public class DuplicateRemoverTests
         var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
 
         Assert.Equal([0, 1, 2, 3, 8], result.KeptBars);
-        Assert.Equal(["bars 5-8 left out: repeat of P1"], result.Removed);
+        Assert.Equal(["bars 5-8 left out: repeat of P1"], result.Descriptions);
     }
 
     [Fact]

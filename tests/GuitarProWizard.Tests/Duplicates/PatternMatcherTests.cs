@@ -23,6 +23,29 @@ public class PatternMatcherTests
     }
 
     [Fact]
+    public void TransposedCopies_AllTracksMustMoveTogether()
+    {
+        // Bar 1: guitar 40, bass 28. Bar 2: both up 2. Bar 3: guitar up 2, bass up 7.
+        var music = Song(
+            Track(0, false, QuarterBar(40), QuarterBar(42), QuarterBar(42)),
+            Track(1, false, QuarterBar(28), QuarterBar(30), QuarterBar(35)));
+        var matcher = new PatternMatcher(music, new MatchSettings { TransposedCopiesMatch = true });
+
+        Assert.True(matcher.SameMusic([0], [1]));
+        Assert.False(matcher.SameMusic([0], [2]));
+    }
+
+    [Fact]
+    public void AcrossTracks_DrumSoundsNeverMatchPitches()
+    {
+        // Kick drum (sound 36) and a bass C2 (pitch 36) in the same rhythm.
+        var music = Song(Track(0, true, QuarterBar(36)), Track(1, false, QuarterBar(36)));
+        var matcher = new PatternMatcher(music, new MatchSettings { MatchAcrossTracks = true });
+
+        Assert.False(matcher.Compare(0, [0], 1, [0]).IsSame);
+    }
+
+    [Fact]
     public void Exact_ComparesTechniques_NotesAndRhythmMusicHasNone()
     {
         var music = Song(Track(0, false, QuarterBar(40, "palm mute"), QuarterBar(40, ""), QuarterBar(40, "palm mute")));

@@ -55,13 +55,16 @@ public sealed class PatternMatcher : IMusicComparer
 
         var trackA = Music.Tracks[trackPositionA];
         var trackB = Music.Tracks[trackPositionB];
-        if (!NoteCountsCanMatch(NoteCountBounds(trackA, barsA, trackB, barsB)))
+        // A drum "pitch" is a drum sound, so drums never match notes of a pitched track.
+        bool mixesDrumsAndNotes = trackA.IsDrums != trackB.IsDrums;
+        if (mixesDrumsAndNotes || !NoteCountsCanMatch(NoteCountBounds(trackA, barsA, trackB, barsB)))
         {
             return new BlockMatch(false, 0);
         }
 
-        var score = ScoreTracks(trackA, barsA, trackB, barsB);
-        return new BlockMatch(IsSimilarEnough(score.Matched, score.Total), score.Shift);
+        int shift = ChooseShift([(trackA, trackB)], barsA, barsB);
+        var score = ScoreTracks(trackA, barsA, trackB, barsB, shift);
+        return new BlockMatch(IsSimilarEnough(score.Matched, score.Total), shift);
     }
 
     /// <summary>
@@ -94,19 +97,19 @@ public sealed class PatternMatcher : IMusicComparer
             return new BlockMatch(false, 0);
         }
 
+        // Copies are moved as a whole: every pitched track gets the same shift, so a bass moved by 7 and a guitar
+        // moved by 2 are different music.
+        int shift = ChooseShift(Music.Tracks.Select(track => (track, track)).ToList(), barsA, barsB);
         int matched = 0;
         int total = 0;
-        int reportedShift = 0;
         foreach (var track in Music.Tracks)
         {
-            var score = ScoreTracks(track, barsA, track, barsB);
+            var score = ScoreTracks(track, barsA, track, barsB, track.IsDrums ? 0 : shift);
             matched += score.Matched;
             total += score.Total;
-            // One Shift is reported per block: the first track that was moved.
-            reportedShift = reportedShift == 0 ? score.Shift : reportedShift;
         }
 
-        return new BlockMatch(IsSimilarEnough(matched, total), reportedShift);
+        return new BlockMatch(IsSimilarEnough(matched, total), shift);
     }
 
     /// <summary>Matched notes can never exceed the smaller note count, so this rules out most blocks cheaply.</summary>
@@ -139,10 +142,9 @@ public sealed class PatternMatcher : IMusicComparer
         return matched * FullSimilarityPercent >= Settings.SimilarityPercent * total;
     }
 
-    private (int Matched, int Total, int Shift) ScoreTracks(
-        TrackMusic trackA, IReadOnlyList<int> barsA, TrackMusic trackB, IReadOnlyList<int> barsB)
+    private static (int Matched, int Total) ScoreTracks(
+        TrackMusic trackA, IReadOnlyList<int> barsA, TrackMusic trackB, IReadOnlyList<int> barsB, int shift)
     {
-        int shift = ChooseShift(trackA, barsA, trackB, barsB);
         int matched = 0;
         int total = 0;
         for (int offset = 0; offset < barsA.Count; offset++)
@@ -153,7 +155,7 @@ public sealed class PatternMatcher : IMusicComparer
             matched += CountMatchingNotes(notesA, notesB, shift);
         }
 
-        return (matched, total, shift);
+        return (matched, total);
     }
 
     /// <summary>
@@ -194,20 +196,23 @@ public sealed class PatternMatcher : IMusicComparer
     }
 
     /// <summary>
-    /// One shift for the whole block: the most common pitch difference between notes that start together.
-    /// Drum tracks are never moved (their "pitch" is the drum sound).
+    /// One shift for the whole block: the most common pitch difference between notes that start together, over all
+    /// given track pairs. Drum tracks are never moved (their "pitch" is the drum sound).
     /// </summary>
-    private int ChooseShift(TrackMusic trackA, IReadOnlyList<int> barsA, TrackMusic trackB, IReadOnlyList<int> barsB)
+    private int ChooseShift(IReadOnlyList<(TrackMusic A, TrackMusic B)> trackPairs, IReadOnlyList<int> barsA, IReadOnlyList<int> barsB)
     {
-        if (!TranspositionAllowed || trackA.IsDrums || trackB.IsDrums)
+        if (!TranspositionAllowed)
         {
             return 0;
         }
 
         var votesByShift = new Dictionary<int, int>();
-        for (int offset = 0; offset < barsA.Count; offset++)
+        foreach (var (trackA, trackB) in trackPairs.Where(pair => !pair.A.IsDrums && !pair.B.IsDrums))
         {
-            AddShiftVotes(trackA.Bars[barsA[offset]].Notes, trackB.Bars[barsB[offset]].Notes, votesByShift);
+            for (int offset = 0; offset < barsA.Count; offset++)
+            {
+                AddShiftVotes(trackA.Bars[barsA[offset]].Notes, trackB.Bars[barsB[offset]].Notes, votesByShift);
+            }
         }
 
         int bestShift = 0;

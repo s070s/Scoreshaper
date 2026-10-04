@@ -56,7 +56,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 | By sections | Use section markers (on); Find sections from the music (on) | One part per section (see 5.3). |
 | By repeats | — | Each repeat block is a part; bars between repeat blocks form parts. Disabled when "Write out repeats" is on. |
 | Equal parts | Number of parts (4) | N parts with near-equal bar counts. |
-| By empty bars | Empty bars in a row (2) | Runs of at least that many empty bars (analysis tracks) cut the song; the run itself is left out. |
+| By empty bars | Empty bars in a row (2) | Runs of at least that many empty bars (analysis tracks) cut the song; the run itself is left out, except bars where an output track still plays. |
 | Every N beats (added after delivery) | Beats per part (2, 1-64) | Every bar is cut into parts of N quarter beats, saved as short bars (e.g. 2/4); parts never cross a bar line and the 5.2 rules are not used. A cut is left out when a note of a written pitched track sounds across it or continues into it (tie, slide, hammer-on, slur) or it falls inside a tuplet, so notes are never shortened; rests across a cut are split, drum hits and notes of unwritten tracks may be shortened. Each output file group is cut on its own copy, so only its own notes can stop a cut. |
 
 ### 5.2 Rules for every method (replaces "Hybrid")
@@ -104,7 +104,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 
 | Setting | Default |
 |---|---|
-| Remove duplicates | Both — Off / In the whole song / After splitting / Both |
+| Remove duplicates | Both — Off / In the whole song / After splitting / Both / Repeated parts only (added after delivery: drops whole parts that sound like an earlier part, never cuts inside a part) |
 | Copies to keep | 1 |
 | Keep | First copies (or Last copies) |
 
@@ -197,8 +197,8 @@ Built-in presets (everything not listed = defaults):
 | Merge tracks | Whole song, Merge `Guitars`, Before split |
 | Added after delivery (user request): | |
 | Every 4 bars | Every N bars (4), duplicates Off |
-| Practice loops: 4 bars, each once | Every 4 bars, duplicates After splitting |
-| Each section once | By sections, duplicates After splitting |
+| Practice loops: 4 bars, each once | Every 4 bars, duplicates Repeated parts only |
+| Each section once | By sections, duplicates Repeated parts only |
 | Remove duplicate Patterns in any key | Whole song, duplicates In the whole song, transposed and octave copies match |
 | Whole song → Guitar Pro | Whole song, duplicates Off, Guitar Pro only |
 | Whole song, repeats written out | Whole song, duplicates Off, Write out repeats |
@@ -207,7 +207,7 @@ Built-in presets (everything not listed = defaults):
 | Split guitar, bass and drums separately | Defaults, Keep tracks `Guitars, Bass, Drums`, one file per instrument family |
 | Split every track separately · Split every instrument separately | Defaults, all tracks, one file per track / per instrument family |
 | Every beat · Every 2 beats | Every N beats (1 / 2), duplicates Off |
-| Every 2 beats, each once | Every N beats (2), duplicates After splitting |
+| Every 2 beats, each once | Every N beats (2), duplicates Repeated parts only |
 | Guitars only · Bass only · Drums only | Whole song, Keep tracks = that family |
 | Backing track without guitars / bass / drums → MIDI | Whole song, MIDI only, Remove that family, Before split |
 | Standard track order | Whole song, Reorder `Vocals, Guitars, Keys, Bass, Drums` |

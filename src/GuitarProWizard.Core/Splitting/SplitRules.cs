@@ -33,7 +33,10 @@ public static class SplitRules
         return parts;
     }
 
-    /// <summary>Moves each cut to the nearest section/repeat boundary within ± "within" bars (tie → earlier).</summary>
+    /// <summary>
+    /// Moves each cut to the nearest section/repeat boundary within ± "within" bars (tie → earlier), but never so far
+    /// that the part before it gets longer than the maximum.
+    /// </summary>
     public static List<Cut> Snap(SplitContext context, IReadOnlyList<int> bars, List<Cut> cuts)
     {
         int within = context.Settings.SnapWithinBars;
@@ -42,11 +45,13 @@ public static class SplitRules
             return cuts;
         }
 
+        int maximum = Math.Max(1, context.Settings.MaximumBarsPerPart);
         var snapped = new List<Cut>();
         int previousPosition = 0;
         foreach (var cut in cuts)
         {
-            var nearest = FindNearestBoundary(context.Boundaries, bars, cut, within, previousPosition) ?? cut;
+            int latestPosition = previousPosition + maximum;
+            var nearest = FindNearestBoundary(context.Boundaries, bars, cut, within, previousPosition, latestPosition) ?? cut;
             if (nearest.Position <= previousPosition)
             {
                 continue;
@@ -73,8 +78,15 @@ public static class SplitRules
             var previous = parts[index - 1];
             var current = parts[index];
             var block = context.Boundaries.SharedRepeatBlock(previous.Bars[^1], current.Bars[0]);
-            if (block == null || IsTooLong(block, context, warnings))
+            if (block == null)
             {
+                index++;
+                continue;
+            }
+
+            if (IsTooLong(block, context))
+            {
+                AddBlockCutWarning(block, context, warnings);
                 index++;
                 continue;
             }
@@ -122,8 +134,11 @@ public static class SplitRules
         }
     }
 
-    /// <summary>A longer part is cut at the best boundary inside it (section > repeat > 4-bar grid), else at the maximum.</summary>
-    public static List<PartDraft> CutLongParts(List<PartDraft> parts, SplitContext context)
+    /// <summary>
+    /// A longer part is cut at the best boundary inside it (section > repeat > 4-bar grid), else into even pieces.
+    /// A cut through a repeat block adds a warning.
+    /// </summary>
+    public static List<PartDraft> CutLongParts(List<PartDraft> parts, SplitContext context, List<string> warnings)
     {
         int maximum = Math.Max(1, context.Settings.MaximumBarsPerPart);
         var result = new List<PartDraft>();
@@ -133,6 +148,7 @@ public static class SplitRules
             while (remaining.Bars.Count > maximum)
             {
                 var cut = FindBestCutInside(remaining.Bars, context, maximum);
+                WarnIfRepeatBlockIsCut(remaining.Bars, cut.Position, context, warnings);
                 result.Add(new PartDraft(remaining.Bars.GetRange(0, cut.Position), remaining.StartReason));
                 remaining = new PartDraft(remaining.Bars.GetRange(cut.Position, remaining.Bars.Count - cut.Position), cut.Reason);
             }
@@ -155,17 +171,17 @@ public static class SplitRules
     }
 
     private static Cut? FindNearestBoundary(
-        SplitBoundaries boundaries, IReadOnlyList<int> bars, Cut cut, int within, int previousPosition)
+        SplitBoundaries boundaries, IReadOnlyList<int> bars, Cut cut, int within, int previousPosition, int latestPosition)
     {
         for (int distance = 0; distance <= within; distance++)
         {
-            var earlier = BoundaryAt(boundaries, bars, cut.Position - distance, previousPosition);
+            var earlier = BoundaryAt(boundaries, bars, cut.Position - distance, previousPosition, latestPosition);
             if (earlier != null)
             {
                 return earlier;
             }
 
-            var later = BoundaryAt(boundaries, bars, cut.Position + distance, previousPosition);
+            var later = BoundaryAt(boundaries, bars, cut.Position + distance, previousPosition, latestPosition);
             if (later != null)
             {
                 return later;
@@ -176,9 +192,10 @@ public static class SplitRules
     }
 
     /// <summary>A section/repeat cut at this position, or null when there is none or the position is out of range.</summary>
-    private static Cut? BoundaryAt(SplitBoundaries boundaries, IReadOnlyList<int> bars, int position, int previousPosition)
+    private static Cut? BoundaryAt(
+        SplitBoundaries boundaries, IReadOnlyList<int> bars, int position, int previousPosition, int latestPosition)
     {
-        if (position <= previousPosition || position >= bars.Count)
+        if (position <= previousPosition || position >= bars.Count || position > latestPosition)
         {
             return null;
         }
@@ -187,21 +204,26 @@ public static class SplitRules
         return reason == null ? null : new Cut(position, reason.Value);
     }
 
-    private static bool IsTooLong(RepeatBlock block, SplitContext context, List<string> warnings)
-    {
-        if (block.BarCount <= context.Settings.MaximumBarsPerPart)
-        {
-            return false;
-        }
+    private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > context.Settings.MaximumBarsPerPart;
 
-        string warning = $"Repeat block bars {block.StartBar + 1}-{block.EndBar + 1} is longer than the maximum "
-            + $"({context.Settings.MaximumBarsPerPart} bars) and was cut.";
+    /// <summary>Warns once per block when a cut really lands inside a repeat block that should be kept whole.</summary>
+    private static void WarnIfRepeatBlockIsCut(List<int> bars, int position, SplitContext context, List<string> warnings)
+    {
+        var block = context.Boundaries.SharedRepeatBlock(bars[position - 1], bars[position]);
+        if (context.Settings.KeepRepeatBlocksWhole && block != null)
+        {
+            AddBlockCutWarning(block, context, warnings);
+        }
+    }
+
+    private static void AddBlockCutWarning(RepeatBlock block, SplitContext context, List<string> warnings)
+    {
+        string warning = $"Repeat block bars {block.StartBar + 1}-{block.EndBar + 1} was cut, because a part may have at "
+            + $"most {context.Settings.MaximumBarsPerPart} bars.";
         if (!warnings.Contains(warning))
         {
             warnings.Add(warning);
         }
-
-        return true;
     }
 
     private static void MoveBlockBarsForward(PartDraft previous, PartDraft current, RepeatBlock block)
@@ -225,7 +247,7 @@ public static class SplitRules
             lastCandidate = Math.Min(maximum, bars.Count - minimum);
         }
 
-        var best = new Cut(maximum, BoundaryReason.Maximum);
+        var best = new Cut(FallbackCutPosition(bars, context, minimum, maximum, lastCandidate), BoundaryReason.Maximum);
         int bestPriority = 0;
         for (int position = minimum; position <= lastCandidate; position++)
         {
@@ -242,11 +264,36 @@ public static class SplitRules
         return best;
     }
 
+    /// <summary>
+    /// With no good boundary: even pieces (so the rest keeps the minimum), moved to the nearest place outside a repeat
+    /// block that fits in a part.
+    /// </summary>
+    private static int FallbackCutPosition(List<int> bars, SplitContext context, int minimum, int maximum, int lastCandidate)
+    {
+        int evenCut = Math.Min(CutRules.EvenCutLength(bars.Count, minimum, maximum), lastCandidate);
+        for (int distance = 0; distance < maximum; distance++)
+        {
+            foreach (int position in new[] { evenCut - distance, evenCut + distance })
+            {
+                bool inRange = position >= 1 && position <= maximum && position < bars.Count;
+                if (inRange && !BreaksShortBlock(bars, position, context))
+                {
+                    return position;
+                }
+            }
+        }
+
+        return evenCut;
+    }
+
+    private static bool BreaksShortBlock(List<int> bars, int position, SplitContext context) =>
+        context.Settings.KeepRepeatBlocksWhole && IsInsideShortBlock(bars[position - 1], bars[position], context);
+
     private static int CutPriority(List<int> bars, int position, SplitContext context)
     {
         int previousBar = bars[position - 1];
         int bar = bars[position];
-        if (context.Settings.KeepRepeatBlocksWhole && IsInsideShortBlock(previousBar, bar, context))
+        if (BreaksShortBlock(bars, position, context))
         {
             return 0;
         }

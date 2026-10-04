@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using RepeatBlock = GuitarProWizard.Core.Analysis.RepeatBlock;
 
 namespace GuitarProWizard.Core.Building;
 
@@ -49,7 +50,7 @@ public static class PartFixer
             return;
         }
 
-        RepeatFixer.CloseBrokenRepeats(part, sourceBars, warnings);
+        RepeatFixer.CloseBrokenRepeats(part, sourceBars, pool.RepeatBlocks, warnings);
     }
 
     /// <summary>Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start.</summary>
@@ -201,13 +202,13 @@ public static class PartFixer
 /// <summary>Keeps only complete repeat blocks inside a part; broken signs are removed with a warning.</summary>
 public static class RepeatFixer
 {
-    public static void CloseBrokenRepeats(Score part, IReadOnlyList<int> sourceBars, List<string> warnings)
+    /// <param name="songBlocks">The song's repeat blocks (RepeatBlockFinder), which say where each repeat really starts.</param>
+    public static void CloseBrokenRepeats(
+        Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<RepeatBlock> songBlocks, List<string> warnings)
     {
         var bars = part.MasterBars;
         var insideValidRepeat = new bool[bars.Count];
         int openStart = -1;
-        int lastBlockStart = -1;
-        bool seenRepeatEnd = false;
         for (int position = 0; position < bars.Count; position++)
         {
             var masterBar = bars[position];
@@ -222,8 +223,7 @@ public static class RepeatFixer
                 continue;
             }
 
-            int blockStart = BlockStartFor(masterBar, openStart, lastBlockStart, seenRepeatEnd, sourceBars);
-            seenRepeatEnd = true;
+            int blockStart = openStart >= 0 ? openStart : SongBlockStartInPart(position, sourceBars, songBlocks);
             if (blockStart < 0 || HasGap(sourceBars, blockStart, position))
             {
                 masterBar.RepeatCount = 0;
@@ -233,7 +233,6 @@ public static class RepeatFixer
             else
             {
                 MarkRange(insideValidRepeat, blockStart, position);
-                lastBlockStart = blockStart;
             }
 
             openStart = -1;
@@ -244,22 +243,27 @@ public static class RepeatFixer
     }
 
     /// <summary>
-    /// Where the repeat that ends here starts: its own start sign; for a later alternate ending, the block before it;
-    /// for the first repeat end without a start, the song start (only when the part starts there). -1 = broken.
+    /// A repeat end without a start sign in the part: the part position of the bar where the song's repeat block really
+    /// starts (the song start, after the previous block, or the block an alternate ending belongs to). -1 = not in the part.
     /// </summary>
-    private static int BlockStartFor(MasterBar end, int openStart, int lastBlockStart, bool seenRepeatEnd, IReadOnlyList<int> sourceBars)
+    private static int SongBlockStartInPart(int position, IReadOnlyList<int> sourceBars, IReadOnlyList<RepeatBlock> songBlocks)
     {
-        if (openStart >= 0)
+        int sourceBar = sourceBars[position];
+        var block = songBlocks.FirstOrDefault(candidate => candidate.StartBar <= sourceBar && sourceBar <= candidate.EndBar);
+        if (block == null)
         {
-            return openStart;
+            return -1;
         }
 
-        if (seenRepeatEnd)
+        for (int candidate = position; candidate >= 0; candidate--)
         {
-            return end.AlternateEndings != 0 ? lastBlockStart : -1;
+            if (sourceBars[candidate] == block.StartBar)
+            {
+                return candidate;
+            }
         }
 
-        return sourceBars.Count > 0 && sourceBars[0] == 0 ? 0 : -1;
+        return -1;
     }
 
     private static bool HasGap(IReadOnlyList<int> sourceBars, int from, int to)

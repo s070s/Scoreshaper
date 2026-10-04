@@ -18,6 +18,7 @@ internal sealed class RepeatGroup
 /// <summary>
 /// Spec 6.2 scan: left to right, at each position take the longest block that matches an earlier non-overlapping
 /// block, then jump past it. Positions index into the bar list, which may already have gaps.
+/// An earlier copy never overlaps a copy of another group, so removing one group never takes bars another group keeps.
 /// </summary>
 internal sealed class RepeatScanner
 {
@@ -27,12 +28,18 @@ internal sealed class RepeatScanner
     private readonly SongAnalysis analysis;
     private readonly PatternMatcher matcher;
     private readonly int[] repeatBlockBarCounts;
+    private readonly bool earlierCopyIsKept;
+    private readonly bool[] inGroup;
+    private readonly List<RepeatGroup> groups = [];
 
-    public RepeatScanner(IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher)
+    /// <param name="earlierCopyIsKept">True when the first copy always stays (keep first copies), so it may sit inside a repeat block.</param>
+    public RepeatScanner(IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher, bool earlierCopyIsKept)
     {
         this.bars = bars;
         this.analysis = analysis;
         this.matcher = matcher;
+        this.earlierCopyIsKept = earlierCopyIsKept;
+        inGroup = new bool[bars.Count];
         // How many bars of each repeat block are in the list; a removed block must take all of them or none.
         repeatBlockBarCounts = analysis.RepeatBlocks
             .Select(repeatBlock => bars.Count(repeatBlock.Contains))
@@ -41,7 +48,6 @@ internal sealed class RepeatScanner
 
     public List<RepeatGroup> FindRepeatGroups()
     {
-        var groups = new List<RepeatGroup>();
         int position = 0;
         while (position < bars.Count)
         {
@@ -52,7 +58,9 @@ internal sealed class RepeatScanner
                 continue;
             }
 
-            AddToGroup(groups, firstCopy, position, length);
+            AddToGroup(firstCopy, position, length);
+            Array.Fill(inGroup, true, firstCopy, length);
+            Array.Fill(inGroup, true, position, length);
             position += length;
         }
 
@@ -86,7 +94,9 @@ internal sealed class RepeatScanner
         var block = Slice(position, length);
         for (int start = 0; start + length <= position; start++)
         {
-            if (!KeysCanMatch(start, position, length) || !CanBeRemoved(start, length))
+            bool usable = KeysCanMatch(start, position, length) && (earlierCopyIsKept || CanBeRemoved(start, length))
+                && !OverlapsOtherGroup(start, length);
+            if (!usable)
             {
                 continue;
             }
@@ -121,6 +131,13 @@ internal sealed class RepeatScanner
         return true;
     }
 
+    /// <summary>True when the block shares bars with an already found copy, unless it is exactly a group's first copy.</summary>
+    private bool OverlapsOtherGroup(int start, int length)
+    {
+        bool isGroupStart = groups.Any(group => group.Starts[0] == start && group.Length == length);
+        return !isGroupStart && Array.IndexOf(inGroup, true, start, length) >= 0;
+    }
+
     private bool KeysCanMatch(int startA, int startB, int length)
     {
         if (!matcher.CanUseBarKeys)
@@ -141,7 +158,7 @@ internal sealed class RepeatScanner
         return true;
     }
 
-    private static void AddToGroup(List<RepeatGroup> groups, int firstCopy, int position, int length)
+    private void AddToGroup(int firstCopy, int position, int length)
     {
         var group = groups.FirstOrDefault(existing => existing.Starts[0] == firstCopy && existing.Length == length);
         if (group == null)

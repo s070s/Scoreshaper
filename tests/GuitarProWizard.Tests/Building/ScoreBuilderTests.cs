@@ -155,6 +155,19 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void Build_KeepsASecondRepeatWithoutStartSign()
+    {
+        // |: 1 2 :| 3 4 :| 5 — the second repeat starts after the first one, so a part with bars 3-4 keeps it.
+        var pool = PoolFor(". :1 0.6 | \\rc 2 2.6 | 3.6 | \\rc 2 5.6 | 7.6 |");
+
+        var result = ScoreBuilder.Build(pool, [2, 3], [0], new KeepSettings());
+
+        Assert.Empty(result.Warnings);
+        Assert.True(result.Score.MasterBars[1].IsRepeatEnd);
+        Assert.Equal("", OutputValidator.CheckRepeats(result.Score));
+    }
+
+    [Fact]
     public void ExpandOrder_FollowsRepeatsAndEndings()
     {
         var pool = PoolFor(". :4 0.6 0.6 0.6 0.6 | \\ro 2.6 2.6 2.6 2.6 | \\ae 1 \\rc 2 3.6 3.6 3.6 3.6 | \\ae 2 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 |");

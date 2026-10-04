@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Duplicates;
 
 namespace GuitarProWizard.Core.Splitting;
 
@@ -24,8 +25,8 @@ public sealed class PartPlan
 
     public bool IsDropped => SameAs.Length > 0;
 
-    /// <summary>Plain descriptions of removed repeats, e.g. "bars 9-12 left out: repeat of P1".</summary>
-    public List<string> RemovedDuplicates { get; set; } = [];
+    /// <summary>Repeats left out of this part.</summary>
+    public List<RemovedRepeat> RemovedDuplicates { get; set; } = [];
 
     public List<string> Warnings { get; set; } = [];
 }

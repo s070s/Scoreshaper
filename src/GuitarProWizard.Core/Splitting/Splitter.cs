@@ -102,7 +102,7 @@ public static class Splitter
     {
         SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
         SplitRules.JoinShortParts(parts, context.Settings);
-        return SplitRules.CutLongParts(parts, context);
+        return SplitRules.CutLongParts(parts, context, warnings);
     }
 
     private static PartPlan CreatePlan(PartDraft part, int index, SplitContext context)

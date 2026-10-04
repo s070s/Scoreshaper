@@ -3,7 +3,8 @@ using GuitarProWizard.Core.Analysis;
 namespace GuitarProWizard.Core.Splitting;
 
 /// <summary>
-/// Runs of at least N empty bars (analysis tracks) cut the song; the run itself is left out.
+/// Runs of at least N empty bars (analysis tracks) cut the song; the run itself is left out, except bars where an
+/// output track still plays (they start the next part, so no music is lost).
 /// Runs are found on all given bars, because "Leave out empty bars" may already have dropped them from the kept bars.
 /// </summary>
 public sealed class ByEmptyBarsSplit : ISplitMethod
@@ -17,13 +18,14 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
         var current = new PartDraft([], BoundaryReason.SongStart);
         for (int position = 0; position < allBars.Count; position++)
         {
-            if (inLongRun[position])
+            bool runStarts = inLongRun[position] && (position == 0 || !inLongRun[position - 1]);
+            if (runStarts)
             {
                 current = CloseIfNotEmpty(parts, current);
-                continue;
             }
 
-            if (keptBars.Contains(allBars[position]))
+            bool leaveOut = inLongRun[position] && IsEmptyInOutput(context.Analysis, allBars[position]);
+            if (!leaveOut && keptBars.Contains(allBars[position]))
             {
                 current.Bars.Add(allBars[position]);
             }
@@ -74,4 +76,7 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
 
     private static bool IsEmpty(SongAnalysis analysis, int bar) =>
         bar < analysis.EmptyBars.Length && analysis.EmptyBars[bar];
+
+    private static bool IsEmptyInOutput(SongAnalysis analysis, int bar) =>
+        bar < analysis.EmptyInOutputTracks.Length && analysis.EmptyInOutputTracks[bar];
 }

@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
+using GuitarProWizard.Core.Validation;
 using static GuitarProWizard.Tests.Splitting.SplitTestData;
 
 namespace GuitarProWizard.Tests.Splitting;
@@ -103,9 +104,12 @@ public class SplitMethodTests
     public void ByEmptyBars_LongRunCutsAndIsLeftOut_ShortRunStays()
     {
         var analysis = Analysis(12);
-        analysis.EmptyBars[4] = true;
-        analysis.EmptyBars[5] = true;
-        analysis.EmptyBars[8] = true;
+        foreach (int bar in new[] { 4, 5, 8 })
+        {
+            analysis.EmptyBars[bar] = true;
+            analysis.EmptyInOutputTracks[bar] = true;
+        }
+
         var settings = Settings(SplitMethod.ByEmptyBars);
         settings.EmptyBarsInRow = 2;
         settings.LeaveOutEmptyBars = false;
@@ -115,6 +119,23 @@ public class SplitMethodTests
         Assert.Equal([0, 1, 2, 3], result.Parts[0].Bars);
         Assert.Equal([6, 7, 8, 9, 10, 11], result.Parts[1].Bars);
         Assert.Equal(BoundaryReason.EmptyBars, result.Parts[1].StartReason);
+    }
+
+    [Fact]
+    public void ByEmptyBars_KeepsBarsWhereOutputTracksStillPlay()
+    {
+        // The analysis tracks rest in bars 4-5, but an output track (say drums) plays there: cut, but keep the bars.
+        var analysis = Analysis(8);
+        analysis.EmptyBars[4] = true;
+        analysis.EmptyBars[5] = true;
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 2;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([0, 1, 2, 3], result.Parts[0].Bars);
+        Assert.Equal([4, 5, 6, 7], result.Parts[1].Bars);
+        Assert.Equal("", PlanChecker.Check(8, result.Parts, new HashSet<int>(), analysis.EmptyInOutputTracks));
     }
 
     [Fact]

@@ -68,13 +68,13 @@ public static class OutputValidator
     }
 
     /// <summary>
-    /// Every repeat end has its start. Allowed without a start sign: the first repeat end (repeats from the song
-    /// start) and a later repeat end on an alternate ending (repeats the same block again).
+    /// Every repeat start has its end. A repeat end without a start sign is always readable (it repeats from the song
+    /// start or from after the previous repeat, see RepeatBlockFinder); RepeatFixer already removed ends whose start
+    /// lies outside the part.
     /// </summary>
     public static string CheckRepeats(Score score)
     {
         bool open = false;
-        bool seenRepeatEnd = false;
         foreach (var masterBar in score.MasterBars)
         {
             if (masterBar.IsRepeatStart)
@@ -82,19 +82,10 @@ public static class OutputValidator
                 open = true;
             }
 
-            if (!masterBar.IsRepeatEnd)
+            if (masterBar.IsRepeatEnd)
             {
-                continue;
+                open = false;
             }
-
-            bool hasStart = open || !seenRepeatEnd || masterBar.AlternateEndings != 0;
-            if (!hasStart)
-            {
-                return $"Repeat end in bar {masterBar.Index + 1} has no start.";
-            }
-
-            open = false;
-            seenRepeatEnd = true;
         }
 
         return open ? "A repeat start has no end." : "";

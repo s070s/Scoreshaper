@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
@@ -273,7 +274,8 @@ public sealed partial class SongProcessor
     private PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)
     {
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
-        var removed = part.RemovedDuplicates.Concat(WholeSongRemovalsInside(job, part));
+        var removed = part.RemovedDuplicates.Concat(WholeSongRemovalsShownOn(job, part))
+            .Select(repeat => repeat.Describe(bar => song.OriginalBars[bar]));
         return new PartReport
         {
             PartNumber = part.PartNumber,
@@ -300,25 +302,24 @@ public sealed partial class SongProcessor
         return label.Length > 0 ? $" ({label})" : "";
     }
 
-    /// <summary>Whole-song removals are shown on the part that covers the removed bars.</summary>
-    private static IEnumerable<string> WholeSongRemovalsInside(SongJob job, PartPlan part)
+    /// <summary>
+    /// Each whole-song removal is shown on exactly one part: the first part that ends at or after the removed bars
+    /// (removed bars between parts show on the next part), or the last part when they come after every part.
+    /// </summary>
+    private static IEnumerable<RemovedRepeat> WholeSongRemovalsShownOn(SongJob job, PartPlan part)
     {
-        if (part.Bars.Count == 0)
+        var partsWithBars = job.Parts.Where(candidate => candidate.Bars.Count > 0).ToList();
+        if (partsWithBars.Count == 0)
         {
             return [];
         }
 
-        int first = part.Bars[0] + 1;
-        int last = part.Bars[^1] + 1;
-        return job.WholeSongRemoved.Where(text =>
+        return job.WholeSongRemoved.Where(repeat =>
         {
-            var match = FirstNumber().Match(text);
-            return match.Success && int.Parse(match.Value) >= first && int.Parse(match.Value) <= last;
+            var shownOn = partsWithBars.FirstOrDefault(candidate => candidate.Bars[^1] >= repeat.Bars[0]) ?? partsWithBars[^1];
+            return shownOn == part;
         });
     }
-
-    [GeneratedRegex(@"\d+")]
-    private static partial Regex FirstNumber();
 
     private static string TrackNames(Score score, TrackGroup group)
     {
@@ -467,30 +468,5 @@ public sealed partial class SongProcessor
 
         /// <summary>Which beats of the original bar each bar holds ("beats 1-2"; "" = whole bar); null = no beat cutting.</summary>
         public IReadOnlyList<string>? BarLabels { get; }
-    }
-}
-
-/// <summary>Formats 0-based bar lists as 1-based ranges: "1-8, 13-16".</summary>
-public static class BarRanges
-{
-    public static string Format(IReadOnlyList<int> bars)
-    {
-        var ranges = new List<string>();
-        int index = 0;
-        while (index < bars.Count)
-        {
-            int start = bars[index];
-            int end = start;
-            while (index + 1 < bars.Count && bars[index + 1] == end + 1)
-            {
-                index++;
-                end++;
-            }
-
-            ranges.Add(start == end ? $"{start + 1}" : $"{start + 1}-{end + 1}");
-            index++;
-        }
-
-        return string.Join(", ", ranges);
     }
 }

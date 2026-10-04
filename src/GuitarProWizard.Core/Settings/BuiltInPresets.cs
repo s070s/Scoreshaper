@@ -20,20 +20,20 @@ public static class BuiltInPresets
         ["Practice loops: 4 bars, each once"] = settings =>
         {
             SetEveryNBars(settings, 4);
-            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
         ["Every beat"] = settings => SetEveryNBeats(settings, 1),
         ["Every 2 beats"] = settings => SetEveryNBeats(settings, 2),
         ["Every 2 beats, each once"] = settings =>
         {
             SetEveryNBeats(settings, 2);
-            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
         ["By sections"] = settings => SetMethodOnly(settings, SplitMethod.BySections),
         ["Each section once"] = settings =>
         {
             settings.Split.Method = SplitMethod.BySections;
-            settings.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
@@ -74,7 +74,7 @@ public static class BuiltInPresets
         // ----- Instruments in separate files -----
         ["One file per instrument"] = settings =>
         {
-            settings.Split.Method = SplitMethod.WholeSong;
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
         ["One file per track"] = settings =>
@@ -103,7 +103,7 @@ public static class BuiltInPresets
         // ----- Track changes -----
         ["Split track by pitch"] = settings =>
         {
-            settings.Split.Method = SplitMethod.WholeSong;
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings
             {
                 Kind = TrackOperationKind.SplitByPitch,
@@ -113,7 +113,7 @@ public static class BuiltInPresets
         },
         ["Merge tracks"] = settings =>
         {
-            settings.Split.Method = SplitMethod.WholeSong;
+            SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Guitars" });
         },
         ["Standard track order"] = settings =>
