@@ -27,7 +27,15 @@ public sealed class SettingsStore
     public WizardSettings LoadLast()
     {
         string path = Path.Combine(folder, LastSettingsFileName);
-        return ReadJson<WizardSettings>(path, keepDamagedCopy: true) ?? new WizardSettings();
+        var settings = ReadJson<WizardSettings>(path, keepDamagedCopy: true);
+        if (settings != null && !settings.HasAllParts())
+        {
+            // A file with a missing section would stop the app at start, so it is treated like a damaged file.
+            KeepDamagedCopy(path);
+            settings = null;
+        }
+
+        return settings ?? new WizardSettings();
     }
 
     public void SaveLast(WizardSettings settings) => WriteJson(Path.Combine(folder, LastSettingsFileName), settings);
@@ -35,7 +43,15 @@ public sealed class SettingsStore
     public Dictionary<string, WizardSettings> LoadUserPresets()
     {
         string path = Path.Combine(folder, PresetsFileName);
-        return ReadJson<Dictionary<string, WizardSettings>>(path, keepDamagedCopy: true) ?? [];
+        var presets = ReadJson<Dictionary<string, WizardSettings>>(path, keepDamagedCopy: true) ?? [];
+        var incomplete = presets.Where(preset => preset.Value == null || !preset.Value.HasAllParts()).Select(preset => preset.Key).ToList();
+        if (incomplete.Count > 0)
+        {
+            KeepDamagedCopy(path);
+            incomplete.ForEach(name => presets.Remove(name));
+        }
+
+        return presets;
     }
 
     public void SaveUserPreset(string name, WizardSettings settings)
@@ -47,7 +63,11 @@ public sealed class SettingsStore
         WriteJson(Path.Combine(folder, PresetsFileName), presets);
     }
 
-    public static WizardSettings? LoadFile(string path) => ReadJson<WizardSettings>(path, keepDamagedCopy: false);
+    public static WizardSettings? LoadFile(string path)
+    {
+        var settings = ReadJson<WizardSettings>(path, keepDamagedCopy: false);
+        return settings != null && settings.HasAllParts() ? settings : null;
+    }
 
     private static T? ReadJson<T>(string path, bool keepDamagedCopy) where T : class
     {

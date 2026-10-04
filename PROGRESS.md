@@ -80,3 +80,11 @@
 - Write out repeats: endings play in turn ("1.", "2.", "3."), endings over several bars, endings without their own repeat sign, and a repeat start inside an ending.
 - Files: folder shortcuts read once; unsafe names (".", "..", NUL, trailing dots) made safe; songs sharing a name in one folder (Song.gp, Song.gp5) get their own output folders.
 - 306 tests. Whole library (1,163): default preset 1,161 ok (6 min 20 s), repeats written out 1,161 ok (21 min 37 s); the 2 failures are the known Mind Storm and Forbidden City.
+
+## Third review round: logic, DRY, performance (2026-10-04)
+- Profiled 10,000 files (8,141 Guitar Pro, 1,859 MIDI) on 4 cores: 1 h 22 min, 9,986 ok (the 14 failures are the 2 known songs x 7), peak 1.4 GB; the app's Preview of all 10,000 stayed responsive (worst 0.34 s).
+- 40 logic fixes: duplicate removal never takes bars another repeat keeps; By empty bars keeps bars where output tracks play; one repeat rule everywhere; one shift for all tracks in transposed matching; even cuts that keep the minimum; snap never exceeds the maximum; Repeated parts only mode for the each-once presets; After-split rules count song track numbers; Preview names match Process; shared report rows (song warnings in the app); a part's .gp and .mid share one number; MIDI channels without an instrument stay apart; MIDI tempo changes inside a bar; pickup bars; command line exit code 3, Planned, strict options.
+- 27 duplicates removed (ScoreFacts, FileSignatures, MusicLimits, InputFileTypes, SettingRules, TrackOperationNames, OutputFormats, CutRules, ReportRows, TempFolder).
+- Speed: every core but one within a memory budget, biggest files first (146 songs: 79 s -> 58 s on 4 cores); write-out without save and reload (204 s -> 134 s); one matcher per song; beat parts group by group; conserve-memory GC (peak -10 to -18%); run memory freed in the app.
+- Kept on purpose: the full reopen check (the user's choice) with its read back from disk, and one thread per save for the time limit (measured under 1% of the time).
+- 330 tests.

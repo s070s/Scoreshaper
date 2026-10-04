@@ -15,6 +15,26 @@ public sealed class WizardSettings
     public OutputSettings Output { get; set; } = new();
     public RunSettings Run { get; set; } = new();
 
+    /// <summary>
+    /// False when a hand-edited settings file left out a section, list or text (it reads as null), which the app
+    /// cannot use; such a file counts as damaged.
+    /// </summary>
+    public bool HasAllParts()
+    {
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Output, Run];
+        if (sections.Any(section => section == null))
+        {
+            return false;
+        }
+
+        object?[] inner =
+        [
+            Input.InputFolder, Input.FileTypes, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
+            Output.OutputFolder, Output.FileNameTemplate,
+        ];
+        return inner.All(part => part != null) && Tracks.Operations.All(operation => operation != null);
+    }
+
     public WizardSettings Clone()
     {
         string json = JsonSerializer.Serialize(this);

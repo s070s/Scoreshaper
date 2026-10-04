@@ -58,6 +58,18 @@ public class ContractTests
     }
 
     [Fact]
+    public void SettingsStore_SettingsWithAMissingSectionFallBackToDefaults()
+    {
+        using var temp = new TempFolder("store");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Tracks\": null }");
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.True(settings.HasAllParts());
+        Assert.Single(Directory.GetFiles(temp.Path, "settings.damaged-*.json"));
+    }
+
+    [Fact]
     public void SettingsStore_KeepsACopyOfADamagedPresetsFile()
     {
         using var temp = new TempFolder("store");

@@ -25,6 +25,10 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Match.OctaveCopiesMatch, value, settings.Match, (match, newValue) => match.OctaveCopiesMatch = newValue);
     }
 
+    /// <summary>The slider's ends; a slider needs decimal numbers, so the core's whole-number limits are given here.</summary>
+    public double LowestSimilarityPercent => SettingRules.LowestSimilarityPercent;
+    public double HighestSimilarityPercent => SettingRules.HighestSimilarityPercent;
+
     public int SimilarityPercent
     {
         get => settings.Match.SimilarityPercent;

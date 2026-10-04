@@ -15,10 +15,21 @@ public partial class App : Application
         base.OnStartup(e);
     }
 
-    /// <summary>Last safety net for the window: an unexpected problem is shown, and the app stays open.</summary>
+    /// <summary>
+    /// Last safety net for the window: an unexpected problem is shown, and the app stays open. A problem before the
+    /// window could open is shown too, and then the app ends, so it never keeps running without a window.
+    /// </summary>
     private void OnUnexpectedError(object sender, DispatcherUnhandledExceptionEventArgs eventArgs)
     {
         eventArgs.Handled = true;
-        Dialogs.ShowProblem($"Something went wrong, but the app is still running.\n\n{eventArgs.Exception.Message}");
+        bool windowIsOpen = MainWindow is { IsLoaded: true };
+        if (windowIsOpen)
+        {
+            Dialogs.ShowProblem($"Something went wrong, but the app is still running.\n\n{eventArgs.Exception.Message}");
+            return;
+        }
+
+        MessageBox.Show($"The app could not start.\n\n{eventArgs.Exception.Message}", "GuitarProWizard", MessageBoxButton.OK, MessageBoxImage.Error);
+        Shutdown(1);
     }
 }

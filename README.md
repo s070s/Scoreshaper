@@ -55,6 +55,8 @@ A song with nothing to keep (for example "Drums only" on a song without drums) i
 
 "Split every track separately" and "Split every instrument separately" cut every track (or instrument family) on its own, with its own Patterns and duplicate removal, without a track list.
 
+**Remove duplicates: Repeated parts only** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars.
+
 **Every N beats** (Split tab) cuts every bar into parts of N quarter beats (at least 1), for short practice loops. Each part is saved as a short bar (for example 2/4) and the report shows which beats it holds ("12 (beats 3-4)"). Parts never cross a bar line, and the part-length rules (minimum, maximum, snapping) are not used. A note is never cut: when a written note sounds across a cut, or is tied, slid or hammered into the next beat, that cut is left out and the part is longer (the report counts these). Rests across a cut are split into shorter rests, and drum hits may be shortened, because neither changes the sound. With one file per track or instrument, only that file's own notes can stop a cut.
 
 ## MIDI input
@@ -91,7 +93,8 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - A few old files hold notes that alphaTab's Guitar Pro writer cannot save (pitch outside 0-127); those parts fail with that reason.
 - The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
 - Song names longer than 60 characters are shortened in output folder and file names, and file names are shortened further when a full path would pass 250 characters (Windows' usual limit is 260).
-- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once.
+- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Work on several songs at once" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
+- Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%.
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").

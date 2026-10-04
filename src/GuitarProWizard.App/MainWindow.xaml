@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
-        xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="GuitarProWizard"
         Width="1280" Height="860" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
@@ -184,7 +183,7 @@
                   <TextBlock Text="Similarity" Style="{StaticResource FieldLabel}" />
                   <TextBlock DockPanel.Dock="Right" Width="45" VerticalAlignment="Center" Margin="6,0,0,0"
                              Text="{Binding Settings.SimilarityPercent, StringFormat={}{0} %}" />
-                  <Slider Minimum="{x:Static coreSettings:SettingRules.LowestSimilarityPercent}" Maximum="{x:Static coreSettings:SettingRules.HighestSimilarityPercent}" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                  <Slider Minimum="{Binding Settings.LowestSimilarityPercent}" Maximum="{Binding Settings.HighestSimilarityPercent}" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                           Value="{Binding Settings.SimilarityPercent}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Match.SimilarityPercent]}" />
