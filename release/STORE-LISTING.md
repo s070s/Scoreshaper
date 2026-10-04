@@ -142,7 +142,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
 | `release/images/banner-1920x1080.png` | itch.io page banner, social posts |
-| `release/images/screenshot-1-results.png` … `-4-duplicates.png` | Screenshots (all stores) |
+| `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
 
 ## 5. Gumroad – step by step
 

@@ -379,7 +379,7 @@
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.CustomTuning]}" />
                 </StackPanel>
                 <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.Retunes}" ToolTipService.ShowOnDisabled="True"
-                           ToolTip="Which tracks get the new tuning, written like Keep tracks on the Tracks tab.">
+                           ToolTip="Which tracks get the new tuning, written like Keep tracks on the Tracks tab. Same frets does not use it: it moves the strings of every tab track.">
                   <TextBlock Text="Retune tracks" Style="{StaticResource FieldLabel}" />
                   <TextBox Text="{Binding Settings.RetuneTracks, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>

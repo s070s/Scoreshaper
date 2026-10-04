@@ -54,7 +54,8 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    public bool Retunes => Retune != RetuneTarget.Off;
+    /// <summary>The track rule is used by every retune target except Same frets, which moves every tab track.</summary>
+    public bool Retunes => Retune != RetuneTarget.Off && Retune != RetuneTarget.SameFrets;
     public bool UsesCustomTuning => Retune == RetuneTarget.Custom;
 
     public string CustomTuning

@@ -105,7 +105,11 @@ public sealed class PitchVerifier
                     continue;
                 }
 
-                if (expectedTunings.TryGetValue(trackIndex, out int[]? tuning) && !Tunings.LowToHigh(staff).SequenceEqual(tuning))
+                // Guitar Pro 7 files keep a tuning only for guitars and basses; keys or synth parts written as tab come
+                // back with another tuning, so for them only the pitches (checked above) count.
+                var family = InstrumentFamilies.Of(track);
+                bool keepsTuning = family is InstrumentFamily.Guitars or InstrumentFamily.Bass;
+                if (keepsTuning && expectedTunings.TryGetValue(trackIndex, out int[]? tuning) && !Tunings.LowToHigh(staff).SequenceEqual(tuning))
                 {
                     return $"Pitch check failed: track \"{track.Name}\" did not get its new tuning.";
                 }

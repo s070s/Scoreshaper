@@ -125,6 +125,18 @@ public sealed class RepitchTests
     }
 
     [Fact]
+    public void TiedNoteHeldFromAHarmonic_FollowsTheHarmonicsFret()
+    {
+        // The tied note has no harmonic mark of its own; it holds the artificial harmonic before it.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 5.3{ah} -.3 |");
+
+        var notes = Notes(ChangeAndCheck(score, new PitchPlan { Semitones = -2 }));
+
+        Assert.Equal(notes[0].String, notes[1].String);
+        Assert.Equal(notes[0].Fret, notes[1].Fret);
+    }
+
+    [Fact]
     public void NaturalHarmonic_KeepsItsExactPitch()
     {
         // 12th-fret harmonic on the low E sounds E3; moved up 2 it must sound F#3.

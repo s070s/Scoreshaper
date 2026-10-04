@@ -107,7 +107,11 @@ public static class PitchPlanner
         {
             var track = score.Tracks[trackIndex];
             var staff = track.Staves.FirstOrDefault(candidate => candidate.IsStringed && !candidate.IsPercussion);
-            if (track.IsPercussion || staff == null || !rule.Matches(track))
+            // Same frets moves the strings of every tab track (keys and vocals written as tab too), so each move fits.
+            bool chosen = settings.Retune == RetuneTarget.SameFrets || rule.Matches(track);
+            // A track without tab notes (keys written as plain notes) has nothing to keep on its strings.
+            bool hasTabNotes = staff != null && Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsStringed));
+            if (track.IsPercussion || staff == null || !chosen || !hasTabNotes)
             {
                 continue;
             }

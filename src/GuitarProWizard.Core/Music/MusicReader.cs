@@ -100,13 +100,16 @@ public static class MusicReader
     {
         var start = note;
         var seen = new HashSet<Note>();
-        while (start.IsTieDestination && start.TieOrigin != null && seen.Add(start))
+        while (start.IsTieDestination && start.TieOrigin != null && SameString(start, start.TieOrigin) && seen.Add(start))
         {
             start = start.TieOrigin;
         }
 
         return start;
     }
+
+    /// <summary>A tie holds a note on its string; some files tie notes on two strings, which is not a real tie.</summary>
+    private static bool SameString(Note note, Note origin) => !note.IsStringed || !origin.IsStringed || note.String == origin.String;
 
     private static string DescribeTechnique(Beat beat, Note note)
     {

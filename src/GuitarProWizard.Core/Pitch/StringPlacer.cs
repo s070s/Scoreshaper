@@ -152,9 +152,10 @@ internal sealed class StringPlacer
     /// </summary>
     private Chain? LinkedChain(Note note, Dictionary<Note, Chain> chainOf)
     {
+        // Only links on the same string count; some files join notes on two strings, which no string could hold.
         Note?[] earlierNotes = [note.TieOrigin, note.SlideOrigin, note.HammerPullOrigin];
         var linked = earlierNotes
-            .Where(earlier => earlier != null && chainOf.ContainsKey(earlier))
+            .Where(earlier => earlier != null && earlier.String == note.String && chainOf.ContainsKey(earlier))
             .Select(earlier => chainOf[earlier!])
             .Distinct()
             .ToList();
@@ -325,21 +326,29 @@ internal sealed class StringPlacer
     private Placement? PlacementOn(NoteSpot spot, int stringNumber)
     {
         var note = spot.Note;
+        // A tied note holds the note it is tied from (for example a harmonic), so that note decides its fret.
+        var heldNote = MusicReader.TieStart(note);
         int open = newOpenPitches[stringNumber - 1];
         int written = spot.Target + (int)staff.TranspositionPitch;
-        int harmonicAbove = HarmonicPitches.Above(note.HarmonicValue);
+        int harmonicAbove = HarmonicPitches.Above(heldNote.HarmonicValue);
         Placement placement;
-        if (note.HarmonicType == HarmonicType.None)
+        if (heldNote.HarmonicType == HarmonicType.None)
         {
-            placement = new Placement(stringNumber, written - open, HarmonicType.None, note.HarmonicValue);
+            placement = new Placement(stringNumber, written - open, HarmonicType.None, heldNote.HarmonicValue);
         }
-        else if (note.HarmonicType == HarmonicType.Natural)
+        else if (heldNote.HarmonicType == HarmonicType.Natural)
         {
-            placement = NaturalHarmonicPlacement(note, stringNumber, written - open, harmonicAbove);
+            placement = NaturalHarmonicPlacement(heldNote, stringNumber, written - open, harmonicAbove);
         }
         else
         {
-            placement = new Placement(stringNumber, written - open - harmonicAbove, note.HarmonicType, note.HarmonicValue);
+            placement = new Placement(stringNumber, written - open - harmonicAbove, heldNote.HarmonicType, heldNote.HarmonicValue);
+        }
+
+        if (heldNote != note)
+        {
+            // The tied note keeps its own harmonic marks; only its fret follows the held note.
+            placement = placement with { HarmonicType = note.HarmonicType, HarmonicValue = note.HarmonicValue };
         }
 
         if (note.IsDead)
