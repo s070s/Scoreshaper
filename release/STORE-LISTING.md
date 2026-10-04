@@ -12,42 +12,13 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
    store user name; the store shows the buyer who sells.
 3. **License keys (decided: none for now).** The app does not check keys. Gumroad can still create a
    key per sale, so you can recognise buyers for support.
-4. **Signing and the "Windows protected your PC" warning.** See section 1a.
+4. **Signing (decided: none).** The exe is not signed. Windows shows "Windows protected your PC"
+   until enough people have downloaded it; the quick start guide and the FAQ tell buyers to click
+   "More info", then "Run anyway".
 5. **Taxes.** Gumroad, itch.io (when "collect taxes" is on), Payhip, Lemon Squeezy and Paddle handle
    EU VAT for you. Income tax in your own country stays your job.
 6. **Legal check.** The EULA is a plain-language starting point, not legal advice; have it read once
    by a lawyer if sales grow.
-
-## 1a. Signing and the "Windows protected your PC" warning
-
-The blue warning comes from Microsoft SmartScreen. It shows for files that **too few people have
-downloaded yet** – signed or not. Since 2024 no certificate type (not even the expensive "EV" one)
-removes it from day one. What signing changes:
-
-| | Unsigned exe | Signed exe |
-|---|---|---|
-| Warning text | "Unknown publisher" | Shows "s070s" (or the name on the certificate) |
-| Reputation is built for | this one file – every new version starts from zero | the certificate – new versions keep it |
-| Typical time until the warning stops | per version, after many downloads | a few weeks to months of sales, then stays away |
-| Cost per year | 0 | about USD 120–400 (see below) |
-
-**Ways to sign a plain exe (no installer, no store package):**
-
-- **Azure Artifact Signing** (Microsoft, about USD 10 per month): cheapest and fastest, but for
-  individuals only in the USA and Canada; organisations in the EU and some other countries can use it.
-- **OV code signing certificate** from a certificate seller (Certum, SSL.com, Sectigo resellers): about
-  USD 120–400 per year. Since 2023 it comes on a USB token or as a cloud certificate, never as a plain
-  file. Certum's "open source / individual" certificates are among the cheapest for single developers.
-- **Microsoft Store** (free for individuals): Microsoft signs the program and no warning appears, but
-  it needs a store package (MSIX) instead of the plain exe – not wanted for now.
-
-**How to sign with this kit:** set one of the `TABWIZARD_SIGN_...` settings described at the top of
-`release/make-release.ps1`, then run it as usual. It signs `TabWizard.exe`, checks the signature, and
-then packs the zip. Without a setting it packs an unsigned exe and prints a warning.
-
-**Until the warning stops,** the store pages, the quick start guide and the FAQ tell buyers what to do:
-click **More info**, then **Run anyway**. Keep the same file name and certificate across versions;
-every change of certificate starts the reputation again.
 
 ## 2. Price
 
@@ -197,7 +168,6 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 ## 8. Release checklist
 
-- [ ] Signing set up (section 1a), or the unsigned-exe warning accepted for now
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
 - [ ] `pwsh release/make-release.ps1` – all tests pass, zip made
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)
