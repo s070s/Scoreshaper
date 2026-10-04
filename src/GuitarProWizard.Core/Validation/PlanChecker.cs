@@ -2,7 +2,7 @@ using GuitarProWizard.Core.Splitting;
 
 namespace GuitarProWizard.Core.Validation;
 
-/// <summary>Checks that no bar is lost or duplicated except by duplicate removal or "Leave out empty bars".</summary>
+/// <summary>Checks that no bar is lost or duplicated except by duplicate removal or "Trim empty bars".</summary>
 public static class PlanChecker
 {
     /// <param name="barCount">Bars in the song.</param>

@@ -7,7 +7,7 @@ public sealed class TrackOperationException(string message, bool leavesNoTracks 
     public bool LeavesNoTracks { get; } = leavesNoTracks;
 }
 
-/// <summary>One output file's tracks. Name is "" for "All output tracks together", else the track or family name.</summary>
+/// <summary>One output file's tracks. Name is "" for "One file", else the track or family name.</summary>
 public sealed record TrackGroup(string Name, IReadOnlyList<int> TrackIndexes);
 
 /// <summary>A pitch range for Split by pitch. High = null means open-ended ("C5-").</summary>

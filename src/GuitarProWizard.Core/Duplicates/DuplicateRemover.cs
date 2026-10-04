@@ -38,7 +38,7 @@ public static class DuplicateRemover
     private const int MinimumCopiesToKeep = 1;
 
     /// <summary>
-    /// "In the whole song" (or inside one part): scan left to right; at each bar take the longest block
+    /// "Whole song" (or inside one part): scan left to right; at each bar take the longest block
     /// (max → min Pattern length) matching an earlier non-overlapping block; keep the chosen copies
     /// (CopiesToKeep, First/Last) of each Pattern; a repeat block is removed only as a whole.
     /// </summary>
@@ -55,7 +55,7 @@ public static class DuplicateRemover
             : new PatternMatcher(analysis.AnalysisMusic, match);
 
     /// <summary>
-    /// "After splitting": removes repeats inside each part when insideParts is true (updates part.Bars and
+    /// "After split": removes repeats inside each part when insideParts is true (updates part.Bars and
     /// part.RemovedDuplicates), then sets part.SameAs = "Part N" for parts whose music matches an earlier kept part
     /// (respecting CopiesToKeep/Keep).
     /// </summary>

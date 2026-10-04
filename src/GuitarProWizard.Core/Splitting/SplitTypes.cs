@@ -31,10 +31,10 @@ public sealed class SplitContext
     public required SongAnalysis Analysis { get; init; }
     public required SplitSettings Settings { get; init; }
 
-    /// <summary>Bars given to the splitter (before "Leave out empty bars").</summary>
+    /// <summary>Bars given to the splitter (before "Trim empty bars").</summary>
     public required IReadOnlyList<int> AllBars { get; init; }
 
-    /// <summary>Bars that go to the output (after "Leave out empty bars").</summary>
+    /// <summary>Bars that go to the output (after "Trim empty bars").</summary>
     public required IReadOnlyList<int> KeptBars { get; init; }
 
     public required SplitBoundaries Boundaries { get; init; }

@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Splitting;
 /// <summary>
 /// Runs of at least N empty bars (analysis tracks) cut the song; the run itself is left out, except bars where an
 /// output track still plays (they start the next part, so no music is lost).
-/// Runs are found on all given bars, because "Leave out empty bars" may already have dropped them from the kept bars.
+/// Runs are found on all given bars, because "Trim empty bars" may already have dropped them from the kept bars.
 /// </summary>
 public sealed class ByEmptyBarsSplit : ISplitMethod
 {
@@ -47,7 +47,7 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
         return new PartDraft([], BoundaryReason.EmptyBars);
     }
 
-    /// <summary>result[position] = the bar is part of a run of at least "Empty bars in a row" empty bars.</summary>
+    /// <summary>result[position] = the bar is part of a run of at least "Empty bars" empty bars.</summary>
     private static bool[] FindLongEmptyRuns(SplitContext context)
     {
         var allBars = context.AllBars;

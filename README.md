@@ -57,7 +57,7 @@ A song with nothing to keep (for example "Drums only" on a song without drums) i
 
 "Split every track separately" and "Split every instrument separately" cut every track (or instrument family) on its own, with its own Patterns and duplicate removal, without a track list.
 
-**Remove duplicates: Repeated parts only** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars. The default preset keeps "Both" on purpose (it also cuts repeats out of each part, for the shortest files); pick "Repeated parts only" on the Patterns & duplicates tab to keep parts whole, and presets saved after that keep it.
+**Remove: Repeated parts** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars. The default preset keeps "Both" on purpose (it also cuts repeats out of each part, for the shortest files); pick "Repeated parts" on the Patterns & duplicates tab to keep parts whole, and presets saved after that keep it.
 
 **Every N beats** (Split tab) cuts every bar into parts of N quarter beats (at least 1), for short practice loops. Each part is saved as a short bar (for example 2/4) and the report shows which beats it holds ("12 (beats 3-4)"). Parts never cross a bar line, and the part-length rules (minimum, maximum, snapping) are not used. A note is never cut: when a written note sounds across a cut, or is tied, slid or hammered into the next beat, that cut is left out and the part is longer (the report counts these). Rests across a cut are split into shorter rests, and drum hits may be shortened, because neither changes the sound. With one file per track or instrument, only that file's own notes can stop a cut.
 
@@ -88,7 +88,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Parts start at the tempo, instrument, volume and pan in effect at their first bar, and held notes never reach outside a part.
 - When no section, repeat or 4-bar boundary fits, a long part is cut into even pieces that keep the minimum length. Moving a cut to a nearby section never makes a part longer than the maximum, and a cut never goes through a repeat block that fits in one part.
 - A pickup bar does not count in "Every N bars" or the 4-bar grid, so parts start on the first full bar of a phrase.
-- **Leave out empty bars at start and end** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept.
+- **Trim empty bars** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept.
 - A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "By repeats", "Write out repeats" and the checks).
 
 ## Known limits
@@ -100,12 +100,12 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Section finding from the music is a rule-based estimate; section markers always win.
 - Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with alphaTab's reason. The app first retries Guitar Pro 7/8 archives after unpacking them itself.
 - Preview plans every part and file name but does not build the scores, so problems that only appear while building (for example a failed "After split" track merge) show up during Process.
-- "One file per track / family" plans each track or family on its own (its own sections, Patterns and duplicate removal).
+- "File per track" and "File per family" plan each track or family on its own (its own sections, Patterns and duplicate removal).
 - alphaTab can get stuck writing rare content (seen once: MIDI for a merged song). Each Guitar Pro or MIDI write has a 60-second limit; after that the part fails with a clear reason. The stuck work keeps one processor core busy until the app or command ends.
 - A few old files hold notes that alphaTab's Guitar Pro writer cannot save (pitch outside 0-127); those parts fail with that reason.
 - The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
 - Song names longer than 60 characters are shortened in output folder and file names, and file names are shortened further when a full path would pass 250 characters (Windows' usual limit is 260).
-- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Work on several songs at once" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
+- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Multi-core" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
 - Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%. Because songs load one at a time, more than about 4 cores add little speed.
 - Memory: loading one very large song briefly needs about 650 MB. "Write out repeats" can reach about 1.8 GB for a run, because each repeated bar needs another full copy of the song (alphaTab cannot copy bars).
 - Settings and preset files that are damaged or miss a section fall back to defaults; the old file is kept next to it as a dated `.damaged-…json` copy.

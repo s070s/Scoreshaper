@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Building;
 
-/// <summary>Drops optional content the user switched off in "Keep in output" (spec section 8).</summary>
+/// <summary>Drops optional content the user switched off in "Notation" (spec section 8).</summary>
 public static class OptionalContentFilter
 {
     public static void Apply(Score score, KeepSettings keep)

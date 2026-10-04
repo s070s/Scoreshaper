@@ -236,7 +236,7 @@ public sealed class BatchProcessor
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
                 result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose " +
-                    "\"Overwrite\" under \"If a file exists\", or clean the output folder first.");
+                    "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
             }
 
             int stuck = TimeLimit.StuckCount;

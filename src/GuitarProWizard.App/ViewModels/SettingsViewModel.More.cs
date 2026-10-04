@@ -122,10 +122,10 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    /// <summary>"Folder per track/family" only matters with one file per track or family.</summary>
+    /// <summary>"Folder per track" only matters with one file per track or family.</summary>
     public bool UsesFilePerTrack => OutputFiles != OutputFilesMode.AllTogether;
 
-    // ----- Keep in output -----
+    // ----- Notation -----
 
     public bool KeepLyrics
     {

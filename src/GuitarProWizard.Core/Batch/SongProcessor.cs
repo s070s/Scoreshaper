@@ -291,7 +291,7 @@ public sealed partial class SongProcessor
         return partReport;
     }
 
-    /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If a file exists".</summary>
+    /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
     private void PreviewOutputs(IReadOnlyList<string> paths, PartReport partReport)
     {
         bool anyToWrite = false;

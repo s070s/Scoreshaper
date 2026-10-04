@@ -62,13 +62,13 @@ public static class SettingsValidator
         CheckRange(problems, "Split.BarsPerPart", "Bars per part", split.BarsPerPart, 1, 999);
         CheckRange(problems, "Split.BeatsPerPart", "Beats per part", split.BeatsPerPart, 1, 64);
         CheckRange(problems, "Split.NumberOfParts", "Number of parts", split.NumberOfParts, 1, 999);
-        CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars in a row", split.EmptyBarsInRow, 1, 999);
-        CheckRange(problems, "Split.MinimumBarsPerPart", "Minimum bars per part", split.MinimumBarsPerPart, 1, 999);
-        CheckRange(problems, "Split.MaximumBarsPerPart", "Maximum bars per part", split.MaximumBarsPerPart, 1, 999);
-        CheckRange(problems, "Split.SnapWithinBars", "Snap within bars", split.SnapWithinBars, 0, 64);
+        CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars", split.EmptyBarsInRow, 1, 999);
+        CheckRange(problems, "Split.MinimumBarsPerPart", "Shortest part", split.MinimumBarsPerPart, 1, 999);
+        CheckRange(problems, "Split.MaximumBarsPerPart", "Longest part", split.MaximumBarsPerPart, 1, 999);
+        CheckRange(problems, "Split.SnapWithinBars", "Snap range", split.SnapWithinBars, 0, 64);
         if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
         {
-            problems.Add(new("Split.MaximumBarsPerPart", "Maximum bars per part must be at least the minimum."));
+            problems.Add(new("Split.MaximumBarsPerPart", "Longest part must be at least the shortest part."));
         }
 
         if (split.Method == SplitMethod.ByRepeats && !SettingRules.AllowsByRepeats(split.WriteOutRepeats))

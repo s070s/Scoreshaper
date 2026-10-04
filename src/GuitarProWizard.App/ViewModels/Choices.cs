@@ -11,36 +11,36 @@ public static class Choices
     public static IReadOnlyList<Choice<CompareMode>> CompareModes { get; } =
     [
         new(CompareMode.NotesAndRhythm, "Notes and rhythm"),
-        new(CompareMode.Exact, "Exact (also playing techniques and dynamics)"),
+        new(CompareMode.Exact, "Exact"),
     ];
 
     public static IReadOnlyList<Choice<DuplicateRemovalMode>> DuplicateModes { get; } =
     [
         new(DuplicateRemovalMode.Off, "Off"),
-        new(DuplicateRemovalMode.InWholeSong, "In the whole song"),
-        new(DuplicateRemovalMode.AfterSplitting, "After splitting"),
+        new(DuplicateRemovalMode.InWholeSong, "Whole song"),
+        new(DuplicateRemovalMode.AfterSplitting, "After split"),
         new(DuplicateRemovalMode.Both, "Both"),
-        new(DuplicateRemovalMode.RepeatedParts, "Repeated parts only"),
+        new(DuplicateRemovalMode.RepeatedParts, "Repeated parts"),
     ];
 
     public static IReadOnlyList<Choice<KeepWhichCopies>> KeepCopies { get; } =
     [
-        new(KeepWhichCopies.First, "First copies"),
-        new(KeepWhichCopies.Last, "Last copies"),
+        new(KeepWhichCopies.First, "First"),
+        new(KeepWhichCopies.Last, "Last"),
     ];
 
     public static IReadOnlyList<Choice<AnalysisTracksMode>> AnalysisModes { get; } =
     [
-        new(AnalysisTracksMode.OutputTracks, "Output tracks"),
+        new(AnalysisTracksMode.OutputTracks, "Kept tracks"),
         new(AnalysisTracksMode.AllTracks, "All tracks"),
-        new(AnalysisTracksMode.TrackRule, "These tracks:"),
+        new(AnalysisTracksMode.TrackRule, "Custom"),
     ];
 
     public static IReadOnlyList<Choice<OutputFilesMode>> OutputFilesModes { get; } =
     [
-        new(OutputFilesMode.AllTogether, "All output tracks together"),
-        new(OutputFilesMode.OnePerTrack, "One file per track"),
-        new(OutputFilesMode.OnePerFamily, "One file per instrument family"),
+        new(OutputFilesMode.AllTogether, "One file"),
+        new(OutputFilesMode.OnePerTrack, "File per track"),
+        new(OutputFilesMode.OnePerFamily, "File per family"),
     ];
 
     public static IReadOnlyList<Choice<OutputFormat>> OutputFormats { get; } =
@@ -54,7 +54,7 @@ public static class Choices
     [
         new(ExistingFileMode.Skip, "Skip"),
         new(ExistingFileMode.Overwrite, "Overwrite"),
-        new(ExistingFileMode.AddNumber, "Add a number"),
+        new(ExistingFileMode.AddNumber, "Add number"),
     ];
 
     public static IReadOnlyList<Choice<TrackOperationKind>> OperationKinds { get; } =

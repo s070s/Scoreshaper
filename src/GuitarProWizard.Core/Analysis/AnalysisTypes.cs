@@ -39,13 +39,13 @@ public sealed class SongAnalysis
     /// <summary>Music of the analysis tracks (drives sections, empty bars, Patterns, matching, removal).</summary>
     public required SongMusic AnalysisMusic { get; init; }
 
-    /// <summary>Music of the output tracks (drives "Leave out empty bars").</summary>
+    /// <summary>Music of the output tracks (drives "Trim empty bars").</summary>
     public required SongMusic OutputMusic { get; init; }
 
     /// <summary>Empty in the analysis tracks (used by "By empty bars" and section finding).</summary>
     public bool[] EmptyBars { get; set; } = [];
 
-    /// <summary>Empty in all output tracks (used by "Leave out empty bars").</summary>
+    /// <summary>Empty in all output tracks (used by "Trim empty bars").</summary>
     public bool[] EmptyInOutputTracks { get; set; } = [];
 
     public List<RepeatBlock> RepeatBlocks { get; set; } = [];
