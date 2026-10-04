@@ -13,3 +13,4 @@ publish/
 .claude/settings.local.json
 Thumbs.db
 desktop.ini
+release/out/

@@ -1,0 +1,47 @@
+GUITARPROWIZARD - QUICK START
+
+GuitarProWizard cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
+riffs, removes duplicates, changes tracks, and saves the results as Guitar Pro (.gp) and/or MIDI (.mid).
+Your original files are only read, never changed.
+
+NEEDS
+- Windows 10 or 11, 64-bit. Nothing else to install.
+- About 1 GB of free memory (2 GB for "Whole song, repeats written out" on very long songs).
+- Guitar Pro 7 or 8 to open .gp results (or any program that opens Guitar Pro 7 files); any MIDI
+  player for .mid results.
+
+START
+1. Put GuitarProWizard.exe in any folder and double-click it. There is no installer.
+   Windows may show "Windows protected your PC" because the file is new: click "More info", then
+   "Run anyway".
+2. Input tab: choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi).
+   Subfolders are included.
+3. Output tab: choose an empty folder for the results. It must not be the input folder.
+4. Choose a preset at the top right, for example:
+   - "Split + match + remove duplicates": parts of about 16 bars, repeated music removed.
+   - "Practice loops: 4 bars, each once": every 4-bar loop once.
+   - "Every 2 beats": very short loops.
+   - "Whole song -> MIDI": converts every song to MIDI.
+   - "Backing track without guitars -> MIDI": a play-along track.
+5. Press "Preview" to see the plan without writing anything, then "Process".
+6. "Open output folder" shows the results. Each run also writes a report (report.csv and log.txt)
+   in the _reports folder inside the output folder.
+
+GOOD TO KNOW
+- Every saved file is checked by opening it again. A file that fails the check is deleted and the
+  reason is shown in the table.
+- "Clean output folder" deletes only .gp and .mid files and the reports in the output folder, and
+  asks first.
+- Settings and your own presets are kept in %AppData%\GuitarProWizard\.
+- A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
+  run carries on.
+
+COMMAND LINE (optional)
+GuitarProWizard.Cli is available on request for batch jobs and scripts.
+
+HELP
+Write through the store page where you bought GuitarProWizard. Please include the version number
+from the window title and, if possible, the log.txt file of the run.
+
+Guitar Pro is a trademark of Arobas Music. GuitarProWizard is an independent product and is not made,
+endorsed or supported by Arobas Music.

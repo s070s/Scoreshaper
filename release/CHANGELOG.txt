@@ -1,0 +1,13 @@
+GUITARPROWIZARD - VERSION HISTORY
+
+1.0.0 (2026-10)
+- First release.
+- Reads Guitar Pro 3-8 (.gp3, .gp4, .gp5, .gpx, .gp) and MIDI (.mid, .midi) files.
+- Cuts songs into parts: every N bars or beats, by sections, by repeats, by empty bars, equal parts,
+  or whole songs; repeats can be written out.
+- Finds repeated riffs (Patterns) and removes duplicates in the whole song, inside parts, or as
+  repeated parts.
+- Track changes: keep, remove, rename, reorder, duplicate, merge and split by pitch.
+- Saves Guitar Pro 7 (.gp) and standard MIDI (.mid); every file is checked before it counts as done.
+- 34 ready-made presets; your own presets can be saved.
+- Tested on 10,000 files: about 0.8 s per song on a 4-core PC.

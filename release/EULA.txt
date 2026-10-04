@@ -1,0 +1,56 @@
+GUITARPROWIZARD END-USER LICENSE AGREEMENT
+
+Copyright (c) 2026 s070s. All rights reserved.
+
+By installing, copying or using GuitarProWizard ("the Software") you agree to this agreement. If you
+do not agree, do not use the Software and ask the store you bought it from for a refund under its
+refund policy.
+
+1. LICENSE
+   When you buy the Software you receive a personal, non-exclusive, non-transferable license to
+   install and use it on the computers you personally use, for private or commercial work (for
+   example to prepare practice material for your own pupils).
+
+2. YOU MAY NOT
+   a. share, sell, rent, lend, give away or publish the Software or your download link or license
+      key;
+   b. remove or change copyright notices, this agreement or the third-party notices;
+   c. reverse engineer, decompile or disassemble the Software, except where the law allows this
+      despite this restriction, or where a third-party license listed in THIRD-PARTY-NOTICES.txt
+      allows it for that component.
+
+3. THIRD-PARTY COMPONENTS
+   The Software contains open-source components that are licensed under their own terms (see
+   THIRD-PARTY-NOTICES.txt). Nothing in this agreement limits the rights those licenses give you.
+
+4. YOUR FILES
+   The Software only reads your song files and never changes them. You are responsible for having
+   the right to use the songs you process. The Software does not collect, send or share any data.
+
+5. UPDATES
+   Updates may be offered through the store you bought the Software from. This agreement also
+   applies to them unless they come with a new agreement.
+
+6. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+   NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. Some files
+   cannot be read or converted perfectly; the Software reports such files instead of hiding them.
+
+7. LIMITATION OF LIABILITY
+   TO THE EXTENT ALLOWED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL OR
+   CONSEQUENTIAL DAMAGES, OR FOR LOSS OF DATA, ARISING FROM THE USE OF THE SOFTWARE. THE AUTHOR'S
+   TOTAL LIABILITY IS LIMITED TO THE AMOUNT YOU PAID FOR THE SOFTWARE.
+
+8. END OF THE LICENSE
+   This license ends automatically if you break this agreement. You must then delete all copies of
+   the Software.
+
+9. TRADEMARKS
+   Guitar Pro is a trademark of Arobas Music. GuitarProWizard is an independent product and is not
+   made, endorsed or supported by Arobas Music. Other names are trademarks of their owners.
+
+10. LAW
+   This agreement is governed by the laws of the country where the author lives, unless the law of
+   your country gives you rights that cannot be taken away; those rights stay.
+
+Contact: through the store page you bought the Software from.

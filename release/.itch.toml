@@ -1,0 +1,10 @@
+# Tells the itch.io app how to start GuitarProWizard after it installs the download.
+[[actions]]
+name = "play"
+path = "GuitarProWizard.exe"
+platform = "windows"
+
+[[actions]]
+name = "Quick start guide"
+path = "QUICK-START.txt"
+platform = "windows"

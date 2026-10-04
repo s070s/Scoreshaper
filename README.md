@@ -30,7 +30,9 @@ Choose the input folder, the output folder and a preset, then press **Preview** 
 dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Share only `publish\GuitarProWizard.exe` (about 140 MB). It runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**.
+The result, `publish\GuitarProWizard.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds the program and packs `release/out/GuitarProWizard-<version>-win-x64.zip` with the quick start guide, the EULA, the third-party notices and the version history, plus a SHA-256 checksum. `pwsh release/make-images.ps1` makes the store covers from the screenshots in `release/images`. Store texts, price and step-by-step setup for Gumroad, itch.io and other stores are in [release/STORE-LISTING.md](release/STORE-LISTING.md). The version number lives in `Directory.Build.props`.
 
 ## Run from the command line
 
@@ -118,6 +120,6 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 
 ## License
 
-This project is released into the public domain under [the Unlicense](LICENSE): anyone may copy, change, sell or use it for any purpose, without asking and without naming the author.
+GuitarProWizard is commercial software: copyright (c) 2026 s070s, all rights reserved (see [LICENSE](LICENSE)). Buyers use the program under the end-user license agreement in [release/EULA.txt](release/EULA.txt).
 
-The libraries it uses keep their own licenses: [alphaTab](https://github.com/CoderLine/alphaTab) (MPL-2.0), [DryWetMIDI](https://github.com/melanchall/drywetmidi) (MIT) and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT). The released `GuitarProWizard.exe` contains them, so whoever shares that file should pass on their license notices too.
+The libraries it uses keep their own licenses: [alphaTab](https://github.com/CoderLine/alphaTab) (MPL-2.0, with the Bravura font under the SIL Open Font License), [DryWetMIDI](https://github.com/melanchall/drywetmidi) (MIT), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT) and the .NET runtime and WPF (MIT). Their notices are in [release/THIRD-PARTY-NOTICES.txt](release/THIRD-PARTY-NOTICES.txt), which ships inside every release zip.
