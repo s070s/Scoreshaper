@@ -63,7 +63,7 @@ A song with nothing to keep (for example "Drums only" on a song without drums) i
 
 MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" on the Input tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
 
-- Each MIDI track and channel becomes a track; channel 10 becomes drums. Track names, instruments, time signatures and tempo changes are kept (changes inside a bar start at the next bar line).
+- Each MIDI track and instrument becomes a track; channel 10 becomes drums. Channels of one track that set the same instrument are joined (some writers put bent notes on a second channel); channels that never set an instrument stay separate tracks. Track names, instruments, time signatures and tempo changes are kept; a tempo change inside a bar stays at its place in the bar.
 - Timing is rounded beat by beat: to 32nd notes, or to 16th-note triplets when a beat's notes clearly fit triplets better (this also covers swing). On MIDI copies of 146 songs 98.3% of notes start at exactly the right time (a straight 32nd grid alone could reach at most 92.9%). Beats that mix triplets with straight notes, quintuplets and 32nd-note triplets are rounded to the nearest point.
 - MIDI has no tablature, so the app chooses strings and frets: standard guitar tuning (7 or 8 strings when the music goes lower, and all strings tuned down when it goes lower still), 4-string bass (5 strings, then tuned down, when needed), frets kept close to the previous chord. Tested on MIDI copies of 146 songs: 98.8% of the notes came back with the right pitch, and 212 of about 1 million notes were left out (too high, or more notes than strings). Other instruments (keys, strings, synths…) are written as plain notes without tab.
 - Overlapping notes use up to 4 voices; beyond that notes are shortened or joined into chords. Notes that fit no string and drum sounds outside General MIDI 35–81 are left out. Every change is listed as a warning in the report.
@@ -77,7 +77,17 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 
 **Clean output folder** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
 
-Every written file is checked first (bar, track and note counts; the `.gp` is reopened; the `.mid` must have a MIDI header). A file that fails the check is deleted and the part is reported as Failed with the reason.
+Every written file is checked first (bar, track and note counts; the `.gp` is reopened with alphaTab; the `.mid` is reopened with DryWetMIDI's strict reader, like other music programs would). A file that fails the check is deleted and the part is reported as Failed with the reason.
+
+MIDI outputs are standard files: notes that ring past a part's end keep their "note stops" inside the track, and Guitar Pro 3-5 "no instrument change" marks are left out instead of being written as an invalid instrument.
+
+## Splitting rules in short
+
+- Parts start at the tempo, instrument, volume and pan in effect at their first bar, and held notes never reach outside a part.
+- When no section, repeat or 4-bar boundary fits, a long part is cut into even pieces that keep the minimum length. Moving a cut to a nearby section never makes a part longer than the maximum, and a cut never goes through a repeat block that fits in one part.
+- A pickup bar does not count in "Every N bars" or the 4-bar grid, so parts start on the first full bar of a phrase.
+- **Leave out empty bars at start and end** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept.
+- A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "By repeats", "Write out repeats" and the checks).
 
 ## Known limits
 
@@ -94,7 +104,9 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
 - Song names longer than 60 characters are shortened in output folder and file names, and file names are shortened further when a full path would pass 250 characters (Windows' usual limit is 260).
 - alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Work on several songs at once" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
-- Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%.
+- Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%. Because songs load one at a time, more than about 4 cores add little speed.
+- Memory: loading one very large song briefly needs about 650 MB. "Write out repeats" can reach about 1.8 GB for a run, because each repeated bar needs another full copy of the song (alphaTab cannot copy bars).
+- Settings and preset files that are damaged or miss a section fall back to defaults; the old file is kept next to it as a dated `.damaged-…json` copy.
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").

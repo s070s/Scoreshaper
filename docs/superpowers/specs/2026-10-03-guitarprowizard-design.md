@@ -69,7 +69,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 | Keep repeat blocks whole | on | Never cut inside a repeat block, unless the block is longer than the maximum (then warn). |
 | Allow a shorter last part | on | Off → a short last part joins the previous part. |
 | Leave out empty bars at start and end | on | Empty bars (empty in **all output tracks**) before the first note and after the last note are left out. Silent bars in the middle stay, so backing tracks and per-track files keep the song's timing (changed after delivery; it used to remove every empty bar). |
-| Write out repeats | off | On → repeat signs and alternate endings become plain bars before anything else. D.C./D.S./Coda jumps are not written out (warning). |
+| Write out repeats | off | On → repeat signs and alternate endings become plain bars before anything else. Endings play in turn ("1.", "2.", "3."), an ending lasts until its repeat sign or the next ending, and a repeat without a start sign repeats from after the previous repeat (refined after delivery). D.C./D.S./Coda jumps are not written out (warning). |
 
 - Output bar numbers always start at 1; reports show the original bar numbers.
 - Every part is named after the section where it starts (all methods).
@@ -93,7 +93,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 | Transposed copies count as the same | off | Same music shifted by any number of semitones. |
 | Octave copies count as the same | off | Same music shifted by whole octaves only. |
 | Similarity | 100% | Share of notes (position, length, pitch) that must match; below 100% = "nearly the same" (range 50–100). |
-| Same music on different tracks counts as the same | off | A Pattern may match across tracks (e.g. bass doubling guitar); matters with one file per track/family. |
+| Same music on different tracks gets the same Pattern ID | off | A Pattern may match across tracks (e.g. bass doubling guitar); only Pattern IDs change, duplicate removal always compares a part's tracks together; drums never match pitched tracks. |
 | Pattern length | 2–16 bars | Allowed range 1–64. |
 
 - The shift for transposed/octave matching is measured over the whole block, not per bar.
@@ -177,7 +177,7 @@ Every output file from one source has the same track set (except one file per tr
     - Show "Estimating…" until 2 files finished or 3 seconds passed; never negative, no wild jumps. Cancel shows "Stopping after the current file…".
     - Accuracy target: within ±20% of the real finish time once 10% of the work is done. The log records estimate vs actual at 25/50/75%, and the summary shows total time.
 - File status: Pending, Processing, Success, Skipped, Failed, Cancelled. One bad file never stops the batch. Cancel stops before the next part/file and leaves finished files intact.
-- **Parallel files**: on, up to half the CPU cores. If alphaTab proves unsafe in parallel (check in the spike), process one file at a time.
+- **Parallel files**: on, every core but one (all on 1-2 core PCs), and no more songs than half the PC's memory allows at about 700 MB each; the biggest files start first. alphaTab loads still run one at a time (changed after delivery; it used half the cores).
 - **Validate outputs** (on): bar, track and note counts match the plan; no bar lost or duplicated except by duplicate removal; repeat signs and alternate endings complete; the `.gp` reopens with alphaTab; the `.mid` reopens with DryWetMIDI's strict reader (added after delivery). Failure → Failed with the reason, and the invalid output is deleted. Never report success that was not verified.
 - **Report** per batch in `<output>/_reports/<yyyy-MM-dd_HH-mm-ss>/`: `report.csv` (one row per part, sorted by source then part: source, outputs, status, original bars, section, Patterns, same as, tracks, warnings, time taken) and `log.txt` (timestamps, errors). Replaces the earlier "manifest".
 - **Input validation**: numbers in range, minimum ≤ maximum, folders exist and differ, note names and track rules parse. Problems show next to the field and disable Process (the CLI exits with the message).
@@ -217,7 +217,7 @@ Built-in presets (everything not listed = defaults):
 
 - File types `.mid` / `.midi` (one tick box, on by default); a file is treated as MIDI when it starts with `MThd`.
 - MIDI → `MidiSong` (DryWetMIDI) → alphaTex text → alphaTab song → Guitar Pro 7 bytes; from there the normal pipeline (step 1 below) runs unchanged.
-- One track per MIDI track and channel; channel 10 = drums. Names, programs, time signatures and tempos kept; changes inside a bar start at the next bar line.
+- One track per MIDI track and instrument; channel 10 = drums. Channels that set the same instrument are joined; channels that never set one stay apart. Names, programs, time signatures and tempos kept; a tempo change inside a bar is added at its place in the bar (changed after delivery).
 - Grid of 24 steps per quarter note. Each beat of each track is straight (32nd notes) or triplet (16th-note triplets), chosen by which grid fits the note starts better (triplet only when its rounding error is at most half the straight error); triplet beats are written with `{tu 3}`. Up to 4 voices; long notes split into tied notes; bar lines tie notes over.
 - Tempo marks below 1 BPM are removed on load with a warning (any input file), because alphaTab's MIDI writer runs away at tempo 0.
 - Strings and frets chosen by the app: guitar E standard (7/8 strings when lower notes need them, then all strings tuned down), bass 4 strings (5 when needed, then tuned down), cheapest placement near the previous chord, max fret 24. Other families are written as pitched notes without tab.
