@@ -20,4 +20,27 @@ public static class TestSongs
     }
 
     public static byte[] ToGuitarProBytes(Score score) => AlphaTabBytes.ExportGuitarPro(score);
+
+    /// <summary>Exports to Guitar Pro 7 and loads again, proving the changed score is still valid.</summary>
+    public static Score RoundTrip(Score score) => ScoreReader.Load(ToGuitarProBytes(score));
+}
+
+/// <summary>A new empty folder in the system's temporary folder, deleted with everything in it at the end of a test.</summary>
+public sealed class TempFolder : IDisposable
+{
+    public TempFolder(string name)
+    {
+        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"gpw-{name}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path);
+    }
+
+    public string Path { get; }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(Path))
+        {
+            Directory.Delete(Path, true);
+        }
+    }
 }

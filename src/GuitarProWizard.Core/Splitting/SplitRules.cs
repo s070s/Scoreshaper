@@ -9,7 +9,6 @@ public static class SplitRules
     private const int SectionPriority = 3;
     private const int RepeatPriority = 2;
     private const int GridPriority = 1;
-    private const int GridBars = 4;
 
     /// <summary>Turns cut positions into parts; the first part starts at the song start.</summary>
     public static List<PartDraft> PartsFromCuts(IReadOnlyList<int> bars, List<Cut> cuts)
@@ -309,7 +308,7 @@ public static class SplitRules
         }
 
         int gridPosition = position - CutRules.PickupOffset(context.Analysis, bars[0]);
-        return gridPosition % GridBars == 0 ? GridPriority : 0;
+        return gridPosition % CutRules.GridBars == 0 ? GridPriority : 0;
     }
 
     private static bool IsInsideShortBlock(int previousBar, int bar, SplitContext context)

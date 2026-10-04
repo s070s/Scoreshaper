@@ -39,27 +39,19 @@ public static class ScoreBuilder
         var result = new BuildResult { Score = part };
         PartFixer.Apply(part, bars, trackIndexes, pool, removeRepeatSigns, result.Warnings);
         OptionalContentFilter.Apply(part, keep);
-        part.RebuildRepeatGroups();
-        Tracks.TrackListEditor.RenumberIds(part);
-        part.Finish(ScoreReader.CreateAlphaTabSettings());
+        ScoreFacts.FinishChanges(part);
         return result;
     }
 
     private static void MoveBar(Score copy, int sourceBar, IReadOnlyList<int> trackIndexes, Score part)
     {
-        var masterBar = copy.MasterBars[sourceBar];
-        masterBar.PreviousMasterBar = null;
-        masterBar.NextMasterBar = null;
-        part.AddMasterBar(masterBar);
+        ScoreFacts.MoveInto(part, copy.MasterBars[sourceBar]);
         for (int partTrack = 0; partTrack < trackIndexes.Count; partTrack++)
         {
             var sourceStaves = copy.Tracks[trackIndexes[partTrack]].Staves;
             for (int staffIndex = 0; staffIndex < sourceStaves.Count; staffIndex++)
             {
-                var bar = sourceStaves[staffIndex].Bars[sourceBar];
-                bar.PreviousBar = null;
-                bar.NextBar = null;
-                part.Tracks[partTrack].Staves[staffIndex].AddBar(bar);
+                ScoreFacts.MoveInto(part.Tracks[partTrack].Staves[staffIndex], sourceStaves[staffIndex].Bars[sourceBar]);
             }
         }
     }

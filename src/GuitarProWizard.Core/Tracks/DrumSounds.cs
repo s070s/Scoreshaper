@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Tracks;
 /// Drum notes store an index into their track's articulation list, not the drum sound number,
 /// so moving or splitting drum notes goes through this class.
 /// </summary>
-internal static class DrumSounds
+public static class DrumSounds
 {
     /// <summary>Sounding pitch for any note; drum notes give their drum sound number (General MIDI).</summary>
     public static int SoundingPitch(Note note)

@@ -1,6 +1,7 @@
 using AlphaTab.Midi;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Export;
 
@@ -26,9 +27,27 @@ public static class GuitarProWriter
 
     private static bool HasPitchOutsideMidiRange(Score score)
     {
-        var notes = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
-        return notes.Any(note => !note.IsPercussion && (note.RealValue < Music.MusicLimits.LowestMidiNumber || note.RealValue > Music.MusicLimits.HighestMidiNumber));
+        return Building.ScoreFacts.AllNotes(score).Any(note => !note.IsPercussion && (note.RealValue < Music.MusicLimits.LowestMidiNumber || note.RealValue > Music.MusicLimits.HighestMidiNumber));
+    }
+}
+
+/// <summary>The file endings each output format makes, in the order they are written.</summary>
+public static class OutputFormats
+{
+    public static List<string> ExtensionsFor(OutputFormat format)
+    {
+        var extensions = new List<string>();
+        if (format != OutputFormat.Midi)
+        {
+            extensions.Add(GuitarProWriter.Extension);
+        }
+
+        if (format != OutputFormat.GuitarPro)
+        {
+            extensions.Add(MidiWriter.Extension);
+        }
+
+        return extensions;
     }
 }
 
@@ -40,7 +59,8 @@ public static class MidiWriter
     public static byte[] ToBytes(Score score) =>
         TimeLimit.Run(() => Generate(score), "The MIDI writer (alphaTab) did not finish for this part");
 
-    private static byte[] Generate(Score score)
+    /// <summary>Runs alphaTab's MIDI writer on this thread (ToBytes adds the time limit; the warm-up calls this directly).</summary>
+    internal static byte[] Generate(Score score)
     {
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
@@ -57,9 +77,7 @@ public static class MidiWriter
     /// </summary>
     private static void RemoveEmptyInstrumentChanges(Score score)
     {
-        var beats = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
-        foreach (var beat in beats)
+        foreach (var beat in Building.ScoreFacts.AllBeats(score))
         {
             var emptyChanges = beat.Automations.Where(Building.SoundCarrier.IsEmptyInstrumentChange).ToList();
             foreach (var change in emptyChanges)

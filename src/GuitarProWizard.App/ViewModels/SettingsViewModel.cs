@@ -42,7 +42,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         for (int index = 0; index < Operations.Count; index++)
         {
-            string field = $"Tracks.Operations[{index}]";
+            string field = SettingsProblem.OperationField(index);
             SettingsProblem? problem = problems.FirstOrDefault(item => item.Field == field);
             Operations[index].ErrorText = problem?.Message ?? "";
         }
@@ -109,10 +109,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsEveryNBeats { get => Method == SplitMethod.EveryNBeats; set => ChooseMethod(SplitMethod.EveryNBeats, value); }
 
     /// <summary>Snapping is used only by Every N bars and Equal parts.</summary>
-    public bool UsesSnap => IsEveryNBars || IsEqualParts;
+    public bool UsesSnap => SettingRules.UsesSnap(Method);
 
-    /// <summary>"By repeats" makes no sense once repeats are written out as plain bars.</summary>
-    public bool CanUseByRepeats => !WriteOutRepeats;
+    public bool CanUseByRepeats => SettingRules.AllowsByRepeats(WriteOutRepeats);
 
     public int BarsPerPart
     {

@@ -21,7 +21,7 @@ internal static class TrackListEditor
         var selected = new HashSet<int>(TrackRule.Parse(settings.Rule).Select(score));
         if (selected.Count == 0)
         {
-            warnings.Add($"{settings.Kind}: no tracks match \"{settings.Rule}\", so nothing changed.");
+            warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: no tracks match \"{settings.Rule}\", so nothing changed.");
         }
 
         return selected;
@@ -32,7 +32,7 @@ internal static class TrackListEditor
     {
         if (tracks.Count == 0)
         {
-            throw new TrackOperationException($"{kind}: no tracks would be left in the song.", leavesNoTracks: true);
+            throw new TrackOperationException($"{TrackOperationNames.Of(kind)}: no tracks would be left in the song.", leavesNoTracks: true);
         }
 
         score.Tracks.Clear();
@@ -44,8 +44,7 @@ internal static class TrackListEditor
             score.Tracks.Add(track);
         }
 
-        RenumberIds(score);
-        score.Finish(ScoreReader.CreateAlphaTabSettings());
+        Building.ScoreFacts.FinishChanges(score);
     }
 
     /// <summary>
@@ -55,7 +54,7 @@ internal static class TrackListEditor
     /// <summary>Each alphaTab load numbers from zero, so mixed copies need fresh unique numbers before export.</summary>
     public static void RenumberIds(Score score)
     {
-        var bars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        var bars = Building.ScoreFacts.AllBars(score).ToList();
         var voices = bars.SelectMany(bar => bar.Voices).ToList();
         var beats = voices.SelectMany(voice => voice.Beats).ToList();
         var notes = beats.SelectMany(beat => beat.Notes).ToList();
@@ -94,11 +93,4 @@ internal static class TrackListEditor
 
         SetTracks(score, kept, kind);
     }
-
-    /// <summary>Every beat of every voice in the track.</summary>
-    public static IEnumerable<Beat> AllBeats(Track track) =>
-        track.Staves
-            .SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices)
-            .SelectMany(voice => voice.Beats);
 }

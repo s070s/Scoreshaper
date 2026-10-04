@@ -89,7 +89,7 @@ public sealed class TrackOperationViewModel : ObservableObject
         set => SetProperty(ref errorText, value);
     }
 
-    public bool ShowRule => Kind != TrackOperationKind.Reorder;
+    public bool ShowRule => SettingRules.UsesTrackRule(Kind);
     public bool ShowCopies => Kind == TrackOperationKind.Duplicate;
     public bool ShowRename => Kind == TrackOperationKind.Rename;
     public bool ShowFamilyOrder => Kind == TrackOperationKind.Reorder;

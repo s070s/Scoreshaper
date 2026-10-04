@@ -27,7 +27,7 @@ public static class TrackOperationRunner
             string problem = Validate(settings);
             if (problem.Length > 0)
             {
-                throw new TrackOperationException($"{settings.Kind}: {problem}");
+                throw new TrackOperationException($"{TrackOperationNames.Of(settings.Kind)}: {problem}");
             }
 
             // Each operation finishes the score itself after changing its track list.
@@ -63,7 +63,7 @@ public static class TrackOperationRunner
     /// </summary>
     private static string TrackChoiceProblem(TrackOperationSettings operation)
     {
-        if (operation.Kind == TrackOperationKind.Reorder)
+        if (!SettingRules.UsesTrackRule(operation.Kind))
         {
             return "";
         }

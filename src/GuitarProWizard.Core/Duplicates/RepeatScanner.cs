@@ -94,7 +94,8 @@ internal sealed class RepeatScanner
         var block = Slice(position, length);
         for (int start = 0; start + length <= position; start++)
         {
-            bool usable = KeysCanMatch(start, position, length) && (earlierCopyIsKept || CanBeRemoved(start, length))
+            bool usable = matcher.KeysCanMatch(PatternMatcher.AllTracks, bars, start, PatternMatcher.AllTracks, bars, position, length)
+                && (earlierCopyIsKept || CanBeRemoved(start, length))
                 && !OverlapsOtherGroup(start, length);
             if (!usable)
             {
@@ -136,26 +137,6 @@ internal sealed class RepeatScanner
     {
         bool isGroupStart = groups.Any(group => group.Starts[0] == start && group.Length == length);
         return !isGroupStart && Array.IndexOf(inGroup, true, start, length) >= 0;
-    }
-
-    private bool KeysCanMatch(int startA, int startB, int length)
-    {
-        if (!matcher.CanUseBarKeys)
-        {
-            return true;
-        }
-
-        for (int offset = 0; offset < length; offset++)
-        {
-            int keyA = matcher.BarKey(PatternMatcher.AllTracks, bars[startA + offset]);
-            int keyB = matcher.BarKey(PatternMatcher.AllTracks, bars[startB + offset]);
-            if (keyA != keyB)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private void AddToGroup(int firstCopy, int position, int length)

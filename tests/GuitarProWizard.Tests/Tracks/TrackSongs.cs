@@ -1,6 +1,8 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Tests.Tracks;
 
@@ -16,8 +18,10 @@ public static class TrackSongs
 {
     private const string GuitarPart = "\\track \"Guitar\" :4 0.6 12.1 5.3 r | r r r r |";
     private const string SecondGuitarPart = "\\track \"Rhythm Guitar\" :4 3.5 r 2.4 r | 0.6 r r r |";
-    private const string BassPart = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 r r | r r r r |";
-    private const string HighBassPart = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 5.1 7.1 r r | r r r r |";
+    /// <summary>A 4-string bass track header; the notes follow it.</summary>
+    public const string BassTrack = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1";
+    private const string BassPart = BassTrack + " :4 0.4 3.4 r r | r r r r |";
+    private const string HighBassPart = BassTrack + " :4 5.1 7.1 r r | r r r r |";
     private const string SecondDrumPart = "\\track \"Cymbals\" \\instrument percussion :4 49 r 42 r | r r r r |";
     private const string DrumPart = "\\track \"Drums\" \\instrument percussion :4 36 38 42 r | r r r r |";
 
@@ -46,29 +50,16 @@ public static class TrackSongs
     public static Score Build(params string[] trackParts) =>
         TestSongs.FromAlphaTex("\\title \"Song\" . " + string.Join(" ", trackParts));
 
-    public static IEnumerable<Note> Notes(Track track) =>
-        track.Staves
-            .SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices)
-            .SelectMany(voice => voice.Beats)
-            .SelectMany(beat => beat.Notes);
+    public static IEnumerable<Note> Notes(Track track) => ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes);
 
     public static int NoteCount(Track track) => Notes(track).Count();
 
     /// <summary>Sounding pitches, low to high; drum notes give their drum sound number.</summary>
     public static List<int> SortedPitches(Track track) =>
-        Notes(track).Select(SoundingPitch).Order().ToList();
-
-    private static int SoundingPitch(Note note)
-    {
-        int pitch = MusicReader.SoundingPitch(note);
-        var articulations = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
-        bool isDrumIndex = note.IsPercussion && pitch < articulations.Count;
-        return isDrumIndex ? (int)articulations[pitch].OutputMidiNumber : pitch;
-    }
+        Notes(track).Select(DrumSounds.SoundingPitch).Order().ToList();
 
     public static string[] Names(Score score) => score.Tracks.Select(track => track.Name).ToArray();
 
     /// <summary>Exports to Guitar Pro 7 and loads again, proving the changed score is still valid.</summary>
-    public static Score RoundTrip(Score score) => ScoreReader.Load(AlphaTabBytes.ExportGuitarPro(score));
+    public static Score RoundTrip(Score score) => TestSongs.RoundTrip(score);
 }

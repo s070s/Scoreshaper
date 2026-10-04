@@ -422,21 +422,7 @@ public sealed partial class SongProcessor
         return folder;
     }
 
-    private List<string> OutputExtensions()
-    {
-        var extensions = new List<string>();
-        if (settings.Output.Format != OutputFormat.Midi)
-        {
-            extensions.Add(GuitarProWriter.Extension);
-        }
-
-        if (settings.Output.Format != OutputFormat.GuitarPro)
-        {
-            extensions.Add(MidiWriter.Extension);
-        }
-
-        return extensions;
-    }
+    private List<string> OutputExtensions() => OutputFormats.ExtensionsFor(settings.Output.Format);
 
     private static PartReport CancelledPart(PartPlan part) => new()
     {

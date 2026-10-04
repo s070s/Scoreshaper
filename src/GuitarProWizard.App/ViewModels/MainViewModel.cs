@@ -148,7 +148,7 @@ public sealed partial class MainViewModel : ObservableObject
             return "Please enter a name for the preset.";
         }
 
-        bool isReservedName = presetName == BuiltInPresets.CustomPresetName || BuiltInPresets.Exists(presetName);
+        bool isReservedName = BuiltInPresets.IsReservedName(presetName);
         if (isReservedName)
         {
             return "That name belongs to a built-in preset. Please choose another name.";
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         foreach (string name in userPresets.Keys.Order())
         {
-            bool isReservedName = name == BuiltInPresets.CustomPresetName || BuiltInPresets.Exists(name);
+            bool isReservedName = BuiltInPresets.IsReservedName(name);
             if (!isReservedName)
             {
                 PresetNames.Add(name);

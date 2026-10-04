@@ -3,6 +3,9 @@ namespace GuitarProWizard.Core.Analysis;
 /// <summary>Rules shared by section finding and part cutting.</summary>
 public static class CutRules
 {
+    /// <summary>Phrases usually come in 4-bar groups, so a cut every 4 bars is the fallback boundary.</summary>
+    public const int GridBars = 4;
+
     /// <summary>
     /// Where to cut a stretch that has no good boundary: the length that splits it into equal pieces no longer than the
     /// maximum, so no piece ends up shorter than the minimum when that can be avoided (15 bars, 5-7 → 5, 5, 5).

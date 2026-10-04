@@ -22,13 +22,10 @@ public static class ScoreReader
     /// </summary>
     static ScoreReader()
     {
-        var settings = new AlphaTab.Settings();
+        // The same code the writers run, on this thread: a writer's time-limit thread would wait for this warm-up.
         var score = ImportAlphaTex(WarmUpSong);
-        var bytes = AlphaTabBytes.ToArray(new Gp7Exporter().Export(score, settings));
-        Import(bytes);
-        var midiFile = new AlphaTab.Midi.MidiFile { Format = AlphaTab.Midi.MidiFileFormat.MultiTrack };
-        new AlphaTab.Midi.MidiFileGenerator(score, settings, new AlphaTab.Midi.AlphaSynthMidiFileHandler(midiFile, true)).Generate();
-        midiFile.ToBinary();
+        Import(AlphaTabBytes.ExportGuitarPro(score));
+        Export.MidiWriter.Generate(score);
     }
 
     /// <summary>

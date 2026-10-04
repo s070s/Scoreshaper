@@ -168,7 +168,7 @@ public static class PartFixer
             }
         }
 
-        foreach (var bar in part.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        foreach (var bar in ScoreFacts.AllBars(part))
         {
             if (Math.Abs((int)bar.KeySignature) > MostAccidentals)
             {

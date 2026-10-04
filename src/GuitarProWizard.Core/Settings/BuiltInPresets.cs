@@ -127,6 +127,9 @@ public static class BuiltInPresets
 
     public static bool Exists(string name) => PresetChanges.ContainsKey(name);
 
+    /// <summary>Names a saved preset may not use: the built-in presets and "Custom".</summary>
+    public static bool IsReservedName(string name) => name == CustomPresetName || Exists(name);
+
     /// <summary>Returns fresh default settings with the preset applied. Folders are not touched.</summary>
     public static WizardSettings Create(string name)
     {

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 
@@ -12,7 +13,7 @@ public sealed class PresetTests : IDisposable
     private const string BandSong = "band.gp";
     private const string GuitarSong = "solo.gp";
 
-    private readonly string root = Path.Combine(Path.GetTempPath(), "gpw-presets-" + Guid.NewGuid().ToString("N"));
+    private readonly TempFolder temp = new("presets");
     private readonly string input;
     private readonly string output;
 
@@ -26,7 +27,9 @@ public sealed class PresetTests : IDisposable
         File.WriteAllBytes(Path.Combine(input, GuitarSong), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(guitarFrets)));
     }
 
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose() => temp.Dispose();
+
+    private string root => temp.Path;
 
     public static TheoryData<string> PresetNames()
     {
@@ -55,7 +58,7 @@ public sealed class PresetTests : IDisposable
         var outputs = band.Parts.SelectMany(part => part.Outputs).ToList();
         Assert.NotEmpty(outputs);
         Assert.All(outputs, path => Assert.True(File.Exists(path), path));
-        var allowed = AllowedExtensions(BuiltInPresets.Create(preset).Output.Format);
+        var allowed = OutputFormats.ExtensionsFor(BuiltInPresets.Create(preset).Output.Format);
         Assert.All(outputs, path => Assert.Contains(Path.GetExtension(path), allowed));
     }
 
@@ -153,13 +156,6 @@ public sealed class PresetTests : IDisposable
         return new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
     }
 
-    private static string[] AllowedExtensions(OutputFormat format) => format switch
-    {
-        OutputFormat.Midi => [".mid"],
-        OutputFormat.GuitarPro => [".gp"],
-        _ => [".gp", ".mid"],
-    };
-
     /// <summary>Guitar, bass and drums with a 4-bar riff that repeats, so Patterns and duplicates are found.</summary>
     private static Score Band()
     {
@@ -168,7 +164,7 @@ public sealed class PresetTests : IDisposable
         string drums = Bars(_ => ":4 36 38 42 38");
         return TrackSongs.Build(
             $"\\track \"Guitar\" {guitar}",
-            $"\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 {bass}",
+            $"{TrackSongs.BassTrack} {bass}",
             $"\\track \"Drums\" \\instrument percussion {drums}");
     }
 

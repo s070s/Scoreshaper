@@ -16,6 +16,8 @@ public class ScoreBuilderTests
     private static BarPool PoolFor(string alphaTex) =>
         new(new ScoreSource(TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex))));
 
+    private static BarPool PoolFor(Score score) => new(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+
     private static BarPool PoolForFrets(params int[] frets) =>
         new(new ScoreSource(TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(frets))));
 
@@ -61,7 +63,7 @@ public class ScoreBuilderTests
         var score = TestSongs.FromAlphaTex("\\tempo 90 . :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |");
         score.MasterBars[0].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 60, RatioPosition = 0.5 });
         score.MasterBars[2].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 150, RatioPosition = 0.5 });
-        var pool = new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+        var pool = PoolFor(score);
 
         var fromBarTwo = ScoreBuilder.Build(pool, [1], [0], new KeepSettings()).Score;
         var fromBarThree = ScoreBuilder.Build(pool, [2], [0], new KeepSettings()).Score;
@@ -77,7 +79,7 @@ public class ScoreBuilderTests
         var score = TestSongs.FromAlphaTex("\\track \"G\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |");
         var thirdBeat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
         thirdBeat.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 30 });
-        var pool = new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+        var pool = PoolFor(score);
 
         var fromBarTwo = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score;
         var fromBarOne = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score;
@@ -103,7 +105,7 @@ public class ScoreBuilderTests
         Assert.Equal("", OutputValidator.CheckMidi(midi));
         var notes = MidiFile.Read(new MemoryStream(midi)).GetNotes();
         var note = Assert.Single(notes);
-        Assert.Equal(4 * 960, note.Length);
+        Assert.Equal(4 * BeatChunker.TicksPerQuarter, note.Length);
     }
 
     [Fact]

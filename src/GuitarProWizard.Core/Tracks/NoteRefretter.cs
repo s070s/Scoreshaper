@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
 
@@ -94,7 +95,7 @@ internal static class NoteRefretter
         if (stringNumber == NoValue)
         {
             throw new TrackOperationException(
-                $"Merge: note {NoteNames.ToName(pitch)} in bar {barNumber} does not fit on any free string of the merged track.");
+                $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: note {NoteNames.ToName(pitch)} in bar {barNumber} does not fit on any free string of the merged track.");
         }
 
         usedStrings.Add(stringNumber);

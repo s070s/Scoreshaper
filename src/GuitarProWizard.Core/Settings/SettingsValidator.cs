@@ -5,7 +5,11 @@ using GuitarProWizard.Core.Tracks;
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>A settings problem. Field is the setting path, e.g. "Split.BarsPerPart" or "Tracks.Operations[0]".</summary>
-public sealed record SettingsProblem(string Field, string Message);
+public sealed record SettingsProblem(string Field, string Message)
+{
+    /// <summary>The field name of track operation row "index", so the app can show the problem next to that row.</summary>
+    public static string OperationField(int index) => $"Tracks.Operations[{index}]";
+}
 
 /// <summary>Checks settings before a run (spec section 10, "Input validation").</summary>
 public static class SettingsValidator
@@ -67,7 +71,7 @@ public static class SettingsValidator
             problems.Add(new("Split.MaximumBarsPerPart", "Maximum bars per part must be at least the minimum."));
         }
 
-        if (split.Method == SplitMethod.ByRepeats && split.WriteOutRepeats)
+        if (split.Method == SplitMethod.ByRepeats && !SettingRules.AllowsByRepeats(split.WriteOutRepeats))
         {
             problems.Add(new("Split.Method", "\"By repeats\" cannot be used while \"Write out repeats\" is on."));
         }
@@ -75,7 +79,8 @@ public static class SettingsValidator
 
     private static void CheckMatch(MatchSettings match, List<SettingsProblem> problems)
     {
-        CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent, 50, 100);
+        CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent,
+            SettingRules.LowestSimilarityPercent, SettingRules.HighestSimilarityPercent);
         CheckRange(problems, "Match.MinimumPatternBars", "Shortest Pattern", match.MinimumPatternBars, 1, 64);
         CheckRange(problems, "Match.MaximumPatternBars", "Longest Pattern", match.MaximumPatternBars, 1, 64);
         if (match.MinimumPatternBars > match.MaximumPatternBars)
@@ -102,7 +107,7 @@ public static class SettingsValidator
             string message = TrackOperationRunner.Validate(tracks.Operations[index]);
             if (message.Length > 0)
             {
-                problems.Add(new($"Tracks.Operations[{index}]", $"Track operation {index + 1}: {message}"));
+                problems.Add(new(SettingsProblem.OperationField(index), $"Track operation {index + 1}: {message}"));
             }
         }
     }

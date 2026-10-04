@@ -59,14 +59,16 @@ public static class Choices
 
     public static IReadOnlyList<Choice<TrackOperationKind>> OperationKinds { get; } =
     [
-        new(TrackOperationKind.Remove, "Remove"),
-        new(TrackOperationKind.KeepOnly, "Keep only"),
-        new(TrackOperationKind.Duplicate, "Duplicate"),
-        new(TrackOperationKind.Rename, "Rename"),
-        new(TrackOperationKind.Reorder, "Reorder"),
-        new(TrackOperationKind.Merge, "Merge"),
-        new(TrackOperationKind.SplitByPitch, "Split by pitch"),
+        OperationChoice(TrackOperationKind.Remove),
+        OperationChoice(TrackOperationKind.KeepOnly),
+        OperationChoice(TrackOperationKind.Duplicate),
+        OperationChoice(TrackOperationKind.Rename),
+        OperationChoice(TrackOperationKind.Reorder),
+        OperationChoice(TrackOperationKind.Merge),
+        OperationChoice(TrackOperationKind.SplitByPitch),
     ];
+
+    private static Choice<TrackOperationKind> OperationChoice(TrackOperationKind kind) => new(kind, TrackOperationNames.Of(kind));
 
     public static IReadOnlyList<Choice<OperationTiming>> OperationTimings { get; } =
     [

@@ -10,13 +10,6 @@ public static class MidiImporter
     /// <summary>True when the bytes start like a Standard MIDI File, whatever the file is called.</summary>
     public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes);
 
-    /// <summary>
-    /// Converts a MIDI file to Guitar Pro 7 bytes, so splitting, Patterns and writing work exactly as for Guitar Pro
-    /// files. Anything that had to be changed or left out is added to warnings.
-    /// </summary>
-    public static byte[] ToGuitarProBytes(byte[] midiBytes, List<string> warnings) =>
-        GuitarProWriter.ToBytes(ToScore(midiBytes, warnings));
-
     /// <summary>Converts a MIDI file to a finished alphaTab song. Anything changed or left out is added to warnings.</summary>
     public static Score ToScore(byte[] midiBytes, List<string> warnings)
     {

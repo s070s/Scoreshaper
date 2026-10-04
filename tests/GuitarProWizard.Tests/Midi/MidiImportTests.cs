@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Settings;
@@ -19,7 +20,7 @@ public class MidiImportTests
     {
         var warnings = new List<string>();
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(BandMidi(), warnings));
+        var score = SavedAndReloaded(BandMidi(), warnings);
 
         Assert.Equal("My Song", score.Title);
         Assert.Equal(["Guitar", "Bass", "Drums", "Piano"], TrackSongs.Names(score));
@@ -38,7 +39,7 @@ public class MidiImportTests
     {
         var warnings = new List<string>();
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(BandMidi(), warnings));
+        var score = SavedAndReloaded(BandMidi(), warnings);
 
         var guitarStarts = TrackSongs.Notes(score.Tracks[0]).Where(note => !note.IsTieDestination).Select(note => note.RealValue).Order();
         Assert.Equal([40, 40, 43, 45, 45, 47, 52, 64], guitarStarts);
@@ -54,7 +55,7 @@ public class MidiImportTests
         var original = TrackSongs.GuitarBassDrums();
         byte[] midi = GuitarProWizard.Core.Export.MidiWriter.ToBytes(original);
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(midi, []));
+        var score = SavedAndReloaded(midi, []);
 
         for (int track = 0; track < original.Tracks.Count; track++)
         {
@@ -65,25 +66,19 @@ public class MidiImportTests
     [Fact]
     public async Task Batch_ReadsMidiFilesLikeGuitarProFiles()
     {
-        string root = Path.Combine(Path.GetTempPath(), "gpw-midi-" + Guid.NewGuid().ToString("N"));
-        string input = Path.Combine(root, "in");
+        using var temp = new TempFolder("midi");
+        string input = Path.Combine(temp.Path, "in");
         Directory.CreateDirectory(input);
         File.WriteAllBytes(Path.Combine(input, "band.mid"), BandMidi());
         var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
         settings.Input.InputFolder = input;
-        settings.Output.OutputFolder = Path.Combine(root, "out");
-        try
-        {
-            var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
 
-            var band = Assert.Single(result.Files);
-            Assert.Equal(FileStatus.Success, band.Status);
-            Assert.True(File.Exists(band.Parts[0].Outputs[0]));
-        }
-        finally
-        {
-            Directory.Delete(root, true);
-        }
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var band = Assert.Single(result.Files);
+        Assert.Equal(FileStatus.Success, band.Status);
+        Assert.True(File.Exists(band.Parts[0].Outputs[0]));
     }
 
     [Fact]
@@ -92,10 +87,8 @@ public class MidiImportTests
         var conductor = Chunk((0, new TimeSignatureEvent(3, 4)), (0, new SetTempoEvent(500_000)));
         var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, 3 * Quarter, 45), (3 * Quarter, 4 * Quarter, 47));
         var file = new MidiFile(conductor, guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(stream.ToArray(), []));
+        var score = SavedAndReloaded(BytesOf(file), []);
 
         Assert.Equal(2, score.MasterBars.Count);
         Assert.Equal(3, score.MasterBars[0].TimeSignatureNumerator);
@@ -140,10 +133,8 @@ public class MidiImportTests
             (Quarter, Quarter + Sixteenth, 45), (Quarter + Sixteenth + 8, Quarter + 2 * Sixteenth, 47),
             (Quarter + 2 * Sixteenth - 6, Quarter + 3 * Sixteenth, 48), (Quarter + 3 * Sixteenth + 5, 2 * Quarter, 50));
         var file = new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(stream.ToArray(), []));
+        var score = SavedAndReloaded(BytesOf(file), []);
 
         var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => !beat.IsRest).ToList();
         Assert.Equal([0.0, 320, 640, 960, 1200, 1440, 1680], beats.Select(beat => beat.PlaybackStart));
@@ -159,10 +150,8 @@ public class MidiImportTests
         const int Third = Quarter / 3;
         var drums = NoteChunk("Drums", channel: 9, program: 0, (0, 60, 36), (Third, Third + 60, 38));
         var file = new MidiFile(drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
 
-        var score = ScoreReader.Load(MidiImporter.ToGuitarProBytes(stream.ToArray(), []));
+        var score = SavedAndReloaded(BytesOf(file), []);
 
         Assert.Equal([36, 38], TrackSongs.SortedPitches(score.Tracks[0]));
         AssertEveryBarIsFull(score);
@@ -176,9 +165,7 @@ public class MidiImportTests
         // One note lasting days, or a file whose beat is 0 ticks long, would make millions of bars.
         var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, noteEnd, 40));
         var file = new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(96) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
-        byte[] bytes = stream.ToArray();
+        byte[] bytes = BytesOf(file);
         // The beat length is the last two bytes of the 14-byte header.
         bytes[12] = (byte)(ticksPerQuarter >> 8);
         bytes[13] = (byte)ticksPerQuarter;
@@ -194,10 +181,8 @@ public class MidiImportTests
         var conductor = Chunk((0, new SetTempoEvent(500_000)), (2 * Quarter, new SetTempoEvent(1_000_000)));
         var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, 4 * Quarter, 40), (4 * Quarter, 8 * Quarter, 42));
         var file = new MidiFile(conductor, guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
 
-        var score = MidiImporter.ToScore(stream.ToArray(), []);
+        var score = MidiImporter.ToScore(BytesOf(file), []);
 
         var change = Assert.Single(score.MasterBars[0].TempoAutomations, automation => automation.RatioPosition > 0);
         Assert.Equal((60.0, 0.5), (change.Value, change.RatioPosition));
@@ -213,10 +198,8 @@ public class MidiImportTests
             (0, new NoteOnEvent((SevenBitNumber)72, (SevenBitNumber)100) { Channel = (FourBitNumber)1 }),
             (Quarter, new NoteOffEvent((SevenBitNumber)72, (SevenBitNumber)0) { Channel = (FourBitNumber)1 }));
         var file = new MidiFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
 
-        var score = MidiImporter.ToScore(stream.ToArray(), []);
+        var score = MidiImporter.ToScore(BytesOf(file), []);
 
         Assert.Equal(2, score.Tracks.Count);
     }
@@ -228,6 +211,16 @@ public class MidiImportTests
         Assert.False(MidiImporter.IsMidi("PK"u8.ToArray()));
     }
 
+    private static byte[] BytesOf(MidiFile file)
+    {
+        using var stream = new MemoryStream();
+        file.Write(stream);
+        return stream.ToArray();
+    }
+
+    /// <summary>Converts the MIDI file, saves it as Guitar Pro and loads it again, proving the result is a valid song.</summary>
+    private static Score SavedAndReloaded(byte[] midi, List<string> warnings) =>
+        ScoreReader.Load(GuitarProWriter.ToBytes(MidiImporter.ToScore(midi, warnings)));
     /// <summary>Each voice that has notes must add up to exactly one bar, or Guitar Pro would show broken bars.</summary>
     private static void AssertEveryBarIsFull(Score score)
     {
@@ -259,9 +252,7 @@ public class MidiImportTests
         var drums = NoteChunk("Drums", channel: 9, program: 0, (0, 60, 36), (0, 60, 42), (Quarter, Quarter + 60, 38), (Quarter, Quarter + 60, 42), (2 * Quarter, 2 * Quarter + 60, 27));
         var piano = NoteChunk("Piano", channel: 2, program: 0, (0, Quarter, 60));
         var file = new MidiFile(conductor, guitar, bass, drums, piano) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
-        using var stream = new MemoryStream();
-        file.Write(stream);
-        return stream.ToArray();
+        return BytesOf(file);
     }
 
     private static TrackChunk NoteChunk(string name, int channel, int program, params (long Start, long End, int Pitch)[] notes)

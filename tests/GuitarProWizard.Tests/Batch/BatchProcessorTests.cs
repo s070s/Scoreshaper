@@ -7,7 +7,7 @@ namespace GuitarProWizard.Tests.Batch;
 
 public sealed class BatchProcessorTests : IDisposable
 {
-    private readonly string root = Path.Combine(Path.GetTempPath(), "gpw-batch-" + Guid.NewGuid().ToString("N"));
+    private readonly TempFolder temp = new("batch");
     private readonly string input;
     private readonly string output;
 
@@ -23,7 +23,9 @@ public sealed class BatchProcessorTests : IDisposable
         File.WriteAllText(Path.Combine(input, "~$temp.gp"), "office temp");
     }
 
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose() => temp.Dispose();
+
+    private string root => temp.Path;
 
     private WizardSettings SettingsFor(string preset)
     {

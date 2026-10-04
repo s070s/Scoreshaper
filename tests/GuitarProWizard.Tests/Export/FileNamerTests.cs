@@ -76,29 +76,27 @@ public class FileNamerTests
     [Fact]
     public void ResolveConflict_FollowsMode()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "gpw-names-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        using var temp = new TempFolder("names");
+        string folder = temp.Path;
         string path = Path.Combine(folder, "a.gp");
         File.WriteAllText(path, "x");
 
         Assert.Null(FileNamer.ResolveConflict(path, ExistingFileMode.Skip, new HashSet<string>()));
         Assert.Equal(path, FileNamer.ResolveConflict(path, ExistingFileMode.Overwrite, new HashSet<string>()));
         Assert.Equal(Path.Combine(folder, "a (2).gp"), FileNamer.ResolveConflict(path, ExistingFileMode.AddNumber, new HashSet<string>()));
-        Directory.Delete(folder, true);
     }
 
     [Fact]
     public void ResolveConflicts_GivesAPartsFilesTheSameNumber()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "gpw-names-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        using var temp = new TempFolder("names");
+        string folder = temp.Path;
         File.WriteAllText(Path.Combine(folder, "x - 1.gp"), "old");
         string[] paths = [Path.Combine(folder, "x - 1.gp"), Path.Combine(folder, "x - 1.mid")];
 
         var finalPaths = FileNamer.ResolveConflicts(paths, ExistingFileMode.AddNumber, new HashSet<string>());
 
         Assert.Equal(["x - 1 (2).gp", "x - 1 (2).mid"], finalPaths.Select(Path.GetFileName));
-        Directory.Delete(folder, true);
     }
 
     [Fact]

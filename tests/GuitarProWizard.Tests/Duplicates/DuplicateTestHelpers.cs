@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -8,7 +9,7 @@ namespace GuitarProWizard.Tests.Duplicates;
 /// <summary>Builds music and song analyses by hand for the Pattern and duplicate tests.</summary>
 public static class DuplicateTestHelpers
 {
-    public const int QuarterTicks = 960;
+    public const int QuarterTicks = BeatChunker.TicksPerQuarter;
 
     public static MatchSettings Settings(int minimumBars = 1, int maximumBars = 4) => new()
     {
@@ -49,8 +50,8 @@ public static class DuplicateTestHelpers
             Bars = BarInfoReader.Read(score),
             AnalysisMusic = music,
             OutputMusic = music,
-            EmptyBars = Enumerable.Range(0, music.BarCount).Select(music.IsBarEmpty).ToArray(),
-            EmptyInOutputTracks = Enumerable.Range(0, music.BarCount).Select(music.IsBarEmpty).ToArray(),
+            EmptyBars = EmptyBarFinder.Find(music),
+            EmptyInOutputTracks = EmptyBarFinder.Find(music),
             RepeatBlocks = [.. repeatBlocks],
             Patterns = PatternFinder.Find(music, match),
             Comparer = new PatternMatcher(music, match),

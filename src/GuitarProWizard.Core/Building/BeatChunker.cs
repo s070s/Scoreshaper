@@ -90,9 +90,7 @@ public static class BeatChunker
             song.Warnings.Add($"{leftOutCuts} cuts were left out so held notes stay whole; those parts are longer.");
         }
 
-        score.RebuildRepeatGroups();
-        Tracks.TrackListEditor.RenumberIds(score);
-        score.Finish(ScoreReader.CreateAlphaTabSettings());
+        ScoreFacts.FinishChanges(score);
         return song;
     }
 
@@ -107,7 +105,7 @@ public static class BeatChunker
         foreach (var voice in unwrittenVoices)
         {
             voice.Beats.Clear();
-            AddEmptyBeat(voice);
+            ScoreFacts.AddEmptyBeat(voice);
         }
     }
 
@@ -248,17 +246,16 @@ public static class BeatChunker
             return;
         }
 
-        var masterBars = CreateMasterBars(oldMasterBar, edges);
-        foreach (var masterBar in masterBars)
+        foreach (var masterBar in CreateMasterBars(oldMasterBar, edges))
         {
-            score.AddMasterBar(masterBar);
+            ScoreFacts.MoveInto(score, masterBar);
         }
 
         for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
         {
             foreach (var bar in CreateBars(oldBars[staffIndex], edges, barTicks))
             {
-                staves[staffIndex].AddBar(bar);
+                ScoreFacts.MoveInto(staves[staffIndex], bar);
             }
         }
 
@@ -270,15 +267,10 @@ public static class BeatChunker
 
     private static void AddWholeBar(Score score, List<Staff> staves, MasterBar masterBar, List<Bar> oldBars)
     {
-        masterBar.PreviousMasterBar = null;
-        masterBar.NextMasterBar = null;
-        score.AddMasterBar(masterBar);
+        ScoreFacts.MoveInto(score, masterBar);
         for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
         {
-            var bar = oldBars[staffIndex];
-            bar.PreviousBar = null;
-            bar.NextBar = null;
-            staves[staffIndex].AddBar(bar);
+            ScoreFacts.MoveInto(staves[staffIndex], oldBars[staffIndex]);
         }
     }
 
@@ -299,8 +291,6 @@ public static class BeatChunker
 
         var last = pieces[^1];
         last.RepeatCount = old.RepeatCount;
-        old.PreviousMasterBar = null;
-        old.NextMasterBar = null;
         old.RepeatCount = 0;
         old.IsAnacrusis = false;
         old.TimeSignatureCommon = false;
@@ -393,8 +383,6 @@ public static class BeatChunker
 
         pieces[^1].BarLineRight = old.BarLineRight;
         old.BarLineRight = BarLineStyle.Automatic;
-        old.PreviousBar = null;
-        old.NextBar = null;
         MovePedals(old, pieces, edges);
         var oldVoices = old.Voices.ToList();
         old.Voices.Clear();
@@ -430,7 +418,7 @@ public static class BeatChunker
         var pieces = Enumerable.Range(0, edges.Count - 1).Select(_ => new Voice()).ToList();
         if (old.IsEmpty)
         {
-            pieces.ForEach(AddEmptyBeat);
+            pieces.ForEach(ScoreFacts.AddEmptyBeat);
             return pieces;
         }
 
@@ -442,7 +430,7 @@ public static class BeatChunker
         // A piece with no beats (a voice used only in part of the bar) gets an empty beat, like an unused voice.
         foreach (var piece in pieces.Where(piece => piece.Beats.Count == 0))
         {
-            AddEmptyBeat(piece);
+            ScoreFacts.AddEmptyBeat(piece);
         }
 
         return pieces;
@@ -475,8 +463,6 @@ public static class BeatChunker
             }
         }
     }
-
-    private static void AddEmptyBeat(Voice voice) => voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter });
 
     private static List<(int Ticks, Duration Duration, int Dots)> RestPieces(int ticks)
     {

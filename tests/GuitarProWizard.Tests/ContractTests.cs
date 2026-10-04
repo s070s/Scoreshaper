@@ -44,7 +44,8 @@ public class ContractTests
     [Fact]
     public void SettingsStore_SavesAndLoads()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "gpw-store-" + Guid.NewGuid().ToString("N"));
+        using var temp = new TempFolder("store");
+        string folder = temp.Path;
         var store = new SettingsStore(folder);
         var settings = BuiltInPresets.Create("Every 8 bars");
 
@@ -54,14 +55,13 @@ public class ContractTests
         Assert.Equal(8, store.LoadLast().Split.BarsPerPart);
         Assert.True(store.LoadUserPresets().ContainsKey("Mine"));
         Assert.Equal(["presets.json", "settings.json"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
-        Directory.Delete(folder, true);
     }
 
     [Fact]
     public void SettingsStore_KeepsACopyOfADamagedPresetsFile()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "gpw-store-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        using var temp = new TempFolder("store");
+        string folder = temp.Path;
         const string damagedContent = "{ \"Old preset\": { \"PresetName\": ";
         File.WriteAllText(Path.Combine(folder, "presets.json"), damagedContent);
         var store = new SettingsStore(folder);
@@ -71,6 +71,5 @@ public class ContractTests
         Assert.Equal(["New"], store.LoadUserPresets().Keys);
         string copy = Assert.Single(Directory.GetFiles(folder, "presets.damaged-*.json"));
         Assert.Equal(damagedContent, File.ReadAllText(copy));
-        Directory.Delete(folder, true);
     }
 }

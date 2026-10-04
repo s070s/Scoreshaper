@@ -26,7 +26,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         if (selected.Count == 1)
         {
-            warnings.Add($"Merge: only one track matches \"{settings.Rule}\", so nothing was merged.");
+            warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: only one track matches \"{settings.Rule}\", so nothing was merged.");
             return;
         }
 
@@ -65,7 +65,7 @@ internal sealed class MergeOperation : ITrackOperation
         int drumTrackCount = selectedInOrder.Count(index => score.Tracks[index].IsPercussion);
         if (drumTrackCount > 0 && drumTrackCount < selectedInOrder.Count)
         {
-            throw new TrackOperationException("Merge: drum tracks cannot be merged with pitched tracks.");
+            throw new TrackOperationException($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: drum tracks cannot be merged with pitched tracks.");
         }
     }
 
@@ -100,7 +100,7 @@ internal sealed class MergeOperation : ITrackOperation
         if (noteVoices.Count > MusicLimits.MostVoicesPerBar)
         {
             throw new TrackOperationException(
-                $"Merge: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.");
+                $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.");
         }
 
         if (noteVoices.Count == 0)
@@ -189,7 +189,7 @@ internal sealed class MergeOperation : ITrackOperation
     private static Voice CreateEmptyVoice()
     {
         var voice = new Voice();
-        voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Whole });
+        Building.ScoreFacts.AddEmptyBeat(voice);
         return voice;
     }
 

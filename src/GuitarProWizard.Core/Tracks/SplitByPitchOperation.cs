@@ -74,7 +74,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
     private static Track BuildRangeTrack(Track track, List<PitchRange> ranges, int rangeIndex)
     {
         string name = track.Name ?? "";
-        foreach (var beat in TrackListEditor.AllBeats(track))
+        foreach (var beat in Building.ScoreFacts.AllBeats(track))
         {
             KeepNotesInRange(beat, ranges, rangeIndex, name);
         }
@@ -94,7 +94,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             {
                 int barNumber = (int)beat.Voice.Bar.Index + 1;
                 throw new TrackOperationException(
-                    $"Split by pitch: note {NoteNames.ToName(pitch)} in bar {barNumber} of \"{trackName}\" is outside every pitch range.");
+                    $"{TrackOperationNames.Of(TrackOperationKind.SplitByPitch)}: note {NoteNames.ToName(pitch)} in bar {barNumber} of \"{trackName}\" is outside every pitch range.");
             }
 
             if (noteRange != rangeIndex)

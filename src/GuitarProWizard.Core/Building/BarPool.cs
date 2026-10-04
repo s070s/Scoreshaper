@@ -96,36 +96,49 @@ public sealed class BarPool
     }
 }
 
+/// <summary>Shared walks and changes over a score's tracks, bars, beats and notes (one place, so every step agrees).</summary>
 public static class ScoreFacts
 {
-    public static int CountNotes(Bar bar)
-    {
-        int count = 0;
-        foreach (var voice in bar.Voices)
-        {
-            foreach (var beat in voice.Beats)
-            {
-                count += beat.Notes.Count;
-            }
-        }
+    public static IEnumerable<Bar> AllBars(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars);
 
-        return count;
+    public static IEnumerable<Beat> AllBeats(Score score) =>
+        AllBars(score).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+
+    /// <summary>Every beat of every voice in the track.</summary>
+    public static IEnumerable<Beat> AllBeats(Track track) =>
+        track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+
+    public static IEnumerable<Note> AllNotes(Score score) => AllBeats(score).SelectMany(beat => beat.Notes);
+
+    public static int CountNotes(Bar bar) => bar.Voices.SelectMany(voice => voice.Beats).Sum(beat => beat.Notes.Count);
+
+    public static int CountNotes(Score score) => AllNotes(score).Count();
+
+    /// <summary>A placeholder beat for an empty voice (its length is not played; alphaTab only needs a beat).</summary>
+    public static void AddEmptyBeat(Voice voice) => voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter });
+
+    /// <summary>Adds a master bar taken from another score; its links to its old neighbours are cleared first.</summary>
+    public static void MoveInto(Score score, MasterBar masterBar)
+    {
+        masterBar.PreviousMasterBar = null;
+        masterBar.NextMasterBar = null;
+        score.AddMasterBar(masterBar);
     }
 
-    public static int CountNotes(Score score)
+    /// <summary>Adds a bar taken from another staff; its links to its old neighbours are cleared first.</summary>
+    public static void MoveInto(Staff staff, Bar bar)
     {
-        int count = 0;
-        foreach (var track in score.Tracks)
-        {
-            foreach (var staff in track.Staves)
-            {
-                foreach (var bar in staff.Bars)
-                {
-                    count += CountNotes(bar);
-                }
-            }
-        }
+        bar.PreviousBar = null;
+        bar.NextBar = null;
+        staff.AddBar(bar);
+    }
 
-        return count;
+    /// <summary>After bars or tracks moved: rebuild repeat groups, give fresh ids and let alphaTab finish the score.</summary>
+    public static void FinishChanges(Score score)
+    {
+        score.RebuildRepeatGroups();
+        Tracks.TrackListEditor.RenumberIds(score);
+        score.Finish(ScoreReader.CreateAlphaTabSettings());
     }
 }

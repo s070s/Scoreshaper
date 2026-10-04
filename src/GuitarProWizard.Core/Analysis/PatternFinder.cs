@@ -35,6 +35,8 @@ internal sealed class PatternSearch
     private readonly List<BarPosition> allPositions = [];
     private readonly Dictionary<int, List<BarPosition>> positionsByFirstBarKey = [];
     private readonly List<PatternOccurrence> occurrences = [];
+    // Bar indexes 0..n-1, so the matcher's block checks can read this song's bars in order.
+    private readonly int[] allBars;
     private int patternCount;
 
     public PatternSearch(SongMusic music, MatchSettings settings, PatternMatcher matcher)
@@ -42,6 +44,7 @@ internal sealed class PatternSearch
         this.music = music;
         this.settings = settings;
         this.matcher = matcher;
+        allBars = Enumerable.Range(0, music.BarCount).ToArray();
         lanes = settings.MatchAcrossTracks
             ? Enumerable.Range(0, music.Tracks.Count).ToArray()
             : [PatternMatcher.AllTracks];
@@ -127,7 +130,9 @@ internal sealed class PatternSearch
                 continue;
             }
 
-            if (!IsFreeMusic(candidate, length) || !KeysCanMatch(start, candidate, length))
+            bool keysCanMatch = matcher.KeysCanMatch(
+                lanes[start.LaneSlot], allBars, start.Bar, lanes[candidate.LaneSlot], allBars, candidate.Bar, length);
+            if (!IsFreeMusic(candidate, length) || !keysCanMatch)
             {
                 continue;
             }
@@ -153,26 +158,6 @@ internal sealed class PatternSearch
 
         int key = matcher.BarKey(lanes[start.LaneSlot], start.Bar);
         return positionsByFirstBarKey.GetValueOrDefault(key) ?? [];
-    }
-
-    private bool KeysCanMatch(BarPosition first, BarPosition candidate, int length)
-    {
-        if (!matcher.CanUseBarKeys)
-        {
-            return true;
-        }
-
-        for (int offset = 0; offset < length; offset++)
-        {
-            int firstKey = matcher.BarKey(lanes[first.LaneSlot], first.Bar + offset);
-            int candidateKey = matcher.BarKey(lanes[candidate.LaneSlot], candidate.Bar + offset);
-            if (firstKey != candidateKey)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /// <summary>The block is not part of another occurrence and holds at least one note (all-empty is not a Pattern).</summary>

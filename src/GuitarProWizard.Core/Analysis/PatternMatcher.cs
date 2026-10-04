@@ -82,6 +82,29 @@ public sealed class PatternMatcher : IMusicComparer
         return allTracksBarKeys[barIndex];
     }
 
+    /// <summary>
+    /// Cheap check before a real comparison: two blocks can only match at 100% when every bar key is equal. The blocks
+    /// are barsA[startA..] and barsB[startB..]; when keys cannot be used, any blocks may match.
+    /// </summary>
+    public bool KeysCanMatch(
+        int trackA, IReadOnlyList<int> barsA, int startA, int trackB, IReadOnlyList<int> barsB, int startB, int length)
+    {
+        if (!CanUseBarKeys)
+        {
+            return true;
+        }
+
+        for (int offset = 0; offset < length; offset++)
+        {
+            if (BarKey(trackA, barsA[startA + offset]) != BarKey(trackB, barsB[startB + offset]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private BlockMatch CompareAllTracks(IReadOnlyList<int> barsA, IReadOnlyList<int> barsB)
     {
         var bounds = (Smaller: 0, Larger: 0);

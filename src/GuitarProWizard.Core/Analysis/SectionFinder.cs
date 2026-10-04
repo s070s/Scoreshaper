@@ -11,7 +11,6 @@ public static class SectionFinder
     private const int StrongBoundaryPoints = 3;
     private const int MediumBoundaryPoints = 2;
     private const int GridPoints = 1;
-    private const int GridBars = 4;
     private const string SectionNamePrefix = "Section ";
     private const int LettersInAlphabet = 26;
 
@@ -149,7 +148,7 @@ public static class SectionFinder
         score += bar.TempoChange ? MediumBoundaryPoints : 0;
         score += StartsPattern(analysis, match, candidate) ? MediumBoundaryPoints : 0;
         int gridStart = lastBoundary + CutRules.PickupOffset(analysis, lastBoundary);
-        score += (candidate - gridStart) % GridBars == 0 ? GridPoints : 0;
+        score += (candidate - gridStart) % CutRules.GridBars == 0 ? GridPoints : 0;
         return score;
     }
 

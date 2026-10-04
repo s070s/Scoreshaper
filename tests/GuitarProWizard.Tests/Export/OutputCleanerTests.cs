@@ -4,7 +4,7 @@ namespace GuitarProWizard.Tests.Export;
 
 public sealed class OutputCleanerTests : IDisposable
 {
-    private readonly string root = Path.Combine(Path.GetTempPath(), "gpw-clean-" + Guid.NewGuid().ToString("N"));
+    private readonly TempFolder temp = new("clean");
     private readonly string input;
     private readonly string output;
 
@@ -22,7 +22,9 @@ public sealed class OutputCleanerTests : IDisposable
         File.WriteAllText(Path.Combine(output, "notes.txt"), "mine");
     }
 
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose() => temp.Dispose();
+
+    private string root => temp.Path;
 
     [Fact]
     public void Clean_DeletesOutputsReportsAndEmptyFolders_KeepsOtherFiles()
