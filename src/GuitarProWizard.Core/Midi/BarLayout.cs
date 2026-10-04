@@ -15,10 +15,12 @@ public static class BarLayout
     public const int StepsPerQuarter = 24;
     private const int StepsPerThirtySecond = 3;
     private const int ThirtySecondsPerWhole = 32;
+    /// <summary>Real songs have a few hundred bars; a damaged file (one note lasting hours) would fill the memory.</summary>
+    public const int MostBars = 10_000;
 
-    /// <summary>The first grid step at or after a MIDI time.</summary>
+    /// <summary>The first grid step at or after a MIDI time (capped, so a huge time cannot wrap around).</summary>
     public static int StepAtOrAfter(long tick, int ticksPerQuarter) =>
-        (int)Math.Ceiling(tick * (double)StepsPerQuarter / ticksPerQuarter);
+        (int)Math.Min(int.MaxValue, Math.Ceiling(tick * (double)StepsPerQuarter / ticksPerQuarter));
 
     /// <summary>Bars from the start to at least endStep. Time signature and tempo changes start at the next bar line.</summary>
     public static List<BarSlot> Build(MidiSong song, int endStep, List<string> warnings)
@@ -37,6 +39,12 @@ public static class BarLayout
             {
                 warnings.Add($"Time signature {signature.Numerator}/{signature.Denominator} does not fit the 32nd-note grid; bars were rounded.");
                 warnedAboutSignature = true;
+            }
+
+            if (bars.Count == MostBars)
+            {
+                throw new InvalidDataException(
+                    $"This MIDI file is longer than {MostBars:N0} bars (a note probably lasts far too long), so it was not read.");
             }
 
             int length = Math.Max(1, thirtySeconds) * StepsPerThirtySecond;

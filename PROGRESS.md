@@ -71,3 +71,12 @@
 - A folder that cannot be opened is skipped with a notice instead of stopping the run; an input folder inside the output folder is refused.
 - Settings and presets are saved through a temporary file; a damaged file is kept as a dated copy before it is replaced. Saving a preset under an existing own name asks first.
 - 288 tests. Live: locked subfolder and nested output checked in the CLI; the replace question checked in the app. Sample of 146: default preset 145/146, Every 2 beats 145/146, Merge tracks 130/146 (the same 16 fail on the previous build: too many voices or notes that fit no string).
+
+## Second review round (2026-10-04)
+- Damaged inputs no longer end or freeze the run: XML nested over 1,000 levels (.gp, .gpx, MusicXML) and MIDI files over 10,000 bars or with a 0-tick beat are refused per file.
+- MIDI outputs are now standard files: notes ringing past a part's end had their note-offs after the end marker (about 370 of 1,163 songs had such a part), and Guitar Pro 3 "no instrument change" (-1) was written as instrument 255. The output check now reopens each MIDI file with a strict reader.
+- Parts: ties out of the last bar are cleared; instrument, volume and pan in effect are carried to the part start.
+- "Leave out empty bars" only trims the start and end; silent bars in the middle stay.
+- Write out repeats: endings play in turn ("1.", "2.", "3."), endings over several bars, endings without their own repeat sign, and a repeat start inside an ending.
+- Files: folder shortcuts read once; unsafe names (".", "..", NUL, trailing dots) made safe; songs sharing a name in one folder (Song.gp, Song.gp5) get their own output folders.
+- 306 tests. Whole library (1,163): default preset 1,161 ok (6 min 20 s), repeats written out 1,161 ok (21 min 37 s); the 2 failures are the known Mind Storm and Forbidden City.

@@ -187,6 +187,7 @@ public sealed partial class SongProcessor
             return new LoadedSong(new ScoreSource(() => GuitarProWriter.ToBytes(midiScore)), midiScore, AllBars(midiScore));
         }
 
+        NestingGuard.Check(bytes);
         var source = new ScoreSource(bytes);
         var score = source.LoadFresh();
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
@@ -331,7 +332,7 @@ public sealed partial class SongProcessor
 
     private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part)
     {
-        string songName = FileNamer.Shorten(Path.GetFileNameWithoutExtension(report.SourcePath), FileNamer.MaxSongNameLength);
+        string songName = SongNameOf(report.SourcePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
         var values = new FileNameValues
         {
@@ -352,18 +353,31 @@ public sealed partial class SongProcessor
         return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
     }
 
+    /// <summary>
+    /// The song's name for its folder and {song}. When the same folder also holds another song file with the same name
+    /// (Song.gp and Song.gp5), the file type is added, so the two songs' outputs never mix.
+    /// </summary>
+    private string SongNameOf(string sourcePath)
+    {
+        string name = FileNamer.Shorten(Path.GetFileNameWithoutExtension(sourcePath), FileNamer.MaxSongNameLength);
+        string extension = Path.GetExtension(sourcePath);
+        bool sharesName = settings.Input.FileTypes.Any(type =>
+            !type.Equals(extension, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(sourcePath, type)));
+        return sharesName ? $"{name} ({extension.TrimStart('.')})" : name;
+    }
+
     private string OutputFolderFor(string relativePath, string songName, string groupName)
     {
         string folder = Path.Combine(settings.Output.OutputFolder, Path.GetDirectoryName(relativePath) ?? "");
         if (settings.Output.FolderPerSong)
         {
-            folder = Path.Combine(folder, FileNamer.ReplaceInvalidCharacters(songName));
+            folder = Path.Combine(folder, FileNamer.SafeName(songName));
         }
 
         bool perGroup = settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether;
         if (perGroup && groupName.Length > 0)
         {
-            folder = Path.Combine(folder, FileNamer.ReplaceInvalidCharacters(FileNamer.Shorten(groupName, FileNamer.MaxSongNameLength)));
+            folder = Path.Combine(folder, FileNamer.SafeName(FileNamer.Shorten(groupName, FileNamer.MaxSongNameLength)));
         }
 
         return folder;

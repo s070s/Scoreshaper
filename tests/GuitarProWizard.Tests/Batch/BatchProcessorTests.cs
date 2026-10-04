@@ -60,6 +60,20 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_SongsWithTheSameNameGetTheirOwnFolders()
+    {
+        File.Copy(Path.Combine(input, "song.gp"), Path.Combine(input, "song.gp5"));
+        File.Delete(Path.Combine(input, "broken.gp5"));
+
+        var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        Assert.Equal(3, result.Successful);
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(output, "song (gp)"), "*.gp").Length);
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(output, "song (gp5)"), "*.gp").Length);
+        Assert.False(Directory.Exists(Path.Combine(output, "song")));
+    }
+
+    [Fact]
     public async Task Process_BadFileDoesNotStopBatch_AndWritesReport()
     {
         var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);

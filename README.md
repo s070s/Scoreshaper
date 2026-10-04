@@ -82,6 +82,7 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - Guitar Pro output is Guitar Pro 7 format (opens in Guitar Pro 7 and 8). Guitar Pro 8-only details that alphaTab cannot read are lost.
 - MIDI comes from alphaTab, not Guitar Pro's own exporter, so playback can differ slightly.
 - D.C./D.S./Coda jumps are not written out (a warning is shown).
+- "Write out repeats" reads endings the way written music does: "1.", "2.", "3." play in turn, whatever count the repeat signs carry. alphaTab's own playback (and so MIDI of songs with repeats not written out) can differ on unusual ending layouts.
 - Section finding from the music is a rule-based estimate; section markers always win.
 - Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with alphaTab's reason. The app first retries Guitar Pro 7/8 archives after unpacking them itself.
 - Preview plans every part and file name but does not build the scores, so problems that only appear while building (for example a failed "After split" track merge) show up during Process.
@@ -96,3 +97,6 @@ Every written file is checked first (bar, track and note counts; the `.gp` is re
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").
 - A tempo mark of 0 BPM (seen in "Angra - Temple Of Hate") is ignored with a warning; at tempo 0 alphaTab wrote a 343 MB MIDI file (now 72 KB).
 - Every N beats: a few files tie notes across several empty bars; after cutting, alphaTab no longer finds the start of such a tie, so the later note is played again instead of held (seen in 4 of 146 songs; timing is unchanged).
+- Volume and pan changes inside a song (for example a fade-out) are kept in MIDI outputs but not in Guitar Pro outputs, because alphaTab's Guitar Pro writer saves only instrument and tempo changes. The track's starting volume and pan are kept in both.
+- Files whose XML nests more than 1,000 levels deep, MIDI files longer than 10,000 bars and MIDI files with a 0-tick beat are refused as damaged (such files ended the whole run or filled the memory).
+- Folder shortcuts (junctions and links) are followed, but each real folder is read only once.

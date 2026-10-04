@@ -70,7 +70,10 @@ public static class Splitter
         }
     }
 
-    /// <summary>A bar is left out only when it is empty in all output tracks, so no music is lost.</summary>
+    /// <summary>
+    /// Only empty bars at the start and end are left out (empty = empty in all output tracks). Silent bars in the
+    /// middle stay, so backing tracks and per-track files keep the song's timing.
+    /// </summary>
     private static List<int> LeaveOutEmptyBars(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
     {
         if (!settings.LeaveOutEmptyBars)
@@ -79,7 +82,20 @@ public static class Splitter
         }
 
         bool[] emptyInOutput = analysis.EmptyInOutputTracks;
-        return bars.Where(bar => bar >= emptyInOutput.Length || !emptyInOutput[bar]).ToList();
+        bool IsEmpty(int bar) => bar < emptyInOutput.Length && emptyInOutput[bar];
+        int first = 0;
+        while (first < bars.Count && IsEmpty(bars[first]))
+        {
+            first++;
+        }
+
+        int last = bars.Count - 1;
+        while (last >= first && IsEmpty(bars[last]))
+        {
+            last--;
+        }
+
+        return bars.Skip(first).Take(last - first + 1).ToList();
     }
 
     private static List<PartDraft> ApplyRules(List<PartDraft> parts, SplitContext context, List<string> warnings)

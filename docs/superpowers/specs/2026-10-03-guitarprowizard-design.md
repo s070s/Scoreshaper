@@ -68,7 +68,7 @@ Skipped automatically: hidden/system files, Office temp files (`~$*`), the outpu
 | Snap to a section/repeat boundary within ± bars | 2 | Used by Every N bars and Equal parts. 0 = off. |
 | Keep repeat blocks whole | on | Never cut inside a repeat block, unless the block is longer than the maximum (then warn). |
 | Allow a shorter last part | on | Off → a short last part joins the previous part. |
-| Leave out empty bars | on | A bar is left out only when it is empty in **all output tracks**, so no music is ever lost. |
+| Leave out empty bars at start and end | on | Empty bars (empty in **all output tracks**) before the first note and after the last note are left out. Silent bars in the middle stay, so backing tracks and per-track files keep the song's timing (changed after delivery; it used to remove every empty bar). |
 | Write out repeats | off | On → repeat signs and alternate endings become plain bars before anything else. D.C./D.S./Coda jumps are not written out (warning). |
 
 - Output bar numbers always start at 1; reports show the original bar numbers.
@@ -178,7 +178,7 @@ Every output file from one source has the same track set (except one file per tr
     - Accuracy target: within ±20% of the real finish time once 10% of the work is done. The log records estimate vs actual at 25/50/75%, and the summary shows total time.
 - File status: Pending, Processing, Success, Skipped, Failed, Cancelled. One bad file never stops the batch. Cancel stops before the next part/file and leaves finished files intact.
 - **Parallel files**: on, up to half the CPU cores. If alphaTab proves unsafe in parallel (check in the spike), process one file at a time.
-- **Validate outputs** (on): bar, track and note counts match the plan; no bar lost or duplicated except by duplicate removal; repeat signs and alternate endings complete; the `.gp` reopens with alphaTab; the `.mid` starts with `MThd` and is not empty. Failure → Failed with the reason, and the invalid output is deleted. Never report success that was not verified.
+- **Validate outputs** (on): bar, track and note counts match the plan; no bar lost or duplicated except by duplicate removal; repeat signs and alternate endings complete; the `.gp` reopens with alphaTab; the `.mid` reopens with DryWetMIDI's strict reader (added after delivery). Failure → Failed with the reason, and the invalid output is deleted. Never report success that was not verified.
 - **Report** per batch in `<output>/_reports/<yyyy-MM-dd_HH-mm-ss>/`: `report.csv` (one row per part, sorted by source then part: source, outputs, status, original bars, section, Patterns, same as, tracks, warnings, time taken) and `log.txt` (timestamps, errors). Replaces the earlier "manifest".
 - **Input validation**: numbers in range, minimum ≤ maximum, folders exist and differ, note names and track rules parse. Problems show next to the field and disable Process (the CLI exits with the message).
 - **Settings**: last settings restored at start; "Save as preset" stores user presets; all in `%AppData%\GuitarProWizard\`.

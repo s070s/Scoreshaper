@@ -132,24 +132,28 @@ public class SplitMethodTests
 
         var result = Split(analysis, settings);
 
+        // The run of bars 4-5 cuts the song; the single empty bar 8 stays because it is in the middle.
         Assert.Equal([0, 1, 2, 3], result.Parts[0].Bars);
-        Assert.Equal([6, 7, 9, 10, 11], result.Parts[1].Bars);
+        Assert.Equal([6, 7, 8, 9, 10, 11], result.Parts[1].Bars);
     }
 
     [Fact]
-    public void LeaveOutEmptyBars_OnlyBarsEmptyInAllOutputTracks()
+    public void LeaveOutEmptyBars_OnlyAtTheStartAndEnd()
     {
-        var analysis = Analysis(5);
+        // Bars 0, 2 and 5 are empty in all output tracks; bar 4 only in the analysis tracks.
+        var analysis = Analysis(6);
+        analysis.EmptyInOutputTracks[0] = true;
         analysis.EmptyInOutputTracks[2] = true;
-        analysis.EmptyBars[3] = true;
+        analysis.EmptyInOutputTracks[5] = true;
+        analysis.EmptyBars[4] = true;
         var settings = Settings(SplitMethod.WholeSong);
 
         var leftOut = Split(analysis, settings);
         settings.LeaveOutEmptyBars = false;
         var kept = Split(analysis, settings);
 
-        Assert.Equal([0, 1, 3, 4], leftOut.Parts[0].Bars);
-        Assert.Equal([0, 1, 2, 3, 4], kept.Parts[0].Bars);
+        Assert.Equal([1, 2, 3, 4], leftOut.Parts[0].Bars);
+        Assert.Equal([0, 1, 2, 3, 4, 5], kept.Parts[0].Bars);
     }
 
     [Fact]

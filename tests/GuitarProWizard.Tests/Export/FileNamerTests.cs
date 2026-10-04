@@ -25,6 +25,18 @@ public class FileNamerTests
         Assert.Equal("Song - 01", name);
     }
 
+    [Theory]
+    [InlineData("..", "_")]
+    [InlineData("Wait For It...", "Wait For It")]
+    [InlineData("NUL", "_NUL")]
+    [InlineData("com1.backup", "_com1.backup")]
+    [InlineData("AC/DC", "AC_DC")]
+    [InlineData("Lead Guitar", "Lead Guitar")]
+    public void SafeName_GivesNamesWindowsKeepsAsTheyAre(string name, string expected)
+    {
+        Assert.Equal(expected, FileNamer.SafeName(name));
+    }
+
     [Fact]
     public void Shorten_CutsWithoutDanglingSeparators()
     {

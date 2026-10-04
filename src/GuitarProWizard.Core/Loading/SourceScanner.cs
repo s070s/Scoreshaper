@@ -17,6 +17,8 @@ public static class SourceScanner
         }
 
         var allowedTypes = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
+        // A folder shortcut (junction or link) can point back up; each real folder is read once, so songs never repeat.
+        var visitedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Stack<string>();
         pending.Push(input.InputFolder);
         while (pending.Count > 0)
@@ -30,6 +32,11 @@ public static class SourceScanner
 
             try
             {
+                if (!visitedFolders.Add(RealFolder(folder)))
+                {
+                    continue;
+                }
+
                 AddMatchingFiles(folder, allowedTypes, files);
                 if (input.IncludeSubfolders)
                 {
@@ -70,6 +77,13 @@ public static class SourceScanner
                 pending.Push(subfolder);
             }
         }
+    }
+
+    /// <summary>The folder a shortcut points to, or the folder itself.</summary>
+    private static string RealFolder(string folder)
+    {
+        var target = new DirectoryInfo(folder).ResolveLinkTarget(returnFinalTarget: true);
+        return NormalizeFolder(target?.FullName ?? folder);
     }
 
     /// <summary>True when the folder is the parent folder itself or anywhere inside it.</summary>

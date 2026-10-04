@@ -37,54 +37,105 @@ public static class RepeatWriter
         return song;
     }
 
-    /// <summary>Play order of the bars with repeats and alternate endings followed.</summary>
+    /// <summary>
+    /// Play order of the bars with repeats and alternate endings followed, read the way written music is read:
+    /// - A repeat without endings plays as often as its repeat sign says.
+    /// - With endings, the endings decide: the block goes back at the end of each ending while an ending for a later
+    ///   pass follows, so "1.", "2.", "3." always play in turn, whatever count the repeat signs carry.
+    /// - An ending lasts from the bar that names it until its repeat sign or the next ending (files mark only its
+    ///   first bar). A repeat start inside an ending starts a new repeat once that ending is played.
+    /// - After the last pass, a repeat without a start sign starts again after the repeated block.
+    /// </summary>
     public static List<int> ExpandOrder(IReadOnlyList<BarInfo> bars)
     {
         var order = new List<int>();
         int limit = Math.Max(1, bars.Count) * MaximumGrowthFactor;
         int pass = 0;
         int repeatStart = 0;
-        bool repeatFinished = false;
+        int activeEnding = 0;
         int index = 0;
         while (index < bars.Count && order.Count < limit)
         {
             var bar = bars[index];
-            if (repeatFinished && bar.AlternateEndings == 0)
+            // The bar a repeat starts on belongs to every pass, even when it also names an ending.
+            if (bar.AlternateEndings != 0 && index != repeatStart)
             {
-                // Past the last ending: the next repeat without a start sign starts here.
-                pass = 0;
-                repeatStart = index;
-                repeatFinished = false;
+                activeEnding = bar.AlternateEndings;
             }
 
-            if (bar.IsRepeatStart && index != repeatStart)
+            bool played = activeEnding == 0 || (activeEnding & PassBit(pass)) != 0;
+            if (played && bar.IsRepeatStart && index != repeatStart)
             {
-                pass = 0;
-                repeatStart = index;
-                repeatFinished = false;
+                (repeatStart, pass, activeEnding) = (index, 0, 0);
             }
 
-            bool playedThisPass = bar.AlternateEndings == 0 || (bar.AlternateEndings & (1 << pass)) != 0;
-            if (playedThisPass)
+            if (played)
             {
                 order.Add(index);
             }
 
-            if (bar.IsRepeatEnd && playedThisPass && pass < bar.RepeatCount - 1)
+            bool inEnding = activeEnding != 0;
+            bool endingEndsHere = bar.IsRepeatEnd || NextBarNamesAnEnding(bars, index);
+            bool laterPassFollows = inEnding && HasEndingForPass(bars, index, activeEnding, pass + 1);
+            bool goesBack = inEnding
+                ? endingEndsHere && laterPassFollows
+                : bar.IsRepeatEnd && pass < bar.RepeatCount - 1;
+            if (played && goesBack)
             {
-                pass++;
-                index = repeatStart;
+                (index, pass, activeEnding) = (repeatStart, pass + 1, 0);
                 continue;
             }
 
-            if (bar.IsRepeatEnd)
+            bool repeatDone = played && (inEnding ? !laterPassFollows : bar.IsRepeatEnd);
+            if (repeatDone)
             {
-                repeatFinished = true;
+                (repeatStart, pass, activeEnding) = (index + 1, 0, 0);
+            }
+            else if (bar.IsRepeatEnd)
+            {
+                // A skipped ending's repeat sign closes that ending.
+                activeEnding = 0;
             }
 
             index++;
         }
 
         return order;
+    }
+
+    private static int PassBit(int pass) => pass < 31 ? 1 << pass : 0;
+
+    private static bool NextBarNamesAnEnding(IReadOnlyList<BarInfo> bars, int index) =>
+        index + 1 < bars.Count && bars[index + 1].AlternateEndings != 0;
+
+    /// <summary>True when the current ending, or one of the endings after it, is played on the given pass.</summary>
+    private static bool HasEndingForPass(IReadOnlyList<BarInfo> bars, int index, int currentEnding, int pass)
+    {
+        int bit = PassBit(pass);
+        if ((currentEnding & bit) != 0)
+        {
+            return true;
+        }
+
+        for (int later = index + 1; later < bars.Count; later++)
+        {
+            if (bars[later].AlternateEndings != 0)
+            {
+                if ((bars[later].AlternateEndings & bit) != 0)
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
+            // An unmarked bar still belongs to the ending before it, unless that ending was closed by a repeat sign.
+            if (bars[later - 1].IsRepeatEnd)
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 }

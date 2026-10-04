@@ -28,6 +28,15 @@ public static partial class FileNamer
     public const int MaxPathLength = 250;
     private const int MinimumFileNameLength = 12;
     private static readonly char[] TrailingCharacters = [' ', '.', '-', '_'];
+    private const string EmptyNameReplacement = "_";
+
+    // Windows device names: a file or folder with one of these names (with any extension) cannot be created.
+    private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
 
     [GeneratedRegex(@"\{(\w+)(?::(0+))?\}")]
     private static partial Regex VariablePattern();
@@ -49,7 +58,23 @@ public static partial class FileNamer
         name = RepeatedSpaces().Replace(name, " ");
         name = EdgeSeparators().Replace(name, "");
         name = ReplaceInvalidCharacters(name);
-        return name.Length == 0 ? $"{FallbackName} {values.Part}" : name;
+        return name.Length == 0 ? $"{FallbackName} {values.Part}" : SafeName(name);
+    }
+
+    /// <summary>
+    /// A name that is safe as one folder or file name: no invalid characters, no dots or spaces at the end (Windows
+    /// drops them, so the path would no longer exist), never "." or "..", and never a device name such as NUL.
+    /// </summary>
+    public static string SafeName(string name)
+    {
+        string safe = ReplaceInvalidCharacters(name).TrimEnd(' ', '.');
+        if (safe.Length == 0)
+        {
+            return EmptyNameReplacement;
+        }
+
+        string nameBeforeDot = safe.Split('.')[0].Trim();
+        return ReservedNames.Contains(nameBeforeDot) ? EmptyNameReplacement + safe : safe;
     }
 
     /// <summary>Cuts the name to at most maxLength characters, without a dangling space, dot or dash at the end.</summary>
@@ -78,7 +103,7 @@ public static partial class FileNamer
         return Shorten(fileName, room);
     }
 
-    public static string ReplaceInvalidCharacters(string name)
+    private static string ReplaceInvalidCharacters(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var characters = name.Select(character => invalid.Contains(character) ? '_' : character).ToArray();

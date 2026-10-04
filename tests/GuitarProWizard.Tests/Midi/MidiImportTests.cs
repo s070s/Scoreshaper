@@ -168,6 +168,25 @@ public class MidiImportTests
         AssertEveryBarIsFull(score);
     }
 
+    [Theory]
+    [InlineData(0x0FFFFFFF, 96)]
+    [InlineData(Quarter, 0)]
+    public void Import_RefusesASongThatWouldNeverEnd(long noteEnd, int ticksPerQuarter)
+    {
+        // One note lasting days, or a file whose beat is 0 ticks long, would make millions of bars.
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, noteEnd, 40));
+        var file = new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(96) };
+        using var stream = new MemoryStream();
+        file.Write(stream);
+        byte[] bytes = stream.ToArray();
+        // The beat length is the last two bytes of the 14-byte header.
+        bytes[12] = (byte)(ticksPerQuarter >> 8);
+        bytes[13] = (byte)ticksPerQuarter;
+
+        var error = Assert.Throws<InvalidDataException>(() => MidiImporter.ToScore(bytes, []));
+        Assert.Contains("MIDI file", error.Message);
+    }
+
     [Fact]
     public void IsMidi_LooksAtTheFileStartNotTheName()
     {

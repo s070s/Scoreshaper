@@ -45,12 +45,31 @@ public static class MidiWriter
 
     private static byte[] Generate(Score score)
     {
+        RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
         // SMF1 mode: MIDI 2.0 note-bend events cannot be stored in a standard MIDI file.
         var handler = new AlphaSynthMidiFileHandler(midiFile, true);
         var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
         generator.Generate();
-        return AlphaTabBytes.ToArray(midiFile.ToBinary());
+        return MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
+    }
+
+    /// <summary>
+    /// Guitar Pro 3-5 files use instrument -1 for "no change"; alphaTab would write it as instrument 255, which is not
+    /// a MIDI value. Removing it changes nothing that is heard.
+    /// </summary>
+    private static void RemoveEmptyInstrumentChanges(Score score)
+    {
+        var beats = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+        foreach (var beat in beats)
+        {
+            var emptyChanges = beat.Automations.Where(Building.SoundCarrier.IsEmptyInstrumentChange).ToList();
+            foreach (var change in emptyChanges)
+            {
+                beat.Automations.Remove(change);
+            }
+        }
     }
 }
 

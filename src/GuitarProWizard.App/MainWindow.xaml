@@ -157,8 +157,8 @@
                           ToolTip="Never cut inside a repeat block, unless it is longer than the maximum." />
                 <CheckBox Content="Allow a shorter last part" IsChecked="{Binding Settings.AllowShorterLastPart}"
                           ToolTip="When off, a short last part joins the part before it." />
-                <CheckBox Content="Leave out empty bars" IsChecked="{Binding Settings.LeaveOutEmptyBars}"
-                          ToolTip="A bar is left out only when it is empty in all output tracks, so no music is lost." />
+                <CheckBox Content="Leave out empty bars at start and end" IsChecked="{Binding Settings.LeaveOutEmptyBars}"
+                          ToolTip="Empty bars before the first note and after the last note are left out. Silent bars in the middle stay, so the timing is kept." />
                 <CheckBox Content="Write out repeats" IsChecked="{Binding Settings.WriteOutRepeats}"
                           ToolTip="Turn repeat signs and alternate endings into plain bars first. D.C., D.S. and Coda jumps are not written out." />
               </StackPanel>

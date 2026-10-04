@@ -34,7 +34,7 @@ public static class ScoreBuilder
         }
 
         var result = new BuildResult { Score = part };
-        PartFixer.Apply(part, bars, pool, removeRepeatSigns, result.Warnings);
+        PartFixer.Apply(part, bars, trackIndexes, pool, removeRepeatSigns, result.Warnings);
         OptionalContentFilter.Apply(part, keep);
         part.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(part);

@@ -2,6 +2,7 @@ using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Loading;
+using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Core.Validation;
 
@@ -51,7 +52,19 @@ public static class OutputValidator
             return "The MIDI output does not start with a MIDI header.";
         }
 
-        return Encoding.ASCII.GetString(bytes).Contains("MTrk") ? "" : "The MIDI output has no tracks.";
+        MidiFile reopened;
+        try
+        {
+            // Strict reading, like other music programs: a file that breaks MIDI rules is not counted as done.
+            using var stream = new MemoryStream(bytes);
+            reopened = MidiFile.Read(stream);
+        }
+        catch (Exception error)
+        {
+            return $"The MIDI output could not be reopened: {error.Message}";
+        }
+
+        return reopened.GetTrackChunks().Any() ? "" : "The MIDI output has no tracks.";
     }
 
     /// <summary>

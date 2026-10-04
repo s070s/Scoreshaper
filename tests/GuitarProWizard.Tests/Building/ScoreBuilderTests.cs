@@ -5,6 +5,9 @@ using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
 namespace GuitarProWizard.Tests.Building;
 
@@ -68,6 +71,42 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void Build_CarriesInstrumentChangeToThePartStart()
+    {
+        // The guitar switches from program 25 to 30 on beat 3 of bar 1.
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |");
+        var thirdBeat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
+        thirdBeat.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 30 });
+        var pool = new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+
+        var fromBarTwo = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score;
+        var fromBarOne = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score;
+
+        var firstBeat = fromBarTwo.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.Equal(30, Assert.Single(firstBeat.Automations, automation => automation.Type == AutomationType.Instrument).Value);
+        var programs = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(fromBarTwo))).GetTrackChunks()
+            .SelectMany(chunk => chunk.Events.OfType<ProgramChangeEvent>()).Select(change => (int)change.ProgramNumber);
+        Assert.Equal(30, programs.Last());
+        // Bar 3 follows bar 1 directly in time order of changes, so nothing extra is added after the gap.
+        Assert.Empty(fromBarOne.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Automations);
+    }
+
+    [Fact]
+    public void Build_NoteTiedPastThePartEndStopsAtTheEnd()
+    {
+        // Bar 2's note is tied into bar 3, which is not in the part.
+        var pool = PoolFor(":1 0.6 | 3.6 | -.6 | 5.6 |");
+
+        var built = ScoreBuilder.Build(pool, [1], [0], new KeepSettings()).Score;
+        byte[] midi = MidiWriter.ToBytes(built);
+
+        Assert.Equal("", OutputValidator.CheckMidi(midi));
+        var notes = MidiFile.Read(new MemoryStream(midi)).GetNotes();
+        var note = Assert.Single(notes);
+        Assert.Equal(4 * 960, note.Length);
+    }
+
+    [Fact]
     public void Build_OutputReopensAndMidiHasHeader()
     {
         var pool = PoolForFrets(0, 2, 3, 5);
@@ -123,6 +162,29 @@ public class ScoreBuilderTests
         var order = RepeatWriter.ExpandOrder(pool.BarInfos);
 
         Assert.Equal([0, 1, 2, 1, 3, 4], order);
+    }
+
+    [Fact]
+    public void ExpandOrder_FollowsThreeEndings()
+    {
+        var pool = PoolFor(". :1 0.6 | \\ro 2.6 | \\ae 1 \\rc 3 3.6 | \\ae 2 \\rc 3 5.6 | \\ae 3 7.6 | 8.6 | \\rc 2 10.6 |");
+
+        var order = RepeatWriter.ExpandOrder(pool.BarInfos);
+
+        // Bar 6 repeats from bar 5, the first bar after the last ending.
+        Assert.Equal([0, 1, 2, 1, 3, 1, 4, 5, 6, 5, 6], order);
+    }
+
+    [Fact]
+    public void ExpandOrder_EndingsWithoutOwnSignsAndOverTwoBars()
+    {
+        // Ending 1 has no repeat sign of its own; ending 2 has the sign (3 passes); ending 3 follows.
+        // Then a second repeat whose ending 1 lasts two bars (only its first bar is marked).
+        var pool = PoolFor(". :1 0.6 | \\ro 2.6 | \\ae 1 3.6 | \\ae 2 \\rc 3 5.6 | \\ae 3 7.6 | \\ro 8.6 | \\ae 1 10.6 | \\rc 2 12.6 | \\ae 2 14.6 | 15.6 |");
+
+        var order = RepeatWriter.ExpandOrder(pool.BarInfos);
+
+        Assert.Equal([0, 1, 2, 1, 3, 1, 4, 5, 6, 7, 5, 8, 9], order);
     }
 
     [Fact]

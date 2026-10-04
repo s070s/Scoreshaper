@@ -3,14 +3,17 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Building;
 
 /// <summary>
-/// Fix-ups after bars were taken out of their song: tempo carry-over, ties across gaps, moved section markers,
+/// Fix-ups after bars were taken out of their song: tempo and sound carry-over, ties across gaps, moved section markers,
 /// pickup bar, and broken repeat blocks / alternate endings (closed by removing the broken signs, with a warning).
 /// </summary>
 public static class PartFixer
 {
-    public static void Apply(Score part, IReadOnlyList<int> sourceBars, BarPool pool, bool removeRepeatSigns, List<string> warnings)
+    public static void Apply(
+        Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<int> trackIndexes, BarPool pool, bool removeRepeatSigns,
+        List<string> warnings)
     {
         double partTempo = -1;
+        var partSounds = trackIndexes.Select(_ => new Dictionary<AutomationType, double>()).ToList();
         for (int position = 0; position < sourceBars.Count; position++)
         {
             var masterBar = part.MasterBars[position];
@@ -22,6 +25,12 @@ public static class PartFixer
                 MoveMarkerFromRemovedBars(masterBar, sourceBars, position, pool);
             }
 
+            for (int partTrack = 0; partTrack < trackIndexes.Count; partTrack++)
+            {
+                var sourceSounds = pool.SoundsAtBarStart[trackIndexes[partTrack]][sourceBars[position]];
+                SoundCarrier.CarryIntoBar(part.Tracks[partTrack], position, startsAfterGap, sourceSounds, partSounds[partTrack]);
+            }
+
             partTempo = CurrentTempo(masterBar, partTempo);
             bool isSongPickup = position == 0 && sourceBars[0] == 0;
             if (!isSongPickup)
@@ -29,6 +38,9 @@ public static class PartFixer
                 masterBar.IsAnacrusis = false;
             }
         }
+
+        // A tie out of the last bar would point into the song the bars came from, and the MIDI writer would hold it past the end.
+        ClearTiesAcrossGap(part, sourceBars.Count);
 
         FixInvalidKeySignatures(part, warnings);
         if (removeRepeatSigns)
@@ -69,14 +81,18 @@ public static class PartFixer
         return masterBar.TempoAutomations.MaxBy(automation => automation.RatioPosition)!.Value;
     }
 
-    /// <summary>Ties into a bar that is no longer next to it are cleared on both sides.</summary>
+    /// <summary>Ties into a bar that is no longer next to it are cleared on both sides (position may be the part's end).</summary>
     private static void ClearTiesAcrossGap(Score part, int position)
     {
         foreach (var track in part.Tracks)
         {
             foreach (var staff in track.Staves)
             {
-                ClearTieDestinations(staff.Bars[position]);
+                if (position < staff.Bars.Count)
+                {
+                    ClearTieDestinations(staff.Bars[position]);
+                }
+
                 if (position > 0)
                 {
                     ClearTieOrigins(staff.Bars[position - 1]);

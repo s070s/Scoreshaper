@@ -23,6 +23,7 @@ public sealed class BarPool
         BarInfos = BarInfoReader.Read(Template);
         Sections = Template.MasterBars.Select(masterBar => masterBar.Section).ToList();
         NoteCounts = Template.Tracks.Select(CountNotesPerBar).ToList();
+        SoundsAtBarStart = Template.Tracks.Select(SoundCarrier.ReadSoundsAtBarStarts).ToList();
         HasJumps = Template.MasterBars.Any(masterBar => masterBar.Directions != null && masterBar.Directions.Any());
     }
 
@@ -35,6 +36,9 @@ public sealed class BarPool
 
     /// <summary>NoteCounts[track][bar] = notes in that bar of that track (all staves and voices).</summary>
     public IReadOnlyList<int[]> NoteCounts { get; }
+
+    /// <summary>SoundsAtBarStart[track][bar] = instrument, volume and pan changes in effect when the bar starts.</summary>
+    public IReadOnlyList<Dictionary<AutomationType, double>[]> SoundsAtBarStart { get; }
 
     /// <summary>True when the song has D.C./D.S./Coda style jumps.</summary>
     public bool HasJumps { get; }
