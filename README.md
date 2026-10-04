@@ -115,3 +115,9 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Volume and pan changes inside a song (for example a fade-out) are kept in MIDI outputs but not in Guitar Pro outputs, because alphaTab's Guitar Pro writer saves only instrument and tempo changes. The track's starting volume and pan are kept in both.
 - Files whose XML nests more than 1,000 levels deep, MIDI files longer than 10,000 bars and MIDI files with a 0-tick beat are refused as damaged (such files ended the whole run or filled the memory).
 - Folder shortcuts (junctions and links) are followed, but each real folder is read only once.
+
+## License
+
+This project is released into the public domain under [the Unlicense](LICENSE): anyone may copy, change, sell or use it for any purpose, without asking and without naming the author.
+
+The libraries it uses keep their own licenses: [alphaTab](https://github.com/CoderLine/alphaTab) (MPL-2.0), [DryWetMIDI](https://github.com/melanchall/drywetmidi) (MIT) and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT). The released `GuitarProWizard.exe` contains them, so whoever shares that file should pass on their license notices too.
