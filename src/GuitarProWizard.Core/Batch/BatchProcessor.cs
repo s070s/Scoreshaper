@@ -11,6 +11,8 @@ public sealed class BatchProcessor
 {
     private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
+    /// <summary>Memory one song may need at its peak: alphaTab needed about 650 MB to load the largest test song.</summary>
+    private const long MemoryPerSongBytes = 700L * 1024 * 1024;
     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
     private const int MostFoldersNamed = 3;
 
@@ -92,11 +94,14 @@ public sealed class BatchProcessor
         private void ProcessAll(List<string> files, long[] sizes)
         {
             var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int degree = settings.Run.ParallelFiles ? Math.Max(1, Environment.ProcessorCount / 2) : 1;
+            int degree = settings.Run.ParallelFiles ? SongsAtOnce() : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
-            // Files are worked on in a fixed mixed order (not by name), so the speed stays steady and the time
-            // estimate holds; NoBuffering hands out one file at a time. The report is still sorted by name.
-            var order = Enumerable.Range(0, files.Count).OrderBy(index => StableHash(files[index])).ToList();
+            // The biggest files start first, so no long song is left running alone at the end while other cores
+            // wait; NoBuffering hands out one file at a time. The report is still sorted by name.
+            var order = Enumerable.Range(0, files.Count)
+                .OrderByDescending(index => sizes[index])
+                .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
+                .ToList();
             var partitioner = Partitioner.Create(order, EnumerablePartitionerOptions.NoBuffering);
             Parallel.ForEach(partitioner, options, index =>
             {
@@ -111,18 +116,17 @@ public sealed class BatchProcessor
             });
         }
 
-        /// <summary>FNV-1a hash: the same on every run (string.GetHashCode changes per process).</summary>
-        private static uint StableHash(string text)
+        /// <summary>
+        /// Songs worked on at the same time: every core but one (kept for the window and Windows) on PCs with more than
+        /// two cores, and never more than half of the PC's memory allows.
+        /// </summary>
+        private static int SongsAtOnce()
         {
-            const uint OffsetBasis = 2166136261;
-            const uint Prime = 16777619;
-            uint hash = OffsetBasis;
-            foreach (char character in text)
-            {
-                hash = (hash ^ character) * Prime;
-            }
-
-            return hash;
+            int cores = Environment.ProcessorCount;
+            int byCores = cores > 2 ? cores - 1 : cores;
+            long memoryForSongs = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
+            int byMemory = (int)Math.Max(1, memoryForSongs / MemoryPerSongBytes);
+            return Math.Max(1, Math.Min(byCores, byMemory));
         }
 
         private void ProcessOne(int index, long size, ISet<string> usedPaths)
