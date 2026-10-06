@@ -13,6 +13,9 @@ TABWIZARD - VERSION HISTORY
 - Library: exact copies (skip or move to the Recycle Bin), same-music songs, a sortable song
   catalog, and filters by tuning, key, tempo and level.
 - Reads MusicXML, Capella and alphaTex files too.
+- Simpler screen: a Start tab with the three steps every run needs (your songs, what to do, where
+  to save); every preset explains in one sentence what it does; all other settings appear with
+  "Show all settings". Plain statuses (Ready, Done) and fewer columns in the results.
 - Shorter, plainer setting names.
 - Fixed: drums from Guitar Pro 3-6, MIDI and alphaTex files could play other drum sounds in the
   saved .gp files (for example a kick became a bongo).

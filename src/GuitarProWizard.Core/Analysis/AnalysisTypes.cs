@@ -13,6 +13,23 @@ public sealed record RepeatBlock(int StartBar, int EndBar, int RepeatCount)
 /// <summary>Why a part or section boundary was chosen (shown in preview and report).</summary>
 public enum BoundaryReason { SongStart, Marker, Repeat, Music, EveryN, EmptyBars, Maximum, EqualParts }
 
+/// <summary>The plain words the results and report show for each boundary reason.</summary>
+public static class BoundaryReasonNames
+{
+    public static string Of(BoundaryReason reason) => reason switch
+    {
+        BoundaryReason.SongStart => "Song start",
+        BoundaryReason.Marker => "Section marker",
+        BoundaryReason.Repeat => "Repeat sign",
+        BoundaryReason.Music => "Change in the music",
+        BoundaryReason.EveryN => "Bar count",
+        BoundaryReason.EmptyBars => "Empty bars",
+        BoundaryReason.Maximum => "Longest part",
+        BoundaryReason.EqualParts => "Equal parts",
+        _ => reason.ToString(),
+    };
+}
+
 /// <summary>Named stretch of a song (0-based, inclusive source bars).</summary>
 public sealed record Section(int StartBar, int EndBar, string Name, BoundaryReason Reason);
 

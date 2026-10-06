@@ -15,10 +15,10 @@ START
 1. Put TabWizard.exe in any folder and double-click it. There is no installer.
    Windows may show "Windows protected your PC" because the file is new: click "More info", then
    "Run anyway".
-2. Input tab: choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
+   The Start tab on the left walks you through the three steps every run needs:
+2. "1. Your songs": choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
    MusicXML, Capella, alphaTex). Subfolders are included.
-3. Output tab: choose an empty folder for the results. It must not be the input folder.
-4. Choose a preset at the top right, for example:
+3. "2. What to do": pick a job from the list; a short sentence under it says what it does. For example:
    - "Split + match + remove duplicates": parts of about 16 bars, repeated music removed.
    - "Practice loops: 4 bars, each once": every 4-bar loop once.
    - "Every 2 beats": very short loops.
@@ -27,20 +27,25 @@ START
    - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
    - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
    - "Library catalog only": a sortable list of every song with key, tuning, tempo and level.
+4. "3. Where to save": choose an empty folder for the new files. It must not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
-6. "Open output folder" shows the results. Each run also writes a report (report.csv and log.txt)
-   in the _reports folder inside the output folder.
+6. "Open results" opens the folder with the new files. Each run also writes a report (report.csv and
+   log.txt) in the _reports folder inside it.
+
+To change any detail (how songs are cut, duplicates, tracks, key and tuning, file names, the song
+library), tick "Show all settings" at the bottom of the Start tab. Your changes show as "Custom";
+"Save as preset" keeps them for next time.
 
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
-- "Clean output folder" deletes only .gp and .mid files and the reports in the output folder, and
+- "Delete results..." deletes only the .gp and .mid files and the reports in the save folder, and
   asks first.
 - Settings and your own presets are kept in %AppData%\TabWizard\.
 - A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
   run carries on.
 - Keys are found from the notes played and shown major first (C/Am). When several keys fit equally
-  well, the song waits under "Keys" in the results: pick its key and press "Move chosen songs".
+  well, the song waits on the "Keys" tab of the results: pick its key and press "Move chosen songs".
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
 

@@ -20,7 +20,7 @@ public static class PitchPlanner
 {
     private const int HalfOctave = 6;
 
-    /// <param name="chosenKey">The key picked for this song under Key choices, or "".</param>
+    /// <param name="chosenKey">The key picked for this song on the Keys tab of the results, or "".</param>
     public static PlannedPitch Plan(Score score, KeyResult key, PitchSettings settings, string chosenKey)
     {
         var warnings = new List<string>();
@@ -58,7 +58,7 @@ public static class PitchPlanner
         var songKey = SongKey(key, chosenKey, warnings);
         if (songKey == null)
         {
-            return (0, null, null, $"Key unclear ({key.Text}): pick its key under Key choices, then use \"Move chosen songs\".");
+            return (0, null, null, $"Key unclear ({key.Text}): pick its key on the Keys tab of the results, then press \"Move chosen songs\".");
         }
 
         return (Distance(songKey.Value.Class, target.Class, settings.Direction), songKey, target, "");

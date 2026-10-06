@@ -40,19 +40,19 @@ public static class SettingsValidator
         string output = settings.Output.OutputFolder;
         if (string.IsNullOrWhiteSpace(input) || !Directory.Exists(input))
         {
-            problems.Add(new("Input.InputFolder", "Choose an input folder that exists."));
+            problems.Add(new("Input.InputFolder", "Choose your songs folder (step 1 on the Start tab); it must exist."));
         }
 
         if (string.IsNullOrWhiteSpace(output))
         {
-            problems.Add(new("Output.OutputFolder", "Choose an output folder."));
+            problems.Add(new("Output.OutputFolder", "Choose where to save the new files (step 3 on the Start tab)."));
             return;
         }
 
         // The output folder is never read as input, so an input folder inside it would find no songs.
         if (SourceScanner.IsSameOrInside(input, output))
         {
-            problems.Add(new("Output.OutputFolder", "The output folder must differ from the input folder and must not contain it."));
+            problems.Add(new("Output.OutputFolder", "The save folder must be different from the songs folder and must not contain it."));
         }
 
         if (settings.Input.FileTypes.Count == 0)

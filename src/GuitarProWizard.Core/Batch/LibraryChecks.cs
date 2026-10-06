@@ -63,9 +63,10 @@ public static class LibraryChecks
     /// <summary>
     /// Finds songs whose music equals an earlier song's. Equal fingerprints are confirmed by reading both files again
     /// and comparing their full music text, so only songs that truly sound the same are marked. With skipSameMusic,
-    /// such a song's new files are deleted and the song counts as skipped.
+    /// such a song counts as skipped and, in Process, the files it wrote in this run are deleted. Preview never deletes:
+    /// its file list only names the files Process would write, which may be older files already on disk.
     /// </summary>
-    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, RunLog log)
+    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log)
     {
         var groups = reports
             .Where(report => report.Facts != null && report.Facts.MusicFingerprint.Length > 0)
@@ -85,18 +86,23 @@ public static class LibraryChecks
                 report.SameMusicAs = ordered[0].RelativePath;
                 if (skipSameMusic)
                 {
-                    SkipAsSameMusic(report);
+                    SkipAsSameMusic(report, previewOnly);
                     log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
                 }
             }
         }
     }
 
-    private static void SkipAsSameMusic(FileReport report)
+    private static void SkipAsSameMusic(FileReport report, bool previewOnly)
     {
-        foreach (string output in report.Parts.SelectMany(part => part.Outputs).Where(File.Exists))
+        if (!previewOnly)
         {
-            File.Delete(output);
+            // Only files this run wrote: the outputs of parts that were written successfully.
+            var writtenFiles = report.Parts.Where(part => part.Status == FileStatus.Success).SelectMany(part => part.Outputs);
+            foreach (string output in writtenFiles.Where(File.Exists))
+            {
+                File.Delete(output);
+            }
         }
 
         report.Parts.Clear();

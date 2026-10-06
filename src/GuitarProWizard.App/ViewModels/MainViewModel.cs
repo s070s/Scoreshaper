@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Export;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Settings;
@@ -20,7 +21,16 @@ public sealed partial class MainViewModel : ObservableObject
     private bool isChangingQuietly;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetDescription))]
     private string? selectedPreset;
+
+    /// <summary>The settings tab on show; the Start tab (0) when the other tabs are hidden.</summary>
+    [ObservableProperty]
+    private int selectedSettingsTab;
+
+    /// <summary>Settings problems on tabs that are hidden while "Show all settings" is off.</summary>
+    [ObservableProperty]
+    private bool problemsAreHidden;
 
     [ObservableProperty]
     private FieldErrors errors = FieldErrors.None;
@@ -35,13 +45,24 @@ public sealed partial class MainViewModel : ObservableObject
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         Settings.PropertyChanged += OnSettingsChanged;
+        PresetView = CollectionViewSource.GetDefaultView(PresetItems);
+        PresetView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PresetInfo.Group)));
         RefreshPresetNames(startSettings.PresetName);
         CheckSettings();
     }
 
     public SettingsViewModel Settings { get; }
 
-    public ObservableCollection<string> PresetNames { get; } = [];
+    /// <summary>Every preset with its group and description; shown grouped in the Start tab's "What to do" list.</summary>
+    public ObservableCollection<PresetInfo> PresetItems { get; } = [];
+
+    public ICollectionView PresetView { get; }
+
+    /// <summary>One plain sentence about what the chosen preset does.</summary>
+    public string SelectedPresetDescription => SelectedPreset is null ? "" : PresetGuide.Describe(SelectedPreset).Description;
+
+    /// <summary>Fields that are on the Start tab, so their problems are never hidden.</summary>
+    private static readonly HashSet<string> StartTabFields = ["Input.InputFolder", "Input.FileTypes", "Output.OutputFolder"];
 
     /// <summary>All problem messages, shown as a summary in the run area.</summary>
     public ObservableCollection<string> Problems { get; } = [];
@@ -79,9 +100,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        // Choosing a preset keeps the whole Input tab (folder, subfolders, file types) and the output folder.
+        // Choosing a preset keeps the songs folder (with subfolders, file types and key choices), the output folder and
+        // whether every settings tab is shown.
         presetSettings.Input = Settings.ToSettings().Input;
         presetSettings.Output.OutputFolder = Settings.OutputFolder;
+        presetSettings.Run.ShowAllSettings = Settings.ShowAllSettings;
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
@@ -161,23 +184,16 @@ public sealed partial class MainViewModel : ObservableObject
     private void RefreshPresetNames(string presetToSelect)
     {
         isChangingQuietly = true;
-        PresetNames.Clear();
-        foreach (string name in BuiltInPresets.Names)
+        var names = new List<string>(BuiltInPresets.Names);
+        names.AddRange(userPresets.Keys.Order().Where(name => !BuiltInPresets.IsReservedName(name)));
+        names.Add(BuiltInPresets.CustomPresetName);
+        PresetItems.Clear();
+        foreach (string name in names)
         {
-            PresetNames.Add(name);
+            PresetItems.Add(PresetGuide.Describe(name));
         }
 
-        foreach (string name in userPresets.Keys.Order())
-        {
-            bool isReservedName = BuiltInPresets.IsReservedName(name);
-            if (!isReservedName)
-            {
-                PresetNames.Add(name);
-            }
-        }
-
-        PresetNames.Add(BuiltInPresets.CustomPresetName);
-        string knownPreset = PresetNames.Contains(presetToSelect) ? presetToSelect : BuiltInPresets.CustomPresetName;
+        string knownPreset = names.Contains(presetToSelect) ? presetToSelect : BuiltInPresets.CustomPresetName;
         SelectedPreset = knownPreset;
         Settings.PresetName = knownPreset;
         isChangingQuietly = false;
@@ -192,18 +208,26 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (!IsFolderSetting(eventArgs.PropertyName))
+        if (!IsKeptAcrossPresets(eventArgs.PropertyName))
         {
             MarkAsCustom();
+        }
+
+        if (eventArgs.PropertyName == nameof(SettingsViewModel.ShowAllSettings) && !Settings.ShowAllSettings)
+        {
+            SelectedSettingsTab = 0;
         }
 
         CheckSettings();
     }
 
-    /// <summary>Folders and key choices are kept when presets change, so changing them does not make the preset "Custom".</summary>
-    private static bool IsFolderSetting(string? propertyName) =>
+    /// <summary>
+    /// Folders, key choices and "Show all settings" are kept when presets change, so changing them does not make the
+    /// preset "Custom".
+    /// </summary>
+    private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
-        || propertyName == nameof(SettingsViewModel.KeyChoices);
+        || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings);
 
     private void MarkAsCustom()
     {
@@ -230,6 +254,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         HasProblems = problems.Count > 0;
+        ProblemsAreHidden = !Settings.ShowAllSettings && problems.Any(problem => !StartTabFields.Contains(problem.Field));
     }
 
     private static List<SettingsProblem> ValidateSettings(WizardSettings settings) => SettingsValidator.Validate(settings);
@@ -239,7 +264,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void BrowseInputFolder()
     {
-        string? folder = Dialogs.PickFolder("Choose the folder with your Guitar Pro files", Settings.InputFolder);
+        string? folder = Dialogs.PickFolder("Choose the folder with your songs", Settings.InputFolder);
         if (folder is not null)
         {
             Settings.InputFolder = folder;
@@ -262,7 +287,7 @@ public sealed partial class MainViewModel : ObservableObject
         string folder = Settings.OutputFolder;
         if (!Directory.Exists(folder))
         {
-            AddLog("The output folder does not exist yet.");
+            AddLog("The save folder does not exist yet: press Process first.");
             return;
         }
 
@@ -297,7 +322,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (plan.Files.Count == 0 && !plan.HasReports)
         {
-            AddLog("The output folder has no Guitar Pro or MIDI files to clean.");
+            AddLog("There are no results to delete in the save folder.");
             return;
         }
 
@@ -312,7 +337,7 @@ public sealed partial class MainViewModel : ObservableObject
         int deleted = OutputCleaner.Clean(plan);
         Results = [];
         RunNotice = "";
-        AddLog($"Cleaned the output folder: {deleted} files deleted{reportsText}.");
+        AddLog($"Deleted the results: {deleted} files{reportsText}.");
     }
 
     // ----- Start-up loading -----

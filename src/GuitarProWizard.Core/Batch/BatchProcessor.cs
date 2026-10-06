@@ -112,7 +112,7 @@ public sealed class BatchProcessor
                 ProcessAll(files, sizes);
             }
 
-            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, log);
+            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
 
             var result = Summarize(startedAt);
             Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");
@@ -273,12 +273,17 @@ public sealed class BatchProcessor
                     "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
             }
 
+            if (result.Files.Count == 0)
+            {
+                result.Notices.Add("No song files were found. Check the songs folder and, under File types, which kinds of files to read.");
+            }
+
             int waiting = result.SongsNeedingKeyChoice.Count();
             if (waiting > 0)
             {
-                string songs = waiting == 1 ? "1 song has" : $"{waiting} songs have";
-                result.Notices.Add($"{songs} an unclear key (several keys fit equally well), so they were not moved. Pick their " +
-                    "keys under Key choices, then use \"Move chosen songs\".");
+                string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally well), so it was not moved. Pick its key"
+                    : $"{waiting} songs have an unclear key (several keys fit equally well), so they were not moved. Pick their keys";
+                result.Notices.Add($"{songs} on the Keys tab of the results, then press \"Move chosen songs\".");
             }
 
             int stuck = TimeLimit.StuckCount;

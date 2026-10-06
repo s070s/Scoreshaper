@@ -290,7 +290,7 @@ public sealed partial class SongProcessor
         }
     }
 
-    /// <summary>The key picked for this song under Key choices, or "".</summary>
+    /// <summary>The key picked for this song on the Keys tab of the results, or "".</summary>
     private string KeyChoiceFor(string relativePath) =>
         settings.Input.KeyChoices.FirstOrDefault(choice => choice.File.Equals(relativePath, StringComparison.OrdinalIgnoreCase))?.Key ?? "";
 
@@ -461,7 +461,7 @@ public sealed partial class SongProcessor
             Group = job.Group.Name,
             OriginalBars = BarRanges.Format(originalBars) + BeatsLabel(song, part),
             Section = part.SectionName,
-            BoundaryReason = part.StartReason.ToString(),
+            BoundaryReason = Analysis.BoundaryReasonNames.Of(part.StartReason),
             Patterns = string.Join(", ", part.PatternIds),
             RemovedDuplicates = string.Join("; ", removed),
             SameAs = part.SameAs,

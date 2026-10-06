@@ -157,7 +157,7 @@ public sealed class PresetTests : IDisposable
 
     /// <summary>
     /// Runs the preset. Songs with an unclear key ("Move to key" presets) get their first possible key picked and are
-    /// run again, like a musician would do under Key choices; their second results replace the first ones.
+    /// run again, like a musician would do on the Keys tab; their second results replace the first ones.
     /// </summary>
     private async Task<BatchResult> Run(string preset)
     {

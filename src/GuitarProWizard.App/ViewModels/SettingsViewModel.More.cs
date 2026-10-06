@@ -204,6 +204,12 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Run.ParallelFiles, value, settings.Run, (run, newValue) => run.ParallelFiles = newValue);
     }
 
+    public bool ShowAllSettings
+    {
+        get => settings.Run.ShowAllSettings;
+        set => SetProperty(settings.Run.ShowAllSettings, value, settings.Run, (run, newValue) => run.ShowAllSettings = newValue);
+    }
+
     public bool ValidateOutputs
     {
         get => settings.Run.ValidateOutputs;

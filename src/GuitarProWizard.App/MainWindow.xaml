@@ -13,15 +13,8 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Header: app name and the preset choice -->
+    <!-- Header: app name -->
     <DockPanel Margin="0,0,0,16">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}">
-        <TextBlock Text="Preset" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-        <ComboBox Width="330" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
-                  ToolTip="Ready-made settings. Choosing one keeps your folders. Any change you make shows &quot;Custom&quot;." />
-        <Button Content="Save as preset…" Margin="8,0,0,0" Command="{Binding SavePresetCommand}"
-                ToolTip="Store the current settings under a name of your choice." />
-      </StackPanel>
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
           <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="24" FontWeight="Bold"
@@ -30,7 +23,7 @@
         </Border>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{x:Static coreSettings:ProductInfo.Name}" Style="{StaticResource AppTitle}" />
-          <TextBlock Text="Split, clean up and convert Guitar Pro songs, many at once" Style="{StaticResource Caption}" />
+          <TextBlock Text="Cut, transpose and convert many Guitar Pro and MIDI songs at once" Style="{StaticResource Caption}" />
         </StackPanel>
       </StackPanel>
     </DockPanel>
@@ -44,23 +37,24 @@
 
       <!-- ============ Settings ============ -->
       <Border Style="{StaticResource Card}" Padding="6">
-        <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0">
+        <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0"
+                    SelectedIndex="{Binding SelectedSettingsTab}">
 
-          <!-- Input -->
-          <TabItem Header="Input">
+          <!-- Start: the three things every run needs -->
+          <TabItem Header="Start">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <TextBlock Text="Input folder" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="The folder with your Guitar Pro files. These files are only read, never changed.">
+                <TextBlock Text="1. Your songs" Style="{StaticResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Hint}" Text="The folder with your song files. They are only read, never changed." />
+                <DockPanel Style="{StaticResource Field}" ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files. These files are only read, never changed.">
                   <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}" />
                   <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.InputFolder]}" />
                 <CheckBox Content="Include subfolders" IsChecked="{Binding Settings.IncludeSubfolders}"
-                          ToolTip="Also look for songs in the folders inside the input folder." />
-
-                <TextBlock Text="File types" Style="{StaticResource SectionTitle}" />
-                <WrapPanel ToolTip="Which kinds of song files to read.">
+                          ToolTip="Also look for songs in the folders inside this folder." />
+                <Expander Header="File types" Margin="0,4,0,0" ToolTip="Which kinds of song files to read.">
+                <WrapPanel ToolTip="Which kinds of song files to read." Margin="0,4,0,0">
                   <CheckBox Content=".gp" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
                   <CheckBox Content=".gpx" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
                   <CheckBox Content=".gp5" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro5}" ToolTip="Guitar Pro 5" />
@@ -75,15 +69,52 @@
                   <CheckBox Content="Capella" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Capella files (.capx)." />
                   <CheckBox Content="alphaTex" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
                 </WrapPanel>
+                </Expander>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
+
+                <TextBlock Text="2. What to do" Style="{StaticResource SectionTitle}" />
+                <ComboBox ItemsSource="{Binding PresetView}" DisplayMemberPath="Name" SelectedValuePath="Name"
+                          SelectedValue="{Binding SelectedPreset}" Margin="0,4,0,0"
+                          ToolTip="Ready-made jobs. Choosing one keeps your folders.">
+                  <ComboBox.GroupStyle>
+                    <GroupStyle>
+                      <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,8,0,2"
+                                     Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </DataTemplate>
+                      </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                  </ComboBox.GroupStyle>
+                </ComboBox>
+                <TextBlock Text="{Binding SelectedPresetDescription}" TextWrapping="Wrap" Margin="2,8,0,0" />
+                <Button Content="Save as preset…" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SavePresetCommand}"
+                        ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
+
+                <TextBlock Text="3. Where to save" Style="{StaticResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Hint}" Text="A folder for the new files. It must not be the songs folder." />
+                <DockPanel Style="{StaticResource Field}" ToolTip="Where the new files go. Must be different from the songs folder.">
+                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}" />
+                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.OutputFolder]}" />
+
+                <TextBlock Text="4. Go" Style="{StaticResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Hint}" FontSize="13"
+                           Text="Press Preview to see the plan (nothing is written), then Process to make the files. The results appear on the right." />
+
+                <Separator Margin="0,18,0,10" />
+                <CheckBox Content="Show all settings" IsChecked="{Binding Settings.ShowAllSettings}"
+                          ToolTip="Show the tabs with every setting: how songs are cut, duplicates, tracks, key and tuning, notation, file names and the song library." />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
 
           <!-- Split -->
-          <TabItem Header="Split">
+          <TabItem Header="Split" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="How each song is cut into parts. &quot;Whole song&quot; keeps songs in one piece." />
                 <TextBlock Text="Split method" Style="{StaticResource SectionTitle}" />
                 <RadioButton Content="Whole song" IsChecked="{Binding Settings.IsWholeSong}"
                              ToolTip="One part per song: plain conversion, track changes and duplicate removal." />
@@ -172,10 +203,11 @@
             </ScrollViewer>
           </TabItem>
 
-          <!-- Patterns & duplicates -->
-          <TabItem Header="Patterns &amp; duplicates">
+          <!-- Duplicates -->
+          <TabItem Header="Duplicates" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Music that repeats is called a Pattern (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
                 <TextBlock Text="Matching" Style="{StaticResource SectionTitle}" />
                 <DockPanel Style="{StaticResource Field}" ToolTip="Notes and rhythm: pitch and timing only. Exact: also playing techniques and dynamics.">
                   <TextBlock Text="Compare" Style="{StaticResource FieldLabel}" />
@@ -228,9 +260,10 @@
           </TabItem>
 
           <!-- Tracks -->
-          <TabItem Header="Tracks">
+          <TabItem Header="Tracks" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which instruments go into the new files, and changes to tracks such as removing, merging or splitting them." />
                 <TextBlock Text="Which tracks" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}"
                            Text="Choosing tracks: All, or families (Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other), track numbers (#1, #2-4) or name text in quotes (&quot;Lead&quot;). Separate with commas." />
@@ -332,9 +365,10 @@
           </TabItem>
 
           <!-- Pitch -->
-          <TabItem Header="Pitch">
+          <TabItem Header="Pitch" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Change the key or the tuning. Every changed song is checked note by note." />
                 <TextBlock Text="Transpose" Style="{StaticResource SectionTitle}" />
                 <DockPanel Style="{StaticResource Field}"
                            ToolTip="Move every pitched note (drums stay). By semitones: the same amount for every song. To key: each song moves from its own key to the chosen key.">
@@ -391,9 +425,10 @@
           </TabItem>
 
           <!-- Notation -->
-          <TabItem Header="Notation">
+          <TabItem Header="Notation" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which extras are kept in the new files." />
                 <TextBlock Text="Keep in files" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}"
                            Text="Always kept: instrument sounds, tuning, capo, tempo, time and key signatures, clefs, track settings, song info and triplet feel." />
@@ -408,16 +443,10 @@
           </TabItem>
 
           <!-- Output -->
-          <TabItem Header="Output">
+          <TabItem Header="Output" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <TextBlock Text="Output folder" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="Where the new files go. Must be different from the input folder.">
-                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}" />
-                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" />
-                </DockPanel>
-                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.OutputFolder]}" />
-
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="File type, file names and practice speeds of the new files." />
                 <TextBlock Text="Files" Style="{StaticResource SectionTitle}" />
                 <DockPanel Style="{StaticResource Field}" ToolTip="Guitar Pro files open in Guitar Pro 7 and 8. MIDI files play in any music program.">
                   <TextBlock Text="Save as" Style="{StaticResource FieldLabel}" />
@@ -462,9 +491,10 @@
           </TabItem>
 
           <!-- Library -->
-          <TabItem Header="Library">
+          <TabItem Header="Library" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
                 <TextBlock Text="Duplicates" Style="{StaticResource SectionTitle}" />
                 <DockPanel Style="{StaticResource Field}"
                            ToolTip="Files whose every byte is the same. Keep: process all. Skip: process only the first (by path). Recycle Bin: Process moves the others to the Windows Recycle Bin (Preview only lists them). The first file always stays.">
@@ -532,18 +562,19 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <WrapPanel Margin="0,0,0,8">
-          <Button Content="Preview" MinWidth="100" Margin="0,0,8,8" Command="{Binding PreviewCommand}"
-                  ToolTip="Show what would happen, without writing any files." />
-          <Button Content="Process" MinWidth="110" Margin="0,0,8,8" Style="{StaticResource AccentButtonStyle}" Command="{Binding ProcessCommand}"
-                  ToolTip="Make the new files." />
-          <Button Content="Cancel" MinWidth="90" Margin="0,0,24,8" Command="{Binding CancelCommand}"
-                  ToolTip="Stop after the current file. Finished files stay." />
-          <Button Content="Open output folder" Margin="0,0,8,8" Command="{Binding OpenOutputFolderCommand}"
-                  ToolTip="Show the output folder in Explorer." />
-          <Button Content="Clean output folder" Margin="0,0,8,8" Command="{Binding CleanOutputFolderCommand}"
+        <!-- Main actions on the left; folder actions on the right -->
+        <DockPanel Margin="0,0,0,12" LastChildFill="False">
+          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="100" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
+                  ToolTip="See what would happen. Nothing is written." />
+          <Button DockPanel.Dock="Left" Content="Process" MinWidth="110" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
+                  Command="{Binding ProcessCommand}" ToolTip="Make the new files." />
+          <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
+                  ToolTip="Stop after the current song. Finished files stay." />
+          <Button DockPanel.Dock="Right" Content="Delete results…" Command="{Binding CleanOutputFolderCommand}"
                   ToolTip="Delete the Guitar Pro and MIDI files and reports this app made in the output folder. Asks first; other files are kept." />
-        </WrapPanel>
+          <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
+                  ToolTip="Open the output folder in Explorer." />
+        </DockPanel>
 
         <!-- Progress and counts -->
         <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
@@ -553,12 +584,13 @@
               <TextBlock Text="{Binding FilesText}" FontSize="20" FontWeight="SemiBold" />
             </DockPanel>
             <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
-            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" />
-            <WrapPanel Margin="0,12,0,0">
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
+                         Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}" />
+            <WrapPanel Margin="0,12,0,0" Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}">
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Successful " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
@@ -598,6 +630,9 @@
                 Visibility="{Binding HasProblems, Converter={StaticResource ShowWhenTrue}}">
           <StackPanel>
             <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
+                       Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
+                       Text="Some of them are on the setting tabs: tick &quot;Show all settings&quot; on the Start tab to see them." />
             <ItemsControl ItemsSource="{Binding Problems}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -613,16 +648,21 @@
           <TabControl Background="Transparent" BorderThickness="0">
             <TabItem Header="Parts">
               <DockPanel Margin="4,8,4,4">
-                <CheckBox DockPanel.Dock="Top" Content="Show only failed" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,0,8"
-                          ToolTip="Hide the parts that worked, so problems are easy to find." />
-                <!-- Status and reason come right after File and Part, so they are visible without scrolling sideways. -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                  <CheckBox Content="Show only failed" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,24,0"
+                            ToolTip="Hide the parts that worked, so problems are easy to find." />
+                  <CheckBox x:Name="MoreColumns" Content="More columns"
+                            ToolTip="Also show where each part was cut, its Patterns, left-out repeats and tracks." />
+                </WrapPanel>
+                <Grid>
+                <!-- Status and notes come right after File and Part, so they are visible without scrolling sideways. -->
                 <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
-                    <DataGridTextColumn Header="File" Binding="{Binding File}" MaxWidth="260" />
+                    <DataGridTextColumn Header="Song" Binding="{Binding File}" MaxWidth="260" />
                     <DataGridTextColumn Header="Part" Binding="{Binding Part}" />
                     <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
-                    <DataGridTextColumn Header="Warnings / reason" Binding="{Binding Notes}" MaxWidth="420">
+                    <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" MaxWidth="420">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding Notes}" />
@@ -632,16 +672,27 @@
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Key" Binding="{Binding Key}" />
                     <DataGridTextColumn Header="Level" Binding="{Binding Level}" />
-                    <DataGridTextColumn Header="Original bars" Binding="{Binding OriginalBars}" />
+                    <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" />
                     <DataGridTextColumn Header="Section" Binding="{Binding Section}" />
-                    <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}" />
-                    <DataGridTextColumn Header="Patterns" Binding="{Binding Patterns}" />
-                    <DataGridTextColumn Header="Removed duplicates" Binding="{Binding RemovedDuplicates}" />
-                    <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}" />
-                    <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}" />
-                    <DataGridTextColumn Header="File names" Binding="{Binding FileNames}" />
+                    <DataGridTextColumn Header="New files" Binding="{Binding FileNames}" />
+                    <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}"
+                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
+                    <DataGridTextColumn Header="Patterns" Binding="{Binding Patterns}"
+                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
+                    <DataGridTextColumn Header="Left-out repeats" Binding="{Binding RemovedDuplicates}"
+                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
+                    <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}"
+                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
+                    <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}"
+                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
                   </DataGrid.Columns>
                 </DataGrid>
+                <!-- Shown before the first run, so a new user knows what to do -->
+                <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="14"
+                           Text="Nothing here yet.&#x0a;&#x0a;On the Start tab: choose your songs folder, pick what to do and choose where to save.&#x0a;Then press Preview to see the plan, or Process to make the files." />
+                </Grid>
               </DockPanel>
             </TabItem>
             <TabItem Header="Keys" Visibility="{Binding HasKeyChoices, Converter={StaticResource ShowWhenTrue}}">
@@ -654,7 +705,7 @@
                 <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
-                    <DataGridTextColumn Header="File" Binding="{Binding File}" IsReadOnly="True" MaxWidth="360" />
+                    <DataGridTextColumn Header="Song" Binding="{Binding File}" IsReadOnly="True" MaxWidth="360" />
                     <DataGridTemplateColumn Header="Key">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>

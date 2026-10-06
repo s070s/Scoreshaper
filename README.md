@@ -22,7 +22,7 @@ dotnet test
 dotnet run --project src/GuitarProWizard.App
 ```
 
-Choose the input folder, the output folder and a preset, then press **Preview** (shows the plan, writes nothing) or **Process**. Settings and your own presets are kept in `%AppData%\TabWizard\`.
+The **Start** tab walks through the three steps every run needs: **1. Your songs** (the input folder), **2. What to do** (a preset, grouped, with one sentence on what it does) and **3. Where to save** (the output folder); then press **Preview** (shows the plan, writes nothing) or **Process**. Every other setting is on the tabs shown by **Show all settings**. Before the first run the results area says what to do; the table shows plain statuses (Ready, Done, Failed, Skipped) and the most useful columns, with **More columns** for the rest. Settings and your own presets are kept in `%AppData%\TabWizard\`.
 
 ## Make a release
 
@@ -58,19 +58,19 @@ A song with nothing to keep (for example "Drums only" on a song without drums) i
 
 "Split every track separately" and "Split every instrument separately" cut every track (or instrument family) on its own, with its own Patterns and duplicate removal, without a track list.
 
-**Remove: Repeated parts** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars. The default preset keeps "Both" on purpose (it also cuts repeats out of each part, for the shortest files); pick "Repeated parts" on the Patterns & duplicates tab to keep parts whole, and presets saved after that keep it.
+**Remove: Repeated parts** drops whole parts that sound like an earlier part and never cuts anything out of a part; the "each once" presets use it, so a 4-bar practice loop always keeps its 4 bars. The default preset keeps "Both" on purpose (it also cuts repeats out of each part, for the shortest files); pick "Repeated parts" on the Duplicates tab to keep parts whole, and presets saved after that keep it.
 
 **Every N beats** (Split tab) cuts every bar into parts of N quarter beats (at least 1), for short practice loops. Each part is saved as a short bar (for example 2/4) and the report shows which beats it holds ("12 (beats 3-4)"). Parts never cross a bar line, and the part-length rules (minimum, maximum, snapping) are not used. A note is never cut: when a written note sounds across a cut, or is tied, slid or hammered into the next beat, that cut is left out and the part is longer (the report counts these). Rests across a cut are split into shorter rests, and drum hits may be shortened, because neither changes the sound. With one file per track or instrument, only that file's own notes can stop a cut.
 
 ## Pitch: transpose, move to a key, retune
 
-**Pitch** tab. Drum tracks never change.
+**Pitch** tab (under **Show all settings**). Drum tracks never change.
 
 - **Transpose by semitones** moves every pitched note by the same amount (-24 to 24).
 - **Transpose to key** moves each song from its own key to the chosen key, the shorter way (**Nearest**; when a note does not fit that way, the other way), or always **Up** or **Down**.
 - **Retune** gives the chosen tracks (default "Guitars, Bass") a new tuning: Standard, Eb standard, D standard, Drop D, Drop C#, Drop C, a custom one such as `D2 A2 D3 G3 B3 E4`, or **Same frets**: with a transpose, the strings of every tab track move by the same semitones (down 2 = every string down 2), so every note keeps its string and fret and the move fits. Every note keeps sounding the same; only strings and frets change. 7- and 8-string guitars and 4-, 5- and 6-string basses get the matching form (Drop D on a 7-string is Drop A).
 
-How the key is found: every pitched note adds the time it sounds to its note name (C, C#, D …); the key whose seven notes hold the most of that time wins. A major key and its relative minor share their notes, so they are one key, written major first: **C/Am**. The notes decide, not the key signature. The file's key signature is used only when it names one of the keys that fit best: then it settles a tie and gives the spelling (Gb/Ebm instead of F#/D#m). The report gives the key fit, the share of note time inside the key. When several keys fit equally well and the file names none of them (often in pentatonic riffs), the key is **unclear**: all fitting keys are listed ("D/Bm | G/Em | A/F#m"), and "Transpose to key" skips the song. Pick its key under **Keys** in the results and press **Move chosen songs**; that second pass processes only those songs.
+How the key is found: every pitched note adds the time it sounds to its note name (C, C#, D …); the key whose seven notes hold the most of that time wins. A major key and its relative minor share their notes, so they are one key, written major first: **C/Am**. The notes decide, not the key signature. The file's key signature is used only when it names one of the keys that fit best: then it settles a tie and gives the spelling (Gb/Ebm instead of F#/D#m). The report gives the key fit, the share of note time inside the key. When several keys fit equally well and the file names none of them (often in pentatonic riffs), the key is **unclear**: all fitting keys are listed ("D/Bm | G/Em | A/F#m"), and "Transpose to key" skips the song. Pick its key on the **Keys** tab of the results and press **Move chosen songs**; that second pass processes only those songs and updates their rows.
 
 How notes are placed: each note stays on its string when it fits there (fret 0 to 24 minus the capo, or the highest fret the song already uses); otherwise it moves to the free string with the lowest frets. Notes joined by a tie, slide or hammer-on/pull-off stay together on one string. A natural harmonic moves to the harmonic place that gives the new pitch, or becomes an artificial harmonic of the same pitch. Trills, chord names, chord diagrams and key signatures move along; forced sharps and flats are cleared because the old spelling no longer fits.
 
@@ -78,11 +78,11 @@ Correctness: every changed song is saved, opened again and compared note by note
 
 ## Practice speeds
 
-**Output** tab. **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp`; every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
+**Output** tab (under **Show all settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp`; every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
 
 ## Library: copies, same music, catalog, filters
 
-**Library** tab.
+**Library** tab (under **Show all settings**).
 
 - **Exact copies** (files whose every byte is the same, checked by size, SHA-256 and then byte by byte): Keep, Skip (only the first by path is processed), or Recycle Bin (Process moves the others to the Windows Recycle Bin, where they can be restored; Preview only lists them). The first file always stays.
 - **Skip same music**: a song whose notes, rhythm, techniques, tempos and time signatures equal an earlier song's (by path), even in another file type, writes nothing. Equal songs are confirmed by reading both files again; the catalog always names them.
@@ -98,7 +98,7 @@ MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked), Capella (`.capx`) 
 
 ## MIDI input
 
-MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" on the Input tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
+MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" under File types on the Start tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
 
 - Each MIDI track and instrument becomes a track; channel 10 becomes drums. Channels of one track that set the same instrument are joined (some writers put bent notes on a second channel); channels that never set an instrument stay separate tracks. Track names, instruments, time signatures and tempo changes are kept; a tempo change inside a bar stays at its place in the bar.
 - Timing is rounded beat by beat: to 32nd notes, or to 16th-note triplets when a beat's notes clearly fit triplets better (this also covers swing). On MIDI copies of 146 songs 98.3% of notes start at exactly the right time (a straight 32nd grid alone could reach at most 92.9%). Beats that mix triplets with straight notes, quintuplets and 32nd-note triplets are rounded to the nearest point.
@@ -113,7 +113,7 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
-**Clean output folder** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
+**Delete results…** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
 
 Every written file is checked first (bar, track and note counts; the `.gp` is reopened with alphaTab; the `.mid` is reopened with DryWetMIDI's strict reader, like other music programs would). A file that fails the check is deleted and the part is reported as Failed with the reason.
 

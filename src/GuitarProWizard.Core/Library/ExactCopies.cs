@@ -82,7 +82,10 @@ public static class ExactCopies
     }
 }
 
-/// <summary>Moves a file to the Windows Recycle Bin, so it can be restored from there.</summary>
+/// <summary>
+/// Moves a file to the Windows Recycle Bin, so it can be restored from there. USB sticks, memory cards and network
+/// drives have no Recycle Bin (Windows would delete the file for good), so files there are left in place.
+/// </summary>
 public static class RecycleBin
 {
     private const uint DeleteOperation = 0x0003; // FO_DELETE; with AllowUndo the file goes to the Recycle Bin
@@ -90,6 +93,7 @@ public static class RecycleBin
     private const ushort NoConfirmation = 0x0010; // FOF_NOCONFIRMATION
     private const ushort Silent = 0x0004; // FOF_SILENT: no progress window
     private const ushort NoErrorWindow = 0x0400; // FOF_NOERRORUI
+    private const ushort WarnBeforeDeleting = 0x4000; // FOF_WANTNUKEWARNING: asks before a file would be deleted for good
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct FileOperation
@@ -115,12 +119,17 @@ public static class RecycleBin
             return "The file no longer exists.";
         }
 
+        if (!HasRecycleBin(path))
+        {
+            return "This drive has no Recycle Bin (USB, memory card or network drive), so the file was left in place.";
+        }
+
         // The list of paths ends with two zero characters.
         var operation = new FileOperation
         {
             Operation = DeleteOperation,
             From = Path.GetFullPath(path) + "\0\0",
-            Flags = (ushort)(AllowUndo | NoConfirmation | Silent | NoErrorWindow),
+            Flags = (ushort)(AllowUndo | NoConfirmation | Silent | NoErrorWindow | WarnBeforeDeleting),
         };
         int result = SHFileOperation(ref operation);
         if (result != 0 || operation.AnyOperationsAborted || File.Exists(path))
@@ -129,5 +138,24 @@ public static class RecycleBin
         }
 
         return "";
+    }
+
+    /// <summary>Only fixed drives (inside the PC) have a Recycle Bin; network paths (\\server\share) never do.</summary>
+    public static bool HasRecycleBin(string path)
+    {
+        string fullPath = Path.GetFullPath(path);
+        if (fullPath.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            return new DriveInfo(Path.GetPathRoot(fullPath)!).DriveType == DriveType.Fixed;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException)
+        {
+            return false;
+        }
     }
 }

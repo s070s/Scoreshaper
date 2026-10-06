@@ -17,7 +17,7 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? cancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand))]
     private bool isRunning;
@@ -25,11 +25,17 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool isStopping;
 
+    /// <summary>False until the first Preview or Process, so the progress bar and counts stay hidden at the start.</summary>
+    [ObservableProperty]
+    private bool hasRun;
+
     [ObservableProperty]
     private double progressPercent;
 
     [ObservableProperty]
-    private string filesText = "0 / 0";
+    private string filesText = NoRunYet;
+
+    private const string NoRunYet = "No run yet";
 
     [ObservableProperty]
     private string currentFile = "";
@@ -55,7 +61,18 @@ public sealed partial class MainViewModel
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted))]
     private ObservableCollection<ResultRow> results = [];
+
+    /// <summary>"Ready" after a Preview (nothing was written), "Done" after Process.</summary>
+    [ObservableProperty]
+    private string doneLabel = DoneWord;
+
+    private const string DoneWord = "Done";
+    private const string ReadyWord = "Ready";
+
+    /// <summary>The short how-to in the empty results table, before the first run.</summary>
+    public bool ShowGettingStarted => Results.Count == 0 && !IsRunning;
 
     public bool IsIdle => !IsRunning;
 
@@ -126,6 +143,12 @@ public sealed partial class MainViewModel
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
             BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles), token);
+            if (onlyFiles != null)
+            {
+                MergeWithLastRun(result);
+            }
+
+            lastFiles = result.Files;
             ShowResult(result);
         }
         catch (OperationCanceledException)
@@ -170,6 +193,10 @@ public sealed partial class MainViewModel
         TimeText = TimeEstimator.EstimatingText;
         IsStopping = false;
         IsRunning = true;
+        HasRun = true;
+        DoneLabel = previewOnly ? ReadyWord : DoneWord;
+        KeyChoiceRows.Clear();
+        OnPropertyChanged(nameof(HasKeyChoices));
         AddLog(previewOnly ? "Preview started (nothing is written)." : "Processing started.");
     }
 
@@ -193,9 +220,29 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>The songs of the last run, so "Move chosen songs" can update their rows instead of replacing the table.</summary>
+    private List<FileReport> lastFiles = [];
+
+    /// <summary>A run of only some songs (the second pass of "Move to key") replaces just those songs' rows.</summary>
+    private void MergeWithLastRun(BatchResult result)
+    {
+        var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
+            .Concat(result.Files)
+            .OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        result.Successful = result.Files.Count(file => file.Status == FileStatus.Success);
+        result.Failed = result.Files.Count(file => file.Status == FileStatus.Failed);
+        result.Skipped = result.Files.Count(file => file.Status == FileStatus.Skipped);
+        result.Cancelled = result.Files.Count(file => file.Status == FileStatus.Cancelled);
+    }
+
     private void ShowResult(BatchResult result)
     {
         Results = new ObservableCollection<ResultRow>(result.Files.SelectMany(ResultRow.FromFileReport));
+        // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
+        int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
+        FilesText = $"{finished} / {result.Files.Count}";
         RunNotice = string.Join(Environment.NewLine, result.Notices);
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;

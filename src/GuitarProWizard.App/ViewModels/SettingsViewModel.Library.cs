@@ -140,7 +140,7 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Library.MaximumLevel, value, settings.Library, (library, newValue) => library.MaximumLevel = newValue);
     }
 
-    // ----- Key choices -----
+    // ----- Keys picked for songs with an unclear key -----
 
     /// <summary>Remembers the key picked for one song (path inside the input folder); "" removes the choice.</summary>
     public void SetKeyChoice(string file, string key)

@@ -180,6 +180,47 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task Preview_WithSkipSameMusic_NeverDeletesFilesFromAnEarlierRun()
+    {
+        AddSong("a.gp", CMajorRiff);
+        AddSong("c.gp", CMajorRiff.Replace("Scale", "Other title"));
+        var settings = WholeSongSettings();
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        await Run(settings);
+        var written = Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories);
+        Assert.Equal(2, written.Length);
+        settings.Library.SkipSameMusic = true;
+
+        var preview = await Run(settings, previewOnly: true);
+
+        Assert.Equal("a.gp", preview.Files.Single(file => file.RelativePath == "c.gp").SameMusicAs);
+        Assert.All(written, path => Assert.True(File.Exists(path), path));
+    }
+
+    [Fact]
+    public void EveryPreset_HasAPlainDescription()
+    {
+        Assert.True(PresetGuide.DescribesEveryBuiltInPreset());
+        Assert.Equal(PresetGuide.MyPresetsGroup, PresetGuide.Describe("My own riffs").Group);
+        Assert.Contains("Show all settings", PresetGuide.Describe(BuiltInPresets.CustomPresetName).Description);
+    }
+
+    [Fact]
+    public async Task EmptySongsFolder_SaysWhatToCheck()
+    {
+        var result = await Run(WholeSongSettings(), previewOnly: true);
+
+        Assert.Contains(result.Notices, notice => notice.StartsWith("No song files were found"));
+    }
+
+    [Fact]
+    public void RecycleBin_OnlyOnDrivesThatHaveOne()
+    {
+        Assert.False(RecycleBin.HasRecycleBin(@"\\server\share\song.gp"));
+        Assert.True(RecycleBin.HasRecycleBin(Path.Combine(temp.Path, "song.gp")));
+    }
+
+    [Fact]
     public async Task PracticeSpeeds_WriteOneFileSetPerSpeedAndASpeedUpFile()
     {
         AddSong("scale.gp", "\\title \"Scale\" \\tempo 100 . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |");
