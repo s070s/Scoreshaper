@@ -1,4 +1,5 @@
 using System.Text;
+using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -17,15 +18,15 @@ public static class ReportWriter
 
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
     {
-        string folder = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString("yyyy-MM-dd_HH-mm-ss"));
+        string folder = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(folder);
         return folder;
     }
 
     public static void Write(string reportFolder, IEnumerable<FileReport> files, IReadOnlyList<string> logLines)
     {
-        File.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files), new UTF8Encoding(true));
-        File.WriteAllLines(Path.Combine(reportFolder, LogFileName), logLines, new UTF8Encoding(false));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files), new UTF8Encoding(true));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, LogFileName), string.Concat(logLines.Select(line => line + Environment.NewLine)), new UTF8Encoding(false));
     }
 
     public static string BuildCsv(IEnumerable<FileReport> files)

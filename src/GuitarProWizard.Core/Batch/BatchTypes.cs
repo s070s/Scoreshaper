@@ -79,7 +79,7 @@ public sealed class FileReport
         }
     }
 
-    public string LevelText => Facts == null ? "" : Facts.Level.ToString();
+    public string LevelText => Facts == null ? "" : Facts.Level.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 public sealed class BatchResult

@@ -1,0 +1,73 @@
+# Maintaining TabWizard
+
+How to keep the app building, safe and working for many years. Read this before any upgrade.
+
+## What keeps the build the same
+
+| File | What it fixes |
+|---|---|
+| `global.json` | The .NET SDK: 10.0, newest feature update, no previews. |
+| `Directory.Packages.props` | Every package version, in one place. |
+| `*/packages.lock.json` | The exact version of every package, also indirect ones. The build server and `release/make-release.ps1` refuse to build when they differ from the projects. |
+| `Directory.Build.props` | Code checks pinned to the .NET 10 rule set; every warning stops the build. |
+| `.gitattributes` | Line endings: CRLF on disk, LF in the repository, on every PC. |
+| `.github/workflows/build.yml` | Builds, tests and packs on every push, and once a month even without changes. |
+| `.github/dependabot.yml` | Proposes package and build-step updates once a month, as one pull request each. |
+
+The released `TabWizard.exe` contains its own .NET, so it keeps running on Windows 10 and 11 without any install,
+also after Microsoft stops updating .NET 10.
+
+## Yearly check (about 30 minutes)
+
+1. Merge the Dependabot pull requests whose build is green; for a red one, see "Upgrade a package" below.
+2. Check that the monthly build on GitHub (Actions tab) is green.
+3. Look at the .NET support dates: <https://dotnet.microsoft.com/platform/support/policy/dotnet-core>.
+
+## Upgrade .NET (needed before November 2028, when .NET 10 support ends)
+
+Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET 14 from November 2029).
+
+1. In `global.json` set `"version"` to the new SDK, e.g. `12.0.100`.
+2. In the four `.csproj` files change `net10.0` to `net12.0` (the app keeps its `-windows` ending).
+3. In `Directory.Build.props` change `AnalysisLevel` to `12.0-recommended` and fix the new warnings.
+4. Run `dotnet restore --force-evaluate` to renew the lock files.
+5. Run the library check below, then `pwsh release/make-release.ps1`, and start the new `TabWizard.exe` once.
+
+## Upgrade a package
+
+1. Change its version in `Directory.Packages.props` and run `dotnet restore --force-evaluate`.
+2. Run `dotnet test -c Release`.
+3. For **AlphaTab** or **DryWetMidi** (they read and write the song files) also run the library check below.
+   alphaTab changes its file model between versions; the tests in `tests/.../Loading` and `.../Pitch` show where.
+
+## Library check (before every release with a changed reader, writer or .NET)
+
+Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
+the failed counts with the last release (1.1.0: about 2 of 1,163 songs fail, both files alphaTab cannot read):
+
+```
+dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"
+```
+
+Presets: `Split + match + remove duplicates`, `Whole song → MIDI`, `Whole song → Guitar Pro`, `Move every song to C/Am`,
+`Retune to Drop D`, `One file per instrument`. Every pitch change is checked note by note, so a wrong result shows up
+as a failed song with a reason in `_reports/<time>/report.csv`.
+
+## Settings files
+
+Settings and presets are in `%AppData%\TabWizard`. Each file records its `FormatVersion`.
+When the meaning of a saved setting changes, raise `WizardSettings.CurrentFormatVersion` and add the upgrade step to
+`SettingsStore.Upgrade`, and add the old file to `tests/.../SettingsCompatibilityTests.cs`. Values a version cannot
+read keep their defaults, everything else is kept, and the original file is kept as a dated copy.
+
+## Problem logs
+
+Unexpected problems are saved with full details in `%LocalAppData%\TabWizard\logs` (newest 20 kept).
+Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
+
+## Make a release
+
+1. Raise `<Version>` in `Directory.Build.props` and add the changes to `release/CHANGELOG.txt`.
+2. Run `pwsh release/make-release.ps1` (tests, publish, zip and checksum in `release/out`), or download the zip
+   from the build on GitHub.
+3. For new store pictures run `pwsh release/make-images.ps1`.

@@ -359,7 +359,7 @@ public static class BeatChunker
             return;
         }
 
-        var atEnd = old.Directions.Where(direction => direction.ToString().StartsWith("Jump") || direction == Direction.TargetFine).ToList();
+        var atEnd = old.Directions.Where(direction => direction.ToString().StartsWith("Jump", StringComparison.Ordinal) || direction == Direction.TargetFine).ToList();
         foreach (var direction in atEnd)
         {
             old.Directions.Delete(direction);

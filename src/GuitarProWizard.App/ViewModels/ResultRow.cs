@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using GuitarProWizard.Core.Batch;
 
@@ -40,7 +41,7 @@ public sealed class ResultRow
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
         File = DisplayName(row.File),
-        Part = part.PartNumber.ToString(),
+        Part = part.PartNumber.ToString(CultureInfo.InvariantCulture),
         OriginalBars = part.OriginalBars,
         Section = part.Section,
         CutReason = part.BoundaryReason,

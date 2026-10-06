@@ -24,7 +24,7 @@ internal sealed class ReorderOperation : ITrackOperation
 
     public void Apply(Score score, TrackOperationSettings settings, List<string> warnings)
     {
-        TryParseFamilyOrder(settings.FamilyOrder, out var familyOrder, out _);
+        _ = TryParseFamilyOrder(settings.FamilyOrder, out var familyOrder, out _);
         var selected = TrackListEditor.SelectTracks(score, settings, warnings);
         var placed = new HashSet<int>();
         var tracks = new List<Track>();

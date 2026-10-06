@@ -32,10 +32,10 @@ public static class MidiToAlphaTex
         var text = new StringBuilder();
         if (song.Title.Length > 0)
         {
-            text.Append($"\\title {Quote(song.Title)} ");
+            text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(song.Title)} ");
         }
 
-        text.Append($"\\tempo {bars[0].BeatsPerMinute} . ");
+        text.Append(CultureInfo.InvariantCulture, $"\\tempo {bars[0].BeatsPerMinute} . ");
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures and tempos belong to the whole song; writing them once, in the first track, is enough.
@@ -58,11 +58,11 @@ public static class MidiToAlphaTex
             warnings.Add($"{part.Name}: {leftOut} notes could not be written ({DescribeLimit(part, tuning)}) and were left out.");
         }
 
-        text.Append($"\\track {Quote(part.Name)} ");
+        text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(part.Name)} ");
         text.Append(part.IsDrums ? "\\instrument percussion " : $"\\instrument {part.Program} ");
         if (tuning.IsFretted)
         {
-            text.Append($"\\tuning {string.Join(" ", tuning.OpenStrings.Select(NoteNames.ToName))} ");
+            text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.OpenStrings.Select(NoteNames.ToName))} ");
         }
 
         for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
@@ -133,13 +133,13 @@ public static class MidiToAlphaTex
             : bar.Numerator != previous.Numerator || bar.Denominator != previous.Denominator;
         if (newSignature)
         {
-            text.Append($"\\ts {bar.Numerator} {bar.Denominator} ");
+            text.Append(CultureInfo.InvariantCulture, $"\\ts {bar.Numerator} {bar.Denominator} ");
         }
 
         bool newTempo = previous is not null && bar.BeatsPerMinute != previous.BeatsPerMinute;
         if (newTempo)
         {
-            text.Append($"\\tempo {bar.BeatsPerMinute} ");
+            text.Append(CultureInfo.InvariantCulture, $"\\tempo {bar.BeatsPerMinute} ");
         }
     }
 

@@ -1,0 +1,14 @@
+# One line-ending rule for every machine, whatever its Git setting: text files are CRLF on disk
+# (the project's style), LF inside the repository; images and icons are never changed.
+* text=auto eol=crlf
+*.png binary
+*.ico binary
+*.jpg binary
+*.gp binary
+*.gp3 binary
+*.gp4 binary
+*.gp5 binary
+*.gpx binary
+*.mid binary
+*.midi binary
+*.zip binary

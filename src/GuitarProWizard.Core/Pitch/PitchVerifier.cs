@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
@@ -220,14 +221,14 @@ public sealed class PitchVerifier
         var text = new StringBuilder();
         text.Append(note.IsHarmonic ? "harmonic;" : "");
         text.Append(note.HasBend ? $"bend[{BendCurve(note)}];" : "");
-        text.Append($"slide{(int)note.SlideInType}/{(int)note.SlideOutType};");
+        text.Append(CultureInfo.InvariantCulture, $"slide{(int)note.SlideInType}/{(int)note.SlideOutType};");
         text.Append(note.IsHammerPullOrigin ? "hammer;" : "");
         text.Append(note.IsTieDestination ? "tied;" : "");
         text.Append(note.IsGhost ? "ghost;" : "");
         text.Append(note.IsPalmMute ? "palm;" : "");
         text.Append(note.IsLetRing ? "ring;" : "");
         text.Append(note.IsStaccato ? "staccato;" : "");
-        text.Append($"vibrato{(int)note.Vibrato};accent{(int)note.Accentuated};");
+        text.Append(CultureInfo.InvariantCulture, $"vibrato{(int)note.Vibrato};accent{(int)note.Accentuated};");
         text.Append(note.IsTrill ? $"trill{(int)note.TrillValue - (int)note.RealValueWithoutHarmonic};" : "");
         return text.ToString();
     }

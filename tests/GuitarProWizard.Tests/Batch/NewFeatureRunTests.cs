@@ -142,7 +142,7 @@ public sealed class NewFeatureRunTests : IDisposable
         var file = (await Run(settings)).Files.Single();
 
         Assert.Equal(FileStatus.Success, file.Status);
-        Assert.Contains(file.Changes, change => change.EndsWith("Standard → Drop D"));
+        Assert.Contains(file.Changes, change => change.EndsWith("Standard → Drop D", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed class NewFeatureRunTests : IDisposable
     {
         var result = await Run(WholeSongSettings(), previewOnly: true);
 
-        Assert.Contains(result.Notices, notice => notice.StartsWith("No song files were found"));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("No song files were found", StringComparison.Ordinal));
     }
 
     [Fact]

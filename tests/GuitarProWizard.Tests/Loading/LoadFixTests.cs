@@ -28,7 +28,7 @@ public sealed class LoadFixTests
     {
         // The General MIDI drum sounds 35-81, four quarter notes per bar.
         var bars = Enumerable.Range(35, 47).Chunk(4)
-            .Select(chunk => string.Join(" ", chunk.Select(sound => sound.ToString()).Concat(Enumerable.Repeat("r", 4 - chunk.Length))));
+            .Select(chunk => string.Join(" ", chunk.Select(sound => sound.ToString(System.Globalization.CultureInfo.InvariantCulture)).Concat(Enumerable.Repeat("r", 4 - chunk.Length))));
         var score = TrackSongs.Build("\\track \"Drums\" \\instrument percussion :4 " + string.Join(" | ", bars) + " |");
         var before = TrackSongs.Notes(score.Tracks[0]).Select(Core.Tracks.DrumSounds.SoundingPitch).ToList();
 

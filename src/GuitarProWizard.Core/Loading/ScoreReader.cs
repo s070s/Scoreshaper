@@ -75,7 +75,26 @@ public static class ScoreReader
         }
     }
 
-    public static Score LoadFile(string path) => Load(File.ReadAllBytes(path));
+    public static Score LoadFile(string path) => Load(ReadSongFile(path));
+
+    /// <summary>
+    /// The largest song file that is read. Real songs are well below 1 MB, and even Guitar Pro files with recorded
+    /// audio stay far below this; a bigger file is a wrong or damaged file that would only use up the memory.
+    /// </summary>
+    public const long LargestSongFileBytes = 200L * 1024 * 1024;
+
+    /// <summary>Reads a song file's bytes, refusing files too big to be a song.</summary>
+    public static byte[] ReadSongFile(string path)
+    {
+        long size = new FileInfo(path).Length;
+        if (size > LargestSongFileBytes)
+        {
+            throw new InvalidDataException(
+                $"the file is {size / (1024 * 1024)} MB, too big to be a song (the limit is {LargestSongFileBytes / (1024 * 1024)} MB).");
+        }
+
+        return File.ReadAllBytes(path);
+    }
 
     private static Score Import(byte[] bytes)
     {

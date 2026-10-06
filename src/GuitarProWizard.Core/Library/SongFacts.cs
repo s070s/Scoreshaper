@@ -48,7 +48,7 @@ public sealed class SongFacts
 
     public string TempoText => LowestTempo == HighestTempo ? $"{MainTempo}" : $"{MainTempo} ({LowestTempo}-{HighestTempo})";
 
-    public string LengthText => TimeSpan.FromSeconds(Math.Round(LengthSeconds)).ToString(LengthSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+    public string LengthText => TimeSpan.FromSeconds(Math.Round(LengthSeconds)).ToString(LengthSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
 
     public static SongFacts Read(Score score)
     {
@@ -111,7 +111,7 @@ public sealed class SongFacts
                 text.Append('|');
                 foreach (var note in bar.Notes)
                 {
-                    text.Append($"{note.Start},{note.Duration},{note.Pitch},{note.Technique};");
+                    text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch},{note.Technique};");
                 }
             }
         }

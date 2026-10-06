@@ -45,7 +45,7 @@ public class MidiImportTests
         Assert.Equal([40, 40, 43, 45, 45, 47, 52, 64], guitarStarts);
         Assert.Contains(TrackSongs.Notes(score.Tracks[0]), note => note.IsTieDestination && note.RealValue == 43);
         Assert.Equal([36, 38, 42, 42], TrackSongs.SortedPitches(score.Tracks[2]));
-        Assert.Contains(warnings, warning => warning.StartsWith("Drums: 1 notes could not be written"));
+        Assert.Contains(warnings, warning => warning.StartsWith("Drums: 1 notes could not be written", StringComparison.Ordinal));
         AssertEveryBarIsFull(score);
     }
 

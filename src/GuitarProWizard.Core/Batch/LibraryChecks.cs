@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
@@ -114,7 +115,7 @@ public static class LibraryChecks
     {
         try
         {
-            var score = SongProcessor.ReadScore(File.ReadAllBytes(path), [], out _);
+            var score = SongProcessor.ReadScore(ScoreReader.ReadSongFile(path), [], out _);
             return SongFacts.FingerprintText(score);
         }
         catch (Exception)

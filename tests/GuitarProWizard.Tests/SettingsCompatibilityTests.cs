@@ -1,0 +1,122 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests;
+
+/// <summary>Settings files from older and newer app versions must keep loading, so an update never loses someone's setup.</summary>
+public class SettingsCompatibilityTests
+{
+    /// <summary>A settings.json exactly as version 1.1 saved it (only the folders were changed); never edit this text.</summary>
+    private const string SavedByVersion11 = """
+        {
+          "PresetName": "Whole song \u2192 MIDI",
+          "Input": {
+            "InputFolder": "C:\\Songs",
+            "IncludeSubfolders": true,
+            "FileTypes": [ ".gp", ".gpx", ".gp5", ".gp4", ".gp3" ],
+            "KeyChoices": []
+          },
+          "Split": {
+            "Method": "WholeSong", "BarsPerPart": 16, "BeatsPerPart": 2, "UseSectionMarkers": true,
+            "FindSectionsFromMusic": true, "NumberOfParts": 4, "EmptyBarsInRow": 2, "MinimumBarsPerPart": 4,
+            "MaximumBarsPerPart": 32, "SnapWithinBars": 2, "KeepRepeatBlocksWhole": true, "AllowShorterLastPart": true,
+            "LeaveOutEmptyBars": true, "WriteOutRepeats": false
+          },
+          "Match": {
+            "Compare": "NotesAndRhythm", "TransposedCopiesMatch": false, "OctaveCopiesMatch": false,
+            "SimilarityPercent": 100, "MatchAcrossTracks": false, "MinimumPatternBars": 2, "MaximumPatternBars": 16
+          },
+          "Duplicates": { "Mode": "Off", "CopiesToKeep": 1, "Keep": "First" },
+          "Tracks": {
+            "KeepTracks": "All", "AnalysisMode": "OutputTracks", "AnalysisRule": "", "OutputFiles": "AllTogether",
+            "Operations": [ { "Kind": "Rename", "Rule": "All", "ReplaceText": "Gtr", "WithText": "Guitar" } ]
+          },
+          "Keep": { "Lyrics": true, "ChordNames": true, "SectionMarkers": true, "Dynamics": true, "PlayingTechniques": true },
+          "Pitch": {
+            "Mode": "Off", "Semitones": 2, "TargetKey": "C/Am", "Direction": "Nearest", "Retune": "Off",
+            "CustomTuning": "D2 A2 D3 G3 B3 E4", "RetuneTracks": "Guitars, Bass"
+          },
+          "Practice": { "Speeds": "100", "SpeedUpFile": false },
+          "Library": {
+            "ExactCopies": "Keep", "SkipSameMusic": false, "WriteCatalog": true, "Tunings": "", "Keys": "",
+            "MinimumTempo": 0, "MaximumTempo": 0, "MinimumLevel": 1, "MaximumLevel": 10
+          },
+          "Output": {
+            "OutputFolder": "C:\\Songs out", "Format": "Midi", "FolderPerSong": true, "FolderPerTrack": true,
+            "FileNameTemplate": "{song} - {part:00} - {section}", "IfFileExists": "Skip"
+          },
+          "Run": { "ParallelFiles": true, "ValidateOutputs": true }
+        }
+        """;
+
+    [Fact]
+    public void SettingsSavedByVersion11_LoadWithEveryValue()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), SavedByVersion11);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal("Whole song → MIDI", settings.PresetName);
+        Assert.Equal(@"C:\Songs", settings.Input.InputFolder);
+        Assert.Equal(5, settings.Input.FileTypes.Count);
+        Assert.Equal(OutputFormat.Midi, settings.Output.Format);
+        Assert.Equal(@"C:\Songs out", settings.Output.OutputFolder);
+        Assert.Equal(TrackOperationKind.Rename, Assert.Single(settings.Tracks.Operations).Kind);
+        Assert.Empty(Directory.GetFiles(temp.Path, "*damaged*"));
+    }
+
+    [Fact]
+    public void SettingsFromANewerVersion_KeepEveryValueThisVersionKnows()
+    {
+        using var temp = new TempFolder("compat");
+        string newer = SavedByVersion11
+            .Replace("\"PresetName\"", "\"FormatVersion\": 99, \"SomethingNew\": { \"A\": 1 }, \"PresetName\"", StringComparison.Ordinal)
+            .Replace("\"Format\": \"Midi\"", "\"Format\": \"SomeNewFormat\"", StringComparison.Ordinal)
+            .Replace("\"Kind\": \"Rename\"", "\"Kind\": \"SomeNewOperation\"", StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), newer);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(@"C:\Songs", settings.Input.InputFolder);
+        Assert.Equal(@"C:\Songs out", settings.Output.OutputFolder);
+        Assert.Equal(new OutputSettings().Format, settings.Output.Format);
+        // An unknown track change is dropped; it must never turn into another change such as "Remove".
+        Assert.Empty(settings.Tracks.Operations);
+        Assert.Single(Directory.GetFiles(temp.Path, "settings.from-newer-version-*.json"));
+    }
+
+    [Fact]
+    public void HandEditedSettings_WithCommentsAndTrailingCommas_Load()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ // my settings\n \"Output\": { \"OutputFolder\": \"D:\\\\Out\", }, }");
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(@"D:\Out", settings.Output.OutputFolder);
+    }
+
+    [Fact]
+    public void SavedSettings_RecordTheirFormatVersion()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+
+        store.SaveLast(new WizardSettings());
+
+        Assert.Equal(WizardSettings.CurrentFormatVersion, store.LoadLast().FormatVersion);
+        Assert.Empty(Directory.GetFiles(temp.Path, "*.saving"));
+    }
+
+    [Fact]
+    public void OnePresetThatCannotBeRead_DoesNotLoseTheOthers()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "presets.json"), "{ \"Good\": { \"PresetName\": \"Good\" }, \"Bad\": 5 }");
+
+        var presets = new SettingsStore(temp.Path).LoadUserPresets();
+
+        Assert.Equal(["Good"], presets.Keys);
+        Assert.Single(Directory.GetFiles(temp.Path, "presets.damaged-*.json"));
+    }
+}

@@ -323,7 +323,7 @@ public sealed partial class SongProcessor
 
     private static LoadedSong ReadSong(FileReport report)
     {
-        byte[] bytes = File.ReadAllBytes(report.SourcePath);
+        byte[] bytes = ScoreReader.ReadSongFile(report.SourcePath);
         var score = ReadScore(bytes, report.Warnings, out bool changedOnLoad);
         if (changedOnLoad)
         {
@@ -450,7 +450,7 @@ public sealed partial class SongProcessor
         partReport.Reason = anyToWrite ? "" : PartWriter.ExistsReason;
     }
 
-    private PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)
+    private static PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)
     {
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
         var removed = part.RemovedDuplicates.Concat(WholeSongRemovalsShownOn(job, part))

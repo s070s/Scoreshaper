@@ -5,7 +5,8 @@ param([switch]$SkipTests)
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
-$version = ([xml](Get-Content "$repository\Directory.Build.props")).Project.PropertyGroup.Version
+# Only one property group holds the version; the others give empty values.
+$version = ([xml](Get-Content "$repository\Directory.Build.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $name = "TabWizard-$version-win-x64"
 $outFolder = Join-Path $PSScriptRoot 'out'
 $packageFolder = Join-Path $outFolder $name
@@ -19,8 +20,10 @@ if (-not $SkipTests) {
 if (Test-Path $packageFolder) { Remove-Item $packageFolder -Recurse -Force }
 New-Item -ItemType Directory -Force $packageFolder | Out-Null
 
-dotnet publish "$repository\src\GuitarProWizard.App" -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $packageFolder
+# Locked restore: the release uses exactly the package versions in packages.lock.json. The single-file code
+# check is off because it needs an extra package that changes with every SDK update (it found nothing in 1.0 and 1.1).
+dotnet publish "$repository\src\GuitarProWizard.App" -c Release -r win-x64 --self-contained true -p:RestoreLockedMode=true `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableSingleFileAnalyzer=false -o $packageFolder
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the app failed.' }
 
 # Only the program and the texts a buyer needs go into the zip.

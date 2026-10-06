@@ -12,4 +12,22 @@
     <Authors>s070s</Authors>
     <Copyright>Copyright (c) 2026 s070s. All rights reserved.</Copyright>
   </PropertyGroup>
+
+  <!-- Code checks are pinned to the .NET 10 rule set, so a newer SDK cannot add warnings that stop the build;
+       any warning stops the build, so problems are fixed when they appear instead of piling up. -->
+  <PropertyGroup>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- packages.lock.json records the exact version of every package, also the indirect ones, so a build years
+       from now uses the same code. The build server refuses to build when the lock file and the projects differ. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- The release is built for 64-bit Windows; listing it for every project makes a normal build and the release
+         build need the same packages, so both can use the one lock file. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
 </Project>

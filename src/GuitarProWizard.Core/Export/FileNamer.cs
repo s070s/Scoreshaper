@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Settings;
 
@@ -85,7 +86,7 @@ public static partial class FileNamer
         skeleton = RepeatedSeparators().Replace(skeleton, " - ");
         skeleton = RepeatedSpaces().Replace(skeleton, " ");
         skeleton = EdgeSeparators().Replace(skeleton, "");
-        string name = ValueMarkPattern().Replace(skeleton, match => filledValues[int.Parse(match.Groups[1].Value)]);
+        string name = ValueMarkPattern().Replace(skeleton, match => filledValues[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)]);
         name = ReplaceInvalidCharacters(name);
         return name.Length == 0 ? $"{FallbackName} {values.Part}" : SafeName(name);
     }
@@ -165,7 +166,7 @@ public static partial class FileNamer
     }
 
     private static string Pad(int number, string padding) =>
-        number.ToString().PadLeft(padding.Length, '0');
+        number.ToString(CultureInfo.InvariantCulture).PadLeft(padding.Length, '0');
 
     /// <summary>Final path for one new output, or null when it must be skipped (see ResolveConflicts).</summary>
     public static string? ResolveConflict(string path, ExistingFileMode mode, ISet<string> usedInThisRun) =>

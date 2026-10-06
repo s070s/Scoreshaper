@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Cli;
@@ -13,10 +14,31 @@ public static class Program
     private const int ExitSomeFilesFailed = 1;
     private const int ExitBadArguments = 2;
     private const int ExitStopped = 3;
+    private const int ExitUnexpectedProblem = 4;
 
     public static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        try
+        {
+            return await RunCommandAsync(args);
+        }
+        catch (Exception problem)
+        {
+            // Last safety net: a clear message and a saved log instead of a raw crash report.
+            Console.Error.WriteLine($"The run stopped because of a problem: {problem.Message}");
+            string logPath = CrashLog.Write(problem, "command line tool");
+            if (logPath.Length > 0)
+            {
+                Console.Error.WriteLine($"The details are saved in {logPath}");
+            }
+
+            return ExitUnexpectedProblem;
+        }
+    }
+
+    private static async Task<int> RunCommandAsync(string[] args)
+    {
         var options = CommandLineOptions.Parse(args, out string error);
         if (options == null)
         {
@@ -36,6 +58,13 @@ public static class Program
         if (problems.Count > 0)
         {
             problems.ForEach(problem => Console.Error.WriteLine($"{problem.Field}: {problem.Message}"));
+            return ExitBadArguments;
+        }
+
+        string diskProblem = options.DryRun ? "" : DiskSpace.ProblemFor(settings.Output.OutputFolder);
+        if (diskProblem.Length > 0)
+        {
+            Console.Error.WriteLine(diskProblem);
             return ExitBadArguments;
         }
 

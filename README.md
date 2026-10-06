@@ -2,11 +2,11 @@
 
 Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
-Full design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
+Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
 
 ## Build and test
 
-Needs the .NET 10 SDK on Windows.
+Needs the .NET 10 SDK on Windows (`global.json` picks it). Every warning stops the build, and package versions come from the lock files.
 
 ```bash
 dotnet build
@@ -40,7 +40,7 @@ For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds t
 dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --output output --preset "Whole song → MIDI"
 ```
 
-Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C. With `--dry-run` the summary says "Planned" instead of "Successful".
+Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C, 4 = an unexpected problem (details saved in `%LocalAppData%\TabWizard\logs`). With `--dry-run` the summary says "Planned" instead of "Successful".
 
 Built-in presets (39):
 

@@ -10,3 +10,13 @@ insert_final_newline = true
 [*.{csproj,props,xml,xaml,json}]
 indent_size = 2
 
+
+[*.cs]
+# Test names use underscores (Method_Case_Result), and "String" is a guitar string, not a type name.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1720.severity = none
+
+[src/GuitarProWizard.App/**.cs]
+# The window binds to instance properties only, so properties without own data must stay non-static.
+dotnet_diagnostic.CA1822.severity = none

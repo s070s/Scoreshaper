@@ -11,7 +11,7 @@ internal static class TrackListEditor
     /// <summary>Returns "" when the rule is valid, else the rule's problem.</summary>
     public static string RuleProblem(string rule)
     {
-        TrackRule.TryParse(rule, out _, out string error);
+        _ = TrackRule.TryParse(rule, out _, out string error);
         return error;
     }
 

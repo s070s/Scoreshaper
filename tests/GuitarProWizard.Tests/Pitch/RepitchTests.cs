@@ -189,7 +189,7 @@ public sealed class RepitchTests
     public void MoveToKey_UsesTheChosenKeysSpelling()
     {
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ks F :4 1.6 r r r |");
-        KeyNames.TryParse("Gb/Ebm", out MusicalKey target);
+        Assert.True(KeyNames.TryParse("Gb/Ebm", out MusicalKey target));
         var plan = new PitchPlan { Semitones = 1, FromKey = new MusicalKey(5, -1), ToKey = target };
 
         var changed = ChangeAndCheck(score, plan);

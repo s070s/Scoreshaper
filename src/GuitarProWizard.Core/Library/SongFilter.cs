@@ -17,7 +17,7 @@ public sealed class SongFilter
     {
         this.settings = settings;
         tunings = SplitList(settings.Tunings).Select(Tunings.MainName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        KeyNames.TryParseList(settings.Keys, out keys, out _);
+        _ = KeyNames.TryParseList(settings.Keys, out keys, out _);
     }
 
     public bool IsActive =>

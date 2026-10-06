@@ -102,7 +102,7 @@ public static class PitchPlanner
     {
         var tunings = new Dictionary<int, NewTuning>();
         var rule = TrackRule.Parse(settings.RetuneTracks);
-        Tunings.TryParseCustom(settings.CustomTuning, out int[] custom, out _);
+        _ = Tunings.TryParseCustom(settings.CustomTuning, out int[] custom, out _);
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];

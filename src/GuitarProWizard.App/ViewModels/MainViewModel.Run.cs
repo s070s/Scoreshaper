@@ -5,6 +5,7 @@ using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -129,6 +130,13 @@ public sealed partial class MainViewModel
 
     private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null)
     {
+        string diskProblem = previewOnly ? "" : DiskSpace.ProblemFor(Settings.OutputFolder);
+        if (diskProblem.Length > 0)
+        {
+            Dialogs.ShowProblem(diskProblem);
+            return;
+        }
+
         WizardSettings runSettings = Settings.ToSettings();
         SaveLastSettings();
         PrepareForRun(previewOnly);
@@ -159,6 +167,11 @@ public sealed partial class MainViewModel
         {
             // Last safety net: a failed run must be reported in the log, never close the window.
             AddLog($"The run stopped because of a problem: {exception.Message}");
+            string logPath = CrashLog.Write(exception, "run");
+            if (logPath.Length > 0)
+            {
+                AddLog($"The details are saved in {logPath}");
+            }
         }
         finally
         {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -23,8 +24,8 @@ public static class CatalogWriter
     public static void Write(string reportFolder, IEnumerable<FileReport> files)
     {
         var rows = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Select(Cells).ToList();
-        File.WriteAllText(Path.Combine(reportFolder, CsvFileName), BuildCsv(rows), new UTF8Encoding(true));
-        File.WriteAllText(Path.Combine(reportFolder, HtmlFileName), BuildHtml(rows), new UTF8Encoding(false));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, CsvFileName), BuildCsv(rows), new UTF8Encoding(true));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, HtmlFileName), BuildHtml(rows), new UTF8Encoding(false));
     }
 
     private static string[] Cells(FileReport file)
@@ -67,7 +68,7 @@ public static class CatalogWriter
         html.AppendLine($"<title>{Settings.ProductInfo.Name} catalog</title>");
         html.AppendLine(PageStyle);
         html.AppendLine("</head><body>");
-        html.AppendLine($"<h1>Song catalog</h1><p>{rows.Count} songs. Click a column heading to sort.</p>");
+        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalog</h1><p>{rows.Count} songs. Click a column heading to sort.</p>");
         html.AppendLine("<table><thead><tr>");
         foreach (string heading in Header)
         {

@@ -176,7 +176,7 @@ public sealed class BatchProcessorTests : IDisposable
         var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(2, second.Skipped);
-        Assert.Contains(second.Notices, notice => notice.StartsWith("2 songs were skipped because the output files already exist"));
+        Assert.Contains(second.Notices, notice => notice.StartsWith("2 songs were skipped because the output files already exist", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class BatchProcessorTests : IDisposable
 
         Assert.Equal(2, result.Successful);
         Assert.Equal("", result.ReportFolder);
-        Assert.Contains(result.Notices, notice => notice.StartsWith("Could not save the report"));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("Could not save the report", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,0 +1,66 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using GuitarProWizard.Core.Export;
+
+namespace GuitarProWizard.Core.Settings;
+
+/// <summary>
+/// Saves the full details of an unexpected problem in %LocalAppData%\TabWizard\logs, so it can be found and fixed
+/// later even when the message on screen was short. Only the newest logs are kept.
+/// </summary>
+public static class CrashLog
+{
+    public const int LogsToKeep = 20;
+    private const string LogsFolderName = "logs";
+    private const string FilePrefix = "problem-";
+
+    public static string Folder { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name, LogsFolderName);
+
+    /// <summary>Writes one log and returns its path, or "" when it could not be saved; never throws.</summary>
+    public static string Write(Exception problem, string where)
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            string time = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
+            string path = Path.Combine(Folder, $"{FilePrefix}{time}.txt");
+            SafeFile.WriteAllText(path, Describe(problem, where), new UTF8Encoding(false));
+            RemoveOldLogs();
+            return path;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The log is a help, not a must: a full or read-only disk must not cause a second problem.
+            return "";
+        }
+    }
+
+    private static string Describe(Exception problem, string where)
+    {
+        var text = new StringBuilder();
+        text.AppendLine(CultureInfo.InvariantCulture, $"Time: {DateTime.Now:O}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"Where: {where}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"{ProductInfo.Name}: {AppVersion()}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"Windows: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
+        text.AppendLine(CultureInfo.InvariantCulture, $".NET: {RuntimeInformation.FrameworkDescription}");
+        text.AppendLine();
+        text.AppendLine(problem.ToString());
+        return text.ToString();
+    }
+
+    private static string AppVersion() =>
+        Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+
+    private static void RemoveOldLogs()
+    {
+        // The names hold the time, so sorting by name sorts by age.
+        var oldLogs = Directory.GetFiles(Folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).SkipLast(LogsToKeep);
+        foreach (string oldLog in oldLogs)
+        {
+            File.Delete(oldLog);
+        }
+    }
+}
