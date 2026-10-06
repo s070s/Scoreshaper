@@ -1,6 +1,7 @@
 # Maintaining TabWizard
 
 How to keep the app building, safe and working for many years. Read this before any upgrade.
+Open work and dates are in [docs/TASKS.md](docs/TASKS.md).
 
 ## What keeps the build the same
 

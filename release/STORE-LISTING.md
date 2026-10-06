@@ -79,7 +79,8 @@ removes duplicates and saves Guitar Pro and MIDI files.
 > - Your original files are never changed.
 > - Every saved file is opened again and checked before it counts as done; every transposed or retuned
 >   song is compared note by note, and a note that cannot be played stops that song instead of changing it.
-> - A report lists every part, its original bars and anything unusual.
+> - A report lists every part, its original bars and anything unusual; unexpected problems are saved
+>   with their details, so they can be fixed quickly.
 > - Preview shows the plan before anything is written.
 >
 > **Fast**
@@ -131,7 +132,8 @@ refund.
 
 **Support text:**
 Questions or problems? Message me through this page. Please mention the version number from the window
-title and, if possible, attach the log.txt file from the output folder's _reports folder.
+title and, if possible, attach the log.txt file from the output folder's _reports folder. After a
+"Something went wrong" message, please also attach the newest file from %LocalAppData%\TabWizard\logs.
 
 ## 4. Files to upload
 
@@ -183,7 +185,8 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 ## 8. Release checklist
 
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
-- [ ] `pwsh release/make-release.ps1` – all tests pass, zip made
+- [ ] `pwsh release/make-release.ps1` – all tests pass, zip made (or download the zip from the green
+      GitHub build of that commit: Actions → Build → TabWizard-win-x64)
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)
 - [ ] Screenshots and covers up to date (`pwsh release/make-images.ps1` after new screenshots)
 - [ ] Store pages filled in, prices and launch code set

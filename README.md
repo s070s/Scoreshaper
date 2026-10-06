@@ -2,7 +2,7 @@
 
 Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
-Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
+Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). Open work: [docs/TASKS.md](docs/TASKS.md). The original 1.0 design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
 
 ## Build and test
 
@@ -27,7 +27,7 @@ The **Start** tab walks through the three steps every run needs: **1. Your songs
 ## Make a release
 
 ```bash
-dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableSingleFileAnalyzer=false -o publish
 ```
 
 The result, `publish\TabWizard.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**. The program is called TabWizard; the code folders and namespaces keep the older internal name GuitarProWizard.
@@ -144,7 +144,9 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Multi-core" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
 - Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%. Because songs load one at a time, more than about 4 cores add little speed.
 - Memory: loading one very large song briefly needs about 650 MB. "Write out repeats" can reach about 1.8 GB for a run, because each repeated bar needs another full copy of the song (alphaTab cannot copy bars).
-- Settings and preset files that are damaged or miss a section fall back to defaults; the old file is kept next to it as a dated `.damaged-…json` copy.
+- Settings and preset files record their format version. Values that cannot be read (a damaged file, or a choice added by a newer version) keep their defaults and everything else is kept; the old file is kept next to it as a dated `.damaged-…json` or `.from-newer-version-…json` copy. A file without a needed section falls back to defaults.
+- Unexpected problems are saved with full details in `%LocalAppData%\TabWizard\logs` (`problem-<time>.txt`, newest 20 kept); the window, the run log and the command line tool say where.
+- Song files over 200 MB are refused as "too big to be a song". Process (not Preview) does not start when the save drive has less than 100 MB free.
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").

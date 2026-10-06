@@ -46,6 +46,7 @@ GOOD TO KNOW
   run carries on.
 - Keys are found from the notes played and shown major first (C/Am). When several keys fit equally
   well, the song waits on the "Keys" tab of the results: pick its key and press "Move chosen songs".
+- If the drive of the save folder is nearly full, Process says so before it starts.
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
 
@@ -54,7 +55,9 @@ TabWizard.Cli is available on request for batch jobs and scripts.
 
 HELP
 Write through the store page where you bought TabWizard. Please include the version number
-from the window title and, if possible, the log.txt file of the run.
+from the window title and, if possible, the log.txt file of the run. If the app showed
+"Something went wrong", also attach the newest problem-....txt file from
+%LocalAppData%\TabWizard\logs (type that into the Explorer address bar).
 
 Guitar Pro is a trademark of Arobas Music. TabWizard is an independent product and is not made,
 endorsed or supported by Arobas Music.
