@@ -126,7 +126,10 @@ public static class SheetRenderer
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
-            bool showsTab = staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
+            // Guitar Pro stores strings for every track (even vocals), so the instrument decides who gets tab.
+            var family = Music.InstrumentFamilies.Of(staff.Track);
+            bool playsTab = family is Music.InstrumentFamily.Guitars or Music.InstrumentFamily.Bass;
+            bool showsTab = playsTab && staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
             staff.ShowTablature = showsTab;
             staff.ShowStandardNotation = !showsTab || sheet.Staves == SheetStaves.NotesAndTab;
             staff.ShowSlash = false;
@@ -141,11 +144,15 @@ public static class SheetRenderer
         style.PerTrackMultiBarRest = sheet.MultiBarRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
         RemoveUnusedChordBoxes(score);
         RemoveSectionNamesOverChords(score);
+        GiveShortNames(score);
 
+        // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
         style.MultiTrackTrackNamePolicy = TrackNamePolicy.AllSystems;
-        style.FirstSystemTrackNameMode = TrackNameMode.FullName;
+        style.FirstSystemTrackNameMode = TrackNameMode.ShortName;
         style.OtherSystemsTrackNameMode = TrackNameMode.ShortName;
+        style.FirstSystemTrackNameOrientation = TrackNameOrientation.Horizontal;
+        style.OtherSystemsTrackNameOrientation = TrackNameOrientation.Horizontal;
     }
 
     /// <summary>
@@ -166,6 +173,41 @@ public static class SheetRenderer
                 masterBar.Section = null;
             }
         }
+    }
+
+    /// <summary>
+    /// The usual score abbreviations at the left of each line (Voc., Gtr. 1, Gtr. 2, Bass, Dr.): Guitar Pro gives most
+    /// tracks the same short name ("s.guit."), which tells nothing.
+    /// </summary>
+    private static void GiveShortNames(Score score)
+    {
+        var families = score.Tracks.Select(Music.InstrumentFamilies.Of).ToList();
+        for (int index = 0; index < score.Tracks.Count; index++)
+        {
+            var family = families[index];
+            int sameFamily = families.Count(other => other == family);
+            int number = families.Take(index + 1).Count(other => other == family);
+            string label = family switch
+            {
+                Music.InstrumentFamily.Guitars => "Gtr.",
+                Music.InstrumentFamily.Bass => "Bass",
+                Music.InstrumentFamily.Drums => "Dr.",
+                Music.InstrumentFamily.Vocals => "Voc.",
+                Music.InstrumentFamily.Keys => "Keys",
+                Music.InstrumentFamily.Strings => "Str.",
+                Music.InstrumentFamily.Winds => "Wind",
+                Music.InstrumentFamily.Synth => "Syn.",
+                _ => ShortOf(score.Tracks[index].Name),
+            };
+            score.Tracks[index].ShortName = sameFamily > 1 ? $"{label} {number}" : label;
+        }
+    }
+
+    private static string ShortOf(string name)
+    {
+        const int MostLetters = 6;
+        string trimmed = (name ?? "").Trim();
+        return trimmed.Length <= MostLetters ? trimmed : trimmed[..MostLetters] + ".";
     }
 
     /// <summary>A song file lists every chord of the song; the sheet shows boxes only for chords played in this part.</summary>

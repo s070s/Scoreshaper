@@ -7,7 +7,7 @@ $icon = (New-Object System.Drawing.Icon (Join-Path $repository 'src\GuitarProWiz
 $screenshot = [System.Drawing.Image]::FromFile((Join-Path $images 'screenshot-1-results.png'))
 $title = 'ScoreShaper'
 $tagline = 'Split, transpose, retune and convert hundreds of Guitar Pro and MIDI songs at once'
-$points = @('Split into practice loops, drop repeats', 'Transpose, retune, practice speeds', 'MIDI to tab, song catalog')
+$points = @('Split into practice loops, drop repeats', 'Transpose, retune, practice speeds', 'Printable PDF tab sheets')
 
 function New-Cover([int]$width, [int]$height, [string]$file, [bool]$withScreenshot, [bool]$withPoints) {
     $bitmap = New-Object System.Drawing.Bitmap $width, $height

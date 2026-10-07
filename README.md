@@ -76,6 +76,23 @@ How notes are placed: each note stays on its string when it fits there (fret 0 t
 
 Correctness: every changed song is saved, opened again and compared note by note with the plan (pitch, rhythm, playing techniques, strings within the frets, new tuning). A song where any note cannot be played after the change (below the lowest string, above the highest fret, or no free string) **fails** with the bar, track and note, and nothing is written for it; a failed change never leaves a half-changed song.
 
+## Printed sheets (PDF)
+
+**Output** tab: **PDF sheets** (or the preset "Printable practice sheets") writes `<part>.pdf` next to each part, one per practice speed (none for the speed-up file). Look: **Notation** tab → **Printed sheets** (paper, staves, note size, bars per line, tidy rests, hide empty voices, multi-bar rests, hide empty staves, close small gaps).
+
+- alphaTab lays the part out (page layout) and draws through `Core/Sheets/SheetCanvas` into SkiaSharp vector pictures; letters and music symbols (Bravura, from alphaTab) are drawn as outlines, so PDFs embed no fonts (about 150-300 KB for 24 bars) and the same part always gives the same bytes. `PagePlanner` never cuts a line of music at a page end and spreads full pages evenly.
+- `SheetCleaner` works on a copy made from the part's own .gp bytes: rest stretches are rewritten by `MeterGrid` (each rest starts on a multiple of its length; compound meters group by dotted beats; a bar of rests becomes one whole-bar rest); rests carrying a fermata, triplet or grace note are kept, and bars with grace notes are left as written. Rest-only extra voices are hidden; "Close small gaps" lengthens a note over a following rest of up to 1/32 or 1/16 when that gives a normal value.
+- `SheetVerifier` then proves the copy holds every note with the same track, staff, bar, voice, start, string, fret, pitch or drum sound and tie (only gap closing may lengthen a note, within its limit). A sheet that fails, or a PDF that fails `OutputValidator.CheckPdf` (start/end marks, page count), is left out with the warning "PDF sheet not made"; the part's .gp/.mid stay.
+- Sheets show only the chord boxes the part plays; a section name that would print on top of a chord name (alphaTab shares their line) is left off, since the heading names the part's section.
+
+## Watch folder
+
+**Watch folder** (next to Process) uses `Core/Watching/FolderWatcher`: a file counts as complete after 2 s without change, the same size and write time twice, and when it can be opened; files in the save folder and temporary download names are ignored. Each batch runs through the normal Process path with only those songs (rows merge into the table). Settings are locked while watching; watching is off at every start; exact copies are never moved to the Recycle Bin while watching.
+
+## Help and user guide
+
+The **Help** button (F1 = user guide) shows the quick start, version history, license, third-party notices and support details, built into the program from `release/`. The guide is written in `docs/manual/guide.md`; `pwsh release/make-manual.ps1` builds `release/ScoreShaper-Guide.html` (one self-contained page, also shipped in the zip; `make-release.ps1` runs it first).
+
 ## Practice speeds
 
 **Output** tab (under **Show all settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp`; every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
@@ -113,7 +130,7 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
-**Delete results…** (app button) deletes the `.gp` and `.mid` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
+**Delete results…** (app button) deletes the `.gp`, `.mid` and `.pdf` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
 
 Every written file is checked first (bar, track and note counts; the `.gp` is reopened with alphaTab; the `.mid` is reopened with DryWetMIDI's strict reader, like other music programs would). A file that fails the check is deleted and the part is reported as Failed with the reason.
 

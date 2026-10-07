@@ -82,9 +82,14 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - Library tools: finds exact copies and songs with the same music, writes a sortable catalog
 >   (key, tuning, tempo, techniques, difficulty level) and filters songs by tuning, key, tempo or level.
 > - Saves Guitar Pro 7 (.gp) files and standard MIDI (.mid) files.
+> - Prints practice sheets: a PDF with notes and tab for every part, engraved cleanly – rests tidied
+>   by the beat, empty bars as multi-bar rests, chord boxes for the chords played – and checked note
+>   by note against the part. A4 or Letter, normal or large notes.
+> - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
 > - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
 >   it even turns MIDI files into tablature.
-> - 39 ready-made presets, from "Practice loops: 4 bars, each once" to "Backing track without guitars".
+> - 40 ready-made presets, from "Practice loops: 4 bars, each once" to "Printable practice sheets".
+> - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**
 > - Your original files are never changed.
@@ -110,12 +115,15 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Repeated riff detection and duplicate removal
 - Track changes: keep, remove, merge, split, rename, reorder
 - Guitar Pro and MIDI output, every file verified
+- Printable PDF practice sheets (notes and tab), checked note by note
+- Watch folder for new songs
 - MIDI to tablature conversion
 - Transpose, move to one key, retune with exact pitches
 - Practice speeds and speed-up files
 - Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
 - Reads MusicXML, Capella and alphaTex too
-- 39 presets plus your own
+- 40 presets plus your own
+- Illustrated user guide and Help menu
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
 200 MB free disk space plus room for the results.
@@ -152,7 +160,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-1.1.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-1.2.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |

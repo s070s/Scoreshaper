@@ -107,6 +107,17 @@ songs with the chosen tunings, keys, tempo or level.
 **Output** tab → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`).
 **Speed-up file** also writes one file that plays the part once at each speed, slowest first.
 
+### Watch folder: new songs are processed by themselves
+
+1. Set up the three steps as usual (for example your downloads folder as **Your songs** and the preset
+   **Printable practice sheets**).
+2. Press **Watch folder** next to Process. From now on every new or changed song in the folder is processed as soon
+   as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
+   the log keep growing.
+3. Press **Stop watching** to end. Settings are locked while watching, and watching is always off when ScoreShaper
+   starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
+   while watching.
+
 ## The results
 
 - **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files.

@@ -27,7 +27,7 @@ nav ol { margin: 6px 0 0; padding-left: 22px; columns: 2; }
 </head>
 <body>
 <main>
-<h1 id="scoreshaper-user-guide">ScoreShaper user guide</h1><div class="version">Version 1.1.0</div>
+<h1 id="scoreshaper-user-guide">ScoreShaper user guide</h1><div class="version">Version 1.2.0</div>
 <nav><strong>Contents</strong><ol><li><a href="#first-start">First start</a></li><li><a href="#the-three-steps">The three steps</a></li><li><a href="#tutorials">Tutorials</a></li><li><a href="#the-results">The results</a></li><li><a href="#settings-reference">Settings reference</a></li><li><a href="#presets">Presets</a></li><li><a href="#how-your-files-stay-safe-and-correct">How your files stay safe and correct</a></li><li><a href="#questions-and-problems">Questions and problems</a></li><li><a href="#support">Support</a></li></ol></nav>
 
 <p>ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
@@ -122,6 +122,17 @@ songs with the chosen tunings, keys, tempo or level.</p>
 <h3 id="practice-speeds">Practice speeds</h3>
 <p><strong>Output</strong> tab → <strong>Speeds (%)</strong>, for example <code>70, 85, 100</code>, writes one set of files per speed (<code>Song - 01 (70%).gp</code>).
 <strong>Speed-up file</strong> also writes one file that plays the part once at each speed, slowest first.</p>
+<h3 id="watch-folder-new-songs-are-processed-by-themselves">Watch folder: new songs are processed by themselves</h3>
+<ol>
+<li>Set up the three steps as usual (for example your downloads folder as <strong>Your songs</strong> and the preset
+<strong>Printable practice sheets</strong>).</li>
+<li>Press <strong>Watch folder</strong> next to Process. From now on every new or changed song in the folder is processed as soon
+as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
+the log keep growing.</li>
+<li>Press <strong>Stop watching</strong> to end. Settings are locked while watching, and watching is always off when ScoreShaper
+starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
+while watching.</li>
+</ol>
 <h2 id="the-results">The results</h2>
 <ul>
 <li><strong>Parts</strong> lists every part: song, part number, status, notes, key, level, original bars, section and new files.

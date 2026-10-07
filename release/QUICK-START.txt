@@ -27,6 +27,7 @@ START
    - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
    - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
    - "Library catalog only": a sortable list of every song with key, tuning, tempo and level.
+   - "Printable practice sheets": a Guitar Pro file plus a printable PDF (notes and tab) per section.
 4. "3. Where to save": choose an empty folder for the new files. It must not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
 6. "Open results" opens the folder with the new files. Each run also writes a report (report.csv and
@@ -36,11 +37,18 @@ To change any detail (how songs are cut, duplicates, tracks, key and tuning, fil
 library), tick "Show all settings" at the bottom of the Start tab. Your changes show as "Custom";
 "Save as preset" keeps them for next time.
 
+"Watch folder" (next to Process) processes new or changed songs as soon as they arrive in the songs
+folder, for example from your downloads, until you press "Stop watching".
+
+The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in the zip).
+
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
-- "Delete results..." deletes only the .gp and .mid files and the reports in the save folder, and
-  asks first.
+- "Delete results..." deletes only the .gp, .mid and .pdf files and the reports in the save folder,
+  and asks first.
+- PDF sheets are checked note by note against their part; only the sheet is tidied, the .gp and
+  .mid files keep their rests as written.
 - Settings and your own presets are kept in %AppData%\ScoreShaper\.
 - A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
   run carries on.

@@ -41,11 +41,11 @@ public class SheetPreviewTests
         }
     }
 
-    /// <summary>The first bars of the song with its first track only, like a small practice part.</summary>
+    /// <summary>The first bars of the song with all its tracks, like a practice part of the whole band.</summary>
     private static AlphaTab.Model.Score FirstBars(AlphaTab.Model.Score score)
     {
         var pool = new GuitarProWizard.Core.Building.BarPool(new ScoreSource(GuitarProWriter.ToBytes(score)));
         int bars = Math.Min(MostBars, score.MasterBars.Count);
-        return GuitarProWizard.Core.Building.ScoreBuilder.Build(pool, [.. Enumerable.Range(0, bars)], [0], new KeepSettings(), false).Score;
+        return GuitarProWizard.Core.Building.ScoreBuilder.Build(pool, [.. Enumerable.Range(0, bars)], [.. Enumerable.Range(0, score.Tracks.Count)], new KeepSettings(), false).Score;
     }
 }
