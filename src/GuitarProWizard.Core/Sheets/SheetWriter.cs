@@ -40,7 +40,7 @@ public static class SheetWriter
         }
 
         double width = SheetPdfWriter.MusicWidth(sheet.Paper) / DrawingScale(sheet);
-        var drawing = SheetRenderer.Draw(copy, sheet, width);
+        var drawing = DrawWithFallback(partGuitarProBytes, copy, sheet, width);
         if (drawing.Pieces.Count == 0)
         {
             throw new InvalidDataException("alphaTab drew no music for this part.");
@@ -53,6 +53,30 @@ public static class SheetWriter
         }
 
         return drawing;
+    }
+
+    /// <summary>
+    /// alphaTab's layout fails on a few rare parts when it joins empty bars or hides staves; such a part is drawn again
+    /// without those two display extras (the notes are the same, already checked).
+    /// </summary>
+    private static SheetDrawing DrawWithFallback(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width)
+    {
+        try
+        {
+            return SheetRenderer.Draw(copy, sheet, width);
+        }
+        catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
+        {
+            var plainer = new SheetSettings
+            {
+                Paper = sheet.Paper, Staves = sheet.Staves, BarsPerLine = sheet.BarsPerLine, NoteSize = sheet.NoteSize,
+                TidyRests = sheet.TidyRests, HideEmptyVoices = sheet.HideEmptyVoices, CloseGaps = sheet.CloseGaps,
+                MultiBarRests = false, HideEmptyStaves = false,
+            };
+            var fresh = ScoreReader.Load(partGuitarProBytes);
+            SheetCleaner.Clean(fresh, plainer);
+            return SheetRenderer.Draw(fresh, plainer, width);
+        }
     }
 
     private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet)

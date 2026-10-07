@@ -167,6 +167,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").
+- PDF sheets (preset "Printable practice sheets" on all 1,163 test songs, 32,087 parts, 2026-10-08): every part except 14 got its sheet; those 14 hit errors inside alphaTab's layout even after a second try without multi-bar rests and hidden staves, and are reported as "PDF sheet not made" (their .gp/.mid are written). No sheet ever failed the note-by-note check after the grace-note rule. With sheets on, that run took about 1.4 s per song instead of about 0.8 s.
 - A tempo mark of 0 BPM (seen in "Angra - Temple Of Hate") is ignored with a warning; at tempo 0 alphaTab wrote a 343 MB MIDI file (now 72 KB).
 - Every N beats: a few files tie notes across several empty bars; after cutting, alphaTab no longer finds the start of such a tie, so the later note is played again instead of held (seen in 4 of 146 songs; timing is unchanged).
 - Volume and pan changes inside a song (for example a fade-out) are kept in MIDI outputs but not in Guitar Pro outputs, because alphaTab's Guitar Pro writer saves only instrument and tempo changes. The track's starting volume and pan are kept in both.
