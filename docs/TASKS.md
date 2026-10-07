@@ -1,13 +1,14 @@
 # ScoreShaper – open tasks
 
 The one list of work that is still open. Done work is in [release/CHANGELOG.txt](../release/CHANGELOG.txt) and the Git
-history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-06.
+history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-07.
 
 ## Now
 
 | # | Task | Who | Notes |
 |---|---|---|---|
-| 1 | Upload version 1.1.0 to Gumroad and itch.io | Owner | Zip from `release/out` (or the green GitHub build), covers and the 6 screenshots from `release/images`; steps in [STORE-LISTING.md](../release/STORE-LISTING.md) sections 5–6. |
+| 1 | Promote the launch (both stores live since 2026-10-07: s070s.gumroad.com/l/scoreshaper and s070s.itch.io/scoreshaper; launch price USD 14 until 2026-10-21) | Owner | Make a 60-second screen video and post it with the store links in guitar and MIDI communities; add the video link to the itch.io page. |
+| 1b | Publish the Gumroad workflow "Review request after 3 days" | Owner | Gumroad allows it only after USD 100 earned and a first payout. Publish with "Also send to past customers" on. |
 | 2 | Make every detection method more accurate | Claude (Opus 5.5, High effort) | Paste [prompts/detection-accuracy.md](prompts/detection-accuracy.md) into a new session. It measures first, improves, and proves no result got worse. |
 
 ## Regular upkeep
