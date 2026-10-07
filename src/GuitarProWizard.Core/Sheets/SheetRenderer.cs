@@ -145,6 +145,7 @@ public static class SheetRenderer
         RemoveUnusedChordBoxes(score);
         RemoveSectionNamesOverChords(score);
         GiveShortNames(score);
+        UseBassClefForBass(score);
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
@@ -200,6 +201,33 @@ public static class SheetRenderer
                 _ => ShortOf(score.Tracks[index].Name),
             };
             score.Tracks[index].ShortName = sameFamily > 1 ? $"{label} {number}" : label;
+        }
+    }
+
+    /// <summary>
+    /// Songs from MIDI or alphaTex give a bass track the treble clef at sounding pitch, which draws a forest of ledger
+    /// lines. Like Guitar Pro, the sheet writes bass in the bass clef an octave above the sound. Only the drawing
+    /// changes; Guitar Pro files that already have a bass clef keep theirs.
+    /// </summary>
+    private static void UseBassClefForBass(Score score)
+    {
+        const int OctaveUp = -12;
+        foreach (var staff in score.Tracks.Where(track => Music.InstrumentFamilies.Of(track) == Music.InstrumentFamily.Bass).SelectMany(track => track.Staves))
+        {
+            if (staff.IsPercussion || staff.Bars.Count == 0 || staff.Bars.Any(bar => bar.Clef != Clef.G2))
+            {
+                continue;
+            }
+
+            foreach (var bar in staff.Bars)
+            {
+                bar.Clef = Clef.F4;
+            }
+
+            if (staff.DisplayTranspositionPitch == 0)
+            {
+                staff.DisplayTranspositionPitch = OctaveUp;
+            }
         }
     }
 

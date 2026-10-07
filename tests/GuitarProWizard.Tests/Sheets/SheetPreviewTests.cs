@@ -32,7 +32,8 @@ public class SheetPreviewTests
         {
             var score = ScoreReader.LoadFile(path);
             byte[] part = GuitarProWriter.ToBytes(FirstBars(score));
-            var heading = new SheetHeading(score.Title ?? Path.GetFileNameWithoutExtension(path), "Part 1 of 1 · bars 1–24", "Key E/C#m");
+            int bars = Math.Min(MostBars, score.MasterBars.Count);
+            var heading = new SheetHeading(score.Title ?? Path.GetFileNameWithoutExtension(path), $"Part 1 of 1 · Verse · bars 1-{bars}", "Key E/C#m");
             string name = Path.GetFileNameWithoutExtension(path);
             var drawing = SheetWriter.Draw(part, sheet);
             File.WriteAllBytes(Path.Combine(output, name + ".png"),
