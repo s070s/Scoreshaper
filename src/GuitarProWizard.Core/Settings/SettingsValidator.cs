@@ -31,6 +31,7 @@ public static class SettingsValidator
         CheckPractice(settings.Practice, problems);
         CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
+        CheckRange(problems, "Sheets.BarsPerLine", "Bars per line", settings.Sheets.BarsPerLine, 0, SheetRules.MostBarsPerLine);
         return problems;
     }
 

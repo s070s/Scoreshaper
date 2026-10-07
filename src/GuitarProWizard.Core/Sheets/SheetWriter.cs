@@ -1,0 +1,63 @@
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Sheets;
+
+/// <summary>
+/// Makes the printed sheet (PDF) of one part: an own copy of the part is tidied for reading, proven to hold exactly
+/// the same notes, drawn and put on pages. The part's .gp and .mid files are never changed by any of this.
+/// </summary>
+public static class SheetWriter
+{
+    public const string Extension = ".pdf";
+
+    private const double PointsPerMillimetre = 72.0 / 25.4;
+    private const double NormalStaffMillimetres = 7.0;
+    private const double LargeStaffMillimetres = 8.5;
+
+    /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
+    public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet) =>
+        TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet), "The sheet writer did not finish for this part");
+
+    /// <summary>Points per alphaTab drawing unit, from the chosen note size.</summary>
+    public static double DrawingScale(SheetSettings sheet)
+    {
+        double staffMillimetres = sheet.NoteSize == SheetNoteSize.Large ? LargeStaffMillimetres : NormalStaffMillimetres;
+        return staffMillimetres * PointsPerMillimetre / SheetRenderer.StaffHeight;
+    }
+
+    /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
+    public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet)
+    {
+        var original = ScoreReader.Load(partGuitarProBytes);
+        var copy = ScoreReader.Load(partGuitarProBytes);
+        SheetCleaner.Clean(copy, sheet);
+        string problem = SheetVerifier.Compare(original, copy, sheet.CloseGaps);
+        if (problem.Length > 0)
+        {
+            throw new InvalidDataException($"the tidied sheet did not match the part ({problem}).");
+        }
+
+        double width = SheetPdfWriter.MusicWidth(sheet.Paper) / DrawingScale(sheet);
+        var drawing = SheetRenderer.Draw(copy, sheet, width);
+        if (drawing.Pieces.Count == 0)
+        {
+            throw new InvalidDataException("alphaTab drew no music for this part.");
+        }
+
+        if (drawing.MissingSymbols.Count > 0)
+        {
+            string codes = string.Join(", ", drawing.MissingSymbols.Select(code => $"U+{code:X4}"));
+            throw new InvalidDataException($"the music font has no symbol for {codes}.");
+        }
+
+        return drawing;
+    }
+
+    private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet)
+    {
+        var drawing = Draw(partGuitarProBytes, sheet);
+        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
+    }
+}

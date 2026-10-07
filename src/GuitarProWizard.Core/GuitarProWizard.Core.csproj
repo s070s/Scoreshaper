@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="AlphaTab" />
     <PackageReference Include="Melanchall.DryWetMidi.Nativeless" />
+    <PackageReference Include="SkiaSharp" />
   </ItemGroup>
 
 </Project>

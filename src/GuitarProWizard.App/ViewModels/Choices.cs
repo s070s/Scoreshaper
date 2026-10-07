@@ -44,6 +44,32 @@ public static class Choices
         new(OutputFilesMode.OnePerFamily, "File per family"),
     ];
 
+    public static IReadOnlyList<Choice<PaperSize>> PaperSizes { get; } =
+    [
+        new(PaperSize.A4, "A4"),
+        new(PaperSize.Letter, "Letter"),
+    ];
+
+    public static IReadOnlyList<Choice<SheetStaves>> SheetStaves { get; } =
+    [
+        new(Core.Settings.SheetStaves.NotesAndTab, "Notes and tab"),
+        new(Core.Settings.SheetStaves.TabOnly, "Tab only"),
+        new(Core.Settings.SheetStaves.NotesOnly, "Notes only"),
+    ];
+
+    public static IReadOnlyList<Choice<SheetNoteSize>> SheetNoteSizes { get; } =
+    [
+        new(SheetNoteSize.Normal, "Normal"),
+        new(SheetNoteSize.Large, "Large"),
+    ];
+
+    public static IReadOnlyList<Choice<SheetGapLimit>> SheetGapLimits { get; } =
+    [
+        new(SheetGapLimit.Off, "Off"),
+        new(SheetGapLimit.ThirtySecond, "Up to 1/32"),
+        new(SheetGapLimit.Sixteenth, "Up to 1/16"),
+    ];
+
     public static IReadOnlyList<Choice<OutputFormat>> OutputFormats { get; } =
     [
         new(OutputFormat.GuitarProAndMidi, "Guitar Pro + MIDI"),

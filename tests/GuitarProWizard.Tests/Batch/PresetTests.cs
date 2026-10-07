@@ -65,7 +65,8 @@ public sealed class PresetTests : IDisposable
 
         Assert.NotEmpty(outputs);
         Assert.All(outputs, path => Assert.True(File.Exists(path), path));
-        var allowed = OutputFormats.ExtensionsFor(BuiltInPresets.Create(preset).Output.Format);
+        var presetSettings = BuiltInPresets.Create(preset);
+        var allowed = OutputFormats.ExtensionsFor(presetSettings.Output.Format, presetSettings.Sheets.MakeSheets);
         Assert.All(outputs, path => Assert.Contains(Path.GetExtension(path), allowed));
     }
 

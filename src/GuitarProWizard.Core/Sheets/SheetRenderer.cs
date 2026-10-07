@@ -1,0 +1,190 @@
+using AlphaTab;
+using AlphaTab.Model;
+using AlphaTab.Rendering;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using SkiaSharp;
+using AlphaTabColor = AlphaTab.Model.Color;
+
+namespace GuitarProWizard.Core.Sheets;
+
+/// <summary>One drawn piece of a sheet: a line of music (or the tuning and chord box above the first line).</summary>
+public sealed record SheetPiece(SKPicture Picture, double Width, double Height, int FirstBar);
+
+/// <summary>The drawn pieces of one part, top to bottom, and the music symbols the font could not draw.</summary>
+public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols);
+
+/// <summary>Lays out and draws a score with alphaTab's page layout onto vector pictures (SheetCanvas).</summary>
+public static class SheetRenderer
+{
+    private const string EngineName = "scoreshaper-sheet";
+    /// <summary>alphaTab's number for "no bar" on pieces that are not a line of music.</summary>
+    private const int NoBar = -1;
+    /// <summary>"Let alphaTab choose" for bars per line.</summary>
+    private const int AutomaticBarsPerRow = -1;
+
+    private static readonly AlphaTabColor PrintBlack = new(0, 0, 0, 255);
+
+    private static readonly NotationElement[] ElementsOnOurHeader =
+    [
+        NotationElement.ScoreTitle, NotationElement.ScoreSubTitle, NotationElement.ScoreArtist, NotationElement.ScoreAlbum,
+        NotationElement.ScoreWords, NotationElement.ScoreMusic, NotationElement.ScoreWordsAndMusic, NotationElement.ScoreCopyright,
+    ];
+
+    /// <summary>
+    /// Registers the drawing surface once and draws a small song, so alphaTab's shared tables are filled on one thread
+    /// before parts are drawn in parallel (like ScoreReader's warm-up).
+    /// </summary>
+    static SheetRenderer()
+    {
+        AlphaTab.Environment.RenderEngines.Set(EngineName, new RenderEngineFactory(true, () => new SheetCanvas()));
+        var warmUp = ScoreReader.ImportAlphaTex("\\title \"Warm-up\" . :4 0.6 2.6 r r | \\track \"Drums\" \\instrument percussion :4 36 38 r r |");
+        Draw(warmUp, new SheetSettings(), 800);
+    }
+
+    /// <summary>The height of one five-line staff in alphaTab's drawing units (four staff spaces).</summary>
+    public static double StaffHeight => ScoreReader.CreateAlphaTabSettings().Display.Resources.EngravingSettings.OneStaffSpace * 4;
+
+    /// <summary>Draws the score at the given width; the score is changed (staves and display rules for print).</summary>
+    public static SheetDrawing Draw(Score score, SheetSettings sheet, double width)
+    {
+        PrepareForPrint(score, sheet);
+        var settings = PrintSettings(sheet);
+        var renderer = new ScoreRenderer(settings) { Width = width };
+        var pieces = new List<(double Top, SheetPiece Piece)>();
+        Exception? failure = null;
+        renderer.PartialRenderFinished.On(piece =>
+        {
+            if (piece.RenderResult is SKPicture picture)
+            {
+                pieces.Add((piece.Y, new SheetPiece(picture, piece.Width, piece.Height, (int)piece.FirstMasterBarIndex)));
+            }
+        });
+        renderer.Error.On(error => failure = error);
+        try
+        {
+            var trackIndexes = score.Tracks.Select(track => track.Index).ToList();
+            renderer.RenderScore(score, trackIndexes, null!);
+            if (failure != null)
+            {
+                throw new InvalidDataException($"alphaTab could not draw this part: {failure.Message}", failure);
+            }
+
+            var missing = renderer.Canvas is SheetCanvas canvas ? canvas.MissingSymbols : [];
+            return new SheetDrawing(KeepMusicPieces(pieces.OrderBy(piece => piece.Top).Select(piece => piece.Piece).ToList()), missing);
+        }
+        finally
+        {
+            renderer.Destroy();
+        }
+    }
+
+
+    /// <summary>
+    /// The lines of music plus anything drawn above the first line (tuning, chord boxes). alphaTab's own credit line
+    /// after the last line is left out; alphaTab is credited in the program's third-party notices.
+    /// </summary>
+    private static List<SheetPiece> KeepMusicPieces(List<SheetPiece> pieces)
+    {
+        int lastLine = pieces.FindLastIndex(piece => piece.FirstBar != NoBar);
+        if (lastLine < 0)
+        {
+            return [];
+        }
+
+        return pieces.Take(lastLine + 1).Where(piece => piece.Height > 0).ToList();
+    }
+
+    private static AlphaTab.Settings PrintSettings(SheetSettings sheet)
+    {
+        var settings = ScoreReader.CreateAlphaTabSettings();
+        settings.Core.Engine = EngineName;
+        settings.Core.EnableLazyLoading = false;
+        settings.Display.LayoutMode = LayoutMode.Page;
+        settings.Display.BarsPerRow = sheet.BarsPerLine > 0 ? sheet.BarsPerLine : AutomaticBarsPerRow;
+        settings.Display.JustifyLastSystem = false;
+        settings.Notation.NotationMode = NotationMode.GuitarPro;
+        settings.Notation.RhythmMode = TabRhythmMode.Automatic;
+        foreach (var element in ElementsOnOurHeader)
+        {
+            settings.Notation.Elements.Set(element, false);
+        }
+
+        // Screens use grey lines and coloured bar numbers; print is black.
+        var resources = settings.Display.Resources;
+        resources.StaffLineColor = PrintBlack;
+        resources.BarSeparatorColor = PrintBlack;
+        resources.BarNumberColor = PrintBlack;
+        resources.MainGlyphColor = PrintBlack;
+        resources.SecondaryGlyphColor = PrintBlack;
+        resources.ScoreInfoColor = PrintBlack;
+        return settings;
+    }
+
+    /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
+    private static void PrepareForPrint(Score score, SheetSettings sheet)
+    {
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            bool showsTab = staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
+            staff.ShowTablature = showsTab;
+            staff.ShowStandardNotation = !showsTab || sheet.Staves == SheetStaves.NotesAndTab;
+            staff.ShowSlash = false;
+            staff.ShowNumbered = false;
+        }
+
+        var style = score.Stylesheet;
+        style.BarNumberDisplay = BarNumberDisplay.FirstOfSystem;
+        style.HideEmptyStaves = sheet.HideEmptyStaves;
+        style.HideEmptyStavesInFirstSystem = false;
+        style.MultiTrackMultiBarRest = sheet.MultiBarRests;
+        style.PerTrackMultiBarRest = sheet.MultiBarRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
+        RemoveUnusedChordBoxes(score);
+        RemoveSectionNamesOverChords(score);
+
+        style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
+        style.MultiTrackTrackNamePolicy = TrackNamePolicy.AllSystems;
+        style.FirstSystemTrackNameMode = TrackNameMode.FullName;
+        style.OtherSystemsTrackNameMode = TrackNameMode.ShortName;
+    }
+
+    /// <summary>
+    /// alphaTab draws a section name and a chord name that start on the same beat on top of each other. The chord name
+    /// matters more for playing, so that section name is left off (the sheet's heading already names the part's section).
+    /// </summary>
+    private static void RemoveSectionNamesOverChords(Score score)
+    {
+        foreach (var masterBar in score.MasterBars.Where(masterBar => masterBar.Section != null))
+        {
+            int barIndex = (int)masterBar.Index;
+            bool chordOnFirstBeat = score.Tracks.SelectMany(track => track.Staves)
+                .Select(staff => staff.Bars[barIndex])
+                .SelectMany(bar => bar.Voices)
+                .Any(voice => voice.Beats.Count > 0 && voice.Beats[0].HasChord);
+            if (chordOnFirstBeat)
+            {
+                masterBar.Section = null;
+            }
+        }
+    }
+
+    /// <summary>A song file lists every chord of the song; the sheet shows boxes only for chords played in this part.</summary>
+    private static void RemoveUnusedChordBoxes(Score score)
+    {
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            var used = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+                .Where(beat => !string.IsNullOrEmpty(beat.ChordId)).Select(beat => beat.ChordId).ToHashSet();
+            if (staff.Chords == null)
+            {
+                continue;
+            }
+
+            var unused = staff.Chords.Keys().Where(chordId => !used.Contains(chordId)).ToList();
+            foreach (string chordId in unused)
+            {
+                staff.Chords.Delete(chordId);
+            }
+        }
+    }
+}

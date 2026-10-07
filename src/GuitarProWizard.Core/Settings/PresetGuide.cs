@@ -36,6 +36,8 @@ public static class PresetGuide
         ["By repeats"] = (PracticeParts, "One part per repeated block (between repeat signs)."),
         ["By empty bars"] = (PracticeParts, "Cuts where the music stops for a few bars."),
         ["Equal parts"] = (PracticeParts, "Cuts each song into 4 parts of about the same length."),
+        [BuiltInPresets.PrintableSheetsPresetName] = (PracticeParts,
+            "One part per section, each once, as a Guitar Pro file plus a printable PDF sheet with notes and tab."),
         ["Remove duplicate Patterns"] = (Duplicates, "Keeps whole songs, but leaves out bars that repeat earlier music."),
         ["Remove duplicate Patterns in any key"] = (Duplicates,
             "Like the one above, and music repeated higher or lower also counts as a repeat."),

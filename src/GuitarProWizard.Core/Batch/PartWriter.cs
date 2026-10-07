@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Core.Tracks;
 using GuitarProWizard.Core.Validation;
@@ -11,7 +12,7 @@ namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
 /// One set of files for a part: the part at one practice speed (100 = as written), or the speed-up file that plays the
-/// part once at each speed. Paths holds one file per output format (.gp, .mid).
+/// part once at each speed. Paths holds one file per output format (.gp, .mid, .pdf).
 /// </summary>
 public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<string> Paths)
 {
@@ -31,7 +32,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
     public const string TemporarySuffix = ".partial";
 
-    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report)
+    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading)
     {
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
@@ -63,7 +64,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score) : score;
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             var outcome = (Problem: "", Wrote: false);
-            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report));
+            var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
+            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report, variantHeading));
             if (outcome.Problem.Length > 0)
             {
                 Fail(report, outcome.Problem);
@@ -97,8 +99,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     }
 
     /// <summary>Writes one file per path; Problem is "" or the reason the part failed.</summary>
-    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report)
+    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading)
     {
+        byte[]? guitarProBytes = null;
         bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
@@ -112,9 +115,19 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
                 continue;
             }
 
-            bool isMidi = plannedPath.EndsWith(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
-            byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : GuitarProWriter.ToBytes(score);
-            string problem = WriteValidated(finalPath, bytes, isMidi, outputExpected);
+            string extension = Path.GetExtension(plannedPath);
+            if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
+                guitarProBytes ??= GuitarProWriter.ToBytes(score);
+                wrote |= WriteSheet(finalPath, guitarProBytes, heading, report);
+                continue;
+            }
+
+            bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+            byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
+            string problem = WriteValidated(finalPath, bytes,
+                written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected));
             if (problem.Length > 0)
             {
                 return (problem, wrote);
@@ -127,10 +140,39 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         return ("", wrote);
     }
 
+    /// <summary>
+    /// The printed sheet. A sheet that cannot be made or fails its checks is left out with a warning; the part's
+    /// other files are already checked and stay (only the sheet is missing).
+    /// </summary>
+    private bool WriteSheet(string finalPath, byte[] guitarProBytes, SheetHeading heading, PartReport report)
+    {
+        string problem;
+        try
+        {
+            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets);
+            problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
+        }
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException)
+        {
+            problem = error.Message;
+        }
+
+        if (problem.Length > 0)
+        {
+            report.Warnings.Add($"PDF sheet not made: {problem}");
+            return false;
+        }
+
+        report.Outputs.Add(finalPath);
+        return true;
+    }
+
+    private static string JoinDetails(string details, string more) => details.Length > 0 ? $"{details} · {more}" : more;
+
     public static string SkippedOutputText(string plannedPath) => Path.GetFileName(plannedPath) + SkippedOutputEnding;
 
     /// <summary>Writes to a temporary file, checks it, then renames: no half-written outputs.</summary>
-    private string WriteValidated(string finalPath, byte[] bytes, bool isMidi, ExpectedContent expected)
+    private string WriteValidated(string finalPath, byte[] bytes, Func<byte[], string> check)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
         string temporaryPath = finalPath + TemporarySuffix;
@@ -138,7 +180,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         if (settings.Run.ValidateOutputs)
         {
             byte[] written = File.ReadAllBytes(temporaryPath);
-            string problem = isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, expected);
+            string problem = check(written);
             if (problem.Length > 0)
             {
                 File.Delete(temporaryPath);

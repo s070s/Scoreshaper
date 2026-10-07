@@ -22,6 +22,7 @@ public sealed class WizardSettings
     public PracticeSettings Practice { get; set; } = new();
     public LibrarySettings Library { get; set; } = new();
     public OutputSettings Output { get; set; } = new();
+    public SheetSettings Sheets { get; set; } = new();
     public RunSettings Run { get; set; } = new();
 
     /// <summary>
@@ -30,7 +31,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Run];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run];
         if (sections.Any(section => section == null))
         {
             return false;
@@ -233,6 +234,34 @@ public sealed class OutputSettings
     public bool FolderPerTrack { get; set; } = true;
     public string FileNameTemplate { get; set; } = "{song} - {part:00} - {section}";
     public ExistingFileMode IfFileExists { get; set; } = ExistingFileMode.Skip;
+}
+
+/// <summary>
+/// Printed sheets: a PDF with notes and tab for every part. Old settings files have no such section and load these
+/// defaults, so nothing that was saved changes meaning.
+/// </summary>
+public sealed class SheetSettings
+{
+    public bool MakeSheets { get; set; }
+    public PaperSize Paper { get; set; } = PaperSize.A4;
+    public SheetStaves Staves { get; set; } = SheetStaves.NotesAndTab;
+    /// <summary>0 = as many bars as fit nicely on a line.</summary>
+    public int BarsPerLine { get; set; }
+    public SheetNoteSize NoteSize { get; set; } = SheetNoteSize.Normal;
+    /// <summary>Rests are written as the fewest rests the beat allows (only on the sheet; the files keep their rests).</summary>
+    public bool TidyRests { get; set; } = true;
+    /// <summary>A second voice that holds only rests is not drawn.</summary>
+    public bool HideEmptyVoices { get; set; } = true;
+    /// <summary>Several empty bars in a row are drawn as one bar with a count.</summary>
+    public bool MultiBarRests { get; set; } = true;
+    /// <summary>A track with nothing to play on a line leaves that line (never on the first line).</summary>
+    public bool HideEmptyStaves { get; set; } = true;
+    public SheetGapLimit CloseGaps { get; set; } = SheetGapLimit.Off;
+}
+
+public static class SheetRules
+{
+    public const int MostBarsPerLine = 8;
 }
 
 public sealed class RunSettings

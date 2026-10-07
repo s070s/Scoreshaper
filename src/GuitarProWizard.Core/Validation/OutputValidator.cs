@@ -67,6 +67,30 @@ public static class OutputValidator
         return reopened.GetTrackChunks().Any() ? "" : "The MIDI output has no tracks.";
     }
 
+    private static readonly byte[] PdfStart = "%PDF-"u8.ToArray();
+    private static readonly byte[] PdfEnd = "%%EOF"u8.ToArray();
+    private static readonly System.Text.RegularExpressions.Regex PdfPageObject = new(@"/Type\s*/Page(?![s\w])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>A whole PDF (start and end marks) with exactly the planned number of pages.</summary>
+    public static string CheckPdf(byte[] bytes, int expectedPages)
+    {
+        if (bytes.Length < PdfStart.Length + PdfEnd.Length || !bytes.AsSpan().StartsWith(PdfStart))
+        {
+            return "The PDF sheet does not start like a PDF file.";
+        }
+
+        int tailLength = Math.Min(bytes.Length, 1024);
+        if (bytes.AsSpan(bytes.Length - tailLength).IndexOf(PdfEnd) < 0)
+        {
+            return "The PDF sheet is not complete (its end mark is missing).";
+        }
+
+        // The page dictionaries are plain text in the file; their number must be the number of pages planned.
+        string text = System.Text.Encoding.Latin1.GetString(bytes);
+        int pages = PdfPageObject.Count(text);
+        return pages == expectedPages ? "" : $"The PDF sheet has {pages} pages instead of {expectedPages}.";
+    }
+
     /// <summary>
     /// Every repeat start has its end. A repeat end without a start sign is always readable (it repeats from the song
     /// start or from after the previous repeat, see RepeatBlockFinder); RepeatFixer already removed ends whose start

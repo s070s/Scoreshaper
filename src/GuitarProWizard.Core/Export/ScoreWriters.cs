@@ -34,7 +34,8 @@ public static class GuitarProWriter
 /// <summary>The file endings each output format makes, in the order they are written.</summary>
 public static class OutputFormats
 {
-    public static List<string> ExtensionsFor(OutputFormat format)
+    /// <param name="makeSheets">Also a printed sheet (.pdf) for each set of files.</param>
+    public static List<string> ExtensionsFor(OutputFormat format, bool makeSheets = false)
     {
         var extensions = new List<string>();
         if (format == OutputFormat.CatalogOnly)
@@ -50,6 +51,11 @@ public static class OutputFormats
         if (format != OutputFormat.GuitarPro)
         {
             extensions.Add(MidiWriter.Extension);
+        }
+
+        if (makeSheets)
+        {
+            extensions.Add(Sheets.SheetWriter.Extension);
         }
 
         return extensions;

@@ -168,7 +168,13 @@ public sealed partial class SettingsViewModel
     public OutputFormat Format
     {
         get => settings.Output.Format;
-        set => SetProperty(settings.Output.Format, value, settings.Output, (output, newValue) => output.Format = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.Format, value, settings.Output, (output, newValue) => output.Format = newValue))
+            {
+                OnPropertyChanged(nameof(UsesSheets));
+            }
+        }
     }
 
     public bool FolderPerSong

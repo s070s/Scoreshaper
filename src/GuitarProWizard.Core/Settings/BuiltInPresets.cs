@@ -5,6 +5,7 @@ public static class BuiltInPresets
 {
     public const string DefaultPresetName = "Split + match + remove duplicates";
     public const string CustomPresetName = "Custom";
+    public const string PrintableSheetsPresetName = "Printable practice sheets";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
     private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
@@ -38,6 +39,13 @@ public static class BuiltInPresets
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
         ["Equal parts"] = settings => SetMethodOnly(settings, SplitMethod.EqualParts),
+        [PrintableSheetsPresetName] = settings =>
+        {
+            settings.Split.Method = SplitMethod.BySections;
+            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
+            settings.Output.Format = OutputFormat.GuitarPro;
+            settings.Sheets.MakeSheets = true;
+        },
 
         // ----- Duplicates -----
         ["Remove duplicate Patterns"] = settings =>

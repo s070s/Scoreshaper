@@ -1,0 +1,174 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Tests.Sheets;
+
+public class SheetTests
+{
+    private const int Quarter = MeterGrid.QuarterTicks;
+    private const int Eighth = Quarter / 2;
+
+    private static MasterBar Meter(int numerator, int denominator) =>
+        new() { TimeSignatureNumerator = numerator, TimeSignatureDenominator = denominator };
+
+    private static List<Duration> Durations(List<NoteLength>? lengths) => lengths!.Select(length => length.Duration).ToList();
+
+    [Fact]
+    public void MeterGrid_SixteenthRestsOnFirstBeat_BecomeOneEighthRest()
+    {
+        var rests = MeterGrid.RestsFor(0, Eighth, Meter(4, 4));
+
+        Assert.Equal([Duration.Eighth], Durations(rests));
+    }
+
+    [Fact]
+    public void MeterGrid_RestsOnBeatsTwoAndThreeInFourFour_StayTwoQuarterRests()
+    {
+        Assert.Equal([Duration.Quarter, Duration.Quarter], Durations(MeterGrid.RestsFor(Quarter, 2 * Quarter, Meter(4, 4))));
+        Assert.Equal([Duration.Half], Durations(MeterGrid.RestsFor(2 * Quarter, 2 * Quarter, Meter(4, 4))));
+    }
+
+    [Fact]
+    public void MeterGrid_DottedQuarterRestInFourFour_SplitsToShowTheBeat()
+    {
+        Assert.Equal([Duration.Quarter, Duration.Eighth], Durations(MeterGrid.RestsFor(0, Quarter + Eighth, Meter(4, 4))));
+    }
+
+    [Fact]
+    public void MeterGrid_SixEightBeatOfRests_BecomesDottedQuarterRest()
+    {
+        var rests = MeterGrid.RestsFor(0, 3 * Eighth, Meter(6, 8))!;
+
+        Assert.Single(rests);
+        Assert.Equal(Duration.Quarter, rests[0].Duration);
+        Assert.Equal(1, rests[0].Dots);
+    }
+
+    [Fact]
+    public void MeterGrid_SixEightRestsAcrossTheBeat_AreNotJoined()
+    {
+        Assert.Equal([Duration.Eighth, Duration.Eighth], Durations(MeterGrid.RestsFor(Eighth, 2 * Eighth, Meter(6, 8))));
+    }
+
+    [Fact]
+    public void SheetCleaner_TwoSixteenthRests_BecomeOneEighthRest()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :16 r r 0.6 0.6 :4 0.6 0.6 0.6 |");
+
+        SheetCleaner.Clean(score, new SheetSettings());
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(6, beats.Count);
+        Assert.True(beats[0].IsRest);
+        Assert.Equal(Duration.Eighth, beats[0].Duration);
+    }
+
+    [Fact]
+    public void SheetCleaner_BarOfRests_BecomesOneWholeBarRest()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 r r r r | 0.6 0.6 0.6 0.6 |");
+
+        SheetCleaner.Clean(score, new SheetSettings());
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Single(beats);
+        Assert.True(beats[0].IsRest);
+        Assert.Equal(Duration.Whole, beats[0].Duration);
+    }
+
+    [Theory]
+    [InlineData(SheetGapLimit.Off, Duration.Sixteenth)]
+    [InlineData(SheetGapLimit.ThirtySecond, Duration.Sixteenth)]
+    [InlineData(SheetGapLimit.Sixteenth, Duration.Eighth)]
+    public void SheetCleaner_GapAfterNote_IsClosedOnlyWithinTheLimit(SheetGapLimit limit, Duration expected)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :16 0.6 r :8 0.6 :4 0.6 0.6 0.6 |");
+
+        SheetCleaner.Clean(score, new SheetSettings { CloseGaps = limit });
+
+        Assert.Equal(expected, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+    }
+
+    [Fact]
+    public void SheetVerifier_TidiedCopy_MatchesThePart()
+    {
+        const string Song = "\\title \"T\" . :16 r r 0.6 0.6 :4 0.6 r r | :16 0.6 r :8 0.6 :4 0.6 0.6 0.6 |";
+        var original = TestSongs.FromAlphaTex(Song);
+        var copy = TestSongs.FromAlphaTex(Song);
+
+        SheetCleaner.Clean(copy, new SheetSettings { CloseGaps = SheetGapLimit.Sixteenth });
+
+        Assert.Equal("", SheetVerifier.Compare(original, copy, SheetGapLimit.Sixteenth));
+    }
+
+    [Fact]
+    public void SheetVerifier_LongerNoteWithGapsOff_Fails()
+    {
+        const string Song = "\\title \"T\" . :16 0.6 r :8 0.6 :4 0.6 0.6 0.6 |";
+        var original = TestSongs.FromAlphaTex(Song);
+        var copy = TestSongs.FromAlphaTex(Song);
+
+        SheetCleaner.Clean(copy, new SheetSettings { CloseGaps = SheetGapLimit.Sixteenth });
+
+        Assert.NotEqual("", SheetVerifier.Compare(original, copy, SheetGapLimit.Off));
+    }
+
+    [Fact]
+    public void SheetVerifier_ChangedFret_Fails()
+    {
+        const string Song = "\\title \"T\" . :4 0.6 2.6 3.6 5.6 |";
+        var original = TestSongs.FromAlphaTex(Song);
+        var copy = TestSongs.FromAlphaTex(Song);
+        copy.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].Fret = 4;
+
+        Assert.NotEqual("", SheetVerifier.Compare(original, copy, SheetGapLimit.Off));
+    }
+
+    [Fact]
+    public void PagePlanner_Lines_AreNeverCutAndFullPagesAreSpread()
+    {
+        var pages = PagePlanner.Plan([100, 100, 100], 250, 250, 20);
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal([0, 1], pages[0].Select(placement => placement.Piece));
+        Assert.Equal(120, pages[0][1].Top);
+        Assert.Equal(0, pages[1][0].Top);
+    }
+
+    [Fact]
+    public void PagePlanner_LineTallerThanAPage_IsShrunkToFit()
+    {
+        var pages = PagePlanner.Plan([500], 250, 250, 20);
+
+        Assert.Equal(0.5, pages[0][0].Scale);
+    }
+
+    [Fact]
+    public void SheetWriter_SamePartTwice_GivesTheSameCheckedPdf()
+    {
+        var part = TestSongs.FromAlphaTex("\\title \"Riff\" . :8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 r | :4 r r r r | :4 0.6 2.6 3.6 r |");
+        byte[] bytes = GuitarProWriter.ToBytes(part);
+        var heading = new SheetHeading("Riff", "Part 1 of 1 · bars 1-3", "Key E/C#m");
+
+        var first = SheetWriter.Make(bytes, heading, new SheetSettings());
+        var second = SheetWriter.Make(bytes, heading, new SheetSettings());
+
+        Assert.Equal(first.Bytes, second.Bytes);
+        Assert.Equal("", OutputValidator.CheckPdf(first.Bytes, first.PageCount));
+        Assert.NotEqual("", OutputValidator.CheckPdf(first.Bytes, first.PageCount + 1));
+    }
+
+    [Fact]
+    public void Settings_WithoutSheetSection_LoadSheetDefaults()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<WizardSettings>("{\"FormatVersion\":1}")!;
+
+        Assert.False(settings.Sheets.MakeSheets);
+        Assert.True(settings.Sheets.TidyRests);
+        Assert.True(settings.HasAllParts() || settings.Input.InputFolder == "");
+    }
+}

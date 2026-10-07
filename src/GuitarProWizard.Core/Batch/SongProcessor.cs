@@ -401,7 +401,7 @@ public sealed partial class SongProcessor
         try
         {
             var writer = new PartWriter(settings, usedPaths);
-            writer.Write(song.Pool, job.Group, part, variants, partReport);
+            writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport));
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
         {
@@ -470,6 +470,36 @@ public sealed partial class SongProcessor
         };
     }
 
+    /// <summary>
+    /// The heading of the part's printed sheet: the song title, "Part 2 of 5 · Chorus · bars 17-32" and the key the
+    /// part is written in (after any key move).
+    /// </summary>
+    private static Sheets.SheetHeading SheetHeadingFor(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport)
+    {
+        string title = string.IsNullOrWhiteSpace(song.Score.Title) ? Path.GetFileNameWithoutExtension(report.SourcePath) : song.Score.Title.Trim();
+        var writtenParts = job.Parts.Where(candidate => !candidate.IsDropped).ToList();
+        var partLine = new List<string> { $"Part {writtenParts.IndexOf(part) + 1} of {writtenParts.Count}" };
+        if (part.SectionName.Length > 0)
+        {
+            partLine.Add(part.SectionName);
+        }
+
+        if (partReport.OriginalBars.Length > 0)
+        {
+            partLine.Add($"bars {partReport.OriginalBars}");
+        }
+
+        if (job.Group.Name.Length > 0)
+        {
+            partLine.Add(job.Group.Name);
+        }
+
+        var keyNow = report.KeyAfter.Length > 0 && KeyNames.TryParse(report.KeyAfter, out MusicalKey moved) ? moved : report.Facts?.Key.Key;
+        string keyText = keyNow?.Text ?? "";
+        string details = keyText.Length > 0 ? $"Key {keyText}" : "";
+        return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
+    }
+
     /// <summary>" (beats 3-4)" for a part that is a piece of one bar (Every N beats), otherwise "".</summary>
     private static string BeatsLabel(LoadedSong song, PartPlan part)
     {
@@ -521,10 +551,11 @@ public sealed partial class SongProcessor
             variants.Add(new OutputVariant(PracticeSpeeds.FullSpeed, true, []));
         }
 
-        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, variant.NameSuffix) }).ToList();
+        // The speed-up file plays the part several times; a printed sheet of it would only repeat the part.
+        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
     }
 
-    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, string nameSuffix)
+    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, string nameSuffix, bool includeSheet)
     {
         string songName = SongNameOf(report.SourcePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
@@ -544,7 +575,7 @@ public sealed partial class SongProcessor
         };
         AddSongValues(values, report);
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name);
-        var extensions = OutputExtensions();
+        var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
         string baseName = FileNamer.FitFileName(folder, FileNamer.Render(settings.Output.FileNameTemplate, values), nameSuffix + longestExtension) + nameSuffix;
@@ -599,7 +630,8 @@ public sealed partial class SongProcessor
         return folder;
     }
 
-    private List<string> OutputExtensions() => OutputFormats.ExtensionsFor(settings.Output.Format);
+    private List<string> OutputExtensions(bool includeSheet = true) =>
+        OutputFormats.ExtensionsFor(settings.Output.Format, settings.Sheets.MakeSheets && includeSheet);
 
     private static PartReport CancelledPart(PartPlan part) => new()
     {

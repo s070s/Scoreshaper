@@ -13,12 +13,12 @@ public sealed class CleanPlan
 }
 
 /// <summary>
-/// Deletes what this app writes into the output folder: Guitar Pro (.gp) and MIDI (.mid) files, unfinished
-/// temporary files and the _reports folder. Other files are kept; folders left empty are removed.
+/// Deletes what this app writes into the output folder: Guitar Pro (.gp), MIDI (.mid) and PDF sheet (.pdf) files,
+/// unfinished temporary files and the _reports folder. Other files are kept; folders left empty are removed.
 /// </summary>
 public static class OutputCleaner
 {
-    private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, PartWriter.TemporarySuffix];
+    private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, PartWriter.TemporarySuffix];
 
     public static CleanPlan Plan(string outputFolder, string inputFolder)
     {

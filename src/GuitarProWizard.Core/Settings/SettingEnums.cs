@@ -18,6 +18,18 @@ public enum ExistingFileMode { Skip, Overwrite, AddNumber }
 /// <summary>CatalogOnly: songs are only described in the catalog; no song files are written.</summary>
 public enum OutputFormat { GuitarProAndMidi, GuitarPro, Midi, CatalogOnly }
 
+/// <summary>Paper size of printed sheets.</summary>
+public enum PaperSize { A4, Letter }
+
+/// <summary>Which staves a stringed track shows on printed sheets (keyboards, vocals and drums always show notes).</summary>
+public enum SheetStaves { NotesAndTab, TabOnly, NotesOnly }
+
+/// <summary>Size of the music on printed sheets: Normal fits more bars, Large is easier to read from a stand.</summary>
+public enum SheetNoteSize { Normal, Large }
+
+/// <summary>Close small gaps on sheets: a rest up to this length after a note becomes part of the note (Off = never).</summary>
+public enum SheetGapLimit { Off, ThirtySecond, Sixteenth }
+
 public enum TransposeMode { Off, BySemitones, ToKey }
 
 /// <summary>Which way a song moves to reach the chosen key: the shorter way (up to 6 semitones), always up, or always down.</summary>
