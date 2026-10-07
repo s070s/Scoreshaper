@@ -5,6 +5,7 @@ using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The view model is disposed when the window has closed (Closed event).")]
 public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
@@ -22,9 +23,9 @@ public partial class MainWindow : Window
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
+        Closed += (_, _) => viewModel.Dispose();
     }
 
-    /// <summary>Keeps the newest log line in view.</summary>
     /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>
     private void OnHelpButtonClick(object sender, RoutedEventArgs eventArgs)
     {
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    /// <summary>Keeps the newest log line in view.</summary>
     private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
     {
         if (viewModel.LogLines.Count == 0)

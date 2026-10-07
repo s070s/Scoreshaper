@@ -75,7 +75,7 @@ public sealed partial class MainViewModel
     /// <summary>The short how-to in the empty results table, before the first run.</summary>
     public bool ShowGettingStarted => Results.Count == 0 && !IsRunning;
 
-    public bool IsIdle => !IsRunning;
+    public bool IsIdle => !IsRunning && !IsWatching;
 
     public ObservableCollection<string> LogLines { get; } = [];
 
@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
 
     public bool HasKeyChoices => KeyChoiceRows.Count > 0;
 
-    private bool CanRun() => !IsRunning && !HasProblems;
+    private bool CanRun() => !IsRunning && !IsWatching && !HasProblems;
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
 
@@ -128,7 +128,8 @@ public sealed partial class MainViewModel
         cancellation?.Cancel();
     }
 
-    private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null)
+    /// <param name="isWatchBatch">A run started by the watch folder: the log is kept and nothing goes to the Recycle Bin.</param>
+    private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false)
     {
         string diskProblem = previewOnly ? "" : DiskSpace.ProblemFor(Settings.OutputFolder);
         if (diskProblem.Length > 0)
@@ -138,8 +139,14 @@ public sealed partial class MainViewModel
         }
 
         WizardSettings runSettings = Settings.ToSettings();
+        if (isWatchBatch && runSettings.Library.ExactCopies == CopyMode.RecycleBin)
+        {
+            // Nobody may be watching the screen, so copies are only skipped, never moved.
+            runSettings.Library.ExactCopies = CopyMode.Skip;
+        }
+
         SaveLastSettings();
-        PrepareForRun(previewOnly);
+        PrepareForRun(previewOnly, keepLog: isWatchBatch);
 
         using var runCancellation = new CancellationTokenSource();
         cancellation = runCancellation;
@@ -192,11 +199,15 @@ public sealed partial class MainViewModel
         GC.Collect();
     }
 
-    private void PrepareForRun(bool previewOnly)
+    private void PrepareForRun(bool previewOnly, bool keepLog = false)
     {
         Results = [];
         RunNotice = "";
-        LogLines.Clear();
+        if (!keepLog)
+        {
+            LogLines.Clear();
+        }
+
         ProgressPercent = 0;
         FilesText = "0 / 0";
         CurrentFile = "";

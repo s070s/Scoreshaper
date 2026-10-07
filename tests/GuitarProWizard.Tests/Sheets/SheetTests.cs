@@ -106,6 +106,19 @@ public class SheetTests
     }
 
     [Fact]
+    public void SheetCleaner_BarWithGraceNote_KeepsItsRestsAndNotes()
+    {
+        const string Song = "\\title \"T\" . :2 r :8 3.3{gr} 5.3 5.3 5.3 5.3 |";
+        var original = TestSongs.FromAlphaTex(Song);
+        var copy = TestSongs.FromAlphaTex(Song);
+
+        SheetCleaner.Clean(copy, new SheetSettings());
+
+        Assert.Equal("", SheetVerifier.Compare(original, copy, SheetGapLimit.Off));
+        Assert.Equal(Duration.Half, copy.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+    }
+
+    [Fact]
     public void SheetVerifier_LongerNoteWithGapsOff_Fails()
     {
         const string Song = "\\title \"T\" . :16 0.6 r :8 0.6 :4 0.6 0.6 0.6 |";

@@ -633,6 +633,8 @@
                   Command="{Binding ProcessCommand}" ToolTip="Make the new files." />
           <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
                   ToolTip="Stop after the current song. Finished files stay." />
+          <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
+                  ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
           <Button DockPanel.Dock="Right" Content="Delete results…" Command="{Binding CleanOutputFolderCommand}"
                   ToolTip="Delete the Guitar Pro and MIDI files and reports this app made in the output folder. Asks first; other files are kept." />
           <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"

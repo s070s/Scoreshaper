@@ -1,0 +1,107 @@
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
+
+namespace GuitarProWizard.Tests.Watching;
+
+public class WatchTests
+{
+    private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(2);
+    private static readonly DateTime Start = new(2026, 10, 8, 1, 0, 0);
+    private const string Song = @"C:\Songs\Riff.gp5";
+
+    private static FileLook Present(long size, bool readable = true) => new(true, readable, size, Start);
+
+    [Fact]
+    public void WatchedFiles_FileStillChanging_IsNotReady()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(1), _ => Present(100)));
+    }
+
+    [Fact]
+    public void WatchedFiles_QuietFileWithSameSizeTwice_IsReady()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => Present(100)));
+        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(4), _ => Present(100)));
+        Assert.Equal(0, watched.Count);
+    }
+
+    [Fact]
+    public void WatchedFiles_GrowingFile_WaitsUntilItStopsGrowing()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => Present(100)));
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(4), _ => Present(200)));
+        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(5), _ => Present(200)));
+    }
+
+    [Fact]
+    public void WatchedFiles_LockedFile_WaitsUntilItCanBeOpened()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+
+        watched.TakeSettled(Start.AddSeconds(3), _ => Present(100, readable: false));
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(4), _ => Present(100, readable: false)));
+        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(5), _ => Present(100)));
+    }
+
+    [Fact]
+    public void WatchedFiles_DeletedFile_IsForgotten()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+
+        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => new FileLook(false, false, 0, DateTime.MinValue)));
+        Assert.Equal(0, watched.Count);
+    }
+
+    [Fact]
+    public void FolderWatcher_OnlySongFilesOutsideTheSaveFolder_Count()
+    {
+        using var folder = new TempFolder("gpw-watch-rules");
+        string output = Path.Combine(folder.Path, "Practice parts");
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".gp5", ".mid"] };
+        using var watcher = new FolderWatcher(input, output, _ => { });
+
+        Assert.True(watcher.IsSongFile(Path.Combine(folder.Path, "Riff.gp5")));
+        Assert.False(watcher.IsSongFile(Path.Combine(output, "Riff - 01.gp5")));
+        Assert.False(watcher.IsSongFile(Path.Combine(folder.Path, "Riff.gp5.crdownload")));
+        Assert.False(watcher.IsSongFile(Path.Combine(folder.Path, "notes.txt")));
+    }
+
+    [Fact]
+    public async Task FolderWatcher_NewSongCopiedIn_IsReportedOnce()
+    {
+        using var folder = new TempFolder("gpw-watch-copy");
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".gp"] };
+        var reported = new List<string>();
+        using var watcher = new FolderWatcher(input, Path.Combine(folder.Path, "out"), songs =>
+        {
+            lock (reported)
+            {
+                reported.AddRange(songs);
+            }
+        });
+
+        byte[] song = TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 5.6 |"));
+        await File.WriteAllBytesAsync(Path.Combine(folder.Path, "New song.gp"), song);
+        for (int wait = 0; wait < 100 && reported.Count == 0; wait++)
+        {
+            await Task.Delay(100);
+        }
+
+        await Task.Delay(1500);
+        lock (reported)
+        {
+            Assert.Equal(["New song.gp"], reported);
+        }
+    }
+}

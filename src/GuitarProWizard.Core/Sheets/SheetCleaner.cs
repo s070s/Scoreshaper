@@ -74,8 +74,11 @@ public static class SheetCleaner
             return false;
         }
 
+        // A grace note before the beat borrows time from the beat before it, so played and written lengths differ there.
+        var voices = bar.Voices.Where(voice => !voice.IsEmpty).ToList();
+        bool hasGraceNotes = voices.SelectMany(voice => voice.Beats).Any(beat => beat.GraceType != GraceType.None);
         int barTicks = MeterGrid.BarTicks(master);
-        return bar.Voices.Where(voice => !voice.IsEmpty).All(voice => VoiceTicks(voice) == barTicks);
+        return !hasGraceNotes && voices.All(voice => VoiceTicks(voice) == barTicks);
     }
 
     private static int VoiceTicks(Voice voice) => voice.Beats.Sum(beat => (int)beat.PlaybackDuration);
