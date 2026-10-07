@@ -167,6 +167,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
 | `release/images/avatar-512.png` | Profile picture on Gumroad and itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
+| `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; the PDF can be a free sample download |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
 
