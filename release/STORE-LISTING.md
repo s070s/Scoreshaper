@@ -13,8 +13,8 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
    the old internal name GuitarProWizard; buyers never see it.
 2. **Seller name (done).** The license texts and the program say "s070s". On each store, use your
    store user name; the store shows the buyer who sells.
-3. **License keys (decided: none for now).** The app does not check keys. Gumroad can still create a
-   key per sale, so you can recognise buyers for support.
+3. **License keys (decided: not checked by the app).** Gumroad creates a key per sale (done), so you can
+   recognise buyers for support; a later version could check keys (for example through Lemon Squeezy).
 4. **Signing (decided: none).** The exe is not signed. Windows shows "Windows protected your PC"
    until enough people have downloaded it; the quick start guide and the FAQ tell buyers to click
    "More info", then "Run anyway".
@@ -156,33 +156,60 @@ title and, if possible, attach the log.txt file from the output folder's _report
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
-| `release/images/banner-1920x1080.png` | itch.io page banner, social posts |
+| `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
+| `release/images/avatar-512.png` | Profile picture on Gumroad and itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
+| `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
+| `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
 
-## 5. Gumroad – step by step
+## 5. Live stores (set up 2026-10-07)
 
-1. gumroad.com → **New product** → type **Digital product**.
-2. Name, price USD 19, description (section 3), cover 1280x720 and thumbnail 600x600.
-3. **Content:** upload the zip. Optionally add the quick start text as a page.
-4. **Settings:** turn on **"Generate a unique license key per sale"** – keys are not checked by the app
-   yet, but they let you identify buyers for support and a later version can check them.
-5. **Checkout:** add the refund policy text; leave "Allow customers to pay what they want" off or set
-   the minimum to 19.
-6. Add an **offer code** (for example LAUNCH, USD 5 off, 2 weeks).
-7. Publish, buy it once yourself with a 100% offer code, and test the download on another PC.
+Both pages went live on 2026-10-07. What was set, so a later update keeps it the same:
 
-## 6. itch.io – step by step
+| Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
+|---|---|---|
+| Name | Full store title (section 3) | `ScoreShaper`; tagline as short description |
+| Price | USD 19 (switch the € sign to $ next to the price) | Paid, minimum USD 19, buyers may pay more |
+| Launch price | Code **LAUNCH**, USD 5 off, auto-applied, until 2026-10-21 | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
+| Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
+| License keys | Inserted on the Content tab (Insert → License key); one per sale | – |
+| Refund | 14 days, text from section 3 | – |
+| Taxes | Gumroad handles VAT | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
+| Payouts | Bank account, weekly, USD 100 minimum | Chosen when requesting the first payout |
+| Discovery | Discover category Music & Sound Design, 10 tags; shown only after the first real sale and Gumroad's review | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
+| Other | Follow-up email workflow "Review request after 3 days" saved as draft: Gumroad allows publishing only after USD 100 earned and a first payout | AI disclosure: **Yes** (Graphics, Text & Dialog, Code; the app was built with Claude). Comments on. Theme: banner image, links and buttons #0067C0 |
+| Profile | Name "George (s070s)", bio, avatar, Inter font, highlight #0067C0, Products page | Display name "George (s070s)", account type "Developing and uploading games" |
 
-1. itch.io → **Upload new project**. Kind of project: **Downloadable**. Classification: **Tools**.
-2. Pricing: **Paid**, USD 19 minimum, "Let people pay more" on. Turn on tax collection.
-3. Upload the zip and tick **Windows** as its platform. The `.itch.toml` inside lets the itch.io app
-   start the program with one click.
-4. Cover image 630x500, screenshots, banner 1920x1080, description, tags (section 3).
-5. Optional: upload new versions with itch.io's **butler** tool, so buyers get updates in the itch.io
-   app:
-   `butler push release/out/ScoreShaper-1.1.0-win-x64 <your-itch-name>/scoreshaper:windows --userversion 1.1.0`
-6. Visibility: **Draft** → test the download → **Public**.
+**Download & install instructions (itch.io field):** unzip (right-click → Extract All), double-click
+ScoreShaper.exe, on "Windows protected your PC" click "More info" → "Run anyway"; QUICK-START.txt explains the Start
+tab. Requirements: Windows 10 or 11 (64-bit), no account or internet.
 
+**Rules to keep:** never buy your own product to unlock Gumroad Discover or fake reviews (both stores treat it as
+fraud); keep the AI disclosure honest; one-time test purchases with the 100 % code or a download key are fine.
+
+## 6. Updating the stores with a new version
+
+1. Gumroad: product → **Content** → replace the zip; update the checksum line and the version detail.
+2. itch.io: **Edit tool** → upload the new zip, tick **Windows**, hide or delete the old file. Or with **butler**,
+   so buyers get updates in the itch.io app:
+   `butler push release/out/ScoreShaper-<version>-win-x64 s070s/scoreshaper:windows --userversion <version>`
+3. Gumroad **Emails → New email** to tell buyers about the update; post an itch.io **Devlog**.
+
+### 6b. Demo video – how it was made (redo after big UI changes)
+
+Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install Gyan.FFmpeg`). Steps:
+1. **Demo songs, no real artists' music:** 40 original songs written as alphaTex (guitar, bass, drums), 80 bars
+   each with sections Intro, Verse, Pre-chorus, Chorus, Bridge, Interlude, Solo, Outro and 8 different riff bars per
+   section, then converted with the CLI presets "Whole song → Guitar Pro" (songs 1–30) and "Whole song → MIDI"
+   (31–40). Short or repetitive songs collapse into a single part after duplicates are removed, which makes the
+   splitting look weak; with 80 varied bars every song gives 4 parts.
+2. The folder was mapped to a drive letter (`subst T: <folder>`) so the app shows `T:\Guitar Tabs` and
+   `T:\Practice Parts`; the app settings were backed up first and restored afterwards (`subst T: /d` at the end).
+3. A PowerShell script drove the app with Windows UI Automation (choose the preset, Process, Show all settings, open
+   the tabs and the tuning list) and saved frames of the window with PrintWindow at 8 frames per second,
+   including the open drop-down lists.
+4. FFmpeg put the frames on captioned blue backgrounds with a slow zoom, added a title and an end card, cross-faded
+   the scenes and wrote 16:9 and 9:16 MP4 files with a silent sound track (add music on YouTube or TikTok).
 ## 7. Other small-creator stores
 
 | Store | Good for | Notes |
@@ -204,4 +231,5 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 - [ ] Screenshots and covers up to date (`pwsh release/make-images.ps1` after new screenshots)
 - [ ] Store pages filled in, prices and launch code set
 - [ ] Test purchase made on each store
+- [ ] Demo video still matches the app (section 6b)
 - [ ] SHA-256 checksum (`.sha256.txt` next to the zip) added to the page, so buyers can check the file

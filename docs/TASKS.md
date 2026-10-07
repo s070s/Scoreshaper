@@ -7,8 +7,11 @@ history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last up
 
 | # | Task | Who | Notes |
 |---|---|---|---|
-| 1 | Promote the launch (both stores live since 2026-10-07: s070s.gumroad.com/l/scoreshaper and s070s.itch.io/scoreshaper; launch price USD 14 until 2026-10-21) | Owner | Make a 60-second screen video and post it with the store links in guitar and MIDI communities; add the video link to the itch.io page. |
+| 1 | Promote the launch (both stores live since 2026-10-07: s070s.gumroad.com/l/scoreshaper and s070s.itch.io/scoreshaper; launch price USD 14 until 2026-10-21) | Owner | Upload `release/video/ScoreShaper-demo-16x9.mp4` to YouTube and put the link on the itch.io page ("Gameplay video or trailer"); post the 9x16 video on Shorts/TikTok; post both links in guitar and MIDI communities (read each group's rules). |
+| 1a | Finish the store tests | Owner | Gumroad: buy with the 100 % code in a private window and start the app. itch.io: start the app from the download-key test, then delete that key (Distribute → Download keys). |
 | 1b | Publish the Gumroad workflow "Review request after 3 days" | Owner | Gumroad allows it only after USD 100 earned and a first payout. Publish with "Also send to past customers" on. |
+| 1c | Check that itch.io lists the page | Owner | By 2026-10-14 search itch.io for "ScoreShaper"; if it is still missing, ask itch.io support whether the page waits for review. Gumroad Discover follows after the first real sale. |
+| 1d | Ask a Greek accountant | Owner | Whether to register a business activity (έναρξη δραστηριότητας) for the sales, and how to declare the income. US tax: W-8BEN on itch.io, 0 % withholding. |
 | 2 | Make every detection method more accurate | Claude (Opus 5.5, High effort) | Paste [prompts/detection-accuracy.md](prompts/detection-accuracy.md) into a new session. It measures first, improves, and proves no result got worse. |
 
 ## Regular upkeep
