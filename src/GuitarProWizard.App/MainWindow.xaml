@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
-        Title="TabWizard"
+        Title="ScoreShaper"
         Width="1280" Height="860" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">

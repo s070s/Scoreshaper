@@ -5,7 +5,7 @@ The list of what the app detects today is in README.md and in this prompt's "Det
 
 ---
 
-You are improving the accuracy of every detection method in TabWizard (repo: C:\Users\GS\Desktop\GuitarProWizard),
+You are improving the accuracy of every detection method in ScoreShaper (repo: C:\Users\GS\Desktop\GuitarProWizard),
 a .NET 10 WPF + CLI app that batch-processes Guitar Pro / MIDI / MusicXML files with alphaTab 1.8.4 and DryWetMIDI.
 Follow .claude/CLAUDE.md exactly (beginner-readable code, CRLF, PowerShell 7, ask before adding dependencies,
 finish with build + tests + live test, report format). Read MAINTAINING.md, README.md and docs/TASKS.md first.

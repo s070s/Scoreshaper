@@ -1,4 +1,4 @@
-TABWIZARD - VERSION HISTORY
+SCORESHAPER - VERSION HISTORY
 
 1.1.0 (2026-10)
 - Transpose by semitones, or move every song to one key (keys found from the notes played; a
@@ -17,7 +17,7 @@ TABWIZARD - VERSION HISTORY
   to save); every preset explains in one sentence what it does; all other settings appear with
   "Show all settings". Plain statuses (Ready, Done) and fewer columns in the results.
 - Shorter, plainer setting names.
-- Safer: unexpected problems are saved with their details in %LocalAppData%\TabWizard\logs; settings
+- Safer: unexpected problems are saved with their details in %LocalAppData%\ScoreShaper\logs; settings
   from older and newer versions keep loading (only values that cannot be read get their default);
   a file too big to be a song fails with a clear reason; Process first checks that the save drive
   has room; reports and catalogs are never left half-written.

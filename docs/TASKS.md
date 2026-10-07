@@ -1,4 +1,4 @@
-# TabWizard – open tasks
+# ScoreShaper – open tasks
 
 The one list of work that is still open. Done work is in [release/CHANGELOG.txt](../release/CHANGELOG.txt) and the Git
 history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-06.

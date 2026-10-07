@@ -1,4 +1,4 @@
-# Maintaining TabWizard
+# Maintaining ScoreShaper
 
 How to keep the app building, safe and working for many years. Read this before any upgrade.
 Open work and dates are in [docs/TASKS.md](docs/TASKS.md).
@@ -15,7 +15,7 @@ Open work and dates are in [docs/TASKS.md](docs/TASKS.md).
 | `.github/workflows/build.yml` | Builds, tests and packs on every push, and once a month even without changes. |
 | `.github/dependabot.yml` | Proposes package and build-step updates once a month, as one pull request each. |
 
-The released `TabWizard.exe` contains its own .NET, so it keeps running on Windows 10 and 11 without any install,
+The released `ScoreShaper.exe` contains its own .NET, so it keeps running on Windows 10 and 11 without any install,
 also after Microsoft stops updating .NET 10.
 
 ## Yearly check (about 30 minutes)
@@ -32,7 +32,7 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 2. In the four `.csproj` files change `net10.0` to `net12.0` (the app keeps its `-windows` ending).
 3. In `Directory.Build.props` change `AnalysisLevel` to `12.0-recommended` and fix the new warnings.
 4. Run `dotnet restore --force-evaluate` to renew the lock files.
-5. Run the library check below, then `pwsh release/make-release.ps1`, and start the new `TabWizard.exe` once.
+5. Run the library check below, then `pwsh release/make-release.ps1`, and start the new `ScoreShaper.exe` once.
 
 ## Upgrade a package
 
@@ -56,14 +56,14 @@ as a failed song with a reason in `_reports/<time>/report.csv`.
 
 ## Settings files
 
-Settings and presets are in `%AppData%\TabWizard`. Each file records its `FormatVersion`.
+Settings and presets are in `%AppData%\ScoreShaper`. Each file records its `FormatVersion`.
 When the meaning of a saved setting changes, raise `WizardSettings.CurrentFormatVersion` and add the upgrade step to
 `SettingsStore.Upgrade`, and add the old file to `tests/.../SettingsCompatibilityTests.cs`. Values a version cannot
 read keep their defaults, everything else is kept, and the original file is kept as a dated copy.
 
 ## Problem logs
 
-Unexpected problems are saved with full details in `%LocalAppData%\TabWizard\logs` (newest 20 kept).
+Unexpected problems are saved with full details in `%LocalAppData%\ScoreShaper\logs` (newest 20 kept).
 Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 
 ## Make a release

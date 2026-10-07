@@ -1,4 +1,4 @@
-# Builds, tests and packs TabWizard on every push and pull request, so a broken build or test is seen at once.
+# Builds, tests and packs ScoreShaper on every push and pull request, so a broken build or test is seen at once.
 # The SDK comes from global.json and the packages from packages.lock.json, so this build matches a local one.
 name: Build
 
@@ -34,7 +34,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TabWizard-win-x64
+          name: ScoreShaper-win-x64
           path: |
             release/out/*.zip
             release/out/*.sha256.txt

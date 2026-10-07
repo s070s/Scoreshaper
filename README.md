@@ -1,4 +1,4 @@
-# TabWizard
+# ScoreShaper
 
 Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
@@ -22,7 +22,7 @@ dotnet test
 dotnet run --project src/GuitarProWizard.App
 ```
 
-The **Start** tab walks through the three steps every run needs: **1. Your songs** (the input folder), **2. What to do** (a preset, grouped, with one sentence on what it does) and **3. Where to save** (the output folder); then press **Preview** (shows the plan, writes nothing) or **Process**. Every other setting is on the tabs shown by **Show all settings**. Before the first run the results area says what to do; the table shows plain statuses (Ready, Done, Failed, Skipped) and the most useful columns, with **More columns** for the rest. Settings and your own presets are kept in `%AppData%\TabWizard\`.
+The **Start** tab walks through the three steps every run needs: **1. Your songs** (the input folder), **2. What to do** (a preset, grouped, with one sentence on what it does) and **3. Where to save** (the output folder); then press **Preview** (shows the plan, writes nothing) or **Process**. Every other setting is on the tabs shown by **Show all settings**. Before the first run the results area says what to do; the table shows plain statuses (Ready, Done, Failed, Skipped) and the most useful columns, with **More columns** for the rest. Settings and your own presets are kept in `%AppData%\ScoreShaper\`.
 
 ## Make a release
 
@@ -30,9 +30,9 @@ The **Start** tab walks through the three steps every run needs: **1. Your songs
 dotnet publish src/GuitarProWizard.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableSingleFileAnalyzer=false -o publish
 ```
 
-The result, `publish\TabWizard.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**. The program is called TabWizard; the code folders and namespaces keep the older internal name GuitarProWizard.
+The result, `publish\ScoreShaper.exe` (about 140 MB), runs on any 64-bit Windows PC without installing .NET. The file is not signed, so Windows may first show "Windows protected your PC": choose **More info**, then **Run anyway**. The program is called ScoreShaper; the code folders and namespaces keep the older internal name GuitarProWizard.
 
-For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds the program and packs `release/out/TabWizard-<version>-win-x64.zip` with the quick start guide, the EULA, the third-party notices and the version history, plus a SHA-256 checksum. `pwsh release/make-images.ps1` makes the store covers from the screenshots in `release/images`. Store texts, price and step-by-step setup for Gumroad, itch.io and other stores are in [release/STORE-LISTING.md](release/STORE-LISTING.md). The version number lives in `Directory.Build.props`.
+For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds the program and packs `release/out/ScoreShaper-<version>-win-x64.zip` with the quick start guide, the EULA, the third-party notices and the version history, plus a SHA-256 checksum. `pwsh release/make-images.ps1` makes the store covers from the screenshots in `release/images`. Store texts, price and step-by-step setup for Gumroad, itch.io and other stores are in [release/STORE-LISTING.md](release/STORE-LISTING.md). The version number lives in `Directory.Build.props`.
 
 ## Run from the command line
 
@@ -40,7 +40,7 @@ For the stores, run `pwsh release/make-release.ps1`: it runs the tests, builds t
 dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --output output --preset "Whole song → MIDI"
 ```
 
-Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C, 4 = an unexpected problem (details saved in `%LocalAppData%\TabWizard\logs`). With `--dry-run` the summary says "Planned" instead of "Successful".
+Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Split + match + remove duplicates"), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C, 4 = an unexpected problem (details saved in `%LocalAppData%\ScoreShaper\logs`). With `--dry-run` the summary says "Planned" instead of "Successful".
 
 Built-in presets (39):
 
@@ -145,7 +145,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%. Because songs load one at a time, more than about 4 cores add little speed.
 - Memory: loading one very large song briefly needs about 650 MB. "Write out repeats" can reach about 1.8 GB for a run, because each repeated bar needs another full copy of the song (alphaTab cannot copy bars).
 - Settings and preset files record their format version. Values that cannot be read (a damaged file, or a choice added by a newer version) keep their defaults and everything else is kept; the old file is kept next to it as a dated `.damaged-…json` or `.from-newer-version-…json` copy. A file without a needed section falls back to defaults.
-- Unexpected problems are saved with full details in `%LocalAppData%\TabWizard\logs` (`problem-<time>.txt`, newest 20 kept); the window, the run log and the command line tool say where.
+- Unexpected problems are saved with full details in `%LocalAppData%\ScoreShaper\logs` (`problem-<time>.txt`, newest 20 kept); the window, the run log and the command line tool say where.
 - Song files over 200 MB are refused as "too big to be a song". Process (not Preview) does not start when the save drive has less than 100 MB free.
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
@@ -161,6 +161,6 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 
 ## License
 
-TabWizard is commercial software: copyright (c) 2026 s070s, all rights reserved (see [LICENSE](LICENSE)). Buyers use the program under the end-user license agreement in [release/EULA.txt](release/EULA.txt).
+ScoreShaper is commercial software: copyright (c) 2026 s070s, all rights reserved (see [LICENSE](LICENSE)). Buyers use the program under the end-user license agreement in [release/EULA.txt](release/EULA.txt).
 
 The libraries it uses keep their own licenses: [alphaTab](https://github.com/CoderLine/alphaTab) (MPL-2.0, with the Bravura font under the SIL Open Font License), [DryWetMIDI](https://github.com/melanchall/drywetmidi) (MIT), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT) and the .NET runtime and WPF (MIT). Their notices are in [release/THIRD-PARTY-NOTICES.txt](release/THIRD-PARTY-NOTICES.txt), which ships inside every release zip.

@@ -1,13 +1,16 @@
-# TabWizard – store listing kit
+# ScoreShaper – store listing kit
 
-Everything needed to put TabWizard on Gumroad, itch.io and similar small-creator stores.
+Everything needed to put ScoreShaper on Gumroad, itch.io and similar small-creator stores.
 Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/make-images.ps1` (covers).
 
 ## 1. Before the first sale
 
-1. **Product name (done).** The product is called **TabWizard**, without the "Guitar Pro" trademark in
-   its name. The texts only say it *works with* Guitar Pro files and carry the trademark note. The code
-   folders keep the old internal name GuitarProWizard; buyers never see it.
+1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
+   before the first sale). "Score" fits tabs, MIDI and MusicXML alike, so MIDI-only users feel addressed
+   too, and "Shaper" says the app reshapes songs in many ways. ScoreForge was dropped because a
+   different ScoreForge is already sold on itch.io. The name has no "Guitar Pro" trademark in it; the
+   texts only say it *works with* Guitar Pro files and carry the trademark note. The code folders keep
+   the old internal name GuitarProWizard; buyers never see it.
 2. **Seller name (done).** The license texts and the program say "s070s". On each store, use your
    store user name; the store shows the buyer who sells.
 3. **License keys (decided: none for now).** The app does not check keys. Gumroad can still create a
@@ -34,7 +37,7 @@ Why this price:
 - **Niche desktop tools** for musicians on these stores mostly sell between USD 9 and 29 one-time.
   Above about USD 30, buyers start comparing with full programs such as Guitar Pro itself, which costs
   several times more (check the current price before quoting it).
-- **The buyer already owns Guitar Pro files** and often Guitar Pro. TabWizard saves them hours of
+- **The buyer already owns Guitar Pro files** and often Guitar Pro. ScoreShaper saves them hours of
   manual cutting, but it is an add-on, not a replacement, so it should cost a fraction of Guitar Pro.
 - **No subscription:** the app works offline and has no running costs; a one-time price fits what
   buyers of desktop tools expect and avoids refund requests.
@@ -43,20 +46,28 @@ Why this price:
 
 ## 3. Texts
 
-**Name:** TabWizard
+**Name:** ScoreShaper
+
+**Store title (use it as the product name on every store, so searches find every task):**
+ScoreShaper – Split, Transpose, Retune, Convert & Catalog Guitar Pro, MIDI & MusicXML Songs
 
 **Tagline (short, about 80 characters):**
-Cut hundreds of Guitar Pro and MIDI songs into practice parts – in one click.
+Split, transpose, retune and convert hundreds of Guitar Pro and MIDI songs at once.
 
 **Short description (for cards and search, under 160 characters):**
-Windows tool that batch-splits Guitar Pro and MIDI songs into practice loops, finds repeated riffs,
-removes duplicates and saves Guitar Pro and MIDI files.
+Windows batch tool for Guitar Pro, MIDI and MusicXML: practice loops, transpose, retune, practice
+speeds, MIDI to tab, track edits and a song catalog.
+
+**First line of every description (lists all tasks once):**
+Split into practice loops · Find repeated riffs · Edit tracks · Transpose or move to one key · Retune ·
+Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 
 **Long description:**
 
 > Practising songs means cutting them into small parts – intro, verse riff, solo, the tricky four
-> bars. Doing that by hand in Guitar Pro takes minutes per song. TabWizard does it for your whole
-> library at once.
+> bars – and often changing their key, tuning or speed. Doing that by hand in Guitar Pro or a MIDI
+> editor takes minutes per song. ScoreShaper does it for your whole library at once, for guitarists,
+> bassists, drummers and keyboard players alike.
 >
 > **What it does**
 > - Cuts songs into parts by sections, every N bars, every N beats (down to one beat), by repeats, by
@@ -90,7 +101,7 @@ removes duplicates and saves Guitar Pro and MIDI files.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
 > files; any MIDI player opens the .mid results.
 >
-> *Guitar Pro is a trademark of Arobas Music. TabWizard is an independent product and is not
+> *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not
 > made, endorsed or supported by Arobas Music.*
 
 **Feature list (for stores with bullet fields):**
@@ -111,7 +122,9 @@ removes duplicates and saves Guitar Pro and MIDI files.
 
 **Tags / keywords:** guitar, guitar pro, tabs, tablature, midi, musicxml, practice, music, musician,
 guitar teacher, batch, converter, splitter, transpose, retune, drop d, loops, riffs, catalog, windows,
-tool, utility.
+tool, utility, midi splitter, midi transpose, midi practice, piano, keyboard, drums, bass.
+For stores with a tag limit (itch.io allows 10): guitar pro, midi, tablature, practice, transpose,
+retune, midi to tab, batch, musicxml, windows.
 
 **FAQ:**
 - *Does it change my files?* No, it only reads them. The one exception is optional: exact copies can be
@@ -127,19 +140,19 @@ tool, utility.
   reason for each, and the rest of the run carries on.
 
 **Refund policy text:**
-If TabWizard does not work on your PC or with your files, write within 14 days and you get a full
+If ScoreShaper does not work on your PC or with your files, write within 14 days and you get a full
 refund.
 
 **Support text:**
 Questions or problems? Message me through this page. Please mention the version number from the window
 title and, if possible, attach the log.txt file from the output folder's _reports folder. After a
-"Something went wrong" message, please also attach the newest file from %LocalAppData%\TabWizard\logs.
+"Something went wrong" message, please also attach the newest file from %LocalAppData%\ScoreShaper\logs.
 
 ## 4. Files to upload
 
 | File | Use |
 |---|---|
-| `release/out/TabWizard-1.1.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-1.1.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -167,7 +180,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 4. Cover image 630x500, screenshots, banner 1920x1080, description, tags (section 3).
 5. Optional: upload new versions with itch.io's **butler** tool, so buyers get updates in the itch.io
    app:
-   `butler push release/out/TabWizard-1.1.0-win-x64 <your-itch-name>/tabwizard:windows --userversion 1.1.0`
+   `butler push release/out/ScoreShaper-1.1.0-win-x64 <your-itch-name>/scoreshaper:windows --userversion 1.1.0`
 6. Visibility: **Draft** → test the download → **Public**.
 
 ## 7. Other small-creator stores
@@ -186,7 +199,7 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
 - [ ] `pwsh release/make-release.ps1` – all tests pass, zip made (or download the zip from the green
-      GitHub build of that commit: Actions → Build → TabWizard-win-x64)
+      GitHub build of that commit: Actions → Build → ScoreShaper-win-x64)
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)
 - [ ] Screenshots and covers up to date (`pwsh release/make-images.ps1` after new screenshots)
 - [ ] Store pages filled in, prices and launch code set

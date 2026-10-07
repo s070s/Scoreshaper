@@ -7,7 +7,7 @@
     <Version>1.1.0</Version>
     <!-- Buyers see a plain version number, without the source revision. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Product>TabWizard</Product>
+    <Product>ScoreShaper</Product>
     <Company>s070s</Company>
     <Authors>s070s</Authors>
     <Copyright>Copyright (c) 2026 s070s. All rights reserved.</Copyright>

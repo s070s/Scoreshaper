@@ -6,7 +6,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>TabWizard.Cli</AssemblyName>
+    <AssemblyName>ScoreShaper.Cli</AssemblyName>
     <!-- Many parallel alphaTab loads allocate heavily; server GC keeps all worker threads busy. -->
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <TargetFramework>net10.0</TargetFramework>

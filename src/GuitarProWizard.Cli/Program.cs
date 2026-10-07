@@ -174,7 +174,7 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
 public sealed class CommandLineOptions
 {
     public const string Usage =
-        "Usage: TabWizard.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]\n" +
+        "Usage: ScoreShaper.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]\n" +
         "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys]";
 
     private const string OptionPrefix = "--";

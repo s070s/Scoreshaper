@@ -1,7 +1,7 @@
-# Tells the itch.io app how to start TabWizard after it installs the download.
+# Tells the itch.io app how to start ScoreShaper after it installs the download.
 [[actions]]
 name = "play"
-path = "TabWizard.exe"
+path = "ScoreShaper.exe"
 platform = "windows"
 
 [[actions]]

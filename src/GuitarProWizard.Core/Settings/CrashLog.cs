@@ -7,7 +7,7 @@ using GuitarProWizard.Core.Export;
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>
-/// Saves the full details of an unexpected problem in %LocalAppData%\TabWizard\logs, so it can be found and fixed
+/// Saves the full details of an unexpected problem in %LocalAppData%\ScoreShaper\logs, so it can be found and fixed
 /// later even when the message on screen was short. Only the newest logs are kept.
 /// </summary>
 public static class CrashLog

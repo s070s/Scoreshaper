@@ -1,13 +1,13 @@
-# Builds TabWizard and packs the zip that is uploaded to the stores (Gumroad, itch.io, ...).
+# Builds ScoreShaper and packs the zip that is uploaded to the stores (Gumroad, itch.io, ...).
 # Run from the repository folder:  pwsh release/make-release.ps1
-# Output: release/out/TabWizard-<version>-win-x64.zip and its SHA-256 checksum.
+# Output: release/out/ScoreShaper-<version>-win-x64.zip and its SHA-256 checksum.
 param([switch]$SkipTests)
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 # Only one property group holds the version; the others give empty values.
 $version = ([xml](Get-Content "$repository\Directory.Build.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-$name = "TabWizard-$version-win-x64"
+$name = "ScoreShaper-$version-win-x64"
 $outFolder = Join-Path $PSScriptRoot 'out'
 $packageFolder = Join-Path $outFolder $name
 
@@ -27,7 +27,7 @@ dotnet publish "$repository\src\GuitarProWizard.App" -c Release -r win-x64 --sel
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the app failed.' }
 
 # Only the program and the texts a buyer needs go into the zip.
-Get-ChildItem $packageFolder -File | Where-Object { $_.Name -ne 'TabWizard.exe' } | Remove-Item -Force
+Get-ChildItem $packageFolder -File | Where-Object { $_.Name -ne 'ScoreShaper.exe' } | Remove-Item -Force
 foreach ($text in 'QUICK-START.txt', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt', '.itch.toml') {
     Copy-Item (Join-Path $PSScriptRoot $text) $packageFolder
 }

@@ -7,7 +7,7 @@ using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Core.Settings;
 
-/// <summary>Saves last settings and user presets as JSON in %AppData%\TabWizard\.</summary>
+/// <summary>Saves last settings and user presets as JSON in %AppData%\ScoreShaper\.</summary>
 public sealed class SettingsStore
 {
     private const string LastSettingsFileName = "settings.json";
