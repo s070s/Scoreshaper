@@ -7,14 +7,34 @@
         Width="1280" Height="860" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
+  <Window.InputBindings>
+    <KeyBinding Key="F1" Command="{Binding OpenGuideCommand}" />
+  </Window.InputBindings>
   <Grid Margin="16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Header: app name -->
+    <!-- Header: app name, and the Help menu on the right -->
     <DockPanel Margin="0,0,0,16">
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Help ▾" MinWidth="80"
+              ToolTip="User guide (F1), quick start, what's new, license, support and About."
+              Click="OnHelpButtonClick">
+        <Button.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
+            <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
+            <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
+            <Separator />
+            <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
+            <MenuItem Header="License agreement" Command="{Binding ShowLicenseCommand}" />
+            <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
+            <Separator />
+            <MenuItem Header="About ScoreShaper" Command="{Binding ShowAboutCommand}" />
+          </ContextMenu>
+        </Button.ContextMenu>
+      </Button>
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
           <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="24" FontWeight="Bold"

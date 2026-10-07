@@ -25,6 +25,20 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Keeps the newest log line in view.</summary>
+    /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>
+    private void OnHelpButtonClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not System.Windows.Controls.Button { ContextMenu: { } menu } button)
+        {
+            return;
+        }
+
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.DataContext = DataContext;
+        menu.IsOpen = true;
+    }
+
     private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
     {
         if (viewModel.LogLines.Count == 0)

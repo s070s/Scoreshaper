@@ -23,6 +23,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Help menu shows the same texts that ship in the zip (one copy of each, built into the program). -->
+    <EmbeddedResource Include="..\..\release\QUICK-START.txt" LogicalName="Help.QuickStart.txt" />
+    <EmbeddedResource Include="..\..\release\CHANGELOG.txt" LogicalName="Help.Changelog.txt" />
+    <EmbeddedResource Include="..\..\release\EULA.txt" LogicalName="Help.License.txt" />
+    <EmbeddedResource Include="..\..\release\THIRD-PARTY-NOTICES.txt" LogicalName="Help.Notices.txt" />
+    <EmbeddedResource Include="..\..\release\ScoreShaper-Guide.html" LogicalName="Help.Guide.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The garbage collector keeps the memory smaller (measured: peak 2.2 GB to 1.8 GB for 146 songs with
          repeats written out, about 6% slower), which matters on PCs with little memory. -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />

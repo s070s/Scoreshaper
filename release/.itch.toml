@@ -8,3 +8,8 @@ platform = "windows"
 name = "Quick start guide"
 path = "QUICK-START.txt"
 platform = "windows"
+
+[[actions]]
+name = "User guide"
+path = "ScoreShaper-Guide.html"
+platform = "windows"

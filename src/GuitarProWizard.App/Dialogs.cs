@@ -31,6 +31,18 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.PresetName : null;
     }
 
+    public static void ShowText(string title, string text, string extraButtonText = "", Action? extraAction = null)
+    {
+        var window = new TextWindow(title, text, extraButtonText, extraAction) { Owner = Application.Current.MainWindow };
+        window.ShowDialog();
+    }
+
+    public static void ShowAbout()
+    {
+        var window = new AboutWindow { Owner = Application.Current.MainWindow };
+        window.ShowDialog();
+    }
+
     public static void ShowMessage(string message)
     {
         MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);

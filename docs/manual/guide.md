@@ -1,0 +1,191 @@
+# ScoreShaper user guide
+
+ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
+music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
+catalog of your library. Your song files are only read; nothing in your songs folder is ever changed.
+
+![The ScoreShaper window after a run](images/screenshot-1-results.png)
+
+## First start
+
+1. Unzip the download (right-click the zip, then **Extract All**) and keep the folder anywhere you like.
+2. Double-click **ScoreShaper.exe**. There is no installer and no account.
+3. Windows may say **"Windows protected your PC"** the first time, because few people have downloaded the program
+   yet. Click **More info**, then **Run anyway**. This appears only once.
+
+ScoreShaper needs Windows 10 or 11 (64-bit) and works completely offline. It collects no data.
+
+## The three steps
+
+The **Start** tab holds everything a normal run needs:
+
+1. **Your songs** – choose the folder with your song files. Subfolders are included unless you untick
+   **Include subfolders**. **File types** chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML,
+   Capella and alphaTex are all ticked by default).
+2. **What to do** – pick a preset, for example **Split + match + remove duplicates** (parts of about 16 bars, each
+   riff once) or **Printable practice sheets**. The line below the list says what the preset does.
+3. **Where to save** – choose an empty folder for the new files. It must not be the songs folder.
+
+Then press **Preview** to see every part and file name without writing anything, or **Process** to make the files.
+The results appear on the right, one row per part. **Open results** opens the save folder.
+
+> Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
+
+## Tutorials
+
+### Practice loops: each riff once
+
+1. Preset **Practice loops: 4 bars, each once** (or **Split + match + remove duplicates** for longer parts).
+2. Process. Each song becomes numbered parts (`Song - 01 - Intro.gp`, `Song - 02 - Verse.gp` …); a loop that
+   sounds like an earlier one is left out, so you practise each riff once.
+3. The **Bars** column tells you where each part comes from in the original song.
+
+### Printable practice sheets (PDF)
+
+1. Preset **Printable practice sheets**, or tick **PDF sheets** on the **Output** tab (under
+   **Show all settings**) with any other preset.
+2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
+   bars, key) and page numbers, ready to print for pupils or the music stand.
+3. The look is set on the **Notation** tab under **Printed sheets**:
+   - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand).
+   - **Staves**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
+     notes). With tab only, the rhythm is drawn under the tab.
+   - **Bars per line**: 0 lets the layout choose; 1 to 8 fixes the number.
+   - **Tidy rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
+     one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
+     whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
+   - **Hide empty voices** (on): a second voice that only holds rests in a bar is not drawn.
+   - **Multi-bar rests** (on): several empty bars in a row become one bar with the number of bars.
+   - **Hide empty staves** (on): a track with nothing to play on a line leaves that line.
+   - **Close small gaps** (off): a rest of up to 1/32 or 1/16 right after a note joins the note, when that gives a
+     normal note value. This helps MIDI files whose notes end a little early. A note's start never moves.
+
+Every sheet is checked before it is saved: the tidied copy must hold exactly the part's notes – same start,
+string, fret and pitch – and only "Close small gaps" may make a note longer. A sheet that fails the check is left
+out with a warning in the results; the part's other files stay. Only the sheet is tidied; the `.gp` and `.mid`
+files keep their rests exactly as written.
+
+Chord boxes are shown only for chords the part plays, and alphaTab's tuning box shows the strings above the music.
+
+### Backing track without guitar
+
+Preset **Backing track without guitars → MIDI** writes each song without its guitar tracks, ready to play along.
+Similar presets remove the bass or the drums.
+
+### Move every song to one key
+
+1. **Show all settings** → **Pitch** tab → **Transpose: To key**, choose the key (for example `G/Em`) and the
+   direction (**Nearest**, **Up** or **Down**).
+2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
+   riffs), the song is not moved but listed with all fitting keys. Pick its key on the **Keys** tab of the results
+   and press **Move chosen songs**.
+
+A song where any note cannot be played after the move (below the lowest string or above fret 24) fails with the
+bar and note named; nothing half-changed is ever written.
+
+### Retune to Drop D, Eb or your own tuning
+
+**Pitch** tab → **New tuning**. Every note keeps its pitch; only strings and frets change. **Same frets** moves the
+strings together with a transpose, so every note keeps its string and fret.
+
+### MIDI to tab
+
+MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning, more strings or a
+lower tuning when the music goes lower), the timing is rounded to clean note values, and channel 10 becomes drums.
+Use **Whole song → Guitar Pro** to turn a folder of MIDI files into tab.
+
+### Library: duplicates and catalog
+
+**Library** tab: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
+where they can be restored. **Skip same music** leaves out songs whose music equals an earlier song, even in another
+file type. **Write catalog** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
+difficulty level (1–10) for every song; click a column heading in the HTML page to sort. **Filters** process only
+songs with the chosen tunings, keys, tempo or level.
+
+### Practice speeds
+
+**Output** tab → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`).
+**Speed-up file** also writes one file that plays the part once at each speed, slowest first.
+
+## The results
+
+- **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files.
+  **Show only failed** hides the rest; **More columns** shows Patterns, removed duplicates, tracks and time taken.
+- **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
+- **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
+- **Delete results…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
+  and `_reports`) and keeps every other file. It always asks first.
+
+## Settings reference
+
+Tick **Show all settings** on the Start tab to see every tab. Changing any setting turns the preset into
+**Custom**; **Save as preset…** keeps your own mix under **My presets**.
+
+**Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
+from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, snap range
+(cuts move to a nearby section), keep repeats whole, allow a shorter last part, trim empty bars at the start and
+end, and write out repeats as plain bars.
+
+**Duplicates** – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
+similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
+repeated parts, or both) with how many copies to keep.
+
+**Tracks** – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
+`#1, #2-4`, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
+track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.
+
+**Pitch** – transpose by semitones or to a key, and retune (see the tutorials).
+
+**Notation** – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
+and the **Printed sheets** settings.
+
+**Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
+track, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
+`{level}` …), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
+
+**Library** – exact copies, same music, catalog and filters.
+
+## Presets
+
+ScoreShaper comes with 40 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
+**Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
+Each preset shows one plain sentence about what it does.
+
+## How your files stay safe and correct
+
+- Song files are only read. Exact copies are only ever moved to the Recycle Bin, never deleted.
+- Every new file is written to a temporary file, opened again and checked (bars, tracks and notes; MIDI with a
+  strict reader; PDF sheets for completeness and page count) before it counts as done.
+- Every transposed or retuned song is compared note by note with the plan; a song that would change any note
+  wrongly fails instead.
+- Every printed sheet is compared note by note with its part.
+- A report lists every part, its original bars and anything unusual.
+
+## Questions and problems
+
+**Windows says "Windows protected your PC".** Click **More info**, then **Run anyway**. The program is not signed
+yet; the warning disappears as more people use it.
+
+**Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
+rest of the run carries on. In a test library of 1,163 real songs, one file could not be read.
+
+**A PDF sheet is missing.** The results show "PDF sheet not made" with the reason; the part's other files are
+complete. Please send the song and the log to support.
+
+**The catalog opens in one column in Excel.** Open `catalog.html` in your browser instead, or import the CSV with
+comma as separator.
+
+**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Problem logs:
+`%LocalAppData%\ScoreShaper\logs` (Help → Support → Open problem logs).
+
+**Can I use it for teaching or paid work?** Yes. The license allows private and commercial work, for example
+preparing practice material for your pupils. See Help → License agreement.
+
+## Support
+
+Write through the store page where you bought ScoreShaper (Help → Support shows both links). Please include the
+version number from the window title (Help → About → **Copy support details**), the `log.txt` of the run, and after a
+"Something went wrong" message the newest file from the problem logs folder.
+
+*Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
+supported by Arobas Music.*
