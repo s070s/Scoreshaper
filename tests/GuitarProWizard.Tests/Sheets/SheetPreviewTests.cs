@@ -14,6 +14,7 @@ public class SheetPreviewTests
     private const string SongsVariable = "SCORESHAPER_SHEET_PREVIEW";
     private const int MostBars = 24;
     private const float PreviewDotsPerInch = 110;
+    private const int PreviewPages = 3;
 
     [Fact]
     [Trait("Category", "Visual")]
@@ -36,9 +37,13 @@ public class SheetPreviewTests
             var heading = new SheetHeading(score.Title ?? Path.GetFileNameWithoutExtension(path), $"Part 1 of 1 · Verse · bars 1-{bars}", "Key E/C#m");
             string name = Path.GetFileNameWithoutExtension(path);
             var drawing = SheetWriter.Draw(part, sheet);
-            File.WriteAllBytes(Path.Combine(output, name + ".png"),
-                SheetPdfWriter.PreviewPage(drawing, heading, sheet.Paper, SheetWriter.DrawingScale(sheet), 0, PreviewDotsPerInch));
-            File.WriteAllBytes(Path.Combine(output, name + ".pdf"), SheetWriter.Make(part, heading, sheet).Bytes);
+            var file = SheetWriter.Make(part, heading, sheet);
+            File.WriteAllBytes(Path.Combine(output, name + ".pdf"), file.Bytes);
+            for (int page = 0; page < Math.Min(PreviewPages, file.PageCount); page++)
+            {
+                File.WriteAllBytes(Path.Combine(output, $"{name} page {page + 1}.png"),
+                    SheetPdfWriter.PreviewPage(drawing, heading, sheet.Paper, SheetWriter.DrawingScale(sheet), page, PreviewDotsPerInch));
+            }
         }
     }
 

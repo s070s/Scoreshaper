@@ -45,7 +45,7 @@ The results appear on the right, one row per part. **Open results** opens the sa
 1. Preset **Printable practice sheets**, or tick **PDF sheets** on the **Output** tab (under
    **Show all settings**) with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
-   bars, key) and page numbers, ready to print for pupils or the music stand.
+   bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set on the **Notation** tab under **Printed sheets**:
    - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand).
    - **Staves**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show

@@ -19,10 +19,15 @@ public static class SheetPdfWriter
     private const float MostExtraGap = 12 * PointsPerMillimetre;
     private const float GapBelowHeading = 5 * PointsPerMillimetre;
     private const float FooterHeight = 6 * PointsPerMillimetre;
+    private const float LabelBandHeight = 14;
+    private const float LabelBoxHeight = 11;
+    private const float LabelPadding = 2.5f;
+    private const float LabelGap = 4;
 
     private const float TitleSize = 16;
     private const float LineSize = 9.5f;
     private const float SmallSize = 8;
+    private const float LabelSize = 8.5f;
     private const float LineSpacing = 1.35f;
     private const string TextFamily = "Segoe UI";
 
@@ -83,7 +88,7 @@ public static class SheetPdfWriter
         float firstHeadingHeight = FirstPageHeadingHeight(heading);
         float otherHeadingHeight = SmallSize * LineSpacing + GapBelowHeading;
         float pageSpace = size.Height - TopMargin - BottomMargin - FooterHeight;
-        var heights = drawing.Pieces.Select(piece => piece.Height * drawingScale).ToList();
+        var heights = drawing.Pieces.Select(piece => piece.Height * drawingScale + BandHeight(piece)).ToList();
         return PagePlanner.Plan(heights, pageSpace - firstHeadingHeight, pageSpace - otherHeadingHeight, MostExtraGap);
     }
 
@@ -138,11 +143,45 @@ public static class SheetPdfWriter
     {
         foreach (var placement in placements)
         {
+            var piece = pieces[placement.Piece];
+            float top = musicTop + (float)placement.Top;
+            float scale = (float)(drawingScale * placement.Scale);
+            DrawSectionLabels(canvas, piece.Labels, top, scale);
             canvas.Save();
-            canvas.Translate(SideMargin, musicTop + (float)placement.Top);
-            canvas.Scale((float)(drawingScale * placement.Scale));
-            canvas.DrawPicture(pieces[placement.Piece].Picture);
+            canvas.Translate(SideMargin, top + BandHeight(piece));
+            canvas.Scale(scale);
+            canvas.DrawPicture(piece.Picture);
             canvas.Restore();
+        }
+    }
+
+    /// <summary>Lines that start a section get a band above them for the section names.</summary>
+    private static float BandHeight(SheetPiece piece) => piece.Labels.Count > 0 ? LabelBandHeight : 0;
+
+    /// <summary>
+    /// Section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a name never
+    /// covers the one before it.
+    /// </summary>
+    private static void DrawSectionLabels(SKCanvas canvas, IReadOnlyList<SectionLabel> labels, float bandTop, float scale)
+    {
+        if (labels.Count == 0)
+        {
+            return;
+        }
+
+        using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: true, italic: false), LabelSize);
+        using var textPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
+        using var boxPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.6f, Style = SKPaintStyle.Stroke };
+        float boxTop = bandTop + 1;
+        float firstFreeX = SideMargin;
+        foreach (var label in labels)
+        {
+            float left = Math.Max(SideMargin + (float)label.X * scale, firstFreeX);
+            float boxWidth = font.MeasureText(label.Text, textPaint) + 2 * LabelPadding;
+            canvas.DrawRect(left, boxTop, boxWidth, LabelBoxHeight, boxPaint);
+            float baseline = boxTop + LabelBoxHeight - LabelPadding - 0.5f;
+            SheetText.Draw(canvas, label.Text, left + LabelPadding, baseline, SKTextAlign.Left, font, textPaint);
+            firstFreeX = left + boxWidth + LabelGap;
         }
     }
 

@@ -9,7 +9,14 @@ using AlphaTabColor = AlphaTab.Model.Color;
 namespace GuitarProWizard.Core.Sheets;
 
 /// <summary>One drawn piece of a sheet: a line of music (or the tuning and chord box above the first line).</summary>
-public sealed record SheetPiece(SKPicture Picture, double Width, double Height, int FirstBar);
+public sealed record SheetPiece(SKPicture Picture, double Width, double Height, int FirstBar)
+{
+    /// <summary>Section names that start in this line, with their distance from the line's left edge.</summary>
+    public IReadOnlyList<SectionLabel> Labels { get; init; } = [];
+}
+
+/// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts.</summary>
+public sealed record SectionLabel(double X, string Text);
 
 /// <summary>The drawn pieces of one part, top to bottom, and the music symbols the font could not draw.</summary>
 public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols);
@@ -29,6 +36,8 @@ public static class SheetRenderer
     [
         NotationElement.ScoreTitle, NotationElement.ScoreSubTitle, NotationElement.ScoreArtist, NotationElement.ScoreAlbum,
         NotationElement.ScoreWords, NotationElement.ScoreMusic, NotationElement.ScoreWordsAndMusic, NotationElement.ScoreCopyright,
+        // Section names are drawn by the sheet itself (SectionLabel): alphaTab puts them on the same line as chord names.
+        NotationElement.EffectMarker,
     ];
 
     /// <summary>
@@ -51,13 +60,13 @@ public static class SheetRenderer
         PrepareForPrint(score, sheet);
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
-        var pieces = new List<(double Top, SheetPiece Piece)>();
+        var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
         Exception? failure = null;
         renderer.PartialRenderFinished.On(piece =>
         {
             if (piece.RenderResult is SKPicture picture)
             {
-                pieces.Add((piece.Y, new SheetPiece(picture, piece.Width, piece.Height, (int)piece.FirstMasterBarIndex)));
+                pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, (int)piece.FirstMasterBarIndex)));
             }
         });
         renderer.Error.On(error => failure = error);
@@ -71,14 +80,14 @@ public static class SheetRenderer
             }
 
             var missing = renderer.Canvas is SheetCanvas canvas ? canvas.MissingSymbols : [];
-            return new SheetDrawing(KeepMusicPieces(pieces.OrderBy(piece => piece.Top).Select(piece => piece.Piece).ToList()), missing);
+            var ordered = pieces.OrderBy(piece => piece.Top).Select(piece => WithSectionLabels(piece.Piece, piece.Left, score, renderer)).ToList();
+            return new SheetDrawing(KeepMusicPieces(ordered), missing);
         }
         finally
         {
             renderer.Destroy();
         }
     }
-
 
     /// <summary>
     /// The lines of music plus anything drawn above the first line (tuning, chord boxes). alphaTab's own credit line
@@ -143,7 +152,6 @@ public static class SheetRenderer
         style.MultiTrackMultiBarRest = sheet.MultiBarRests;
         style.PerTrackMultiBarRest = sheet.MultiBarRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
         RemoveUnusedChordBoxes(score);
-        RemoveSectionNamesOverChords(score);
         GiveShortNames(score);
         UseBassClefForBass(score);
 
@@ -157,24 +165,28 @@ public static class SheetRenderer
     }
 
     /// <summary>
-    /// alphaTab draws a section name and a chord name that start on the same beat on top of each other. The chord name
-    /// matters more for playing, so that section name is left off (the sheet's heading already names the part's section).
+    /// The section names that start in this line of music, placed at their bars (alphaTab's bar positions count from
+    /// the whole drawing, so the line's own left edge is taken off).
     /// </summary>
-    private static void RemoveSectionNamesOverChords(Score score)
+    private static SheetPiece WithSectionLabels(SheetPiece piece, double pieceLeft, Score score, ScoreRenderer renderer)
     {
-        foreach (var masterBar in score.MasterBars.Where(masterBar => masterBar.Section != null))
+        var system = renderer.BoundsLookup?.StaffSystems
+            .FirstOrDefault(candidate => candidate.Bars.Any(bar => (int)bar.Index == piece.FirstBar));
+        if (piece.FirstBar < 0 || system == null)
         {
-            int barIndex = (int)masterBar.Index;
-            bool chordOnFirstBeat = score.Tracks.SelectMany(track => track.Staves)
-                .Select(staff => staff.Bars[barIndex])
-                .SelectMany(bar => bar.Voices)
-                .Any(voice => voice.Beats.Count > 0 && voice.Beats[0].HasChord);
-            if (chordOnFirstBeat)
-            {
-                masterBar.Section = null;
-            }
+            return piece;
         }
+
+        var labels = system.Bars
+            .Where(bar => score.MasterBars[(int)bar.Index].Section != null)
+            .Select(bar => new SectionLabel(bar.VisualBounds.X - pieceLeft, SectionName(score.MasterBars[(int)bar.Index].Section)))
+            .Where(label => label.Text.Length > 0)
+            .ToList();
+        return piece with { Labels = labels };
     }
+
+    private static string SectionName(Section? section) => section == null ? "" :
+        !string.IsNullOrWhiteSpace(section.Text) ? section.Text.Trim() : (section.Marker ?? "").Trim();
 
     /// <summary>
     /// The usual score abbreviations at the left of each line (Voc., Gtr. 1, Gtr. 2, Bass, Dr.): Guitar Pro gives most

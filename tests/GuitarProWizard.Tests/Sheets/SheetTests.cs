@@ -176,6 +176,19 @@ public class SheetTests
     }
 
     [Fact]
+    public void SheetWriter_SectionsInOneLine_AreLabelledAtTheirBars()
+    {
+        var part = TestSongs.FromAlphaTex("\\title \"Riff\" . \\section \"Intro\" :4 0.6 0.6 0.6 0.6 | \\section \"Verse\" 3.6 3.6 3.6 3.6 |");
+        var sheet = new SheetSettings { BarsPerLine = 4 };
+
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(part), sheet);
+
+        var labels = drawing.Pieces.Single(piece => piece.FirstBar == 0).Labels;
+        Assert.Equal(["Intro", "Verse"], labels.Select(label => label.Text));
+        Assert.True(labels[1].X > labels[0].X + 50, "the second name should stand above the second bar");
+    }
+
+    [Fact]
     public void Settings_WithoutSheetSection_LoadSheetDefaults()
     {
         var settings = System.Text.Json.JsonSerializer.Deserialize<WizardSettings>("{\"FormatVersion\":1}")!;

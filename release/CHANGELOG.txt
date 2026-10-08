@@ -2,8 +2,9 @@ SCORESHAPER - VERSION HISTORY
 
 1.2.0 (2026-10)
 - Printable practice sheets: a PDF with notes and tab for every part (and practice speed), with a
-  heading, page numbers, chord boxes for the chords played, tuning and multi-bar rests. Sharp at any
-  zoom, A4 or Letter, normal or large notes, notes and tab, tab only or notes only.
+  heading, page numbers, boxed section names, chord boxes for the chords played, tuning and multi-bar
+  rests. Sharp at any zoom, A4 or Letter, normal or large notes, notes and tab, tab only or notes
+  only.
 - Rests on sheets are tidied by the beat (two 16th rests on a beat become one 8th rest, an empty bar
   gets one whole-bar rest, rest-only second voices are hidden); optionally small gaps after notes
   are closed. Every sheet is compared note by note with its part before it is saved.

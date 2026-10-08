@@ -10,28 +10,45 @@ namespace GuitarProWizard.Core.Sheets;
 /// </summary>
 public static class SheetVerifier
 {
-    private readonly record struct NoteFact(int Track, int Staff, int Bar, int Voice, int Start, int String, int Fret, int Pitch, int Drum, bool TiedIn, int Length);
+    internal readonly record struct NoteFact(int Track, int Staff, int Bar, int Voice, int Start, int String, int Fret, int Pitch, int Drum, bool TiedIn, int Length);
+
+    /// <summary>What a score holds, recorded before the sheet copy is tidied (so the part is loaded only once).</summary>
+    public sealed class Snapshot
+    {
+        internal List<NoteFact> Notes { get; init; } = [];
+        internal List<(double Numerator, double Denominator)> TimeSignatures { get; init; } = [];
+        internal List<int> StavesPerTrack { get; init; } = [];
+    }
+
+    public static Snapshot Record(Score score) => new()
+    {
+        Notes = Facts(score),
+        TimeSignatures = [.. score.MasterBars.Select(bar => (bar.TimeSignatureNumerator, bar.TimeSignatureDenominator))],
+        StavesPerTrack = [.. score.Tracks.Select(track => track.Staves.Count)],
+    };
 
     /// <summary>"" when the copy matches the original, otherwise what differs.</summary>
-    public static string Compare(Score original, Score copy, SheetGapLimit gapLimit)
+    public static string Compare(Score original, Score copy, SheetGapLimit gapLimit) => Compare(Record(original), copy, gapLimit);
+
+    /// <summary>"" when the tidied copy still holds what was recorded, otherwise what differs.</summary>
+    public static string Compare(Snapshot before, Score copy, SheetGapLimit gapLimit)
     {
-        string layout = CompareLayout(original, copy);
+        var after = Record(copy);
+        string layout = CompareLayout(before, after);
         if (layout.Length > 0)
         {
             return layout;
         }
 
-        var before = Facts(original);
-        var after = Facts(copy);
-        if (before.Count != after.Count)
+        if (before.Notes.Count != after.Notes.Count)
         {
-            return $"{before.Count} notes in the part, {after.Count} on the sheet";
+            return $"{before.Notes.Count} notes in the part, {after.Notes.Count} on the sheet";
         }
 
         int longestGrowth = SheetCleaner.GapTicks(gapLimit);
-        for (int index = 0; index < before.Count; index++)
+        for (int index = 0; index < before.Notes.Count; index++)
         {
-            string problem = CompareNote(before[index], after[index], longestGrowth);
+            string problem = CompareNote(before.Notes[index], after.Notes[index], longestGrowth);
             if (problem.Length > 0)
             {
                 return problem;
@@ -41,26 +58,24 @@ public static class SheetVerifier
         return "";
     }
 
-    private static string CompareLayout(Score original, Score copy)
+    private static string CompareLayout(Snapshot before, Snapshot after)
     {
-        if (original.MasterBars.Count != copy.MasterBars.Count || original.Tracks.Count != copy.Tracks.Count)
+        if (before.TimeSignatures.Count != after.TimeSignatures.Count || before.StavesPerTrack.Count != after.StavesPerTrack.Count)
         {
             return "the number of bars or tracks changed";
         }
 
-        for (int bar = 0; bar < original.MasterBars.Count; bar++)
+        for (int bar = 0; bar < before.TimeSignatures.Count; bar++)
         {
-            var before = original.MasterBars[bar];
-            var after = copy.MasterBars[bar];
-            if (before.TimeSignatureNumerator != after.TimeSignatureNumerator || before.TimeSignatureDenominator != after.TimeSignatureDenominator)
+            if (before.TimeSignatures[bar] != after.TimeSignatures[bar])
             {
                 return $"the time signature of bar {bar + 1} changed";
             }
         }
 
-        for (int track = 0; track < original.Tracks.Count; track++)
+        for (int track = 0; track < before.StavesPerTrack.Count; track++)
         {
-            if (original.Tracks[track].Staves.Count != copy.Tracks[track].Staves.Count)
+            if (before.StavesPerTrack[track] != after.StavesPerTrack[track])
             {
                 return $"the staves of track {track + 1} changed";
             }
@@ -68,7 +83,6 @@ public static class SheetVerifier
 
         return "";
     }
-
     private static string CompareNote(NoteFact before, NoteFact after, int longestGrowth)
     {
         if (before with { Length = 0 } != after with { Length = 0 })

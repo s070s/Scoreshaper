@@ -83,7 +83,7 @@ Correctness: every changed song is saved, opened again and compared note by note
 - alphaTab lays the part out (page layout) and draws through `Core/Sheets/SheetCanvas` into SkiaSharp vector pictures; letters and music symbols (Bravura, from alphaTab) are drawn as outlines, so PDFs embed no fonts (about 150-300 KB for 24 bars) and the same part always gives the same bytes. `PagePlanner` never cuts a line of music at a page end and spreads full pages evenly.
 - `SheetCleaner` works on a copy made from the part's own .gp bytes: rest stretches are rewritten by `MeterGrid` (each rest starts on a multiple of its length; compound meters group by dotted beats; a bar of rests becomes one whole-bar rest); rests carrying a fermata, triplet or grace note are kept, and bars with grace notes are left as written. Rest-only extra voices are hidden; "Close small gaps" lengthens a note over a following rest of up to 1/32 or 1/16 when that gives a normal value.
 - `SheetVerifier` then proves the copy holds every note with the same track, staff, bar, voice, start, string, fret, pitch or drum sound and tie (only gap closing may lengthen a note, within its limit). A sheet that fails, or a PDF that fails `OutputValidator.CheckPdf` (start/end marks, page count), is left out with the warning "PDF sheet not made"; the part's .gp/.mid stay.
-- Sheets show only the chord boxes the part plays; a section name that would print on top of a chord name (alphaTab shares their line) is left off, since the heading names the part's section.
+- Sheets show only the chord boxes the part plays. Section names are drawn by the sheet itself in a small boxed band above the line where they start (alphaTab would print them on the chord-name line, on top of chord names).
 
 ## Watch folder
 

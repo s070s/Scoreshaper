@@ -30,10 +30,11 @@ public static class SheetWriter
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
     public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet)
     {
-        var original = ScoreReader.Load(partGuitarProBytes);
+        // One load: alphaTab loads run one at a time, so the notes are recorded before tidying instead of loading twice.
         var copy = ScoreReader.Load(partGuitarProBytes);
+        var before = SheetVerifier.Record(copy);
         SheetCleaner.Clean(copy, sheet);
-        string problem = SheetVerifier.Compare(original, copy, sheet.CloseGaps);
+        string problem = SheetVerifier.Compare(before, copy, sheet.CloseGaps);
         if (problem.Length > 0)
         {
             throw new InvalidDataException($"the tidied sheet did not match the part ({problem}).");
