@@ -276,8 +276,15 @@ public static class SheetRenderer
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
-            var used = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
-                .Where(beat => !string.IsNullOrEmpty(beat.ChordId)).Select(beat => beat.ChordId).ToHashSet();
+            var chordBeats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+                .Where(beat => !string.IsNullOrEmpty(beat.ChordId)).ToList();
+            // A chord name that points to no chord (a damaged file) would stop alphaTab; the sheet leaves it off.
+            foreach (var beat in chordBeats.Where(beat => staff.Chords == null || !staff.Chords.Has(beat.ChordId!)))
+            {
+                beat.ChordId = null;
+            }
+
+            var used = chordBeats.Select(beat => beat.ChordId).OfType<string>().ToHashSet();
             if (staff.Chords == null)
             {
                 continue;

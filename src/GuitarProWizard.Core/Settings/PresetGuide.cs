@@ -38,6 +38,8 @@ public static class PresetGuide
         ["Equal parts"] = (PracticeParts, "Cuts each song into 4 parts of about the same length."),
         [BuiltInPresets.PrintableSheetsPresetName] = (PracticeParts,
             "One part per section, each once, as a Guitar Pro file plus a printable PDF sheet with notes and tab."),
+        [BuiltInPresets.PrintableSheetsPerInstrumentPresetName] = (PracticeParts,
+            "Like Printable practice sheets, with a separate sheet for each kind of instrument (guitars, bass, drums …): shorter, easier to read."),
         ["Remove duplicate Patterns"] = (Duplicates, "Keeps whole songs, but leaves out bars that repeat earlier music."),
         ["Remove duplicate Patterns in any key"] = (Duplicates,
             "Like the one above, and music repeated higher or lower also counts as a repeat."),

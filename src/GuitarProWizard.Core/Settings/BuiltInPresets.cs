@@ -6,6 +6,7 @@ public static class BuiltInPresets
     public const string DefaultPresetName = "Split + match + remove duplicates";
     public const string CustomPresetName = "Custom";
     public const string PrintableSheetsPresetName = "Printable practice sheets";
+    public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets per instrument";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
     private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
@@ -39,12 +40,12 @@ public static class BuiltInPresets
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
         ["Equal parts"] = settings => SetMethodOnly(settings, SplitMethod.EqualParts),
-        [PrintableSheetsPresetName] = settings =>
+        [PrintableSheetsPresetName] = SetPrintableSheets,
+        // A full-band line is spaced by its busiest instrument; one sheet per instrument stays compact.
+        [PrintableSheetsPerInstrumentPresetName] = settings =>
         {
-            settings.Split.Method = SplitMethod.BySections;
-            settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
-            settings.Output.Format = OutputFormat.GuitarPro;
-            settings.Sheets.MakeSheets = true;
+            SetPrintableSheets(settings);
+            settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
 
         // ----- Duplicates -----
@@ -179,6 +180,15 @@ public static class BuiltInPresets
         var settings = new WizardSettings { PresetName = name };
         applyChanges(settings);
         return settings;
+    }
+
+    /// <summary>One part per section, each once, as a Guitar Pro file with its printable PDF sheet.</summary>
+    private static void SetPrintableSheets(WizardSettings settings)
+    {
+        settings.Split.Method = SplitMethod.BySections;
+        settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
+        settings.Output.Format = OutputFormat.GuitarPro;
+        settings.Sheets.MakeSheets = true;
     }
 
     private static void SetEveryNBars(WizardSettings settings, int barsPerPart)

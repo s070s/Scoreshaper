@@ -8,7 +8,8 @@ SCORESHAPER - VERSION HISTORY
 - Rests on sheets are tidied by the beat (two 16th rests on a beat become one 8th rest, an empty bar
   gets one whole-bar rest, rest-only second voices are hidden); optionally small gaps after notes
   are closed. Every sheet is compared note by note with its part before it is saved.
-- New preset "Printable practice sheets".
+- New presets "Printable practice sheets" (whole band on one sheet) and "Printable practice sheets
+  per instrument" (a shorter sheet for each kind of instrument).
 - Watch folder: new or changed songs are processed as soon as they are complete in the songs folder.
 - Help menu: a full illustrated user guide (F1), quick start, what's new, support, license and
   About.
@@ -18,6 +19,8 @@ SCORESHAPER - VERSION HISTORY
 - Sheets are about 40% smaller and quicker to make; chord boxes without fingering are left off, and
   page 1 is never left with only the tuning list.
 - Fix: a slur from the last note of a part into the cut-away music is removed, like ties already were.
+- Fix: chord names and chord boxes are kept in parts that reuse bars of a Guitar Pro 3-5 song (one file
+  per instrument or track, repeated sections, written-out repeats); before, some were lost.
 
 1.1.0 (2026-10)
 - Transpose by semitones, or move every song to one key (keys found from the notes played; a

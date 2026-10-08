@@ -94,6 +94,7 @@ public static class SimileWriter
     private static int ReplaceNotes(Bar bar, Bar repeated)
     {
         int notesBefore = ScoreFacts.CountNotes(bar);
+        ScoreFacts.CarryChords(repeated, repeated.Staff, bar.Staff);
         bar.Voices.Clear();
         foreach (var voice in repeated.Voices.ToList())
         {

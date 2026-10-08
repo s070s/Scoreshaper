@@ -27,7 +27,8 @@ START
    - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
    - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
    - "Library catalog only": a sortable list of every song with key, tuning, tempo and level.
-   - "Printable practice sheets": a Guitar Pro file plus a printable PDF (notes and tab) per section.
+   - "Printable practice sheets": a Guitar Pro file plus a printable PDF (notes and tab) per section;
+     "... per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
 4. "3. Where to save": choose an empty folder for the new files. It must not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
 6. "Open results" opens the folder with the new files. Each run also writes a report (report.csv and

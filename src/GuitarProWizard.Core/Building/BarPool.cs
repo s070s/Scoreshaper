@@ -141,6 +141,30 @@ public static class ScoreFacts
         staff.AddBar(bar);
     }
 
+    /// <summary>
+    /// Every load of a Guitar Pro 3-5 song gives its chords new ids, so a bar from a later copy names chords the part's staff
+    /// does not have yet. They are added; otherwise the bar's chord names and boxes would be lost.
+    /// </summary>
+    public static void CarryChords(Bar bar, Staff from, Staff to)
+    {
+        if (from.Chords == null)
+        {
+            return;
+        }
+
+        var chordIds = bar.Voices.SelectMany(voice => voice.Beats).Select(beat => beat.ChordId)
+            .OfType<string>().Where(chordId => chordId.Length > 0).Distinct();
+        foreach (string chordId in chordIds)
+        {
+            bool known = to.Chords != null && to.Chords.Has(chordId);
+            var chord = from.Chords.Get(chordId);
+            if (!known && chord != null)
+            {
+                to.AddChord(chordId, chord);
+            }
+        }
+    }
+
     /// <summary>After bars or tracks moved: rebuild repeat groups, give fresh ids and let alphaTab finish the score.</summary>
     public static void FinishChanges(Score score)
     {

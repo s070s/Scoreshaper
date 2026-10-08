@@ -42,8 +42,9 @@ The results appear on the right, one row per part. **Open results** opens the sa
 
 ### Printable practice sheets (PDF)
 
-1. Preset **Printable practice sheets**, or tick **PDF sheets** on the **Output** tab (under
-   **Show all settings**) with any other preset.
+1. Preset **Printable practice sheets** (the whole band on one sheet) or **Printable practice sheets per
+   instrument** (a separate, shorter sheet for guitars, bass, drums …), or tick **PDF sheets** on the **Output**
+   tab (under **Show all settings**) with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set on the **Notation** tab under **Printed sheets**:
@@ -158,7 +159,7 @@ track, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}
 
 ## Presets
 
-ScoreShaper comes with 40 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
+ScoreShaper comes with 41 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does.
 

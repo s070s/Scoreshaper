@@ -88,7 +88,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
 > - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
 >   it even turns MIDI files into tablature.
-> - 40 ready-made presets, from "Practice loops: 4 bars, each once" to "Printable practice sheets".
+> - 41 ready-made presets, from "Practice loops: 4 bars, each once" to "Printable practice sheets".
 > - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**
@@ -122,7 +122,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Practice speeds and speed-up files
 - Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
 - Reads MusicXML, Capella and alphaTex too
-- 40 presets plus your own
+- 41 presets plus your own
 - Illustrated user guide and Help menu
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),

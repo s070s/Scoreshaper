@@ -54,7 +54,10 @@ public static class ScoreBuilder
             var sourceStaves = copy.Tracks[trackIndexes[partTrack]].Staves;
             for (int staffIndex = 0; staffIndex < sourceStaves.Count; staffIndex++)
             {
-                ScoreFacts.MoveInto(part.Tracks[partTrack].Staves[staffIndex], sourceStaves[staffIndex].Bars[sourceBar]);
+                var partStaff = part.Tracks[partTrack].Staves[staffIndex];
+                var bar = sourceStaves[staffIndex].Bars[sourceBar];
+                ScoreFacts.CarryChords(bar, sourceStaves[staffIndex], partStaff);
+                ScoreFacts.MoveInto(partStaff, bar);
             }
         }
     }

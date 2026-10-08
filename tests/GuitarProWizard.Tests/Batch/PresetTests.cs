@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Batch;
@@ -94,6 +95,17 @@ public sealed class PresetTests : IDisposable
         var families = band.Parts.Select(part => part.Tracks).Distinct().Order().ToList();
         Assert.Equal(["Bass", "Drums", "Guitars"], families);
         Assert.True(Directory.Exists(Path.Combine(output, "band", "Drums")));
+    }
+
+    [Fact]
+    public async Task PrintableSheetsPerInstrument_MakesASheetForEachKindOfInstrument()
+    {
+        var result = await Run(BuiltInPresets.PrintableSheetsPerInstrumentPresetName);
+
+        var band = result.Files.Single(file => file.RelativePath == BandSong);
+        var families = band.Parts.Select(part => part.Tracks).Distinct().Order().ToList();
+        Assert.Equal(["Bass", "Drums", "Guitars"], families);
+        Assert.All(band.Parts.Where(part => part.Outputs.Count > 0), part => Assert.Contains(part.Outputs, path => path.EndsWith(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

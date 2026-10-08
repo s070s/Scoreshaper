@@ -129,6 +129,22 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void CarryChords_BarFromAnotherLoad_BringsItsChordAlong()
+    {
+        // Each load of a Guitar Pro 3-5 song names its chords anew, so a bar from a later load uses unknown ids.
+        var laterLoad = TestSongs.FromAlphaTex(":1 0.6 |");
+        var fromStaff = laterLoad.Tracks[0].Staves[0];
+        fromStaff.AddChord("later-id", new AlphaTab.Model.Chord { Name = "E5", Strings = [-1, -1, -1, 2, 2, 0] });
+        var bar = fromStaff.Bars[0];
+        bar.Voices[0].Beats[0].ChordId = "later-id";
+        var partStaff = TestSongs.FromAlphaTex(":1 0.6 |").Tracks[0].Staves[0];
+
+        ScoreFacts.CarryChords(bar, fromStaff, partStaff);
+
+        Assert.Equal("E5", partStaff.Chords?.Get("later-id")?.Name);
+    }
+
+    [Fact]
     public void MusicReader_RepeatBarMark_ReadsAsTheRepeatedBar()
     {
         var score = TestSongs.FromAlphaTex(":1 0.6 | r | 3.6 |");
