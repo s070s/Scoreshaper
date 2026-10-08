@@ -44,7 +44,8 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 ## Library check (before every release with a changed reader, writer or .NET)
 
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
-the failed counts with the last release (1.1.0: about 2 of 1,163 songs fail, both files alphaTab cannot read):
+the failed counts with the last release (1.2.0: none of the 1,162 test songs fail; the damaged Mind Storm file was
+removed from the test folder):
 
 ```
 dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"

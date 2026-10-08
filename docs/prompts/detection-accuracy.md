@@ -38,7 +38,7 @@ every result explainable in plain words. Work until all phases are done, then co
 ## Phase 1 — Measure before changing anything
 Build a repeatable benchmark (a test project folder or a small tools project; no new packages without asking) that
 prints one accuracy table. Use ground truth that already exists, so no hand-labelling is needed:
-- Sections: songs in input/ (about 1,163 real files, gitignored) that have section markers → hide the markers, run
+- Sections: songs in input/ (1,162 real files, gitignored) that have section markers → hide the markers, run
   the music-only section finder, score boundary precision/recall within ±1 bar.
 - Key: songs whose key signature never changes and agrees with the notes, plus synthetic alphaTex songs in every
   key, in major and minor, with chromatic passing notes, modulations, drums-only, and single-note songs. Count how
@@ -75,7 +75,7 @@ Every behaviour change needs xUnit tests (alphaTex songs via tests/GuitarProWiza
 - dotnet test -c Release (all tests, currently 431, must pass; warnings stop the build).
 - Live test: run the CLI over input/ with the presets "Split + match + remove duplicates", "Move every song to C/Am",
   "Retune to Drop D", "Whole song → Guitar Pro" and "Library catalog only"; failures must not increase (baseline:
-  1 of 1,163 fails, "Mind Storm.gp4", unreadable by alphaTab); compare run time with the baseline.
+  none of the 1,162 songs fail); compare run time with the baseline.
 - Start the app, run Preview once, and check the new results read plainly.
 - Update README.md, release/CHANGELOG.txt, MAINTAINING.md (how to rerun the benchmark) and docs/TASKS.md.
 - pwsh release/make-release.ps1 must succeed; commit with a clear message and push to main; the GitHub build must

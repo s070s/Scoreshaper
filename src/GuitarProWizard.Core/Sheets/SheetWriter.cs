@@ -17,8 +17,9 @@ public static class SheetWriter
     private const double LargeStaffMillimetres = 8.5;
 
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
-    public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet) =>
-        TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet), "The sheet writer did not finish for this part");
+    /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
+    public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null) =>
+        TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet, readPart), "The sheet writer did not finish for this part");
 
     /// <summary>Points per alphaTab drawing unit, from the chosen note size.</summary>
     public static double DrawingScale(SheetSettings sheet)
@@ -28,10 +29,11 @@ public static class SheetWriter
     }
 
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
-    public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet)
+    public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null)
     {
-        // One load: alphaTab loads run one at a time, so the notes are recorded before tidying instead of loading twice.
-        var copy = ScoreReader.Load(partGuitarProBytes);
+        // alphaTab reads one file at a time for the whole program, so a part read once is used for everything: the
+        // notes are recorded before tidying instead of reading the part twice.
+        var copy = readPart ?? ScoreReader.Load(partGuitarProBytes);
         var before = SheetVerifier.Record(copy);
         SheetCleaner.Clean(copy, sheet);
         string problem = SheetVerifier.Compare(before, copy, sheet.CloseGaps);
@@ -80,9 +82,9 @@ public static class SheetWriter
         }
     }
 
-    private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet)
+    private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
-        var drawing = Draw(partGuitarProBytes, sheet);
+        var drawing = Draw(partGuitarProBytes, sheet, readPart);
         return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
     }
 }

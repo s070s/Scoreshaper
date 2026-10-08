@@ -268,7 +268,10 @@ public static class SheetRenderer
         return trimmed.Length <= MostLetters ? trimmed : trimmed[..MostLetters] + ".";
     }
 
-    /// <summary>A song file lists every chord of the song; the sheet shows boxes only for chords played in this part.</summary>
+    /// <summary>
+    /// A song file lists every chord of the song; the sheet shows boxes only for chords played in this part, and only
+    /// for chords whose fingering is known (the chord name above the notes stays).
+    /// </summary>
     private static void RemoveUnusedChordBoxes(Score score)
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
@@ -284,6 +287,12 @@ public static class SheetRenderer
             foreach (string chordId in unused)
             {
                 staff.Chords.Delete(chordId);
+            }
+
+            // Many files name a chord without its fingering; an empty box (every string crossed out) tells nothing.
+            foreach (var chord in staff.Chords.Values().Where(chord => !chord.Strings.Any(fret => fret >= 0)))
+            {
+                chord.ShowDiagram = false;
             }
         }
     }

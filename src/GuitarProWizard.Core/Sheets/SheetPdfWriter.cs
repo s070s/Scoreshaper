@@ -94,9 +94,10 @@ public static class SheetPdfWriter
 
     private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale)
     {
-        float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, heading, size) : DrawOtherHeading(canvas, heading, size);
-        DrawPieces(canvas, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale);
-        DrawFooter(canvas, $"Page {pageIndex + 1} of {pages.Count}", size);
+        using var letters = new SheetText();
+        float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, letters, heading, size) : DrawOtherHeading(canvas, letters, heading, size);
+        DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale);
+        DrawFooter(canvas, letters, $"Page {pageIndex + 1} of {pages.Count}", size);
     }
 
     private static float FirstPageHeadingHeight(SheetHeading heading)
@@ -106,19 +107,19 @@ public static class SheetPdfWriter
     }
 
     /// <summary>Title in bold, centred; the part and details lines below it. Returns the height used.</summary>
-    private static float DrawFirstHeading(SKCanvas canvas, SheetHeading heading, SKSize size)
+    private static float DrawFirstHeading(SKCanvas canvas, SheetText letters, SheetHeading heading, SKSize size)
     {
         float centre = size.Width / 2f;
         float baseline = TopMargin + TitleSize;
         using (var titleFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: true, italic: false), TitleSize))
         using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black })
         {
-            SheetText.Draw(canvas, heading.Title, centre, baseline, SKTextAlign.Center, titleFont, paint);
+            letters.Draw(canvas, heading.Title, centre, baseline, SKTextAlign.Center, titleFont, paint);
             using var lineFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), LineSize);
             foreach (string line in new[] { heading.PartLine, heading.DetailsLine }.Where(text => text.Length > 0))
             {
                 baseline += LineSize * LineSpacing;
-                SheetText.Draw(canvas, line, centre, baseline, SKTextAlign.Center, lineFont, paint);
+                letters.Draw(canvas, line, centre, baseline, SKTextAlign.Center, lineFont, paint);
             }
         }
 
@@ -126,27 +127,27 @@ public static class SheetPdfWriter
     }
 
     /// <summary>Later pages: one small line with the title and part, and a thin rule below it.</summary>
-    private static float DrawOtherHeading(SKCanvas canvas, SheetHeading heading, SKSize size)
+    private static float DrawOtherHeading(SKCanvas canvas, SheetText letters, SheetHeading heading, SKSize size)
     {
         string text = string.Join(" · ", new[] { heading.Title, heading.PartLine }.Where(part => part.Length > 0));
         using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), SmallSize);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         float baseline = TopMargin + SmallSize;
-        SheetText.Draw(canvas, text, SideMargin, baseline, SKTextAlign.Left, font, paint);
+        letters.Draw(canvas, text, SideMargin, baseline, SKTextAlign.Left, font, paint);
         using var rule = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.5f, Style = SKPaintStyle.Stroke };
         float ruleY = baseline + 3;
         canvas.DrawLine(SideMargin, ruleY, size.Width - SideMargin, ruleY, rule);
         return SmallSize * LineSpacing + GapBelowHeading;
     }
 
-    private static void DrawPieces(SKCanvas canvas, IReadOnlyList<SheetPiece> pieces, List<PiecePlacement> placements, float musicTop, double drawingScale)
+    private static void DrawPieces(SKCanvas canvas, SheetText letters, IReadOnlyList<SheetPiece> pieces, List<PiecePlacement> placements, float musicTop, double drawingScale)
     {
         foreach (var placement in placements)
         {
             var piece = pieces[placement.Piece];
             float top = musicTop + (float)placement.Top;
             float scale = (float)(drawingScale * placement.Scale);
-            DrawSectionLabels(canvas, piece.Labels, top, scale);
+            DrawSectionLabels(canvas, letters, piece.Labels, top, scale);
             canvas.Save();
             canvas.Translate(SideMargin, top + BandHeight(piece));
             canvas.Scale(scale);
@@ -162,7 +163,7 @@ public static class SheetPdfWriter
     /// Section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a name never
     /// covers the one before it.
     /// </summary>
-    private static void DrawSectionLabels(SKCanvas canvas, IReadOnlyList<SectionLabel> labels, float bandTop, float scale)
+    private static void DrawSectionLabels(SKCanvas canvas, SheetText letters, IReadOnlyList<SectionLabel> labels, float bandTop, float scale)
     {
         if (labels.Count == 0)
         {
@@ -180,15 +181,15 @@ public static class SheetPdfWriter
             float boxWidth = font.MeasureText(label.Text, textPaint) + 2 * LabelPadding;
             canvas.DrawRect(left, boxTop, boxWidth, LabelBoxHeight, boxPaint);
             float baseline = boxTop + LabelBoxHeight - LabelPadding - 0.5f;
-            SheetText.Draw(canvas, label.Text, left + LabelPadding, baseline, SKTextAlign.Left, font, textPaint);
+            letters.Draw(canvas, label.Text, left + LabelPadding, baseline, SKTextAlign.Left, font, textPaint);
             firstFreeX = left + boxWidth + LabelGap;
         }
     }
 
-    private static void DrawFooter(SKCanvas canvas, string text, SKSize size)
+    private static void DrawFooter(SKCanvas canvas, SheetText letters, string text, SKSize size)
     {
         using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), SmallSize);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
-        SheetText.Draw(canvas, text, size.Width / 2, size.Height - BottomMargin, SKTextAlign.Center, font, paint);
+        letters.Draw(canvas, text, size.Width / 2, size.Height - BottomMargin, SKTextAlign.Center, font, paint);
     }
 }

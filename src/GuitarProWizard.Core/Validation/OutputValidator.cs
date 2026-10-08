@@ -25,9 +25,12 @@ public static class OutputValidator
         return CheckRepeats(score);
     }
 
-    public static string CheckGuitarPro(byte[] bytes, ExpectedContent expected)
+    public static string CheckGuitarPro(byte[] bytes, ExpectedContent expected) => CheckGuitarPro(bytes, expected, out _);
+
+    /// <param name="reopened">The file as read back (null when it could not be read), so it need not be read again.</param>
+    public static string CheckGuitarPro(byte[] bytes, ExpectedContent expected, out Score? reopened)
     {
-        Score reopened;
+        reopened = null;
         try
         {
             reopened = ScoreReader.Load(bytes);

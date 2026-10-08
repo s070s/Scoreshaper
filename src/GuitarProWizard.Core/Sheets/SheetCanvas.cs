@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AlphaTab.Model;
 using AlphaTab.Platform;
 using SkiaSharp;
@@ -19,6 +20,14 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
     private SKPictureRecorder? recorder;
     private SKCanvas? canvas;
     private readonly SKPathBuilder path = new();
+    private readonly SheetText letters = new();
+
+    /// <summary>
+    /// alphaTab measures the same short texts (tab numbers, names) thousands of times per part, and Skia measures
+    /// behind one program-wide lock, so songs drawn at the same time queued there. Measurements are kept for the run.
+    /// </summary>
+    private static readonly ConcurrentDictionary<(SKTypeface Typeface, float Size, string Text), MeasuredText> Measured = new();
+    private const int MostMeasuredTexts = 100_000;
     private AlphaTabColor color = new(0, 0, 0, 255);
     private double lineWidth = 1;
 
@@ -111,13 +120,25 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
 
         using var font = TextFont();
         float baselineY = (float)y + BaselineOffset(font.Metrics, font.Size, TextBaseline);
-        SheetText.Draw(Drawing, text, (float)x, baselineY, ToSkiaAlign(TextAlign), font, fillPaint);
+        letters.Draw(Drawing, text, (float)x, baselineY, ToSkiaAlign(TextAlign), font, fillPaint);
     }
 
     public MeasuredText MeasureText(string text)
     {
+        if (Measured.Count > MostMeasuredTexts)
+        {
+            Measured.Clear();
+        }
+
+        var key = (SheetFonts.TextTypeface(Font), (float)Font.Size, text);
+        return Measured.GetOrAdd(key, _ => MeasureNow(text));
+    }
+
+    private MeasuredText MeasureNow(string text)
+    {
         using var font = TextFont();
-        float width = font.MeasureText(text, out SKRect bounds, fillPaint);
+        using var paint = new SKPaint();
+        float width = font.MeasureText(text, out SKRect bounds, paint);
         return new MeasuredText(width, bounds.Height);
     }
 
@@ -145,22 +166,7 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
     private void FillMusicText(string text, double x, double y, double relativeScale, bool centered)
     {
         float size = (float)(Settings.Display.Resources.EngravingSettings.MusicFontSize * relativeScale);
-        using var font = new SKFont(SheetFonts.Music, size);
-        RememberMissingSymbols(font, text);
-        var align = centered ? SKTextAlign.Center : SKTextAlign.Left;
-        SheetText.Draw(Drawing, text, (float)x, (float)y, align, font, fillPaint);
-    }
-
-    private void RememberMissingSymbols(SKFont font, string text)
-    {
-        for (int index = 0; index < text.Length; index += char.IsSurrogatePair(text, index) ? 2 : 1)
-        {
-            int codePoint = char.ConvertToUtf32(text, index);
-            if (!font.ContainsGlyph(codePoint))
-            {
-                MissingSymbols.Add(codePoint);
-            }
-        }
+        SheetMusicText.Draw(Drawing, text, (float)x, (float)y, centered, size, fillPaint, MissingSymbols);
     }
 
     public void BeginRotate(double centerX, double centerY, double angle)
@@ -203,6 +209,7 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
     public void Destroy()
     {
         path.Dispose();
+        letters.Dispose();
         fillPaint.Dispose();
         strokePaint.Dispose();
         recorder?.Dispose();

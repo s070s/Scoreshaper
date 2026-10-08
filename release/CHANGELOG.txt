@@ -15,6 +15,8 @@ SCORESHAPER - VERSION HISTORY
 - Fix: a part that starts on a "repeat the previous bar" sign (or no longer has the bar the sign
   points to) now holds the repeated notes; before, those bars were silent and empty. Such bars
   also count as music, not silence, when songs are cut and compared.
+- Sheets are about 40% smaller and quicker to make; chord boxes without fingering are left off, and
+  page 1 is never left with only the tuning list.
 - Fix: a slur from the last note of a part into the cut-away music is removed, like ties already were.
 
 1.1.0 (2026-10)

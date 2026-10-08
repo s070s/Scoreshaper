@@ -102,6 +102,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading)
     {
         byte[]? guitarProBytes = null;
+        // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
+        Score? readPart = null;
         bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
@@ -120,14 +122,15 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             {
                 // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
                 guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                wrote |= WriteSheet(finalPath, guitarProBytes, heading, report);
+                wrote |= WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                readPart = null;
                 continue;
             }
 
             bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
             byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
             string problem = WriteValidated(finalPath, bytes,
-                written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected));
+                written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected, out readPart));
             if (problem.Length > 0)
             {
                 return (problem, wrote);
@@ -144,12 +147,12 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     /// The printed sheet. A sheet that cannot be made or fails its checks is left out with a warning; the part's
     /// other files are already checked and stay (only the sheet is missing).
     /// </summary>
-    private bool WriteSheet(string finalPath, byte[] guitarProBytes, SheetHeading heading, PartReport report)
+    private bool WriteSheet(string finalPath, byte[] guitarProBytes, SheetHeading heading, PartReport report, Score? readPart)
     {
         string problem;
         try
         {
-            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets);
+            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart);
             problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException)

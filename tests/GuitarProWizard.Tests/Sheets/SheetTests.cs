@@ -171,6 +171,24 @@ public class SheetTests
     }
 
     [Fact]
+    public void PagePlanner_LineSlightlyTooTallForAMostlyEmptyPage_IsShrunkThere()
+    {
+        var pages = PagePlanner.Plan([100, 200], 250, 250, 20);
+
+        Assert.Single(pages);
+        Assert.Equal(0.75, pages[0][1].Scale, 6);
+    }
+
+    [Fact]
+    public void PagePlanner_LineTooTallForAHalfUsedPage_StartsANewPage()
+    {
+        var pages = PagePlanner.Plan([150, 200], 250, 250, 20);
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(1, pages[1][0].Scale);
+    }
+
+    [Fact]
     public void PagePlanner_TallLineOnHalfFullPage_StartsANewPage()
     {
         var pages = PagePlanner.Plan([125, 500], 250, 250, 20);
