@@ -1,7 +1,7 @@
 # ScoreShaper – open tasks
 
 The one list of work that is still open. Done work is in [release/CHANGELOG.txt](../release/CHANGELOG.txt) and the Git
-history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-07.
+history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-08.
 
 ## Now
 
@@ -12,7 +12,7 @@ history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last up
 | 1b | Publish the Gumroad workflow "Review request after 3 days" | Owner | Gumroad allows it only after USD 100 earned and a first payout. Publish with "Also send to past customers" on. |
 | 1c | Check that itch.io lists the page | Owner | By 2026-10-14 search itch.io for "ScoreShaper"; if it is still missing, ask itch.io support whether the page waits for review. Gumroad Discover follows after the first real sale. |
 | 1d | Ask a Greek accountant | Owner | Whether to register a business activity (έναρξη δραστηριότητας) for the sales, and how to declare the income. US tax: W-8BEN on itch.io, 0 % withholding. |
-| 1e | Upload version 1.2.0 to both stores | Owner | Zip from `release/out` (built by `pwsh release/make-release.ps1`), new covers from `release/images`; add a sample PDF page to the store images. Price stays USD 19. |
+| 1e | Upload version 1.2.0 to both stores | Owner | Zip from `release/out` (built by `pwsh release/make-release.ps1`), new covers from `release/images`; add a sample PDF page to the store images. Paste the updated store texts from `release/STORE-LISTING.md` (41 presets, new preset "Printable practice sheets per instrument"). Price stays USD 19. |
 | 2 | Translations: German, Spanish, French, Portuguese (Brazil), Italian, Greek | Claude (Opus 5.5, High effort) | Paste [prompts/translations.md](prompts/translations.md) into a new session. Native-speaker review before advertising a language. |
 | 3 | Make every detection method more accurate | Claude (Opus 5.5, High effort) | Paste [prompts/detection-accuracy.md](prompts/detection-accuracy.md) into a new session. It measures first, improves, and proves no result got worse. |
 
