@@ -37,7 +37,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
-        var expected = new ExpectedContent(part.Bars.Count, group.TrackIndexes.Count, pool.CountNotes(part.Bars, group.TrackIndexes));
+        var expected = new ExpectedContent(part.Bars.Count, group.TrackIndexes.Count, pool.CountNotes(part.Bars, group.TrackIndexes) + built.NotesWrittenOut);
         bool hasAfterSplit = settings.Tracks.Operations.Any(operation => operation.When == OperationTiming.AfterSplit);
         if (hasAfterSplit)
         {

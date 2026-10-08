@@ -9,6 +9,9 @@ public sealed record PiecePlacement(int Piece, double Top, double Scale);
 /// </summary>
 public static class PagePlanner
 {
+    /// <summary>A line that must be shrunk anyway stays on a page that still has this share of a page free.</summary>
+    private const double SmallestShareForShrunkLine = 0.75;
+
     /// <param name="heights">Each piece's height on the page.</param>
     /// <param name="firstPageSpace">Height for music on page 1 (below the heading).</param>
     /// <param name="otherPageSpace">Height for music on the other pages.</param>
@@ -22,7 +25,10 @@ public static class PagePlanner
         for (int piece = 0; piece < heights.Count; piece++)
         {
             double height = heights[piece];
-            if (page.Count > 0 && used + height > space)
+            // Shrinking such a line a little more beats leaving most of this page empty (for example page 1 with
+            // only the tuning above the music).
+            bool shrinksHere = height > otherPageSpace && space - used >= otherPageSpace * SmallestShareForShrunkLine;
+            if (page.Count > 0 && used + height > space && !shrinksHere)
             {
                 pages.Add(Spread(page, space - used, mostExtraGap));
                 page = [];
@@ -30,8 +36,8 @@ public static class PagePlanner
                 used = 0;
             }
 
-            // Only a line taller than a whole page is shrunk; it then fills the page alone.
-            double scale = height > space ? space / height : 1;
+            // Only a line taller than a whole page is shrunk; it then fills the rest of the page.
+            double scale = height > space - used ? (space - used) / height : 1;
             page.Add(new PiecePlacement(piece, used, scale));
             used += height * scale;
         }

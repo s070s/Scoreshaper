@@ -109,6 +109,51 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void Build_PartStartingOnRepeatBarMark_WritesTheRepeatedBarOut()
+    {
+        // Bar 2 is empty and marked "repeat the previous bar".
+        var score = TestSongs.FromAlphaTex(":1 0.6 | r | 3.6 |");
+        score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+        var pool = PoolFor(score);
+
+        var startsOnMark = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings());
+        var keepsBarBefore = ScoreBuilder.Build(pool, [0, 1, 2], [0], new KeepSettings());
+
+        var writtenOut = startsOnMark.Score.Tracks[0].Staves[0].Bars[0];
+        Assert.Equal(SimileMark.None, writtenOut.SimileMark);
+        Assert.Equal(40, writtenOut.Voices[0].Beats[0].Notes[0].RealValue);
+        Assert.Equal(1, startsOnMark.NotesWrittenOut);
+        Assert.Equal(2, MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(startsOnMark.Score))).GetNotes().Count);
+        Assert.Equal(SimileMark.Simple, keepsBarBefore.Score.Tracks[0].Staves[0].Bars[1].SimileMark);
+        Assert.Equal(0, keepsBarBefore.NotesWrittenOut);
+    }
+
+    [Fact]
+    public void MusicReader_RepeatBarMark_ReadsAsTheRepeatedBar()
+    {
+        var score = TestSongs.FromAlphaTex(":1 0.6 | r | 3.6 |");
+        score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+
+        var bars = MusicReader.Read(score, [0], CompareMode.NotesAndRhythm).Tracks[0].Bars;
+
+        Assert.Equal(40, Assert.Single(bars[1].Notes).Pitch);
+    }
+
+    [Fact]
+    public void Build_SlurFromTheLastBeat_IsRemoved()
+    {
+        var score = TestSongs.FromAlphaTex(":4 0.6 2.6 3.6 5.6 | 7.6 5.6 3.6 2.6 |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].IsLegatoOrigin = true;
+        var pool = PoolFor(score);
+
+        var endsOnSlur = ScoreBuilder.Build(pool, [0], [0], new KeepSettings()).Score;
+        var slurInside = ScoreBuilder.Build(pool, [0, 1], [0], new KeepSettings()).Score;
+
+        Assert.False(endsOnSlur.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].IsLegatoOrigin);
+        Assert.True(slurInside.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].IsLegatoOrigin);
+    }
+
+    [Fact]
     public void Build_OutputReopensAndMidiHasHeader()
     {
         var pool = PoolForFrets(0, 2, 3, 5);

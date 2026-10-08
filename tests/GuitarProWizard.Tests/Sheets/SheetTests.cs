@@ -161,6 +161,25 @@ public class SheetTests
     }
 
     [Fact]
+    public void PagePlanner_TallLineAfterSmallPiece_IsShrunkOnTheSamePage()
+    {
+        var pages = PagePlanner.Plan([20, 500], 250, 250, 20);
+
+        Assert.Single(pages);
+        Assert.Equal(20, pages[0][1].Top);
+        Assert.Equal(230.0 / 500, pages[0][1].Scale, 6);
+    }
+
+    [Fact]
+    public void PagePlanner_TallLineOnHalfFullPage_StartsANewPage()
+    {
+        var pages = PagePlanner.Plan([125, 500], 250, 250, 20);
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(0.5, pages[1][0].Scale);
+    }
+
+    [Fact]
     public void SheetWriter_SamePartTwice_GivesTheSameCheckedPdf()
     {
         var part = TestSongs.FromAlphaTex("\\title \"Riff\" . :8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 r | :4 r r r r | :4 0.6 2.6 3.6 r |");
@@ -186,6 +205,24 @@ public class SheetTests
         var labels = drawing.Pieces.Single(piece => piece.FirstBar == 0).Labels;
         Assert.Equal(["Intro", "Verse"], labels.Select(label => label.Text));
         Assert.True(labels[1].X > labels[0].X + 50, "the second name should stand above the second bar");
+    }
+
+    [Fact]
+    public void SheetWriter_GraceNotesAtTheSameMomentInTwoTracks_AreDrawn()
+    {
+        // One grace note in track A and two in track B, both before beat 1 (alphaTab gave both groups one name).
+        var part = TestSongs.FromAlphaTex("\\track \"A\" :16 3.3 :4 5.3 5.3 5.3 5.3 | \\track \"B\" :16 3.3 2.3 :4 5.3 5.3 5.3 5.3 |");
+        part.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].GraceType = GraceType.BeforeBeat;
+        foreach (var beat in part.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.Take(2))
+        {
+            beat.GraceType = GraceType.BeforeBeat;
+        }
+
+        part.Finish(GuitarProWizard.Core.Loading.ScoreReader.CreateAlphaTabSettings());
+
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(part), new SheetSettings());
+
+        Assert.NotEmpty(drawing.Pieces);
     }
 
     [Fact]

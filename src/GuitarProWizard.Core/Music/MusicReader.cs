@@ -42,7 +42,8 @@ public static class MusicReader
                 continue;
             }
 
-            foreach (var voice in staff.Bars[barIndex].Voices)
+            // A bar marked "repeat the previous bar" sounds like that bar, so it is neither empty nor different.
+            foreach (var voice in Building.SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices)
             {
                 AddVoiceNotes(voice, compareMode, notes);
             }

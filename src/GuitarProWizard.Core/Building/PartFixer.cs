@@ -94,7 +94,7 @@ public static class PartFixer
         }
     }
 
-    private static void ClearTieDestinations(Bar bar)
+    internal static void ClearTieDestinations(Bar bar)
     {
         foreach (var voice in bar.Voices)
         {
@@ -120,7 +120,10 @@ public static class PartFixer
                 continue;
             }
 
-            foreach (var note in voice.Beats[voice.Beats.Count - 1].Notes)
+            var lastBeat = voice.Beats[voice.Beats.Count - 1];
+            // A slur to the next beat (Guitar Pro "legato") would point into the song too; alphaTab cannot draw it.
+            lastBeat.IsLegatoOrigin = false;
+            foreach (var note in lastBeat.Notes)
             {
                 note.TieDestination = null;
             }

@@ -8,6 +8,9 @@ public sealed class BuildResult
 {
     public required Score Score { get; init; }
     public List<string> Warnings { get; } = [];
+
+    /// <summary>Notes added by writing out "repeat the previous bar" marks (see SimileWriter).</summary>
+    public int NotesWrittenOut { get; init; }
 }
 
 /// <summary>Builds a new score from a source bar list and a track list.</summary>
@@ -36,7 +39,7 @@ public static class ScoreBuilder
             MoveBar(pool.TakeCopyFor(sourceBar), sourceBar, trackIndexes, part);
         }
 
-        var result = new BuildResult { Score = part };
+        var result = new BuildResult { Score = part, NotesWrittenOut = SimileWriter.WriteOut(part, bars, trackIndexes, pool) };
         PartFixer.Apply(part, bars, trackIndexes, pool, removeRepeatSigns, result.Warnings);
         OptionalContentFilter.Apply(part, keep);
         ScoreFacts.FinishChanges(part);

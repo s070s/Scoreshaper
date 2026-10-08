@@ -84,6 +84,8 @@ Correctness: every changed song is saved, opened again and compared note by note
 - `SheetCleaner` works on a copy made from the part's own .gp bytes: rest stretches are rewritten by `MeterGrid` (each rest starts on a multiple of its length; compound meters group by dotted beats; a bar of rests becomes one whole-bar rest); rests carrying a fermata, triplet or grace note are kept, and bars with grace notes are left as written. Rest-only extra voices are hidden; "Close small gaps" lengthens a note over a following rest of up to 1/32 or 1/16 when that gives a normal value.
 - `SheetVerifier` then proves the copy holds every note with the same track, staff, bar, voice, start, string, fret, pitch or drum sound and tie (only gap closing may lengthen a note, within its limit). A sheet that fails, or a PDF that fails `OutputValidator.CheckPdf` (start/end marks, page count), is left out with the warning "PDF sheet not made"; the part's .gp/.mid stay.
 - Sheets show only the chord boxes the part plays. Section names are drawn by the sheet itself in a small boxed band above the line where they start (alphaTab would print them on the chord-name line, on top of chord names).
+- The sheet copy gives every group of grace notes a name of its own: alphaTab names them only by time and voice, and two tracks with grace notes at the same moment then stop its layout.
+- `PagePlanner` shrinks a line taller than a page into the rest of the current page when at least three quarters of a page is free there, so page 1 never holds only the tuning list.
 
 ## Watch folder
 
@@ -142,6 +144,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - When no section, repeat or 4-bar boundary fits, a long part is cut into even pieces that keep the minimum length. Moving a cut to a nearby section never makes a part longer than the maximum, and a cut never goes through a repeat block that fits in one part.
 - A pickup bar does not count in "Every N bars" or the 4-bar grid, so parts start on the first full bar of a phrase.
 - **Trim empty bars** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept.
+- A bar marked "repeat the previous bar" (or the previous two) counts as the bars it repeats when the song is analysed (empty bars, same music, patterns). In a part it stays a mark only when those bars come right before it; otherwise `SimileWriter` writes the repeated notes into it, so the part never plays an empty bar. A slur (Guitar Pro "legato") from the part's last note is removed, like a tie out of the part.
 - A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "By repeats", "Write out repeats" and the checks).
 
 ## Known limits
@@ -167,7 +170,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
 - In the test folder, 1 of 1,163 files cannot be read by alphaTab ("Joe Satriani - Mind Storm.gp4").
-- PDF sheets (preset "Printable practice sheets" on all 1,163 test songs, 32,087 parts, 2026-10-08): every part except 14 got its sheet; those 14 hit errors inside alphaTab's layout even after a second try without multi-bar rests and hidden staves, and are reported as "PDF sheet not made" (their .gp/.mid are written). No sheet ever failed the note-by-note check after the grace-note rule. With sheets on, that run took about 1.4 s per song instead of about 0.8 s.
+- PDF sheets (preset "Printable practice sheets" on all 1,163 test songs, 32,101 parts, 2026-10-08): every written part got its sheet (29,335 PDFs; the only failed song is the unreadable Mind Storm file) and none failed the note-by-note check. With sheets on, a run takes about 1.36 s per song instead of about 0.8 s; most of the extra time is alphaTab's page layout and writing the PDF, so leave PDF sheets off when you do not need them.
 - A tempo mark of 0 BPM (seen in "Angra - Temple Of Hate") is ignored with a warning; at tempo 0 alphaTab wrote a 343 MB MIDI file (now 72 KB).
 - Every N beats: a few files tie notes across several empty bars; after cutting, alphaTab no longer finds the start of such a tie, so the later note is played again instead of held (seen in 4 of 146 songs; timing is unchanged).
 - Volume and pan changes inside a song (for example a fade-out) are kept in MIDI outputs but not in Guitar Pro outputs, because alphaTab's Guitar Pro writer saves only instrument and tempo changes. The track's starting volume and pan are kept in both.

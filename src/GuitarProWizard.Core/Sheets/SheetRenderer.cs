@@ -154,6 +154,7 @@ public static class SheetRenderer
         RemoveUnusedChordBoxes(score);
         GiveShortNames(score);
         UseBassClefForBass(score);
+        GiveGraceGroupsOwnNames(score);
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
@@ -240,6 +241,23 @@ public static class SheetRenderer
             {
                 staff.DisplayTranspositionPitch = OctaveUp;
             }
+        }
+    }
+
+    /// <summary>
+    /// alphaTab names a group of grace notes only by its time and voice, so two staves with grace notes at the same
+    /// moment share a name, and a longer group then overflows the shorter one's space in alphaTab's layout (it stops
+    /// with "Index was out of range"). Adding the track and staff makes every name unique; only the drawing uses it.
+    /// </summary>
+    private static void GiveGraceGroupsOwnNames(Score score)
+    {
+        var groups = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .Select(beat => beat.GraceGroup).OfType<GraceGroup>().Distinct();
+        foreach (var group in groups.ToList())
+        {
+            var staff = group.Beats[0].Voice.Bar.Staff;
+            group.Id = $"{staff.Track.Index}_{staff.Index}_{group.Id}";
         }
     }
 

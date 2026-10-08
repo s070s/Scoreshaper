@@ -12,6 +12,10 @@ SCORESHAPER - VERSION HISTORY
 - Watch folder: new or changed songs are processed as soon as they are complete in the songs folder.
 - Help menu: a full illustrated user guide (F1), quick start, what's new, support, license and
   About.
+- Fix: a part that starts on a "repeat the previous bar" sign (or no longer has the bar the sign
+  points to) now holds the repeated notes; before, those bars were silent and empty. Such bars
+  also count as music, not silence, when songs are cut and compared.
+- Fix: a slur from the last note of a part into the cut-away music is removed, like ties already were.
 
 1.1.0 (2026-10)
 - Transpose by semitones, or move every song to one key (keys found from the notes played; a
