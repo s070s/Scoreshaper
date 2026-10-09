@@ -113,6 +113,10 @@ public sealed class BatchProcessor
             }
 
             LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
+            if (settings.Duplicates.AcrossSongs)
+            {
+                LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, previewOnly, log);
+            }
 
             var result = Summarize(startedAt);
             Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");

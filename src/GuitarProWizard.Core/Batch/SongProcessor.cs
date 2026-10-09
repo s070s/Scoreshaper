@@ -466,6 +466,8 @@ public sealed partial class SongProcessor
             RemovedDuplicates = string.Join("; ", removed),
             SameAs = part.SameAs,
             Tracks = TrackNames(song.Score, job.Group),
+            InstrumentKey = part.InstrumentKey,
+            MusicKey = part.MusicKey,
             Warnings = [.. part.Warnings],
         };
     }

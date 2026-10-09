@@ -25,6 +25,11 @@ public sealed class PartPlan
 
     public bool IsDropped => SameAs.Length > 0;
 
+    /// <summary>The part's instrument families and music, for finding the same part in other songs ("" when not used).</summary>
+    public string InstrumentKey { get; set; } = "";
+
+    public string MusicKey { get; set; } = "";
+
     /// <summary>Repeats left out of this part.</summary>
     public List<RemovedRepeat> RemovedDuplicates { get; set; } = [];
 

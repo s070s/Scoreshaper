@@ -5,8 +5,8 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
-/// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs with the same
-/// music after. In both, the first file in path order is kept as the original.
+/// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs (or, with
+/// "Also across songs", parts) with the same music after. The first file in path order is kept as the original.
 /// </summary>
 public static class LibraryChecks
 {
@@ -109,6 +109,52 @@ public static class LibraryChecks
         report.Parts.Clear();
         report.Status = FileStatus.Skipped;
         report.Reason = $"Same music as {report.SameMusicAs}.";
+    }
+
+    /// <summary>
+    /// "Also across songs": a written part with exactly the same music as a part met earlier (songs in path order, then
+    /// parts in order) for the same instrument families is left out and its files are deleted. "Keep" (first or last)
+    /// and "Copies to keep" choose which parts stay, like inside a song.
+    /// </summary>
+    public static void MarkSamePartsAcrossSongs(FileReport[] reports, DuplicateSettings duplicates, bool previewOnly, RunLog log)
+    {
+        var parts = reports.OrderBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
+            .Where(entry => entry.Part.MusicKey.Length > 0 && entry.Part.Status is FileStatus.Success or FileStatus.Pending);
+        var groups = parts.GroupBy(entry => (entry.Part.InstrumentKey, entry.Part.MusicKey))
+            .Where(group => group.Count() > duplicates.CopiesToKeep);
+        foreach (var group in groups)
+        {
+            var ordered = duplicates.Keep == KeepWhichCopies.Last ? group.Reverse().ToList() : group.ToList();
+            string original = Describe(ordered[0].Report, ordered[0].Part);
+            foreach (var (report, part) in ordered.Skip(duplicates.CopiesToKeep))
+            {
+                SkipAsSamePart(part, original, previewOnly);
+                log.Write($"Skipped: {Describe(report, part)} — {part.Reason}");
+            }
+        }
+    }
+
+    private static string Describe(FileReport report, PartReport part)
+    {
+        string group = part.Group.Length > 0 ? $"{part.Group} " : "";
+        return $"{report.RelativePath} · {group}Part {part.PartNumber}";
+    }
+
+    private static void SkipAsSamePart(PartReport part, string original, bool previewOnly)
+    {
+        if (!previewOnly)
+        {
+            foreach (string output in part.Outputs.Where(File.Exists))
+            {
+                File.Delete(output);
+            }
+        }
+
+        part.Outputs.Clear();
+        part.Status = FileStatus.Skipped;
+        part.SameAs = original;
+        part.Reason = $"Same music as {original}.";
     }
 
     private static string? MusicTextOrNull(string path)

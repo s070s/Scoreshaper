@@ -211,6 +211,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => SetProperty(settings.Split.LeaveOutEmptyBars, value, settings.Split, (split, newValue) => split.LeaveOutEmptyBars = newValue);
     }
 
+    public bool LeaveOutSilentParts
+    {
+        get => settings.Split.LeaveOutSilentParts;
+        set => SetProperty(settings.Split.LeaveOutSilentParts, value, settings.Split, (split, newValue) => split.LeaveOutSilentParts = newValue);
+    }
+
     public bool WriteOutRepeats
     {
         get => settings.Split.WriteOutRepeats;

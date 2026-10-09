@@ -40,11 +40,32 @@ The results appear on the right, one row per part. **Open results** opens the sa
    sounds like an earlier one is left out, so you practise each riff once.
 3. The **Bars** column tells you where each part comes from in the original song.
 
+### A library of 1-bar riffs, each once in all your songs
+
+1. **Your songs**: the folder with all the songs you want to break down (subfolders count).
+2. **What to do**: preset **1-bar riffs, each once in all songs**.
+3. **Where to save**: an empty folder.
+4. Press **Preview** first: every bar of every track is listed; rows marked **Skipped** with "Same music as …"
+   are repeats that will not be written. Then press **Process**.
+5. You get one Guitar Pro file per unique riff, in a folder per song and per track
+   (`Song/Bass/Song - 01 - Intro.gp`). The **Bars** column says where the riff is in the song; the **Same as**
+   column of a skipped row says which riff it repeats (in the same song or another one).
+
+What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
+it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
+riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track
+is silent are left out. The first song in folder order keeps a riff (**Which copies** = Last keeps the last one).
+
+To change the recipe, tick **Show all settings**: on **Duplicates** choose Compare = Notes and rhythm to ignore
+techniques, or untick **Match transposed** to keep the same riff in another key; on **Split** set **Bars per part** to
+2 for 2-bar riffs; on **Tracks** keep only **Guitars**. "Also across songs" compares the songs of one run only (with
+the watch folder, each new song is compared with itself).
+
 ### Printable practice sheets (PDF)
 
-1. Preset **Printable practice sheets** (the whole band on one sheet) or **Printable practice sheets per
-   instrument** (a separate, shorter sheet for guitars, bass, drums …), or tick **PDF sheets** on the **Output**
-   tab (under **Show all settings**) with any other preset.
+1. Preset **Printable practice sheets per instrument** (a separate, shorter sheet for guitars, bass, drums …) or
+   **Printable practice sheets** (the whole band on one sheet), or tick **PDF sheets** on the **Output** tab (under
+   **Show all settings**) with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set on the **Notation** tab under **Printed sheets**:
@@ -52,6 +73,9 @@ The results appear on the right, one row per part. **Open results** opens the sa
    - **Staves**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
      notes). With tab only, the rhythm is drawn under the tab.
    - **Bars per line**: 0 lets the layout choose; 1 to 8 fixes the number.
+   - **Fit at least 2 bars per line** (off): with bars per line 0, a busy part that would get only one bar on a
+     line is drawn smaller, so lines hold at least 2 bars. The notes never get smaller than about two thirds of the
+     chosen size; a very busy bar may still stand alone.
    - **Tidy rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
      one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
@@ -136,11 +160,12 @@ Tick **Show all settings** on the Start tab to see every tab. Changing any setti
 **Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, snap range
 (cuts move to a nearby section), keep repeats whole, allow a shorter last part, trim empty bars at the start and
-end, and write out repeats as plain bars.
+end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.
 
 **Duplicates** – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
 similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
-repeated parts, or both) with how many copies to keep.
+repeated parts, or both) with how many copies to keep. **Also across songs** leaves out a part whose music is
+exactly the same as a part of another song (or another track of the same kind of instrument) in the same run.
 
 **Tracks** – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
 `#1, #2-4`, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
@@ -159,7 +184,7 @@ track, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}
 
 ## Presets
 
-ScoreShaper comes with 41 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
+ScoreShaper comes with 42 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does.
 

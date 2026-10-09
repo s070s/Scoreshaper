@@ -7,6 +7,7 @@ public static class BuiltInPresets
     public const string CustomPresetName = "Custom";
     public const string PrintableSheetsPresetName = "Printable practice sheets";
     public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets per instrument";
+    public const string OneBarRiffsPresetName = "1-bar riffs, each once in all songs";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
     private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
@@ -40,13 +41,14 @@ public static class BuiltInPresets
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
         ["Equal parts"] = settings => SetMethodOnly(settings, SplitMethod.EqualParts),
-        [PrintableSheetsPresetName] = SetPrintableSheets,
-        // A full-band line is spaced by its busiest instrument; one sheet per instrument stays compact.
+        // A full-band line is spaced by its busiest instrument; one sheet per instrument stays compact, so it comes first.
         [PrintableSheetsPerInstrumentPresetName] = settings =>
         {
             SetPrintableSheets(settings);
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
+        [PrintableSheetsPresetName] = SetPrintableSheets,
+        [OneBarRiffsPresetName] = SetOneBarRiffs,
 
         // ----- Duplicates -----
         ["Remove duplicate Patterns"] = settings =>
@@ -180,6 +182,26 @@ public static class BuiltInPresets
         var settings = new WizardSettings { PresetName = name };
         applyChanges(settings);
         return settings;
+    }
+
+    /// <summary>
+    /// Every bar of every track on its own, kept once in the whole run: the same notes, rhythm and techniques, also in
+    /// another key or octave, count as one riff for each instrument family. Silent bars are left out.
+    /// </summary>
+    private static void SetOneBarRiffs(WizardSettings settings)
+    {
+        SetEveryNBars(settings, 1);
+        settings.Split.MinimumBarsPerPart = 1;
+        settings.Split.SnapWithinBars = 0;
+        settings.Split.KeepRepeatBlocksWhole = false;
+        settings.Split.LeaveOutSilentParts = true;
+        settings.Match.Compare = CompareMode.Exact;
+        settings.Match.TransposedCopiesMatch = true;
+        settings.Match.OctaveCopiesMatch = true;
+        settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
+        settings.Duplicates.AcrossSongs = true;
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
+        settings.Output.Format = OutputFormat.GuitarPro;
     }
 
     /// <summary>One part per section, each once, as a Guitar Pro file with its printable PDF sheet.</summary>

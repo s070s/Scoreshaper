@@ -19,14 +19,18 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
 public sealed record SectionLabel(double X, string Text);
 
 /// <summary>The drawn pieces of one part, top to bottom, and the music symbols the font could not draw.</summary>
-public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols);
+public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols)
+{
+    /// <summary>The music's size as a share of the chosen note size (below 1 when drawn smaller to fit more bars on a line).</summary>
+    public double MusicSize { get; init; } = 1;
+}
 
 /// <summary>Lays out and draws a score with alphaTab's page layout onto vector pictures (SheetCanvas).</summary>
 public static class SheetRenderer
 {
     private const string EngineName = "scoreshaper-sheet";
     /// <summary>alphaTab's number for "no bar" on pieces that are not a line of music.</summary>
-    private const int NoBar = -1;
+    public const int NoBar = -1;
     /// <summary>"Let alphaTab choose" for bars per line.</summary>
     private const int AutomaticBarsPerRow = -1;
 

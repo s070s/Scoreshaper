@@ -81,6 +81,12 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Duplicates.Keep, value, settings.Duplicates, (duplicates, newValue) => duplicates.Keep = newValue);
     }
 
+    public bool AcrossSongs
+    {
+        get => settings.Duplicates.AcrossSongs;
+        set => SetProperty(settings.Duplicates.AcrossSongs, value, settings.Duplicates, (duplicates, newValue) => duplicates.AcrossSongs = newValue);
+    }
+
     // ----- Tracks -----
 
     public string KeepTracks

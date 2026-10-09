@@ -217,6 +217,8 @@
                           ToolTip="Allow a last part shorter than the others. When off, it joins the part before it." />
                 <CheckBox Content="Trim empty bars" IsChecked="{Binding Settings.LeaveOutEmptyBars}"
                           ToolTip="Empty bars before the first note and after the last note are left out. Silent bars in the middle stay, so the timing is kept." />
+                <CheckBox Content="Leave out silent parts" IsChecked="{Binding Settings.LeaveOutSilentParts}"
+                          ToolTip="A part in which the saved tracks play no note at all is not written (useful for short parts such as 1-bar riffs)." />
                 <CheckBox Content="Write out repeats" IsChecked="{Binding Settings.WriteOutRepeats}"
                           ToolTip="Turn repeat signs and alternate endings into plain bars first. D.C., D.S. and Coda jumps are not written out." />
               </StackPanel>
@@ -275,6 +277,8 @@
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.KeepCopies}" />
                 </DockPanel>
+                <CheckBox Content="Also across songs" IsChecked="{Binding Settings.AcrossSongs}"
+                          ToolTip="After the run, a part with exactly the same music as a part of another song (or another track of the same instrument) is left out and its files are deleted. Uses Compare, Match transposed and Match octave copies; Similarity is not used." />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
@@ -484,6 +488,8 @@
                     <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Sheets.BarsPerLine]}" />
+                  <CheckBox Content="Fit at least 2 bars per line" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}"
+                            ToolTip="When bars per line is 0 and a line would hold only one bar, the sheet's music is drawn smaller (down to a size still easy to read) so lines hold at least 2 bars." />
                   <CheckBox Content="Tidy rests" IsChecked="{Binding Settings.SheetTidyRests}"
                             ToolTip="Write rests as the fewest rests the beat allows (two 16th rests on a beat become one 8th rest; an empty bar gets one whole-bar rest)." />
                   <CheckBox Content="Hide empty voices" IsChecked="{Binding Settings.SheetHideEmptyVoices}"

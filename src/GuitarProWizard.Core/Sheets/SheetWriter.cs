@@ -16,13 +16,24 @@ public static class SheetWriter
     private const double NormalStaffMillimetres = 7.0;
     private const double LargeStaffMillimetres = 8.5;
 
+    /// <summary>
+    /// Music sizes tried, largest first, when lines should hold at least two bars (a share of the chosen note size).
+    /// 0.65 of Normal is a 4.6 mm staff (5.5 mm for Large), about a pocket score; smaller, notes and tab numbers get
+    /// hard to read on a music stand.
+    /// </summary>
+    private static readonly double[] SmallerMusicSizes = [0.85, 0.75, 0.65];
+    private const int FewestBarsPerLine = 2;
+
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
     /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
     public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null) =>
         TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet, readPart), "The sheet writer did not finish for this part");
 
+    /// <summary>Points per alphaTab drawing unit for this drawing (the chosen note size times the drawing's music size).</summary>
+    public static double DrawingScale(SheetSettings sheet, SheetDrawing drawing) => DrawingScale(sheet) * drawing.MusicSize;
+
     /// <summary>Points per alphaTab drawing unit, from the chosen note size.</summary>
-    public static double DrawingScale(SheetSettings sheet)
+    private static double DrawingScale(SheetSettings sheet)
     {
         double staffMillimetres = sheet.NoteSize == SheetNoteSize.Large ? LargeStaffMillimetres : NormalStaffMillimetres;
         return staffMillimetres * PointsPerMillimetre / SheetRenderer.StaffHeight;
@@ -44,6 +55,11 @@ public static class SheetWriter
 
         double width = SheetPdfWriter.MusicWidth(sheet.Paper) / DrawingScale(sheet);
         var drawing = DrawWithFallback(partGuitarProBytes, copy, sheet, width);
+        if (sheet.FitTwoBarsPerLine && sheet.BarsPerLine == 0)
+        {
+            drawing = FitTwoBarsPerLine(partGuitarProBytes, copy, sheet, width, drawing);
+        }
+
         if (drawing.Pieces.Count == 0)
         {
             throw new InvalidDataException("alphaTab drew no music for this part.");
@@ -72,7 +88,8 @@ public static class SheetWriter
         {
             var plainer = new SheetSettings
             {
-                Paper = sheet.Paper, Staves = sheet.Staves, BarsPerLine = sheet.BarsPerLine, NoteSize = sheet.NoteSize,
+                Paper = sheet.Paper, Staves = sheet.Staves, BarsPerLine = sheet.BarsPerLine, FitTwoBarsPerLine = sheet.FitTwoBarsPerLine,
+                NoteSize = sheet.NoteSize,
                 TidyRests = sheet.TidyRests, HideEmptyVoices = sheet.HideEmptyVoices, CloseGaps = sheet.CloseGaps,
                 MultiBarRests = false, HideEmptyStaves = false,
             };
@@ -82,9 +99,77 @@ public static class SheetWriter
         }
     }
 
+    /// <summary>
+    /// Draws the music smaller, step by step, until every line holds at least two bars. The size with the fewest
+    /// one-bar lines is kept (the larger size when equal), so the music never gets smaller for nothing.
+    /// </summary>
+    private static SheetDrawing FitTwoBarsPerLine(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
+    {
+        var best = normal;
+        int bestOneBarLines = OneBarLines(normal);
+        foreach (double size in SmallerMusicSizes)
+        {
+            if (bestOneBarLines == 0)
+            {
+                return best;
+            }
+
+            var smaller = TryDrawSmaller(partGuitarProBytes, copy, sheet, width, size);
+            if (smaller == null)
+            {
+                return best;
+            }
+
+            int oneBarLines = OneBarLines(smaller);
+            if (oneBarLines < bestOneBarLines)
+            {
+                best = smaller;
+                bestOneBarLines = oneBarLines;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// The part drawn at a smaller music size, or null when alphaTab cannot lay it out at that width (the sheet then
+    /// keeps the size it has).
+    /// </summary>
+    private static SheetDrawing? TryDrawSmaller(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, double size)
+    {
+        try
+        {
+            // A wider layout drawn at a smaller scale fills the same paper width with more music. Drawing the tidied
+            // copy again gives the same result as a fresh read (alphaTab keeps the score as it is), so no file is read.
+            return DrawWithFallback(partGuitarProBytes, copy, sheet, width / size) with { MusicSize = size };
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lines of music that hold a single bar; the last line is not counted (a part may end with one bar).</summary>
+    private static int OneBarLines(SheetDrawing drawing)
+    {
+        // A line's first bar is enough: the next line starts where this one ends (a multi-bar rest counts all its bars).
+        var lineStarts = drawing.Pieces.Select(piece => piece.FirstBar).Where(bar => bar != SheetRenderer.NoBar).Distinct().ToList();
+        int oneBarLines = 0;
+        for (int line = 0; line + 1 < lineStarts.Count; line++)
+        {
+            int barsInLine = lineStarts[line + 1] - lineStarts[line];
+            if (barsInLine < FewestBarsPerLine)
+            {
+                oneBarLines++;
+            }
+        }
+
+        return oneBarLines;
+    }
+
     private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
         var drawing = Draw(partGuitarProBytes, sheet, readPart);
-        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
+        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet, drawing));
     }
 }

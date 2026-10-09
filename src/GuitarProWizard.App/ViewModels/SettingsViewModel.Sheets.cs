@@ -39,6 +39,12 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Sheets.BarsPerLine, value, settings.Sheets, (sheets, newValue) => sheets.BarsPerLine = newValue);
     }
 
+    public bool SheetFitTwoBarsPerLine
+    {
+        get => settings.Sheets.FitTwoBarsPerLine;
+        set => SetProperty(settings.Sheets.FitTwoBarsPerLine, value, settings.Sheets, (sheets, newValue) => sheets.FitTwoBarsPerLine = newValue);
+    }
+
     public SheetNoteSize SheetNoteSize
     {
         get => settings.Sheets.NoteSize;

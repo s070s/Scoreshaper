@@ -45,6 +45,11 @@ public static class SongPlanner
         var split = Splitter.Split(analysis, bars, settings.Split);
         job.Parts = split.Parts;
         job.Warnings.AddRange(split.Warnings);
+        if (settings.Split.LeaveOutSilentParts)
+        {
+            removedOnPurpose.UnionWith(LeaveOutSilentParts(job.Parts, analysis));
+        }
+
         if (mode is DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both or DuplicateRemovalMode.RepeatedParts)
         {
             var barsBefore = job.Parts.SelectMany(part => part.Bars).ToHashSet();
@@ -60,7 +65,39 @@ public static class SongPlanner
             throw new PlanException(problem);
         }
 
+        if (settings.Duplicates.AcrossSongs)
+        {
+            MarkPartMusic(score, group, job.Parts, settings.Match);
+        }
+
         return job;
+    }
+
+    /// <summary>Removes the parts in which the output tracks play no note, numbers the rest again and returns their bars.</summary>
+    private static List<int> LeaveOutSilentParts(List<PartPlan> parts, SongAnalysis analysis)
+    {
+        bool IsSilent(PartPlan part) => part.Bars.All(bar => bar < analysis.EmptyInOutputTracks.Length && analysis.EmptyInOutputTracks[bar]);
+        var silentBars = parts.Where(IsSilent).SelectMany(part => part.Bars).ToList();
+        parts.RemoveAll(IsSilent);
+        for (int index = 0; index < parts.Count; index++)
+        {
+            parts[index].PartNumber = index + 1;
+        }
+
+        return silentBars;
+    }
+
+    /// <summary>Gives every kept part its instrument and music keys, so the run can find the same part in other songs.</summary>
+    private static void MarkPartMusic(Score score, TrackGroup group, List<PartPlan> parts, MatchSettings match)
+    {
+        // Read before any part is built: building moves bars out of the song.
+        var music = MusicReader.Read(score, group.TrackIndexes, match.Compare);
+        string instrument = PartFingerprint.InstrumentKey(score, group.TrackIndexes);
+        foreach (var part in parts.Where(part => !part.IsDropped))
+        {
+            part.InstrumentKey = instrument;
+            part.MusicKey = PartFingerprint.MusicKey(music, part.Bars, score, match);
+        }
     }
 
     private static SongAnalysis Analyze(Score score, BarPool pool, TrackGroup group, WizardSettings settings)

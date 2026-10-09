@@ -33,6 +33,9 @@ public sealed class PartReport
     public string RemovedDuplicates { get; set; } = "";
     public string SameAs { get; set; } = "";
     public string Tracks { get; set; } = "";
+    /// <summary>Set when duplicates are removed across songs: the part's instrument families and music.</summary>
+    public string InstrumentKey { get; set; } = "";
+    public string MusicKey { get; set; } = "";
     public List<string> Warnings { get; set; } = [];
     public string Reason { get; set; } = "";
     public TimeSpan TimeTaken { get; set; }

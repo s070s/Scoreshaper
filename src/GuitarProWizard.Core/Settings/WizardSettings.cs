@@ -118,6 +118,8 @@ public sealed class SplitSettings
     public bool AllowShorterLastPart { get; set; } = true;
     public bool LeaveOutEmptyBars { get; set; } = true;
     public bool WriteOutRepeats { get; set; }
+    /// <summary>Parts in which the output tracks play no note are not written (for example a silent 1-bar riff).</summary>
+    public bool LeaveOutSilentParts { get; set; }
 }
 
 public sealed class MatchSettings
@@ -137,6 +139,11 @@ public sealed class DuplicateSettings
     public DuplicateRemovalMode Mode { get; set; } = DuplicateRemovalMode.Both;
     public int CopiesToKeep { get; set; } = 1;
     public KeepWhichCopies Keep { get; set; } = KeepWhichCopies.First;
+    /// <summary>
+    /// After the run, a part with exactly the same music (as "Compare", "Match transposed" and "Match octave copies"
+    /// say) as a part of another song, or another track of the same instrument family, is left out too.
+    /// </summary>
+    public bool AcrossSongs { get; set; }
 }
 
 public sealed class TrackSettings
@@ -247,6 +254,8 @@ public sealed class SheetSettings
     public SheetStaves Staves { get; set; } = SheetStaves.NotesAndTab;
     /// <summary>0 = as many bars as fit nicely on a line.</summary>
     public int BarsPerLine { get; set; }
+    /// <summary>With automatic bars per line, the music is drawn smaller when needed so a line holds at least 2 bars.</summary>
+    public bool FitTwoBarsPerLine { get; set; }
     public SheetNoteSize NoteSize { get; set; } = SheetNoteSize.Normal;
     /// <summary>Rests are written as the fewest rests the beat allows (only on the sheet; the files keep their rests).</summary>
     public bool TidyRests { get; set; } = true;

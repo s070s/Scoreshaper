@@ -225,6 +225,60 @@ public class SheetTests
         Assert.True(labels[1].X > labels[0].X + 50, "the second name should stand above the second bar");
     }
 
+    /// <summary>A band where every track plays 16th notes in every bar (alphaTab spaces all staves by the busiest one).</summary>
+    private static Score DenseBand(int trackCount, int barCount)
+    {
+        const int NotesPerBar = 16;
+        string bar = ":16 " + string.Join(" ", Enumerable.Range(0, NotesPerBar).Select(note => $"{note % 12}.{1 + note % 6}")) + " | ";
+        var tracks = Enumerable.Range(1, trackCount).Select(track => $"\\track \"Gtr {track}\" " + string.Concat(Enumerable.Repeat(bar, barCount)));
+        return TestSongs.FromAlphaTex(string.Join(" ", tracks));
+    }
+
+    /// <summary>How many bars each line of music holds, top to bottom.</summary>
+    private static List<int> BarsPerLine(SheetDrawing drawing, int barCount)
+    {
+        var lineStarts = drawing.Pieces.Select(piece => piece.FirstBar).Where(bar => bar != SheetRenderer.NoBar).Distinct().ToList();
+        return lineStarts.Zip(lineStarts.Skip(1).Append(barCount), (start, next) => next - start).ToList();
+    }
+
+    [Fact]
+    public void SheetWriter_FitTwoBarsPerLine_DrawsADenseBandSmallerWithTwoBarsOnEveryLine()
+    {
+        const int Bars = 6;
+        byte[] part = GuitarProWriter.ToBytes(DenseBand(3, Bars));
+
+        var normal = SheetWriter.Draw(part, new SheetSettings());
+        var fitted = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = true });
+
+        Assert.Contains(1, BarsPerLine(normal, Bars).SkipLast(1));
+        Assert.Equal(1, normal.MusicSize);
+        Assert.True(fitted.MusicSize < 1, "the music should be drawn smaller");
+        Assert.All(BarsPerLine(fitted, Bars).SkipLast(1), bars => Assert.True(bars >= 2, $"a line holds {bars} bar"));
+    }
+
+    [Fact]
+    public void SheetWriter_FitTwoBarsPerLineWithFixedBarsPerLine_KeepsTheNoteSize()
+    {
+        byte[] part = GuitarProWriter.ToBytes(DenseBand(3, 4));
+
+        var drawing = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = true, BarsPerLine = 1 });
+
+        Assert.Equal(1, drawing.MusicSize);
+    }
+
+    [Fact]
+    public void SheetWriter_FitTwoBarsPerLineOnALightPart_GivesTheSamePdf()
+    {
+        var part = TestSongs.FromAlphaTex("\\title \"Riff\" . :8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 r | :4 r r r r | :4 0.6 2.6 3.6 r | 0.6 0.6 0.6 0.6 |");
+        byte[] bytes = GuitarProWriter.ToBytes(part);
+        var heading = new SheetHeading("Riff", "Part 1 of 1 · bars 1-4", "Key E/C#m");
+
+        var plain = SheetWriter.Make(bytes, heading, new SheetSettings());
+        var fitted = SheetWriter.Make(bytes, heading, new SheetSettings { FitTwoBarsPerLine = true });
+
+        Assert.Equal(plain.Bytes, fitted.Bytes);
+    }
+
     [Fact]
     public void SheetWriter_GraceNotesAtTheSameMomentInTwoTracks_AreDrawn()
     {
@@ -250,6 +304,7 @@ public class SheetTests
 
         Assert.False(settings.Sheets.MakeSheets);
         Assert.True(settings.Sheets.TidyRests);
+        Assert.False(settings.Sheets.FitTwoBarsPerLine);
         Assert.True(settings.HasAllParts() || settings.Input.InputFolder == "");
     }
 }
