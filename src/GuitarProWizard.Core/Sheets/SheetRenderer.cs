@@ -13,6 +13,9 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
 {
     /// <summary>Section names that start in this line, with their distance from the line's left edge.</summary>
     public IReadOnlyList<SectionLabel> Labels { get; init; } = [];
+
+    /// <summary>The piece's size as a share of the chosen note size (below 1 when drawn smaller to fit more bars on a line).</summary>
+    public double Size { get; init; } = 1;
 }
 
 /// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts.</summary>
@@ -21,8 +24,8 @@ public sealed record SectionLabel(double X, string Text);
 /// <summary>The drawn pieces of one part, top to bottom, and the music symbols the font could not draw.</summary>
 public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols)
 {
-    /// <summary>The music's size as a share of the chosen note size (below 1 when drawn smaller to fit more bars on a line).</summary>
-    public double MusicSize { get; init; } = 1;
+    /// <summary>The size of the lines of music as a share of the chosen note size (the tuning and chord boxes may differ).</summary>
+    public double MusicSize => Pieces.FirstOrDefault(piece => piece.FirstBar != SheetRenderer.NoBar)?.Size ?? 1;
 }
 
 /// <summary>Lays out and draws a score with alphaTab's page layout onto vector pictures (SheetCanvas).</summary>

@@ -189,6 +189,12 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Output.FolderPerSong, value, settings.Output, (output, newValue) => output.FolderPerSong = newValue);
     }
 
+    public bool FolderPerInstrument
+    {
+        get => settings.Output.FolderPerInstrument;
+        set => SetProperty(settings.Output.FolderPerInstrument, value, settings.Output, (output, newValue) => output.FolderPerInstrument = newValue);
+    }
+
     public bool FolderPerTrack
     {
         // Shown unticked while not used, so the screen never shows a choice that has no effect.

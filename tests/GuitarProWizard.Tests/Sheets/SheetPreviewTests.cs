@@ -42,7 +42,7 @@ public class SheetPreviewTests
             for (int page = 0; page < Math.Min(PreviewPages, file.PageCount); page++)
             {
                 File.WriteAllBytes(Path.Combine(output, $"{name} page {page + 1}.png"),
-                    SheetPdfWriter.PreviewPage(drawing, heading, sheet.Paper, SheetWriter.DrawingScale(sheet, drawing), page, PreviewDotsPerInch));
+                    SheetPdfWriter.PreviewPage(drawing, heading, sheet.Paper, SheetWriter.DrawingScale(sheet), page, PreviewDotsPerInch));
             }
         }
     }

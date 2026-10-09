@@ -37,7 +37,7 @@ public static class SheetPdfWriter
     /// <summary>The width of the music area in points; the music is laid out to exactly this width.</summary>
     public static float MusicWidth(PaperSize paper) => PageSize(paper).Width - 2 * SideMargin;
 
-    /// <param name="drawingScale">Points per alphaTab drawing unit (sets the size of the music).</param>
+    /// <param name="drawingScale">Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</param>
     public static SheetFile Write(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale)
     {
         var size = PageSize(paper);
@@ -88,7 +88,7 @@ public static class SheetPdfWriter
         float firstHeadingHeight = FirstPageHeadingHeight(heading);
         float otherHeadingHeight = SmallSize * LineSpacing + GapBelowHeading;
         float pageSpace = size.Height - TopMargin - BottomMargin - FooterHeight;
-        var heights = drawing.Pieces.Select(piece => piece.Height * drawingScale + BandHeight(piece)).ToList();
+        var heights = drawing.Pieces.Select(piece => piece.Height * PieceScale(piece, drawingScale) + BandHeight(piece)).ToList();
         return PagePlanner.Plan(heights, pageSpace - firstHeadingHeight, pageSpace - otherHeadingHeight, MostExtraGap);
     }
 
@@ -146,7 +146,7 @@ public static class SheetPdfWriter
         {
             var piece = pieces[placement.Piece];
             float top = musicTop + (float)placement.Top;
-            float scale = (float)(drawingScale * placement.Scale);
+            float scale = (float)(PieceScale(piece, drawingScale) * placement.Scale);
             DrawSectionLabels(canvas, letters, piece.Labels, top, scale);
             canvas.Save();
             canvas.Translate(SideMargin, top + BandHeight(piece));
@@ -155,6 +155,9 @@ public static class SheetPdfWriter
             canvas.Restore();
         }
     }
+
+    /// <summary>Points per alphaTab drawing unit for this piece (the tuning may be larger than smaller-drawn music).</summary>
+    private static double PieceScale(SheetPiece piece, double drawingScale) => drawingScale * piece.Size;
 
     /// <summary>Lines that start a section get a band above them for the section names.</summary>
     private static float BandHeight(SheetPiece piece) => piece.Labels.Count > 0 ? LabelBandHeight : 0;

@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Tracks;
 
@@ -58,6 +59,39 @@ public class MusicNamingTests
         Assert.Equal(InstrumentFamily.Drums, InstrumentFamilies.Of(score.Tracks[2]));
         Assert.Equal(InstrumentFamily.Keys, InstrumentFamilies.Of(piano));
         Assert.Equal(InstrumentFamily.Vocals, InstrumentFamilies.Of(singer));
+    }
+
+    // Five syllables under seven single notes; the same five syllables under seven chords.
+    private const string SungLine = "\\lyrics \"Ev-ery night I dream\" :4 0.1 2.1 3.1 5.1 | 3.1 2.1 0.1 r |";
+    private const string StrummedLine = "\\lyrics \"Ev-ery night I dream\" :4 (0.6 2.5 2.4) (0.6 2.5 2.4) (3.6 5.5 5.4) (3.6 5.5 5.4) | (0.6 2.5 2.4) (0.6 2.5 2.4) (0.6 2.5 2.4) r |";
+
+    [Theory]
+    [InlineData("\\track \"Timo Kotipelto\" " + SungLine, InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Malcolm Young\" " + StrummedLine, InstrumentFamily.Guitars)]
+    [InlineData("\\track \"Lead Vocals\" :4 0.1 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Voice 2 (Axl, Izzy, Duff)\" :4 0.1 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Voc.\" :4 0.1 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Lead Guitar\" " + SungLine, InstrumentFamily.Guitars)]
+    [InlineData("\\track \"Drums\" \\instrument percussion \\lyrics \"one two three\" :4 36 38 42 r |", InstrumentFamily.Drums)]
+    [InlineData("\\track \"Geoff Tate\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Keyboard\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Vocoder\" \\instrument 81 :4 C4 r r r |", InstrumentFamily.Synth)]
+    public void VocalTracksAreFoundByNameVoiceSoundAndLyrics(string trackText, InstrumentFamily expected)
+    {
+        var track = TrackSongs.Build(trackText).Tracks[0];
+
+        Assert.Equal(expected, InstrumentFamilies.Of(track));
+    }
+
+    [Theory]
+    [InlineData(SungLine)]
+    [InlineData(StrummedLine)]
+    public void TestLinesCarryLyrics(string line)
+    {
+        var track = TrackSongs.Build("\\track \"Guitar\" " + line).Tracks[0];
+
+        int beatsWithLyrics = ScoreFacts.AllBeats(track).Count(beat => beat.Lyrics != null && beat.Lyrics.Any(text => text.Length > 0));
+        Assert.Equal(5, beatsWithLyrics);
     }
 
     [Theory]

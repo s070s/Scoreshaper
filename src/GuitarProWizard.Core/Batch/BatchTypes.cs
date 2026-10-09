@@ -36,6 +36,8 @@ public sealed class PartReport
     /// <summary>Set when duplicates are removed across songs: the part's instrument families and music.</summary>
     public string InstrumentKey { get; set; } = "";
     public string MusicKey { get; set; } = "";
+    /// <summary>True when the part was not written because another song (or an earlier run) has the same music.</summary>
+    public bool SkippedAcrossSongs { get; set; }
     public List<string> Warnings { get; set; } = [];
     public string Reason { get; set; } = "";
     public TimeSpan TimeTaken { get; set; }

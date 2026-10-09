@@ -72,9 +72,13 @@ sounds like an earlier one is left out, so you practise each riff once.</li>
 <li><strong>Where to save</strong>: an empty folder.</li>
 <li>Press <strong>Preview</strong> first: every bar of every track is listed; rows marked <strong>Skipped</strong> with &quot;Same music as …&quot;
 are repeats that will not be written. Then press <strong>Process</strong>.</li>
-<li>You get one Guitar Pro file per unique riff, in a folder per song and per track
-(<code>Song/Bass/Song - 01 - Intro.gp</code>). The <strong>Bars</strong> column says where the riff is in the song; the <strong>Same as</strong>
-column of a skipped row says which riff it repeats (in the same song or another one).</li>
+<li>You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
+(<code>Guitars/Song - Guitar 1 - bar 012.gp</code>, <code>Bass/…</code>, <code>Drums/…</code>). The <strong>Bars</strong> column says where the riff is in the
+song; the <strong>Same as</strong> column of a skipped row says which riff it repeats (in the same song, another song or an
+earlier run).</li>
+<li>Later runs into the same save folder remember the riffs already saved (the list is kept in
+<code>_reports/part-index.tsv</code>), so adding new songs later only adds their new riffs. This also works with the watch
+folder. <strong>Delete results…</strong> clears the list too.</li>
 </ol>
 <p>What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
@@ -82,8 +86,10 @@ riffs, bass with bass); drum grooves count as the same only with the same drums 
 is silent are left out. The first song in folder order keeps a riff (<strong>Which copies</strong> = Last keeps the last one).</p>
 <p>To change the recipe, tick <strong>Show all settings</strong>: on <strong>Duplicates</strong> choose Compare = Notes and rhythm to ignore
 techniques, or untick <strong>Match transposed</strong> to keep the same riff in another key; on <strong>Split</strong> set <strong>Bars per part</strong> to
-2 for 2-bar riffs; on <strong>Tracks</strong> keep only <strong>Guitars</strong>. &quot;Also across songs&quot; compares the songs of one run only (with
-the watch folder, each new song is compared with itself).</p>
+2 for 2-bar riffs; on <strong>Tracks</strong> keep only <strong>Guitars</strong>.</p>
+<p>A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
+215,530 riff files (1 GB). Try a few songs with <strong>Preview</strong> first. <strong>Cancel</strong> (or Ctrl+C in the command-line tool) stops cleanly and
+still writes the report and the riff list for the songs already done.</p>
 <h3 id="printable-practice-sheets-pdf">Printable practice sheets (PDF)</h3>
 <ol>
 <li>Preset <strong>Printable practice sheets per instrument</strong> (a separate, shorter sheet for guitars, bass, drums …) or
@@ -99,7 +105,7 @@ notes). With tab only, the rhythm is drawn under the tab.</li>
 <li><strong>Bars per line</strong>: 0 lets the layout choose; 1 to 8 fixes the number.</li>
 <li><strong>Fit at least 2 bars per line</strong> (off): with bars per line 0, a busy part that would get only one bar on a
 line is drawn smaller, so lines hold at least 2 bars. The notes never get smaller than about two thirds of the
-chosen size; a very busy bar may still stand alone.</li>
+chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.</li>
 <li><strong>Tidy rests</strong> (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
 one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
 whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.</li>
@@ -175,15 +181,19 @@ end, leave out silent parts (parts in which the saved tracks play nothing), and 
 <p><strong>Duplicates</strong> – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
 similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
 repeated parts, or both) with how many copies to keep. <strong>Also across songs</strong> leaves out a part whose music is
-exactly the same as a part of another song (or another track of the same kind of instrument) in the same run.</p>
+exactly the same as a part of another song (or another track of the same kind of instrument), in this run or in an
+earlier run into the same save folder.</p>
 <p><strong>Tracks</strong> – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
 <code>#1, #2-4</code>, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
-track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.</p>
+track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.
+A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
+or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the &quot;voice&quot;
+synth sound.</p>
 <p><strong>Pitch</strong> – transpose by semitones or to a key, and retune (see the tutorials).</p>
 <p><strong>Notation</strong> – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the <strong>Printed sheets</strong> settings.</p>
 <p><strong>Output</strong> – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
-track, the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
+track, folder per instrument first, the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
 <code>{level}</code> …), practice speeds, and what to do when a file exists (skip, overwrite, add a number).</p>
 <p><strong>Library</strong> – exact copies, same music, catalog and filters.</p>
 <h2 id="presets">Presets</h2>

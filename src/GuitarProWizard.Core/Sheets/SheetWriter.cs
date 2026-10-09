@@ -29,11 +29,8 @@ public static class SheetWriter
     public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null) =>
         TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet, readPart), "The sheet writer did not finish for this part");
 
-    /// <summary>Points per alphaTab drawing unit for this drawing (the chosen note size times the drawing's music size).</summary>
-    public static double DrawingScale(SheetSettings sheet, SheetDrawing drawing) => DrawingScale(sheet) * drawing.MusicSize;
-
-    /// <summary>Points per alphaTab drawing unit, from the chosen note size.</summary>
-    private static double DrawingScale(SheetSettings sheet)
+    /// <summary>Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</summary>
+    public static double DrawingScale(SheetSettings sheet)
     {
         double staffMillimetres = sheet.NoteSize == SheetNoteSize.Large ? LargeStaffMillimetres : NormalStaffMillimetres;
         return staffMillimetres * PointsPerMillimetre / SheetRenderer.StaffHeight;
@@ -101,9 +98,17 @@ public static class SheetWriter
 
     /// <summary>
     /// Draws the music smaller, step by step, until every line holds at least two bars. The size with the fewest
-    /// one-bar lines is kept (the larger size when equal), so the music never gets smaller for nothing.
+    /// one-bar lines is kept (the larger size when equal), so the music never gets smaller for nothing. The tuning
+    /// and chord boxes above the first line keep the normal size.
     /// </summary>
     private static SheetDrawing FitTwoBarsPerLine(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
+    {
+        var best = FindFewestOneBarLines(partGuitarProBytes, copy, sheet, width, normal);
+        return best == normal ? normal : WithNormalHeader(normal, best);
+    }
+
+    /// <summary>The drawing with the fewest one-bar lines: the normal one or one drawn smaller.</summary>
+    private static SheetDrawing FindFewestOneBarLines(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
     {
         var best = normal;
         int bestOneBarLines = OneBarLines(normal);
@@ -141,7 +146,9 @@ public static class SheetWriter
         {
             // A wider layout drawn at a smaller scale fills the same paper width with more music. Drawing the tidied
             // copy again gives the same result as a fresh read (alphaTab keeps the score as it is), so no file is read.
-            return DrawWithFallback(partGuitarProBytes, copy, sheet, width / size) with { MusicSize = size };
+            var drawing = DrawWithFallback(partGuitarProBytes, copy, sheet, width / size);
+            var smallerPieces = drawing.Pieces.Select(piece => piece with { Size = size }).ToList();
+            return drawing with { Pieces = smallerPieces };
         }
         catch (InvalidDataException)
         {
@@ -149,11 +156,27 @@ public static class SheetWriter
         }
     }
 
+    /// <summary>
+    /// The smaller lines of music below the normal drawing's tuning and chord boxes. The smaller drawing's own boxes
+    /// were laid out for its wider layout, so they would not fit the page at the normal size.
+    /// </summary>
+    private static SheetDrawing WithNormalHeader(SheetDrawing normal, SheetDrawing smaller)
+    {
+        var header = normal.Pieces.TakeWhile(IsAboveTheMusic);
+        var music = smaller.Pieces.SkipWhile(IsAboveTheMusic);
+        var pieces = header.Concat(music).ToList();
+        var missingSymbols = normal.MissingSymbols.Union(smaller.MissingSymbols).ToList();
+        return new SheetDrawing(pieces, missingSymbols);
+    }
+
+    /// <summary>True for the tuning and chord boxes drawn above the first line of music (they belong to no bar).</summary>
+    private static bool IsAboveTheMusic(SheetPiece piece) => piece.FirstBar == SheetRenderer.NoBar;
+
     /// <summary>Lines of music that hold a single bar; the last line is not counted (a part may end with one bar).</summary>
     private static int OneBarLines(SheetDrawing drawing)
     {
         // A line's first bar is enough: the next line starts where this one ends (a multi-bar rest counts all its bars).
-        var lineStarts = drawing.Pieces.Select(piece => piece.FirstBar).Where(bar => bar != SheetRenderer.NoBar).Distinct().ToList();
+        var lineStarts = drawing.Pieces.Where(piece => !IsAboveTheMusic(piece)).Select(piece => piece.FirstBar).Distinct().ToList();
         int oneBarLines = 0;
         for (int line = 0; line + 1 < lineStarts.Count; line++)
         {
@@ -170,6 +193,6 @@ public static class SheetWriter
     private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
         var drawing = Draw(partGuitarProBytes, sheet, readPart);
-        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet, drawing));
+        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
     }
 }

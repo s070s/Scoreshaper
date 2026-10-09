@@ -1,16 +1,39 @@
+using System.Text.RegularExpressions;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Music;
 
 public enum InstrumentFamily { Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other }
 
 /// <summary>
-/// Family from the track's instrument sound (General MIDI program); drum tracks → Drums;
-/// names containing "vocal", "voice" or "vox" → Vocals. OWNER: module C.
+/// Family from the track's instrument sound (General MIDI program); drum tracks → Drums. A track is Vocals when its
+/// name says so ("Lead Vocals", "Voice 2", "BV"), or when its name names no instrument and it uses the "Lead 6 (voice)"
+/// sound or sings lyrics (a single-note line with a syllable under most notes). OWNER: module C.
 /// </summary>
 public static class InstrumentFamilies
 {
-    private static readonly string[] VocalNameWords = ["vocal", "voice", "vox"];
+    // Name parts that mean a singer anywhere in the name ("Lead Vocals", "Voice 2 (Axl, Izzy, Duff)", "Backing Vox").
+    // "Choir" is left out: in these files it is nearly always a keyboard choir pad.
+    private static readonly string[] VocalNameParts = ["vocal", "voice", "vox", "singer", "gesang", "вокал", "φωνή", "φωνη"];
+
+    // Short names that mean a singer only as a whole word ("Voc.", "BV 1", "Voz"); "Vocoder" or "Chanting" do not count.
+    private static readonly string[] VocalNameWords = ["voc", "bv", "bvs", "bgv", "voz", "voix", "voce", "canto", "chant", "coro"];
+
+    // Name parts that name an instrument ("Lead Guitar", "Rhythm", "Keyboard 2"): such a track keeps its sound's family.
+    private static readonly string[] InstrumentNameParts = ["guitar", "gitar", "chitarra", "bass", "drum", "piano", "keyboard", "synth", "rhythm"];
+
+    // Short instrument names that count only as a whole word ("Gtr. 1", "Keys", "Solo Harmony"); "Morgan" is no organ.
+    private static readonly string[] InstrumentNameWords = ["gtr", "gtrs", "guit", "keys", "kb", "organ", "perc", "solo", "riff", "sample", "samples"];
+
+    // General MIDI 85 "Lead 6 (voice)" sits among the synth sounds, but Guitar Pro files mostly use it for the singer.
+    private const int VoiceLeadProgram = 85;
+
+    // A sung line has a syllable under most of its notes; lyrics copied onto a busy instrument part run out early.
+    private const double MinimumLyricShare = 0.5;
+
+    // A sung line may hold a short two-note harmony now and then; strummed parts hold chords on most beats.
+    private const double MaximumChordShare = 0.1;
 
     // General MIDI program groups: last program number of each group and its family.
     // 0-23 piano, chromatic percussion, organ; 24-31 guitar; 32-39 bass; 40-51 strings and ensembles;
@@ -35,12 +58,22 @@ public static class InstrumentFamilies
             return InstrumentFamily.Drums;
         }
 
-        if (HasVocalName(track.Name ?? ""))
+        string name = track.Name ?? "";
+        if (NameHas(name, VocalNameParts, VocalNameWords))
         {
             return InstrumentFamily.Vocals;
         }
 
-        return OfProgram((int)track.PlaybackInfo.Program);
+        int program = (int)track.PlaybackInfo.Program;
+        var soundFamily = OfProgram(program);
+        if (soundFamily == InstrumentFamily.Vocals || NameHas(name, InstrumentNameParts, InstrumentNameWords))
+        {
+            return soundFamily;
+        }
+
+        // Guitar Pro has no real voice sound, so many files store the singer's melody with another sound.
+        bool singsMelody = program == VoiceLeadProgram || SingsLyrics(track);
+        return singsMelody ? InstrumentFamily.Vocals : soundFamily;
     }
 
     /// <summary>Family of a General MIDI program number (0-127); not for drum tracks.</summary>
@@ -77,16 +110,53 @@ public static class InstrumentFamilies
     /// <summary>All family names joined with commas, for error messages.</summary>
     public static string NameList() => string.Join(", ", Enum.GetNames<InstrumentFamily>());
 
-    private static bool HasVocalName(string name)
+    /// <summary>True when the name contains one of the parts, or one of its words (letters only) is one of the words.</summary>
+    private static bool NameHas(string name, string[] parts, string[] words)
     {
-        foreach (string word in VocalNameWords)
+        foreach (string part in parts)
         {
-            if (name.Contains(word, StringComparison.OrdinalIgnoreCase))
+            if (name.Contains(part, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
         }
 
-        return false;
+        string[] nameWords = Regex.Split(name, @"[^\p{L}]+");
+        return nameWords.Any(nameWord => words.Contains(nameWord, StringComparer.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// True for a mostly single-note line with lyrics under at least half of its notes. Lyrics alone are not enough:
+    /// many files put the song's words on the rhythm guitar, which plays chords.
+    /// </summary>
+    private static bool SingsLyrics(Track track)
+    {
+        int beatsWithNotes = 0;
+        int beatsWithLyrics = 0;
+        int beatsWithChords = 0;
+        foreach (var beat in ScoreFacts.AllBeats(track))
+        {
+            if (beat.Notes.Count == 0)
+            {
+                continue;
+            }
+
+            beatsWithNotes++;
+            if (beat.Notes.Count > 1)
+            {
+                beatsWithChords++;
+            }
+
+            if (HasLyric(beat))
+            {
+                beatsWithLyrics++;
+            }
+        }
+
+        bool mostlyLyrics = beatsWithLyrics > 0 && beatsWithLyrics >= beatsWithNotes * MinimumLyricShare;
+        bool mostlySingleNotes = beatsWithChords <= beatsWithNotes * MaximumChordShare;
+        return mostlyLyrics && mostlySingleNotes;
+    }
+
+    private static bool HasLyric(Beat beat) => beat.Lyrics != null && beat.Lyrics.Any(line => !string.IsNullOrWhiteSpace(line));
 }

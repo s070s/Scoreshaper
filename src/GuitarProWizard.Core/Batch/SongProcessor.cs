@@ -27,12 +27,17 @@ public sealed partial class SongProcessor
     private readonly bool previewOnly;
     private readonly ISet<string> usedPaths;
     private readonly SongFilter filter;
+    private readonly PartRegister? register;
+    private readonly int songOrder;
 
-    public SongProcessor(WizardSettings settings, bool previewOnly, ISet<string> usedPaths)
+    /// <param name="register">With "Also across songs": the run's part register; songOrder is the song's place in the run.</param>
+    public SongProcessor(WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0)
     {
         this.settings = settings;
         this.previewOnly = previewOnly;
         this.usedPaths = usedPaths;
+        this.register = register;
+        this.songOrder = songOrder;
         filter = new SongFilter(settings.Library);
     }
 
@@ -391,6 +396,16 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
+        string? samePart = SamePartElsewhere(report, partReport);
+        if (samePart != null)
+        {
+            partReport.Status = FileStatus.Skipped;
+            partReport.SkippedAcrossSongs = true;
+            partReport.SameAs = samePart;
+            partReport.Reason = $"Same music as {samePart}.";
+            return partReport;
+        }
+
         var variants = PlanOutputs(report, song, job, part);
         if (previewOnly)
         {
@@ -430,6 +445,27 @@ public sealed partial class SongProcessor
 
         partReport.TimeTaken = watch.Elapsed;
         return partReport;
+    }
+
+    /// <summary>
+    /// "Also across songs": the part that already has this music (kept by an earlier run into this save folder, or met
+    /// earlier in this run), or null when this part is to be written. Decided here only for the usual choice (first
+    /// copy, one copy), which saves writing files that would be deleted; the check after the run settles the rest.
+    /// </summary>
+    private string? SamePartElsewhere(FileReport report, PartReport partReport)
+    {
+        bool decidesNow = register != null && partReport.MusicKey.Length > 0
+            && settings.Duplicates.Keep == KeepWhichCopies.First && settings.Duplicates.CopiesToKeep == 1;
+        if (!decidesNow)
+        {
+            return null;
+        }
+
+        string description = PartRegister.Describe(report.RelativePath, partReport.Group, partReport.PartNumber);
+        // Parts are added to the report one after another, so the part's place is the number of parts before it.
+        var order = new PartOrder(songOrder, report.Parts.Count);
+        return register!.EarlierRunOwner(partReport.InstrumentKey, partReport.MusicKey, description)
+            ?? register.Claim(partReport.InstrumentKey, partReport.MusicKey, order, description);
     }
 
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
@@ -576,7 +612,7 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         AddSongValues(values, report);
-        string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name);
+        string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes));
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
@@ -615,9 +651,17 @@ public sealed partial class SongProcessor
         return sharesName ? $"{name} ({extension.TrimStart('.')})" : name;
     }
 
-    private string OutputFolderFor(string relativePath, string songName, string groupName)
+    /// <param name="instrument">The instrument families of the part's tracks, for example "Guitars".</param>
+    private string OutputFolderFor(string relativePath, string songName, string groupName, string instrument)
     {
-        string folder = Path.Combine(settings.Output.OutputFolder, Path.GetDirectoryName(relativePath) ?? "");
+        string folder = settings.Output.OutputFolder;
+        // A library sorted by instrument (for example all guitar riffs together): the instrument folder comes first.
+        if (settings.Output.FolderPerInstrument && instrument.Length > 0)
+        {
+            folder = Path.Combine(folder, FileNamer.SafeName(instrument));
+        }
+
+        folder = Path.Combine(folder, Path.GetDirectoryName(relativePath) ?? "");
         if (settings.Output.FolderPerSong)
         {
             folder = Path.Combine(folder, FileNamer.SafeName(songName));

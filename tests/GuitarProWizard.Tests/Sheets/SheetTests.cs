@@ -225,12 +225,15 @@ public class SheetTests
         Assert.True(labels[1].X > labels[0].X + 50, "the second name should stand above the second bar");
     }
 
+    /// <summary>Drop D: a tuning other than standard, so alphaTab lists it above the first line of music.</summary>
+    private const string DropDTuning = "\\tuning E4 B3 G3 D3 A2 D2 ";
+
     /// <summary>A band where every track plays 16th notes in every bar (alphaTab spaces all staves by the busiest one).</summary>
-    private static Score DenseBand(int trackCount, int barCount)
+    private static Score DenseBand(int trackCount, int barCount, string tuning = "")
     {
         const int NotesPerBar = 16;
         string bar = ":16 " + string.Join(" ", Enumerable.Range(0, NotesPerBar).Select(note => $"{note % 12}.{1 + note % 6}")) + " | ";
-        var tracks = Enumerable.Range(1, trackCount).Select(track => $"\\track \"Gtr {track}\" " + string.Concat(Enumerable.Repeat(bar, barCount)));
+        var tracks = Enumerable.Range(1, trackCount).Select(track => $"\\track \"Gtr {track}\" " + tuning + string.Concat(Enumerable.Repeat(bar, barCount)));
         return TestSongs.FromAlphaTex(string.Join(" ", tracks));
     }
 
@@ -254,6 +257,27 @@ public class SheetTests
         Assert.Equal(1, normal.MusicSize);
         Assert.True(fitted.MusicSize < 1, "the music should be drawn smaller");
         Assert.All(BarsPerLine(fitted, Bars).SkipLast(1), bars => Assert.True(bars >= 2, $"a line holds {bars} bar"));
+    }
+
+    [Fact]
+    public void SheetWriter_FitTwoBarsPerLine_KeepsTheTuningAtTheNormalSize()
+    {
+        const int Bars = 6;
+        byte[] part = GuitarProWriter.ToBytes(DenseBand(3, Bars, DropDTuning));
+
+        var normal = SheetWriter.Draw(part, new SheetSettings());
+        var fitted = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = true });
+
+        var normalHeader = normal.Pieces.TakeWhile(piece => piece.FirstBar == SheetRenderer.NoBar).ToList();
+        var fittedHeader = fitted.Pieces.TakeWhile(piece => piece.FirstBar == SheetRenderer.NoBar).ToList();
+        var fittedMusic = fitted.Pieces.Skip(fittedHeader.Count).ToList();
+        Assert.NotEmpty(fittedHeader);
+        // The normal drawing's tuning list (the smaller drawing's own list is laid out wider than the page).
+        Assert.Equal(normalHeader.Select(piece => (piece.Width, piece.Height)), fittedHeader.Select(piece => (piece.Width, piece.Height)));
+        Assert.All(fittedHeader, piece => Assert.Equal(1, piece.Size));
+        Assert.True(fitted.MusicSize < 1, "the music should be drawn smaller");
+        Assert.All(fittedMusic, piece => Assert.Equal(fitted.MusicSize, piece.Size));
+        Assert.DoesNotContain(fittedMusic, piece => piece.FirstBar == SheetRenderer.NoBar);
     }
 
     [Fact]

@@ -239,6 +239,8 @@ public sealed class OutputSettings
     public OutputFormat Format { get; set; } = OutputFormat.GuitarProAndMidi;
     public bool FolderPerSong { get; set; } = true;
     public bool FolderPerTrack { get; set; } = true;
+    /// <summary>The first folder level is the instrument family of the part's tracks (Guitars, Bass, Drums …).</summary>
+    public bool FolderPerInstrument { get; set; }
     public string FileNameTemplate { get; set; } = "{song} - {part:00} - {section}";
     public ExistingFileMode IfFileExists { get; set; } = ExistingFileMode.Skip;
 }

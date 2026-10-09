@@ -47,9 +47,13 @@ The results appear on the right, one row per part. **Open results** opens the sa
 3. **Where to save**: an empty folder.
 4. Press **Preview** first: every bar of every track is listed; rows marked **Skipped** with "Same music as …"
    are repeats that will not be written. Then press **Process**.
-5. You get one Guitar Pro file per unique riff, in a folder per song and per track
-   (`Song/Bass/Song - 01 - Intro.gp`). The **Bars** column says where the riff is in the song; the **Same as**
-   column of a skipped row says which riff it repeats (in the same song or another one).
+5. You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
+   (`Guitars/Song - Guitar 1 - bar 012.gp`, `Bass/…`, `Drums/…`). The **Bars** column says where the riff is in the
+   song; the **Same as** column of a skipped row says which riff it repeats (in the same song, another song or an
+   earlier run).
+6. Later runs into the same save folder remember the riffs already saved (the list is kept in
+   `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
+   folder. **Delete results…** clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
@@ -58,8 +62,11 @@ is silent are left out. The first song in folder order keeps a riff (**Which cop
 
 To change the recipe, tick **Show all settings**: on **Duplicates** choose Compare = Notes and rhythm to ignore
 techniques, or untick **Match transposed** to keep the same riff in another key; on **Split** set **Bars per part** to
-2 for 2-bar riffs; on **Tracks** keep only **Guitars**. "Also across songs" compares the songs of one run only (with
-the watch folder, each new song is compared with itself).
+2 for 2-bar riffs; on **Tracks** keep only **Guitars**.
+
+A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
+215,530 riff files (1 GB). Try a few songs with **Preview** first. **Cancel** (or Ctrl+C in the command-line tool) stops cleanly and
+still writes the report and the riff list for the songs already done.
 
 ### Printable practice sheets (PDF)
 
@@ -75,7 +82,7 @@ the watch folder, each new song is compared with itself).
    - **Bars per line**: 0 lets the layout choose; 1 to 8 fixes the number.
    - **Fit at least 2 bars per line** (off): with bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars. The notes never get smaller than about two thirds of the
-     chosen size; a very busy bar may still stand alone.
+     chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
    - **Tidy rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
      one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
@@ -165,11 +172,15 @@ end, leave out silent parts (parts in which the saved tracks play nothing), and 
 **Duplicates** – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
 similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
 repeated parts, or both) with how many copies to keep. **Also across songs** leaves out a part whose music is
-exactly the same as a part of another song (or another track of the same kind of instrument) in the same run.
+exactly the same as a part of another song (or another track of the same kind of instrument), in this run or in an
+earlier run into the same save folder.
 
 **Tracks** – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
 `#1, #2-4`, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
 track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.
+A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
+or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the "voice"
+synth sound.
 
 **Pitch** – transpose by semitones or to a key, and retune (see the tutorials).
 
@@ -177,7 +188,7 @@ track changes (remove, keep only, duplicate, rename, reorder, merge, split by pi
 and the **Printed sheets** settings.
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
-track, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
+track, folder per instrument first, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
 `{level}` …), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
 
 **Library** – exact copies, same music, catalog and filters.

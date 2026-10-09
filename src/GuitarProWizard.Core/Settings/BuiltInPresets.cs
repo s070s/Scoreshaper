@@ -10,6 +10,7 @@ public static class BuiltInPresets
     public const string OneBarRiffsPresetName = "1-bar riffs, each once in all songs";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
+    private const string RiffFileNameTemplate = "{song} - {track} - bar {start:000}";
     private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
 
     private static readonly Dictionary<string, Action<WizardSettings>> PresetChanges = new()
@@ -202,6 +203,11 @@ public static class BuiltInPresets
         settings.Duplicates.AcrossSongs = true;
         settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
         settings.Output.Format = OutputFormat.GuitarPro;
+        // One folder per instrument (Guitars, Bass, Drums …) holding the riffs of all songs.
+        settings.Output.FolderPerInstrument = true;
+        settings.Output.FolderPerSong = false;
+        settings.Output.FolderPerTrack = false;
+        settings.Output.FileNameTemplate = RiffFileNameTemplate;
     }
 
     /// <summary>One part per section, each once, as a Guitar Pro file with its printable PDF sheet.</summary>

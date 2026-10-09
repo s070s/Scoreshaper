@@ -112,34 +112,45 @@ public static class LibraryChecks
     }
 
     /// <summary>
-    /// "Also across songs": a written part with exactly the same music as a part met earlier (songs in path order, then
-    /// parts in order) for the same instrument families is left out and its files are deleted. "Keep" (first or last)
-    /// and "Copies to keep" choose which parts stay, like inside a song.
+    /// "Also across songs": of all parts with exactly the same music for the same instrument families, only the first
+    /// written one stays (songs in run order, then parts in order; "Keep" = Last and "Copies to keep" choose otherwise),
+    /// unless an earlier run into this save folder already kept that music. The other written parts are skipped and
+    /// their files deleted; parts skipped while the run went on get the final part as "Same as".
     /// </summary>
-    public static void MarkSamePartsAcrossSongs(FileReport[] reports, DuplicateSettings duplicates, bool previewOnly, RunLog log)
+    public static void MarkSamePartsAcrossSongs(FileReport[] reports, DuplicateSettings duplicates, PartRegister register, bool previewOnly, RunLog log)
     {
-        var parts = reports.OrderBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
-            .Where(entry => entry.Part.MusicKey.Length > 0 && entry.Part.Status is FileStatus.Success or FileStatus.Pending);
-        var groups = parts.GroupBy(entry => (entry.Part.InstrumentKey, entry.Part.MusicKey))
-            .Where(group => group.Count() > duplicates.CopiesToKeep);
-        foreach (var group in groups)
+        // Reports are in run order and parts in the order they were added, the same order the register used.
+        var parts = reports.SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
+            .Where(entry => entry.Part.MusicKey.Length > 0 && (IsWritten(entry.Part) || entry.Part.SkippedAcrossSongs));
+        foreach (var group in parts.GroupBy(entry => (entry.Part.InstrumentKey, entry.Part.MusicKey)))
         {
             var ordered = duplicates.Keep == KeepWhichCopies.Last ? group.Reverse().ToList() : group.ToList();
-            string original = Describe(ordered[0].Report, ordered[0].Part);
-            foreach (var (report, part) in ordered.Skip(duplicates.CopiesToKeep))
+            var written = ordered.Where(entry => IsWritten(entry.Part)).ToList();
+            string? earlierRun = written.Count == 0 ? null : register.EarlierRunOwner(group.Key.InstrumentKey, group.Key.MusicKey, Describe(written[0]));
+            var kept = earlierRun != null ? [] : written.Take(duplicates.CopiesToKeep).ToList();
+            string? original = earlierRun ?? (kept.Count > 0 ? Describe(kept[0]) : null);
+            if (original == null)
             {
+                continue;
+            }
+
+            foreach (var (report, part) in ordered.Where(entry => !kept.Contains(entry)))
+            {
+                bool wasWritten = IsWritten(part);
                 SkipAsSamePart(part, original, previewOnly);
-                log.Write($"Skipped: {Describe(report, part)} — {part.Reason}");
+                if (wasWritten)
+                {
+                    log.Write($"Skipped: {PartRegister.Describe(report.RelativePath, part.Group, part.PartNumber)} — {part.Reason}");
+                }
             }
         }
     }
 
-    private static string Describe(FileReport report, PartReport part)
-    {
-        string group = part.Group.Length > 0 ? $"{part.Group} " : "";
-        return $"{report.RelativePath} · {group}Part {part.PartNumber}";
-    }
+    /// <summary>A part this run wrote (or, in Preview, would write).</summary>
+    private static bool IsWritten(PartReport part) => part.Status is FileStatus.Success or FileStatus.Pending;
+
+    private static string Describe((FileReport Report, PartReport Part) entry) =>
+        PartRegister.Describe(entry.Report.RelativePath, entry.Part.Group, entry.Part.PartNumber);
 
     private static void SkipAsSamePart(PartReport part, string original, bool previewOnly)
     {
@@ -153,6 +164,7 @@ public static class LibraryChecks
 
         part.Outputs.Clear();
         part.Status = FileStatus.Skipped;
+        part.SkippedAcrossSongs = true;
         part.SameAs = original;
         part.Reason = $"Same music as {original}.";
     }

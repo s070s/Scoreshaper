@@ -527,6 +527,8 @@
                 <CheckBox Content="Folder per track" IsChecked="{Binding Settings.FolderPerTrack}"
                           IsEnabled="{Binding Settings.UsesFilePerTrack}" ToolTipService.ShowOnDisabled="True"
                           ToolTip="A folder for each track or instrument family. Only used with &quot;File per track&quot; or &quot;File per family&quot; (Tracks tab)." />
+                <CheckBox Content="Folder per instrument first" IsChecked="{Binding Settings.FolderPerInstrument}"
+                          ToolTip="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="How the new files are named. Use the names in braces below.">
                   <TextBlock Text="File name" Style="{StaticResource FieldLabel}" />
                   <TextBox Text="{Binding Settings.FileNameTemplate, UpdateSourceTrigger=PropertyChanged}" />

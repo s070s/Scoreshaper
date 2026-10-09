@@ -12,8 +12,9 @@ SCORESHAPER - VERSION HISTORY
   instrument) and "Printable practice sheets" (whole band on one sheet).
 - Riff library: new preset "1-bar riffs, each once in all songs" keeps every 1-bar riff of each
   instrument once across all your songs, also when it is played in another key or octave.
-- New settings "Also across songs" (Duplicates: leave out a part whose music another song already
-  has) and "Leave out silent parts" (Split).
+- New settings "Also across songs" (Duplicates: leave out a part whose music another song, or an
+  earlier run into the same folder, already has), "Leave out silent parts" (Split) and "Folder per
+  instrument first" (Output). The riff preset files riffs by instrument: Guitars, Bass, Drums …
 - Watch folder: new or changed songs are processed as soon as they are complete in the songs folder.
 - Help menu: a full illustrated user guide (F1), quick start, what's new, support, license and
   About.
@@ -23,10 +24,14 @@ SCORESHAPER - VERSION HISTORY
 - Sheets are about 40% smaller and quicker to make; chord boxes without fingering are left off, and
   page 1 is never left with only the tuning list.
 - New sheet setting "Fit at least 2 bars per line" (off by default): busy full-band parts that
-  would get one bar per line are drawn smaller so lines hold at least 2 bars.
+  would get one bar per line are drawn smaller so lines hold at least 2 bars; the tuning list and
+  chord boxes keep their normal size.
 - Fix: a slur from the last note of a part into the cut-away music is removed, like ties already were.
 - Fix: chord names and chord boxes are kept in parts that reuse bars of a Guitar Pro 3-5 song (one file
   per instrument or track, repeated sections, written-out repeats); before, some were lost.
+- Fix: a vocal melody stored with a guitar, wind or synth sound now counts as vocals when its name names
+  no instrument and it plays single notes with lyrics (or uses the "voice" synth sound). Names such as
+  "Voc.", "BV", "Voz", "Voix" or "Voce" also mean vocals now.
 
 1.1.0 (2026-10)
 - Transpose by semitones, or move every song to one key (keys found from the notes played; a

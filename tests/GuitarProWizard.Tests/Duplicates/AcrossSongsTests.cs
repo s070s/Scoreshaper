@@ -45,11 +45,7 @@ public sealed class AcrossSongsTests : IDisposable
         Directory.CreateDirectory(input);
         WriteSong(input, "a.gp", $"{Riff} | {SilentBar} | {Riff} |");
         WriteSong(input, "b.gp", $"{RiffTwoFretsUp} | {OtherRiff} |");
-        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
-        settings.Input.InputFolder = input;
-        settings.Output.OutputFolder = output;
-
-        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        var result = await Run(input, output);
 
         var songA = result.Files.Single(file => file.RelativePath == "a.gp");
         var songB = result.Files.Single(file => file.RelativePath == "b.gp");
@@ -60,6 +56,52 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal([FileStatus.Skipped, FileStatus.Success], songB.Parts.Select(part => part.Status));
         Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
         Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_LaterRun_RemembersTheRiffsOfEarlierRuns()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        var first = await Run(input, output);
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} | {OtherRiff} |");
+
+        var second = await Run(input, output);
+
+        // Song a again: its riff file is already there, so it is "exists", not a copy of itself.
+        Assert.Equal(FileStatus.Success, first.Files.Single().Parts.Single().Status);
+        var songA = second.Files.Single(file => file.RelativePath == "a.gp").Parts.Single();
+        Assert.Equal(FileStatus.Skipped, songA.Status);
+        Assert.False(songA.SkippedAcrossSongs);
+        // Song b's first riff was kept by the first run.
+        var songB = second.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
+        Assert.Equal(FileStatus.Success, songB.Parts[1].Status);
+        Assert.True(File.Exists(PartRegister.IndexPath(output)));
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_FilesGoIntoAFolderPerInstrument()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} | {OtherRiff} |");
+
+        await Run(input, output);
+
+        var files = Directory.GetFiles(Path.Combine(output, "Guitars"), "*.gp");
+        Assert.Equal(["a - Guitar - bar 001.gp", "a - Guitar - bar 002.gp"], files.Select(Path.GetFileName).Order());
+    }
+
+    private static async Task<BatchResult> Run(string input, string output)
+    {
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        return await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
     }
 
     private static string KeyOf(string bar, MatchSettings match)

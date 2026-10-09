@@ -61,6 +61,7 @@ public sealed class BatchProcessor
         private readonly List<string> unreadableFolders = [];
         private readonly HashSet<string>? onlyFiles;
         private HashSet<int> notProcessed = [];
+        private PartRegister? register;
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
@@ -107,15 +108,20 @@ public sealed class BatchProcessor
                 }
             }
 
+            register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
                 ProcessAll(files, sizes);
             }
 
             LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
-            if (settings.Duplicates.AcrossSongs)
+            if (register != null)
             {
-                LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, previewOnly, log);
+                LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, register, previewOnly, log);
+                if (!previewOnly)
+                {
+                    register.Save(settings.Output.OutputFolder, reports);
+                }
             }
 
             var result = Summarize(startedAt);
@@ -170,7 +176,7 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(settings, previewOnly, usedPaths);
+            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index);
             var finished = processor.Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
