@@ -44,8 +44,11 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 ## Library check (before every release with a changed reader, writer or .NET)
 
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
-the failed counts with the last release (1.2.0: none of the 1,162 test songs fail; the damaged Mind Storm file was
-removed from the test folder):
+the failed counts with the last release. Baseline 1.2.0 (2026-10-10, 1,162 test songs; the damaged Mind Storm file was
+removed): Split + match + remove duplicates, Whole song → MIDI, Whole song → Guitar Pro and One file per instrument: no
+failures. Move every song to C/Am: 723 songs refused, all because notes would leave the instrument's range. Retune to
+Drop D: 383 refused (270 notes below the low D string, 100 chord notes without a free string, 13 above fret 24). A
+refusal names the note and bar; a song is never written with a changed note:
 
 ```
 dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"

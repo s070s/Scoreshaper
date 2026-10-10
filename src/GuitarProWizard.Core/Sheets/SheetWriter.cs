@@ -24,10 +24,16 @@ public static class SheetWriter
     private static readonly double[] SmallerMusicSizes = [0.85, 0.75, 0.65];
     private const int FewestBarsPerLine = 2;
 
+    /// <summary>The part's file bytes and, when known, each track's instrument family as decided on the whole song.</summary>
+    private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families);
+
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
     /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
-    public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null) =>
-        TimeLimit.Run(() => MakeNow(partGuitarProBytes, heading, sheet, readPart), "The sheet writer did not finish for this part");
+    /// <param name="families">Each track's family as decided on the whole song (a singer is partly found by lyrics,
+    /// which the part may no longer carry), or null to decide on the part.</param>
+    public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
+        IReadOnlyList<Music.InstrumentFamily>? families = null) =>
+        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families), heading, sheet, readPart), "The sheet writer did not finish for this part");
 
     /// <summary>Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</summary>
     public static double DrawingScale(SheetSettings sheet)
@@ -37,11 +43,15 @@ public static class SheetWriter
     }
 
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
-    public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null)
+    public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
+        IReadOnlyList<Music.InstrumentFamily>? families = null) =>
+        Draw(new PartSource(partGuitarProBytes, families), sheet, readPart);
+
+    private static SheetDrawing Draw(PartSource source, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
         // alphaTab reads one file at a time for the whole program, so a part read once is used for everything: the
         // notes are recorded before tidying instead of reading the part twice.
-        var copy = readPart ?? ScoreReader.Load(partGuitarProBytes);
+        var copy = readPart ?? ScoreReader.Load(source.GuitarProBytes);
         var before = SheetVerifier.Record(copy);
         SheetCleaner.Clean(copy, sheet);
         string problem = SheetVerifier.Compare(before, copy, sheet.CloseGaps);
@@ -51,10 +61,10 @@ public static class SheetWriter
         }
 
         double width = SheetPdfWriter.MusicWidth(sheet.Paper) / DrawingScale(sheet);
-        var drawing = DrawWithFallback(partGuitarProBytes, copy, sheet, width);
+        var drawing = DrawWithFallback(source, copy, sheet, width);
         if (sheet.FitTwoBarsPerLine && sheet.BarsPerLine == 0)
         {
-            drawing = FitTwoBarsPerLine(partGuitarProBytes, copy, sheet, width, drawing);
+            drawing = FitTwoBarsPerLine(source, copy, sheet, width, drawing);
         }
 
         if (drawing.Pieces.Count == 0)
@@ -75,11 +85,11 @@ public static class SheetWriter
     /// alphaTab's layout fails on a few rare parts when it joins empty bars or hides staves; such a part is drawn again
     /// without those two display extras (the notes are the same, already checked).
     /// </summary>
-    private static SheetDrawing DrawWithFallback(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width)
+    private static SheetDrawing DrawWithFallback(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width)
     {
         try
         {
-            return SheetRenderer.Draw(copy, sheet, width);
+            return SheetRenderer.Draw(copy, sheet, width, source.Families);
         }
         catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
         {
@@ -90,9 +100,9 @@ public static class SheetWriter
                 TidyRests = sheet.TidyRests, HideEmptyVoices = sheet.HideEmptyVoices, CloseGaps = sheet.CloseGaps,
                 MultiBarRests = false, HideEmptyStaves = false,
             };
-            var fresh = ScoreReader.Load(partGuitarProBytes);
+            var fresh = ScoreReader.Load(source.GuitarProBytes);
             SheetCleaner.Clean(fresh, plainer);
-            return SheetRenderer.Draw(fresh, plainer, width);
+            return SheetRenderer.Draw(fresh, plainer, width, source.Families);
         }
     }
 
@@ -101,14 +111,14 @@ public static class SheetWriter
     /// one-bar lines is kept (the larger size when equal), so the music never gets smaller for nothing. The tuning
     /// and chord boxes above the first line keep the normal size.
     /// </summary>
-    private static SheetDrawing FitTwoBarsPerLine(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
+    private static SheetDrawing FitTwoBarsPerLine(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
     {
-        var best = FindFewestOneBarLines(partGuitarProBytes, copy, sheet, width, normal);
+        var best = FindFewestOneBarLines(source, copy, sheet, width, normal);
         return best == normal ? normal : WithNormalHeader(normal, best);
     }
 
     /// <summary>The drawing with the fewest one-bar lines: the normal one or one drawn smaller.</summary>
-    private static SheetDrawing FindFewestOneBarLines(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
+    private static SheetDrawing FindFewestOneBarLines(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
     {
         var best = normal;
         int bestOneBarLines = OneBarLines(normal);
@@ -119,7 +129,7 @@ public static class SheetWriter
                 return best;
             }
 
-            var smaller = TryDrawSmaller(partGuitarProBytes, copy, sheet, width, size);
+            var smaller = TryDrawSmaller(source, copy, sheet, width, size);
             if (smaller == null)
             {
                 return best;
@@ -140,13 +150,13 @@ public static class SheetWriter
     /// The part drawn at a smaller music size, or null when alphaTab cannot lay it out at that width (the sheet then
     /// keeps the size it has).
     /// </summary>
-    private static SheetDrawing? TryDrawSmaller(byte[] partGuitarProBytes, AlphaTab.Model.Score copy, SheetSettings sheet, double width, double size)
+    private static SheetDrawing? TryDrawSmaller(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, double size)
     {
         try
         {
             // A wider layout drawn at a smaller scale fills the same paper width with more music. Drawing the tidied
             // copy again gives the same result as a fresh read (alphaTab keeps the score as it is), so no file is read.
-            var drawing = DrawWithFallback(partGuitarProBytes, copy, sheet, width / size);
+            var drawing = DrawWithFallback(source, copy, sheet, width / size);
             var smallerPieces = drawing.Pieces.Select(piece => piece with { Size = size }).ToList();
             return drawing with { Pieces = smallerPieces };
         }
@@ -190,9 +200,9 @@ public static class SheetWriter
         return oneBarLines;
     }
 
-    private static SheetFile MakeNow(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
+    private static SheetFile MakeNow(PartSource source, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
-        var drawing = Draw(partGuitarProBytes, sheet, readPart);
+        var drawing = Draw(source, sheet, readPart);
         return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
     }
 }

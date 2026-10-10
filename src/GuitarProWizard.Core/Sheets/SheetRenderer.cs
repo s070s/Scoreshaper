@@ -62,9 +62,10 @@ public static class SheetRenderer
     public static double StaffHeight => ScoreReader.CreateAlphaTabSettings().Display.Resources.EngravingSettings.OneStaffSpace * 4;
 
     /// <summary>Draws the score at the given width; the score is changed (staves and display rules for print).</summary>
-    public static SheetDrawing Draw(Score score, SheetSettings sheet, double width)
+    /// <param name="families">Each track's instrument family as decided on the whole song, or null to decide here.</param>
+    public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null)
     {
-        PrepareForPrint(score, sheet);
+        PrepareForPrint(score, sheet, FamiliesOf(score, families));
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
         var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
@@ -137,13 +138,23 @@ public static class SheetRenderer
         return settings;
     }
 
+    /// <summary>
+    /// The families decided on the whole song when given (a singer is partly found by lyrics, which a part may no
+    /// longer carry), otherwise decided on the part itself.
+    /// </summary>
+    private static IReadOnlyList<Music.InstrumentFamily> FamiliesOf(Score score, IReadOnlyList<Music.InstrumentFamily>? families)
+    {
+        bool fitsThisScore = families != null && families.Count == score.Tracks.Count;
+        return fitsThisScore ? families! : score.Tracks.Select(Music.InstrumentFamilies.Of).ToList();
+    }
+
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
-    private static void PrepareForPrint(Score score, SheetSettings sheet)
+    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families)
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
             // Guitar Pro stores strings for every track (even vocals), so the instrument decides who gets tab.
-            var family = Music.InstrumentFamilies.Of(staff.Track);
+            var family = families[(int)staff.Track.Index];
             bool playsTab = family is Music.InstrumentFamily.Guitars or Music.InstrumentFamily.Bass;
             bool showsTab = playsTab && staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
             staff.ShowTablature = showsTab;
@@ -159,8 +170,8 @@ public static class SheetRenderer
         style.MultiTrackMultiBarRest = sheet.MultiBarRests;
         style.PerTrackMultiBarRest = sheet.MultiBarRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
         RemoveUnusedChordBoxes(score);
-        GiveShortNames(score);
-        UseBassClefForBass(score);
+        GiveShortNames(score, families);
+        UseBassClefForBass(score, families);
         GiveGraceGroupsOwnNames(score);
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
@@ -200,9 +211,8 @@ public static class SheetRenderer
     /// The usual score abbreviations at the left of each line (Voc., Gtr. 1, Gtr. 2, Bass, Dr.): Guitar Pro gives most
     /// tracks the same short name ("s.guit."), which tells nothing.
     /// </summary>
-    private static void GiveShortNames(Score score)
+    private static void GiveShortNames(Score score, IReadOnlyList<Music.InstrumentFamily> families)
     {
-        var families = score.Tracks.Select(Music.InstrumentFamilies.Of).ToList();
         for (int index = 0; index < score.Tracks.Count; index++)
         {
             var family = families[index];
@@ -229,10 +239,10 @@ public static class SheetRenderer
     /// lines. Like Guitar Pro, the sheet writes bass in the bass clef an octave above the sound. Only the drawing
     /// changes; Guitar Pro files that already have a bass clef keep theirs.
     /// </summary>
-    private static void UseBassClefForBass(Score score)
+    private static void UseBassClefForBass(Score score, IReadOnlyList<Music.InstrumentFamily> families)
     {
         const int OctaveUp = -12;
-        foreach (var staff in score.Tracks.Where(track => Music.InstrumentFamilies.Of(track) == Music.InstrumentFamily.Bass).SelectMany(track => track.Staves))
+        foreach (var staff in score.Tracks.Where(track => families[(int)track.Index] == Music.InstrumentFamily.Bass).SelectMany(track => track.Staves))
         {
             if (staff.IsPercussion || staff.Bars.Count == 0 || staff.Bars.Any(bar => bar.Clef != Clef.G2))
             {

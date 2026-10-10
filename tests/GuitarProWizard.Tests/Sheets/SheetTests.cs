@@ -322,6 +322,22 @@ public class SheetTests
     }
 
     [Fact]
+    public void SheetWriter_FamiliesFromTheSong_DecideTabEvenWithoutLyrics()
+    {
+        // A singer stored with a guitar sound; the part lost its lyrics, so on its own it looks like a guitar.
+        byte[] part = GuitarProWriter.ToBytes(TestSongs.FromAlphaTex("\\track \"Timo\" :4 0.3 2.3 3.3 2.3 |"));
+        var asGuitar = GuitarProWizard.Core.Loading.ScoreReader.Load(part);
+        var asSinger = GuitarProWizard.Core.Loading.ScoreReader.Load(part);
+
+        SheetWriter.Draw(part, new SheetSettings(), asGuitar);
+        SheetWriter.Draw(part, new SheetSettings(), asSinger, [GuitarProWizard.Core.Music.InstrumentFamily.Vocals]);
+
+        Assert.True(asGuitar.Tracks[0].Staves[0].ShowTablature);
+        Assert.False(asSinger.Tracks[0].Staves[0].ShowTablature);
+        Assert.Equal("Voc.", asSinger.Tracks[0].ShortName);
+    }
+
+    [Fact]
     public void Settings_WithoutSheetSection_LoadSheetDefaults()
     {
         var settings = System.Text.Json.JsonSerializer.Deserialize<WizardSettings>("{\"FormatVersion\":1}")!;

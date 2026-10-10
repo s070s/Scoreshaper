@@ -16,6 +16,11 @@ public sealed class SongJob
     public required TrackGroup Group { get; init; }
     public required SongAnalysis Analysis { get; init; }
     public List<PartPlan> Parts { get; set; } = [];
+    /// <summary>
+    /// The instrument family of each output track, decided on the whole song: a singer is partly found by lyrics,
+    /// which a part may no longer carry (printed sheets use this to choose tab).
+    /// </summary>
+    public IReadOnlyList<InstrumentFamily> TrackFamilies { get; init; } = [];
     /// <summary>Repeats left out of the whole song before splitting.</summary>
     public List<RemovedRepeat> WholeSongRemoved { get; } = [];
     public List<string> Warnings { get; } = [];
@@ -30,7 +35,8 @@ public static class SongPlanner
     public static SongJob Plan(Score score, BarPool pool, TrackGroup group, WizardSettings settings)
     {
         var analysis = Analyze(score, pool, group, settings);
-        var job = new SongJob { Group = group, Analysis = analysis };
+        var families = group.TrackIndexes.Select(index => InstrumentFamilies.Of(score.Tracks[index])).ToList();
+        var job = new SongJob { Group = group, Analysis = analysis, TrackFamilies = families };
         var removedOnPurpose = new HashSet<int>();
         var bars = Enumerable.Range(0, pool.BarCount).ToList();
         var mode = settings.Duplicates.Mode;

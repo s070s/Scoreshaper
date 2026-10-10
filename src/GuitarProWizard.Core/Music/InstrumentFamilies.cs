@@ -24,7 +24,10 @@ public static class InstrumentFamilies
     private static readonly string[] InstrumentNameParts = ["guitar", "gitar", "chitarra", "bass", "drum", "piano", "keyboard", "synth", "rhythm"];
 
     // Short instrument names that count only as a whole word ("Gtr. 1", "Keys", "Solo Harmony"); "Morgan" is no organ.
-    private static readonly string[] InstrumentNameWords = ["gtr", "gtrs", "guit", "keys", "kb", "organ", "perc", "solo", "riff", "sample", "samples"];
+    private static readonly string[] InstrumentNameWords = ["gtr", "gtrs", "guit", "keys", "kb", "organ", "perc", "solo", "riff", "sample", "samples",
+        // Sound layers ("Background", "Pad", "Ambient FX") are synths or effects even when they use the voice sound;
+        // a singer's track says so ("Background Vocals"), and vocal words are checked first.
+        "background", "pad", "pads", "ambient", "ambience", "atmo", "atmosphere", "fx", "sfx", "effects"];
 
     // General MIDI 85 "Lead 6 (voice)" sits among the synth sounds, but Guitar Pro files mostly use it for the singer.
     private const int VoiceLeadProgram = 85;

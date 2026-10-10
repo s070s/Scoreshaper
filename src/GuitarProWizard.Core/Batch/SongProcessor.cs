@@ -416,7 +416,7 @@ public sealed partial class SongProcessor
         try
         {
             var writer = new PartWriter(settings, usedPaths);
-            writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport));
+            writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport), job.TrackFamilies);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
         {

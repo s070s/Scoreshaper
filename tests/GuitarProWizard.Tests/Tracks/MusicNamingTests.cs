@@ -76,6 +76,8 @@ public class MusicNamingTests
     [InlineData("\\track \"Geoff Tate\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Vocals)]
     [InlineData("\\track \"Keyboard\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Synth)]
     [InlineData("\\track \"Vocoder\" \\instrument 81 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"background\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Background Vocals\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Vocals)]
     public void VocalTracksAreFoundByNameVoiceSoundAndLyrics(string trackText, InstrumentFamily expected)
     {
         var track = TrackSongs.Build(trackText).Tracks[0];

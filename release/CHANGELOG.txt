@@ -32,6 +32,8 @@ SCORESHAPER - VERSION HISTORY
 - Fix: a vocal melody stored with a guitar, wind or synth sound now counts as vocals when its name names
   no instrument and it plays single notes with lyrics (or uses the "voice" synth sound). Names such as
   "Voc.", "BV", "Voz", "Voix" or "Voce" also mean vocals now.
+  Sound layers named "Background", "Pad", "Ambient" or "FX" stay synths. A singer's printed sheet
+  never gets tab, even when the part leaves the lyrics out.
 
 1.1.0 (2026-10)
 - Transpose by semitones, or move every song to one key (keys found from the notes played; a

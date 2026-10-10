@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Splitting;
@@ -32,8 +33,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
     public const string TemporarySuffix = ".partial";
 
-    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading)
+    /// <summary>Each track's family as decided on the whole song, for the printed sheet (null after track changes).</summary>
+    private IReadOnlyList<InstrumentFamily>? sheetFamilies;
+
+    /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
+    public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading,
+        IReadOnlyList<InstrumentFamily>? trackFamilies = null)
     {
+        sheetFamilies = trackFamilies;
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
@@ -45,6 +52,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             report.Tracks = string.Join(", ", score.Tracks.Select(track => track.Name));
             // Track operations change the tracks and notes on purpose; the plan is now the changed score.
             expected = new ExpectedContent(part.Bars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
+            // The tracks may no longer be the group's tracks, so the sheet decides the families on the part.
+            sheetFamilies = null;
         }
 
         if (settings.Run.ValidateOutputs)
@@ -152,7 +161,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         string problem;
         try
         {
-            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart);
+            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies);
             problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException)
