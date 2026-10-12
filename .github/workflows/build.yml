@@ -32,10 +32,12 @@ jobs:
         shell: pwsh
         run: ./release/make-release.ps1
 
+      # Only a manual run keeps the zip: a 65 MB upload on every push filled the free 500 MB artifact quota.
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: ScoreShaper-win-x64
           path: |
             release/out/*.zip
             release/out/*.sha256.txt
-          retention-days: 30
+          retention-days: 7
