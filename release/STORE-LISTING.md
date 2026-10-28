@@ -192,6 +192,12 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Other | Follow-up email workflow "Review request after 3 days" saved as draft: Gumroad allows publishing only after USD 100 earned and a first payout | AI disclosure: **Yes** (Graphics, Text & Dialog, Code; the app was built with Claude). Comments on. Theme: banner image, links and buttons #0067C0 |
 | Profile | Name "George (s070s)", bio, avatar, Inter font, highlight #0067C0, Products page | Display name "George (s070s)", account type "Developing and uploading games" |
 
+**Free demo (live since 2026-10-28):** itch.io: the demo zip is a second upload on the ScoreShaper page, marked "This
+file is a demo and can be downloaded for free" ("Download demo" button). Gumroad: a separate free product,
+s070s.gumroad.com/l/xtgmtj ("ScoreShaper-demo (limit 10 songs per run)", pay what you want from 0), with the same
+cover gallery and texts; its description must link to the public page s070s.gumroad.com/l/scoreshaper (never the
+gumroad.com/products/…/edit address, which only the owner can open).
+
 **Download & install instructions (itch.io field):** unzip (right-click → Extract All), double-click
 ScoreShaper.exe, on "Windows protected your PC" click "More info" → "Run anyway"; QUICK-START.txt explains the Start
 tab. Requirements: Windows 10 or 11 (64-bit), no account or internet.

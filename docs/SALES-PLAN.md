@@ -60,7 +60,8 @@ page shows "Video link provided after purchase" although Content holds only the 
 ## 3. Step 2 – Free demo version (this week, Claude builds it, owner uploads)
 
 Built 2026-10-28: `pwsh release/make-release.ps1 -Edition Demo` makes `release/out/ScoreShaper-Demo-1.2.0-win-x64.zip`
-(how it works: README, "Make a release"). Left for the owner: the uploads below.
+(how it works: README, "Make a release"). Uploaded the same day: itch.io demo file and the free Gumroad product
+s070s.gumroad.com/l/xtgmtj (see STORE-LISTING.md section 5).
 
 An unknown, unsigned program for USD 19 with zero reviews, which Windows warns about, is a hard first purchase. A free
 demo lets people see their own songs come out right, which is the strongest argument this product has.
