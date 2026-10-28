@@ -1,12 +1,13 @@
 # ScoreShaper – open tasks
 
 The one list of work that is still open. Done work is in [release/CHANGELOG.txt](../release/CHANGELOG.txt) and the Git
-history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-10.
+history; how to do the upkeep is in [MAINTAINING.md](../MAINTAINING.md). Last updated: 2026-10-28.
 
 ## Now
 
 | # | Task | Who | Notes |
 |---|---|---|---|
+| 0 | Follow the sales plan | Owner + Claude | [SALES-PLAN.md](SALES-PLAN.md) (2026-10-28): 3 weeks after launch both stores had about 0 outside visitors and 0 sales, and Gumroad still delivers 1.1.0. Fix the pages, free demo, video, promotion push, Microsoft Store. It replaces tasks 1 and 1e. |
 | 1 | Promote the launch (both stores live since 2026-10-07: s070s.gumroad.com/l/scoreshaper and s070s.itch.io/scoreshaper; launch price USD 14 until 2026-10-21) | Owner | Upload `release/video/ScoreShaper-demo-16x9.mp4` to YouTube and put the link on the itch.io page ("Gameplay video or trailer"); post the 9x16 video on Shorts/TikTok; post both links in guitar and MIDI communities (read each group's rules). |
 | 1a | Finish the store tests | Owner | Gumroad: buy with the 100 % code in a private window and start the app. itch.io: start the app from the download-key test, then delete that key (Distribute → Download keys). |
 | 1b | Publish the Gumroad workflow "Review request after 3 days" | Owner | Gumroad allows it only after USD 100 earned and a first payout. Publish with "Also send to past customers" on. |
