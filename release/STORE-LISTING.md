@@ -163,7 +163,7 @@ title and, if possible, attach the log.txt file from the output folder's _report
 | File | Use |
 |---|---|
 | `release/out/ScoreShaper-1.2.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.0-win-x64.zip` | The free demo (every feature; Process saves 3 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
+| `release/out/ScoreShaper-Demo-1.2.0-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |

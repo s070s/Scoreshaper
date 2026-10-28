@@ -65,8 +65,10 @@ Built 2026-10-28: `pwsh release/make-release.ps1 -Edition Demo` makes `release/o
 An unknown, unsigned program for USD 19 with zero reviews, which Windows warns about, is a hard first purchase. A free
 demo lets people see their own songs come out right, which is the strongest argument this product has.
 
-- **Suggested limit:** every preset and setting works, Preview is unlimited, Process saves at most **3 songs per run**
-  (the report says "Demo: 3 of 120 songs processed – the full version processes them all" with the store link).
+- **Suggested limit:** every preset and setting works, Preview is unlimited, Process saves at most **10 songs per run**
+  (the report says "Demo version: 10 of 120 songs were processed … the full version processes every song at once" with
+  the store link). Changed from 3 to 10 on 2026-10-28 (owner's choice): enough to judge the results on real songs, still
+  far from a whole library.
   No time limit, no nag screens.
 - Built from the same code with a build switch (`ScoreShaper-Demo-1.2.0-win-x64.zip`), so there is one code base;
   the full version is unchanged. The app does not check license keys (decided earlier), so the demo must be a separate
@@ -135,7 +137,7 @@ should be (the full feature list stays below):
 > How it works: 1. pick your songs folder · 2. pick what to do (42 ready-made presets) · 3. press Preview, then
 > Process. Your original files are never changed.
 >
-> **Try it free:** the demo processes 3 songs per run with every feature.
+> **Try it free:** the demo processes 10 songs per run with every feature.
 
 ## 7. Step 6 – Microsoft Store (weeks 3–6, Claude builds the package, owner submits)
 
@@ -165,7 +167,7 @@ itch.io Dashboard → Analytics). Then:
 |---|---|---|
 | Fewer than 300 page views | Still a traffic problem | More videos per use and more communities; consider a small paid test only after the first sales |
 | 300+ views, few demo downloads (under 10 %) | The page does not convince | Rewrite the top of the page, better first image or GIF |
-| Many demo downloads, under 3 % of them buy | The demo or the price is the issue | Ask demo users what stopped them; try the limit at 5 songs or the price at USD 14 |
+| Many demo downloads, under 3 % of them buy | The demo or the price is the issue | Ask demo users what stopped them; try a lower limit (5 songs) or the price at USD 14 |
 | 1–3 % of page views buy | Normal for paid tools | Scale up what brought the buyers |
 
 ## 10. What not to do now
