@@ -136,6 +136,42 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_WithASongLimit_SavesTheFirstSongsByNameAndSkipsTheRest()
+    {
+        var settings = SettingsFor("Every 8 bars");
+
+        var result = await new BatchProcessor(songLimit: 2).RunAsync(settings, false, null, CancellationToken.None);
+
+        var leftOut = result.Files.Single(file => file.RelativePath == Path.Combine("sub", "other.gp"));
+        Assert.Equal(FileStatus.Skipped, leftOut.Status);
+        Assert.StartsWith("Demo version", leftOut.Reason);
+        Assert.Empty(leftOut.Parts);
+        Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "song.gp").Status);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("Demo version: 2 of 3 songs", StringComparison.Ordinal));
+        Assert.False(Directory.Exists(Path.Combine(output, "sub")));
+    }
+
+    [Fact]
+    public async Task Preview_WithASongLimit_PlansEverySong()
+    {
+        var settings = SettingsFor("Every 8 bars");
+
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, true, null, CancellationToken.None);
+
+        Assert.DoesNotContain(result.Files, file => file.Reason.StartsWith("Demo version", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Process_WithoutASongLimit_SavesEverySong()
+    {
+        var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        Assert.False(Core.Settings.ProductInfo.IsDemo);
+        Assert.DoesNotContain(result.Files, file => file.Reason.StartsWith("Demo version", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Process_SongsWithTheSameNameGetTheirOwnFolders()
     {
         File.Copy(Path.Combine(input, "song.gp"), Path.Combine(input, "song.gp5"));

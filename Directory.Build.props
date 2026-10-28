@@ -13,6 +13,12 @@
     <Copyright>Copyright (c) 2026 s070s. All rights reserved.</Copyright>
   </PropertyGroup>
 
+  <!-- The free demo is the same code built with -p:Edition=Demo (release/make-release.ps1 makes both zips): it saves
+       at most a few songs per run (ProductInfo.DemoSongsPerRun). Every other build is the full version. -->
+  <PropertyGroup Condition="'$(Edition)' == 'Demo'">
+    <DefineConstants>$(DefineConstants);DEMO</DefineConstants>
+  </PropertyGroup>
+
   <!-- Code checks are pinned to the .NET 10 rule set, so a newer SDK cannot add warnings that stop the build;
        any warning stops the build, so problems are fixed when they appear instead of piling up. -->
   <PropertyGroup>

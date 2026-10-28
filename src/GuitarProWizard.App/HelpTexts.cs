@@ -17,7 +17,7 @@ public static class HelpTexts
     private const string Guide = "Help.Guide.html";
     private const string GuideFileName = "ScoreShaper-Guide.html";
 
-    public const string GumroadPage = "https://s070s.gumroad.com/l/scoreshaper";
+    public const string GumroadPage = ProductInfo.StoreLink;
     public const string ItchPage = "https://s070s.itch.io/scoreshaper";
 
     public static string Read(string resourceName)
@@ -70,7 +70,7 @@ public static class HelpTexts
     public static string SupportDetails()
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        return $"{ProductInfo.Name} {version?.ToString(3)}{Environment.NewLine}" +
+        return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
                $"Windows: {Environment.OSVersion.VersionString} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}){Environment.NewLine}" +
                $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}{Environment.NewLine}" +
                $"Problem logs: {Core.Settings.CrashLog.Folder}";

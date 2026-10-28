@@ -18,7 +18,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         // The version in the title helps when someone asks for help with a problem.
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        Title = $"{Core.Settings.ProductInfo.Name} {version?.ToString(3)}";
+        Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         viewModel.PropertyChanged += OnViewModelChanged;

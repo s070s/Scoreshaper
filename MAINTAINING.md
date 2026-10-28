@@ -73,6 +73,6 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 ## Make a release
 
 1. Raise `<Version>` in `Directory.Build.props` and add the changes to `release/CHANGELOG.txt`.
-2. Run `pwsh release/make-release.ps1` (tests, publish, zip and checksum in `release/out`), or download the zip
-   from the build on GitHub.
+2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
+   or download both zips from the build on GitHub. Upload both: the demo as the free demo file.
 3. For new store pictures run `pwsh release/make-images.ps1`.

@@ -37,6 +37,10 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ShowAbout() => Dialogs.ShowAbout();
 
+    /// <summary>The demo's "Buy the full version" button.</summary>
+    [RelayCommand]
+    private void BuyFullVersion() => ShowIfProblem(HelpTexts.OpenWithWindows(ProductInfo.StoreLink));
+
     private static void OpenProblemLogs()
     {
         string folder = CrashLog.Folder;

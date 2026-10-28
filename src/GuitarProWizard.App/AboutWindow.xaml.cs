@@ -9,7 +9,7 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
-        NameText.Text = ProductInfo.Name;
+        NameText.Text = ProductInfo.EditionName;
         VersionText.Text = $"Version {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
     }
 

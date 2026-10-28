@@ -35,6 +35,10 @@
           </ContextMenu>
         </Button.ContextMenu>
       </Button>
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version"
+              Style="{StaticResource AccentButtonStyle}" Command="{Binding BuyFullVersionCommand}"
+              ToolTip="The demo saves a few songs per run; the full version processes every song at once."
+              Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
           <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="24" FontWeight="Bold"

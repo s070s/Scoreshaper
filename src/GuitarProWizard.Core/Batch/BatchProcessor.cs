@@ -18,10 +18,13 @@ public sealed class BatchProcessor
     private const int MostFoldersNamed = 3;
 
     private readonly Func<TimeSpan>? clockOverride;
+    private readonly int? songLimit;
 
-    public BatchProcessor(Func<TimeSpan>? clockOverride = null)
+    /// <param name="songLimit">Songs one Process run may save; null = the edition's limit (none in the full version).</param>
+    public BatchProcessor(Func<TimeSpan>? clockOverride = null, int? songLimit = null)
     {
         this.clockOverride = clockOverride;
+        this.songLimit = songLimit ?? ProductInfo.SongsPerRunLimit;
     }
 
     /// <param name="onlyFiles">
@@ -38,7 +41,8 @@ public sealed class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles).Run(cancellationToken));
+        int? limit = previewOnly ? null : songLimit;
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, limit).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -62,14 +66,17 @@ public sealed class BatchProcessor
         private readonly HashSet<string>? onlyFiles;
         private HashSet<int> notProcessed = [];
         private PartRegister? register;
+        private readonly int? songLimit;
+        private int leftOutByLimit;
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit)
         {
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
+            this.songLimit = songLimit;
             this.onlyFiles = onlyFiles == null ? null : new HashSet<string>(onlyFiles, StringComparer.OrdinalIgnoreCase);
             clock = clockOverride ?? (() => stopwatch.Elapsed);
             log = new RunLog();
@@ -108,6 +115,7 @@ public sealed class BatchProcessor
                 }
             }
 
+            LeaveOutSongsBeyondLimit(sizes);
             register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
@@ -127,6 +135,38 @@ public sealed class BatchProcessor
             var result = Summarize(startedAt);
             Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");
             return result;
+        }
+
+        /// <summary>
+        /// The demo saves only the first songs by name (so the musician knows which ones); the rest are Skipped with
+        /// the reason, and the notice after the run names the full version.
+        /// </summary>
+        private void LeaveOutSongsBeyondLimit(long[] sizes)
+        {
+            if (songLimit is not int limit)
+            {
+                return;
+            }
+
+            var leftOut = Enumerable.Range(0, reports.Length)
+                .Where(index => !notProcessed.Contains(index))
+                .OrderBy(index => reports[index].RelativePath, StringComparer.OrdinalIgnoreCase)
+                .Skip(limit)
+                .ToList();
+            foreach (int index in leftOut)
+            {
+                reports[index].Status = FileStatus.Skipped;
+                reports[index].Reason = $"Demo version: only {limit} songs are saved per run.";
+                notProcessed.Add(index);
+                estimator.FinishFile(index, sizes[index]);
+            }
+
+            leftOutByLimit = leftOut.Count;
+            filesDone += leftOut.Count;
+            if (leftOut.Count > 0)
+            {
+                log.Write($"Demo version: {leftOut.Count} songs left out (at most {limit} per run).");
+            }
         }
 
         private void ProcessAll(List<string> files, long[] sizes)
@@ -231,6 +271,13 @@ public sealed class BatchProcessor
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             AddNotices(result, unreadableFolders);
+            if (leftOutByLimit > 0)
+            {
+                int saved = result.Files.Count - leftOutByLimit;
+                result.Notices.Add($"Demo version: {saved} of {result.Files.Count} songs were processed (at most {songLimit} per run). " +
+                    $"The full version processes every song at once: {ProductInfo.StoreLink}");
+            }
+
             result.Notices.ForEach(log.Write);
             log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
