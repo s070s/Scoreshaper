@@ -27,6 +27,8 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 **Recommended: USD 19, one-time purchase, free updates for version 1.x.**
 
+Gumroad since 2026-10-28: **EUR 15** (about USD 17.50; the owner's choice), itch.io still USD 19.
+
 - **Launch price:** USD 14 for the first two weeks (Gumroad "offer code" or itch.io "sale"). Early
   reviews matter more than the extra 5 dollars.
 - **Teacher / school license (optional):** USD 49 for use on up to 5 PCs of one teacher or school.
@@ -181,8 +183,8 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
 |---|---|---|
 | Name | Full store title (section 3) | `ScoreShaper`; tagline as short description |
-| Price | USD 19 (switch the € sign to $ next to the price) | Paid, minimum USD 19, buyers may pay more |
-| Launch price | Code **LAUNCH**, USD 5 off, auto-applied, until 2026-10-21 | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
+| Price | EUR 15 since 2026-10-28 (was USD 19); the free demo is in EUR too | Paid, minimum USD 19, buyers may pay more |
+| Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
 | License keys | Inserted on the Content tab (Insert → License key); one per sale | – |
 | Refund | 14 days, text from section 3 | – |

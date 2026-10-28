@@ -23,7 +23,7 @@ communities) was never done. Everything below is ordered by how much it moves sa
 
 **Why the product can sell:** Guitar Pro 8's only batch tool converts old Guitar Pro files to the new format; it cannot
 split, transpose, retune, make practice speeds or catalog a folder. None of the first 30 music tools on itch.io does
-this either. Guitar Pro itself costs about USD 70, so USD 19 for an add-on is reasonable.
+this either. Guitar Pro itself costs about USD 70, so USD 19 (Gumroad: EUR 15) for an add-on is reasonable.
 
 **What no plan can promise:** a number of sales. What this plan does guarantee is that every step is measured, so after
 4 weeks you know whether the remaining problem is traffic, the page or the price, and what to change.
@@ -48,7 +48,8 @@ page shows "Video link provided after purchase" although Content holds only the 
    - Description: add the SHA-256 line from `release/out/ScoreShaper-1.2.0-win-x64.zip.sha256.txt`.
 3. **Share** tab: Category **Music & Sound Design** (not "Other"); the 10 tags: guitar pro, midi, tablature, guitar,
    practice, transpose, retune, midi to tab, musicxml, batch. Ratings display stays on (Discover needs it).
-4. **Checkout → Discounts:** leave the expired LAUNCH code; a new code comes with the promotion push (Step 4).
+4. **Checkout → Discounts:** done 2026-10-28: the price is now EUR 15 and every old code was removed (the USD code
+   LAUNCH5 no longer matched); a new code comes with the promotion push (Step 4).
 
 **itch.io (Edit tool):**
 1. "Gameplay video or trailer": the YouTube link from Step 3.
@@ -63,7 +64,7 @@ Built 2026-10-28: `pwsh release/make-release.ps1 -Edition Demo` makes `release/o
 (how it works: README, "Make a release"). Uploaded the same day: itch.io demo file and the free Gumroad product
 s070s.gumroad.com/l/xtgmtj (see STORE-LISTING.md section 5).
 
-An unknown, unsigned program for USD 19 with zero reviews, which Windows warns about, is a hard first purchase. A free
+An unknown, unsigned program for USD 19 / EUR 15 with zero reviews, which Windows warns about, is a hard first purchase. A free
 demo lets people see their own songs come out right, which is the strongest argument this product has.
 
 - **Suggested limit:** every preset and setting works, Preview is unlimited, Process saves at most **10 songs per run**
@@ -94,7 +95,7 @@ The 59-second demo videos already exist in `release/video` and were never publis
 
 Start this only after Steps 1–3, so visitors land on a complete page with a free demo.
 
-**New launch discount:** Gumroad code **WELCOME25** (25 % off, USD 14.25) and an itch.io sale of 25 %, both for
+**New launch discount:** Gumroad code **WELCOME25** (25 % off, EUR 11.25) and an itch.io sale of 25 %, both for
 14 days from the first post. A deadline gives people a reason to buy now.
 
 **Where the buyers are** (read every group's rules first; say openly that you made the tool; answer every comment):
@@ -168,7 +169,7 @@ itch.io Dashboard → Analytics). Then:
 |---|---|---|
 | Fewer than 300 page views | Still a traffic problem | More videos per use and more communities; consider a small paid test only after the first sales |
 | 300+ views, few demo downloads (under 10 %) | The page does not convince | Rewrite the top of the page, better first image or GIF |
-| Many demo downloads, under 3 % of them buy | The demo or the price is the issue | Ask demo users what stopped them; try a lower limit (5 songs) or the price at USD 14 |
+| Many demo downloads, under 3 % of them buy | The demo or the price is the issue | Ask demo users what stopped them; try a lower limit (5 songs) or the price at EUR 12 / USD 14 |
 | 1–3 % of page views buy | Normal for paid tools | Scale up what brought the buyers |
 
 ## 10. What not to do now
@@ -176,5 +177,5 @@ itch.io Dashboard → Analytics). Then:
 - **No new features** until visitors exist; ScoreShaper already does more than buyers can see.
 - **No translations yet** (TASKS.md 2): first prove that English pages sell.
 - **No paid ads yet:** without a single sale there is no conversion rate to judge an ad by.
-- **No price cut below USD 14:** cheap tools look less trustworthy, and the demo removes the risk instead.
+- **No price cut below EUR 12 / USD 14:** cheap tools look less trustworthy, and the demo removes the risk instead.
 - **No Mac version** until Windows sales show demand.
