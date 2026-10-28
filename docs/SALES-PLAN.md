@@ -32,7 +32,10 @@ this either. Guitar Pro itself costs about USD 70, so USD 19 for an add-on is re
 
 Do these before sending anyone to the pages; the first visitors are the most valuable ones.
 
-**Gumroad (gumroad.com/products → ScoreShaper → Edit):**
+**Gumroad (gumroad.com/products → ScoreShaper → Edit):** done 2026-10-28 (1.2.0 zip, version and summary, new top
+section, FAQ, checksum, category Guitar, 10 tags, cover gallery with the demo video and screenshots 1–6). Left over: the
+page shows "Video link provided after purchase" although Content holds only the zip; if it is still there on
+2026-10-30, re-save the Content tab or ask Gumroad support.
 1. **Content** tab: replace `ScoreShaper-1.1.0-win-x64.zip` with `release/out/ScoreShaper-1.2.0-win-x64.zip`.
 2. **Product** tab:
    - Additional details: Version **1.2.0**; Summary "A Windows program (zip, 65 MB) with a quick start guide.

@@ -187,7 +187,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Refund | 14 days, text from section 3 | – |
 | Taxes | Gumroad handles VAT | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
 | Payouts | Bank account, weekly, USD 100 minimum | Chosen when requesting the first payout |
-| Discovery | Discover category Music & Sound Design, 10 tags; shown only after the first real sale and Gumroad's review | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
+| Discovery | Discover category Music & Sound Design > Instruments > Guitar; tags (set 2026-10-28, chosen by how many Gumroad products use them): guitar pro, midi, tablature, guitar, guitar tabs, practice, guitar lessons, transpose, midi to tab, musicxml; shown only after the first real sale and Gumroad's review | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
 | Other | Follow-up email workflow "Review request after 3 days" saved as draft: Gumroad allows publishing only after USD 100 earned and a first payout | AI disclosure: **Yes** (Graphics, Text & Dialog, Code; the app was built with Claude). Comments on. Theme: banner image, links and buttons #0067C0 |
 | Profile | Name "George (s070s)", bio, avatar, Inter font, highlight #0067C0, Products page | Display name "George (s070s)", account type "Developing and uploading games" |
 
