@@ -35,7 +35,9 @@ Do these before sending anyone to the pages; the first visitors are the most val
 **Gumroad (gumroad.com/products → ScoreShaper → Edit):** done 2026-10-28 (1.2.0 zip, version and summary, new top
 section, FAQ, checksum, category Guitar, 10 tags, cover gallery with the demo video and screenshots 1–6). Left over: the
 page shows "Video link provided after purchase" although Content holds only the zip; if it is still there on
-2026-10-30, re-save the Content tab or ask Gumroad support.
+2026-10-30, re-save the Content tab or ask Gumroad support. Open questions (2026-10-29): did the owner remove the
+license key from the paid product's Content tab (then update STORE-LISTING.md section 5)? Should itch.io drop from
+USD 19 to about USD 17 to match the Gumroad EUR 15?
 1. **Content** tab: replace `ScoreShaper-1.1.0-win-x64.zip` with `release/out/ScoreShaper-1.2.0-win-x64.zip`.
 2. **Product** tab:
    - Additional details: Version **1.2.0**; Summary "A Windows program (zip, 65 MB) with a quick start guide.
