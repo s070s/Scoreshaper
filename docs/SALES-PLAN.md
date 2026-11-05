@@ -1,7 +1,7 @@
 # ScoreShaper – sales plan
 
 Written 2026-10-28 from the live store dashboards. Remove this file when every step is done or dropped (the results
-belong in [TASKS.md](TASKS.md) and [release/STORE-LISTING.md](../release/STORE-LISTING.md)).
+belong in release/STORE-LISTING.md; open work is in C:\Users\GS\Desktop\handoffs\ScoreShaper\TASKS.md).
 
 ## 1. Where things stand (2026-10-28, three weeks after launch)
 
@@ -18,7 +18,7 @@ belong in [TASKS.md](TASKS.md) and [release/STORE-LISTING.md](../release/STORE-L
 A Google search for "ScoreShaper guitar pro" finds nothing about the product.
 
 **Diagnosis:** the problem is traffic, not the product, the price or the page. Nearly nobody outside has seen
-ScoreShaper yet, so there is no data on whether the page sells. Task 1 in TASKS.md (video on YouTube, posts in guitar
+ScoreShaper yet, so there is no data on whether the page sells. Old task 1, promotion (video on YouTube, posts in guitar
 communities) was never done. Everything below is ordered by how much it moves sales per hour of work.
 
 **Why the product can sell:** Guitar Pro 8's only batch tool converts old Guitar Pro files to the new format; it cannot
@@ -159,7 +159,7 @@ Store solves it for free:
 
 - Gumroad: the free demo product collects emails; send one email when 1.3 comes out and one at the next sale.
 - Ask the first buyers personally for a rating (never buy your own product or write fake reviews; both stores treat it
-  as fraud). Publish the "Review request after 3 days" workflow when Gumroad allows it (TASKS.md 1b).
+  as fraud). Publish the "Review request after 3 days" workflow when Gumroad allows it (task SS-1B).
 - Put every question a buyer asks into the FAQ on both pages.
 
 ## 9. Measure and decide (every Monday, 10 minutes)
@@ -177,7 +177,7 @@ itch.io Dashboard → Analytics). Then:
 ## 10. What not to do now
 
 - **No new features** until visitors exist; ScoreShaper already does more than buyers can see.
-- **No translations yet** (TASKS.md 2): first prove that English pages sell.
+- **No translations yet** (task SS-2): first prove that English pages sell.
 - **No paid ads yet:** without a single sale there is no conversion rate to judge an ad by.
 - **No price cut below EUR 12 / USD 14:** cheap tools look less trustworthy, and the demo removes the risk instead.
 - **No Mac version** until Windows sales show demand.

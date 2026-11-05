@@ -8,7 +8,7 @@ The list of what the app detects today is in README.md and in this prompt's "Det
 You are improving the accuracy of every detection method in ScoreShaper (repo: C:\Users\GS\Desktop\GuitarProWizard),
 a .NET 10 WPF + CLI app that batch-processes Guitar Pro / MIDI / MusicXML files with alphaTab 1.8.4 and DryWetMIDI.
 Follow .claude/CLAUDE.md exactly (beginner-readable code, CRLF, PowerShell 7, ask before adding dependencies,
-finish with build + tests + live test, report format). Read MAINTAINING.md, README.md and docs/TASKS.md first.
+finish with build + tests + live test, report format). Read MAINTAINING.md and README.md first (open work: C:\Users\GS\Desktop\handoffs\ScoreShaper\TASKS.md).
 
 ## Goal
 Make every detector measurably more accurate, with no regressions, no slower than +10% on a full run, and with
@@ -77,7 +77,7 @@ Every behaviour change needs xUnit tests (alphaTex songs via tests/GuitarProWiza
   "Retune to Drop D", "Whole song → Guitar Pro" and "Library catalog only"; failures must not increase (baseline:
   none of the 1,162 songs fail); compare run time with the baseline.
 - Start the app, run Preview once, and check the new results read plainly.
-- Update README.md, release/CHANGELOG.txt, MAINTAINING.md (how to rerun the benchmark) and docs/TASKS.md.
+- Update README.md, release/CHANGELOG.txt and MAINTAINING.md (how to rerun the benchmark).
 - pwsh release/make-release.ps1 must succeed; commit with a clear message and push to main; the GitHub build must
   be green.
 

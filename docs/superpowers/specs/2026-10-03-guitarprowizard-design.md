@@ -1,6 +1,6 @@
 # GuitarProWizard — Design Spec
 
-> Historical: the approved 1.0 design (3 October 2026). The app has grown since (pitch, practice speeds, library, the Start tab); the current behaviour is in [README.md](../../../README.md), upkeep in [MAINTAINING.md](../../../MAINTAINING.md) and open work in [docs/TASKS.md](../../TASKS.md).
+> Historical: the approved 1.0 design (3 October 2026). The app has grown since (pitch, practice speeds, library, the Start tab); the current behaviour is in [README.md](../../../README.md), upkeep in [MAINTAINING.md](../../../MAINTAINING.md).
 
 Status: approved, final · Date: 2026-10-03 · Deadline: complete, verified app within 2 hours of the development session's start.
 This spec merges and replaces both earlier chats (Guitar Pro 8 MIDI batch export + Guitar Pro splitter). Where they disagree, this spec wins.
