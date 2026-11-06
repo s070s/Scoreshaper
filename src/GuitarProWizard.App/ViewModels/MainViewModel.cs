@@ -36,7 +36,8 @@ public sealed partial class MainViewModel : ObservableObject
     private FieldErrors errors = FieldErrors.None;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand),
+        nameof(ToggleWatchCommand))]
     private bool hasProblems;
 
     public MainViewModel()

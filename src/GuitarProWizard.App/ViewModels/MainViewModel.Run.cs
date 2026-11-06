@@ -20,7 +20,7 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
     private bool isRunning;
 
     [ObservableProperty]
