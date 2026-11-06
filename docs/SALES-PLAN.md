@@ -3,6 +3,42 @@
 Written 2026-10-28 from the live store dashboards. Remove this file when every step is done or dropped (the results
 belong in release/STORE-LISTING.md; open work is in C:\Users\GS\Desktop\handoffs\ScoreShaper\TASKS.md).
 
+## 0. Update 2026-11-06: strangers-only push
+
+**Numbers (itch.io, 30 days):**
+- 7 views and 2 collections, but 0 downloads (the demo included) and 0 sales.
+- Every visit came from itch.io itself: the guitar tag list (2), "new and popular", "newest" and a search for
+  "Scoreshaper".
+- In the guitar tools list ScoreShaper is 51st of 53 (page 2), because itch.io sorts by popularity.
+
+**What the owner decided:**
+- Only strangers for now: no teacher mails, no personal contacts (task SS-1-TEACHERS waits).
+- No Microsoft Store for now (SS-MSIX-* wait). For later: joining is free for individuals since September 2025, and
+  the Store keeps 15 % of each paid sale.
+- New videos: the demo for 1.2.0, 3 short videos titled by task and a looping GIF.
+- The 25 % launch discount (WELCOME25) starts on the day of the first post.
+
+**Targets after 4 weeks of posts** (taken from the 2026-11-06 research; there is no platform-wide number for
+itch.io):
+
+| Measure | Target | Benchmark |
+|---|---|---|
+| Visits from outside itch.io and Gumroad | 100 or more | 7 in the first 30 days, none from outside |
+| Demo downloads per visit | 15 % or more | Under 10 % = the page does not convince (section 9) |
+| Purchases per visit | 5 % or more | One itch.io seller about 2 %; Gumroad average about 3 %, best pages 8–12 % |
+
+Visitors buying at 20 % was asked for, but no source shows strangers buying at that rate; such rates come only
+from people who already know the seller. The page, the covers and the texts are built to reach the top of the
+normal range instead.
+
+**Done for this push:**
+- Readable covers showing a printed sheet and "Free demo available" (`release/make-images.ps1`).
+- Every paste-ready text in release/STORE-LISTING.md section 9: the itch.io top section and install text,
+  2 devlogs, YouTube texts, posts per group, directory listings, the discount line and the demo email.
+- In progress: the demo video, the 3 short videos and the GIF (`release/video`, `release/images/demo-loop.gif`).
+
+The owner's steps are tasks SS-0-ITCH to SS-9-DECISION in the handoffs TASKS.md, in that order.
+
 ## 1. Where things stand (2026-10-28, three weeks after launch)
 
 | | Gumroad | itch.io |
@@ -114,7 +150,7 @@ Start this only after Steps 1–3, so visitors land on a complete page with a fr
 Reddit expects about 9 helpful comments for every post about your own product; a new account that only posts its own
 link gets removed. Spend the first days answering questions in these groups.
 
-**Guitar teachers (direct, highest value per contact):** write to 20 guitar teachers who sell lessons online or run
+**Guitar teachers (direct, highest value per contact; on hold since 2026-11-06, strangers only):** write to 20 guitar teachers who sell lessons online or run
 YouTube channels with Guitar Pro tabs. Offer a free full copy (Gumroad 100 % code, 1 use each) in exchange for honest
 feedback. One teacher who shows it to students is worth more than many posts. Offer the USD 49 teacher license
 (STORE-LISTING.md section 2) as a Gumroad version once a teacher asks for it.
@@ -143,7 +179,7 @@ should be (the full feature list stays below):
 >
 > **Try it free:** the demo processes 10 songs per run with every feature.
 
-## 7. Step 6 – Microsoft Store (weeks 3–6, Claude builds the package, owner submits)
+## 7. Step 6 – Microsoft Store (on hold since 2026-11-06, owner's choice; Claude builds the package, owner submits)
 
 The "Windows protected your PC" warning scares buyers away. Code signing for individuals through Microsoft's own
 service is only offered in the USA and Canada, and a paid certificate costs about USD 150–300 a year. The Microsoft
