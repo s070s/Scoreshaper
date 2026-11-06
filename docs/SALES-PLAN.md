@@ -35,7 +35,8 @@ normal range instead.
 - Readable covers showing a printed sheet and "Free demo available" (`release/make-images.ps1`).
 - Every paste-ready text in release/STORE-LISTING.md section 9: the itch.io top section and install text,
   2 devlogs, YouTube texts, posts per group, directory listings, the discount line and the demo email.
-- In progress: the demo video, the 3 short videos and the GIF (`release/video`, `release/images/demo-loop.gif`).
+- The 1.2.0 demo video (60 s) and 3 short videos by task (33 s each), all in 16:9 and 9:16, in `release/video`
+  (not in Git), plus a 9-second looping GIF `release/images/demo-loop.gif` (1.1 MB). Only demo songs are shown.
 
 The owner's steps are tasks SS-0-ITCH to SS-9-DECISION in the handoffs TASKS.md, in that order.
 
