@@ -27,12 +27,13 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 **Recommended: USD 19, one-time purchase, free updates for version 1.x.**
 
-Gumroad since 2026-10-28: **EUR 15** (about USD 17.50; the owner's choice), itch.io still USD 19.
+Gumroad since 2026-10-28: **EUR 15** (about USD 17.50; the owner's choice); itch.io **USD 17** minimum (seen live
+2026-11-06).
 
 - **Launch price:** USD 14 for the first two weeks (Gumroad "offer code" or itch.io "sale"). Early
   reviews matter more than the extra 5 dollars.
 - **Teacher / school license (optional):** USD 49 for use on up to 5 PCs of one teacher or school.
-- **itch.io:** set USD 19 as the minimum price and leave "Let people pay more" on.
+- **itch.io:** set USD 17 as the minimum price and leave "Let people pay more" on.
 
 Why this price:
 
@@ -175,6 +176,8 @@ title and, if possible, attach the log.txt file from the output folder's _report
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; the PDF can be a free sample download |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
+| `release/video/short-retune-drop-d-*.mp4`, `short-practice-loops-*.mp4`, `short-printable-sheets-*.mp4` | One short video per task (16x9 for YouTube, 9x16 for Shorts, TikTok, Reels); texts in section 9c |
+| `release/images/demo-loop.gif`, `release/video/demo-loop.mp4` | 6–10 s loop (folder in → Preview → Process → sheet): itch.io description, Reddit posts |
 
 ## 5. Live stores (set up 2026-10-07)
 
@@ -183,7 +186,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
 |---|---|---|
 | Name | Full store title (section 3) | `ScoreShaper`; tagline as short description |
-| Price | EUR 15 since 2026-10-28 (was USD 19); the free demo is in EUR too | Paid, minimum USD 19, buyers may pay more |
+| Price | EUR 15 since 2026-10-28 (was USD 19); the free demo is in EUR too | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
 | Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
 | License keys | Inserted on the Content tab (Insert → License key); one per sale | – |
@@ -253,3 +256,188 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 - [ ] Test purchase made on each store
 - [ ] Demo video still matches the app (section 6b)
 - [ ] SHA-256 checksum (`.sha256.txt` next to the zip) added to the page, so buyers can check the file
+
+## 9. Paste-ready texts (written 2026-11-06)
+
+For the strangers-only push in docs/SALES-PLAN.md. Every number here matches 1.2.0: 42 presets, the demo saves
+10 songs per run, USD 17 on itch.io, EUR 15 on Gumroad. Discount: Gumroad code WELCOME25 (EUR 11.25) and an
+itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace `<END DATE>` with that day + 14.
+
+### 9a. itch.io page
+
+**Top of the description (paste above "Process Your Entire Guitar & Music Library at Once"; bold as shown):**
+
+> **Practise smarter with the Guitar Pro files you already have.**
+>
+> **1. Practice loops in one click** – every song cut into its sections or 4-bar loops, each riff once, at 70, 85
+> and 100 % speed, with printable notes-and-tab sheets.
+>
+> **2. Your whole folder in your tuning** – retune or transpose hundreds of songs to Drop D, Eb standard or any key;
+> every note is checked, so nothing comes out unplayable.
+>
+> **3. MIDI to tab and a clean library** – MIDI files become tablature, duplicates are found, and you get a
+> sortable catalog by key, tuning, tempo and difficulty.
+>
+> **How it works:** 1. pick your songs folder · 2. pick what to do (42 ready-made presets) · 3. press Preview, then
+> Process. Your original files are never changed.
+>
+> **Try it free:** the demo below has every feature and saves 10 songs per run. A sample practice sheet (PDF) is a
+> free download too.
+
+Then insert `release/images/demo-loop.gif` as an image right below this block (Edit → description → image button).
+
+**Above "Technical information", add the FAQ heading and the questions from section 3** (the Windows warning one first).
+
+**"Download & install instructions" field (Edit → Uploads, below the files):**
+
+> 1. Right-click the zip → **Extract All**.
+> 2. Double-click **ScoreShaper.exe** (no installation).
+> 3. Windows may show "Windows protected your PC": this appears for every new program that few people have
+>    downloaded yet. Click **More info**, then **Run anyway**.
+> 4. QUICK-START.txt explains the three steps on the Start tab; F1 opens the full guide.
+>
+> Needs Windows 10 or 11 (64-bit). No account, no internet. SHA-256 of ScoreShaper-1.2.0-win-x64.zip:
+> 4CF1E45C6650665B2AEEEFA04D20B3D7EE70153843BFD7C31E46032CE32A2358
+
+**Uploads:** add `release/images/sample-sheet.pdf`, name it "Sample practice sheet (free)", tick "This file is a demo
+and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
+**Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
+
+### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
+
+**Devlog 1 – title:** ScoreShaper 1.2.0: printable practice sheets, riff library, watch folder
+
+> Version 1.2.0 is out. What is new:
+> - **Printable practice sheets:** every part as a PDF with notes and tab, checked note by note against the part.
+>   The preset "Printable practice sheets per instrument" gives one compact sheet per instrument.
+> - **Riff library:** the preset "1-bar riffs, each once in all songs" keeps every riff once across your whole
+>   folder, even when it comes back in another key or octave.
+> - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
+> - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.
+>
+> Buyers get it free (every 1.x update is free). Not sure yet? The free demo has every feature and saves 10 songs
+> per run. I made ScoreShaper myself and answer every comment here.
+
+**Devlog 2 – title:** Free demo: try ScoreShaper on your own songs
+
+> There is now a free demo. Every preset and setting works, Preview is unlimited, and Process saves 10 songs per
+> run, enough to see your own songs come out as practice loops, retuned files or printed sheets. No time limit, no
+> account, no nag screens. Download it from the ScoreShaper page with the "Download demo" button. If something
+> does not come out right, tell me in the comments: I fix reported problems first.
+
+### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
+
+Description footer for every video (paste under the 3 lines):
+
+> Free demo (10 songs per run) and full version:
+> itch.io: https://s070s.itch.io/scoreshaper
+> Gumroad: https://s070s.gumroad.com/l/scoreshaper
+> Made by one developer (me). Demo songs are original, written for this video.
+> Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
+> supported by Arobas Music.
+
+| Video | Title | 3-line description | Tags |
+|---|---|---|---|
+| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 42 presets. ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
+| `short-retune-drop-d-*.mp4` | Retune a whole Guitar Pro folder to Drop D in one click | Hundreds of tabs in E standard, you play in Drop D: one preset retunes them all. Every note keeps its pitch, and a note that cannot be played stops that song instead of changing it. Works for Eb standard, Drop C and your own tunings too. | drop d, retune guitar pro, guitar pro tuning, drop d tabs, eb standard, metal guitar, guitar pro |
+| `short-practice-loops-*.mp4` | Every song cut into practice loops at 70, 85 and 100% speed | Each song is cut into its sections or 4-bar loops, each riff only once, saved at 70, 85 and 100 % speed plus a speed-up file. Open the loops in Guitar Pro or any MIDI player and practise slow to fast. | guitar practice, practice loops, slow down tabs, speed trainer, guitar pro, learn riffs |
+| `short-printable-sheets-*.mp4` | Printable tab sheets for every riff, made from your Guitar Pro files | Every practice part becomes a PDF with standard notation and tab, one sheet per instrument, A4 or Letter. Rests are tidied, chords get chord boxes, and every sheet is checked note by note. | printable tabs, guitar tab pdf, sheet music, guitar pro to pdf, guitar teacher, practice sheets |
+
+### 9d. Promotion posts (owner posts; one group every 2–3 days)
+
+**Before each post:** read the group's rules and sidebar; if it has a self-promotion thread or flair, use that; spend
+a few days answering other people's questions first (about 9 helpful comments per own post); say plainly that you
+made the tool; answer every comment; post the GIF or a video, not only a link; put the store link in the post body
+or a first comment, as the group's rules allow. Replace any sentence that does not match your own experience with
+one that does: posts must stay true.
+
+**r/GuitarPro – title:** I made a tool that batch-splits Guitar Pro files into practice loops (free demo, feedback welcome)
+
+> Cutting songs into small practice parts by hand in Guitar Pro takes ages, so I wrote a Windows program that does it
+> for a whole folder: sections or 4-bar loops, each riff once, at 70/85/100 % speed, plus printable notes-and-tab
+> PDFs. It also retunes or transposes whole folders (every note keeps its pitch) and turns MIDI into tab.
+> Originals are never changed. There is a free demo that saves 10 songs per run: [link]. I'd really like to hear
+> what breaks or what you'd want it to do.
+
+**r/guitarlessons – title:** How I practise riffs: every song cut into 4-bar loops at 70/85/100 % speed
+
+> A routine that works well: instead of playing a song top to bottom, cut it into 4-bar loops, drop the loops
+> that repeat, and practise each one at 70 %, then 85 %, then 100 % before joining them. A loop counts as done
+> when it is clean 3 times in a row at 100 %. Doing the cutting by hand takes ages, so I wrote a small Windows tool
+> for it (ScoreShaper, free demo; full disclosure: I'm the developer). Happy to share the routine in more detail.
+
+**r/LearnGuitar – title:** Slow-to-fast practice: what speeds and loop lengths work for you?
+
+> One way to learn a new riff: a short loop at 70, 85 and 100 % speed, plus one file that speeds up a little each
+> round. What speeds and loop lengths do you use? (I built a tool that makes these files from Guitar Pro tabs –
+> free demo, I'm the developer – but I'm mostly curious how others do it.)
+
+**r/metalguitar – title:** Retune a whole tab folder to Drop C in one go (every note keeps its pitch)
+
+> Tabs come in every tuning, and you play in one. I wrote a Windows tool that retunes a whole
+> folder of Guitar Pro files: every note keeps its pitch and gets a playable fret, and a song with a note that
+> cannot be played is skipped and reported instead of being mangled. Works for Drop D, Eb, Drop C or your own
+> tuning, and can also cut songs into riff loops. I'm the developer; free demo (10 songs per run) here: [link].
+
+**r/Bass – title:** Bass-only practice files from a folder of Guitar Pro songs
+
+> I made a Windows tool that takes a folder of Guitar Pro (or MIDI) songs and gives you just the bass, cut into
+> sections or loops, at practice speeds, as Guitar Pro files and printable tab sheets. It can also retune to drop
+> or your own tunings and remove the bass for play-along backing tracks. Free demo, I'm the developer, and
+> I'd value feedback from bassists: [link].
+
+**r/WeAreTheMusicMakers** (only in the self-promotion or feedback thread if the sub has one) **and r/midi – title:**
+Split MIDI files by section and turn them into guitar tab, in batch
+
+> I built a Windows tool that reads MIDI (and Guitar Pro / MusicXML) and splits each song by sections, bars or
+> repeats, keeps or removes tracks, transposes or moves everything to one key, and writes MIDI or guitar tab. Built
+> for practice material. I'm the developer; free demo: [link].
+
+**Guitar Pro forum (tools / software board) and MuseScore forum (MusicXML board) – title:** ScoreShaper: batch split,
+transpose and retune for GP / MIDI / MusicXML files (free demo)
+
+> I made a Windows tool for batch work that Guitar Pro does one file at a time: split songs into practice
+> parts, transpose or move to one key, retune with exact pitches, practice speeds, MIDI to tab, duplicate finder,
+> catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML, Capella and alphaTex and never changes the
+> originals. Free demo (10 songs per run): [link]. Questions and bug reports welcome here.
+
+**Discount announcement (store pages, end of each post, devlog comment):**
+
+> Launch offer until `<END DATE>`: 25 % off – code **WELCOME25** on Gumroad (EUR 11.25), or the itch.io sale
+> (USD 12.75). The free demo stays free.
+
+### 9e. Directory listings (owner submits; use the demo zip where the site wants a free download)
+
+**AlternativeTo** (add as alternative to Guitar Pro, TuxGuitar and MuseScore; license "Commercial", platform Windows;
+tags: guitar, midi, tablature, batch-processing, music-practice, transpose):
+
+> ScoreShaper batch-processes folders of Guitar Pro, MIDI and MusicXML songs: splits them into practice loops,
+> transposes or retunes them with exact pitches, makes practice-speed copies, converts MIDI to tab, finds
+> duplicates, writes a song catalog and prints notes-and-tab PDF sheets. Originals are never changed. Free demo
+> (10 songs per run); full version USD 17 / EUR 15 one-time.
+
+**KVR Audio product database** (category: Utility / Music software; format: Standalone, Windows): same text as
+AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
+
+**Softpedia and MajorGeeks** (submit the demo zip; license "Demo"/"Shareware"):
+
+> Short: Batch split, transpose, retune and print Guitar Pro, MIDI and MusicXML songs.
+> Long: the AlternativeTo text, then "Demo limit: Process saves 10 songs per run; Preview and every setting
+> work fully. No installation, no account, works offline."
+
+### 9f. Gumroad email to demo takers (Emails → New email → audience: customers of "ScoreShaper-demo")
+
+Send on the first post day. Gumroad may only allow emails after USD 100 earned and a first payout (as for the
+review workflow); if the button is greyed out, skip this.
+
+> **Subject:** 25 % off ScoreShaper until `<END DATE>`
+>
+> Hi, thanks for trying the ScoreShaper demo.
+>
+> If it worked on your songs, the full version processes every song in one run, with every 1.x update free. Until
+> `<END DATE>` it is 25 % off with the code **WELCOME25**: https://s070s.gumroad.com/l/scoreshaper
+>
+> If something did not come out right, just reply to this email: I read every reply and fix reported problems
+> first.
+>
+> George (s070s)
