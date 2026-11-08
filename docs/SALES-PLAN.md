@@ -100,7 +100,7 @@ paid product's Content tab (2026-11-08), and itch.io dropped from USD 19 to USD 
 
 Built 2026-10-28: `pwsh release/make-release.ps1 -Edition Demo` makes `release/out/ScoreShaper-Demo-1.2.0-win-x64.zip`
 (how it works: README, "Make a release"). Uploaded the same day: itch.io demo file and the free Gumroad product
-s070s.gumroad.com/l/xtgmtj (see STORE-LISTING.md section 5).
+s070s.gumroad.com/l/scoreshaper-demo (see STORE-LISTING.md section 5).
 
 An unknown, unsigned program for USD 19 / EUR 15 with zero reviews, which Windows warns about, is a hard first purchase. A free
 demo lets people see their own songs come out right, which is the strongest argument this product has.
@@ -133,7 +133,7 @@ The 59-second demo videos already exist in `release/video` and were never publis
 
 Start this only after Steps 1–3, so visitors land on a complete page with a free demo.
 
-**New launch discount:** Gumroad code **WELCOME25** (25 % off, EUR 11.25) and an itch.io sale of 25 %, both for
+**New launch discount:** Gumroad code **WELCOME25** (25 % off, USD 12.75) and an itch.io sale of 25 %, both for
 14 days from the first post. A deadline gives people a reason to buy now.
 
 **Where the buyers are** (read every group's rules first; say openly that you made the tool; answer every comment):

@@ -27,7 +27,7 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 **Recommended: USD 19, one-time purchase, free updates for version 1.x.**
 
-Gumroad since 2026-10-28: **EUR 15** (about USD 17.50; the owner's choice); itch.io **USD 17** minimum (seen live
+Both stores **USD 17** since 2026-11-08 (Gumroad was EUR 15 from 2026-10-28; itch.io USD 17 minimum since
 2026-11-06).
 
 - **Launch price:** USD 14 for the first two weeks (Gumroad "offer code" or itch.io "sale"). Early
@@ -186,7 +186,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
 |---|---|---|
 | Name | Full store title (section 3) | `ScoreShaper`; tagline as short description |
-| Price | EUR 15 since 2026-10-28 (was USD 19); the free demo is in EUR too | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
+| Price | USD 17 since 2026-11-08 (product recreated that day to drop a stuck "Video link provided after purchase" line; was EUR 15, before that USD 19); the free demo is still in EUR | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
 | Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
 | License keys | None: removed from the Content tab 2026-11-08, the app does not check keys | – |
@@ -198,8 +198,9 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Profile | Name "George (s070s)", bio, avatar, Inter font, highlight #0067C0, Products page | Display name "George (s070s)", account type "Developing and uploading games" |
 
 **Free demo (live since 2026-10-28):** itch.io: the demo zip is a second upload on the ScoreShaper page, marked "This
-file is a demo and can be downloaded for free" ("Download demo" button). Gumroad: a separate free product,
-s070s.gumroad.com/l/xtgmtj ("ScoreShaper-demo (limit 10 songs per run)", pay what you want from 0), with the same
+file is a demo and can be downloaded for free" ("Download demo" button). Since 2026-11-08 both itch.io zips are
+pushed with butler (channels `windows` and `windows-demo`), so the download counters carry over to new versions. Gumroad: a separate free product,
+s070s.gumroad.com/l/scoreshaper-demo (old address /l/xtgmtj redirects there; "ScoreShaper-demo (limit 10 songs per run)", pay what you want from 0), with the same
 cover gallery and texts; its description must link to the public page s070s.gumroad.com/l/scoreshaper (never the
 gumroad.com/products/…/edit address, which only the owner can open).
 
@@ -213,9 +214,11 @@ fraud); keep the AI disclosure honest; one-time test purchases with the 100 % co
 ## 6. Updating the stores with a new version
 
 1. Gumroad: product → **Content** → replace the zip; update the checksum line and the version detail.
-2. itch.io: **Edit tool** → upload the new zip, tick **Windows**, hide or delete the old file. Or with **butler**,
-   so buyers get updates in the itch.io app:
-   `butler push release/out/ScoreShaper-<version>-win-x64 s070s/scoreshaper:windows --userversion <version>`
+2. itch.io: always with **butler** (`C:/Users/GS/butler/butler.exe`, logged in as s070s), never by hand: a push
+   updates the same upload, so its download counter and the itch.io app updates carry over:
+   `butler push release/out/ScoreShaper-<version>-win-x64.zip s070s/scoreshaper:windows --userversion <version>`
+   `butler push release/out/ScoreShaper-Demo-<version>-win-x64.zip s070s/scoreshaper:windows-demo --userversion <version>`
+   Then update the SHA-256 in the "Download & install instructions" field.
 3. Gumroad **Emails → New email** to tell buyers about the update; post an itch.io **Devlog**.
 
 ### 6b. Demo video – how it was made (redo after big UI changes)
@@ -260,7 +263,7 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 ## 9. Paste-ready texts (written 2026-11-06)
 
 For the strangers-only push in docs/SALES-PLAN.md. Every number here matches 1.2.0: 42 presets, the demo saves
-10 songs per run, USD 17 on itch.io, EUR 15 on Gumroad. Discount: Gumroad code WELCOME25 (EUR 11.25) and an
+10 songs per run, USD 17 on itch.io and Gumroad. Discount: Gumroad code WELCOME25 (USD 12.75) and an
 itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page
@@ -403,7 +406,7 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 
 **Discount announcement (store pages, end of each post, devlog comment):**
 
-> Launch offer until `<END DATE>`: 25 % off – code **WELCOME25** on Gumroad (EUR 11.25), or the itch.io sale
+> Launch offer until `<END DATE>`: 25 % off – code **WELCOME25** on Gumroad (USD 12.75), or the itch.io sale
 > (USD 12.75). The free demo stays free.
 
 ### 9e. Directory listings (owner submits; use the demo zip where the site wants a free download)
@@ -414,7 +417,7 @@ tags: guitar, midi, tablature, batch-processing, music-practice, transpose):
 > ScoreShaper batch-processes folders of Guitar Pro, MIDI and MusicXML songs: splits them into practice loops,
 > transposes or retunes them with exact pitches, makes practice-speed copies, converts MIDI to tab, finds
 > duplicates, writes a song catalog and prints notes-and-tab PDF sheets. Originals are never changed. Free demo
-> (10 songs per run); full version USD 17 / EUR 15 one-time.
+> (10 songs per run); full version USD 17 one-time.
 
 **KVR Audio product database** (category: Utility / Music software; format: Standalone, Windows): same text as
 AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
