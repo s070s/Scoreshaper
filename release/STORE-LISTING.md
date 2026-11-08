@@ -165,8 +165,8 @@ title and, if possible, attach the log.txt file from the output folder's _report
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-1.2.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.0-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
+| `release/out/ScoreShaper-1.2.1-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-1.2.1-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -296,8 +296,8 @@ Then insert `release/images/demo-loop.gif` as an image right below this block (E
 >    downloaded yet. Click **More info**, then **Run anyway**.
 > 4. QUICK-START.txt explains the three steps on the Start tab; F1 opens the full guide.
 >
-> Needs Windows 10 or 11 (64-bit). No account, no internet. SHA-256 of ScoreShaper-1.2.0-win-x64.zip:
-> 4CF1E45C6650665B2AEEEFA04D20B3D7EE70153843BFD7C31E46032CE32A2358
+> Needs Windows 10 or 11 (64-bit). No account, no internet. SHA-256 of ScoreShaper-1.2.1-win-x64.zip:
+> E84E0E5D2A2232F7BBA62D31DEB29DA38C6FDFA6000433CED52999ED5609E2E6
 
 **Uploads:** add `release/images/sample-sheet.pdf`, name it "Sample practice sheet (free)", tick "This file is a demo
 and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
