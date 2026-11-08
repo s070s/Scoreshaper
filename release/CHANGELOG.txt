@@ -1,5 +1,9 @@
 SCORESHAPER - VERSION HISTORY
 
+1.2.1 (2026-11)
+- Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it
+  could stay greyed out.
+
 1.2.0 (2026-10)
 - Printable practice sheets: a PDF with notes and tab for every part (and practice speed), with a
   heading, page numbers, boxed section names, chord boxes for the chords played, tuning and multi-bar

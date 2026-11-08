@@ -1,5 +1,5 @@
-# Once a month, proposes updates of the NuGet packages and the build steps as one pull request each,
-# so security fixes arrive without a pile of small updates. The build workflow tests every proposal.
+# Once a month, proposes updates of the NuGet packages as one pull request. There is no build server:
+# check every proposal locally (dotnet test) before merging it.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -8,11 +8,4 @@ updates:
       interval: monthly
     groups:
       packages:
-        patterns: ['*']
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    groups:
-      actions:
         patterns: ['*']

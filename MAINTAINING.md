@@ -9,19 +9,18 @@ Open work is tracked outside the repo (the handoffs folder).
 |---|---|
 | `global.json` | The .NET SDK: 10.0, newest feature update, no previews. |
 | `Directory.Packages.props` | Every package version, in one place. |
-| `*/packages.lock.json` | The exact version of every package, also indirect ones. The build server and `release/make-release.ps1` refuse to build when they differ from the projects. |
+| `*/packages.lock.json` | The exact version of every package, also indirect ones. `release/make-release.ps1` refuses to build when they differ from the projects. |
 | `Directory.Build.props` | Code checks pinned to the .NET 10 rule set; every warning stops the build. |
 | `.gitattributes` | Line endings: CRLF on disk, LF in the repository, on every PC. |
-| `.github/workflows/build.yml` | Builds, tests and packs on every push, and once a month even without changes. |
-| `.github/dependabot.yml` | Proposes package and build-step updates once a month, as one pull request each. |
+| `.github/dependabot.yml` | Proposes package updates once a month, as one pull request. There is no build server (GitHub Actions is switched off): every check runs on this PC. |
 
 The released `ScoreShaper.exe` contains its own .NET, so it keeps running on Windows 10 and 11 without any install,
 also after Microsoft stops updating .NET 10.
 
 ## Yearly check (about 30 minutes)
 
-1. Merge the Dependabot pull requests whose build is green; for a red one, see "Upgrade a package" below.
-2. Check that the monthly build on GitHub (Actions tab) is green.
+1. Check the Dependabot pull request locally (`gh pr checkout <number>`, then `dotnet test -c Release`) and merge it when it passes; if it fails, see "Upgrade a package" below.
+2. Run `dotnet build` and `dotnet test` on `main` once, to see that a Windows or SDK update broke nothing.
 3. Look at the .NET support dates: <https://dotnet.microsoft.com/platform/support/policy/dotnet-core>.
 
 ## Upgrade .NET (needed before November 2028, when .NET 10 support ends)
@@ -74,5 +73,5 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 
 1. Raise `<Version>` in `Directory.Build.props` and add the changes to `release/CHANGELOG.txt`.
 2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
-   or download both zips from the build on GitHub. Upload both: the demo as the free demo file.
+   Upload both: the demo as the free demo file.
 3. For new store pictures run `pwsh release/make-images.ps1`.

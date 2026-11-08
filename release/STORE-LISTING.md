@@ -13,8 +13,8 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
    the old internal name GuitarProWizard; buyers never see it.
 2. **Seller name (done).** The license texts and the program say "s070s". On each store, use your
    store user name; the store shows the buyer who sells.
-3. **License keys (decided: not checked by the app).** Gumroad creates a key per sale (done), so you can
-   recognise buyers for support; a later version could check keys (for example through Lemon Squeezy).
+3. **License keys (decided: none).** The app does not check keys, so the license key was removed from the
+   paid Gumroad Content tab (owner, 2026-11-08); a later version could check keys (for example through Lemon Squeezy).
 4. **Signing (decided: none).** The exe is not signed. Windows shows "Windows protected your PC"
    until enough people have downloaded it; the quick start guide and the FAQ tell buyers to click
    "More info", then "Run anyway".
@@ -189,7 +189,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Price | EUR 15 since 2026-10-28 (was USD 19); the free demo is in EUR too | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
 | Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
-| License keys | Inserted on the Content tab (Insert → License key); one per sale | – |
+| License keys | None: removed from the Content tab 2026-11-08, the app does not check keys | – |
 | Refund | 14 days, text from section 3 | – |
 | Taxes | Gumroad handles VAT | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
 | Payouts | Bank account, weekly, USD 100 minimum | Chosen when requesting the first payout |
