@@ -2,7 +2,7 @@
 
 Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated Patterns, remove duplicates, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
-Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design: [docs/superpowers/specs/2026-10-03-guitarprowizard-design.md](docs/superpowers/specs/2026-10-03-guitarprowizard-design.md).
+Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design is kept in the project's handoffs notes (`handoffs/ScoreShaper/docs/specs/2026-10-03-guitarprowizard-design.md`).
 
 ## Build and test
 

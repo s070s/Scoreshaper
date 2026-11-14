@@ -262,7 +262,7 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in docs/SALES-PLAN.md. Every number here matches 1.2.0: 42 presets, the demo saves
+For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.0: 42 presets, the demo saves
 10 songs per run, USD 17 on itch.io and Gumroad. Discount: Gumroad code WELCOME25 (USD 12.75) and an
 itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
