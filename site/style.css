@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1a1d21;
+  --muted: #555b64;
+  --link: #0050a0;
+  --box-bg: #f3f6fa;
+  --border: #c9d1dc;
+  --btn-demo: #0b6b2e;
+  --btn-buy: #0067c0;
+  --btn-text: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171b;
+    --text: #e8ebef;
+    --muted: #a3aab4;
+    --link: #7ab8ff;
+    --box-bg: #1d2229;
+    --border: #3a424d;
+    --btn-demo: #1c8242;
+    --btn-buy: #2a78c8;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 0 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, "Segoe UI", Arial, sans-serif;
+}
+header, main, footer { max-width: 760px; margin: 0 auto; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+nav a[aria-current="page"] { font-weight: bold; color: var(--text); text-decoration: none; }
+a { color: var(--link); }
+h1 { font-size: 1.8rem; line-height: 1.25; margin: 24px 0 8px; }
+h2 { font-size: 1.3rem; margin: 32px 0 8px; }
+h3 { font-size: 1.05rem; margin: 20px 0 4px; }
+.lede { font-size: 1.1rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+.btn {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 6px;
+  color: var(--btn-text);
+  text-decoration: none;
+  font-weight: bold;
+}
+.btn.demo { background: var(--btn-demo); }
+.btn.buy { background: var(--btn-buy); }
+.btn:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.note, .small, figcaption { color: var(--muted); font-size: 0.9rem; }
+figure { margin: 24px 0 8px; }
+img, video { max-width: 100%; height: auto; border-radius: 6px; background: var(--box-bg); }
+details { margin: 8px 0; }
+summary { cursor: pointer; }
+.box { background: var(--box-bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 16px 8px; margin: 32px 0; }
+.cards { list-style: none; padding: 0; }
+.cards li { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+.cards a { font-weight: bold; }
+footer { border-top: 1px solid var(--border); margin-top: 32px; padding: 8px 0 32px; }
