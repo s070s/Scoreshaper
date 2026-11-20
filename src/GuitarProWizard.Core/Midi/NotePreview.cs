@@ -6,11 +6,16 @@ public sealed class TempoClock
     private const double DefaultBeatsPerMinute = 120;
     private const int DefaultTicksPerQuarter = 480;
     private const double SecondsPerMinute = 60;
+    private const int DefaultNumerator = 4;
+    private const int DefaultDenominator = 4;
+    private const int QuartersPerWholeNote = 4;
 
     private readonly long[] startTicks;
     private readonly double[] startSeconds;
     private readonly double[] secondsPerTick;
     private readonly int ticksPerQuarter;
+    private readonly long[] signatureTicks;
+    private readonly MidiTimeSignature[] signatures;
 
     public TempoClock(MidiSong song)
     {
@@ -46,6 +51,14 @@ public sealed class TempoClock
         startTicks = [.. segments.Select(segment => segment.Tick)];
         startSeconds = [.. segments.Select(segment => segment.Seconds)];
         secondsPerTick = [.. segments.Select(segment => segment.PerTick)];
+        var ordered = song.TimeSignatures.Where(signature => signature.Numerator > 0 && signature.Denominator > 0).OrderBy(signature => signature.Tick).ToList();
+        if (ordered.Count == 0 || ordered[0].Tick > 0)
+        {
+            ordered.Insert(0, new MidiTimeSignature(0, DefaultNumerator, DefaultDenominator));
+        }
+
+        signatures = [.. ordered];
+        signatureTicks = [.. ordered.Select(signature => signature.Tick)];
     }
 
     public double SecondsAt(long tick)
@@ -70,12 +83,18 @@ public sealed class TempoClock
         return startTicks[index] + (long)Math.Round((seconds - startSeconds[index]) / secondsPerTick[index]);
     }
 
-    /// <summary>The length of one beat (a quarter note) at this moment of the song.</summary>
+    /// <summary>The length of one beat at this moment: the note value of the time signature's lower number (a quarter in 4/4, an eighth in 6/8, a half in 2/2).</summary>
     public double BeatSecondsAt(double seconds)
     {
         int index = LastIndexAtOrBefore(startSeconds, Math.Max(0, seconds));
-        return secondsPerTick[index] * ticksPerQuarter;
+        double quarterSeconds = secondsPerTick[index] * ticksPerQuarter;
+        return quarterSeconds * QuartersPerWholeNote / SignatureAt(seconds).Denominator;
     }
+
+    /// <summary>The length of one bar at this moment: the upper number of the time signature in beats.</summary>
+    public double BarSecondsAt(double seconds) => BeatSecondsAt(seconds) * SignatureAt(seconds).Numerator;
+
+    private MidiTimeSignature SignatureAt(double seconds) => signatures[LastIndexAtOrBefore(signatureTicks, TickAt(seconds))];
 
     private static int LastIndexAtOrBefore<T>(T[] sortedStarts, T value)
         where T : IComparable<T>
@@ -125,6 +144,9 @@ public sealed class NotePreview
 
     /// <summary>The length of one beat at this moment, the step of the Left and Right keys.</summary>
     public double BeatSecondsAt(double seconds) => clock.BeatSecondsAt(seconds);
+
+    /// <summary>The length of one bar at this moment.</summary>
+    public double BarSecondsAt(double seconds) => clock.BarSecondsAt(seconds);
 
     /// <summary>
     /// Fits every note to a picture of width x height pixels: one pass over the notes, then the pixels of each part are

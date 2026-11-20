@@ -74,6 +74,36 @@ public class NotePreviewTests
         Assert.Equal(1.0, clock.SecondsAt(2 * Quarter), 6);
     }
 
+    [Theory]
+    [InlineData(4, 4, 0.5, 2.0)]
+    [InlineData(6, 8, 0.25, 1.5)]
+    [InlineData(2, 2, 1.0, 2.0)]
+    [InlineData(3, 4, 0.5, 1.5)]
+    public void TempoClock_BeatAndBarFollowTheTimeSignature(int numerator, int denominator, double beatSeconds, double barSeconds)
+    {
+        var song = Song();
+        song.TimeSignatures.Add(new MidiTimeSignature(0, numerator, denominator));
+
+        var clock = new TempoClock(song);
+
+        Assert.Equal(beatSeconds, clock.BeatSecondsAt(1.0), 6);
+        Assert.Equal(barSeconds, clock.BarSecondsAt(1.0), 6);
+    }
+
+    [Fact]
+    public void TempoClock_ATimeSignatureChange_AppliesFromItsTick()
+    {
+        var song = Song();
+        song.TimeSignatures.Add(new MidiTimeSignature(0, 4, 4));
+        song.TimeSignatures.Add(new MidiTimeSignature(Bar, 6, 8));
+
+        var clock = new TempoClock(song);
+
+        Assert.Equal(0.5, clock.BeatSecondsAt(1.0), 6);
+        Assert.Equal(0.25, clock.BeatSecondsAt(2.5), 6);
+        Assert.Equal(1.5, clock.BarSecondsAt(2.5), 6);
+    }
+
     [Fact]
     public void Reduce_SpeedUpFile_PutsTheNotesWhereTheyAreHeard()
     {
