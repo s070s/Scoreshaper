@@ -19,11 +19,17 @@ public partial class MainWindow : Window
     private readonly MainViewModel viewModel = new();
     private readonly Core.Settings.WindowPlacementStore windowStore = new();
 
-    /// <summary>At this window width or wider, the settings column keeps its full width; narrower windows take the difference from it.</summary>
-    private const double DefaultWindowWidth = 1250;
+    /// <summary>Narrower than this, the results go under the steps and each step card is one line.</summary>
+    private const double CompactWidth = 1100;
 
-    /// <summary>The settings column's width in MainWindow.xaml.</summary>
-    private const double FullSettingsWidth = 540;
+    private const string TitlePart = "Title";
+    private const string HintPart = "Hint";
+    private const string BodyPart = "Body";
+    private const string ExtraPart = "Extra";
+    private const string DropZonePart = "DropZone";
+
+    private const double DropZoneHeight = 64;
+    private const double CompactDropZoneHeight = 36;
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
@@ -53,28 +59,90 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         WindowPlacementKeeper.Restore(this, windowStore);
-        FitSettingsColumn(Width);
-        SizeChanged += (_, sizeEvent) => FitSettingsColumn(sizeEvent.NewSize.Width);
+        ApplyLayout(Width);
+        SizeChanged += (_, sizeEvent) => ApplyLayout(sizeEvent.NewSize.Width);
     }
 
     /// <summary>
-    /// A window narrower than the default gives the settings column less room, so the buttons on the right stay whole,
-    /// also when the window is made smaller later. The column is never widened, so a width set with the splitter stays.
+    /// A wide window has the steps in a column of 440 px next to the results. Under 1100 px the results go below the steps, each
+    /// step is one line (the hints and quick choices are left out) and, while All settings is open, the settings take the whole window.
     /// </summary>
-    private void FitSettingsColumn(double windowWidth)
+    private void ApplyLayout(double windowWidth)
     {
-        double room = windowWidth - (DefaultWindowWidth - FullSettingsWidth);
-        double current = SettingsColumn.ActualWidth > 0 ? SettingsColumn.ActualWidth : SettingsColumn.Width.Value;
-        if (current <= room)
+        bool isCompact = windowWidth < CompactWidth;
+        bool settingsFillWindow = isCompact && viewModel.IsSettingsOpen;
+
+        Grid.SetColumn(LeftPanel, 0);
+        Grid.SetColumnSpan(LeftPanel, isCompact ? 3 : 1);
+        Grid.SetRow(LeftPanel, 0);
+        Grid.SetRowSpan(LeftPanel, isCompact ? 1 : 3);
+        Grid.SetColumn(RunArea, isCompact ? 0 : 2);
+        Grid.SetColumnSpan(RunArea, isCompact ? 3 : 1);
+        Grid.SetRow(RunArea, isCompact ? 2 : 0);
+        Grid.SetRowSpan(RunArea, isCompact ? 1 : 3);
+        ContentTopRow.Height = isCompact && !settingsFillWindow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        ContentGapRow.Height = new GridLength(isCompact ? 12 : 0);
+        ContentBottomRow.Height = isCompact && !settingsFillWindow ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        StepsRow.Height = isCompact && !settingsFillWindow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        RunArea.Visibility = settingsFillWindow ? Visibility.Collapsed : Visibility.Visible;
+
+        foreach (Border card in StepsPanel.Children.OfType<Border>())
+        {
+            ArrangeStepCard(card, isCompact);
+        }
+    }
+
+    private static void ArrangeStepCard(Border card, bool isCompact)
+    {
+        var grid = (Grid)card.Child;
+        card.Padding = isCompact ? new Thickness(12, 8, 12, 8) : new Thickness(16);
+        card.Margin = new Thickness(0, 0, 0, isCompact ? 8 : 12);
+        grid.ColumnDefinitions[1].Width = isCompact ? new GridLength(112) : GridLength.Auto;
+        foreach (FrameworkElement part in grid.Children.OfType<FrameworkElement>())
+        {
+            switch (part.Tag as string)
+            {
+                case TitlePart:
+                    Grid.SetColumnSpan(part, isCompact ? 1 : 2);
+                    SetVisible(part, HintPart, !isCompact);
+                    break;
+                case BodyPart:
+                    Grid.SetRow(part, isCompact ? 0 : 1);
+                    Grid.SetColumn(part, isCompact ? 2 : 1);
+                    Grid.SetColumnSpan(part, isCompact ? 1 : 2);
+                    part.Margin = new Thickness(0, isCompact ? 0 : 12, 0, 0);
+                    part.VerticalAlignment = isCompact ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+                    SetVisible(part, ExtraPart, !isCompact);
+                    SetDropZoneHeight(part, isCompact);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Shows or hides the parts of a card (one level down) that carry the given tag.</summary>
+    private static void SetVisible(FrameworkElement container, string tag, bool isVisible)
+    {
+        if (container is not Panel panel)
         {
             return;
         }
 
-        SettingsColumn.Width = new GridLength(Math.Max(SettingsColumn.MinWidth, room));
+        foreach (FrameworkElement child in panel.Children.OfType<FrameworkElement>().Where(child => child.Tag as string == tag))
+        {
+            child.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
-    /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>
-    private void OnHelpButtonClick(object sender, RoutedEventArgs eventArgs)
+    private static void SetDropZoneHeight(FrameworkElement body, bool isCompact)
+    {
+        if (body is Panel panel && panel.Children.OfType<System.Windows.Controls.Button>().FirstOrDefault(button => button.Tag as string == DropZonePart) is { } zone)
+        {
+            zone.Height = isCompact ? CompactDropZoneHeight : DropZoneHeight;
+        }
+    }
+
+    /// <summary>A button with a menu (Help, More, the three dots) opens it below itself (a menu outside the window's tree needs its data set here).</summary>
+    private void OnMenuButtonClick(object sender, RoutedEventArgs eventArgs)
     {
         if (sender is not System.Windows.Controls.Button { ContextMenu: { } menu } button)
         {
@@ -106,6 +174,96 @@ public partial class MainWindow : Window
         if (command.CanExecute(null))
         {
             command.Execute(null);
+        }
+    }
+
+    /// <summary>A folder (or a song file, which stands for its folder) dragged over the first step is accepted while nothing is running.</summary>
+    private void OnSongsFolderDragOver(object sender, DragEventArgs eventArgs)
+    {
+        bool canDrop = viewModel.IsIdle && eventArgs.Data.GetDataPresent(DataFormats.FileDrop);
+        eventArgs.Effects = canDrop ? DragDropEffects.Link : DragDropEffects.None;
+        eventArgs.Handled = true;
+    }
+
+    private void OnSongsFolderDrop(object sender, DragEventArgs eventArgs)
+    {
+        eventArgs.Handled = true;
+        if (!viewModel.IsIdle || eventArgs.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths)
+        {
+            return;
+        }
+
+        string folder = Directory.Exists(paths[0]) ? paths[0] : Path.GetDirectoryName(paths[0]) ?? "";
+        if (folder.Length > 0)
+        {
+            viewModel.Settings.InputFolder = folder;
+        }
+    }
+
+    /// <summary>The search box gets the keyboard as soon as the preset list opens, so typing starts at once.</summary>
+    private void OnPresetListOpened(object? sender, EventArgs eventArgs)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            PresetSearchBox.Focus();
+            System.Windows.Input.Keyboard.Focus(PresetSearchBox);
+        });
+    }
+
+    /// <summary>In the search box: Enter picks the first preset in the list, Down moves into the list, Esc closes it.</summary>
+    private void OnPresetSearchKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
+    {
+        switch (eventArgs.Key)
+        {
+            case System.Windows.Input.Key.Enter:
+                eventArgs.Handled = true;
+                if (viewModel.PresetView.Cast<PresetInfo>().FirstOrDefault() is { } first)
+                {
+                    viewModel.ChoosePreset(first);
+                }
+
+                break;
+            case System.Windows.Input.Key.Down:
+                eventArgs.Handled = true;
+                PresetList.Focus();
+                if (PresetList.SelectedItem is null && PresetList.Items.Count > 0)
+                {
+                    PresetList.SelectedIndex = 0;
+                }
+
+                break;
+            case System.Windows.Input.Key.Escape:
+                eventArgs.Handled = true;
+                viewModel.IsPresetListOpen = false;
+                break;
+        }
+    }
+
+    /// <summary>In the list: Enter or Space picks the preset the arrow keys stopped on, Esc closes the list.</summary>
+    private void OnPresetListKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == System.Windows.Input.Key.Escape)
+        {
+            eventArgs.Handled = true;
+            viewModel.IsPresetListOpen = false;
+            return;
+        }
+
+        bool isPickKey = eventArgs.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space;
+        if (isPickKey && PresetList.SelectedItem is PresetInfo preset)
+        {
+            eventArgs.Handled = true;
+            viewModel.ChoosePreset(preset);
+        }
+    }
+
+    /// <summary>A click on a preset picks it (arrow keys only move the mark, so they never change the settings).</summary>
+    private void OnPresetItemClick(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        if (sender is ListBoxItem { DataContext: PresetInfo preset })
+        {
+            eventArgs.Handled = true;
+            viewModel.ChoosePreset(preset);
         }
     }
 
@@ -246,6 +404,11 @@ public partial class MainWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
+        {
+            ApplyLayout(ActualWidth);
+        }
+
         if (eventArgs.PropertyName == nameof(MainViewModel.RunNotice))
         {
             ShowRunNotice();

@@ -161,6 +161,7 @@ public sealed partial class MainViewModel : IDisposable
         previewBuild?.Cancel();
         previewBuild?.Dispose();
         previewBuild = null;
+        songCounting?.Cancel();
         player.Dispose();
         folderWatcher?.Dispose();
         folderWatcher = null;

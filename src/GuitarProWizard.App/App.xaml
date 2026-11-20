@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:GuitarProWizard.App"
+             xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
              xmlns:system="clr-namespace:System;assembly=System.Runtime"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
@@ -178,6 +179,106 @@
             </ControlTemplate>
           </Setter.Value>
         </Setter>
+      </Style>
+
+      <!-- The numbered circle of a step card: outlined while waiting, filled with the accent colour for the step to do now, a green check when done. -->
+      <Style x:Key="StepBadge" TargetType="ContentControl">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ContentControl">
+              <Grid>
+                <Ellipse x:Name="Circle" Fill="Transparent" Stroke="{DynamicResource TextFillColorPrimaryBrush}" StrokeThickness="1" />
+                <TextBlock x:Name="Number" Text="{TemplateBinding Content}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="14" Visibility="Collapsed"
+                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Static viewModels:StepState.Active}">
+                  <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Static viewModels:StepState.Done}">
+                  <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                  <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                  <Setter TargetName="Number" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- "Choose a folder, or drop one here": a dashed area that is also a button. -->
+      <Style x:Key="DropZoneButton" TargetType="Button">
+        <Setter Property="Height" Value="64" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid>
+                <Border x:Name="Tint" CornerRadius="{StaticResource CardRadius}" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.08" />
+                <Rectangle RadiusX="8" RadiusY="8" Stroke="{DynamicResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1" StrokeDashArray="4 3" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center"
+                             Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                  <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="SemiBold"
+                                    TextElement.Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </StackPanel>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Tint" Property="Opacity" Value="0.16" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- A quick-choice button under the preset list; marked (accent outline) while the chosen preset is one of its groups. -->
+      <Style x:Key="ChipButton" TargetType="Button">
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Chip" CornerRadius="12" Padding="10,3" BorderThickness="1" BorderBrush="Transparent"
+                      Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
+                <ContentPresenter x:Name="Label" TextElement.FontSize="{StaticResource CaptionFontSize}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                  <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                  <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- A button with only an icon: 32 x 32. Each one gets a tooltip and an accessible name where it is used. -->
+      <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
       </Style>
 
       <!-- Small rounded label for the Successful / Failed / Skipped counts. -->
