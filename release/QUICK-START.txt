@@ -12,9 +12,18 @@ NEEDS
   player for .mid results.
 
 START
-1. Put ScoreShaper.exe in any folder and double-click it. There is no installer.
-   Windows may show "Windows protected your PC" because the file is new: click "More info", then
-   "Run anyway".
+1. Put ScoreShaper.exe in any folder and double-click it. There is no installer and it needs no
+   administrator rights.
+   Windows may show "Windows protected your PC" the first time. ScoreShaper is not signed with a
+   paid publisher certificate, so Windows says "Unknown publisher". Click "More info", then "Run
+   anyway". Windows asks once for each downloaded copy; a new version asks again. If you see a grey
+   box "Open File - Security Warning" instead, click "Run".
+   If Windows blocks the program and shows no "Run anyway" button, your PC uses Smart App Control.
+   It blocks every unsigned program and Windows offers no way around it for one program, so
+   ScoreShaper cannot run on that PC. Write to support within 14 days for a full refund, and please
+   do not switch Windows security off for it. To see whether Smart App Control is on: Windows
+   Security > App & browser control > Smart App Control settings. The free Demo lets you test your
+   PC before you pay.
    The Start tab on the left walks you through the three steps every run needs:
 2. "1. Your songs": choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
    MusicXML, Capella, alphaTex). Subfolders are included.
@@ -22,7 +31,7 @@ START
    - "Split + match + remove duplicates": parts of about 16 bars, repeated music removed.
    - "Practice loops: 4 bars, each once": every 4-bar loop once.
    - "Every 2 beats": very short loops.
-   - "Whole song -> MIDI": converts every song to MIDI.
+   - "Whole song → MIDI": converts every song to MIDI.
    - "Backing track without guitars -> MIDI": a play-along track.
    - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
    - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
@@ -60,9 +69,6 @@ GOOD TO KNOW
 - If the drive of the save folder is nearly full, Process says so before it starts.
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
-
-COMMAND LINE (optional)
-ScoreShaper.Cli is available on request for batch jobs and scripts.
 
 HELP
 Write through the store page where you bought ScoreShaper. Please include the version number

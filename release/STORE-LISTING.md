@@ -29,9 +29,12 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
    store user name; the store shows the buyer who sells.
 3. **License keys (decided: none).** The app does not check keys, so the license key was removed from the
    paid Gumroad Content tab (owner, 2026-11-08); a later version could check keys (for example through Lemon Squeezy).
-4. **Signing (decided: none).** The exe is not signed. Windows shows "Windows protected your PC"
-   until enough people have downloaded it; the quick start guide and the FAQ tell buyers to click
-   "More info", then "Run anyway".
+4. **Signing (decided: none, no paid code signing ever).** The exe is not signed, so Windows shows
+   "Windows protected your PC" and "Unknown publisher" the first time a downloaded copy starts, and again for
+   a new version; it does not go away with use. The pages, the quick start guide and the user guide say so
+   before and after the download: click "More info", then "Run anyway". On Windows 11 PCs with Smart App Control
+   switched on there is no "Run anyway" and ScoreShaper cannot run; the texts say so, name the 14-day refund
+   and point to the free Demo as the way to test a PC before paying.
 5. **Taxes.** Gumroad, itch.io (when "collect taxes" is on), Payhip, Lemon Squeezy and Paddle handle
    EU VAT for you. Income tax in your own country stays your job.
 6. **Legal check.** The EULA is a plain-language starting point, not legal advice; have it read once
@@ -54,8 +57,8 @@ Why this price:
 - **Niche desktop tools** for musicians on these stores mostly sell between USD 9 and 29 one-time.
   Above about USD 30, buyers start comparing with full programs such as Guitar Pro itself, which costs
   several times more (check the current price before quoting it).
-- **The buyer already owns Guitar Pro files** and often Guitar Pro. ScoreShaper saves them hours of
-  manual cutting, but it is an add-on, not a replacement, so it should cost a fraction of Guitar Pro.
+- **The buyer already owns Guitar Pro files** and often Guitar Pro. ScoreShaper is an add-on, not a
+  replacement, so it should cost a fraction of Guitar Pro.
 - **No subscription:** the app works offline and has no running costs; a one-time price fits what
   buyers of desktop tools expect and avoids refund requests.
 - **Check after 50 sales:** if many buyers pay more than the minimum on itch.io, or almost nobody asks
@@ -81,6 +84,17 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 
 **Long description:**
 
+> **USD 17 once. Free updates for every 1.x version. 14-day money-back guarantee: if it does not work with your
+> songs, write to me and you get all your money back. Works offline, no account, no subscription.**
+>
+> **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
+> paid publisher certificate. So Windows shows "Windows protected your PC" and "Unknown publisher" the first time
+> you open each downloaded copy, and again for a new version. Click **More info**, then **Run anyway**. Your browser
+> may also say the zip "isn't commonly downloaded": choose Keep / Keep anyway (Edge) or Allow download (Firefox).
+> Some Windows 11 PCs use Smart App Control, which blocks every unsigned program with no "Run anyway": ScoreShaper
+> cannot run there (write to me within 14 days for a full refund). The free Demo lets you test your PC before you
+> pay. No installer, no administrator rights, works offline, collects nothing.
+>
 > Practising songs means cutting them into small parts – intro, verse riff, solo, the tricky four
 > bars – and often changing their key, tuning or speed. Doing that by hand in Guitar Pro or a MIDI
 > editor takes minutes per song. ScoreShaper does it for your whole library at once, for guitarists,
@@ -119,7 +133,10 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - Preview shows the plan before anything is written.
 >
 > **Fast**
-> Tested on 10,000 files: about 0.8 seconds per song on an ordinary 4-core PC.
+> Measured on a 6-core PC with 300 generated songs of 40 bars (longer real songs take longer):
+> - 300 songs retuned to Drop D in about 1.4 minutes (every note checked).
+> - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
+> - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
 > **Requirements:** Windows 10 or 11 (64-bit). No installation, no account, no internet needed.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
@@ -154,14 +171,24 @@ For stores with a tag limit (itch.io allows 10): guitar pro, midi, tablature, pr
 retune, midi to tab, batch, musicxml, windows.
 
 **FAQ:**
+- *Why does Windows warn me when I start it?* The program is not signed with a paid publisher certificate (they
+  cost money every year), so Windows cannot tell who made it and shows "Windows protected your PC" with "Unknown
+  publisher". Click **More info**, then **Run anyway**. Windows asks once per downloaded copy; a new version asks
+  again. If you see the older grey box "Open File - Security Warning", click **Run**. The program needs no installer
+  or administrator rights, works offline and collects nothing. To check that your file is the one I published, run
+  `Get-FileHash <zip file> -Algorithm SHA256` in PowerShell and compare it with the SHA-256 on this page.
+- *Windows gives me no "Run anyway" button.* Your PC has Smart App Control switched on (Windows Security > App &
+  browser control > Smart App Control settings). It blocks all unsigned programs and Windows offers no way around
+  it for one program, so ScoreShaper cannot run on that PC. Write to me within 14 days for a full refund, and
+  please do not turn Windows security off for it. The free Demo shows whether it starts on your PC before you pay.
+- *Why did my browser warn about the zip?* Edge and Firefox warn about files that few people download. In Edge
+  choose Keep, then Show more, then Keep anyway; in Firefox choose Allow download.
 - *Does it change my files?* No, it only reads them. The one exception is optional: exact copies can be
   moved to the Windows Recycle Bin, from where they can be restored.
 - *How sure is the key?* The key comes from the notes played. When several keys fit equally well (common
   in pentatonic riffs), the app lists them and lets you pick instead of guessing.
 - *Do I need Guitar Pro?* Only to open the .gp results; the app itself does not need it.
 - *Mac or Linux?* Windows only for now.
-- *Why does Windows warn when I start it?* Windows warns about every program that few people have
-  downloaded yet. Click "More info", then "Run anyway"; the warning goes away as more people use it.
 - *Does it work offline?* Yes, completely. It collects no data.
 - *Some files failed – why?* A few damaged or unusual files cannot be read; the report gives the
   reason for each, and the rest of the run carries on.
@@ -204,7 +231,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 | Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
 | License keys | None: removed from the Content tab 2026-11-08, the app does not check keys | – |
-| Refund | 14 days, text from section 3 | – |
+| Refund | 14 days, text from section 3 | 14 days: add the line of section 9a after you have checked itch.io's refund rules (the owner can refund from the itch.io dashboard) |
 | Taxes | Gumroad handles VAT | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
 | Payouts | Bank account, weekly, USD 100 minimum | Chosen when requesting the first payout |
 | Discovery | Discover category Music & Sound Design > Instruments > Guitar; tags (set 2026-10-28, chosen by how many Gumroad products use them): guitar pro, midi, tablature, guitar, guitar tabs, practice, guitar lessons, transpose, midi to tab, musicxml; shown only after the first real sale and Gumroad's review | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
@@ -218,9 +245,9 @@ s070s.gumroad.com/l/scoreshaper-demo (old address /l/xtgmtj redirects there; "Sc
 cover gallery and texts; its description must link to the public page s070s.gumroad.com/l/scoreshaper (never the
 gumroad.com/products/…/edit address, which only the owner can open).
 
-**Download & install instructions (itch.io field):** unzip (right-click → Extract All), double-click
-ScoreShaper.exe, on "Windows protected your PC" click "More info" → "Run anyway"; QUICK-START.txt explains the Start
-tab. Requirements: Windows 10 or 11 (64-bit), no account or internet.
+**Download & install instructions (itch.io field):** the text of section 9a (browser step, unzip, double-click
+ScoreShaper.exe, "More info" → "Run anyway", the Smart App Control case, the SHA-256 compare line);
+QUICK-START.txt explains the Start tab. Requirements: Windows 10 or 11 (64-bit), no account or internet.
 
 **Rules to keep:** never buy your own product to unlock Gumroad Discover or fake reviews (both stores treat it as
 fraud); keep the AI disclosure honest; one-time test purchases with the 100 % code or a download key are fine.
@@ -258,7 +285,7 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
 | **Ko-fi Shop** | If you already have Ko-fi followers | 0% fee on the paid plan; upload the zip as a digital product. |
 | **Lemon Squeezy** | Software sellers, license keys with an API, VAT handled | Good choice if a later version should check license keys. |
 | **Paddle** | Larger sales volume | Needs a business review; handles all taxes as merchant of record. |
-| **Microsoft Store** | Most trusted for Windows users, no SmartScreen warning | Needs an MSIX package and a developer account (one-time fee); more work, but solves the unsigned-app warning. |
+| **Microsoft Store** | Most trusted for Windows users, no SmartScreen warning, also works on PCs with Smart App Control | On hold. Needs an MSIX package and a developer account; registration is free for individuals (since September 2025); more work, but solves the unsigned-app warning. |
 
 Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **Microsoft Store** later.
 
@@ -282,8 +309,24 @@ itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace 
 
 ### 9a. itch.io page
 
+**Gumroad summary field (shown under the title; paid page):** A Windows program (zip, 65 MB). USD 17 one-time,
+free 1.x updates, 14-day money-back guarantee. Works offline, no account.
+
 **Top of the description (paste above "Process Your Entire Guitar & Music Library at Once"; bold as shown):**
 
+> **USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on
+> this page within 14 days and I refund the purchase. Works offline, no account.**
+>
+> **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
+> paid publisher certificate. So Windows shows "Windows protected your PC" and "Unknown publisher" the first time
+> you open each downloaded copy, and again for a new version. That is Windows being careful about an unsigned
+> program, not a virus report. **Two clicks:** click **More info**, then **Run anyway**. Your browser may also say
+> the zip "isn't commonly downloaded": choose Keep / Keep anyway (Edge) or Allow download (Firefox). Only do this
+> for the file from this page. Some Windows 11 PCs use Smart App Control, which blocks every unsigned program with
+> no "Run anyway": ScoreShaper cannot run there, and you get a full refund within 14 days. The free demo below lets
+> you test your PC before you pay. No installer, no administrator rights, works offline, collects nothing, never
+> changes your song files.
+>
 > **Practise smarter with the Guitar Pro files you already have.**
 >
 > **1. Practice loops in one click** – every song cut into its sections or 4-bar loops, each riff once, at 70, 85
@@ -303,18 +346,31 @@ itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace 
 
 Then insert `release/images/demo-loop.gif` as an image right below this block (Edit → description → image button).
 
-**Above "Technical information", add the FAQ heading and the questions from section 3** (the Windows warning one first).
+**Above "Technical information", add the FAQ heading and the questions from section 3** (the three Windows and browser questions first). Before you paste the 14-day refund lines, check itch.io's own refund rules once (its buyer refund page was not readable on 2026-11-20); the payments documentation says itch.io refunds payments on the seller's behalf and charges them against later payouts.
 
 **"Download & install instructions" field (Edit → Uploads, below the files):**
 
-> 1. Right-click the zip → **Extract All**.
-> 2. Double-click **ScoreShaper.exe** (no installation).
-> 3. Windows may show "Windows protected your PC": this appears for every new program that few people have
->    downloaded yet. Click **More info**, then **Run anyway**.
-> 4. QUICK-START.txt explains the three steps on the Start tab; F1 opens the full guide.
+> 1. Download the zip. If your browser says it is not commonly downloaded, choose **Keep** (Edge: "..." > Keep >
+>    Show more > Keep anyway; Firefox: Allow download).
+> 2. Right-click the zip, **Extract All**.
+> 3. Double-click **ScoreShaper.exe**. No installation, no administrator rights.
+> 4. Windows shows "Windows protected your PC" the first time: click **More info**, then **Run anyway**. This is
+>    because the program is not signed with a paid certificate, so Windows shows "Unknown publisher". Windows asks
+>    once per downloaded copy and again for a new version. If a grey box "Open File - Security Warning" shows
+>    instead, click **Run**.
+> 5. If Windows blocks it and shows **no** "Run anyway" button, your PC uses Smart App Control, which blocks every
+>    unsigned program. ScoreShaper cannot run there; write to me within 14 days for a full refund. Please do not
+>    turn Windows security off for it. The free demo lets you test your PC before you pay.
+> 6. QUICK-START.txt explains the three steps on the Start tab; F1 opens the full guide.
 >
-> Needs Windows 10 or 11 (64-bit). No account, no internet. SHA-256 of ScoreShaper-1.2.1-win-x64.zip:
+> Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
+> with this SHA-256 of ScoreShaper-1.2.1-win-x64.zip:
 > E84E0E5D2A2232F7BBA62D31DEB29DA38C6FDFA6000433CED52999ED5609E2E6
+>
+> Needs Windows 10 or 11 (64-bit). No account, no internet.
+>
+> USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on this
+> page within 14 days and I refund the purchase. Works offline, no account.
 
 **Uploads:** add `release/images/sample-sheet.pdf`, name it "Sample practice sheet (free)", tick "This file is a demo
 and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
