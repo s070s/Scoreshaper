@@ -142,7 +142,7 @@ MIDI files (`.mid`, `.midi`, and `.rmi`, a MIDI file in a RIFF wrapper) are read
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
-**Delete…** (app button) deletes the `.gp`, `.mid` and `.pdf` files, unfinished temporary files and the `_reports` folder in the output folder, then removes folders left empty. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
+**Delete…** (app button) moves the `.gp`, `.mid` and `.pdf` files, unfinished temporary files and the files of the `_reports` folder in the output folder to the Recycle Bin (it deletes them for good only on a drive without a Recycle Bin, and the question says so first), then removes folders left empty. A file that cannot be moved stays and is named. It asks first, keeps every other file, and refuses when the input folder is the output folder or inside it, or when the output folder is a whole drive.
 
 Every written file is checked first (bar, track and note counts; the `.gp` is reopened with alphaTab; the `.mid` is reopened with DryWetMIDI's strict reader, like other music programs would). A file that fails the check is deleted and the part is reported as Failed with the reason.
 

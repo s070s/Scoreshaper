@@ -222,8 +222,16 @@ while watching.</li>
 </ol>
 <h2 id="the-results">The results <a class="top" href="#contents">Contents</a></h2>
 <ul>
-<li><strong>Parts</strong> lists every part: song, part number, status, notes, key, level, original bars, section and new files.
-<strong>Show only failed</strong> hides the rest; <strong>More columns</strong> shows Patterns, removed duplicates, tracks and time taken.</li>
+<li>The card above the table says &quot;Song 15 of 40&quot; while a run goes on and, after it, for example &quot;60 parts from 12 songs&quot;.
+Its chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
+Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After <strong>Preview</strong>
+the notice says nothing was written. A second <strong>Process</strong> into the same save folder skips songs whose files are
+already there (the chip <strong>Already there</strong>); to make them again choose <strong>Overwrite</strong> under <strong>Output</strong> &gt; <strong>If file
+exists</strong> (tick <strong>Show all settings</strong> on the Start tab to see the Output tab). When you change a setting, the table
+is greyed and says the results are from the earlier settings.</li>
+<li><strong>Parts</strong> lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
+practice-speed file also shows its tempo, for example &quot;(70%) = 70 BPM&quot; (the song's main tempo at that speed).
+<strong>Show only failed</strong> hides the rest and shows how many parts failed; <strong>More columns</strong> shows Patterns, removed duplicates, tracks and time taken.</li>
 <li><strong>Play</strong> (above the list) lets you listen to a part without Guitar Pro: click a part, then <strong>Play</strong> (or press the
 Space key). While it sounds the button says <strong>Stop</strong> and the name of the part is shown; click another part and
 <strong>Play</strong> to switch. The part at normal speed is played from a temporary copy (of its <code>.mid</code> file or, when you saved only Guitar Pro
@@ -242,8 +250,11 @@ hint instead. The strip only looks at the part (also for parts saved only as Gui
 it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.</li>
 <li><strong>Log</strong> shows what happened, with times. The same log is saved as <code>log.txt</code> in the run's <code>_reports</code> folder.</li>
 <li><strong>Keys</strong> appears when a song's key was unclear; pick a key there for <strong>Move chosen songs</strong>.</li>
-<li><strong>Delete…</strong> deletes what ScoreShaper wrote into the save folder (<code>.gp</code>, <code>.mid</code>, <code>.pdf</code>, unfinished files
-and <code>_reports</code>) and keeps every other file. It always asks first.</li>
+<li><strong>Delete…</strong> moves what ScoreShaper wrote into the save folder (<code>.gp</code>, <code>.mid</code>, <code>.pdf</code>, unfinished files
+and <code>_reports</code>) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
+files and how many; use <strong>Restore</strong> in the Recycle Bin to bring them back. Afterwards the card says &quot;No run yet&quot;.
+A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
+(a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.</li>
 </ul>
 <h2 id="settings-reference">Settings reference <a class="top" href="#contents">Contents</a></h2>
 <p>Tick <strong>Show all settings</strong> on the Start tab to see every tab. Changing any setting turns the preset into
