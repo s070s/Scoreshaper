@@ -40,6 +40,19 @@ public sealed class CleanPlan
         return $"Move {what} to the Recycle Bin?\n\n{Folder}\n\nOther files in that folder are kept. You can bring the moved files back from the Recycle Bin.";
     }
 
+    /// <summary>The text of the question's main button: "Move 20 files", "Move the reports" or, with no Recycle Bin, "Delete 20 files".</summary>
+    public string ActionText()
+    {
+        string verb = HasRecycleBin ? "Move" : "Delete";
+        if (Files.Count == 0)
+        {
+            return $"{verb} the reports";
+        }
+
+        string noun = Files.Count == 1 ? "file" : "files";
+        return $"{verb} {Files.Count} {noun}";
+    }
+
     /// <summary>"124 files (Guitar Pro, MIDI, PDF)" or "1 file (PDF)".</summary>
     private string FilesText()
     {

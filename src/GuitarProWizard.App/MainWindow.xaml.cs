@@ -554,7 +554,7 @@ public partial class MainWindow : Window
         // While a run is going, the run question below also covers watching.
         if (viewModel.IsWatching && !viewModel.IsRunning && !closeWhenStopped)
         {
-            if (!Dialogs.Confirm("Watching is on. Closing stops it. Close?"))
+            if (!Dialogs.Ask("Stop watching and close?\n\nWatching is on. Closing ScoreShaper stops it.", "Stop and close"))
             {
                 eventArgs.Cancel = true;
                 return;
@@ -579,9 +579,9 @@ public partial class MainWindow : Window
 
         string watchingText = viewModel.IsWatching ? " Watching stops too." : "";
         string question = viewModel.IsMovingResults
-            ? "Results are being moved to the Recycle Bin.\n\nStop after the current group of files and close? Files already moved stay in the Recycle Bin."
-            : "A run is in progress.\n\nStop it and close when the current songs are finished? Finished files and the report are kept." + watchingText;
-        bool stop = Dialogs.Confirm(question);
+            ? "Stop moving the results and close?\n\nThe move stops after the current group of files. Files already moved stay in the Recycle Bin."
+            : "Stop the run and close?\n\nThe run stops when the current songs are finished. Finished files and the report are kept." + watchingText;
+        bool stop = Dialogs.Ask(question, "Stop and close");
         if (!stop)
         {
             return;

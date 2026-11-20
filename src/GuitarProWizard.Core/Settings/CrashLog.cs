@@ -38,6 +38,24 @@ public static class CrashLog
         }
     }
 
+    /// <summary>The text "Copy details" puts on the clipboard: the whole log, or a plain sentence when there is none; never throws.</summary>
+    public static string ReadForSupport(string logPath)
+    {
+        if (logPath.Length == 0)
+        {
+            return "The problem log could not be saved.";
+        }
+
+        try
+        {
+            return File.ReadAllText(logPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return "The problem log could not be read.";
+        }
+    }
+
     private static string Describe(Exception problem, string where)
     {
         var text = new StringBuilder();

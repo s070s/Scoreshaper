@@ -73,8 +73,7 @@ public partial class PresetNameWindow : Window
             return;
         }
 
-        var answer = MessageBox.Show(this, $"Delete the saved preset \"{name}\"?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes)
+        if (!Dialogs.Ask($"Delete the saved preset \"{name}\"?", "Delete preset"))
         {
             return;
         }

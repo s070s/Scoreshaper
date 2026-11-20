@@ -7,6 +7,13 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="PageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
   <StackPanel Margin="24" Width="420">
     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
       <Border Width="48" Height="48" CornerRadius="10" Margin="0,0,14,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
@@ -21,15 +28,21 @@
     </StackPanel>
     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
                Text="Cuts, transposes, retunes and converts many Guitar Pro, MIDI and MusicXML songs at once, and prints practice sheets." />
+    <!-- Only in the free Demo: one line with the Buy link. -->
+    <TextBlock x:Name="DemoLine" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed" />
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+      <Button Content="Product page" Style="{StaticResource LinkButton}" Margin="0,0,16,0" Click="OnProductPageClick"
+              ToolTip="Opens the ScoreShaper page of the store in your web browser." />
+      <Button Content="Support" Style="{StaticResource LinkButton}" Click="OnSupportClick"
+              ToolTip="How to get help, and the details to send." />
+    </StackPanel>
     <TextBlock Text="Copyright © 2026 s070s. All rights reserved." Margin="0,0,0,10" />
     <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,10"
                Text="Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or supported by Arobas Music." />
     <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,18"
                Text="Built with alphaTab (MPL 2.0), DryWetMIDI, SkiaSharp and the Bravura music font; see Help → Third-party notices." />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Content="Copy support details" MinWidth="90" Click="OnCopyClick"
-              ToolTip="Copies the version and Windows details, to paste into a support message." />
-      <Button Content="Close" MinWidth="90" Margin="8,0,0,0" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
+      <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
     </StackPanel>
   </StackPanel>
 </Window>
