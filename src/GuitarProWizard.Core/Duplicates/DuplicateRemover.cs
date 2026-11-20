@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -176,6 +177,32 @@ public static class DuplicateRemover
 
         var occurrence = patterns.FirstOrDefault(pattern => pattern.StartBar == firstBar && pattern.BarCount == length);
         return occurrence?.PatternId;
+    }
+
+    /// <summary>
+    /// Numbers only the parts that stay (1, 2, 3 ...), so the numbers match the written files and have no gaps. A part
+    /// left out as a copy gets no number (0) and keeps pointing to the part it repeats, under that part's new number.
+    /// </summary>
+    public static void NumberWrittenParts(IList<PartPlan> parts)
+    {
+        var newNumbers = new Dictionary<int, int>();
+        foreach (var part in parts.Where(part => !part.IsDropped))
+        {
+            newNumbers[part.PartNumber] = newNumbers.Count + 1;
+        }
+
+        foreach (var part in parts)
+        {
+            if (!part.IsDropped)
+            {
+                part.PartNumber = newNumbers[part.PartNumber];
+                continue;
+            }
+
+            int keptNumber = int.Parse(part.SameAs[PartNamePrefix.Length..], CultureInfo.InvariantCulture);
+            part.SameAs = PartNamePrefix + newNumbers[keptNumber];
+            part.PartNumber = 0;
+        }
     }
 
     private static void MarkSameParts(

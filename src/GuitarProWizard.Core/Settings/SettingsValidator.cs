@@ -34,8 +34,22 @@ public static class SettingsValidator
         CheckPractice(settings.Practice, problems);
         CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
-        CheckRange(problems, "Sheets.BarsPerLine", "Bars per line", settings.Sheets.BarsPerLine, 0, SheetRules.MostBarsPerLine);
+        CheckNumber(problems, "Sheets.BarsPerLine", settings.Sheets.BarsPerLine);
         return problems;
+    }
+
+    /// <summary>
+    /// The problem for a number box whose text is not a whole number (abc, 4.5, empty): the setting keeps its last good
+    /// value, so only the window can see it. Null for a field that is not a number box.
+    /// </summary>
+    public static SettingsProblem? UnreadableNumberProblem(string field)
+    {
+        if (!NumberRanges.TryGetValue(field, out NumberRange? range))
+        {
+            return null;
+        }
+
+        return new SettingsProblem(field, $"Please type a whole number from {range.Minimum} to {range.Maximum}.");
     }
 
     private static void CheckFolders(WizardSettings settings, List<SettingsProblem> problems)
@@ -165,15 +179,14 @@ public static class SettingsValidator
 
     private static void CheckSplit(SplitSettings split, List<SettingsProblem> problems)
     {
-        CheckRange(problems, "Split.BarsPerPart", "Bars per part", split.BarsPerPart, 1, 999);
-        CheckRange(problems, "Split.BeatsPerPart", "Beats per part", split.BeatsPerPart, 1, 64);
-        CheckRange(problems, "Split.NumberOfParts", "Number of parts", split.NumberOfParts, 1, 999);
-        CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars", split.EmptyBarsInRow, 1, 999);
-        CheckRange(problems, "Split.MinimumBarsPerPart", "Shortest part", split.MinimumBarsPerPart, 1, 999);
-        CheckRange(problems, "Split.MaximumBarsPerPart", "Longest part", split.MaximumBarsPerPart, 1, 999);
-        if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
+        CheckNumber(problems, "Split.BarsPerPart", split.BarsPerPart);
+        CheckNumber(problems, "Split.BeatsPerPart", split.BeatsPerPart);
+        CheckNumber(problems, "Split.NumberOfParts", split.NumberOfParts);
+        CheckNumber(problems, "Split.EmptyBarsInRow", split.EmptyBarsInRow);
+        // "Every N beats" never uses the part rules (they are greyed in the window), so they cannot block a run.
+        if (split.Method != SplitMethod.EveryNBeats)
         {
-            problems.Add(new("Split.MaximumBarsPerPart", "Longest part must be at least the shortest part."));
+            CheckPartRules(split, problems);
         }
 
         if (split.Method == SplitMethod.ByRepeats && !SettingRules.AllowsByRepeats(split.WriteOutRepeats))
@@ -182,12 +195,22 @@ public static class SettingsValidator
         }
     }
 
+    private static void CheckPartRules(SplitSettings split, List<SettingsProblem> problems)
+    {
+        CheckNumber(problems, "Split.MinimumBarsPerPart", split.MinimumBarsPerPart);
+        CheckNumber(problems, "Split.MaximumBarsPerPart", split.MaximumBarsPerPart);
+        if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
+        {
+            problems.Add(new("Split.MaximumBarsPerPart", "Longest part must be at least the shortest part."));
+        }
+    }
+
     private static void CheckMatch(MatchSettings match, List<SettingsProblem> problems)
     {
         CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent,
             SettingRules.LowestSimilarityPercent, SettingRules.HighestSimilarityPercent);
-        CheckRange(problems, "Match.MinimumPatternBars", "Shortest Pattern", match.MinimumPatternBars, 1, 64);
-        CheckRange(problems, "Match.MaximumPatternBars", "Longest Pattern", match.MaximumPatternBars, 1, 64);
+        CheckNumber(problems, "Match.MinimumPatternBars", match.MinimumPatternBars);
+        CheckNumber(problems, "Match.MaximumPatternBars", match.MaximumPatternBars);
         if (match.MinimumPatternBars > match.MaximumPatternBars)
         {
             problems.Add(new("Match.MaximumPatternBars", "Longest Pattern must be at least the shortest Pattern."));
@@ -196,7 +219,7 @@ public static class SettingsValidator
 
     private static void CheckDuplicates(DuplicateSettings duplicates, List<SettingsProblem> problems)
     {
-        CheckRange(problems, "Duplicates.CopiesToKeep", "Copies to keep", duplicates.CopiesToKeep, 1, 99);
+        CheckNumber(problems, "Duplicates.CopiesToKeep", duplicates.CopiesToKeep);
     }
 
     private static void CheckTracks(TrackSettings tracks, List<SettingsProblem> problems)
@@ -221,6 +244,28 @@ public static class SettingsValidator
 
     private const int MostSemitones = 24;
     private const int FastestTempo = 999;
+
+    private sealed record NumberRange(string Label, int Minimum, int Maximum);
+
+    /// <summary>Every number box of the window: the name shown in its message and the numbers it accepts.</summary>
+    private static readonly Dictionary<string, NumberRange> NumberRanges = new()
+    {
+        ["Split.BarsPerPart"] = new("Bars per part", 1, 999),
+        ["Split.BeatsPerPart"] = new("Beats per part", 1, 64),
+        ["Split.NumberOfParts"] = new("Number of parts", 1, 999),
+        ["Split.EmptyBarsInRow"] = new("Empty bars", 1, 999),
+        ["Split.MinimumBarsPerPart"] = new("Shortest part", 1, 999),
+        ["Split.MaximumBarsPerPart"] = new("Longest part", 1, 999),
+        ["Match.MinimumPatternBars"] = new("Shortest Pattern", 1, 64),
+        ["Match.MaximumPatternBars"] = new("Longest Pattern", 1, 64),
+        ["Duplicates.CopiesToKeep"] = new("Copies to keep", 1, 99),
+        ["Pitch.Semitones"] = new("Semitones", -MostSemitones, MostSemitones),
+        ["Sheets.BarsPerLine"] = new("Bars per line", 0, SheetRules.MostBarsPerLine),
+        ["Library.MinimumTempo"] = new("Lowest tempo", 0, FastestTempo),
+        ["Library.MaximumTempo"] = new("Highest tempo", 0, FastestTempo),
+        ["Library.MinimumLevel"] = new("Lowest level", SongLevels.Lowest, SongLevels.Highest),
+        ["Library.MaximumLevel"] = new("Highest level", SongLevels.Lowest, SongLevels.Highest),
+    };
 
     private static void CheckPitch(PitchSettings pitch, List<SettingsProblem> problems)
     {
@@ -261,15 +306,15 @@ public static class SettingsValidator
             problems.Add(new("Library.Keys", keyError));
         }
 
-        CheckRange(problems, "Library.MinimumTempo", "Lowest tempo", library.MinimumTempo, 0, FastestTempo);
-        CheckRange(problems, "Library.MaximumTempo", "Highest tempo", library.MaximumTempo, 0, FastestTempo);
+        CheckNumber(problems, "Library.MinimumTempo", library.MinimumTempo);
+        CheckNumber(problems, "Library.MaximumTempo", library.MaximumTempo);
         if (library.MinimumTempo > 0 && library.MaximumTempo > 0 && library.MinimumTempo > library.MaximumTempo)
         {
             problems.Add(new("Library.MaximumTempo", "Highest tempo must be at least the lowest tempo."));
         }
 
-        CheckRange(problems, "Library.MinimumLevel", "Lowest level", library.MinimumLevel, SongLevels.Lowest, SongLevels.Highest);
-        CheckRange(problems, "Library.MaximumLevel", "Highest level", library.MaximumLevel, SongLevels.Lowest, SongLevels.Highest);
+        CheckNumber(problems, "Library.MinimumLevel", library.MinimumLevel);
+        CheckNumber(problems, "Library.MaximumLevel", library.MaximumLevel);
         if (library.MinimumLevel > library.MaximumLevel)
         {
             problems.Add(new("Library.MaximumLevel", "Highest level must be at least the lowest level."));
@@ -290,6 +335,12 @@ public static class SettingsValidator
         {
             problems.Add(new(field, error));
         }
+    }
+
+    private static void CheckNumber(List<SettingsProblem> problems, string field, int value)
+    {
+        NumberRange range = NumberRanges[field];
+        CheckRange(problems, field, range.Label, value, range.Minimum, range.Maximum);
     }
 
     private static void CheckRange(List<SettingsProblem> problems, string field, string label, int value, int minimum, int maximum)
