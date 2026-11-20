@@ -412,6 +412,56 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void EveryFourBarsPreset_OnARepeatedRiff_StillGivesPartsOfExactlyFourBars()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+
+        var result = Split(analysis, BuiltInPresets.Create("Every 4 bars").Split);
+
+        Assert.Equal(Enumerable.Repeat(4, 10), PartSizes(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void EqualPartsPreset_OnARepeatedRiff_StillGivesEqualParts()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 14, 2)];
+        var settings = BuiltInPresets.Create("Equal parts").Split;
+        settings.NumberOfParts = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([10, 10, 10, 10], PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryNBars_KeepRepeatsWholeMovesACut_SaysWhichBarsAndHowLongThePartIs()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+        settings.KeepRepeatBlocksWhole = true;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(8, result.Parts[0].Bars.Count);
+        Assert.Equal(["Bars 1-8 kept together (repeat block), so this part has 8 bars."], result.Warnings);
+    }
+
+    [Fact]
+    public void BarInfo_AlternatingTimeSignatures_HaveNoPickup()
+    {
+        string sevenEight = "\\ts 7 8 :8 3.5 3.5 3.5 3.5 3.5 3.5 3.5 | ";
+        string fourFour = "\\ts 4 4 :4 3.5 3.5 3.5 3.5 | ";
+        var score = TestSongs.FromAlphaTex("\\track \"G\" " + sevenEight + fourFour + sevenEight + fourFour);
+
+        Assert.False(BarInfoReader.Read(score)[0].IsAnacrusis);
+    }
+
+    [Fact]
     public void BarInfo_FirstBarAsLongAsTheNext_IsNoPickup()
     {
         var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 4 4 :4 3.6 3.6 3.6 3.6 | :4 3.6 3.6 3.6 3.6 |");

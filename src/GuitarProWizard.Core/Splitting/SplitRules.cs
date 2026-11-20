@@ -60,6 +60,7 @@ public static class SplitRules
             }
 
             MoveBlockBarsForward(previous, current, block);
+            AddMovedCutNote(block, current, context, warnings);
             if (previous.Bars.Count > 0)
             {
                 index++;
@@ -81,6 +82,34 @@ public static class SplitRules
     {
         int shortest = Math.Max(1, settings.MinimumBarsPerPart);
         return settings.Method == SplitMethod.EveryNBars ? Math.Min(shortest, Math.Max(1, settings.BarsPerPart)) : shortest;
+    }
+
+    /// <summary>
+    /// "Every N bars" and "Equal parts" promise part lengths, so a cut that "Keep repeats whole" moved is said on the
+    /// song (the other methods cut at the song's own structure anyway).
+    /// </summary>
+    private static void AddMovedCutNote(RepeatBlock block, PartDraft part, SplitContext context, List<string> warnings)
+    {
+        if (context.Settings.Method is not (SplitMethod.EveryNBars or SplitMethod.EqualParts))
+        {
+            return;
+        }
+
+        string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (repeat block), so this part has {part.Bars.Count} bars.";
+        if (!warnings.Contains(note))
+        {
+            warnings.Add(note);
+        }
+    }
+
+    /// <summary>
+    /// "Longest part", except that "Every N bars" never cuts a part it just made: N bars (and the pickup bar counted
+    /// with the first part) are what was asked for.
+    /// </summary>
+    public static int LongestPart(SplitSettings settings, int pickupOffset)
+    {
+        int longest = Math.Max(1, settings.MaximumBarsPerPart);
+        return settings.Method == SplitMethod.EveryNBars ? Math.Max(longest, Math.Max(1, settings.BarsPerPart) + pickupOffset) : longest;
     }
 
     /// <summary>A short part joins the previous part (the first joins the next); a short last part stays when allowed.</summary>
@@ -118,17 +147,18 @@ public static class SplitRules
     /// </summary>
     public static List<PartDraft> CutLongParts(List<PartDraft> parts, SplitContext context, List<string> warnings)
     {
-        int maximum = Math.Max(1, context.Settings.MaximumBarsPerPart);
         var result = new List<PartDraft>();
         foreach (var part in parts)
         {
             var remaining = part;
+            int maximum = LongestPart(context.Settings, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
             while (remaining.Bars.Count > maximum)
             {
                 var cut = FindBestCutInside(remaining.Bars, context, maximum);
                 WarnIfRepeatBlockIsCut(remaining.Bars, cut.Position, context, warnings);
                 result.Add(new PartDraft(remaining.Bars.GetRange(0, cut.Position), remaining.StartReason));
                 remaining = new PartDraft(remaining.Bars.GetRange(cut.Position, remaining.Bars.Count - cut.Position), cut.Reason);
+                maximum = LongestPart(context.Settings, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
             }
 
             result.Add(remaining);
@@ -148,7 +178,7 @@ public static class SplitRules
         return slice;
     }
 
-    private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > context.Settings.MaximumBarsPerPart;
+    private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > LongestPart(context.Settings, 0);
 
     /// <summary>Warns once per block when a cut really lands inside a repeat block that should be kept whole.</summary>
     private static void WarnIfRepeatBlockIsCut(List<int> bars, int position, SplitContext context, List<string> warnings)
@@ -259,7 +289,7 @@ public static class SplitRules
     private static bool IsInsideShortBlock(int previousBar, int bar, SplitContext context)
     {
         var block = context.Boundaries.SharedRepeatBlock(previousBar, bar);
-        return block != null && block.BarCount <= context.Settings.MaximumBarsPerPart;
+        return block != null && block.BarCount <= LongestPart(context.Settings, 0);
     }
 
     private static BoundaryReason ReasonForPriority(List<int> bars, int position, SplitContext context, int priority)

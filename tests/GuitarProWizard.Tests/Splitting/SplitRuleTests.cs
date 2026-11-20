@@ -13,6 +13,14 @@ public class SplitRuleTests
         return settings;
     }
 
+    /// <summary>One part of the whole song, so the minimum and maximum rules can be tested alone.</summary>
+    private static SplitSettings OnePart()
+    {
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 1;
+        return settings;
+    }
+
     [Fact]
     public void Minimum_ShortLastPartStays_WhenAllowed()
     {
@@ -77,7 +85,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_CutsOnFourBarGrid_TakingTheLatest()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
         settings.MinimumBarsPerPart = 2;
 
@@ -92,7 +100,7 @@ public class SplitRuleTests
     {
         var analysis = Analysis(20);
         analysis.RepeatBlocks = [new RepeatBlock(0, 5, 2)];
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
 
         var result = Split(analysis, settings);
@@ -111,7 +119,7 @@ public class SplitRuleTests
             new Section(0, 2, "Intro", BoundaryReason.Marker),
             new Section(3, 19, "Verse", BoundaryReason.Marker),
         ];
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
         settings.KeepRepeatBlocksWhole = false;
 
@@ -125,7 +133,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_NoBoundary_CutsIntoEvenPieces()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 3;
 
         var result = Split(Analysis(7), settings);
@@ -138,7 +146,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_NoBoundary_KeepsTheMinimumWhenItCan()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MinimumBarsPerPart = 6;
         settings.MaximumBarsPerPart = 8;
 
@@ -169,6 +177,30 @@ public class SplitRuleTests
         var result = Split(Analysis(40), settings);
 
         Assert.Equal(Enumerable.Repeat(2, 20), PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryN_PickupPlusN_IsNotCutAtTheLongestPart()
+    {
+        var bars = PlainBars(65);
+        bars[0] = bars[0] with { IsAnacrusis = true };
+        var settings = EveryN(32);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(bars), settings);
+
+        Assert.Equal([33, 32], PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryN_MoreThanTheLongestPart_IsNotCut()
+    {
+        var settings = EveryN(40);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(80), settings);
+
+        Assert.Equal([40, 40], PartSizes(result));
     }
 
     [Fact]

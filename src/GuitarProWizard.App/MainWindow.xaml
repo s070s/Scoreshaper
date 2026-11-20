@@ -220,7 +220,7 @@
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.MaximumBarsPerPart]}" />
                 <DockPanel Style="{StaticResource Field}" IsEnabled="False" ToolTipService.ShowOnDisabled="True"
-                           ToolTip="Not used: every method cuts exactly where its name says.">
+                           ToolTip="Not used any more: cuts are not moved to nearby sections. Kept so older settings still load.">
                   <TextBlock Text="Snap range (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SnapWithinBars, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
