@@ -29,7 +29,7 @@ public sealed partial class MainViewModel : IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isWatching;
 
     public string WatchButtonText => IsWatching ? StopWatchingText : WatchFolderText;
@@ -42,7 +42,7 @@ public sealed partial class MainViewModel : IDisposable
         "Settings stay locked until you stop; keep this window open.";
 
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
-    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : FilesText;
+    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : IsRunning && !IsMovingResults && RunningTitle.Length > 0 ? RunningTitle : FilesText;
 
     private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
 
@@ -112,8 +112,10 @@ public sealed partial class MainViewModel : IDisposable
         EmptyResultsText = FirstRunText;
         DoneLabel = DoneWord;
         HasRun = true;
-        RunNoticeIsError = false;
-        RunNotice = "";
+        RunNotices.Clear();
+        PlanText = "";
+        IsKeysViewOpen = false;
+        LastReportFolder = "";
     }
 
     private void StopWatching()

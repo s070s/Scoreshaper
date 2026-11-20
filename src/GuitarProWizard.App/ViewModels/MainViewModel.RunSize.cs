@@ -16,6 +16,7 @@ public sealed partial class MainViewModel
 {
     /// <summary>The file count, held-note and stopped-early lines above the table; a notice of its own, so a failed song never turns it red.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlanLine), nameof(ShowSizeLine))]
     private string runSizeNotice = "";
 
     /// <summary>True when the question before the run was asked, so the run does not ask again in the middle.</summary>

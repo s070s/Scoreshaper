@@ -387,7 +387,7 @@ public sealed class BatchProcessor
             AddNotices(result, unreadableFolders, onlyFiles == null ? notRead.Describe() : "");
             if (leftOutByLimit > 0 && songLimit is int limit)
             {
-                result.Notices.Add(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit));
+                result.AddNotice(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit), NoticeAction.Buy);
             }
 
             AddWatchLines(result);
@@ -519,8 +519,9 @@ public sealed class BatchProcessor
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                result.Notices.Add($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" in " +
-                    "Output tab > If file exists (press the gear, All settings, to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.");
+                result.AddNotice($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" in " +
+                    "Output tab > If file exists (press the gear, All settings, to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.",
+                    NoticeAction.RunAgainAndReplace);
             }
 
             int addedNothing = result.Files.Count(file =>
@@ -546,7 +547,7 @@ public sealed class BatchProcessor
             {
                 string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally well), so it was not moved. Pick its key"
                     : $"{waiting} songs have an unclear key (several keys fit equally well), so they were not moved. Pick their keys";
-                result.Notices.Add($"{songs} on the Keys tab of the results, then press \"Move chosen songs\".");
+                result.AddNotice($"{songs} in the results, then press \"Move chosen songs\".", NoticeAction.ChooseKeys);
             }
 
             int stuck = TimeLimit.StuckCount;
@@ -562,7 +563,7 @@ public sealed class BatchProcessor
         {
             if (result.Failed > 0)
             {
-                result.Notices.Add(result.FailedNotice());
+                result.AddNotice(result.FailedNotice(), NoticeAction.ShowFailed);
             }
 
             if (result.WasCancelled && result.Cancelled > 0)

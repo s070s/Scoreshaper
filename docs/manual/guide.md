@@ -150,8 +150,7 @@ Similar presets remove the bass or the drums.
 1. **All settings** (the gear) → **Pitch** tab → **Transpose: To key**, choose the key (for example `G/Em`) and the
    direction (**Nearest**, **Up** or **Down**).
 2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
-   riffs), the song is not moved but listed with all fitting keys. Pick its key on the **Keys** tab of the results
-   and press **Move chosen songs**.
+   riffs), the song is not moved but listed with all fitting keys. A notice above the results says so; press its button **Choose keys**, pick each song's key and press **Move chosen songs**.
 
 A song where any note cannot be played after the move (below the lowest string or above fret 24) fails with the
 bar and note named; nothing half-changed is ever written.
@@ -188,31 +187,35 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
    **Printable practice sheets, one per instrument**).
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
-   the log keep growing. A green notice above the results names the watched folder and has its own **Stop** button.
+   the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching.
 
 ## The results
 
-- The card above the table says "Song 15 of 40" while a run goes on and, after it, for example "60 parts from 12 songs".
-  Its chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
-  Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After **Preview**
-  the notice says nothing was written. A second **Process** into the same save folder skips songs whose files are
+- One card holds the results. While a run goes on it says "Making files… song 15 of 40" with a progress bar, and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+  and the chips below it count the same songs. A notice above the card says what needs attention and has the button that fixes it:
+  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
+  **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
+  The chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
+  Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish, the newest on top. After **Preview**
+  the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
   exists** (press the gear, **All settings**, to see the Output tab). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
-- **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
-  practice-speed file also shows its tempo, for example "(70%) = 70 BPM" (the song's main tempo at that speed).
-  **Show only failed** hides the rest and shows how many parts failed; **More columns** shows repeats, what was left out, tracks and time taken.
-- **Play** (above the list) lets you listen to a part without Guitar Pro: click a part, then **Play** (or press the
-  Space key). While it sounds the button says **Stop** and the name of the part is shown; click another part and
-  **Play** to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
+- The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
+  A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
+  Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
+  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. **Hide skipped** hides the songs that were left out;
+  **Show only failed** hides the rest and shows how many songs failed.
+- **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
+  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
   files, made from it) that is deleted when the sound ends and when you close ScoreShaper. Nothing is written
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
-- The **notes strip** next to **Play** draws every note of the selected part: time runs from left to right over the
+- The **notes strip** in the **Now playing** bar draws every note of the selected part: time runs from left to right over the
   whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
   colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
   the strip counts up (for example `0:12 / 1:45`). **Drag the line** or **click anywhere in the strip** to move the
@@ -221,8 +224,8 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
   hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
-- **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
-- **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
+- **Details** (the link at the bottom of the card) opens the log on its own page: what happened, with times. **Copy** copies it and **Open report folder** opens the folder of the newest report. The same log is saved as `log.txt` in the run's `_reports` folder.
+- **Choose keys** appears in a notice when a song's key was unclear; it opens the songs with their fitting keys in place of the table. Pick a key for each song, then press **Move chosen songs**; **Back to the results** goes back.
 - **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
   and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, in a box that names the kinds of
   files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
