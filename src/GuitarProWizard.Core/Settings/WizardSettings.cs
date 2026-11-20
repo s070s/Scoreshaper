@@ -65,6 +65,10 @@ public static class InputFileTypes
     public const string GuitarPro3 = ".gp3";
     public const string Midi = ".mid";
     public const string MidiLong = ".midi";
+
+    /// <summary>A MIDI file in a RIFF wrapper; it is read whenever .mid is ticked, so it has no tick box of its own.</summary>
+    public const string MidiRiff = ".rmi";
+
     public const string MusicXml = ".musicxml";
     public const string MusicXmlPlain = ".xml";
     public const string MusicXmlCompressed = ".mxl";

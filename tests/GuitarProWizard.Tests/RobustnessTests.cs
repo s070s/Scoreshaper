@@ -109,6 +109,8 @@ public class RobustnessTests
             ["text.mid"] = ("These are my song notes, not music."u8.ToArray(), "(it looks like plain text)"),
             ["page.gp5"] = ("<html><body>Not found</body></html>"u8.ToArray(), "(it looks like a web page)"),
             ["secret.gp"] = (PasswordProtectedZip(), "protected with a password"),
+            // The zip library's own sentence ("A block length does not match...") must not reach the buyer.
+            ["scrambled.gp"] = (ZipWithScrambledScore(), "The file is damaged and cannot be read."),
         };
         foreach (var (name, (content, _)) in files)
         {
@@ -181,6 +183,35 @@ public class RobustnessTests
         Assert.Contains("Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3)", notice, StringComparison.Ordinal);
         Assert.Contains("MIDI (.mid, .midi, .rmi)", notice, StringComparison.Ordinal);
         Assert.Contains(".mscz", notice, StringComparison.Ordinal);
+        Assert.Contains(".alphatex", notice, StringComparison.Ordinal);
+    }
+
+    /// <summary>A Guitar Pro style zip whose packed score is overwritten, so unpacking it fails.</summary>
+    private static byte[] ZipWithScrambledScore()
+    {
+        const string EntryName = "Content/score.gpif";
+        const int LocalHeaderLength = 30;
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var writer = new StreamWriter(archive.CreateEntry(EntryName, CompressionLevel.Optimal).Open());
+            writer.Write(string.Concat(Enumerable.Repeat("<GPIF><Score>some music</Score></GPIF>", 200)));
+        }
+
+        byte[] bytes = stream.ToArray();
+        // The first bits of a deflate block say how it is packed; all ones is not a valid way.
+        Array.Fill(bytes, (byte)0xFF, LocalHeaderLength + EntryName.Length, 12);
+        return bytes;
+    }
+
+    [Fact]
+    public void ErrorsFromScoreShaperCode_AreToldApartFromTheLibrariesErrors()
+    {
+        var ours = Assert.Throws<ArgumentException>(() => BuiltInPresets.Create("No such preset"));
+        var libraries = Assert.ThrowsAny<Exception>(() => new ZipArchive(new MemoryStream("not a zip file at all, just text"u8.ToArray()), ZipArchiveMode.Read));
+
+        Assert.True(ReadFailures.IsFromScoreShaper(ours));
+        Assert.False(ReadFailures.IsFromScoreShaper(libraries));
     }
 
     /// <summary>A zip that marks its one file as encrypted, like a zip made with a password.</summary>

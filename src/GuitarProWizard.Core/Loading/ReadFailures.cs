@@ -44,10 +44,17 @@ public static class ReadFailures
     public static string NotASong(string looksLike) =>
         $"This is not a Guitar Pro, MIDI or MusicXML file{looksLike}. Check that it is a song file.";
 
-    /// <param name="logFolder">Where the problem log was saved, or "" when it could not be saved.</param>
-    public static string Unexpected(string logFolder) => logFolder.Length == 0
+    /// <param name="logFile">The problem log that was saved, or "" when it could not be saved.</param>
+    public static string Unexpected(string logFile) => logFile.Length == 0
         ? "ScoreShaper ran into an unexpected problem with this song."
-        : $"ScoreShaper ran into an unexpected problem with this song. Details were saved in {logFolder}.";
+        : $"ScoreShaper ran into an unexpected problem with this song. Details were saved in {logFile}. Send that file through Help > Support.";
+
+    /// <summary>
+    /// True when the error was thrown by ScoreShaper's own code, not by a library or Windows. A library's error says the
+    /// file is bad; one of ours says ScoreShaper is (a bug that must not be blamed on the musician's file).
+    /// </summary>
+    public static bool IsFromScoreShaper(Exception error) =>
+        error.TargetSite?.DeclaringType?.Assembly == typeof(ReadFailures).Assembly;
 
     /// <summary>The sentence for a song file that failed with this error: ours as it is, the library's replaced by what the file shows.</summary>
     public static string Describe(Exception error, string path)
@@ -69,9 +76,9 @@ public static class ReadFailures
             return PasswordProtected;
         }
 
-        if (error is InvalidDataException)
+        if (error is InvalidDataException && IsFromScoreShaper(error))
         {
-            // Our own checks already say it in a plain sentence.
+            // Our own checks already say it in a plain sentence; the zip library's InvalidDataException does not.
             return error.Message;
         }
 

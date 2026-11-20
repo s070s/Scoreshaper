@@ -12,7 +12,7 @@ public sealed partial class MainViewModel
         "itch.io: " + HelpTexts.ItchPage + "\n\n" +
         "Please include:\n" +
         "- the support details below (the About window can copy them),\n" +
-        "- the log.txt file of the run: open the newest folder inside _reports (its name is the date and time),\n" +
+        "- the log.txt and report.csv files of the run: open the newest folder inside _reports (its name is the date and time),\n" +
         "  which is inside your save folder,\n" +
         "- after a \"ScoreShaper hit a problem\" message: the newest file in the problem logs folder.\n\n";
 

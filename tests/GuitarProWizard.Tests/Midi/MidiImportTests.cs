@@ -187,6 +187,52 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_CompleteFilesThatLookOddAreNotCalledCutShort()
+    {
+        byte[] midi = BandMidi();
+        byte[] riffWithInfo = [.. RiffWrapped(midi), .. "LIST"u8, .. BitConverter.GetBytes(4), .. "INFO"u8];
+        byte[] withGarbage = [.. midi, .. Enumerable.Repeat((byte)0xFF, 16)];
+        byte[] lastTrackTooLong = (byte[])midi.Clone();
+        // The last track says it is 100 bytes longer than it is, but it ends with its end-of-track mark.
+        int lastTrack = lastTrackTooLong.AsSpan().LastIndexOf("MTrk"u8);
+        int stated = (lastTrackTooLong[lastTrack + 4] << 24) | (lastTrackTooLong[lastTrack + 5] << 16) | (lastTrackTooLong[lastTrack + 6] << 8) | lastTrackTooLong[lastTrack + 7];
+        lastTrackTooLong[lastTrack + 6] = (byte)((stated + 100) >> 8);
+        lastTrackTooLong[lastTrack + 7] = (byte)(stated + 100);
+
+        foreach (byte[] file in new[] { riffWithInfo, withGarbage, lastTrackTooLong })
+        {
+            var warnings = new List<string>();
+
+            MidiImporter.ToScore(file, warnings);
+
+            Assert.DoesNotContain(warnings, text => text.Contains("ends early", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void Import_UnnamedTrackKeepsTheFamilyOfItsSound_ForEveryGeneralMidiProgram()
+    {
+        // The instrument name now in a track's name must not move a track to another family (a name with "voice" in it did).
+        for (int program = 0; program < 128; program++)
+        {
+            var file = new MidiFile(Chunk(
+                (0, new ProgramChangeEvent((SevenBitNumber)program) { Channel = (FourBitNumber)0 }),
+                (0, new NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100) { Channel = (FourBitNumber)0 }),
+                (Quarter, new NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { Channel = (FourBitNumber)0 })))
+            { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+
+            var track = MidiImporter.ToScore(BytesOf(file), []).Tracks[0];
+
+            Assert.True(
+                Core.Music.InstrumentFamilies.OfProgram(program) == Core.Music.InstrumentFamilies.Of(track),
+                $"Program {program} ({track.Name}) is filed under {Core.Music.InstrumentFamilies.Of(track)}");
+        }
+    }
+
+    private static byte[] RiffWrapped(byte[] midi) =>
+        [.. "RIFF"u8, .. BitConverter.GetBytes(midi.Length + 12), .. "RMID"u8, .. "data"u8, .. BitConverter.GetBytes(midi.Length), .. midi];
+
+    [Fact]
     public void Import_ReadsAMidiFileInsideARiffWrapper()
     {
         byte[] midi = BandMidi();

@@ -99,9 +99,8 @@ public sealed partial class SongProcessor
         }
     }
 
-    /// <summary>Saves the stack trace in the problem logs folder; returns that folder, or "" when it could not be saved.</summary>
-    private static string SaveProblemLog(Exception error, string where) =>
-        CrashLog.Write(error, $"song {where}").Length > 0 ? CrashLog.Folder : "";
+    /// <summary>Saves the stack trace in the problem logs folder; returns the log's path, or "" when it could not be saved.</summary>
+    private static string SaveProblemLog(Exception error, string where) => CrashLog.Write(error, $"song {where}");
 
     private void ProcessSong(FileReport report, Action<double> reportProgress, CancellationToken token)
     {
@@ -183,7 +182,11 @@ public sealed partial class SongProcessor
         }
         catch (Exception error)
         {
-            Fail(report, ReadFailures.Describe(error, report.SourcePath));
+            // A bug in our own code is not the fault of the file: it gets a problem log and no accusation.
+            bool isOurBug = error is not InvalidDataException && ReadFailures.IsFromScoreShaper(error);
+            Fail(report, isOurBug
+                ? ReadFailures.Unexpected(SaveProblemLog(error, report.RelativePath))
+                : ReadFailures.Describe(error, report.SourcePath));
             AddRawText(report, error, report.Reason);
             return null;
         }

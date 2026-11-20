@@ -7,9 +7,6 @@ public static class SourceScanner
 {
     private const string OfficeTempPrefix = "~$";
 
-    /// <summary>A MIDI file in a RIFF wrapper; it is read whenever .mid is ticked.</summary>
-    public const string RiffMidi = ".rmi";
-
     /// <summary>
     /// Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.
     /// Files that are left out are counted in skipped, so the run can say what was not read.
@@ -62,11 +59,13 @@ public static class SourceScanner
 
     private static void AddMatchingFiles(string folder, HashSet<string> allowedTypes, List<string> files, SkippedFiles? skipped)
     {
-        foreach (string file in Directory.GetFiles(folder))
+        // The file info already holds the attributes, so a temp file that vanishes meanwhile cannot drop the folder.
+        foreach (var info in new DirectoryInfo(folder).EnumerateFiles())
         {
-            string name = Path.GetFileName(file);
-            string extension = Path.GetExtension(file);
-            bool isHidden = IsHiddenOrSystem(file);
+            string file = Path.Combine(folder, info.Name);
+            string name = info.Name;
+            string extension = info.Extension;
+            bool isHidden = (info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
             if (!IsReadableType(extension, allowedTypes))
             {
                 // Hidden and system files (desktop.ini, Thumbs.db) are never song files and are not worth a word.
@@ -95,7 +94,7 @@ public static class SourceScanner
 
     private static bool IsReadableType(string extension, HashSet<string> allowedTypes) =>
         allowedTypes.Contains(extension)
-        || (extension.Equals(RiffMidi, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
+        || (extension.Equals(InputFileTypes.MidiRiff, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
 
     private static void AddSubfolders(string folder, Stack<string> pending)
     {

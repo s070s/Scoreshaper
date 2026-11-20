@@ -90,9 +90,22 @@ public static class MidiFileReader
     /// <summary>True when the file stops before the tracks it announces are complete.</summary>
     public static bool EndsEarly(byte[] bytes) => FindCutShort(WithoutRiffWrapper(bytes)) != null;
 
-    /// <summary>A .rmi file is a Standard MIDI File inside a RIFF wrapper; the music starts after its 20-byte header.</summary>
-    private static byte[] WithoutRiffWrapper(byte[] bytes) =>
-        FileSignatures.IsRiffMidi(bytes) ? bytes[FileSignatures.RiffMidiHeaderLength..] : bytes;
+    /// <summary>
+    /// A .rmi file is a Standard MIDI File inside a RIFF wrapper: the music starts after the 20-byte header and ends
+    /// with the "data" chunk, which may be followed by other chunks (LIST/INFO).
+    /// </summary>
+    private static byte[] WithoutRiffWrapper(byte[] bytes)
+    {
+        if (!FileSignatures.IsRiffMidi(bytes))
+        {
+            return bytes;
+        }
+
+        const int DataLengthOffset = 16;
+        int dataLength = BitConverter.ToInt32(bytes, DataLengthOffset);
+        long end = Math.Min(bytes.Length, FileSignatures.RiffMidiHeaderLength + (long)Math.Max(0, dataLength));
+        return bytes[FileSignatures.RiffMidiHeaderLength..(int)end];
+    }
 
     /// <summary>How much of the file is there, and how much it should have (an estimate when whole tracks are missing).</summary>
     private readonly record struct CutShort(long BytesRead, long BytesExpected, int MissingTracks)
@@ -128,13 +141,21 @@ public static class MidiFileReader
         while (offset + ChunkHeaderLength <= bytes.Length)
         {
             long chunkBytes = ChunkHeaderLength + ReadLength(bytes, (int)offset + LengthOffset);
-            if (bytes.AsSpan((int)offset, LengthOffset).SequenceEqual("MTrk"u8))
+            bool isTrack = bytes.AsSpan((int)offset, LengthOffset).SequenceEqual("MTrk"u8);
+            if (isTrack)
             {
                 tracksFound++;
                 trackBytes += chunkBytes;
             }
 
-            if (offset + chunkBytes > bytes.Length)
+            bool overruns = offset + chunkBytes > bytes.Length;
+            if (overruns && !isTrack && tracksFound >= announcedTracks)
+            {
+                // Something other than a track after the last track: trailing data, not a cut-off song.
+                return null;
+            }
+
+            if (overruns && !EndsWithEndOfTrack(bytes))
             {
                 // Cut inside this chunk: the tracks after it are missing too.
                 int missingAfter = Math.Max(0, announcedTracks - tracksFound);
@@ -147,6 +168,10 @@ public static class MidiFileReader
         int missing = announcedTracks - tracksFound;
         return missing > 0 ? new CutShort(bytes.Length, offset + missing * AverageBytes(trackBytes, tracksFound), missing) : null;
     }
+
+    /// <summary>A track that ends with its end-of-track mark (FF 2F 00) is complete, whatever its stated length says.</summary>
+    private static bool EndsWithEndOfTrack(byte[] bytes) =>
+        bytes.AsSpan(Math.Max(0, bytes.Length - 3)).SequenceEqual(new byte[] { 0xFF, 0x2F, 0x00 });
 
     private static long AverageBytes(long trackBytes, int tracks) => tracks == 0 ? 0 : trackBytes / tracks;
 
@@ -255,6 +280,9 @@ public static class MidiFileReader
         return earlierParts.Any(part => part.Name == name) ? $"{name} (track {chunkIndex + 1})" : name;
     }
 
+    // The names must not move a track to another family: a "voice" in a name makes it Vocals, and without an instrument
+    // word program 85 counts as a singer, but it is a synth sound; so General MIDI's "Lead 6 (voice)" is written
+    // "Synth Lead 6 (vowel)".
     private static readonly string[] GeneralMidiInstruments =
     [
         "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2",
@@ -268,7 +296,7 @@ public static class MidiFileReader
         "Trumpet", "Trombone", "Tuba", "Muted Trumpet", "French Horn", "Brass Section", "Synth Brass 1", "Synth Brass 2",
         "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax", "Oboe", "English Horn", "Bassoon", "Clarinet",
         "Piccolo", "Flute", "Recorder", "Pan Flute", "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina",
-        "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)", "Lead 5 (charang)", "Lead 6 (voice)", "Lead 7 (fifths)", "Lead 8 (bass + lead)",
+        "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)", "Lead 5 (charang)", "Synth Lead 6 (vowel)", "Lead 7 (fifths)", "Lead 8 (bass + lead)",
         "Pad 1 (new age)", "Pad 2 (warm)", "Pad 3 (polysynth)", "Pad 4 (choir)", "Pad 5 (bowed)", "Pad 6 (metallic)", "Pad 7 (halo)", "Pad 8 (sweep)",
         "FX 1 (rain)", "FX 2 (soundtrack)", "FX 3 (crystal)", "FX 4 (atmosphere)", "FX 5 (brightness)", "FX 6 (goblins)", "FX 7 (echoes)", "FX 8 (sci-fi)",
         "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai",

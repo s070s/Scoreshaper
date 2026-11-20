@@ -21,9 +21,9 @@ public sealed class BatchProcessor
     private static readonly string NoSongFilesText =
         "No song files were found. Check the songs folder and, under File types, which kinds of files to read. " +
         $"ScoreShaper reads Guitar Pro ({InputFileTypes.GuitarPro7}, {InputFileTypes.GuitarPro6}, {InputFileTypes.GuitarPro5}, " +
-        $"{InputFileTypes.GuitarPro4}, {InputFileTypes.GuitarPro3}), MIDI ({InputFileTypes.Midi}, {InputFileTypes.MidiLong}, {SourceScanner.RiffMidi}), " +
+        $"{InputFileTypes.GuitarPro4}, {InputFileTypes.GuitarPro3}), MIDI ({InputFileTypes.Midi}, {InputFileTypes.MidiLong}, {InputFileTypes.MidiRiff}), " +
         $"MusicXML ({InputFileTypes.MusicXml}, {InputFileTypes.MusicXmlCompressed}, {InputFileTypes.MusicXmlPlain}), " +
-        $"Capella ({InputFileTypes.Capella}) and alphaTex ({InputFileTypes.AlphaTex}) files. " +
+        $"Capella ({InputFileTypes.Capella}) and alphaTex ({InputFileTypes.AlphaTex}, {InputFileTypes.AlphaTexLong}) files. " +
         "Other formats (.cap, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.";
 
     private readonly Func<TimeSpan>? clockOverride;
