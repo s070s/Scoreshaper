@@ -1,7 +1,9 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Text.RegularExpressions;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
@@ -150,11 +152,47 @@ public partial class MainWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(MainViewModel.RunNotice))
+        {
+            ShowRunNotice();
+        }
+
         bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
         if (runEnded && closeWhenStopped)
         {
             // Close after the run has finished updating the window.
             Dispatcher.BeginInvoke(Close);
+        }
+    }
+
+    /// <summary>A web address in a run notice becomes a link inside its sentence.</summary>
+    [GeneratedRegex(@"https?://\S*[A-Za-z0-9/]")]
+    private static partial Regex WebAddress();
+
+    private void ShowRunNotice()
+    {
+        string notice = viewModel.RunNotice;
+        RunNoticeText.Inlines.Clear();
+        int position = 0;
+        foreach (Match address in WebAddress().Matches(notice))
+        {
+            RunNoticeText.Inlines.Add(new Run(notice[position..address.Index]));
+            var link = new Hyperlink(new Run(address.Value)) { NavigateUri = new Uri(address.Value), ToolTip = "Opens this page in your web browser." };
+            link.RequestNavigate += OnNoticeLinkClick;
+            RunNoticeText.Inlines.Add(link);
+            position = address.Index + address.Length;
+        }
+
+        RunNoticeText.Inlines.Add(new Run(notice[position..]));
+    }
+
+    private static void OnNoticeLinkClick(object sender, System.Windows.Navigation.RequestNavigateEventArgs eventArgs)
+    {
+        eventArgs.Handled = true;
+        string problem = HelpTexts.OpenWithWindows(eventArgs.Uri.AbsoluteUri);
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
         }
     }
 }
