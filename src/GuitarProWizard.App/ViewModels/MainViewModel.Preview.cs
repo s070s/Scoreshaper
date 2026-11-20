@@ -8,7 +8,7 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// The preview strip next to Play: the notes of the selected part and a line for the place in it. The picture is
-/// made for the selected part only, a moment after the selection stops changing; the line follows the sound from one
+/// made for the selected part only (at once for a single click, after a short wait while the selection changes quickly); the line follows the sound from one
 /// timer that runs only while a part plays. Look-only: nothing is written anywhere.
 /// </summary>
 public sealed partial class MainViewModel
@@ -32,6 +32,9 @@ public sealed partial class MainViewModel
     private readonly DispatcherTimer lineTimer = new() { Interval = LineStep };
     private CancellationTokenSource? previewBuild;
     private bool windowIsMinimised;
+
+    /// <summary>When the selection last changed; a single click reads the part at once, only quick changes wait.</summary>
+    private long lastSelectionAt;
 
     /// <summary>The notes of the selected part; null when there is nothing to show (see PreviewHint).</summary>
     [ObservableProperty]
@@ -86,6 +89,9 @@ public sealed partial class MainViewModel
         previewBuild?.Cancel();
         previewBuild?.Dispose();
         previewBuild = null;
+        long now = Environment.TickCount64;
+        bool isQuickChange = now - lastSelectionAt < PreviewDelay.TotalMilliseconds;
+        lastSelectionAt = now;
         Preview = null;
         if (row == null || row.WhyNotPlayable.Length > 0)
         {
@@ -95,13 +101,18 @@ public sealed partial class MainViewModel
 
         PreviewHint = LoadingHint;
         var build = new CancellationTokenSource();
+        var token = build.Token;
         previewBuild = build;
         try
         {
-            await Task.Delay(PreviewDelay, build.Token);
+            if (isQuickChange)
+            {
+                await Task.Delay(PreviewDelay, token);
+            }
+
             IReadOnlyList<string> outputs = row.OutputPaths;
-            var (notes, problem) = await Task.Run(() => ReadPreview(outputs), build.Token);
-            if (build.IsCancellationRequested)
+            var (notes, problem) = await Task.Run(() => ReadPreview(outputs), token);
+            if (token.IsCancellationRequested)
             {
                 return;
             }
@@ -148,7 +159,7 @@ public sealed partial class MainViewModel
 
     private void OnLineTick(object? sender, EventArgs eventArgs)
     {
-        if (Preview == null || PlayingRow == null || PlayingRow != SelectedResult)
+        if (Preview == null || PlayingRow == null || PlayingRow != SelectedResult || !player.HasSound)
         {
             return;
         }

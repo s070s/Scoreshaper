@@ -41,7 +41,6 @@ public sealed class PartPreview : FrameworkElement
     private const double FullTurn = 360;
     private const double HueSector = 60;
     private const int SeekWhileDraggingMilliseconds = 100;
-    private const int WholeBarsOfBeats = 4;
 
     private readonly DrawingVisual lineVisual = new();
     private readonly TranslateTransform lineShift = new();
@@ -59,7 +58,14 @@ public sealed class PartPreview : FrameworkElement
         lineVisual.Transform = lineShift;
         AddVisualChild(lineVisual);
         SizeChanged += (_, _) => RebuildPicture();
-        Loaded += (_, _) => SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+        Loaded += (_, _) =>
+        {
+            SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+            if (picture == null && Preview != null)
+            {
+                RebuildPicture();
+            }
+        };
         Unloaded += (_, _) =>
         {
             SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
@@ -120,13 +126,20 @@ public sealed class PartPreview : FrameworkElement
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PartPreviewAutomationPeer(this);
 
-    /// <summary>Moves the line and the sound to a place (used by screen readers and the keys).</summary>
-    public void MoveTo(double seconds)
+    /// <summary>One bar at the line's place; the large step of a screen reader.</summary>
+    public double BarSeconds => Preview?.BarSecondsAt(shownSeconds) ?? 0;
+
+    /// <summary>Moves the line and the sound to a place (used by screen readers and the keys; a held key is throttled like a drag).</summary>
+    public void MoveTo(double seconds, bool force = true)
     {
         double clamped = Math.Clamp(seconds, 0, DurationSeconds);
         ShowLineAt(clamped);
-        lastSentSeconds = -1;
-        Send(clamped, force: true);
+        if (force)
+        {
+            lastSentSeconds = -1;
+        }
+
+        Send(clamped, force);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -161,7 +174,7 @@ public sealed class PartPreview : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (isDragging)
+        if (isDragging && e.LeftButton == MouseButtonState.Pressed)
         {
             DragTo(e.GetPosition(this).X, force: false);
         }
@@ -191,7 +204,28 @@ public sealed class PartPreview : FrameworkElement
 
         e.Handled = true;
         double step = e.Key == Key.Right ? BeatSeconds : -BeatSeconds;
-        MoveTo(shownSeconds + step);
+        MoveTo(shownSeconds + step, force: !e.IsRepeat);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (Preview != null && e.Key is (Key.Left or Key.Right))
+        {
+            // The place where the key was let go always reaches the sound.
+            Send(shownSeconds, force: true);
+        }
+    }
+
+    /// <summary>The mouse was taken away mid-drag (another window, Alt+Tab): the drag ends where the line is.</summary>
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        if (isDragging)
+        {
+            isDragging = false;
+            Send(shownSeconds, force: true);
+        }
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -331,7 +365,9 @@ public sealed class PartPreview : FrameworkElement
     /// <summary>One colour per track: the theme's note colour, turned around the colour wheel for each next track. High contrast keeps one colour.</summary>
     private uint[] TrackColours(int trackCount)
     {
-        var baseColour = (NoteBrush as SolidColorBrush)?.Color ?? Colors.Gray;
+        var baseColour = (NoteBrush as SolidColorBrush)?.Color
+            ?? (LineBrush as SolidColorBrush)?.Color
+            ?? SystemColors.HighlightColor;
         var colours = new uint[Math.Max(1, trackCount)];
         for (int track = 0; track < colours.Length; track++)
         {
@@ -395,14 +431,27 @@ public sealed class PartPreview : FrameworkElement
 
         public double SmallChange => strip.BeatSeconds;
 
-        public double LargeChange => strip.BeatSeconds * WholeBarsOfBeats;
+        public double LargeChange => strip.BarSeconds;
 
         public bool IsReadOnly => strip.Preview == null;
 
         public override object? GetPattern(PatternInterface patternInterface) =>
             patternInterface == PatternInterface.RangeValue ? this : base.GetPattern(patternInterface);
 
-        public void SetValue(double value) => strip.MoveTo(value);
+        public void SetValue(double value)
+        {
+            if (IsReadOnly)
+            {
+                throw new ElementNotEnabledException();
+            }
+
+            if (value < Minimum || value > Maximum)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "The place must be inside the part.");
+            }
+
+            strip.MoveTo(value);
+        }
 
         public void RaiseValueChanged(double oldValue, double newValue) =>
             RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldValue, newValue);

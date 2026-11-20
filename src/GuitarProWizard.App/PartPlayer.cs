@@ -27,6 +27,9 @@ public sealed class PartPlayer : IDisposable
     /// <summary>Raised when the sound ended by itself ("") or could not be played (a plain sentence).</summary>
     public event Action<string>? Finished;
 
+    /// <summary>True from Play until Stop: a file is loaded (the position means something only then).</summary>
+    public bool HasSound => current != null;
+
     /// <summary>Where the sound is now; the place it was moved to while Windows is still opening the file.</summary>
     public TimeSpan Position => isOpened ? player.Position : startAt;
 
@@ -60,6 +63,7 @@ public sealed class PartPlayer : IDisposable
         player.Close();
         current?.Dispose();
         current = null;
+        startAt = TimeSpan.Zero;
         isOpened = false;
     }
 
