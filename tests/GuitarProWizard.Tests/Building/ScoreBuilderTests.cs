@@ -129,6 +129,45 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public async Task Build_PartStartingOnTwoBarRepeatMarks_Finishes()
+    {
+        // Bars 3-6 repeat bars 1-2 with two-bar marks. A part from bar 4 gets the voices of bar 2 (it plays bar 2) and then of
+        // bar 1 (bar 5 plays bar 3, which plays bar 1), so the first bar's old link back to bar 1 pointed forward into the part:
+        // the rests made a loop and alphaTab's finish step never ended (seen on a real 16-bar part).
+        var score = TestSongs.FromAlphaTex(":4 r r r r | r r r r | r r r r | r r r r | r r r r | r r r r | 0.6 0.6 0.6 0.6 |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[2].SimileMark = SimileMark.FirstOfDouble;
+        bars[3].SimileMark = SimileMark.SecondOfDouble;
+        bars[4].SimileMark = SimileMark.FirstOfDouble;
+        bars[5].SimileMark = SimileMark.SecondOfDouble;
+        var pool = PoolFor(score);
+
+        var building = Task.Run(() => ScoreBuilder.Build(pool, [3, 4, 5, 6], [0], new KeepSettings()));
+
+        var firstDone = await Task.WhenAny(building, Task.Delay(TimeSpan.FromSeconds(30)));
+        Assert.True(firstDone == building, "building the part did not finish");
+        var part = (await building).Score;
+        Assert.Equal(4, part.MasterBars.Count);
+        Assert.Equal(4, ScoreFacts.CountNotes(part));
+        Assert.All(part.Tracks[0].Staves[0].Bars, bar => Assert.Equal(SimileMark.None, bar.SimileMark));
+    }
+
+    [Fact]
+    public void Build_BeatsLinkOnlyToBeatsOfThePart()
+    {
+        // A bar moved from the song still points to its old neighbours; a finished part must only point inside itself.
+        var pool = PoolForFrets(0, 2, 3, 5);
+
+        var part = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score;
+
+        var beats = ScoreFacts.AllBeats(part).ToList();
+        Assert.All(beats, beat => Assert.True(beat.PreviousBeat == null || beats.Contains(beat.PreviousBeat), "a beat points back outside the part"));
+        Assert.All(beats, beat => Assert.True(beat.NextBeat == null || beats.Contains(beat.NextBeat), "a beat points on outside the part"));
+        Assert.Same(beats[3], beats[4].PreviousBeat);
+        Assert.Same(beats[4], beats[3].NextBeat);
+    }
+
+    [Fact]
     public void CarryChords_BarFromAnotherLoad_BringsItsChordAlong()
     {
         // Each load of a Guitar Pro 3-5 song names its chords anew, so a bar from a later load uses unknown ids.

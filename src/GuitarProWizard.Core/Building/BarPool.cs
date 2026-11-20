@@ -170,6 +170,27 @@ public static class ScoreFacts
     {
         score.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(score);
+        ClearBeatLinksAtBarEdges(score);
         score.Finish(ScoreReader.CreateAlphaTabSettings());
+    }
+
+    /// <summary>
+    /// A moved bar or voice keeps the links of its first and last beats to its old neighbours in the song, which may sit in
+    /// another score or later in this one. alphaTab's finish step links the beats of neighbouring bars again, but never
+    /// clears the first bar's old link; two links of that kind can form a loop, and alphaTab's walk back over rests then
+    /// never ends. Cleared first, every beat links only to beats of this score, in its own order.
+    /// </summary>
+    private static void ClearBeatLinksAtBarEdges(Score score)
+    {
+        foreach (var voice in AllBars(score).SelectMany(bar => bar.Voices))
+        {
+            if (voice.Beats.Count == 0)
+            {
+                continue;
+            }
+
+            voice.Beats[0].PreviousBeat = null;
+            voice.Beats[voice.Beats.Count - 1].NextBeat = null;
+        }
     }
 }
