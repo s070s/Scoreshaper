@@ -1,0 +1,141 @@
+using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Core.Playback;
+
+/// <summary>The MIDI file to play for one part. A temporary one (made from a Guitar Pro part) is deleted by Dispose.</summary>
+public sealed class PlayableMidi : IDisposable
+{
+    private readonly string? temporaryFolder;
+
+    public PlayableMidi(string path, string? temporaryFolder = null)
+    {
+        Path = path;
+        this.temporaryFolder = temporaryFolder;
+    }
+
+    public string Path { get; }
+
+    /// <summary>Removes the temporary MIDI file and its folder; a part that plays from its own .mid file is left alone.</summary>
+    public void Dispose()
+    {
+        if (temporaryFolder == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.Delete(temporaryFolder, true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A temp file that is still in use is removed by the system's own temp clean-up later; playback must not fail on it.
+        }
+    }
+}
+
+/// <summary>
+/// Which file of a written part to play and how to make it playable. Listen-only: nothing is written into the output
+/// folder; a part saved only as Guitar Pro gets a temporary MIDI in the temp folder.
+/// </summary>
+public static partial class PartPlayback
+{
+    public const string TempFolderName = "ScoreShaper-play";
+
+    private const string NoMusicFileText = "This part has no MIDI or Guitar Pro file to play.";
+
+    // Files of a practice speed end in " (70%)"; the speed-up file in " (speed-up)".
+    [GeneratedRegex(@" \(\d+%\)$")]
+    private static partial Regex PracticeSpeedEnding();
+
+    /// <summary>"" when the part can be played, otherwise a plain sentence that says why not (shown as the Play tooltip).</summary>
+    public static string WhyNotPlayable(FileStatus status, IReadOnlyList<string> outputs) => status switch
+    {
+        FileStatus.Pending => "Preview only shows the plan. Press Process, then play a part.",
+        FileStatus.Processing => "This part is still being made.",
+        FileStatus.Failed => "This part failed, so there is no file to play.",
+        FileStatus.Skipped => "This part was skipped, so there is no new file to play.",
+        FileStatus.Cancelled => "This part was stopped before its files were written.",
+        _ => outputs.Any(IsMusicFile) ? "" : NoMusicFileText,
+    };
+
+    /// <summary>
+    /// The existing file to play: the one at full speed before practice-speed files and the speed-up file, and MIDI
+    /// before Guitar Pro; null when no such file exists.
+    /// </summary>
+    public static string? ChooseFile(IReadOnlyList<string> outputs) => outputs
+        .Where(output => IsMusicFile(output) && File.Exists(output))
+        .OrderBy(SpeedRank)
+        .ThenBy(output => IsMidi(output) ? 0 : 1)
+        .FirstOrDefault();
+
+    /// <summary>Finds or makes the MIDI to play. Problem is a short plain sentence when the part cannot be played.</summary>
+    public static bool TryPrepare(IReadOnlyList<string> outputs, out PlayableMidi? playable, out string problem, string? tempRoot = null)
+    {
+        playable = null;
+        problem = "";
+        var musicFiles = outputs.Where(IsMusicFile).ToList();
+        if (musicFiles.Count == 0)
+        {
+            problem = NoMusicFileText;
+            return false;
+        }
+
+        string? chosen = ChooseFile(outputs);
+        if (chosen == null)
+        {
+            problem = $"The file {Path.GetFileName(musicFiles[0])} is not there any more.";
+            return false;
+        }
+
+        if (IsMidi(chosen))
+        {
+            playable = new PlayableMidi(chosen);
+            return true;
+        }
+
+        return TryMakeTemporaryMidi(chosen, tempRoot ?? Path.Combine(Path.GetTempPath(), TempFolderName), out playable, out problem);
+    }
+
+    private static bool TryMakeTemporaryMidi(string guitarProPath, string tempRoot, out PlayableMidi? playable, out string problem)
+    {
+        playable = null;
+        problem = "";
+        string folder = Path.Combine(tempRoot, Guid.NewGuid().ToString("N"));
+        try
+        {
+            byte[] midi = MidiWriter.ToBytes(ScoreReader.LoadFile(guitarProPath));
+            Directory.CreateDirectory(folder);
+            string midiPath = Path.Combine(folder, Path.GetFileNameWithoutExtension(guitarProPath) + MidiWriter.Extension);
+            File.WriteAllBytes(midiPath, midi);
+            playable = new PlayableMidi(midiPath, folder);
+            return true;
+        }
+        catch (Exception error)
+        {
+            // Any reader or writer failure means this one part cannot be played; the window shows the sentence, never a crash.
+            new PlayableMidi("", folder).Dispose();
+            problem = $"This part cannot be played: {error.Message}";
+            return false;
+        }
+    }
+
+    private static int SpeedRank(string path)
+    {
+        string name = Path.GetFileNameWithoutExtension(path);
+        if (name.EndsWith($" ({OutputVariant.SpeedUpLabel})", StringComparison.Ordinal))
+        {
+            return 2;
+        }
+
+        return PracticeSpeedEnding().IsMatch(name) ? 1 : 0;
+    }
+
+    private static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsMusicFile(string path) =>
+        IsMidi(path) || Path.GetExtension(path).Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase);
+}
