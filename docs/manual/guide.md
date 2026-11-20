@@ -306,7 +306,7 @@ preparing practice material for your pupils. See Help → License agreement.
 
 ## Support
 
-Write through the store page where you bought ScoreShaper (Help → Support shows both links). Please include the
+Write to me through the store page where you got ScoreShaper (Help → Support shows both links). I reply within 1 week. Please include the
 version number from the window title (Help → About → **Copy support details**), the `log.txt` and `report.csv` files of the run (in the newest folder inside `_reports`; its name is the date and
 time), and after a "ScoreShaper hit a problem" message the newest file from the problem logs folder.
 
