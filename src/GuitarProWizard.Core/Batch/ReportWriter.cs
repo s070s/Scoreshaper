@@ -13,7 +13,7 @@ public static class ReportWriter
     private static readonly string[] Header =
     [
         "source", "outputs", "status", "original bars", "section", "boundary", "Patterns", "removed duplicates",
-        "same as", "tracks", "key", "level", "pitch changes", "warnings", "reason", "time taken (s)",
+        "same as", "tracks", "key", "level", "pitch changes", "warnings", "reason", "time taken (s)", "details",
     ];
 
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
@@ -34,15 +34,21 @@ public static class ReportWriter
         var csv = new StringBuilder();
         csv.AppendLine(string.Join(",", Header.Select(Quote)));
         var sortedFiles = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
-        foreach (var row in sortedFiles.SelectMany(ReportRows.Of))
+        foreach (var file in sortedFiles)
         {
-            AppendRow(csv, row);
+            // The library's own error text, for support, is shown once, on the song's first row.
+            string details = string.Join(" | ", file.Details);
+            var rows = ReportRows.Of(file);
+            for (int index = 0; index < rows.Count; index++)
+            {
+                AppendRow(csv, rows[index], index == 0 ? details : "");
+            }
         }
 
         return csv.ToString();
     }
 
-    private static void AppendRow(StringBuilder csv, ReportRow row)
+    private static void AppendRow(StringBuilder csv, ReportRow row, string details)
     {
         var part = row.Part;
         string[] cells = part == null
@@ -50,14 +56,14 @@ public static class ReportWriter
             [
                 row.File.RelativePath, "", row.File.Status.ToString(), "", "", "", "", "", "", "",
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
-                string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken),
+                string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken), details,
             ]
             :
             [
                 row.File.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
                 part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
-                string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken),
+                string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken), details,
             ];
         csv.AppendLine(string.Join(",", cells.Select(Quote)));
     }

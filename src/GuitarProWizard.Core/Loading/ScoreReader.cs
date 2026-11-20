@@ -64,11 +64,13 @@ public static class ScoreReader
             byte[] repacked;
             try
             {
-                repacked = RepackUncompressed(bytes);
+                repacked = Repack(bytes, CompressionLevel.NoCompression);
             }
             catch (InvalidDataException)
             {
-                throw firstError;
+                // Rethrown as it was, so its origin (alphaTab, not this line) stays known.
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
+                throw; // Never reached; the compiler does not know that the line above always throws.
             }
 
             return Import(repacked);
@@ -89,8 +91,7 @@ public static class ScoreReader
         long size = new FileInfo(path).Length;
         if (size > LargestSongFileBytes)
         {
-            throw new InvalidDataException(
-                $"the file is {size / (1024 * 1024)} MB, too big to be a song (the limit is {LargestSongFileBytes / (1024 * 1024)} MB).");
+            throw new InvalidDataException(ReadFailures.TooBig(size / (1024 * 1024), LargestSongFileBytes / (1024 * 1024)));
         }
 
         return File.ReadAllBytes(path);
@@ -107,7 +108,8 @@ public static class ScoreReader
         }
     }
 
-    private static byte[] RepackUncompressed(byte[] bytes)
+    /// <summary>The same entries packed again with the .NET zip classes (which store the right CRC-32 for each).</summary>
+    public static byte[] Repack(byte[] bytes, CompressionLevel level)
     {
         using var input = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using var output = new MemoryStream();
@@ -115,7 +117,7 @@ public static class ScoreReader
         {
             foreach (var entry in input.Entries)
             {
-                var newEntry = repacked.CreateEntry(entry.FullName, CompressionLevel.NoCompression);
+                var newEntry = repacked.CreateEntry(entry.FullName, level);
                 using var from = entry.Open();
                 using var to = newEntry.Open();
                 from.CopyTo(to);

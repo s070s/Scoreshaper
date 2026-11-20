@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using AlphaTab.Midi;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Loading;
@@ -14,7 +15,10 @@ public static class GuitarProWriter
     {
         try
         {
-            return TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro writer (alphaTab) did not finish for this part");
+            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro writer (alphaTab) did not finish for this part");
+            // alphaTab's zip writer stores a wrong CRC-32 for every entry (7-Zip and unzip say "bad CRC"); packing the same
+            // entries again stores the right ones and changes no content.
+            return ScoreReader.Repack(written, CompressionLevel.Optimal);
         }
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
         {

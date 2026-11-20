@@ -17,6 +17,15 @@ public sealed class BatchProcessor
     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
     private const int MostFoldersNamed = 3;
 
+    /// <summary>The kinds of files that can be read, so a folder of other formats gets an answer and not only "none found".</summary>
+    private static readonly string NoSongFilesText =
+        "No song files were found. Check the songs folder and, under File types, which kinds of files to read. " +
+        $"ScoreShaper reads Guitar Pro ({InputFileTypes.GuitarPro7}, {InputFileTypes.GuitarPro6}, {InputFileTypes.GuitarPro5}, " +
+        $"{InputFileTypes.GuitarPro4}, {InputFileTypes.GuitarPro3}), MIDI ({InputFileTypes.Midi}, {InputFileTypes.MidiLong}, {InputFileTypes.MidiRiff}), " +
+        $"MusicXML ({InputFileTypes.MusicXml}, {InputFileTypes.MusicXmlCompressed}, {InputFileTypes.MusicXmlPlain}), " +
+        $"Capella ({InputFileTypes.Capella}) and alphaTex ({InputFileTypes.AlphaTex}, {InputFileTypes.AlphaTexLong}) files. " +
+        "Other formats (.cap, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.";
+
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
 
@@ -63,6 +72,7 @@ public sealed class BatchProcessor
         private int nextCheckpoint;
         private CancellationToken token;
         private readonly List<string> unreadableFolders = [];
+        private readonly SkippedFiles notRead = new();
         private readonly HashSet<string>? onlyFiles;
         private HashSet<int> notProcessed = [];
         private PartRegister? register;
@@ -88,7 +98,7 @@ public sealed class BatchProcessor
             DateTime startedAt = DateTime.Now;
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
-            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders);
+            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead);
             unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
             if (onlyFiles != null)
             {
@@ -227,8 +237,8 @@ public sealed class BatchProcessor
                 filesDone++;
             }
 
+            // The raw error text is in the "details" column of report.csv, not in the log.
             log.Write(line);
-            finished.Details.ForEach(detail => log.Write($"Details for {finished.RelativePath}: {detail}"));
             RecordEstimateCheckpoint();
             Send(null, line, finished.Status);
         }
@@ -270,7 +280,8 @@ public sealed class BatchProcessor
                 Elapsed = clock(),
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
-            AddNotices(result, unreadableFolders);
+            // Songs picked again from a finished run were all found before; only a whole-folder run says what was left out.
+            AddNotices(result, unreadableFolders, onlyFiles == null ? notRead.Describe() : "");
             if (leftOutByLimit > 0)
             {
                 int saved = result.Files.Count - leftOutByLimit;
@@ -311,7 +322,7 @@ public sealed class BatchProcessor
         }
 
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
-        private static void AddNotices(BatchResult result, List<string> unreadableFolders)
+        private static void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
             if (unreadableFolders.Count > 0)
             {
@@ -330,9 +341,14 @@ public sealed class BatchProcessor
                     "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
             }
 
+            if (notReadText.Length > 0)
+            {
+                result.Notices.Add(notReadText);
+            }
+
             if (result.Files.Count == 0)
             {
-                result.Notices.Add("No song files were found. Check the songs folder and, under File types, which kinds of files to read.");
+                result.Notices.Add(NoSongFilesText);
             }
 
             int waiting = result.SongsNeedingKeyChoice.Count();

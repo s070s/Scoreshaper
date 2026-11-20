@@ -1,0 +1,220 @@
+using System.IO.Compression;
+using System.Text;
+using GuitarProWizard.Core.Midi;
+
+namespace GuitarProWizard.Core.Loading;
+
+/// <summary>
+/// The plain sentences a musician reads when a song file cannot be read, each with what to do next. Checks of our own
+/// throw one of these; for anything else (the file library's own sentences), <see cref="Describe"/> looks at the file
+/// and picks the sentence that fits. The raw text goes to the "details" column of report.csv.
+/// </summary>
+public static class ReadFailures
+{
+    public const string Empty = "This file is empty (0 bytes). Download or export it again.";
+    public const string CutShort = "This file ends too early; it was probably not downloaded completely. Download or export it again.";
+    public const string Damaged = "The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
+    public const string PasswordProtected = "This file is protected with a password. Remove the password and try again.";
+    public const string UnsupportedMidi = "This MIDI file counts time in video frames (SMPTE), which is not supported. Export it again as a standard MIDI file.";
+
+    private const int SharingViolation = 32;
+    private const int LockViolation = 33;
+    private const int WindowsErrorMask = 0xFFFF;
+    private const int BytesToLookAt = 512;
+    private const int OldGuitarProNameStart = 1;
+    private const string OldGuitarProName = "FICHIER GUITAR PRO";
+
+    // The zip's "end of central directory" record sits at the very end of a complete file, after at most this much comment.
+    private const int LongestZipEnd = 22 + 65535;
+    private const int ZipFlagsOffset = 8;
+    private const byte ZipEncryptedFlag = 1;
+
+    public static string DamagedBecause(string why) =>
+        $"The file is damaged ({why}) and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
+
+    public static string TooBig(long megabytes, long limitMegabytes) =>
+        $"This file is {megabytes} MB, too big to be a song (the limit is {limitMegabytes} MB). Check that it is a song file.";
+
+    public static string InUse(string fileName) =>
+        $"{fileName} is being used by another program. Close that program, then press Process again.";
+
+    public static string CannotOpen(string fileName) =>
+        $"ScoreShaper cannot open {fileName}. Check that the file is still there and not protected, then press Process again.";
+
+    public static string NotASong(string looksLike) =>
+        $"This is not a Guitar Pro, MIDI or MusicXML file{looksLike}. Check that it is a song file.";
+
+    /// <param name="logFile">The problem log that was saved, or "" when it could not be saved.</param>
+    public static string Unexpected(string logFile) => logFile.Length == 0
+        ? "ScoreShaper ran into an unexpected problem with this song."
+        : $"ScoreShaper ran into an unexpected problem with this song. Details were saved in {logFile}. Send that file through Help > Support.";
+
+    /// <summary>
+    /// True when the error was thrown by ScoreShaper's own code, not by a library or Windows. A library's error says the
+    /// file is bad; one of ours says ScoreShaper is (a bug that must not be blamed on the musician's file).
+    /// </summary>
+    public static bool IsFromScoreShaper(Exception error) =>
+        error.TargetSite?.DeclaringType?.Assembly == typeof(ReadFailures).Assembly;
+
+    /// <summary>The sentence for a song file that failed with this error: ours as it is, the library's replaced by what the file shows.</summary>
+    public static string Describe(Exception error, string path)
+    {
+        string fileName = Path.GetFileName(path);
+        if (error is IOException and not EndOfStreamException)
+        {
+            return IsFileInUse(error) ? InUse(fileName) : CannotOpen(fileName);
+        }
+
+        if (error is UnauthorizedAccessException)
+        {
+            return CannotOpen(fileName);
+        }
+
+        byte[]? bytes = TryReadBytes(path);
+        if (bytes != null && IsPasswordProtectedZip(bytes))
+        {
+            return PasswordProtected;
+        }
+
+        if (error is InvalidDataException && IsFromScoreShaper(error))
+        {
+            // Our own checks already say it in a plain sentence; the zip library's InvalidDataException does not.
+            return error.Message;
+        }
+
+        return bytes == null ? Damaged : Classify(bytes, error);
+    }
+
+    private static bool IsFileInUse(Exception error) => (error.HResult & WindowsErrorMask) is SharingViolation or LockViolation;
+
+    /// <summary>The file again, after it failed once; null when it cannot be read now or is too big to be a song.</summary>
+    private static byte[]? TryReadBytes(string path)
+    {
+        try
+        {
+            return new FileInfo(path).Length > ScoreReader.LargestSongFileBytes ? null : File.ReadAllBytes(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static string Classify(byte[] bytes, Exception error)
+    {
+        if (bytes.Length == 0)
+        {
+            return Empty;
+        }
+
+        bool endOfData = error is EndOfStreamException || error.Message.Contains("end of data", StringComparison.OrdinalIgnoreCase);
+        if (FileSignatures.IsZip(bytes))
+        {
+            return ClassifyZip(bytes);
+        }
+
+        if (FileSignatures.IsMidi(bytes) || FileSignatures.IsRiffMidi(bytes))
+        {
+            return MidiFileReader.EndsEarly(bytes) ? CutShort : Damaged;
+        }
+
+        string text = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, BytesToLookAt));
+        if (text.Contains("<html", StringComparison.OrdinalIgnoreCase) || text.Contains("<!doctype html", StringComparison.OrdinalIgnoreCase))
+        {
+            return NotASong(" (it looks like a web page)");
+        }
+
+        if (IsXml(bytes))
+        {
+            return EndsLikeXml(bytes) ? Damaged : CutShort;
+        }
+
+        if (FileSignatures.IsPackedGpx(bytes) || IsOldGuitarPro(bytes))
+        {
+            return endOfData ? CutShort : Damaged;
+        }
+
+        return NotASong(IsPlainText(bytes) ? " (it looks like plain text)" : "");
+    }
+
+    /// <summary>A zip that lost its end was cut short; one without a score inside is some other zip.</summary>
+    private static string ClassifyZip(byte[] bytes)
+    {
+        int tailStart = Math.Max(0, bytes.Length - LongestZipEnd);
+        if (bytes.AsSpan(tailStart).IndexOf("PK\u0005\u0006"u8) < 0)
+        {
+            return CutShort;
+        }
+
+        try
+        {
+            using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            bool hasScore = archive.Entries.Any(entry =>
+                entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase)
+                || entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
+            return hasScore ? Damaged : NotASong("");
+        }
+        catch (InvalidDataException)
+        {
+            return Damaged;
+        }
+    }
+
+    /// <summary>True when a zip marks one of its files as encrypted (the first flag of each entry in the central directory).</summary>
+    private static bool IsPasswordProtectedZip(byte[] bytes)
+    {
+        if (!FileSignatures.IsZip(bytes))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<byte> centralEntry = "PK\u0001\u0002"u8;
+        int start = 0;
+        while (start < bytes.Length)
+        {
+            int found = bytes.AsSpan(start).IndexOf(centralEntry);
+            if (found < 0)
+            {
+                return false;
+            }
+
+            int position = start + found;
+            if (position + ZipFlagsOffset < bytes.Length && (bytes[position + ZipFlagsOffset] & ZipEncryptedFlag) != 0)
+            {
+                return true;
+            }
+
+            start = position + centralEntry.Length;
+        }
+
+        return false;
+    }
+
+    private static bool IsXml(byte[] bytes) =>
+        FileSignatures.StartsWith(bytes, "<") || FileSignatures.StartsWith(bytes, "﻿") || FileSignatures.StartsWith(bytes, "BCFS");
+
+    /// <summary>A complete XML file ends with the closing mark of its last tag.</summary>
+    private static bool EndsLikeXml(byte[] bytes)
+    {
+        int last = bytes.Length - 1;
+        while (last >= 0 && bytes[last] is (byte)' ' or (byte)'\r' or (byte)'\n' or (byte)'\t')
+        {
+            last--;
+        }
+
+        return last >= 0 && bytes[last] == (byte)'>';
+    }
+
+    private static bool IsOldGuitarPro(byte[] bytes)
+    {
+        byte[] name = Encoding.ASCII.GetBytes(OldGuitarProName);
+        return bytes.Length > OldGuitarProNameStart + name.Length
+            && bytes.AsSpan(OldGuitarProNameStart, name.Length).SequenceEqual(name);
+    }
+
+    /// <summary>Text has no control characters other than tab and line breaks; music files and random data do.</summary>
+    private static bool IsPlainText(byte[] bytes)
+    {
+        return bytes.Take(BytesToLookAt).All(value => value >= ' ' && value != 0x7F || value is (byte)'\t' or (byte)'\r' or (byte)'\n');
+    }
+}

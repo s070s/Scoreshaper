@@ -45,7 +45,7 @@ The results appear on the right, one row per part. **Open results** opens the sa
 |---|---|---|
 | Guitar Pro 7 and 8 | `.gp` | Yes |
 | Guitar Pro 3 to 6 | `.gp3`, `.gp4`, `.gp5`, `.gpx` | Yes |
-| MIDI | `.mid`, `.midi` | Yes |
+| MIDI | `.mid`, `.midi`, `.rmi` | Yes |
 | MusicXML (compressed or named .musicxml) | `.mxl`, `.musicxml` | Yes |
 | MusicXML saved as plain `.xml` | `.xml` | No: tick `.xml` under **File types** |
 | Capella | `.capx` | Yes |
@@ -307,7 +307,7 @@ preparing practice material for your pupils. See Help → License agreement.
 ## Support
 
 Write through the store page where you bought ScoreShaper (Help → Support shows both links). Please include the
-version number from the window title (Help → About → **Copy support details**), the `log.txt` of the run (in the newest folder inside `_reports`; its name is the date and
+version number from the window title (Help → About → **Copy support details**), the `log.txt` and `report.csv` files of the run (in the newest folder inside `_reports`; its name is the date and
 time), and after a "ScoreShaper hit a problem" message the newest file from the problem logs folder.
 
 *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or

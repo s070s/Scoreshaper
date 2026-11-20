@@ -127,7 +127,7 @@ MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked), Capella (`.capx`) 
 
 ## MIDI input
 
-MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" under File types on the Start tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
+MIDI files (`.mid`, `.midi`, and `.rmi`, a MIDI file in a RIFF wrapper) are read like Guitar Pro files (tick "MIDI (.mid)" under File types on the Start tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
 
 - Each MIDI track and instrument becomes a track; channel 10 becomes drums. Channels of one track that set the same instrument are joined (some writers put bent notes on a second channel); channels that never set an instrument stay separate tracks. Track names, instruments, time signatures and tempo changes are kept; a tempo change inside a bar stays at its place in the bar.
 - Timing is rounded beat by beat: to 32nd notes, or to 16th-note triplets when a beat's notes clearly fit triplets better (this also covers swing). On MIDI copies of 146 songs 98.3% of notes start at exactly the right time (a straight 32nd grid alone could reach at most 92.9%). Beats that mix triplets with straight notes, quintuplets and 32nd-note triplets are rounded to the nearest point.
@@ -138,7 +138,7 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 ## Output
 
 - `<output>/<same subfolders as input>/<song>/<song> - 01 - <section>.gp` (and `.mid`).
-- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, key, level, pitch changes, warnings, time taken).
+- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, key, level, pitch changes, warnings, reason, time taken, details: the file library's own error text for a song that could not be read, kept for support).
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
@@ -164,7 +164,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - D.C./D.S./Coda jumps are not written out (a warning is shown).
 - "Write out repeats" reads endings the way written music does: "1.", "2.", "3." play in turn, whatever count the repeat signs carry. alphaTab's own playback (and so MIDI of songs with repeats not written out) can differ on unusual ending layouts.
 - Section finding from the music is a rule-based estimate; section markers always win.
-- Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with alphaTab's reason. The app first retries Guitar Pro 7/8 archives after unpacking them itself.
+- Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with a plain reason and what to do (the library's own error text is kept in the "details" column of report.csv). The app first retries Guitar Pro 7/8 archives after unpacking them itself.
 - Preview plans every part and file name but does not build the scores, so problems that only appear while building (for example a failed "After split" track merge) show up during Process.
 - "File per track" and "File per family" plan each track or family on its own (its own sections, Patterns and duplicate removal).
 - alphaTab can get stuck writing rare content (seen once: MIDI for a merged song). Each Guitar Pro or MIDI write has a 60-second limit; after that the part fails with a clear reason. The stuck work keeps one processor core busy until the app or command ends.

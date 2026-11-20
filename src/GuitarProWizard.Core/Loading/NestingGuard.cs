@@ -14,7 +14,7 @@ public static class NestingGuard
     private const int MostXmlLevels = 1000;
     /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
     private const int LargestUnpackedGpx = 200 * 1024 * 1024;
-    private const string TooDeepMessage = "The file is nested too deeply to be read safely; it is probably damaged.";
+    private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
     public static void Check(byte[] bytes)
     {
@@ -101,7 +101,7 @@ public static class NestingGuard
         int expectedLength = BitConverter.ToInt32(bytes, 4);
         if (expectedLength < 0 || expectedLength > LargestUnpackedGpx)
         {
-            throw new InvalidDataException("The file unpacks to more data than a song can hold; it is probably damaged.");
+            throw new InvalidDataException(ReadFailures.DamagedBecause("it unpacks to more data than a song can hold"));
         }
 
         var bits = new BitReader(bytes, HeaderLength);
@@ -133,7 +133,7 @@ public static class NestingGuard
         int start = unpacked.Count - offset;
         if (offset == 0 || start < 0)
         {
-            throw new InvalidDataException("The file is damaged.");
+            throw new InvalidDataException(ReadFailures.Damaged);
         }
 
         int count = Math.Min(offset, size);

@@ -193,7 +193,7 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal(1, result.Failed);
         Assert.Equal(2, result.Successful);
         var broken = result.Files.Single(file => file.RelativePath == "broken.gp5");
-        Assert.StartsWith("Could not read this file", broken.Reason);
+        Assert.StartsWith("This is not a Guitar Pro, MIDI or MusicXML file", broken.Reason);
         string csv = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.ReportFileName));
         Assert.Contains("song.gp", csv);
         Assert.Contains("\"1-8\"", csv);
