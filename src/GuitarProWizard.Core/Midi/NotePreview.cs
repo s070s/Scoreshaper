@@ -51,7 +51,9 @@ public sealed class TempoClock
         startTicks = [.. segments.Select(segment => segment.Tick)];
         startSeconds = [.. segments.Select(segment => segment.Seconds)];
         secondsPerTick = [.. segments.Select(segment => segment.PerTick)];
-        var ordered = song.TimeSignatures.Where(signature => signature.Numerator > 0 && signature.Denominator > 0).OrderBy(signature => signature.Tick).ToList();
+        // Two signatures on the same tick: the later one wins, as with tempo changes above.
+        var ordered = song.TimeSignatures.Where(signature => signature.Numerator > 0 && signature.Denominator > 0)
+            .OrderBy(signature => signature.Tick).GroupBy(signature => signature.Tick).Select(group => group.Last()).ToList();
         if (ordered.Count == 0 || ordered[0].Tick > 0)
         {
             ordered.Insert(0, new MidiTimeSignature(0, DefaultNumerator, DefaultDenominator));

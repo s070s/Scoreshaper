@@ -48,6 +48,10 @@ public sealed class PartPreview : FrameworkElement
     private CancellationTokenSource? build;
     private double shownSeconds;
     private bool isDragging;
+    // A held arrow key moves the line on its own, like a drag, until the key comes up.
+    private bool isKeyHeld;
+    // A place that Send held back (too soon after the last seek) and that has not reached the sound yet.
+    private bool hasHeldBackSeek;
     private double lastSentSeconds = -1;
     private long lastSentAt;
 
@@ -203,6 +207,11 @@ public sealed class PartPreview : FrameworkElement
         }
 
         e.Handled = true;
+        if (e.IsRepeat)
+        {
+            isKeyHeld = true;
+        }
+
         double step = e.Key == Key.Right ? BeatSeconds : -BeatSeconds;
         MoveTo(shownSeconds + step, force: !e.IsRepeat);
     }
@@ -210,9 +219,15 @@ public sealed class PartPreview : FrameworkElement
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (Preview != null && e.Key is (Key.Left or Key.Right))
+        if (Preview == null || e.Key is not (Key.Left or Key.Right))
         {
-            // The place where the key was let go always reaches the sound.
+            return;
+        }
+
+        isKeyHeld = false;
+        // The place where a held key was let go reaches the sound; a single press already sent its place.
+        if (hasHeldBackSeek)
+        {
             Send(shownSeconds, force: true);
         }
     }
@@ -240,7 +255,7 @@ public sealed class PartPreview : FrameworkElement
     private static void OnPositionChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs)
     {
         var strip = (PartPreview)owner;
-        if (!strip.isDragging)
+        if (!strip.isDragging && !strip.isKeyHeld)
         {
             strip.ShowLineAt((double)eventArgs.NewValue);
         }
@@ -267,11 +282,18 @@ public sealed class PartPreview : FrameworkElement
     {
         long now = Environment.TickCount64;
         bool tooSoon = !force && now - lastSentAt < SeekWhileDraggingMilliseconds;
-        if (tooSoon || seconds == lastSentSeconds)
+        if (tooSoon)
+        {
+            hasHeldBackSeek = true;
+            return;
+        }
+
+        if (seconds == lastSentSeconds)
         {
             return;
         }
 
+        hasHeldBackSeek = false;
         lastSentSeconds = seconds;
         lastSentAt = now;
         SeekRequested?.Invoke(seconds);
@@ -313,7 +335,7 @@ public sealed class PartPreview : FrameworkElement
         build?.Dispose();
         build = null;
         DrawLine();
-        ShowLineAt(isDragging ? shownSeconds : Position);
+        ShowLineAt(isDragging || isKeyHeld ? shownSeconds : Position);
         var notes = Preview;
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int pixelWidth = (int)Math.Round(ActualWidth * scale);

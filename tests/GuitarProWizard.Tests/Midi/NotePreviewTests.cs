@@ -105,6 +105,24 @@ public class NotePreviewTests
     }
 
     [Fact]
+    public void TempoClock_TwoTimeSignaturesOnOneTick_TheLaterOneWins()
+    {
+        var song = Song();
+        song.TimeSignatures.Add(new MidiTimeSignature(0, 4, 4));
+        song.TimeSignatures.Add(new MidiTimeSignature(Bar, 3, 4));
+        song.TimeSignatures.Add(new MidiTimeSignature(Bar, 6, 8));
+        song.TimeSignatures.Add(new MidiTimeSignature(Bar, 2, 2));
+
+        var clock = new TempoClock(song);
+
+        // exactly on the tick of the change, where a search can land on any of the three
+        Assert.Equal(1.0, clock.BeatSecondsAt(2.0), 6);
+        Assert.Equal(2.0, clock.BarSecondsAt(2.0), 6);
+        Assert.Equal(1.0, clock.BeatSecondsAt(2.5), 6);
+        Assert.Equal(2.0, clock.BarSecondsAt(2.5), 6);
+    }
+
+    [Fact]
     public void Reduce_SpeedUpFile_PutsTheNotesWhereTheyAreHeard()
     {
         var preview = NotePreview.From(SpeedUpSong());
