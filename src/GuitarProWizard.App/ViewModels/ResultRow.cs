@@ -1,17 +1,30 @@
 using System.Globalization;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
 
-/// <summary>One row of the preview/result table: one part, or one file that has no parts.</summary>
-public sealed class ResultRow
+/// <summary>How a status cell looks: the icon and its colour.</summary>
+public enum StatusLevel { None, Good, Neutral, Check, Failed }
+
+/// <summary>One label and value of the details strip.</summary>
+public sealed record DetailLine(string Label, string Value)
+{
+    /// <summary>What a screen reader reads for the line.</summary>
+    public override string ToString() => $"{Label}: {Value}";
+}
+
+/// <summary>
+/// One row of the results table: a song row (the header of its parts, which can be opened and closed) or one part of a song.
+/// A song that has no parts (failed, skipped) is only its song row.
+/// </summary>
+public sealed partial class ResultRow : ObservableObject
 {
     private const string NoteSeparator = "; ";
-    private const string SongRowText = "(song)";
-    private const string FailedMark = "✗ ";
     private const string NameShortenedNote = "File name shortened to fit";
+    private const string OpenTheSongText = "Open the song and select a part to hear it.";
 
     /// <summary>The song's path inside the songs folder: the key of the row (the table shows SongName, its tooltip shows this).</summary>
     public string File { get; init; } = "";
@@ -24,14 +37,44 @@ public sealed class ResultRow
     /// <summary>The instrument (family or track) when each gets its own files, otherwise "".</summary>
     public string Group { get; init; } = "";
 
-    /// <summary>True for a row about the whole song (for example one that failed), not about one part.</summary>
+    /// <summary>True for the row of a whole song: it holds the song's key and level and opens and closes its parts.</summary>
     public bool IsSongRow { get; init; }
 
+    /// <summary>How many part rows follow a song row (0 for a song that has none).</summary>
+    public int PartCount { get; init; }
+
+    /// <summary>True for a song row that has part rows under it, so it shows the arrow.</summary>
+    public bool HasParts => IsSongRow && PartCount > 0;
+
+    /// <summary>True for a song that was skipped, or a part that was left out: "Hide skipped" hides it.</summary>
+    public bool IsSkipped { get; init; }
+
+    /// <summary>Whether the parts of this song row are shown.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RowName))]
+    private bool isExpanded;
+
+    /// <summary>True while this row's sound plays: its icon is Stop.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayGlyph), nameof(PlayButtonName))]
+    private bool isPlaying;
+
+    private const string PlayIcon = "";
+    private const string StopIcon = "";
+
+    public string PlayGlyph => IsPlaying ? StopIcon : PlayIcon;
+
+    /// <summary>The screen-reader name of the row's play icon.</summary>
+    public string PlayButtonName => $"{(IsPlaying ? "Stop" : "Play")} {PlayName}";
+
+    /// <summary>True for a part row that can be played (it has a play icon).</summary>
+    public bool CanPlay => !IsSongRow && WhyNotPlayable.Length == 0;
+
     /// <summary>
-    /// The Part cell: the part's number ("Guitar · 3" when the output is per instrument), "(song)" for a row about the
-    /// whole song, and no number for a part left out as a repeat (only written parts are numbered).
+    /// The first cell: the song's name on a song row; on a part row the part's number ("Guitar · 3" when the output is per
+    /// instrument), and no number for a part left out as a repeat (only written parts are numbered).
     /// </summary>
-    public string PartText => IsSongRow ? SongRowText : PartLabel();
+    public string PartText => IsSongRow ? SongName : PartLabel();
 
     private string PartLabel()
     {
@@ -45,6 +88,27 @@ public sealed class ResultRow
 
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";
+
+    /// <summary>The Section cell: "5 parts" on a song row that has parts, the plain reason on one that has none, else the section.</summary>
+    public string SectionText
+    {
+        get
+        {
+            // The plain reason of a failed row comes first: it is what the buyer needs to see.
+            if (IsFailed && Notes.Length > 0)
+            {
+                return Notes;
+            }
+
+            if (!IsSongRow)
+            {
+                return Section;
+            }
+
+            return PartCount > 0 ? ResultWords.Parts(PartCount) : Notes;
+        }
+    }
+
     public string CutReason { get; init; } = "";
     public string Patterns { get; init; } = "";
     public string RemovedDuplicates { get; init; } = "";
@@ -53,7 +117,12 @@ public sealed class ResultRow
     public string Key { get; init; } = "";
     public string Level { get; init; } = "";
     public string FileNames { get; init; } = "";
+
+    /// <summary>The status word ("Done", "Done, check", "Failed", "Skipped", "Stopped", "Ready"); "" on a song row whose parts say it.</summary>
     public string Status { get; init; } = "";
+
+    /// <summary>The icon and colour of the status word.</summary>
+    public StatusLevel StatusKind { get; init; } = StatusLevel.None;
 
     /// <summary>True for a failed row (its Status says so with a red cross, and its notes show in full).</summary>
     public bool IsFailed { get; init; }
@@ -71,23 +140,89 @@ public sealed class ResultRow
     /// <summary>The name shown while the row plays, like "song.gp, part 2".</summary>
     public string PlayName => Part.Length > 0 ? $"{SongName}, part {Part}" : SongName;
 
-    /// <summary>The same rows as report.csv (see ReportRows), so song warnings and failures show in the app too.</summary>
-    public static IEnumerable<ResultRow> FromFileReport(FileReport file) => ReportRows.Of(file).Select(FromRow);
-
-    private static ResultRow FromRow(ReportRow row) => row.Part == null ? FromSong(row) : FromPart(row, row.Part);
-
-    private static ResultRow FromSong(ReportRow row) => new()
+    /// <summary>The second line of the Now playing bar: the part and its section, or how many parts a song has.</summary>
+    public string NowPlayingDetail
     {
-        File = DisplayName(row.File),
-        IsSongRow = true,
-        Key = row.File.KeyText,
-        Level = row.File.LevelText,
-        Status = StatusText(row.File.Status, row.DoneKind),
-        IsFailed = row.File.Status == FileStatus.Failed,
-        NeedsAttention = NeedsAttentionOf(row.DoneKind),
-        Notes = JoinNotes("", row.Reason, [.. row.File.Changes, .. row.Warnings]),
-        WhyNotPlayable = PartPlayback.WhyNotPlayable(row.File.Status, []),
-    };
+        get
+        {
+            if (IsSongRow)
+            {
+                return PartCount > 0 ? ResultWords.Parts(PartCount) : Status;
+            }
+
+            string part = PartText.Length > 0 ? $"Part {PartText}" : "Part left out";
+            return Section.Length > 0 ? $"{part} · {Section}" : part;
+        }
+    }
+
+    /// <summary>The other columns of the row for the details strip; a value that is empty is left out.</summary>
+    public IReadOnlyList<DetailLine> Details() =>
+        new DetailLine[]
+        {
+            new("Notes", Notes),
+            new("New files", FileNames),
+            new("Cut at", CutReason),
+            new("Repeats", Patterns),
+            new("Left-out repeats", RemovedDuplicates),
+            new("Same as", SameAs),
+            new("Tracks", Tracks),
+        }.Where(line => line.Value.Length > 0).ToList();
+
+    /// <summary>The name a screen reader reads for the row; a song row also says whether its parts are shown.</summary>
+    public string RowName => HasParts ? $"{this}, {(IsExpanded ? "open" : "closed")}" : ToString();
+
+    /// <summary>The name a screen reader reads for the row (without the open or closed word).</summary>
+    public override string ToString()
+    {
+        if (IsSongRow)
+        {
+            string parts = PartCount > 0 ? $", {ResultWords.Parts(PartCount)}" : "";
+            string status = Status.Length > 0 ? $", {Status}" : "";
+            return $"{SongName}{parts}{status}";
+        }
+
+        string bars = OriginalBars.Length > 0 ? $", bars {OriginalBars}" : "";
+        return $"{PlayName}{bars}, {Status}";
+    }
+
+    /// <summary>The song row of each song, then its part rows, in the order of report.csv (see ReportRows), so warnings and failures show in the app too.</summary>
+    public static IEnumerable<ResultRow> FromFileReport(FileReport file)
+    {
+        var rows = ReportRows.Of(file);
+        var partRows = rows.Where(row => row.Part != null).ToList();
+        ReportRow? songRow = rows.FirstOrDefault(row => row.Part == null);
+        yield return SongRowOf(file, songRow, partRows.Count);
+        foreach (ReportRow row in partRows)
+        {
+            yield return FromPart(row, row.Part!);
+        }
+    }
+
+    /// <summary>The song row shows the song's own status only when the parts below it do not say it (failed, skipped, stopped, notes to check).</summary>
+    private static ResultRow SongRowOf(FileReport file, ReportRow? songRow, int partCount)
+    {
+        DoneKind doneKind = file.DoneKind;
+        // The parts below a song row say "Done"; a song without parts (a catalog run) says it itself.
+        bool isPlainDone = file.Status is FileStatus.Success or FileStatus.Pending && doneKind == DoneKind.Plain && partCount > 0;
+        string reason = songRow?.Reason ?? file.Reason;
+        return new ResultRow
+        {
+            File = DisplayName(file),
+            IsSongRow = true,
+            PartCount = partCount,
+            Key = file.KeyText,
+            Level = file.LevelText,
+            Status = isPlainDone ? "" : StatusText(file.Status, doneKind),
+            StatusKind = isPlainDone ? StatusLevel.None : LevelOf(file.Status, doneKind),
+            IsFailed = file.Status == FileStatus.Failed,
+            IsSkipped = file.Status == FileStatus.Skipped,
+            NeedsAttention = NeedsAttentionOf(doneKind),
+            Notes = JoinNotes("", reason, [.. file.Changes, .. (songRow?.Warnings ?? [])]),
+            WhyNotPlayable = partCount > 0 ? OpenTheSongText : PartPlayback.WhyNotPlayable(file.Status, []),
+            // A song that failed and has parts shows them at once, so the part that failed is in view.
+            IsExpanded = file.Status == FileStatus.Failed && partCount > 0,
+        };
+    }
 
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
@@ -102,11 +237,13 @@ public sealed class ResultRow
         RemovedDuplicates = part.RemovedDuplicates,
         SameAs = part.SameAs,
         Tracks = part.Tracks,
-        Key = row.File.KeyText,
-        Level = row.File.LevelText,
+        Key = "",
+        Level = "",
         FileNames = ResultWords.FileNames(part.Outputs, TempoOf(row.File)),
         Status = StatusText(part.Status, row.DoneKind),
+        StatusKind = LevelOf(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
+        IsSkipped = part.Status == FileStatus.Skipped,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(part.LeftOutSummary, row.Reason, WarningsWithNameNote(row, part)),
         OutputPaths = [.. part.Outputs],
@@ -129,15 +266,23 @@ public sealed class ResultRow
 
     private static bool NeedsAttentionOf(DoneKind doneKind) => doneKind is DoneKind.Check or DoneKind.SheetMissing;
 
+    private static StatusLevel LevelOf(FileStatus status, DoneKind doneKind)
+    {
+        return status switch
+        {
+            FileStatus.Failed => StatusLevel.Failed,
+            FileStatus.Skipped or FileStatus.Cancelled => StatusLevel.Check,
+            _ when doneKind is DoneKind.Check or DoneKind.SheetMissing => StatusLevel.Check,
+            _ when doneKind == DoneKind.Unchanged => StatusLevel.Neutral,
+            _ => StatusLevel.Good,
+        };
+    }
+
     /// <summary>
     /// Plain status words: "Ready" (Preview: would be written), "Done" (also "Done, check", "Done, unchanged",
-    /// "Done, sheet missing"), "✗ Failed", "Skipped", "Stopped".
+    /// "Done, sheet missing"), "Failed", "Skipped", "Stopped". The icon beside the word says it with a symbol.
     /// </summary>
-    public static string StatusText(FileStatus status, DoneKind doneKind = DoneKind.Plain)
-    {
-        string word = StatusWords.Of(status, doneKind);
-        return status == FileStatus.Failed ? FailedMark + word : word;
-    }
+    public static string StatusText(FileStatus status, DoneKind doneKind = DoneKind.Plain) => StatusWords.Of(status, doneKind);
 
     private static string DisplayName(FileReport file)
     {

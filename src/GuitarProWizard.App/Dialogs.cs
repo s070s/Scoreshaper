@@ -139,6 +139,22 @@ public static class Dialogs
         return answer == MessageBoxResult.Yes;
     }
 
+    private static DetailsWindow? detailsWindow;
+
+    /// <summary>Opens the Details page (the log); when it is open already, brings it to the front.</summary>
+    public static void ShowDetails(ViewModels.MainViewModel viewModel)
+    {
+        if (detailsWindow != null)
+        {
+            detailsWindow.Activate();
+            return;
+        }
+
+        detailsWindow = new DetailsWindow(viewModel) { Owner = Application.Current.MainWindow };
+        detailsWindow.Closed += (_, _) => detailsWindow = null;
+        detailsWindow.Show();
+    }
+
     /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem (naming the folder as "folderName").</summary>
     public static string OpenFolder(string folder, string folderName)
     {

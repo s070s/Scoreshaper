@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Any problem at all, also one the window does not show yet (an empty folder box): Preview and Process wait for it.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand),
-        nameof(ToggleWatchCommand))]
+        nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool hasProblems;
 
     /// <summary>Problems that are in the list in the run area (the red settings notice); false while there is nothing to list.</summary>

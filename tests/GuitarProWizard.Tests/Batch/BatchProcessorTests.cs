@@ -321,6 +321,45 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_SecondRun_ExistingFilesNoticeOffersRunAgainAndReplace()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        string existing = Assert.Single(second.Notices, notice => notice.Contains("already exist", StringComparison.Ordinal));
+        Assert.Equal(NoticeAction.RunAgainAndReplace, second.ActionOf(existing));
+    }
+
+    [Fact]
+    public async Task Process_WithDamagedSongs_FailedNoticeOffersShowFailed_AndOtherNoticesOfferNothing()
+    {
+        var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        Assert.Equal(NoticeAction.ShowFailed, result.ActionOf(result.FailedNotice()));
+        Assert.Equal(NoticeAction.None, result.ActionOf("Some other notice."));
+    }
+
+    [Fact]
+    public async Task Process_WithASongLimit_DemoNoticeOffersBuy()
+    {
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        string demo = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
+        Assert.Equal(NoticeAction.Buy, result.ActionOf(demo));
+    }
+
+    [Fact]
+    public async Task Preview_WithASongLimit_DemoNoticeOffersBuy()
+    {
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+
+        string demo = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
+        Assert.Equal(NoticeAction.Buy, result.ActionOf(demo));
+    }
+
+    [Fact]
     public async Task Process_SecondRun_NoticeNamesTheOutputTab_AndTheSkippedSongsAreAlreadyThere()
     {
         var settings = SettingsFor("Every 8 bars");

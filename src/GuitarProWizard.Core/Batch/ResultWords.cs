@@ -19,12 +19,17 @@ public static class ResultWords
     /// <summary>"Song 15 of 40" while a run goes on.</summary>
     public static string SongProgress(int done, int total) => total == 0 ? "Starting…" : $"Song {done} of {total}";
 
-    /// <summary>"60 parts from 12 songs" after a run; "20 parts from 15 of 40 songs" when the run was stopped.</summary>
-    public static string PartsFromSongs(int parts, int finished, int total)
+    public static string Parts(int count) => count == 1 ? "1 part" : $"{count} parts";
+
+    /// <summary>
+    /// The summary line after a run: "60 parts from 12 songs, 3 skipped"; "20 parts from 15 of 40 songs" when the run was
+    /// stopped. The skipped count is the one of the Skipped chips, and is left out when no song was skipped.
+    /// </summary>
+    public static string PartsFromSongs(int parts, int finished, int total, int skipped = 0)
     {
-        string partsText = parts == 1 ? "1 part" : $"{parts} parts";
         string songsText = finished == total ? Songs(finished) : $"{finished} of {total} songs";
-        return $"{partsText} from {songsText}";
+        string skippedText = skipped > 0 ? $", {skipped} skipped" : "";
+        return $"{Parts(parts)} from {songsText}{skippedText}";
     }
 
     /// <summary>

@@ -104,7 +104,8 @@ public static class MidiWriter
 }
 
 /// <summary>
-/// alphaTab can loop forever on rare content; such a part fails with a clear reason instead of blocking the batch.
+/// alphaTab can loop forever on rare content. Its writers and its finish step after bars or tracks moved run under this
+/// limit, so such a part or song fails with a clear reason instead of blocking the batch.
 /// The stuck work cannot be stopped in .NET, so it runs on a background thread that ends with the program.
 /// </summary>
 public static class TimeLimit

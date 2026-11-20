@@ -1,0 +1,108 @@
+using System.Collections.Specialized;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using GuitarProWizard.App.ViewModels;
+
+namespace GuitarProWizard.App;
+
+/// <summary>The Details page: the log of the run with Copy and Open report folder. It stays open and follows the log while a run goes on.</summary>
+public partial class DetailsWindow : Window
+{
+    private readonly MainViewModel viewModel;
+
+    /// <summary>True while a scroll of the log list waits for the dispatcher, so a burst of lines scrolls once.</summary>
+    private bool scrollQueued;
+
+    public DetailsWindow(MainViewModel viewModel)
+    {
+        InitializeComponent();
+        this.viewModel = viewModel;
+        DataContext = viewModel;
+        viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        // The page opens at the newest line, not at the top.
+        Loaded += (_, _) => QueueScroll();
+        Closed += (_, _) => viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
+    }
+
+    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => QueueScroll();
+
+    /// <summary>
+    /// Scrolling inside the change event lays the list out before the list has taken the change, which ends the program
+    /// with "An ItemsControl is inconsistent with its items source". So the scroll waits until the change is finished.
+    /// </summary>
+    private void QueueScroll()
+    {
+        if (scrollQueued)
+        {
+            return;
+        }
+
+        scrollQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, ScrollToEnd);
+    }
+
+    private void ScrollToEnd()
+    {
+        scrollQueued = false;
+        if (viewModel.LogLines.Count == 0)
+        {
+            return;
+        }
+
+        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
+        FindScrollViewer(LogList)?.ScrollToEnd();
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject parent)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+
+            var found = FindScrollViewer(child);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Copies every line of the log; another program may hold the clipboard, then the buyer is told to select the text instead.</summary>
+    private void OnCopyClick(object sender, RoutedEventArgs eventArgs)
+    {
+        try
+        {
+            Clipboard.SetText(string.Join(Environment.NewLine, viewModel.LogLines));
+        }
+        catch (COMException)
+        {
+            Dialogs.ShowProblem("Could not copy. Select the lines and press Ctrl+C instead.");
+        }
+    }
+
+    /// <summary>A double-click on the log's "Report saved in ..." line opens that report folder.</summary>
+    private void OnLogDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        if (LogList.SelectedItem is not string line || !line.StartsWith(MainViewModel.ReportSavedPrefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string folder = line[MainViewModel.ReportSavedPrefix.Length..];
+        string problem = Directory.Exists(folder) ? Dialogs.OpenFolder(folder, "the report folder") : "The report folder does not exist any more.";
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
+        }
+    }
+}

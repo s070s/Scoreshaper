@@ -44,6 +44,10 @@ public static class ReportRows
         return rows;
     }
 
+    /// <summary>Songs that could not be made first, so they are never below the fold; every other song keeps its place.</summary>
+    public static IEnumerable<FileReport> FailedFirst(IEnumerable<FileReport> files) =>
+        files.OrderBy(file => file.Status == FileStatus.Failed ? 0 : 1);
+
     /// <summary>A song without parts (unreadable, skipped), a failure that no part explains, or a stopped song gets its own row.</summary>
     private static bool NeedsSongRow(FileReport file)
     {

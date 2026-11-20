@@ -22,9 +22,9 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? cancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isRunning;
 
     [ObservableProperty]
@@ -104,19 +104,38 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
     private bool showOnlyFailed;
 
-    /// <summary>Messages from the last run that need attention (shown above the table); "" when there are none.</summary>
+    /// <summary>"Hide skipped": the songs that were left out (and parts left out as repeats) are not in the table.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(RunNoticeKind))]
-    private string runNotice = "";
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    private bool hideSkipped;
 
-    /// <summary>True when songs failed in the last run, so its notice is red.</summary>
+    /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(RunNoticeKind))]
-    private bool runNoticeIsError;
+    [NotifyPropertyChangedFor(nameof(HasPlanText), nameof(PlanLine), nameof(ShowSizeLine))]
+    private string planText = "";
 
-    /// <summary>The look of the run notice: red after failed songs, blue for the plan of a Preview, else amber.</summary>
-    public NoticeKind RunNoticeKind =>
-        RunNoticeIsError ? NoticeKind.Error : RunNotice == PlanNotice ? NoticeKind.Info : NoticeKind.Warning;
+    public bool HasPlanText => PlanText.Length > 0;
+
+    /// <summary>The plan sentence with the file count after it ("Process will write 120 files ..."), in one line of the card header.</summary>
+    public string PlanLine => PlanText.Length == 0 ? "" : RunSizeNotice.Length == 0 ? PlanText : $"{PlanText} {RunSizeNotice}";
+
+    /// <summary>The size lines get a line of their own only when there is no plan line to hold them.</summary>
+    public bool ShowSizeLine => !HasPlanText && RunSizeNotice.Length > 0;
+
+    /// <summary>The notices of the last run that need attention (shown above the table), each with its own look and button; none when all is well.</summary>
+    public ObservableCollection<NoticeItem> RunNotices { get; } = [];
+
+    /// <summary>The text of all notices in one string, for the empty table that repeats it.</summary>
+    private string RunNoticeText => string.Join(Environment.NewLine, RunNotices.Select(notice => notice.Text));
+
+    private void SetRunNotices(IEnumerable<NoticeItem> notices)
+    {
+        RunNotices.Clear();
+        foreach (NoticeItem notice in notices)
+        {
+            RunNotices.Add(notice);
+        }
+    }
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
@@ -134,7 +153,10 @@ public sealed partial class MainViewModel
     private const string ReadyWord = "Ready";
 
     /// <summary>The text in the empty results table: the how-to before the first run, what happened after a run or a delete, or "No failed parts.".</summary>
-    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0));
+    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0) || AllSkippedAndHidden);
+
+    /// <summary>"Hide skipped" is on and every song was skipped, so the table would be empty.</summary>
+    private bool AllSkippedAndHidden => HideSkipped && Results.Count > 0 && Results.All(row => row.IsSkipped);
 
     public bool IsIdle => !IsRunning && !IsWatching;
 
@@ -148,7 +170,7 @@ public sealed partial class MainViewModel
 
     public bool HasKeyChoices => KeyChoiceRows.Count > 0;
 
-    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay on the Keys tab.</summary>
+    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay in the key view.</summary>
     private readonly List<(string File, string Key)> movedKeyChoices = [];
 
     /// <summary>Rows of songs still waiting for a key when a second pass starts.</summary>
@@ -165,27 +187,101 @@ public sealed partial class MainViewModel
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
 
+    partial void OnHideSkippedChanged(bool value) => ApplyResultFilter();
+
     partial void OnResultsChanged(ObservableCollection<ResultRow> value)
     {
-        FailedRowCount = value.Count(row => row.IsFailed);
+        openSongs.Clear();
+        RegisterOpenSongs(value);
+        FailedRowCount = value.Count(row => row.IsSongRow && row.IsFailed);
         ApplyResultFilter();
+    }
+
+    /// <summary>The songs whose parts are shown (the key of a song row is its file).</summary>
+    private readonly HashSet<string> openSongs = new(StringComparer.OrdinalIgnoreCase);
+
+    private void RegisterOpenSongs(IEnumerable<ResultRow> rows)
+    {
+        foreach (ResultRow row in rows.Where(row => row.IsSongRow && row.IsExpanded))
+        {
+            openSongs.Add(row.File);
+        }
     }
 
     /// <summary>The table shows the default view of Results, so filtering that view hides rows without removing them.</summary>
     private void ApplyResultFilter()
     {
         ICollectionView view = CollectionViewSource.GetDefaultView(Results);
-        view.Filter = ShowOnlyFailed ? IsFailedRow : null;
+        if (view.Filter == null)
+        {
+            view.Filter = IsShown;
+        }
+        else
+        {
+            view.Refresh();
+        }
     }
 
-    private static bool IsFailedRow(object row) => row is ResultRow result && result.IsFailed;
+    /// <summary>A song row is shown unless a filter hides it; a part row also needs its song to be open.</summary>
+    private bool IsShown(object item)
+    {
+        if (item is not ResultRow row)
+        {
+            return false;
+        }
+
+        if ((HideSkipped && row.IsSkipped) || (ShowOnlyFailed && !row.IsFailed))
+        {
+            return false;
+        }
+
+        return row.IsSongRow || openSongs.Contains(row.File);
+    }
+
+    /// <summary>Opens or closes the parts of a song row; a selected part of a song that closes hands the selection to the song row.</summary>
+    public void SetSongOpen(ResultRow songRow, bool isOpen)
+    {
+        if (!songRow.HasParts || songRow.IsExpanded == isOpen)
+        {
+            return;
+        }
+
+        songRow.IsExpanded = isOpen;
+        if (isOpen)
+        {
+            openSongs.Add(songRow.File);
+        }
+        else
+        {
+            openSongs.Remove(songRow.File);
+        }
+
+        ApplyResultFilter();
+        if (!isOpen && SelectedResult is { IsSongRow: false } selected && selected.File == songRow.File)
+        {
+            SelectedResult = songRow;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleSong(ResultRow? row)
+    {
+        if (row != null)
+        {
+            SetSongOpen(row, !row.IsExpanded);
+        }
+    }
+
+    /// <summary>The song row a row belongs to: the row itself, or the song row of a part.</summary>
+    public ResultRow? SongRowOf(ResultRow row) => row.IsSongRow ? row : Results.FirstOrDefault(other => other.IsSongRow && other.File == row.File);
 
     // ----- The empty table, results from earlier settings, and the table filling during a run -----
 
     private const string FirstRunText = "Your parts will appear here.\n\nChoose your songs folder in step 1; the save folder fills in by itself.\n" +
         "Then press Preview to see the plan without writing anything, or Process to make the files.";
 
-    private const string NoFailedPartsText = "No failed parts.";
+    private const string NoFailedPartsText = "No failed songs.";
+    private const string AllSkippedText = "All songs were skipped.";
     private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
 
     /// <summary>Shown over the table once a setting changed after the results were made.</summary>
@@ -216,7 +312,7 @@ public sealed partial class MainViewModel
     public string StoppingText => IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
 
     /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
-    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 ? NoFailedPartsText : EmptyResultsText;
+    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 && FailedRowCount == 0 ? NoFailedPartsText : AllSkippedAndHidden ? AllSkippedText : EmptyResultsText;
 
     public string ShowOnlyFailedText => $"Show only failed ({FailedRowCount})";
 
@@ -247,12 +343,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        RegisterOpenSongs(waitingRows);
+        // New songs go at the end, so the rows the buyer is looking at never move; the finished table puts failed songs first.
         foreach (ResultRow row in waitingRows)
         {
             Results.Add(row);
         }
 
-        FailedRowCount += waitingRows.Count(row => row.IsFailed);
+        FailedRowCount += waitingRows.Count(row => row.IsSongRow && row.IsFailed);
         waitingRows.Clear();
         lastTableFill = tableClock.Elapsed;
     }
@@ -273,12 +371,14 @@ public sealed partial class MainViewModel
         TimeText = "";
         ProgressPercent = 0;
         EmptyResultsText = tableText;
-        RunNotice = "";
+        RunNotices.Clear();
+        PlanText = "";
         RunSizeNotice = "";
-        RunNoticeIsError = false;
+        LastReportFolder = "";
         keptWaitingRows = [];
         movedKeyChoices.Clear();
         KeyChoiceRows.Clear();
+        IsKeysViewOpen = false;
         OnPropertyChanged(nameof(HasKeyChoices));
     }
 
@@ -342,9 +442,8 @@ public sealed partial class MainViewModel
         string left = result.DeletedForGood ? "could not be deleted" : "could not be moved to the Recycle Bin";
         string names = string.Join(", ", result.NotMoved.Take(MostFilesNamed).Select(file => Path.GetFileName(file.File)));
         string more = result.NotMoved.Count > MostFilesNamed ? $" and {result.NotMoved.Count - MostFilesNamed} more" : "";
-        RunNotice = $"{ResultWords.Files(result.NotMoved.Count)} {left} and stay in the save folder: {names}{more}. " +
-            $"{result.NotMoved[0].Reason}";
-        RunNoticeIsError = true;
+        SetRunNotices([new NoticeItem($"{ResultWords.Files(result.NotMoved.Count)} {left} and stay in the save folder: {names}{more}. " +
+            $"{result.NotMoved[0].Reason}", NoticeKind.Error)]);
         result.NotMoved.ForEach(file => AddLog($"Left in the save folder: {file.File} — {file.Reason}"));
     }
 
@@ -390,7 +489,8 @@ public sealed partial class MainViewModel
     }
 
     /// <param name="isWatchBatch">A run started by the watch folder: the log is kept and nothing goes to the Recycle Bin.</param>
-    private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false)
+    /// <param name="overwriteExisting">"Run again and replace": for this run only, files already in the save folder are written over (the setting itself stays as it is).</param>
+    private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false, bool overwriteExisting = false)
     {
         askedBeforeRun = false;
         if (!previewOnly && onlyFiles == null && !isWatchBatch && !ConfirmLargeRun())
@@ -415,7 +515,7 @@ public sealed partial class MainViewModel
 
         if (onlyFiles == null)
         {
-            // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.
+            // A new full run starts the key view over; only the second pass keeps the moved songs on it.
             movedKeyChoices.Clear();
         }
 
@@ -425,6 +525,12 @@ public sealed partial class MainViewModel
             WatchBatch.Apply(runSettings);
         }
 
+        if (overwriteExisting)
+        {
+            runSettings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        }
+
+        bool isCatalogRun = !previewOnly && runSettings.Output.Format == OutputFormat.CatalogOnly;
         SaveLastSettings();
         // The second pass only runs some songs; the other songs still waiting for a key keep their rows (PrepareForRun clears them).
         keptWaitingRows = onlyFiles == null ? [] : KeyChoiceRows.Where(row => !row.IsMoved).ToList();
@@ -454,7 +560,7 @@ public sealed partial class MainViewModel
             }
 
             lastFiles = result.Files;
-            ShowResult(result);
+            ShowResult(result, isCatalogRun);
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
         }
         catch (OperationCanceledException)
@@ -493,9 +599,11 @@ public sealed partial class MainViewModel
     private void PrepareForRun(bool previewOnly, bool keepLog = false)
     {
         Results = [];
-        RunNotice = "";
+        RunNotices.Clear();
+        PlanText = "";
         RunSizeNotice = "";
-        RunNoticeIsError = false;
+        IsKeysViewOpen = false;
+        RunningTitle = RunningText(previewOnly, 0, 0);
         if (!keepLog)
         {
             LogLines.Clear();
@@ -535,6 +643,7 @@ public sealed partial class MainViewModel
     private void ShowProgress(BatchProgress progress, IReadOnlyList<ResultRow> finishedRows)
     {
         FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
+        RunningTitle = RunningText(DoneLabel == ReadyWord, progress.FilesDone, progress.FilesTotal);
         ShowFinishedSongs(finishedRows);
         CurrentFile = progress.CurrentFile;
         SuccessfulCount = progress.Successful;
@@ -573,28 +682,30 @@ public sealed partial class MainViewModel
         if (runFailedNotice.Length > 0)
         {
             result.Notices.Remove(runFailedNotice);
+            result.NoticeActions.Remove(runFailedNotice);
         }
 
         string mergedFailedNotice = result.FailedNotice();
         if (mergedFailedNotice.Length > 0)
         {
             result.Notices.Insert(0, mergedFailedNotice);
+            result.NoticeActions[mergedFailedNotice] = NoticeAction.ShowFailed;
         }
     }
 
-    private void ShowResult(BatchResult result)
+    private void ShowResult(BatchResult result, bool isCatalogRun)
     {
         // Songs that could not be made come first, so they are never below the fold.
-        var failedFirst = result.Files.OrderBy(file => file.Status == FileStatus.Failed ? 0 : 1);
-        Results = new ObservableCollection<ResultRow>(failedFirst.SelectMany(ResultRow.FromFileReport));
+        Results = new ObservableCollection<ResultRow>(ReportRows.FailedFirst(result.Files).SelectMany(ResultRow.FromFileReport));
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
-        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count);
+        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count, result.Skipped);
         FoundNoSongs = result.Files.Count == 0;
-        RunNotice = string.Join(Environment.NewLine, NoticesOf(result));
-        RunNoticeIsError = result.Failed > 0;
+        ShowKeyChoices(result);
+        SetRunNotices(NoticeItemsOf(result, isCatalogRun));
+        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? PlanNotice : "";
         // With no songs the notice says why, and the empty table repeats it.
-        EmptyResultsText = FoundNoSongs ? RunNotice : FirstRunText;
+        EmptyResultsText = FoundNoSongs ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;
@@ -607,9 +718,127 @@ public sealed partial class MainViewModel
         CurrentFile = "";
         TimeText = $"Total time {FormatDuration(result.Elapsed)}";
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
-        ShowKeyChoices(result);
         AddSummaryToLog(result);
     }
+
+    /// <summary>"Making files… song 15 of 40" while Process runs, "Making the plan… song 15 of 40" while Preview does.</summary>
+    private static string RunningText(bool previewOnly, int done, int total)
+    {
+        if (total == 0)
+        {
+            return "Starting…";
+        }
+
+        return $"{(previewOnly ? "Making the plan" : "Making files")}… song {done} of {total}";
+    }
+
+    /// <summary>The text of the card while a run goes on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardTitle))]
+    private string runningTitle = "";
+
+    /// <summary>One notice for each message of the run, with its button: Show the 5, Run again and replace, Buy, Choose keys, Process, Open the catalog.</summary>
+    private List<NoticeItem> NoticeItemsOf(BatchResult result, bool isCatalogRun)
+    {
+        var items = new List<NoticeItem>();
+        foreach (string text in NoticesOf(result).Where(text => text != PlanNotice))
+        {
+            items.Add(NoticeItemFor(text, result.ActionOf(text)));
+        }
+
+        int waitingForKey = KeyChoiceRows.Count(row => !row.IsMoved);
+        if (waitingForKey > 0 && !items.Any(item => item.ActionText == ChooseKeysText(waitingForKey)))
+        {
+            string songs = waitingForKey == 1 ? "1 song still waits" : $"{waitingForKey} songs still wait";
+            items.Add(NoticeItemFor($"{songs} for a key. Pick the keys, then press \"Move chosen songs\".", NoticeAction.ChooseKeys));
+        }
+
+        string catalog = Path.Combine(result.ReportFolder, Core.Library.CatalogWriter.HtmlFileName);
+        if (isCatalogRun && result.ReportFolder.Length > 0 && File.Exists(catalog))
+        {
+            catalogFile = catalog;
+            items.Add(new NoticeItem("The catalog is ready. No song files were written.", NoticeKind.Success, "Open the catalog", OpenCatalogCommand,
+                "Open the catalog page in your web browser."));
+        }
+
+        return items;
+    }
+
+    private NoticeItem NoticeItemFor(string text, NoticeAction action)
+    {
+        return action switch
+        {
+            NoticeAction.ShowFailed => new NoticeItem(text, NoticeKind.Error, FailedRowCount == 1 ? "Show it" : $"Show the {FailedRowCount}",
+                ShowFailedSongsCommand, "Show only the songs that could not be made."),
+            NoticeAction.RunAgainAndReplace => new NoticeItem(text, NoticeKind.Warning, "Run again and replace", RunAgainAndReplaceCommand,
+                "Make the files again and replace the ones already in the save folder."),
+            NoticeAction.Buy => new NoticeItem(text, NoticeKind.Warning, "Buy the full version", BuyFullVersionCommand, ProductInfo.BuyTooltip),
+            NoticeAction.ChooseKeys => new NoticeItem(text, NoticeKind.Warning, ChooseKeysText(KeyChoiceRows.Count(row => !row.IsMoved)), OpenKeysViewCommand,
+                "Pick the key of each song that waits."),
+            _ => new NoticeItem(text, NoticeKind.Warning),
+        };
+    }
+
+    private static string ChooseKeysText(int songs) => $"Choose keys ({songs})";
+
+    /// <summary>The catalog page of the last catalog-only run, "" when there is none.</summary>
+    private string catalogFile = "";
+
+    [RelayCommand]
+    private void ShowFailedSongs() => ShowOnlyFailed = true;
+
+    /// <summary>"Run again and replace": asks once, then makes the files again with this run's files written over.</summary>
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task RunAgainAndReplaceAsync()
+    {
+        if (!Dialogs.Ask("Make the files again and replace the ones already in the save folder?", "Replace files"))
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunBatchAsync(previewOnly: false, overwriteExisting: true);
+    }
+
+    [RelayCommand]
+    private void OpenCatalog()
+    {
+        string problem = catalogFile.Length > 0 && File.Exists(catalogFile) ? HelpTexts.OpenWithWindows(catalogFile) : "The catalog is not there any more.";
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
+        }
+    }
+
+    // ----- The key choices (the Choose keys notice button opens them in place of the table) and the Details page -----
+
+    [ObservableProperty]
+    private bool isKeysViewOpen;
+
+    [RelayCommand]
+    private void OpenKeysView() => IsKeysViewOpen = true;
+
+    [RelayCommand]
+    private void CloseKeysView() => IsKeysViewOpen = false;
+
+    /// <summary>The folder with the newest report and log ("" until a run saved one).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenLastReportCommand))]
+    private string lastReportFolder = "";
+
+    [RelayCommand(CanExecute = nameof(HasLastReport))]
+    private void OpenLastReport()
+    {
+        string problem = Directory.Exists(LastReportFolder) ? Dialogs.OpenFolder(LastReportFolder, "the report folder") : "The report folder does not exist any more.";
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
+        }
+    }
+
+    private bool HasLastReport() => LastReportFolder.Length > 0;
+
+    [RelayCommand]
+    private void ShowDetails() => Dialogs.ShowDetails(this);
 
     private const string NoSongsFoundText = "No songs found";
 
@@ -650,6 +879,10 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasKeyChoices));
         OnPropertyChanged(nameof(MoveChosenSongsHint));
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
+        if (!HasKeyChoices)
+        {
+            IsKeysViewOpen = false;
+        }
     }
 
     /// <summary>
@@ -696,6 +929,7 @@ public sealed partial class MainViewModel
         if (result.ReportFolder.Length > 0)
         {
             AddLog(ReportSavedPrefix + result.ReportFolder);
+            LastReportFolder = result.ReportFolder;
         }
     }
 
