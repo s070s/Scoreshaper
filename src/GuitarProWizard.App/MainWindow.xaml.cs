@@ -2,9 +2,11 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -183,11 +185,45 @@ public partial class MainWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(MainViewModel.RunNotice))
+        {
+            ShowRunNotice();
+        }
+
         bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
         if (runEnded && closeWhenStopped)
         {
             // Close after the run has finished updating the window.
             Dispatcher.BeginInvoke(Close);
+        }
+    }
+
+    /// <summary>The store address in a run notice becomes a link inside its sentence; no other text is turned into a link.</summary>
+    private void ShowRunNotice()
+    {
+        string notice = viewModel.RunNotice;
+        RunNoticeText.Inlines.Clear();
+        int position = 0;
+        int found;
+        while ((found = notice.IndexOf(ProductInfo.StoreLink, position, StringComparison.Ordinal)) >= 0)
+        {
+            RunNoticeText.Inlines.Add(new Run(notice[position..found]));
+            var link = new Hyperlink(new Run(ProductInfo.StoreLink)) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = "Opens this page in your web browser." };
+            link.RequestNavigate += OnNoticeLinkClick;
+            RunNoticeText.Inlines.Add(link);
+            position = found + ProductInfo.StoreLink.Length;
+        }
+
+        RunNoticeText.Inlines.Add(new Run(notice[position..]));
+    }
+
+    private static void OnNoticeLinkClick(object sender, System.Windows.Navigation.RequestNavigateEventArgs eventArgs)
+    {
+        eventArgs.Handled = true;
+        string problem = HelpTexts.OpenWithWindows(ProductInfo.StoreLink);
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
         }
     }
 }

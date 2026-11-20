@@ -40,8 +40,8 @@
         </Button.ContextMenu>
       </Button>
       <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version"
-              Style="{StaticResource AccentButtonStyle}" Command="{Binding BuyFullVersionCommand}"
-              ToolTip="The demo saves a few songs per run; the full version processes every song at once."
+              Command="{Binding BuyFullVersionCommand}"
+              ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
               Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
@@ -776,7 +776,8 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <TextBlock Text="{Binding RunNotice}" TextWrapping="Wrap" />
+          <!-- Filled by MainWindow.ShowRunNotice, so a web address in the text is a link. -->
+          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" />
         </Border>
         <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
         <Border>

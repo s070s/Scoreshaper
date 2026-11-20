@@ -251,10 +251,13 @@ Each preset shows one plain sentence about what it does.
 ## Demo and Full
 
 The free **Demo** has every feature and every setting of the full version. The only difference: **Preview** shows
-every song, but **Process** saves at most 10 songs per run. With 12 songs, Preview says 12 are ready and Process
-saves 10 and lists the other 2 as skipped with the reason "Demo version: only 10 songs are saved per run". Use the
-Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you buy the full
-version. The full version has no limit.
+every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
+Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
+"Over the Demo limit". Songs that are already in the save folder count among the 10, and so do songs found to have the same music as
+another song. Songs that a filter or "nothing to save" left out do not. A second Process on the same
+folder says "0 new songs saved". To go on, move the finished songs out of the songs folder, then press **Process**
+again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
+buy the full version. The full version has no limit (USD 17 once, free 1.x updates, 14-day refund).
 
 ## Questions and problems
 
@@ -275,8 +278,8 @@ whether it starts on your PC before you pay.
 read, or a song in which a note cannot be played after a change (see the next question). The rest of the run carries
 on and nothing is written for the failed song. See [Which song files can I use?](#which-song-files-can-i-use).
 
-**Preview showed 12 songs, but only 10 were saved.** You are using the Demo, which saves at most 10 songs per run.
-See [Demo and Full](#demo-and-full).
+**Process saved only 10 songs, or says "0 new songs saved".** You are using the Demo, which saves at most 10 songs
+per run. Move the finished songs out of the songs folder, then press **Process** again. See [Demo and Full](#demo-and-full).
 
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick `.xml` under **File types** (Start tab, **Your songs**) to read MusicXML saved with that ending.

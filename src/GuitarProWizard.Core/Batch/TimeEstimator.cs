@@ -19,7 +19,7 @@ public sealed class TimeEstimator
 
     private readonly object gate = new();
     private readonly Func<TimeSpan> clock;
-    private readonly long totalWork;
+    private long totalWork;
     private readonly Dictionary<int, double> runningWork = [];
     private readonly Queue<(TimeSpan Time, double Done)> samples = new();
     private double finishedWork;
@@ -69,6 +69,15 @@ public sealed class TimeEstimator
         lock (gate)
         {
             runningWork[fileId] = fileWork * Math.Clamp(fileFraction, 0, 1);
+        }
+    }
+
+    /// <summary>Adds to (or, when negative, takes from) the work still to do, such as the songs a Demo run will not reach.</summary>
+    public void ChangeTotalWork(long change)
+    {
+        lock (gate)
+        {
+            totalWork = Math.Max(1, totalWork + change);
         }
     }
 
