@@ -11,6 +11,7 @@
       <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
     </StackPanel>
     <TextBox x:Name="TextBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+             AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
              FontFamily="Cascadia Mono, Consolas" FontSize="13" />
   </DockPanel>
 </Window>

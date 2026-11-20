@@ -4,7 +4,11 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>One entry of a drop-down list: the stored value and the plain words shown to the musician.</summary>
-public sealed record Choice<T>(T Value, string Label);
+public sealed record Choice<T>(T Value, string Label)
+{
+    /// <summary>A screen reader reads an entry of a drop-down by this text, so it is the label and not "Choice { Value = ... }".</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>The drop-down lists of the window, written in plain musical words.</summary>
 public static class Choices

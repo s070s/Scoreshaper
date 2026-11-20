@@ -151,6 +151,16 @@ public sealed class PresetTests : IDisposable
     }
 
     [Fact]
+    public void PresetInfo_ReadsAsItsNameForAScreenReader()
+    {
+        // A drop-down entry is read by its ToString; the record's default text would be "PresetInfo { Name = ... }".
+        foreach (string preset in BuiltInPresets.Names)
+        {
+            Assert.Equal(preset, PresetGuide.Describe(preset).ToString());
+        }
+    }
+
+    [Fact]
     public void PresetDescriptions_UseUsSpellingAndNoProgramWords()
     {
         foreach (string preset in BuiltInPresets.Names)

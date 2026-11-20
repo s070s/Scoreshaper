@@ -63,9 +63,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
 
-    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "See what would happen; nothing is written.";
+    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "See what would happen; nothing is written (F5).";
 
-    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "Make the new files.";
+    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "Make the new files (Ctrl+Enter).";
 
     public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
 

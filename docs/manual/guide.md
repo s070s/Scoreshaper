@@ -39,6 +39,14 @@ The results appear on the right, one row per part. **Open results** opens the sa
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
+### Keyboard and screen readers
+
+- **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
+- **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Browse** button.
+- **Space** plays the selected part, also when the notes strip has the keyboard focus.
+- Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
+  The notice above the results and the count at the end of a run are announced.
+
 ### Which song files can I use?
 
 | Format | File endings | Read by default |

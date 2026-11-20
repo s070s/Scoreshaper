@@ -18,8 +18,8 @@
     </Grid.RowDefinitions>
 
     <!-- Header: app name, and the Help menu on the right -->
-    <DockPanel Margin="0,0,0,16">
-      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Help ▾" MinWidth="80"
+    <DockPanel Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local">
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Help ▾" MinWidth="80" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Help"
               ToolTip="User guide (F1), quick start, what's new, license, support and About."
               Click="OnHelpButtonClick">
         <Button.ContextMenu>
@@ -39,7 +39,8 @@
           </ContextMenu>
         </Button.ContextMenu>
       </Button>
-      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version"
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version" KeyboardNavigation.TabIndex="0"
+              AutomationProperties.Name="Buy the full version"
               Command="{Binding BuyFullVersionCommand}"
               ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
               Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
@@ -65,18 +66,21 @@
 
       <!-- ============ Settings ============ -->
       <Border Style="{StaticResource Card}" Padding="6">
-        <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0"
+        <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Settings tabs"
                     SelectedIndex="{Binding SelectedSettingsTab}">
 
           <!-- Start: the three things every run needs -->
-          <TabItem Header="Start">
+          <TabItem Header="Start" AutomationProperties.Name="Start">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Text="1. Your songs" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}" Text="The folder with your song files. They are only read, never changed." />
-                <DockPanel Style="{StaticResource Field}" ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
-                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}" />
-                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" />
+                <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local"
+                           ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
+                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
+                          KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
+                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
+                           KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.InputFolder]}" />
                 <CheckBox Content="Include subfolders" IsChecked="{Binding Settings.IncludeSubfolders}"
@@ -102,7 +106,7 @@
 
                 <TextBlock Text="2. What to do" Style="{StaticResource SectionTitle}" />
                 <ComboBox ItemsSource="{Binding PresetView}" DisplayMemberPath="Name" SelectedValuePath="Name"
-                          SelectedValue="{Binding SelectedPreset}" Margin="0,4,0,0"
+                          SelectedValue="{Binding SelectedPreset}" Margin="0,4,0,0" AutomationProperties.Name="Preset"
                           ToolTip="Choose a preset; your folders stay as they are.">
                   <ComboBox.GroupStyle>
                     <GroupStyle>
@@ -132,9 +136,12 @@
 
                 <TextBlock Text="3. Save folder" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}" Text="The save folder for the new files. It must not be the songs folder." />
-                <DockPanel Style="{StaticResource Field}" ToolTip="The save folder for the new files; it must differ from the songs folder.">
-                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}" />
-                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" />
+                <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local"
+                           ToolTip="The save folder for the new files; it must differ from the songs folder.">
+                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
+                          KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
+                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
+                           KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.OutputFolder]}" />
 
@@ -150,7 +157,7 @@
           </TabItem>
 
           <!-- Split -->
-          <TabItem Header="Split" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Split" AutomationProperties.Name="Split" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="How each song is cut into parts. &quot;Whole song&quot; makes one part per song." />
@@ -222,12 +229,12 @@
                 </StackPanel>
 
                 <TextBlock Text="All methods" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A shorter part joins the part before it (the first part joins the next one).">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A shorter part joins the part before it (the first part joins the next one). Not used by Every N beats.">
                   <TextBlock Text="Shortest part (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.MinimumBarsPerPart" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.MinimumBarsPerPart]}" />
-                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A longer part is cut at the best place inside it.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A longer part is cut at the best place inside it. Not used by Every N beats.">
                   <TextBlock Text="Longest part (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.MaximumBarsPerPart" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
@@ -239,9 +246,11 @@
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.SnapWithinBars]}" />
                 <CheckBox Content="Keep repeats whole" IsChecked="{Binding Settings.KeepRepeatBlocksWhole}" IsEnabled="{Binding Settings.PartRulesAreUsed}"
-                          ToolTip="Never cut between repeat signs, unless that section is longer than the longest part." />
+                          ToolTip="Never cut between repeat signs, unless that section is longer than the longest part. Not used by Every N beats."
+                          ToolTipService.ShowOnDisabled="True" />
                 <CheckBox Content="Shorter last part" IsChecked="{Binding Settings.AllowShorterLastPart}" IsEnabled="{Binding Settings.PartRulesAreUsed}"
-                          ToolTip="Allow a last part shorter than the others; when off, it joins the part before it." />
+                          ToolTip="Allow a last part shorter than the others; when off, it joins the part before it. Not used by Every N beats."
+                          ToolTipService.ShowOnDisabled="True" />
                 <CheckBox Content="Trim empty bars" IsChecked="{Binding Settings.LeaveOutEmptyBars}"
                           ToolTip="Empty bars before the first and after the last note are left out; silent bars in the middle stay." />
                 <CheckBox Content="Leave out silent parts" IsChecked="{Binding Settings.LeaveOutSilentParts}"
@@ -253,7 +262,7 @@
           </TabItem>
 
           <!-- Repeats -->
-          <TabItem Header="Repeats" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Repeats" AutomationProperties.Name="Repeats" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Music that comes back is a repeat (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
@@ -295,12 +304,12 @@
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.DuplicateMode}" />
                 </DockPanel>
-                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="How many times each repeat stays in.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="How many times each repeat stays in. Used when Remove is not Off.">
                   <TextBlock Text="Repeats to keep" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Duplicates.CopiesToKeep" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Duplicates.CopiesToKeep]}" />
-                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="Keep the first or the last times each repeat comes.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="Keep the first or the last times each repeat comes. Used when Remove is not Off.">
                   <TextBlock Text="Which repeats" Style="{StaticResource FieldLabel}" />
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.KeepCopies}" />
@@ -312,7 +321,7 @@
           </TabItem>
 
           <!-- Tracks -->
-          <TabItem Header="Tracks" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Tracks" AutomationProperties.Name="Tracks" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which instruments go into the new files, and changes to tracks such as removing, merging or splitting them." />
@@ -355,7 +364,7 @@
                     </Style>
                   </TextBlock.Style>
                 </TextBlock>
-                <ItemsControl x:Name="TrackChangesList" ItemsSource="{Binding Settings.Operations}">
+                <ItemsControl x:Name="TrackChangesList" ItemsSource="{Binding Settings.Operations}" IsTabStop="False" AutomationProperties.Name="Track changes">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                       <Border Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
@@ -364,10 +373,11 @@
                           <WrapPanel>
                             <ComboBox Width="150" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
-                                      ToolTip="What to do with the tracks." />
+                                      ToolTip="What to do with the tracks." AutomationProperties.Name="Track change" />
                             <ComboBox Width="140" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationTimings}"
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}"
-                                      ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed." />
+                                      ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed."
+                                      AutomationProperties.Name="When it is done" />
                             <Button Content="&#xE74A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
                                     Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="Up"
                                     Command="{Binding DataContext.Settings.MoveOperationUpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -434,7 +444,7 @@
           </TabItem>
 
           <!-- Pitch -->
-          <TabItem Header="Pitch" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Pitch" AutomationProperties.Name="Pitch" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Change the key or the tuning. Every changed song is checked note by note." />
@@ -494,7 +504,7 @@
           </TabItem>
 
           <!-- Notation -->
-          <TabItem Header="Notation" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Notation" AutomationProperties.Name="Notation" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Notes, tuning and tempo are always kept." />
@@ -513,22 +523,22 @@
                 <CheckBox Content="PDF sheets" IsChecked="{Binding Settings.MakeSheets}" ToolTip="Make a printable PDF for every part." />
                 <TextBlock Style="{StaticResource Hint}" Text="Tick PDF sheets to change these." />
                 <StackPanel IsEnabled="{Binding Settings.UsesSheets}">
-                  <DockPanel Style="{StaticResource Field}" ToolTip="Paper size of the sheets.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Paper size of the sheets. Used when PDF sheets is ticked.">
                     <TextBlock Text="Paper" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetPaper}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes. Used when PDF sheets is ticked.">
                     <TextBlock Text="Show" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetStaves}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="Normal fits more bars on a page; Large is easier to read from a music stand.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Normal fits more bars on a page; Large is easier to read from a music stand. Used when PDF sheets is ticked.">
                     <TextBlock Text="Note size" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetNoteSize}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line. Used when PDF sheets is ticked.">
                     <TextBlock Text="Bars per line" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Sheets.BarsPerLine" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
@@ -536,17 +546,22 @@
                   <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
                              Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
                   <CheckBox Content="Fit at least 2 bars per line" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}"
-                            ToolTip="Busy songs get 2 bars per line instead of 1, so fewer pages; only used when Bars per line is 0." />
+                            ToolTip="Busy songs get 2 bars per line instead of 1, so fewer pages; only used when Bars per line is 0. Used when PDF sheets is ticked."
+                            ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Simplify rests" IsChecked="{Binding Settings.SheetTidyRests}"
-                            ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest." />
+                            ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest. Used when PDF sheets is ticked."
+                            ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Hide extra voice" IsChecked="{Binding Settings.SheetHideEmptyVoices}"
-                            ToolTip="Do not draw a second voice that has only rests in a bar." />
+                            ToolTip="Do not draw a second voice that has only rests in a bar. Used when PDF sheets is ticked."
+                            ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Multi-bar rests" IsChecked="{Binding Settings.SheetMultiBarRests}"
-                            ToolTip="Draw several empty bars in a row as one bar with the number of bars." />
+                            ToolTip="Draw several empty bars in a row as one bar with the number of bars. Used when PDF sheets is ticked."
+                            ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Hide empty staves" IsChecked="{Binding Settings.SheetHideEmptyStaves}"
-                            ToolTip="A track with nothing to play on a line leaves that line (the first line always shows every track)." />
+                            ToolTip="A track with nothing to play on a line leaves that line (the first line always shows every track). Used when PDF sheets is ticked."
+                            ToolTipService.ShowOnDisabled="True" />
                   <DockPanel Style="{StaticResource Field}"
-                             ToolTip="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early.">
+                             ToolTip="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early. Used when PDF sheets is ticked.">
                     <TextBlock Text="Join tiny rests (MIDI files)" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetGapLimits}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetCloseGaps}" />
@@ -557,7 +572,7 @@
           </TabItem>
 
           <!-- Output -->
-          <TabItem Header="Output" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Output" AutomationProperties.Name="Output" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="File type, file names and practice speeds of the new files." />
@@ -610,7 +625,7 @@
           </TabItem>
 
           <!-- Library -->
-          <TabItem Header="Library" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Library" AutomationProperties.Name="Library" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
@@ -668,7 +683,7 @@
         </TabControl>
       </Border>
 
-      <GridSplitter Grid.Column="1" Width="16" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+      <GridSplitter Grid.Column="1" Width="16" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsTabStop="False" Focusable="False"
                     ResizeBehavior="PreviousAndNext" ToolTip="Drag to give the settings or the results more room." />
 
       <!-- ============ Run area ============ -->
@@ -682,18 +697,18 @@
         </Grid.RowDefinitions>
 
         <!-- Main actions on the left; folder actions on the right -->
-        <DockPanel Margin="0,0,0,12" LastChildFill="False">
-          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
+        <DockPanel Margin="0,0,0,12" LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
+          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
                   ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
+          <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
                   Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}"
-                  ToolTip="Stop after the part being written; files already written stay." />
-          <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
+          <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
+                  ToolTip="Stop after the part being written; files already written stay. Used while a run is going." ToolTipService.ShowOnDisabled="True" />
+          <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}" KeyboardNavigation.TabIndex="3"
                   ToolTip="Process new or finished songs as soon as they appear in the songs folder; settings lock, so keep this window open." />
-          <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}"
+          <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}" KeyboardNavigation.TabIndex="5"
                   ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
+          <Button DockPanel.Dock="Right" Content="Open results" AutomationProperties.Name="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}" KeyboardNavigation.TabIndex="4"
                   ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True" />
         </DockPanel>
 
@@ -702,10 +717,10 @@
           <StackPanel>
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-              <TextBlock Text="{Binding CardTitle}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </DockPanel>
             <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
-            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8"
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
                          Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}" />
             <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
@@ -729,7 +744,7 @@
                   <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SkippedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
-              <ItemsControl ItemsSource="{Binding SkippedChips}">
+              <ItemsControl ItemsSource="{Binding SkippedChips}" IsTabStop="False" AutomationProperties.Name="Skipped songs">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <WrapPanel />
@@ -799,7 +814,7 @@
             </Style>
           </Border.Style>
           <!-- Filled by MainWindow.ShowRunNotice, so a web address in the text is a link. -->
-          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" />
+          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
         <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
         <Border>
@@ -812,7 +827,7 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <TextBlock Text="{Binding RunSizeNotice}" TextWrapping="Wrap" />
+          <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
         </StackPanel>
 
@@ -823,7 +838,7 @@
             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
                        Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
                        Text="Some of them are on the setting tabs: tick &quot;Show all settings&quot; on the Start tab to see them." />
-            <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,2,0,0" />
@@ -835,7 +850,7 @@
 
         <!-- Results -->
         <Border Grid.Row="4" Style="{StaticResource Card}" Padding="6">
-          <TabControl Background="Transparent" BorderThickness="0">
+          <TabControl Background="Transparent" BorderThickness="0" AutomationProperties.Name="Results tabs">
             <TabItem Header="Parts">
               <DockPanel Margin="4,8,4,4">
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -854,7 +869,7 @@
                                      NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                      Tracks="{Binding PreviewTracks}"
                                      LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
-                                     AutomationProperties.Name="Notes of the selected part"
+                                     AutomationProperties.Name="Notes of the selected part" KeyDown="OnPartsKeyDown"
                                      AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
                                      AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
                       <!-- What the strip does, then one line per track with the colour of its notes. -->
@@ -891,7 +906,7 @@
                 </WrapPanel>
                 <Grid>
                 <!-- Status and notes come right after File and Part, so they are visible without scrolling sideways. -->
-                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
+                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Results table"
                           SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
                           PreviewKeyDown="OnPartsKeyDown"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
@@ -972,7 +987,7 @@
                 <!-- Says what to do before the first run, what happened after a run or a delete, or that no part failed -->
                 <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                           MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="14"
+                           MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
                            Text="{Binding EmptyTableText}" />
                 </Grid>
               </DockPanel>
@@ -984,7 +999,7 @@
                 <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
                         Command="{Binding MoveChosenSongsCommand}"
                         ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />
-                <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False"
+                <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False" AutomationProperties.Name="Songs with an unclear key"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
                     <DataGridTemplateColumn Header="Song" IsReadOnly="True" MaxWidth="360">
@@ -1027,7 +1042,7 @@
               </DockPanel>
             </TabItem>
             <TabItem Header="Log">
-              <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent" MouseDoubleClick="OnLogDoubleClick"
+              <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent" MouseDoubleClick="OnLogDoubleClick" AutomationProperties.Name="Log"
                        ToolTip="Double-click the &quot;Report saved in&quot; line to open that report folder."
                        FontFamily="Cascadia Mono, Consolas" FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
