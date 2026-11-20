@@ -49,9 +49,9 @@ public static partial class PartPlayback
 
     private const string NoMusicFileText = "This part has no MIDI or Guitar Pro file to play.";
 
-    // Files of a practice speed end in " (70%)"; the speed-up file in " (speed-up)".
-    [GeneratedRegex(@" \(\d+%\)$")]
-    private static partial Regex PracticeSpeedEnding();
+    // Files of a practice speed end in " (70%)", the speed-up file in " (speed-up)"; "Add number" may append " (2)".
+    [GeneratedRegex(@" \((\d+%|speed-up)\)( \(\d+\))?$")]
+    private static partial Regex SpeedEnding();
 
     /// <summary>"" when the part can be played, otherwise a plain sentence that says why not (shown as the Play tooltip).</summary>
     public static string WhyNotPlayable(FileStatus status, IReadOnlyList<string> outputs) => status switch
@@ -93,13 +93,37 @@ public static partial class PartPlayback
             return false;
         }
 
+        string root = tempRoot ?? Path.Combine(Path.GetTempPath(), TempFolderName);
         if (IsMidi(chosen))
         {
-            playable = new PlayableMidi(chosen);
-            return true;
+            return TryCopyMidi(chosen, root, out playable, out problem);
         }
 
-        return TryMakeTemporaryMidi(chosen, tempRoot ?? Path.Combine(Path.GetTempPath(), TempFolderName), out playable, out problem);
+        return TryMakeTemporaryMidi(chosen, root, out playable, out problem);
+    }
+
+    // The player keeps its file open for about a second after it stops, which would block a run that overwrites the
+    // part, so even a .mid file is played from a copy.
+    private static bool TryCopyMidi(string midiPath, string tempRoot, out PlayableMidi? playable, out string problem)
+    {
+        playable = null;
+        problem = "";
+        string folder = Path.Combine(tempRoot, Guid.NewGuid().ToString("N"));
+        DeleteStaleFolders(tempRoot);
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string copyPath = Path.Combine(folder, Path.GetFileName(midiPath));
+            File.Copy(midiPath, copyPath);
+            playable = new PlayableMidi(copyPath, folder);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            new PlayableMidi("", folder).Dispose();
+            problem = $"This part cannot be played: {error.Message}";
+            return false;
+        }
     }
 
     private static bool TryMakeTemporaryMidi(string guitarProPath, string tempRoot, out PlayableMidi? playable, out string problem)
@@ -134,22 +158,29 @@ public static partial class PartPlayback
             return;
         }
 
-        DateTime oldest = DateTime.UtcNow - StaleAfter;
-        foreach (string folder in Directory.GetDirectories(tempRoot).Where(folder => Directory.GetLastWriteTimeUtc(folder) < oldest))
+        try
         {
-            new PlayableMidi("", folder).Dispose();
+            DateTime oldest = DateTime.UtcNow - StaleAfter;
+            foreach (string folder in Directory.GetDirectories(tempRoot).Where(folder => Directory.GetLastWriteTimeUtc(folder) < oldest))
+            {
+                new PlayableMidi("", folder).Dispose();
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort clean-up: a folder that cannot be listed now is tried again on the next Play.
         }
     }
 
     private static int SpeedRank(string path)
     {
-        string name = Path.GetFileNameWithoutExtension(path);
-        if (name.EndsWith($" ({OutputVariant.SpeedUpLabel})", StringComparison.Ordinal))
+        var ending = SpeedEnding().Match(Path.GetFileNameWithoutExtension(path));
+        if (!ending.Success)
         {
-            return 2;
+            return 0;
         }
 
-        return PracticeSpeedEnding().IsMatch(name) ? 1 : 0;
+        return ending.Groups[1].Value == OutputVariant.SpeedUpLabel ? 2 : 1;
     }
 
     private static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);

@@ -58,6 +58,17 @@ public sealed class PartPlaybackTests : IDisposable
     }
 
     [Fact]
+    public void ChooseFile_NumberedNamesRankLikeTheirUnnumberedNames()
+    {
+        string slow = Touch("Song - 01 (70%) (2).mid");
+        string full = Touch("Song - 01 (2).mid");
+        string speedUp = Touch("Song - 01 (speed-up) (2).mid");
+
+        Assert.Equal(full, PartPlayback.ChooseFile([slow, speedUp, full]));
+        Assert.Equal(slow, PartPlayback.ChooseFile([speedUp, slow]));
+    }
+
+    [Fact]
     public void ChooseFile_IgnoresSheetsMissingFilesAndSkippedNames()
     {
         string missing = Path.Combine(root, "out", "gone.mid");
@@ -67,18 +78,20 @@ public sealed class PartPlaybackTests : IDisposable
     }
 
     [Fact]
-    public void TryPrepare_MidiFile_IsPlayedFromItsOwnFile()
+    public void TryPrepare_MidiFile_IsPlayedFromATempCopy_SoTheOutputCanBeOverwritten()
     {
         string midi = Touch("Song.mid");
+        string before = Fingerprint(Path.Combine(root, "out"));
 
         bool ok = PartPlayback.TryPrepare([midi], out var playable, out string problem, TempRoot);
 
         Assert.True(ok);
         Assert.Equal("", problem);
-        Assert.Equal(midi, playable!.Path);
+        Assert.StartsWith(TempRoot, playable!.Path);
+        Assert.Equal(File.ReadAllBytes(midi), File.ReadAllBytes(playable.Path));
         playable.Dispose();
-        Assert.True(File.Exists(midi));
-        Assert.False(Directory.Exists(TempRoot));
+        Assert.Equal(before, Fingerprint(Path.Combine(root, "out")));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(TempRoot));
     }
 
     [Fact]

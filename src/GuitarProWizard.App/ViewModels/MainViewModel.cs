@@ -336,6 +336,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        StopPlaying("");
         int deleted = OutputCleaner.Clean(plan);
         Results = [];
         RunNotice = "";

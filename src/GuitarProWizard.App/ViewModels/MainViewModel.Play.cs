@@ -66,7 +66,7 @@ public sealed partial class MainViewModel
     private bool CanPlay() => StopsSound || (SelectedResult != null && SelectedResult.WhyNotPlayable.Length == 0);
 
     /// <summary>Plays the selected part, or stops the sound. A part saved only as Guitar Pro is converted off the window's thread.</summary>
-    [RelayCommand(CanExecute = nameof(CanPlay))]
+    [RelayCommand(CanExecute = nameof(CanPlay), AllowConcurrentExecutions = true)]
     private async Task PlayAsync()
     {
         if (StopsSound)
