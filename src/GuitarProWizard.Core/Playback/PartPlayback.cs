@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Playback;
 
@@ -219,7 +220,14 @@ public static partial class PartPlayback
             return 0;
         }
 
-        return ending.Groups[1].Value == OutputVariant.SpeedUpLabel ? 2 : 1;
+        string label = ending.Groups[1].Value;
+        if (label == OutputVariant.SpeedUpLabel)
+        {
+            return 2;
+        }
+
+        // Next to other speeds the full-speed file is named "(100%)".
+        return label == $"{PracticeSpeeds.FullSpeed}%" ? 0 : 1;
     }
 
     private static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);

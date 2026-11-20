@@ -46,6 +46,17 @@ public sealed class PartPlaybackTests : IDisposable
     }
 
     [Fact]
+    public void ChooseFile_TreatsAFileNamed100PercentAsTheFullSpeedFile()
+    {
+        string slow = Touch("Song - 01 (70%).mid");
+        string full = Touch("Song - 01 (100%).mid");
+        string fullNumbered = Touch("Song - 01 (100%) (2).mid");
+
+        Assert.Equal(full, PartPlayback.ChooseFile([slow, full]));
+        Assert.Equal(fullNumbered, PartPlayback.ChooseFile([slow, fullNumbered]));
+    }
+
+    [Fact]
     public void ChooseFile_WithoutAFullSpeedFile_UsesTheFirstPracticeSpeedAndTheSpeedUpFileLast()
     {
         string slow = Touch("Song (70%).mid");

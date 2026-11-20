@@ -168,6 +168,95 @@ public static partial class FileNamer
     private static string Pad(int number, string padding) =>
         number.ToString(CultureInfo.InvariantCulture).PadLeft(padding.Length, '0');
 
+    /// <summary>The names a template may use (the cases of ValueFor), for the check that finds misspelled ones.</summary>
+    private static readonly string[] KnownNames =
+    [
+        "song", "title", "part", "parts", "section", "start", "end", "track", "pattern", "artist", "album", "key", "tuning", "bpm", "level",
+    ];
+
+    /// <summary>A misspelling is only suggested when it is at most this many letters away from a known name.</summary>
+    private const int MaximumSuggestionDistance = 2;
+
+    /// <summary>The {names} in the template that are not file name variables, in the order they appear, each once.</summary>
+    public static List<string> UnknownNames(string template) => VariablePattern().Matches(template)
+        .Select(match => match.Groups[1].Value)
+        .Where(name => !KnownNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    /// <summary>The known name closest to a misspelled one ("sng" gives "song"), or null when none is close.</summary>
+    public static string? SuggestName(string unknownName)
+    {
+        string? best = null;
+        int bestDistance = MaximumSuggestionDistance + 1;
+        foreach (string known in KnownNames)
+        {
+            int distance = EditDistance(unknownName.ToLowerInvariant(), known);
+            if (distance < bestDistance)
+            {
+                best = known;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Number of single-letter changes (add, remove, change) that turn one text into the other.</summary>
+    private static int EditDistance(string first, string second)
+    {
+        var previous = Enumerable.Range(0, second.Length + 1).ToArray();
+        for (int row = 1; row <= first.Length; row++)
+        {
+            var current = new int[second.Length + 1];
+            current[0] = row;
+            for (int column = 1; column <= second.Length; column++)
+            {
+                int change = first[row - 1] == second[column - 1] ? 0 : 1;
+                current[column] = Math.Min(Math.Min(current[column - 1] + 1, previous[column] + 1), previous[column - 1] + change);
+            }
+
+            previous = current;
+        }
+
+        return previous[second.Length];
+    }
+
+    /// <summary>
+    /// The name the template gives to a made-up first part of the song, for the grey example under the File name box.
+    /// Only the song's name is real; the other values are plain samples.
+    /// </summary>
+    public static string Example(string template, string songName) => Render(template, new FileNameValues
+    {
+        Song = songName,
+        Title = songName,
+        Part = 1,
+        Parts = 4,
+        Section = "Intro",
+        Start = 1,
+        End = 8,
+        Track = "Guitar",
+        Pattern = "A",
+        Artist = "Demo Band",
+        Album = "Demo Album",
+        Key = "C-Am",
+        Tuning = "Standard",
+        Bpm = 120,
+        Level = 5,
+    });
+
+    /// <summary>
+    /// The template with " - {track}" added when it has no {track}: files per track or family that share a folder would
+    /// otherwise be told apart only by numbers.
+    /// </summary>
+    public static string TemplateWithTrack(string template) =>
+        VariablePattern().Matches(template).Any(match => match.Groups[1].Value.Equals("track", StringComparison.OrdinalIgnoreCase))
+            ? template
+            : template + " - {track}";
+
+    /// <summary>True when a song name is longer than MaxSongNameLength, so its folder and file names use only the start of it.</summary>
+    public static bool NeedsShortening(string songName) => songName.Length > MaxSongNameLength;
+
     /// <summary>Final path for one new output, or null when it must be skipped (see ResolveConflicts).</summary>
     public static string? ResolveConflict(string path, ExistingFileMode mode, ISet<string> usedInThisRun) =>
         ResolveConflicts([path], mode, usedInThisRun)[0];

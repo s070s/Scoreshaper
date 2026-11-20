@@ -101,6 +101,19 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void FileNameTemplate_NamesAMisspelledVariableAndSuggestsTheRightOne()
+    {
+        var settings = SettingsWith("", "");
+        settings.Output.FileNameTemplate = "{sng} - {part:00} {sectoin}";
+
+        var problem = Assert.Single(ProblemsOf(settings, "Output.FileNameTemplate"));
+
+        Assert.Equal("{sng} is not a name I know. Did you mean {song}? {sectoin} is not a name I know. Did you mean {section}?", problem.Message);
+        settings.Output.FileNameTemplate = "{song} - {part:00} - {section}";
+        Assert.Empty(ProblemsOf(settings, "Output.FileNameTemplate"));
+    }
+
+    [Fact]
     public void SongFilePath_GivesTheSongFileMessage()
     {
         string songFile = Path.Combine(songs, "riff.gp");

@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -331,7 +332,22 @@ public static class SettingsValidator
         if (string.IsNullOrWhiteSpace(output.FileNameTemplate))
         {
             problems.Add(new("Output.FileNameTemplate", "Enter a file name template."));
+            return;
         }
+
+        var unknownNames = FileNamer.UnknownNames(output.FileNameTemplate);
+        if (unknownNames.Count > 0)
+        {
+            problems.Add(new("Output.FileNameTemplate", string.Join(" ", unknownNames.Select(UnknownNameMessage))));
+        }
+    }
+
+    private static string UnknownNameMessage(string name)
+    {
+        string? suggestion = FileNamer.SuggestName(name);
+        return suggestion == null
+            ? $"{{{name}}} is not a name I know."
+            : $"{{{name}}} is not a name I know. Did you mean {{{suggestion}}}?";
     }
 
     private static void CheckRule(List<SettingsProblem> problems, string field, string rule)
