@@ -1,6 +1,6 @@
 SCORESHAPER - VERSION HISTORY
 
-1.2.2 (unreleased)
+1.2.2 (2026-11)
 - New All settings page: the gear opens a page with a list of setting groups at the left and the settings as cards, each page
   starting with a "Result:" sentence that follows your changes. Split shows the number inside each method ("Every 8
   bars"); rarely used rules are in closed groups (Fine tuning, Advanced). Tracks shows the tracks of the first song as

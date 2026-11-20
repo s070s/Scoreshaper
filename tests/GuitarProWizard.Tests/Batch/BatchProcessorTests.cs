@@ -360,14 +360,16 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
-    public async Task Process_SecondRun_NoticeNamesTheOutputTab_AndTheSkippedSongsAreAlreadyThere()
+    public async Task Process_SecondRun_NoticeNamesTheOutputPage_AndTheSkippedSongsAreAlreadyThere()
     {
         var settings = SettingsFor("Every 8 bars");
         await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
         var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
-        Assert.Contains(second.Notices, notice => notice.Contains("Output tab > If file exists", StringComparison.Ordinal));
+        // The window has pages, not tabs: the notice names the gear, All settings, the Output page and the More menu as they are.
+        Assert.Contains(second.Notices, notice => notice.Contains("under If file exists (the gear, All settings, Output page)", StringComparison.Ordinal)
+            && notice.Contains("More > Delete results…", StringComparison.Ordinal));
         Assert.Equal([(SkipKind.AlreadyThere, 2)], SkipKinds.Count(second.Files));
     }
 

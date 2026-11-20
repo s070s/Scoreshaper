@@ -1,6 +1,7 @@
 <UserControl x:Class="GuitarProWizard.App.FilterListBox"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:GuitarProWizard.App"
              x:Name="Root" Width="300" HorizontalAlignment="Right" IsTabStop="False">
   <!-- A filter box that also drops down the values found in the songs; a ticked value is added to the typed text, and typing still works. -->
   <Grid>
@@ -19,7 +20,7 @@
             </Style.Triggers>
           </Style>
         </ToggleButton.Style>
-        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" />
+        <app:IconText Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" />
       </ToggleButton>
       <TextBox Text="{Binding Text, ElementName=Root, UpdateSourceTrigger=PropertyChanged}"
                AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat={}{0} filter}" />

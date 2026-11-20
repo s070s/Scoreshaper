@@ -12,4 +12,7 @@ public sealed partial class PresetChip(PresetQuickChoice choice) : ObservableObj
 
     [ObservableProperty]
     private bool isCurrent;
+
+    /// <summary>The name a screen reader gives the list item (without it, it would be the class name).</summary>
+    public override string ToString() => Label;
 }

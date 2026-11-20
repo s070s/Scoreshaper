@@ -519,8 +519,8 @@ public sealed class BatchProcessor
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                result.AddNotice($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" in " +
-                    "Output tab > If file exists (press the gear, All settings, to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.",
+                result.AddNotice($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" " +
+                    "under If file exists (the gear, All settings, Output page), or use More > Delete results… to move the old results to the Recycle Bin first.",
                     NoticeAction.RunAgainAndReplace);
             }
 

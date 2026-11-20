@@ -462,6 +462,13 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnPartsKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
     {
+        // Tab puts the keyboard on a cell of the first row without choosing the row; the keys then work on that row.
+        if (viewModel.SelectedResult == null && System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: ResultRow focusedRow }
+            && eventArgs.Key is System.Windows.Input.Key.Space or System.Windows.Input.Key.Right or System.Windows.Input.Key.Left)
+        {
+            viewModel.SelectedResult = focusedRow;
+        }
+
         ResultRow? row = viewModel.SelectedResult;
         switch (eventArgs.Key)
         {
@@ -608,6 +615,7 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
             ApplyLayout(ActualWidth);
+            ReturnKeyboardToSettingsButton();
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.RunSizeNotice))
@@ -644,6 +652,30 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Closing All settings hides the page that had the keyboard. Back on the front page, the keyboard goes to the gear that
+    /// opened the page, so the Tab key goes on from there instead of starting again at the top of the window.
+    /// </summary>
+    private void ReturnKeyboardToSettingsButton()
+    {
+        if (!viewModel.IsSettingsOpen && IsLoaded)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SettingsButton.Focus());
+        }
+    }
+
+    /// <summary>
+    /// The big "Choose a folder" button is replaced by the folder box once a folder is chosen. When the keyboard was on the button,
+    /// it goes to the box, so the Tab key goes on from step 1 instead of starting again at the top of the window.
+    /// </summary>
+    private void OnChooseSongsFolderButtonVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.NewValue is false && ChooseSongsFolderButton.IsKeyboardFocusWithin)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SongsFolderBox.Focus());
+        }
+    }
+
     /// <summary>Tells a screen reader that the text of a live region (a notice) has changed; it speaks it at the next pause.</summary>
     private void AnnounceChangeOf(FrameworkElement notice)
     {
@@ -667,7 +699,8 @@ public partial class MainWindow : Window
 
         string summary = $"{viewModel.CardTitle}. {viewModel.DoneLabel} {viewModel.SuccessfulCount}. Failed {viewModel.FailedCount}.";
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-            UIElementAutomationPeer.CreatePeerForElement(CardTitleText)?.RaiseNotificationEvent(
+            // The card title is hidden while All settings is open; the window then carries the announcement.
+            UIElementAutomationPeer.CreatePeerForElement(CardTitleText.IsVisible ? CardTitleText : this)?.RaiseNotificationEvent(
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
     }
 }
