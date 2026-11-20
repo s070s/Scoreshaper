@@ -51,11 +51,13 @@ public static class MidiToAlphaTex
         var voices = VoiceBuilder.Build(part, grid, warnings);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
-        int leftOut = tuning.IsFretted ? PlaceOnStrings(voices, tuning) : 0;
-        leftOut += part.IsDrums ? RemoveUnknownDrumSounds(voices) : 0;
+        var barsLeftOut = new SortedSet<int>();
+        int leftOut = tuning.IsFretted ? PlaceOnStrings(voices, tuning, bars, barsLeftOut) : 0;
+        leftOut += part.IsDrums ? RemoveUnknownDrumSounds(voices, bars, barsLeftOut) : 0;
         if (leftOut > 0)
         {
-            warnings.Add($"{part.Name}: {leftOut} notes could not be written ({DescribeLimit(part, tuning)}) and were left out.");
+            string where = BarRanges.Describe([.. barsLeftOut]);
+            warnings.Add($"{part.Name}: {leftOut} notes could not be written ({DescribeLimit(part, tuning)}) and were left out of {where}.");
         }
 
         text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(part.Name)} ");
@@ -79,8 +81,18 @@ public static class MidiToAlphaTex
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>
         part.IsDrums ? "drum sounds alphaTab does not know" : $"outside {tuning.OpenStrings.Length} strings and {MusicLimits.HighestFret} frets";
 
-    /// <summary>Chooses strings and frets chord by chord, keeping the hand close to the last chord. Returns notes left out.</summary>
-    private static int PlaceOnStrings(List<List<Chord>> voices, Tuning tuning)
+    /// <summary>The bar (0-based) a step of the song falls in.</summary>
+    private static int BarAt(List<BarSlot> bars, int step)
+    {
+        int index = bars.FindIndex(bar => step < bar.End);
+        return index < 0 ? bars.Count - 1 : index;
+    }
+
+    /// <summary>
+    /// Chooses strings and frets chord by chord, keeping the hand close to the last chord. Returns notes left out;
+    /// barsLeftOut gets the bars they were in.
+    /// </summary>
+    private static int PlaceOnStrings(List<List<Chord>> voices, Tuning tuning, List<BarSlot> bars, SortedSet<int> barsLeftOut)
     {
         int leftOut = 0;
         foreach (var voice in voices)
@@ -90,19 +102,31 @@ public static class MidiToAlphaTex
             {
                 chord.Places = TabPlanner.PlaceChord(chord.Pitches, tuning, hand);
                 hand = TabPlanner.HandPositionAfter(chord.Places, hand);
-                leftOut += chord.Places.Count(place => place is null);
+                int notPlaced = chord.Places.Count(place => place is null);
+                if (notPlaced > 0)
+                {
+                    barsLeftOut.Add(BarAt(bars, chord.Start));
+                }
+
+                leftOut += notPlaced;
             }
         }
 
         return leftOut;
     }
 
-    private static int RemoveUnknownDrumSounds(List<List<Chord>> voices)
+    private static int RemoveUnknownDrumSounds(List<List<Chord>> voices, List<BarSlot> bars, SortedSet<int> barsLeftOut)
     {
         int removed = 0;
         foreach (var chord in voices.SelectMany(voice => voice))
         {
-            removed += chord.Pitches.RemoveAll(pitch => pitch < LowestDrumSound || pitch > HighestDrumSound);
+            int removedFromChord = chord.Pitches.RemoveAll(pitch => pitch < LowestDrumSound || pitch > HighestDrumSound);
+            if (removedFromChord > 0)
+            {
+                barsLeftOut.Add(BarAt(bars, chord.Start));
+            }
+
+            removed += removedFromChord;
         }
 
         return removed;

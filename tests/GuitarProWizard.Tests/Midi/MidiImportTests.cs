@@ -50,6 +50,17 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_NamesTheBarsOfNotesThatWereLeftOut()
+    {
+        var warnings = new List<string>();
+
+        _ = SavedAndReloaded(BandMidi(), warnings);
+
+        // The unknown drum sound (27) is played in the middle of the first bar.
+        Assert.Contains("Drums: 1 notes could not be written (drum sounds alphaTab does not know) and were left out of bar 1.", warnings);
+    }
+
+    [Fact]
     public void RoundTrip_ThroughTheAppsOwnMidi_KeepsThePitches()
     {
         var original = TrackSongs.GuitarBassDrums();
@@ -79,6 +90,26 @@ public class MidiImportTests
         var band = Assert.Single(result.Files);
         Assert.Equal(FileStatus.Success, band.Status);
         Assert.True(File.Exists(band.Parts[0].Outputs[0]));
+    }
+
+    [Fact]
+    public async Task Batch_MidiWithLeftOutNotes_IsSavedAndShowsDoneCheck()
+    {
+        using var temp = new TempFolder("midi-check");
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        File.WriteAllBytes(Path.Combine(input, "band.mid"), BandMidi());
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var band = Assert.Single(result.Files);
+        Assert.Equal(FileStatus.Success, band.Status);
+        Assert.Equal(DoneKind.Check, band.DoneKind);
+        Assert.Equal("Done, check", StatusWords.Of(band.Status, band.DoneKind));
+        Assert.Equal(1, result.NeedingCheck);
     }
 
     [Fact]
@@ -163,6 +194,27 @@ public class MidiImportTests
         Assert.Contains($"({cut.Length} of about ", warning, StringComparison.Ordinal);
         Assert.EndsWith("may be missing.", warning, StringComparison.Ordinal);
         Assert.DoesNotContain(wholeWarnings, text => text.Contains("ends early", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Batch_CutShortMidi_IsSavedAndShowsDoneCheckWithThePlainWarning()
+    {
+        using var temp = new TempFolder("midi-cut");
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        byte[] whole = BandMidi();
+        File.WriteAllBytes(Path.Combine(input, "cut.mid"), whole[..(whole.Length * 6 / 10)]);
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = Assert.Single(result.Files);
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.Equal(DoneKind.Check, song.DoneKind);
+        Assert.Contains(ReportRows.Of(song)[0].Warnings, warning => warning.StartsWith("This MIDI file ends early", StringComparison.Ordinal));
+        Assert.Equal("Done, check", StatusWords.Of(song.Status, song.DoneKind));
     }
 
     [Fact]

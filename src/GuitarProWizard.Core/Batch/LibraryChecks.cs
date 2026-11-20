@@ -144,7 +144,18 @@ public static class LibraryChecks
                 }
             }
         }
+
+        foreach (var report in reports.Where(HasNoWrittenPartLeft))
+        {
+            // The song was "Done" when its parts were written; now none is left, so it counts as skipped, as in a run that knew from the start.
+            report.Status = FileStatus.Skipped;
+            report.Reason = report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
+            log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+        }
     }
+
+    private static bool HasNoWrittenPartLeft(FileReport report) =>
+        report.Status == FileStatus.Success && report.Parts.Count > 0 && !report.Parts.Any(IsWritten);
 
     /// <summary>A part this run wrote (or, in Preview, would write).</summary>
     private static bool IsWritten(PartReport part) => part.Status is FileStatus.Success or FileStatus.Pending;

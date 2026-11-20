@@ -172,6 +172,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         if (problem.Length > 0)
         {
             report.Warnings.Add($"PDF sheet not made: {problem}");
+            report.SheetsMissing++;
             return false;
         }
 

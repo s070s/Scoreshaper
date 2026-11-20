@@ -783,16 +783,12 @@ public sealed partial class SongProcessor
         bool wroteSomething = report.Parts.Any(part =>
             part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
         int cancelledParts = report.Parts.Count(part => part.Status == FileStatus.Cancelled);
-        if (cancelledParts > 0 && !wroteSomething)
-        {
-            return FileStatus.Cancelled;
-        }
-
         if (cancelledParts > 0)
         {
-            // The finished parts are valid files, so the song counts as done; the reason says the rest was stopped.
-            report.Reason = $"Stopped after {report.Parts.Count - cancelledParts} of {report.Parts.Count} parts.";
-            return FileStatus.Success;
+            // The finished parts are valid files, but the song is not complete, so it is "Stopped", not "Done".
+            int writtenParts = report.Parts.Count(part => part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
+            report.Reason = $"{writtenParts} of {report.Parts.Count} parts written before you stopped the run.";
+            return FileStatus.Cancelled;
         }
 
         if (!wroteSomething)

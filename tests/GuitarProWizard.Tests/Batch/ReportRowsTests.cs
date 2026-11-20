@@ -19,6 +19,51 @@ public class ReportRowsTests
     }
 
     [Fact]
+    public void PartWhoseSheetIsMissing_IsDoneWithTheSheetMissingKind()
+    {
+        var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success };
+        file.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success, SheetsMissing = 1, Warnings = ["PDF sheet not made: no."] });
+        file.Parts.Add(new PartReport { PartNumber = 2, Status = FileStatus.Success });
+
+        var rows = ReportRows.Of(file);
+
+        Assert.Equal([DoneKind.SheetMissing, DoneKind.Plain], rows.Select(row => row.DoneKind));
+        Assert.Equal(DoneKind.SheetMissing, file.DoneKind);
+        Assert.Equal("Done, sheet missing", StatusWords.Of(FileStatus.Success, rows[0].DoneKind));
+    }
+
+    [Fact]
+    public void SongWithAWarning_IsDoneCheck_AndWithOnlyNothingChangedNotes_IsDoneUnchanged()
+    {
+        var checkFile = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Drums: 12 notes could not be written."] };
+        checkFile.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+        var unchangedFile = new FileReport { RelativePath = "b.gp", Status = FileStatus.Success, Warnings = ["Remove: no tracks match \"Drums\", so nothing changed."] };
+        unchangedFile.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+        var changedFile = new FileReport { RelativePath = "c.gp", Status = FileStatus.Success, Warnings = ["Already in standard tuning (Guitar)"], Changes = ["Moved up 2 semitones"] };
+        changedFile.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+
+        Assert.Equal(DoneKind.Check, ReportRows.Of(checkFile)[0].DoneKind);
+        Assert.Equal("Done, check", StatusWords.Of(FileStatus.Success, checkFile.DoneKind));
+        Assert.Equal(DoneKind.Unchanged, ReportRows.Of(unchangedFile)[0].DoneKind);
+        Assert.Equal(DoneKind.Plain, ReportRows.Of(changedFile)[0].DoneKind);
+    }
+
+    [Fact]
+    public void StoppedSong_GetsASongRowWithItsReason()
+    {
+        var file = new FileReport { RelativePath = "d.gp", Status = FileStatus.Cancelled, Reason = "1 of 3 parts written before you stopped the run." };
+        file.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+        file.Parts.Add(new PartReport { PartNumber = 2, Status = FileStatus.Cancelled });
+
+        var rows = ReportRows.Of(file);
+
+        Assert.Equal(3, rows.Count);
+        Assert.Null(rows[^1].Part);
+        Assert.Equal(file.Reason, rows[^1].Reason);
+        Assert.True(file.IsPartlyWritten);
+    }
+
+    [Fact]
     public void FailureThatNoPartExplainsGetsASongRow()
     {
         var file = new FileReport { RelativePath = "b.gp", Status = FileStatus.Failed, Reason = "Could not read this file." };

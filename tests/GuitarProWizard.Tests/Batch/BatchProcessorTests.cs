@@ -266,6 +266,75 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public void Cancel_InTheMiddleOfASong_MarksTheSongStoppedAndSaysHowMuchWasWritten()
+    {
+        using var cancellation = new CancellationTokenSource();
+        // song.gp has 24 bars, so "Every 8 bars" makes 3 parts; the run is stopped once the first part is written.
+        const double ProgressAfterFirstPart = 0.5;
+        var processor = new SongProcessor(SettingsFor("Every 8 bars"), false, new HashSet<string>());
+
+        var report = processor.Process(Path.Combine(input, "song.gp"), "song.gp", fraction =>
+        {
+            if (fraction > ProgressAfterFirstPart)
+            {
+                cancellation.Cancel();
+            }
+        }, cancellation.Token);
+
+        Assert.Equal(FileStatus.Cancelled, report.Status);
+        Assert.Equal("1 of 3 parts written before you stopped the run.", report.Reason);
+        Assert.Equal([FileStatus.Success, FileStatus.Cancelled, FileStatus.Cancelled], report.Parts.Select(part => part.Status));
+    }
+
+    [Fact]
+    public async Task Process_RemovingDrumsFromASongWithoutDrums_IsDoneButUnchanged()
+    {
+        string songs = Path.Combine(root, "no-drums");
+        Directory.CreateDirectory(songs);
+        File.Copy(Path.Combine(input, "song.gp"), Path.Combine(songs, "song.gp"));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songs;
+        settings.Tracks.Operations.Add(new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "Drums", When = OperationTiming.BeforeSplit });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = result.Files.Single();
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.Equal(DoneKind.Unchanged, song.DoneKind);
+        Assert.Equal(1, result.Unchanged);
+        Assert.Equal("Done, unchanged", StatusWords.Of(song.Status, song.DoneKind));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AcrossSongs_ASongWhoseEveryPartIsTheSameMusicAsAnotherSong_IsSkippedInPreviewAndProcess(bool previewOnly)
+    {
+        string songs = Path.Combine(root, "across");
+        Directory.CreateDirectory(songs);
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        const string RiffTwoFretsUp = ":8 2.6 2.6 5.6 2.6 7.6 2.6 5.6 2.6";
+        const string SilentBar = ":1 r";
+        // The later song is the bigger file, so it is made first and only afterwards found to repeat song a's riff.
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(
+            TestSongs.FromAlphaTex($"\\track \"Guitar\" {RiffTwoFretsUp} | {SilentBar} | {SilentBar} | {SilentBar} |")));
+        var settings = SettingsFor(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, previewOnly, null, CancellationToken.None);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.All(songB.Parts, part => Assert.Equal(FileStatus.Skipped, part.Status));
+        Assert.Equal(FileStatus.Skipped, songB.Status);
+        Assert.StartsWith("Same music as", songB.Reason, StringComparison.Ordinal);
+        Assert.Equal(1, result.Skipped);
+        Assert.Equal(1, result.Successful);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("1 song added no new music", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task DefaultPreset_RemovesDuplicates()
     {
         var result = await new BatchProcessor().RunAsync(SettingsFor(BuiltInPresets.DefaultPresetName), false, null, CancellationToken.None);
