@@ -17,15 +17,6 @@ public sealed class BatchProcessor
     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
     private const int MostFoldersNamed = 3;
 
-    /// <summary>The kinds of files that can be read, so a folder of other formats gets an answer and not only "none found".</summary>
-    private static readonly string NoSongFilesText =
-        "No song files were found. Check the songs folder and, under File types, which kinds of files to read. " +
-        $"ScoreShaper reads Guitar Pro ({InputFileTypes.GuitarPro7}, {InputFileTypes.GuitarPro6}, {InputFileTypes.GuitarPro5}, " +
-        $"{InputFileTypes.GuitarPro4}, {InputFileTypes.GuitarPro3}), MIDI ({InputFileTypes.Midi}, {InputFileTypes.MidiLong}, {InputFileTypes.MidiRiff}), " +
-        $"MusicXML ({InputFileTypes.MusicXml}, {InputFileTypes.MusicXmlCompressed}, {InputFileTypes.MusicXmlPlain}), " +
-        $"Capella ({InputFileTypes.Capella}) and alphaTex ({InputFileTypes.AlphaTex}, {InputFileTypes.AlphaTexLong}) files. " +
-        "Other formats (.cap, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.";
-
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
 
@@ -322,7 +313,7 @@ public sealed class BatchProcessor
         }
 
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
-        private static void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
+        private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
             if (unreadableFolders.Count > 0)
             {
@@ -348,7 +339,7 @@ public sealed class BatchProcessor
 
             if (result.Files.Count == 0)
             {
-                result.Notices.Add(NoSongFilesText);
+                result.Notices.Add(NoSongsNotice.For(settings.Input));
             }
 
             int waiting = result.SongsNeedingKeyChoice.Count();

@@ -330,7 +330,7 @@ public sealed class NewFeatureRunTests : IDisposable
     {
         var result = await Run(WholeSongSettings(), previewOnly: true);
 
-        Assert.Contains(result.Notices, notice => notice.StartsWith("No song files were found", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("No songs found in this folder", StringComparison.Ordinal));
     }
 
     [Fact]

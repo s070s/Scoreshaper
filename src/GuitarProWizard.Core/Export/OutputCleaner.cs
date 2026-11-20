@@ -74,19 +74,19 @@ public static class OutputCleaner
     {
         if (string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder))
         {
-            return "The output folder does not exist, so there is nothing to clean.";
+            return "The save folder does not exist, so there is nothing to delete.";
         }
 
         string fullOutput = Path.TrimEndingDirectorySeparator(Path.GetFullPath(outputFolder));
         string driveRoot = Path.TrimEndingDirectorySeparator(Path.GetPathRoot(fullOutput) ?? "");
         if (string.Equals(fullOutput, driveRoot, StringComparison.OrdinalIgnoreCase))
         {
-            return "The output folder is a whole drive; choose a folder on it instead.";
+            return "The save folder is a whole drive; choose a folder on it instead.";
         }
 
         bool inputIsInside = !string.IsNullOrWhiteSpace(inputFolder) && SourceScanner.IsSameOrInside(inputFolder, outputFolder);
         return inputIsInside
-            ? "The input folder is the output folder or inside it, so cleaning could delete your songs."
+            ? "The songs folder is the save folder or inside it, so cleaning could delete your songs."
             : "";
     }
 
