@@ -12,6 +12,10 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > - Requirements sentence: "Or listen to a part right in ScoreShaper with its Play button (Windows' simple
 >   built-in sound)."
 > - Feature list: "Play any part inside the app (simple built-in Windows sound, a preview)".
+>
+> Also unreleased 1.2.2, to be listed together with Play: the preview strip next to Play. Bullet: "See the whole
+> part at a glance: a small strip next to Play shows every note, each track in its own colour, with a line you can
+> drag or click to move through the part while it plays."
 
 ## 1. Before the first sale
 
