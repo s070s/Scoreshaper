@@ -20,8 +20,11 @@ public sealed class ResultRow
 
     public string Part { get; init; } = "";
 
-    /// <summary>The Part cell: the part's number, or "(song)" for a row about the whole song (for example one that failed).</summary>
-    public string PartText => Part.Length > 0 ? Part : SongRowText;
+    /// <summary>The instrument (family or track) when each gets its own files, otherwise "".</summary>
+    public string Group { get; init; } = "";
+
+    /// <summary>The Part cell: the part's number ("Guitars 3" when the output is per instrument), or "(song)" for a row about the whole song (for example one that failed).</summary>
+    public string PartText => Part.Length == 0 ? SongRowText : Group.Length > 0 ? $"{Group} {Part}" : Part;
 
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";
@@ -64,7 +67,7 @@ public sealed class ResultRow
         Status = StatusText(row.File.Status, row.DoneKind),
         IsFailed = row.File.Status == FileStatus.Failed,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
-        Notes = JoinNotes(row.Reason, [.. row.File.Changes, .. row.Warnings]),
+        Notes = JoinNotes("", row.Reason, [.. row.File.Changes, .. row.Warnings]),
         WhyNotPlayable = PartPlayback.WhyNotPlayable(row.File.Status, []),
     };
 
@@ -72,6 +75,7 @@ public sealed class ResultRow
     {
         File = DisplayName(row.File),
         Part = part.PartNumber.ToString(CultureInfo.InvariantCulture),
+        Group = part.Group,
         OriginalBars = part.OriginalBars,
         Section = part.Section,
         CutReason = part.BoundaryReason,
@@ -85,7 +89,7 @@ public sealed class ResultRow
         Status = StatusText(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
-        Notes = JoinNotes(row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
+        Notes = JoinNotes(part.LeftOutSummary, row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
         OutputPaths = [.. part.Outputs],
         WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
     };
@@ -115,9 +119,15 @@ public sealed class ResultRow
         return Path.GetFileName(file.SourcePath);
     }
 
-    private static string JoinNotes(string reason, IReadOnlyList<string> warnings)
+    /// <summary>The notes in reading order: what was left out first, then why the row is as it is, then the warnings.</summary>
+    private static string JoinNotes(string leftOut, string reason, IReadOnlyList<string> warnings)
     {
         var notes = new List<string>();
+        if (leftOut.Length > 0)
+        {
+            notes.Add(leftOut);
+        }
+
         if (reason.Length > 0)
         {
             notes.Add(reason);
