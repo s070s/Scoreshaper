@@ -157,7 +157,7 @@
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.OutputFolder]}" />
 
                 <TextBlock Text="4. Go" Style="{StaticResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Hint}" FontSize="13"
+                <TextBlock Style="{StaticResource Hint}"
                            Text="Press Preview to see the plan (nothing is written), then Process to make the files. The results appear on the right." />
 
                 <Separator Margin="0,18,0,10" />
@@ -379,7 +379,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                       <Border Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,4">
+                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" Padding="10" Margin="0,4">
                         <StackPanel>
                           <WrapPanel>
                             <ComboBox Width="150" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
@@ -389,15 +389,15 @@
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}"
                                       ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed."
                                       AutomationProperties.Name="When it is done" />
-                            <Button Content="&#xE74A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                            <Button Content="&#xE74A;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
                                     Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="Up"
                                     Command="{Binding DataContext.Settings.MoveOperationUpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
-                            <Button Content="&#xE74B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                            <Button Content="&#xE74B;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
                                     Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="Down"
                                     Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
-                            <Button Content="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                            <Button Content="&#xE74D;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
                                     Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="Delete"
                                     Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
@@ -728,7 +728,7 @@
           <StackPanel>
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-              <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </DockPanel>
             <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
             <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
@@ -801,49 +801,54 @@
                 </StackPanel>
               </Border>
             </WrapPanel>
-            <TextBlock Text="{Binding StoppingText}" Margin="0,8,0,0" FontWeight="SemiBold"
-                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                       Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}" />
+            <app:InfoBar Kind="Info" Margin="0,12,0,0" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
+              <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </app:InfoBar>
           </StackPanel>
         </Border>
 
         <!-- Messages from the last run that need attention -->
         <StackPanel Grid.Row="2">
-        <Border>
-          <Border.Style>
-            <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
+        <!-- Shows while the Watch folder runs: what is watched, and the button that stops it. -->
+        <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
+          <app:InfoBar.Action>
+            <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
+                    ToolTip="Stop watching the songs folder." />
+          </app:InfoBar.Action>
+          <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+            <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{x:Static viewModels:MainViewModel.WatchingDetail}" />
+          </TextBlock>
+        </app:InfoBar>
+        <app:InfoBar Kind="{Binding RunNoticeKind}">
+          <app:InfoBar.Style>
+            <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
               <Style.Triggers>
                 <DataTrigger Binding="{Binding RunNotice}" Value="">
                   <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
-                <!-- After songs failed the notice is red like the problem panel, not yellow. -->
-                <DataTrigger Binding="{Binding RunNoticeIsError}" Value="True">
-                  <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
-                  <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                </DataTrigger>
               </Style.Triggers>
             </Style>
-          </Border.Style>
-          <!-- Filled by MainWindow.ShowRunNotice, so a web address in the text is a link. -->
+          </app:InfoBar.Style>
+          <!-- Filled by MainWindow.ShowRunNotice: the first sentence in bold, and a web address in the text is a link. -->
           <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        </app:InfoBar>
         <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
-        <Border>
-          <Border.Style>
-            <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
+        <app:InfoBar Kind="Warning">
+          <app:InfoBar.Style>
+            <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
               <Style.Triggers>
                 <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
                   <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
               </Style.Triggers>
             </Style>
-          </Border.Style>
+          </app:InfoBar.Style>
           <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        </app:InfoBar>
         </StackPanel>
 
-        <Border Grid.Row="3" Style="{StaticResource ProblemPanel}"
-                Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
+        <app:InfoBar Grid.Row="3" Kind="Error"
+                     Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
           <StackPanel>
             <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
@@ -857,7 +862,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-        </Border>
+        </app:InfoBar>
 
         <!-- Results -->
         <Border Grid.Row="4" Style="{StaticResource Card}" Padding="6">
@@ -920,7 +925,8 @@
                 <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Results table"
                           SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
                           PreviewKeyDown="OnPartsKeyDown"
-                          HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
+                          HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
+                          MinRowHeight="{StaticResource TableRowHeight}">
                   <!-- Greyed once a setting changed after these results were made. -->
                   <DataGrid.Style>
                     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">

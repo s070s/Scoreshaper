@@ -257,6 +257,16 @@ public partial class MainWindow : Window
             AnnounceChangeOf(RunSizeNoticeText);
         }
 
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsWatching) && viewModel.IsWatching)
+        {
+            AnnounceChangeOf(WatchingNoticeText);
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsStopping) && viewModel.IsStopping)
+        {
+            AnnounceChangeOf(StoppingNoticeText);
+        }
+
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin)
         {
             // A focused control that greys out at the start of a run takes the keyboard focus away; keep it in this window.
@@ -303,23 +313,49 @@ public partial class MainWindow : Window
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
     }
 
-    /// <summary>The store address in a run notice becomes a link inside its sentence; no other text is turned into a link.</summary>
+    /// <summary>The first sentence of a run notice is bold; the store address in it becomes a link inside its sentence; no other text is turned into a link.</summary>
     private void ShowRunNotice()
     {
         string notice = viewModel.RunNotice;
         RunNoticeText.Inlines.Clear();
+        int headEnd = FirstSentenceEnd(notice);
+        AddNoticeText(notice[..headEnd], isBold: true);
+        AddNoticeText(notice[headEnd..], isBold: false);
+    }
+
+    /// <summary>The end of the first sentence: after its full stop, or at the end of its line, or of the whole text.</summary>
+    private static int FirstSentenceEnd(string notice)
+    {
+        int stop = notice.IndexOf(". ", StringComparison.Ordinal);
+        int lineEnd = notice.IndexOfAny(['\r', '\n']);
+        if (stop >= 0 && (lineEnd < 0 || stop < lineEnd))
+        {
+            return stop + 1;
+        }
+
+        return lineEnd >= 0 ? lineEnd : notice.Length;
+    }
+
+    private void AddNoticeText(string text, bool isBold)
+    {
         int position = 0;
         int found;
-        while ((found = notice.IndexOf(ProductInfo.StoreLink, position, StringComparison.Ordinal)) >= 0)
+        while ((found = text.IndexOf(ProductInfo.StoreLink, position, StringComparison.Ordinal)) >= 0)
         {
-            RunNoticeText.Inlines.Add(new Run(notice[position..found]));
+            AddNoticeRun(new Run(text[position..found]), isBold);
             var link = new Hyperlink(new Run(ProductInfo.StoreLink)) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = "Opens this page in your web browser." };
             link.RequestNavigate += OnNoticeLinkClick;
             RunNoticeText.Inlines.Add(link);
             position = found + ProductInfo.StoreLink.Length;
         }
 
-        RunNoticeText.Inlines.Add(new Run(notice[position..]));
+        AddNoticeRun(new Run(text[position..]), isBold);
+    }
+
+    private void AddNoticeRun(Run run, bool isBold)
+    {
+        run.FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal;
+        RunNoticeText.Inlines.Add(run);
     }
 
     private static void OnNoticeLinkClick(object sender, System.Windows.Navigation.RequestNavigateEventArgs eventArgs)

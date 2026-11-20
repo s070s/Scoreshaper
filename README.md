@@ -93,7 +93,7 @@ Correctness: every changed song is saved, opened again and compared note by note
 
 ## Watch folder
 
-**Watch folder** (next to Process) uses `Core/Watching/FolderWatcher`: a file counts as complete after 2 s without change, the same size and write time twice, and when it can be opened; files in the save folder and temporary download names are ignored. Each batch runs through the normal Process path with only those songs (rows merge into the table). Settings are locked while watching; watching is off at every start; exact copies are never moved to the Recycle Bin while watching.
+**Watch folder** (next to Process) uses `Core/Watching/FolderWatcher`: a file counts as complete after 2 s without change, the same size and write time twice, and when it can be opened; files in the save folder and temporary download names are ignored. Each batch runs through the normal Process path with only those songs (rows merge into the table). While watching, a green notice (`App/InfoBar`, kind Success) names the folder and has a Stop button. Settings are locked while watching; watching is off at every start; exact copies are never moved to the Recycle Bin while watching.
 
 ## Listen to a part
 
@@ -179,6 +179,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Song files over 200 MB are refused as "too big to be a song". Process (not Preview) does not start when the save drive has less than 100 MB free.
 - When a save gets stuck (see above), the run ends with a message asking to close and reopen the app to free the processor.
 - The window uses WPF's built-in Windows 11 (Fluent) style and follows the Windows light or dark setting.
+- Sizes (spacing, corners, type ramp, row height) and the icon font are tokens at the top of `App/App.xaml`. Every notice is one `App/InfoBar` (kinds Info, Success, Warning, Error; an optional button in its Action slot); high contrast uses system colours with an outline.
 - One test file, "Joe Satriani - Mind Storm.gp4", was damaged (alphaTab could not read it) and was removed from the test folder on 2026-10-08; the test folder now has 1,162 songs.
 - PDF sheets (preset "Printable practice sheets" on all 1,162 test songs, 2026-10-08): every song worked and every written part got its sheet (29,335 PDFs, about 300 KB each), none failed the note-by-note check; the run took 23 min (1.2 s per song). On a 25-song sample with the same settings, sheets make a run about 1.5 times as long as without them (34 s against 22 s; 41 s before the font and file-read changes); most of the extra time is alphaTab's page layout and writing the PDF. "Printable practice sheets per instrument" on the same songs: every song worked, all 85,340 parts got their sheet (45 min).
 - A tempo mark of 0 BPM (seen in "Angra - Temple Of Hate") is ignored with a warning; at tempo 0 alphaTab wrote a 343 MB MIDI file (now 72 KB).

@@ -106,11 +106,17 @@ public sealed partial class MainViewModel
 
     /// <summary>Messages from the last run that need attention (shown above the table); "" when there are none.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RunNoticeKind))]
     private string runNotice = "";
 
     /// <summary>True when songs failed in the last run, so its notice is red.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RunNoticeKind))]
     private bool runNoticeIsError;
+
+    /// <summary>The look of the run notice: red after failed songs, blue for the plan of a Preview, else amber.</summary>
+    public NoticeKind RunNoticeKind =>
+        RunNoticeIsError ? NoticeKind.Error : RunNotice == PlanNotice ? NoticeKind.Info : NoticeKind.Warning;
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
@@ -479,7 +485,7 @@ public sealed partial class MainViewModel
     private void PrepareForRun(bool previewOnly, bool keepLog = false)
     {
         Results = [];
-        RunNotice = WithWatchingNotice("");
+        RunNotice = "";
         RunSizeNotice = "";
         RunNoticeIsError = false;
         if (!keepLog)
@@ -577,7 +583,7 @@ public sealed partial class MainViewModel
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count);
         FoundNoSongs = result.Files.Count == 0;
-        RunNotice = WithWatchingNotice(string.Join(Environment.NewLine, NoticesOf(result)));
+        RunNotice = string.Join(Environment.NewLine, NoticesOf(result));
         RunNoticeIsError = result.Failed > 0;
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = FoundNoSongs ? RunNotice : FirstRunText;
