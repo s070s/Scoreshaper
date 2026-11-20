@@ -5,13 +5,24 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <DockPanel Margin="16">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="PageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+  <!-- A formatted page (quick start, what's new, support, license, notices): the blocks are added by the code. Esc closes. -->
+  <DockPanel Margin="24,20,24,16">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
       <Button x:Name="ExtraButton" MinWidth="90" Margin="0,0,8,0" Visibility="Collapsed" Click="OnExtraClick" />
       <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
     </StackPanel>
-    <TextBox x:Name="TextBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-             AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-             FontFamily="Cascadia Mono, Consolas" FontSize="{StaticResource BodyFontSize}" />
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="True" FocusVisualStyle="{x:Null}"
+                  AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}">
+      <StackPanel x:Name="PageContent" MaxWidth="680" HorizontalAlignment="Left" Margin="0,0,16,0">
+        <TextBlock x:Name="PageTitle" Style="{StaticResource AppTitle}" Margin="0,0,0,12" />
+      </StackPanel>
+    </ScrollViewer>
   </DockPanel>
 </Window>

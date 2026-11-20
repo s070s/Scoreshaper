@@ -171,6 +171,45 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
+    public void ActionText_NamesTheVerbAndTheSameNumberOfFilesAsTheQuestion()
+    {
+        File.WriteAllText(Path.Combine(output, "Song", "Song - 01.pdf"), "x");
+
+        var plan = OutputCleaner.Plan(output, input);
+
+        Assert.Equal("Move 4 files", plan.ActionText());
+    }
+
+    [Fact]
+    public void ActionText_OneFile_IsSingular()
+    {
+        string folder = Path.Combine(root, "single-action");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "a.pdf"), "x");
+
+        Assert.Equal("Move 1 file", OutputCleaner.Plan(folder, input).ActionText());
+    }
+
+    [Fact]
+    public void ActionText_OnlyReports_MovesTheReports()
+    {
+        string folder = Path.Combine(root, "reports-action");
+        Directory.CreateDirectory(Path.Combine(folder, "_reports", "run"));
+        File.WriteAllText(Path.Combine(folder, "_reports", "run", "report.csv"), "x");
+
+        Assert.Equal("Move the reports", OutputCleaner.Plan(folder, input).ActionText());
+    }
+
+    [Fact]
+    public void ActionText_DriveWithoutRecycleBin_SaysDelete()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        plan.HasRecycleBin = false;
+
+        Assert.Equal("Delete 3 files", plan.ActionText());
+    }
+
+    [Fact]
     public void Question_OneFileOfOneKind_IsSingular()
     {
         string folder = Path.Combine(root, "single");

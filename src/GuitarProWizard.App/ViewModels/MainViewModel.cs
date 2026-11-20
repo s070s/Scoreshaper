@@ -251,7 +251,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         bool replaces = userPresets.ContainsKey(presetName);
-        if (replaces && !Dialogs.Confirm($"A saved preset named \"{presetName}\" already exists. Replace it?"))
+        if (replaces && !Dialogs.Ask($"Replace the saved preset \"{presetName}\"?\n\nA saved preset with this name already exists.", "Replace"))
         {
             return false;
         }
@@ -580,8 +580,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        string actionText = plan.HasRecycleBin ? "Move to Recycle Bin" : "Delete for good";
-        if (!Dialogs.Ask(plan.Question(), actionText))
+        if (!Dialogs.Ask(plan.Question(), plan.ActionText(), removesFiles: true))
         {
             return;
         }

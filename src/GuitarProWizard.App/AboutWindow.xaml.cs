@@ -1,6 +1,6 @@
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Documents;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -12,21 +12,36 @@ public partial class AboutWindow : Window
         InitializeComponent();
         NameText.Text = ProductInfo.EditionName;
         VersionText.Text = $"Version {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
+        if (ProductInfo.IsDemo)
+        {
+            ShowDemoLine();
+        }
     }
 
-    private void OnCopyClick(object sender, RoutedEventArgs eventArgs)
+    /// <summary>"This is the free Demo: it saves 10 songs per run. Buy the full version" with the last part as a link.</summary>
+    private void ShowDemoLine()
     {
-        try
+        var buyLink = new Hyperlink(new Run("Buy the full version")) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = ProductInfo.BuyTooltip };
+        buyLink.RequestNavigate += (sender, eventArgs) =>
         {
-            Clipboard.SetText(HelpTexts.SupportDetails());
-        }
-        catch (COMException)
-        {
-            // Another program is holding the clipboard.
-            Dialogs.ShowProblem("Could not copy; select the text in Help > Support instead.");
-            return;
-        }
+            eventArgs.Handled = true;
+            OpenInBrowser(ProductInfo.StoreLink);
+        };
+        DemoLine.Inlines.Add(new Run($"This is the free Demo: it saves {ProductInfo.DemoSongsPerRun} songs per run. "));
+        DemoLine.Inlines.Add(buyLink);
+        DemoLine.Visibility = Visibility.Visible;
+    }
 
-        Dialogs.ShowMessage("The support details are copied. Paste them into your message to the store page.");
+    private void OnProductPageClick(object sender, RoutedEventArgs eventArgs) => OpenInBrowser(HelpTexts.GumroadPage);
+
+    private void OnSupportClick(object sender, RoutedEventArgs eventArgs) => SupportPage.Show();
+
+    private static void OpenInBrowser(string address)
+    {
+        string problem = HelpTexts.OpenWithWindows(address);
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
+        }
     }
 }
