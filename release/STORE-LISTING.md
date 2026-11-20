@@ -89,6 +89,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   by the beat, empty bars as multi-bar rests, chord boxes for the chords played – and checked note
 >   by note against the part. A4 or Letter, normal or large notes.
 > - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
+> - Listen to any part inside the app: select it and press Play. It uses the simple sound built into
+>   Windows, a quick preview (not Guitar Pro's sound); no extra program needed.
 > - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
@@ -109,7 +111,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >
 > **Requirements:** Windows 10 or 11 (64-bit). No installation, no account, no internet needed.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
-> files; any MIDI player opens the .mid results.
+> files; any MIDI player opens the .mid results. Or listen to a part right in ScoreShaper with its Play
+> button (Windows' simple built-in sound).
 >
 > *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not
 > made, endorsed or supported by Arobas Music.*
@@ -122,6 +125,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Guitar Pro and MIDI output, every file verified
 - Printable PDF practice sheets (notes and tab), checked note by note
 - Watch folder for new songs
+- Play any part inside the app (simple built-in Windows sound, a preview)
 - MIDI to tablature conversion
 - Transpose, move to one key, retune with exact pitches
 - Practice speeds and speed-up files

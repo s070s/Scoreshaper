@@ -1,5 +1,11 @@
 SCORESHAPER - VERSION HISTORY
 
+1.2.2 (unreleased)
+- New Play button above the Parts list: select a part and click Play (or press Space) to hear it, without Guitar
+  Pro or any other program. Click Stop to stop; another part and Play switches. It uses the simple General MIDI
+  sound built into Windows, a quick preview that does not sound like Guitar Pro. Nothing is written to your save
+  folder. Works in the free Demo too.
+
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it
   could stay greyed out.
