@@ -1,20 +1,86 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Export;
 
-/// <summary>What "Clean output folder" would delete. Problem is "" when cleaning is allowed.</summary>
+/// <summary>What "Delete results" would remove. Problem is "" when cleaning is allowed.</summary>
 public sealed class CleanPlan
 {
     public string Folder { get; init; } = "";
     public List<string> Files { get; } = [];
+
+    /// <summary>The files inside the _reports folder.</summary>
+    public List<string> ReportFiles { get; } = [];
     public bool HasReports { get; set; }
     public string Problem { get; set; } = "";
+
+    /// <summary>False on a network drive, USB stick or memory card: the files cannot go to the Recycle Bin and would be deleted for good.</summary>
+    public bool HasRecycleBin { get; set; } = true;
+
+    public int GuitarProCount { get; set; }
+    public int MidiCount { get; set; }
+    public int PdfCount { get; set; }
+    public int UnfinishedCount { get; set; }
+
+    /// <summary>The question asked before anything is removed; it names every kind of file that goes.</summary>
+    public string Question()
+    {
+        string reportsText = HasReports ? " and the reports" : "";
+        string what = Files.Count == 0 ? "the reports" : $"{FilesText()}{reportsText}";
+        if (!HasRecycleBin)
+        {
+            return $"Delete {what} for good?\n\nThe save folder is on a drive with no Recycle Bin (a network drive, a USB stick or a memory card), " +
+                $"so they cannot be brought back.\n\n{Folder}";
+        }
+
+        return $"Move {what} to the Recycle Bin?\n\n{Folder}\n\nOther files in that folder are kept. You can bring the moved files back from the Recycle Bin.";
+    }
+
+    /// <summary>"124 files (Guitar Pro, MIDI, PDF)" or "1 file (PDF)".</summary>
+    private string FilesText()
+    {
+        string noun = Files.Count == 1 ? "file" : "files";
+        return $"{Files.Count} {noun} ({string.Join(", ", KindNames())})";
+    }
+
+    private IEnumerable<string> KindNames()
+    {
+        if (GuitarProCount > 0)
+        {
+            yield return "Guitar Pro";
+        }
+
+        if (MidiCount > 0)
+        {
+            yield return "MIDI";
+        }
+
+        if (PdfCount > 0)
+        {
+            yield return "PDF";
+        }
+
+        if (UnfinishedCount > 0)
+        {
+            yield return "unfinished";
+        }
+    }
+}
+
+/// <summary>What "Delete results" did: files moved to the Recycle Bin (or deleted for good where there is none) and files left in place.</summary>
+public sealed class CleanResult
+{
+    public int Removed { get; set; }
+    public bool DeletedForGood { get; set; }
+
+    /// <summary>Files that stayed in the save folder, each with the reason (a file open in another program, for example).</summary>
+    public List<(string File, string Reason)> NotMoved { get; } = [];
 }
 
 /// <summary>
-/// Deletes what this app writes into the output folder: Guitar Pro (.gp), MIDI (.mid) and PDF sheet (.pdf) files,
-/// unfinished temporary files and the _reports folder. Other files are kept; folders left empty are removed.
+/// Moves what this app writes into the output folder to the Recycle Bin: Guitar Pro (.gp), MIDI (.mid) and PDF sheet (.pdf)
+/// files, unfinished temporary files and the files of the _reports folder. Other files are kept; folders left empty are removed.
 /// </summary>
 public static class OutputCleaner
 {
@@ -29,44 +95,90 @@ public static class OutputCleaner
             return plan;
         }
 
+        plan.HasRecycleBin = RecycleBin.HasRecycleBin(outputFolder);
         foreach (string file in Directory.EnumerateFiles(outputFolder, "*", SearchOption.AllDirectories))
         {
             if (IsReportFile(outputFolder, file))
             {
                 plan.HasReports = true;
+                plan.ReportFiles.Add(file);
                 continue;
             }
 
-            if (OutputExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+            string extension = Path.GetExtension(file);
+            if (OutputExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
             {
                 plan.Files.Add(file);
+                CountKind(plan, extension);
             }
         }
 
         return plan;
     }
 
-    /// <summary>Deletes the planned files, the _reports folder and empty folders. Returns how many files were deleted.</summary>
-    public static int Clean(CleanPlan plan)
+    private static void CountKind(CleanPlan plan, string extension)
+    {
+        if (extension.Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            plan.GuitarProCount++;
+        }
+        else if (extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            plan.MidiCount++;
+        }
+        else if (extension.Equals(Sheets.SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            plan.PdfCount++;
+        }
+        else
+        {
+            plan.UnfinishedCount++;
+        }
+    }
+
+    /// <summary>
+    /// Moves the planned files and the report files to the Recycle Bin (deletes them for good on a drive that has none, which
+    /// the question said first), then removes empty folders. A file that cannot be moved stays and is named in the result.
+    /// </summary>
+    /// <param name="moveToRecycleBin">Returns "" when the file was moved, otherwise why not; null = the real Recycle Bin (tests pass their own).</param>
+    public static CleanResult Clean(CleanPlan plan, Func<string, string>? moveToRecycleBin = null)
     {
         if (plan.Problem.Length > 0)
         {
             throw new InvalidOperationException(plan.Problem);
         }
 
-        foreach (string file in plan.Files)
+        Func<string, string> remove = plan.HasRecycleBin ? moveToRecycleBin ?? RecycleBin.Move : DeleteForGood;
+        var result = new CleanResult { DeletedForGood = !plan.HasRecycleBin };
+        foreach (string file in plan.Files.Concat(plan.ReportFiles))
         {
-            File.Delete(file);
-        }
-
-        string reports = Path.Combine(plan.Folder, ReportWriter.ReportsFolderName);
-        if (Directory.Exists(reports))
-        {
-            Directory.Delete(reports, recursive: true);
+            string problem = remove(file);
+            if (problem.Length == 0)
+            {
+                result.Removed++;
+            }
+            else
+            {
+                result.NotMoved.Add((file, problem));
+            }
         }
 
         RemoveEmptyFolders(plan.Folder);
-        return plan.Files.Count;
+        return result;
+    }
+
+    /// <summary>"" when the file is gone, otherwise why it could not be deleted.</summary>
+    private static string DeleteForGood(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return error.Message;
+        }
     }
 
     /// <summary>Guards so cleaning can never reach the musician's songs or a whole drive.</summary>

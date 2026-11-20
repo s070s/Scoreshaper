@@ -700,54 +700,73 @@
               <TextBlock Text="{Binding FilesText}" FontSize="20" FontWeight="SemiBold" />
             </DockPanel>
             <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
-            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
-                         Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}" />
-            <WrapPanel Margin="0,12,0,0" Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}">
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8"
+                         Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}" />
+            <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
                       ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SuccessfulCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Failed " /><Run Text="{Binding FailedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="Failed " /><Run Text="{Binding FailedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding FailedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
+              <!-- While the run goes on: all skipped songs. After it, one chip for each reason below. -->
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                      Visibility="{Binding ShowSkippedChip, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SkippedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
+              <ItemsControl ItemsSource="{Binding SkippedChips}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
+                        <TextBlock><Run Text="{Binding Label, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Songs, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Songs, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                       Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding CheckCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
                       Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding UnchangedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                       Visibility="{Binding HasSheetsMissing, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SheetsMissingCount, Mode=OneWay, Converter={StaticResource CountUnit}, ConverterParameter=sheet}" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                       Visibility="{Binding HasStopped, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                 </StackPanel>
               </Border>
             </WrapPanel>
@@ -799,7 +818,7 @@
             <TabItem Header="Parts">
               <DockPanel Margin="4,8,4,4">
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                  <CheckBox Content="Show only failed" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,24,0"
+                  <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,24,0"
                             ToolTip="Hide the parts that worked, so problems are easy to find." />
                   <CheckBox x:Name="MoreColumns" Content="More columns"
                             ToolTip="Also show where each part was cut, its Patterns, left-out repeats and tracks." Margin="0,0,24,0" />
@@ -855,6 +874,16 @@
                           SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
                           PreviewKeyDown="OnPartsKeyDown"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
+                  <!-- Greyed once a setting changed after these results were made. -->
+                  <DataGrid.Style>
+                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResultsAreStale}" Value="True">
+                          <Setter Property="Opacity" Value="0.45" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </DataGrid.Style>
                   <DataGrid.Columns>
                     <!-- The song's name comes first; the whole path (folders included) is in the tooltip. -->
                     <DataGridTextColumn Header="Song" Binding="{Binding SongName}" MaxWidth="260">
@@ -915,11 +944,15 @@
                                         Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
                   </DataGrid.Columns>
                 </DataGrid>
-                <!-- Shown before the first run, so a new user knows what to do -->
+                <TextBlock Text="{x:Static viewModels:MainViewModel.StaleResultsText}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                           Margin="0,32,0,0" Padding="12,6" FontWeight="SemiBold" IsHitTestVisible="False"
+                           Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                           Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
+                <!-- Says what to do before the first run, what happened after a run or a delete, or that no part failed -->
                 <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                            MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="14"
-                           Text="Nothing here yet.&#x0a;&#x0a;On the Start tab: choose your songs folder, pick what to do and choose where to save.&#x0a;Then press Preview to see the plan, or Process to make the files." />
+                           Text="{Binding EmptyTableText}" />
                 </Grid>
               </DockPanel>
             </TabItem>

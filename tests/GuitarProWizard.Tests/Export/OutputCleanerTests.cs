@@ -26,19 +26,126 @@ public sealed class OutputCleanerTests : IDisposable
 
     private string root => temp.Path;
 
+    /// <summary>Stands in for the Recycle Bin, so the tests never put files in the real one.</summary>
+    private static string RemoveFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return "";
+        }
+        catch (IOException error)
+        {
+            return error.Message;
+        }
+    }
+
     [Fact]
-    public void Clean_DeletesOutputsReportsAndEmptyFolders_KeepsOtherFiles()
+    public void Clean_MovesOutputsReportsAndEmptyFolders_KeepsOtherFiles()
     {
         var plan = OutputCleaner.Plan(output, input);
 
-        int deleted = OutputCleaner.Clean(plan);
+        var result = OutputCleaner.Clean(plan, RemoveFile);
 
-        Assert.Equal(3, deleted);
+        Assert.Equal(4, result.Removed);
+        Assert.Empty(result.NotMoved);
+        Assert.False(result.DeletedForGood);
         Assert.True(plan.HasReports);
         Assert.False(Directory.Exists(Path.Combine(output, "_reports")));
         Assert.False(Directory.Exists(Path.Combine(output, "Song")));
         Assert.True(File.Exists(Path.Combine(output, "notes.txt")));
         Assert.True(Directory.Exists(output));
+    }
+
+    [Fact]
+    public void Clean_GivesEveryFileToTheRecycleBinMover_ReportsIncluded()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        var given = new List<string>();
+
+        OutputCleaner.Clean(plan, path =>
+        {
+            given.Add(Path.GetFileName(path));
+            return RemoveFile(path);
+        });
+
+        Assert.Equal(4, given.Count);
+        Assert.Contains("report.csv", given);
+        Assert.Contains("Song - 02.gp.partial", given);
+    }
+
+    [Fact]
+    public void Clean_LockedFile_IsNamedAndTheOtherFilesAreStillMoved()
+    {
+        string locked = Path.Combine(output, "Song", "Song - 01.mid");
+        var plan = OutputCleaner.Plan(output, input);
+        using var holder = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var result = OutputCleaner.Clean(plan, RemoveFile);
+
+        Assert.Equal(3, result.Removed);
+        var notMoved = Assert.Single(result.NotMoved);
+        Assert.Equal(locked, notMoved.File);
+        Assert.NotEmpty(notMoved.Reason);
+        Assert.True(File.Exists(locked));
+        Assert.False(File.Exists(Path.Combine(output, "Song", "Guitars", "Song - 01.gp")));
+    }
+
+    [Fact]
+    public void Clean_DriveWithoutRecycleBin_DeletesForGoodAndNeverCallsTheMover()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        plan.HasRecycleBin = false;
+
+        var result = OutputCleaner.Clean(plan, path => throw new InvalidOperationException("The Recycle Bin must not be used."));
+
+        Assert.True(result.DeletedForGood);
+        Assert.Equal(4, result.Removed);
+        Assert.False(Directory.Exists(Path.Combine(output, "Song")));
+    }
+
+    [Fact]
+    public void Question_NamesGuitarProMidiPdfUnfinishedFilesAndTheReports()
+    {
+        File.WriteAllText(Path.Combine(output, "Song", "Song - 01.pdf"), "x");
+
+        var plan = OutputCleaner.Plan(output, input);
+
+        Assert.StartsWith("Move 4 files (Guitar Pro, MIDI, PDF, unfinished) and the reports to the Recycle Bin?", plan.Question());
+        Assert.Contains("Other files in that folder are kept", plan.Question());
+    }
+
+    [Fact]
+    public void Question_OneFileOfOneKind_IsSingular()
+    {
+        string folder = Path.Combine(root, "single");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "a.pdf"), "x");
+
+        Assert.StartsWith("Move 1 file (PDF) to the Recycle Bin?", OutputCleaner.Plan(folder, input).Question());
+    }
+
+    [Fact]
+    public void Question_OnlyReports_SaysSo()
+    {
+        string folder = Path.Combine(root, "reports-only");
+        Directory.CreateDirectory(Path.Combine(folder, "_reports", "run"));
+        File.WriteAllText(Path.Combine(folder, "_reports", "run", "report.csv"), "x");
+
+        Assert.StartsWith("Move the reports to the Recycle Bin?", OutputCleaner.Plan(folder, input).Question());
+    }
+
+    [Fact]
+    public void Question_DriveWithoutRecycleBin_SaysPlainlyThatTheFilesAreDeletedForGood()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        plan.HasRecycleBin = false;
+
+        string question = plan.Question();
+
+        Assert.StartsWith("Delete 3 files (Guitar Pro, MIDI, unfinished) and the reports for good?", question);
+        Assert.Contains("no Recycle Bin", question);
+        Assert.Contains("cannot be brought back", question);
     }
 
     [Fact]

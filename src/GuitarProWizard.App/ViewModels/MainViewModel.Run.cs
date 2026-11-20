@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Runtime;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,7 +31,15 @@ public sealed partial class MainViewModel
 
     /// <summary>False until the first Preview or Process, so the progress bar and counts stay hidden at the start.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCounts))]
     private bool hasRun;
+
+    /// <summary>True after a run that found no songs: there is nothing to count, so the bar and chips stay hidden.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCounts))]
+    private bool foundNoSongs;
+
+    public bool ShowCounts => HasRun && !FoundNoSongs;
 
     [ObservableProperty]
     private double progressPercent;
@@ -48,8 +58,17 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private int failedCount;
 
+    /// <summary>Songs skipped so far; the chip shows it while the run goes on, and the reasons replace it after the run.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkippedChip))]
     private int skippedCount;
+
+    /// <summary>One chip per reason songs were skipped ("Demo limit", "Same music", "Already there"), filled after the run.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkippedChip))]
+    private IReadOnlyList<ReasonChip> skippedChips = [];
+
+    public bool ShowSkippedChip => SkippedCount > 0 && SkippedChips.Count == 0;
 
     /// <summary>The "Done, check", "Done, unchanged", "Sheets missing" and "Stopped" chips; each shows only when its count is above 0.</summary>
     [ObservableProperty]
@@ -80,6 +99,7 @@ public sealed partial class MainViewModel
     private string timeText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
     private bool showOnlyFailed;
 
     /// <summary>Messages from the last run that need attention (shown above the table); "" when there are none.</summary>
@@ -102,8 +122,8 @@ public sealed partial class MainViewModel
     private const string DoneWord = "Done";
     private const string ReadyWord = "Ready";
 
-    /// <summary>The short how-to in the empty results table, before the first run.</summary>
-    public bool ShowGettingStarted => Results.Count == 0 && !IsRunning;
+    /// <summary>The text in the empty results table: the how-to before the first run, what happened after a run or a delete, or "No failed parts.".</summary>
+    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0));
 
     public bool IsIdle => !IsRunning && !IsWatching;
 
@@ -134,7 +154,11 @@ public sealed partial class MainViewModel
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
 
-    partial void OnResultsChanged(ObservableCollection<ResultRow> value) => ApplyResultFilter();
+    partial void OnResultsChanged(ObservableCollection<ResultRow> value)
+    {
+        FailedRowCount = value.Count(row => row.IsFailed);
+        ApplyResultFilter();
+    }
 
     /// <summary>The table shows the default view of Results, so filtering that view hides rows without removing them.</summary>
     private void ApplyResultFilter()
@@ -144,6 +168,128 @@ public sealed partial class MainViewModel
     }
 
     private static bool IsFailedRow(object row) => row is ResultRow result && result.IsFailed;
+
+    // ----- The empty table, results from earlier settings, and the table filling during a run -----
+
+    private const string FirstRunText = "Nothing here yet.\n\nOn the Start tab: choose your songs folder, pick what to do and choose where to save.\n" +
+        "Then press Preview to see the plan, or Process to make the files.";
+
+    private const string NoFailedPartsText = "No failed parts.";
+    private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
+
+    /// <summary>Shown over the table once a setting changed after the results were made.</summary>
+    public const string StaleResultsText = "These results are from the earlier settings";
+
+    /// <summary>Finished songs reach the table about this often, so a run of thousands of songs never floods the window.</summary>
+    private static readonly TimeSpan TableFillInterval = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>What the empty table says when no filter is on; set by the run or by Delete results.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyTableText))]
+    private string emptyResultsText = FirstRunText;
+
+    /// <summary>Rows in the table that failed; the "Show only failed" box shows the number.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowOnlyFailedText), nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    private int failedRowCount;
+
+    [ObservableProperty]
+    private bool resultsAreStale;
+
+    public string EmptyTableText => ShowOnlyFailed && Results.Count > 0 ? NoFailedPartsText : EmptyResultsText;
+
+    public string ShowOnlyFailedText => $"Show only failed ({FailedRowCount})";
+
+    /// <summary>Rows of songs that finished during the run, waiting to go into the table.</summary>
+    private readonly List<ResultRow> waitingRows = [];
+
+    private readonly Stopwatch tableClock = Stopwatch.StartNew();
+    private TimeSpan lastTableFill;
+
+    /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key or showing more tabs does not.</summary>
+    private void MarkResultsStale(string? propertyName)
+    {
+        bool isAboutTheResults = propertyName is not (nameof(SettingsViewModel.ShowAllSettings) or nameof(SettingsViewModel.KeyChoices)
+            or nameof(SettingsViewModel.PresetName));
+        if (isAboutTheResults && !IsRunning && Results.Count > 0)
+        {
+            ResultsAreStale = true;
+        }
+    }
+
+    /// <summary>Adds the songs that finished since the last time to the table, at most twice a second.</summary>
+    private void ShowFinishedSongs(FileReport? finishedFile)
+    {
+        if (finishedFile != null)
+        {
+            waitingRows.AddRange(ResultRow.FromFileReport(finishedFile));
+        }
+
+        if (waitingRows.Count == 0 || tableClock.Elapsed - lastTableFill < TableFillInterval)
+        {
+            return;
+        }
+
+        foreach (ResultRow row in waitingRows)
+        {
+            Results.Add(row);
+        }
+
+        FailedRowCount += waitingRows.Count(row => row.IsFailed);
+        waitingRows.Clear();
+        lastTableFill = tableClock.Elapsed;
+    }
+
+    /// <summary>The card, chips and table as before the first run, after Delete results; the table says what happened.</summary>
+    private void ShowNoRunYet(string tableText)
+    {
+        Results = [];
+        lastFiles = [];
+        waitingRows.Clear();
+        ResetCounts();
+        SkippedChips = [];
+        ResultsAreStale = false;
+        FoundNoSongs = false;
+        HasRun = false;
+        FilesText = NoRunYet;
+        CurrentFile = "";
+        TimeText = "";
+        ProgressPercent = 0;
+        EmptyResultsText = tableText;
+        RunNotice = "";
+        RunNoticeIsError = false;
+        keptWaitingRows = [];
+        movedKeyChoices.Clear();
+        KeyChoiceRows.Clear();
+        OnPropertyChanged(nameof(HasKeyChoices));
+    }
+
+    /// <summary>The window's answer to Delete results: the card goes back to "No run yet", and files that could not be moved are named.</summary>
+    private void ShowCleanResult(CleanResult result)
+    {
+        string where = result.DeletedForGood ? "deleted" : "moved to the Recycle Bin";
+        if (result.Removed > 0)
+        {
+            ShowNoRunYet($"The results were {where}. Press Preview or Process to make them again.");
+            AddLog($"The results were {where}: {ResultWords.Files(result.Removed)}.");
+        }
+
+        if (result.NotMoved.Count == 0)
+        {
+            return;
+        }
+
+        string left = result.DeletedForGood ? "could not be deleted" : "could not be moved to the Recycle Bin";
+        string names = string.Join(", ", result.NotMoved.Take(MostFilesNamed).Select(file => Path.GetFileName(file.File)));
+        string more = result.NotMoved.Count > MostFilesNamed ? $" and {result.NotMoved.Count - MostFilesNamed} more" : "";
+        RunNotice = $"{ResultWords.Files(result.NotMoved.Count)} {left} and stay in the save folder: {names}{more}. " +
+            $"{result.NotMoved[0].Reason}";
+        RunNoticeIsError = true;
+        result.NotMoved.ForEach(file => AddLog($"Left in the save folder: {file.File} — {file.Reason}"));
+    }
+
+    /// <summary>Files named in the notice after Delete results; the log names them all.</summary>
+    private const int MostFilesNamed = 5;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task PreviewAsync() => RunBatchAsync(previewOnly: true);
@@ -273,15 +419,15 @@ public sealed partial class MainViewModel
         }
 
         ProgressPercent = 0;
-        FilesText = "0 / 0";
+        FilesText = ResultWords.SongProgress(0, 0);
         CurrentFile = "";
-        SuccessfulCount = 0;
-        FailedCount = 0;
-        SkippedCount = 0;
-        CheckCount = 0;
-        UnchangedCount = 0;
-        SheetsMissingCount = 0;
-        StoppedCount = 0;
+        ResetCounts();
+        SkippedChips = [];
+        waitingRows.Clear();
+        lastTableFill = tableClock.Elapsed;
+        ResultsAreStale = false;
+        FoundNoSongs = false;
+        EmptyResultsText = FirstRunText;
         TimeText = TimeEstimator.EstimatingText;
         IsStopping = false;
         IsRunning = true;
@@ -292,9 +438,21 @@ public sealed partial class MainViewModel
         AddLog(previewOnly ? "Preview started (nothing is written)." : "Processing started.");
     }
 
+    private void ResetCounts()
+    {
+        SuccessfulCount = 0;
+        FailedCount = 0;
+        SkippedCount = 0;
+        CheckCount = 0;
+        UnchangedCount = 0;
+        SheetsMissingCount = 0;
+        StoppedCount = 0;
+    }
+
     private void ShowProgress(BatchProgress progress)
     {
-        FilesText = $"{progress.FilesDone} / {progress.FilesTotal}";
+        FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
+        ShowFinishedSongs(progress.FinishedFile);
         CurrentFile = progress.CurrentFile;
         SuccessfulCount = progress.Successful;
         FailedCount = progress.Failed;
@@ -348,12 +506,17 @@ public sealed partial class MainViewModel
         Results = new ObservableCollection<ResultRow>(failedFirst.SelectMany(ResultRow.FromFileReport));
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
-        FilesText = $"{finished} / {result.Files.Count}";
-        RunNotice = string.Join(Environment.NewLine, result.Notices);
+        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count);
+        FoundNoSongs = result.Files.Count == 0;
+        RunNotice = string.Join(Environment.NewLine, NoticesOf(result));
         RunNoticeIsError = result.Failed > 0;
+        // With no songs the notice says why, and the empty table repeats it.
+        EmptyResultsText = FoundNoSongs ? RunNotice : FirstRunText;
+        ResultsAreStale = false;
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;
         SkippedCount = result.Skipped;
+        SkippedChips = SkipKinds.Count(result.Files).Select(reason => new ReasonChip(SkipKinds.Label(reason.Kind), reason.Songs)).ToList();
         CheckCount = result.NeedingCheck;
         UnchangedCount = result.Unchanged;
         SheetsMissingCount = result.SheetsMissing;
@@ -364,6 +527,16 @@ public sealed partial class MainViewModel
         ShowKeyChoices(result);
         AddSummaryToLog(result);
     }
+
+    private const string NoSongsFoundText = "No songs found";
+
+    /// <summary>Parts that were made (or, after a Preview, would be made); skipped and failed parts are not counted.</summary>
+    private static int PartsMade(BatchResult result) =>
+        result.Files.Sum(file => file.Parts.Count(part => part.Status is FileStatus.Success or FileStatus.Pending));
+
+    /// <summary>The run's notices; a Preview of some songs starts with the sentence that says nothing was written.</summary>
+    private IEnumerable<string> NoticesOf(BatchResult result) =>
+        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(PlanNotice) : result.Notices;
 
     private void ShowKeyChoices(BatchResult result)
     {

@@ -85,7 +85,7 @@ public sealed class ResultRow
         Tracks = part.Tracks,
         Key = row.File.KeyText,
         Level = row.File.LevelText,
-        FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
+        FileNames = ResultWords.FileNames(part.Outputs, row.File.Facts?.MainTempo ?? 0),
         Status = StatusText(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),

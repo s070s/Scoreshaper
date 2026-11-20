@@ -70,7 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
     public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
 
     public string DeleteResultsHint => SaveFolderExists
-        ? "Delete the Guitar Pro and MIDI files and reports this app made in the save folder. Asks first; other files are kept."
+        ? "Move the Guitar Pro, MIDI and PDF files and the reports this app made in the save folder to the Recycle Bin. Asks first; other files are kept."
         : SaveFolderMissingHint;
 
     public MainViewModel()
@@ -340,6 +340,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        // Also for a preset that replaces the settings quietly: the results on screen are from the earlier ones.
+        MarkResultsStale(eventArgs.PropertyName);
         if (isChangingQuietly)
         {
             return;
@@ -532,19 +534,15 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        string reportsText = plan.HasReports ? " and the reports" : "";
-        string question = $"Delete {plan.Files.Count} Guitar Pro and MIDI files{reportsText} from\n{plan.Folder}?\n\n" +
-            "Other files in that folder are kept. Deleted files cannot be restored.";
-        if (!Dialogs.Confirm(question))
+        string actionText = plan.HasRecycleBin ? "Move to Recycle Bin" : "Delete for good";
+        if (!Dialogs.Ask(plan.Question(), actionText))
         {
             return;
         }
 
         StopPlaying("");
-        int deleted = OutputCleaner.Clean(plan);
-        Results = [];
-        RunNotice = "";
-        AddLog($"Deleted the results: {deleted} files{reportsText}.");
+        CleanResult result = OutputCleaner.Clean(plan);
+        ShowCleanResult(result);
     }
 
     // ----- Start-up loading -----

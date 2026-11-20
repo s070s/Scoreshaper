@@ -72,6 +72,32 @@ public static class Dialogs
         return choice;
     }
 
+    /// <summary>A question whose button names what it does ("Move to Recycle Bin"), next to "Cancel", which is the default so Enter never does it by accident.</summary>
+    public static bool Ask(string message, string actionText)
+    {
+        bool confirmed = false;
+        var window = new Window
+        {
+            Title = AppTitle,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = Application.Current.MainWindow,
+            Style = (Style)Application.Current.FindResource("WindowStyle"),
+        };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        buttons.Children.Add(ChoiceButton(actionText, () => confirmed = true, window, isCancel: false));
+        buttons.Children.Add(ChoiceButton("Cancel", () => confirmed = false, window, isCancel: true));
+
+        var content = new StackPanel { Margin = new Thickness(20), Width = 460 };
+        content.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(buttons);
+        window.Content = content;
+        window.ShowDialog();
+        return confirmed;
+    }
+
     private static Button ChoiceButton(string text, Action onChosen, Window window, bool isCancel)
     {
         var button = new Button { Content = text, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0), IsCancel = isCancel, IsDefault = isCancel };
