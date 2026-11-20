@@ -54,6 +54,17 @@ public static class InstrumentFamilies
         (127, InstrumentFamily.Other),
     ];
 
+    // Words for "<word> sound" in the remark on a track whose name and sound disagree. Only these families get a remark:
+    // names like "Bassoon" or "Bass Clarinet" name winds, and strings, winds and "other" sounds are too varied to compare.
+    private static readonly Dictionary<InstrumentFamily, string> SoundWords = new()
+    {
+        [InstrumentFamily.Guitars] = "guitar",
+        [InstrumentFamily.Bass] = "bass",
+        [InstrumentFamily.Drums] = "drum",
+        [InstrumentFamily.Keys] = "keyboard",
+        [InstrumentFamily.Synth] = "synth",
+    };
+
     public static InstrumentFamily Of(Track track)
     {
         if (track.IsPercussion)
@@ -93,13 +104,13 @@ public static class InstrumentFamilies
         return InstrumentFamily.Other;
     }
 
-    /// <summary>Accepts family names in any case ("guitars", "Bass").</summary>
+    /// <summary>Accepts family names in any case, singular or plural ("guitars", "Guitar", "Bass", "basses").</summary>
     public static bool TryParse(string text, out InstrumentFamily family)
     {
         string trimmed = (text ?? "").Trim();
         foreach (var candidate in Enum.GetValues<InstrumentFamily>())
         {
-            if (string.Equals(candidate.ToString(), trimmed, StringComparison.OrdinalIgnoreCase))
+            if (Spellings[candidate].Any(spelling => string.Equals(spelling, trimmed, StringComparison.OrdinalIgnoreCase)))
             {
                 family = candidate;
                 return true;
@@ -110,8 +121,65 @@ public static class InstrumentFamilies
         return false;
     }
 
+    /// <summary>
+    /// Says when the track's name names one instrument but its sound is another family ("guitar sound" for a track
+    /// named "Bass Guitar" with a guitar sound); "" when they agree or the name names no instrument.
+    /// </summary>
+    public static string SoundRemark(Track track)
+    {
+        if (track.IsPercussion)
+        {
+            return "";
+        }
+
+        var nameFamily = FamilyNamedBy(track.Name ?? "");
+        var family = Of(track);
+        if (nameFamily == null || nameFamily == family || !SoundWords.TryGetValue(family, out string? soundWord))
+        {
+            return "";
+        }
+
+        return $"{soundWord} sound";
+    }
+
     /// <summary>All family names joined with commas, for error messages.</summary>
     public static string NameList() => string.Join(", ", Enum.GetNames<InstrumentFamily>());
+
+    /// <summary>The family a track name names ("Bass Guitar" is Bass), or null when it names no instrument clearly.</summary>
+    private static InstrumentFamily? FamilyNamedBy(string name)
+    {
+        // "bass" is a whole word only: "Bassoon" and "Contrabassoon" are winds.
+        if (NameHas(name, [], ["bass", "basses"]))
+        {
+            return InstrumentFamily.Bass;
+        }
+
+        if (NameHas(name, ["guitar", "gitar", "chitarra"], ["gtr", "gtrs", "guit"]))
+        {
+            return InstrumentFamily.Guitars;
+        }
+
+        if (NameHas(name, ["piano", "keyboard"], ["keys", "kb"]))
+        {
+            return InstrumentFamily.Keys;
+        }
+
+        return NameHas(name, ["synth"], []) ? InstrumentFamily.Synth : null;
+    }
+
+    /// <summary>The spellings a rule accepts for each family (any case): the family name and its other number.</summary>
+    private static readonly Dictionary<InstrumentFamily, string[]> Spellings = new()
+    {
+        [InstrumentFamily.Guitars] = ["Guitars", "Guitar"],
+        [InstrumentFamily.Bass] = ["Bass", "Basses"],
+        [InstrumentFamily.Drums] = ["Drums", "Drum"],
+        [InstrumentFamily.Keys] = ["Keys", "Key"],
+        [InstrumentFamily.Vocals] = ["Vocals", "Vocal"],
+        [InstrumentFamily.Strings] = ["Strings", "String"],
+        [InstrumentFamily.Winds] = ["Winds", "Wind"],
+        [InstrumentFamily.Synth] = ["Synth", "Synths"],
+        [InstrumentFamily.Other] = ["Other", "Others"],
+    };
 
     /// <summary>True when the name contains one of the parts, or one of its words (letters only) is one of the words.</summary>
     private static bool NameHas(string name, string[] parts, string[] words)

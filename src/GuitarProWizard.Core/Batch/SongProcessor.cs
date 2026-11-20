@@ -111,6 +111,7 @@ public sealed partial class SongProcessor
         }
 
         reportProgress(LoadShare);
+        report.Warnings.AddRange(SoundRemarkWarnings(song.Score));
         var outputTracks = TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score);
         if (outputTracks.Count == 0)
         {
@@ -627,7 +628,27 @@ public sealed partial class SongProcessor
             return group.Name;
         }
 
-        return string.Join(", ", group.TrackIndexes.Select(index => score.Tracks[index].Name));
+        return string.Join(", ", group.TrackIndexes.Select(index => TrackNameWithRemark(score.Tracks[index])));
+    }
+
+    /// <summary>The track name, with "(guitar sound)" after it when the name and the instrument sound disagree.</summary>
+    private static string TrackNameWithRemark(Track track)
+    {
+        string remark = InstrumentFamilies.SoundRemark(track);
+        return remark.Length == 0 ? track.Name : $"{track.Name} ({remark})";
+    }
+
+    /// <summary>One note per track whose name and sound disagree: families come from the sound.</summary>
+    private static IEnumerable<string> SoundRemarkWarnings(Score score)
+    {
+        foreach (var track in score.Tracks)
+        {
+            string remark = InstrumentFamilies.SoundRemark(track);
+            if (remark.Length > 0)
+            {
+                yield return $"\"{track.Name}\" has a {remark}, so it counts by its sound, not by its name.";
+            }
+        }
     }
 
     /// <summary>The files of one part: one set per practice speed, and the speed-up file when it is on.</summary>
