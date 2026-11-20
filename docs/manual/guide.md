@@ -76,7 +76,7 @@ ignored.
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
-   folder. **Delete results…** clears the list too.
+   folder. **Delete…** clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
@@ -195,7 +195,7 @@ songs with the chosen tunings, keys, tempo or level.
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
-- **Delete results…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
+- **Delete…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
   and `_reports`) and keeps every other file. It always asks first.
 
 ## Settings reference

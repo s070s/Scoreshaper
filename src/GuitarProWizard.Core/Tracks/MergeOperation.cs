@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -26,7 +27,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         if (selected.Count == 1)
         {
-            warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: only one track matches \"{settings.Rule}\", so nothing was merged.");
+            warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: only one track matches \"{settings.Rule}\", {UnchangedNote.NothingMerged}");
             return;
         }
 

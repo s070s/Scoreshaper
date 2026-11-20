@@ -164,14 +164,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies);
             problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
-        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException)
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
         {
+            // An IOException is, for example, a sheet of an earlier run that is still open in a PDF viewer.
             problem = error.Message;
         }
 
         if (problem.Length > 0)
         {
             report.Warnings.Add($"PDF sheet not made: {problem}");
+            report.SheetsMissing++;
             return false;
         }
 

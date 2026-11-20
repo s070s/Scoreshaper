@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -21,7 +22,7 @@ internal static class TrackListEditor
         var selected = new HashSet<int>(TrackRule.Parse(settings.Rule).Select(score));
         if (selected.Count == 0)
         {
-            warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: no tracks match \"{settings.Rule}\", so nothing changed.");
+            warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: no tracks match \"{settings.Rule}\", {UnchangedNote.NothingChanged}");
         }
 
         return selected;

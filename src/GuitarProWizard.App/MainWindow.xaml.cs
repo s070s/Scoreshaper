@@ -1,6 +1,9 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
@@ -9,9 +12,19 @@ namespace GuitarProWizard.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
+    private readonly Core.Settings.WindowPlacementStore windowStore = new();
+
+    /// <summary>At this window width or wider, the settings column keeps its full width; narrower windows take the difference from it.</summary>
+    private const double DefaultWindowWidth = 1250;
+
+    /// <summary>The settings column's width in MainWindow.xaml.</summary>
+    private const double FullSettingsWidth = 540;
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
+
+    /// <summary>True while a scroll of the Log list waits for the dispatcher, so a burst of lines scrolls once.</summary>
+    private bool logScrollQueued;
 
     public MainWindow()
     {
@@ -21,11 +34,38 @@ public partial class MainWindow : Window
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        // The Log tab opens at the newest line, not at the top.
+        LogList.IsVisibleChanged += (_, _) => QueueLogScroll();
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
+    }
+
+    /// <summary>The window is sized and placed here, once it exists and before it is shown (see WindowPlacementKeeper).</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowPlacementKeeper.Restore(this, windowStore);
+        FitSettingsColumn(Width);
+        SizeChanged += (_, sizeEvent) => FitSettingsColumn(sizeEvent.NewSize.Width);
+    }
+
+    /// <summary>
+    /// A window narrower than the default gives the settings column less room, so the buttons on the right stay whole,
+    /// also when the window is made smaller later. The column is never widened, so a width set with the splitter stays.
+    /// </summary>
+    private void FitSettingsColumn(double windowWidth)
+    {
+        double room = windowWidth - (DefaultWindowWidth - FullSettingsWidth);
+        double current = SettingsColumn.ActualWidth > 0 ? SettingsColumn.ActualWidth : SettingsColumn.Width.Value;
+        if (current <= room)
+        {
+            return;
+        }
+
+        SettingsColumn.Width = new GridLength(Math.Max(SettingsColumn.MinWidth, room));
     }
 
     /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>
@@ -58,14 +98,53 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Keeps the newest log line in view.</summary>
-    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => QueueLogScroll();
+
+    /// <summary>
+    /// Scrolling inside the change event lays the list out before the list has taken the change, which ends the program
+    /// with "An ItemsControl is inconsistent with its items source". So the scroll waits until the change is finished.
+    /// </summary>
+    private void QueueLogScroll()
     {
+        if (logScrollQueued)
+        {
+            return;
+        }
+
+        logScrollQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, ScrollLogToEnd);
+    }
+
+    private void ScrollLogToEnd()
+    {
+        logScrollQueued = false;
         if (viewModel.LogLines.Count == 0)
         {
             return;
         }
 
-        LogList.ScrollIntoView(viewModel.LogLines[^1]);
+        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
+        FindScrollViewer(LogList)?.ScrollToEnd();
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject parent)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+
+            var found = FindScrollViewer(child);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
@@ -73,6 +152,7 @@ public partial class MainWindow : Window
         if (!viewModel.IsRunning)
         {
             viewModel.SaveLastSettings();
+            WindowPlacementKeeper.Save(this, windowStore);
             return;
         }
 

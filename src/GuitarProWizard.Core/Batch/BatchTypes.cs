@@ -41,6 +41,60 @@ public sealed class PartReport
     public List<string> Warnings { get; set; } = [];
     public string Reason { get; set; } = "";
     public TimeSpan TimeTaken { get; set; }
+
+    /// <summary>PDF sheets that were asked for but could not be made for this part (the part's other files are written).</summary>
+    public int SheetsMissing { get; set; }
+}
+
+/// <summary>How a part or song that is "Done" really ended; the screen adds it to the word: "Done, check".</summary>
+public enum DoneKind { Plain, Check, Unchanged, SheetMissing }
+
+/// <summary>The plain status words shown in the table and the log: "Ready", "Done", "Done, check", "Failed", "Skipped", "Stopped".</summary>
+public static class StatusWords
+{
+    public static string Of(FileStatus status, DoneKind doneKind = DoneKind.Plain) => status switch
+    {
+        FileStatus.Pending => WithKind("Ready", doneKind),
+        FileStatus.Processing => "Working",
+        FileStatus.Success => WithKind("Done", doneKind),
+        FileStatus.Cancelled => "Stopped",
+        _ => status.ToString(),
+    };
+
+    private static string WithKind(string word, DoneKind doneKind) => doneKind switch
+    {
+        DoneKind.Check => $"{word}, check",
+        DoneKind.Unchanged => $"{word}, unchanged",
+        DoneKind.SheetMissing => $"{word}, sheet missing",
+        _ => word,
+    };
+}
+
+/// <summary>Notes that say a step changed nothing; a song with only such notes (and no change) is "Done, unchanged".</summary>
+public static class UnchangedNote
+{
+    public const string NothingChanged = "so nothing changed.";
+    public const string NothingMerged = "so nothing was merged.";
+    public const string LeftAsItIs = "left as it is";
+    private const string AlreadyIn = "Already in ";
+
+    public static bool Is(string note) =>
+        note.EndsWith(NothingChanged, StringComparison.Ordinal) || note.EndsWith(NothingMerged, StringComparison.Ordinal)
+        || note.Contains(LeftAsItIs, StringComparison.Ordinal) || note.StartsWith(AlreadyIn, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Check when a note says more than "nothing changed"; Unchanged when all notes do, the song was not changed and it was
+    /// written as one whole part (a song cut into parts is not "unchanged").
+    /// </summary>
+    public static DoneKind KindOf(IReadOnlyList<string> notes, bool somethingChanged, int partCount)
+    {
+        if (notes.Any(note => !Is(note)))
+        {
+            return DoneKind.Check;
+        }
+
+        return notes.Count > 0 && !somethingChanged && partCount <= 1 ? DoneKind.Unchanged : DoneKind.Plain;
+    }
 }
 
 public sealed class FileReport
@@ -96,6 +150,28 @@ public sealed class FileReport
     }
 
     public string LevelText => Facts == null ? "" : Facts.Level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>True when the run was stopped after some of this song's parts were written (the rest was not).</summary>
+    public bool IsPartlyWritten => Status == FileStatus.Cancelled && Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending);
+
+    /// <summary>PDF sheets asked for and not made, over all parts.</summary>
+    public int SheetsMissing => Parts.Sum(part => part.SheetsMissing);
+
+    /// <summary>How a "Done" song ended, over all its notes and parts (see <see cref="ReportRow.DoneKind"/> for one row).</summary>
+    public DoneKind DoneKind
+    {
+        get
+        {
+            if (Status != FileStatus.Success)
+            {
+                return DoneKind.Plain;
+            }
+
+            // A missing sheet comes first: its own warning would otherwise only make the song "check".
+            var notes = Warnings.Concat(Parts.SelectMany(part => part.Warnings)).ToList();
+            return SheetsMissing > 0 ? DoneKind.SheetMissing : UnchangedNote.KindOf(notes, Changes.Count > 0, Parts.Count);
+        }
+    }
 }
 
 public sealed class BatchResult
@@ -111,6 +187,34 @@ public sealed class BatchResult
     public string ReportFolder { get; set; } = "";
     /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>
     public List<string> Notices { get; set; } = [];
+
+    /// <summary>"5 of 7 songs could not be made. ...", or "" when no song failed; built from the files, so it also fits a merged result.</summary>
+    public string FailedNotice()
+    {
+        int failed = Files.Count(file => file.Status == FileStatus.Failed);
+        if (failed == 0)
+        {
+            return "";
+        }
+
+        string songs = Files.Count == 1 ? "song" : "songs";
+        // An exact copy moved to the Recycle Bin is an original that did change, so the promise is only made for the failed songs then.
+        bool movedCopies = Files.Any(file => file.ExactCopyOf.Length > 0 && file.Reason.EndsWith(LibraryChecks.MovedToRecycleBinEnding, StringComparison.Ordinal));
+        string promise = movedCopies ? "The songs that could not be made were not changed." : "Your original songs were not changed.";
+        return $"{failed} of {Files.Count} {songs} could not be made. {promise}";
+    }
+
+    /// <summary>Songs that are "Done" with notes to check (the chip next to Done).</summary>
+    public int NeedingCheck => Files.Count(file => file.DoneKind == DoneKind.Check);
+
+    /// <summary>Songs that are "Done" but changed nothing.</summary>
+    public int Unchanged => Files.Count(file => file.DoneKind == DoneKind.Unchanged);
+
+    /// <summary>PDF sheets that were asked for and could not be made, over all songs.</summary>
+    public int SheetsMissing => Files.Sum(file => file.SheetsMissing);
+
+    /// <summary>Songs the run was stopped in, after some of their parts were written.</summary>
+    public int PartlyWritten => Files.Count(file => file.IsPartlyWritten);
 
     /// <summary>Songs that wait for a key to be picked before "Move to key" can move them.</summary>
     public IEnumerable<FileReport> SongsNeedingKeyChoice => Files.Where(file => file.NeedsKeyChoice);

@@ -163,6 +163,21 @@ public static class Tunings
         };
     }
 
+    /// <summary>Why a retune target gives a track no tuning: the string counts it is made for, as one plain sentence.</summary>
+    public static string WhyNoTuningFor(RetuneTarget target, int[] customLowToHigh, int stringCount)
+    {
+        if (target == RetuneTarget.Custom)
+        {
+            return $"your custom tuning has {customLowToHigh.Length} strings and this track has {stringCount}.";
+        }
+
+        // The 6-string guitar form names the target the way players do ("Drop D"), whatever the track's own count is.
+        string name = RetuneName(TargetFor(target, UsualGuitarStrings, isBass: false, customLowToHigh) ?? [], isBass: false);
+        return $"{name} is for {StringRange(GuitarStandards)}-string guitars and {StringRange(BassStandards)}-string basses.";
+    }
+
+    private static string StringRange(Dictionary<int, int[]> standards) => $"{standards.Keys.Min()}-{standards.Keys.Max()}";
+
     private static int[] Moved(int[] standard, int allStrings, int lowestStringExtra)
     {
         var moved = standard.Select(pitch => pitch + allStrings).ToArray();

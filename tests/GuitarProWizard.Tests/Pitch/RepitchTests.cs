@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
@@ -112,6 +113,19 @@ public sealed class RepitchTests
         var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
 
         Assert.Contains(planned.Warnings, warning => warning.StartsWith("Already in standard tuning", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Retune_ToDropD_SaysInPlainWordsWhenAUkuleleHasNoFittingTuning()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Ukulele\" \\tuning A4 E4 C4 G4 :4 0.4 3.4 5.4 r |");
+        var settings = new PitchSettings { Retune = RetuneTarget.DropD };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Empty(planned.Plan.NewTunings);
+        Assert.Contains("Ukulele left as it is: Drop D is for 6-8-string guitars and 4-6-string basses.", planned.Warnings);
+        Assert.All(planned.Warnings, warning => Assert.True(UnchangedNote.Is(warning), warning));
     }
 
     [Fact]
