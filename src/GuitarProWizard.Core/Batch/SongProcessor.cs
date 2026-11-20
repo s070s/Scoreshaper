@@ -130,7 +130,7 @@ public sealed partial class SongProcessor
         }
 
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
-        var songBook = WantsSongSheet ? new SongSheetBook() : null;
+        var songBook = StartSongBook(report);
         if (settings.Split.Method == SplitMethod.EveryNBeats)
         {
             CutAndWriteGroupByGroup(report, song, groups, reportProgress, songBook, token);
@@ -143,7 +143,7 @@ public sealed partial class SongProcessor
             WriteJobs(report, jobs, reportProgress, songBook, token);
         }
 
-        WriteSongSheet(report, song, songBook, token);
+        WriteSongSheet(report, song, songBook);
         report.Status = OverallStatus(report);
     }
 
@@ -151,14 +151,47 @@ public sealed partial class SongProcessor
     private bool WantsSongSheet => settings.Sheets.MakeSheets && settings.Sheets.OnePdfPerSong && settings.Output.Format != OutputFormat.CatalogOnly;
 
     /// <summary>
+    /// The book that collects the song's sheets, or null when there is no song PDF to make: the option is off, or the
+    /// song's PDF is already there and "If file exists" is Skip (it is kept, so no sheet is drawn for it again).
+    /// </summary>
+    private SongSheetBook? StartSongBook(FileReport report)
+    {
+        if (!WantsSongSheet)
+        {
+            return null;
+        }
+
+        string plannedPath = PlannedSongSheetPath(report);
+        bool keepsExisting = settings.Output.IfFileExists == ExistingFileMode.Skip && File.Exists(plannedPath) && ownedPaths?.Contains(plannedPath) != true;
+        if (!keepsExisting)
+        {
+            return new SongSheetBook();
+        }
+
+        report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
+        return null;
+    }
+
+    /// <summary>
     /// The song's one PDF with every part. A song with a failed or stopped part gets none (the song is not complete);
     /// a part whose sheet could not be made is left out and named on the PDF's first page.
     /// </summary>
-    private void WriteSongSheet(FileReport report, LoadedSong song, SongSheetBook? songBook, CancellationToken token)
+    private void WriteSongSheet(FileReport report, LoadedSong song, SongSheetBook? songBook)
     {
-        bool complete = !token.IsCancellationRequested && report.Parts.All(part => part.Status is not (FileStatus.Failed or FileStatus.Cancelled));
-        if (!WantsSongSheet || !complete || !report.Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending or FileStatus.Skipped))
+        bool complete = report.Parts.All(part => part.Status is not (FileStatus.Failed or FileStatus.Cancelled));
+        if (songBook == null || !complete || !report.Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending or FileStatus.Skipped))
         {
+            return;
+        }
+
+        if (!previewOnly && !songBook.HasSheets)
+        {
+            // Parts left out before they are written start no sheet; only a part whose sheet failed is worth a word.
+            if (songBook.HasParts)
+            {
+                report.Warnings.Add("The PDF for the whole song was not made: no part's sheet could be made.");
+            }
+
             return;
         }
 
@@ -173,11 +206,6 @@ public sealed partial class SongProcessor
         if (previewOnly)
         {
             report.SongSheet = finalPath;
-            return;
-        }
-
-        if (songBook == null || !songBook.HasSheets)
-        {
             return;
         }
 
@@ -564,6 +592,7 @@ public sealed partial class SongProcessor
             // The same rule before splitting skips the song, so after splitting it skips the part.
             partReport.Status = FileStatus.Skipped;
             partReport.Reason = $"{error.Message} Nothing to save for this part.";
+            songBook?.ForgetLastPart();
         }
         catch (TrackOperationException error)
         {

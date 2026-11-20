@@ -244,6 +244,13 @@ public static class LibraryChecks
             // The song was "Done" when its parts were written; now none is left, so it counts as skipped, as in a run that knew from the start.
             report.Status = FileStatus.Skipped;
             report.Reason = report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
+            // The song's own PDF holds the parts that were removed, so with no part left it goes too.
+            if (!previewOnly && Path.IsPathRooted(report.SongSheet) && File.Exists(report.SongSheet))
+            {
+                File.Delete(report.SongSheet);
+            }
+
+            report.SongSheet = "";
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
         }
     }

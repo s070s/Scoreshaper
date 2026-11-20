@@ -39,12 +39,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>Each track's family as decided on the whole song, for the printed sheet (null after track changes).</summary>
     private IReadOnlyList<InstrumentFamily>? sheetFamilies;
 
+    /// <summary>True when the part is also written at full speed, which is the sheet the song's PDF keeps.</summary>
+    private bool fullSpeedSheetComes;
+
     /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
     /// <param name="songBook">Where the part's drawn sheet is also collected for the song's one PDF, or null when there is none.</param>
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading,
         IReadOnlyList<InstrumentFamily>? trackFamilies = null, SongSheetBook? songBook = null)
     {
         sheetFamilies = trackFamilies;
+        fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
@@ -130,7 +134,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             if (finalPath == null)
             {
                 report.Outputs.Add(SkippedOutputText(plannedPath));
-                if (isSheet && songBook != null)
+                bool bookWantsIt = songBook?.Wants(speed) == true && (speed == PracticeSpeeds.FullSpeed || !fullSpeedSheetComes);
+                if (isSheet && bookWantsIt)
                 {
                     // The part's own sheet is left alone, but the song's PDF still needs it.
                     guitarProBytes ??= GuitarProWriter.ToBytes(score);
@@ -194,6 +199,13 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
 
         if (problem.Length > 0 || sheet?.Drawing == null)
         {
+            if (finalPath == null)
+            {
+                // Only drawn for the song's PDF: the part's own sheet was never asked for in this run.
+                report.Warnings.Add($"Not in the song PDF: {problem}");
+                return false;
+            }
+
             report.Warnings.Add($"PDF sheet not made: {problem}");
             report.SheetsMissing++;
             return false;

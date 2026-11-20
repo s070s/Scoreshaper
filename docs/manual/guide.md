@@ -146,7 +146,7 @@ from part to part. The per-part PDFs are still written next to it. When practice
 part at full speed (the first speed when 100% is not one of them). A part whose sheet could not be made is left out
 of the song PDF and named on its first page; the results show the usual "PDF sheet not made" warning for it. A song with
 a part that failed gets no song PDF. The results and `report.csv` list the song PDF on a row of its own below the parts.
-Parts left out as copies of other songs' parts are not in the song PDF.
+Parts left out before they are written (Keep First, one copy) are not in the song PDF; with Keep Last or more copies the song PDF keeps them. A song PDF that is already there is kept when **If file exists** is Skip.
 
 Chord boxes are shown only for chords the part plays, and alphaTab's tuning box shows the strings above the music.
 

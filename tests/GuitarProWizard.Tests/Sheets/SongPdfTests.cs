@@ -132,6 +132,82 @@ public sealed class SongPdfTests : IDisposable
 
         Assert.Equal(PartWriter.SkippedOutputText(Path.Combine(output, "song", SongPdfName)), song.SongSheet);
         Assert.Single(Directory.GetFiles(output, "* - sheets.pdf", SearchOption.AllDirectories));
+        Assert.Empty(song.Warnings);
+        Assert.All(song.Parts, part => Assert.Empty(part.Warnings));
+    }
+
+    [Fact]
+    public void SongBook_AsksForASheetOnlyWhileTheLastPartStillNeedsOne()
+    {
+        var sheet = new SheetSettings();
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(TestSongs.FromAlphaTex(":8 0.6 0.6 3.6 r |")), sheet);
+        var heading = new SheetHeading("Riff", "Part 1 of 1", "");
+        var book = new SongSheetBook();
+        Assert.False(book.Wants(PracticeSpeeds.FullSpeed));
+        book.StartPart("Part 1 of 1");
+        Assert.True(book.Wants(70));
+
+        book.AddSheet(70, heading, drawing);
+
+        Assert.False(book.Wants(85));
+        Assert.True(book.Wants(PracticeSpeeds.FullSpeed));
+        book.AddSheet(PracticeSpeeds.FullSpeed, heading, drawing);
+        Assert.False(book.Wants(PracticeSpeeds.FullSpeed));
+    }
+
+    [Fact]
+    public void SongBook_ForgottenPart_IsNotNamedAsMissing_AndOneMissingPartSaysItsSheet()
+    {
+        var book = new SongSheetBook();
+        book.StartPart("Part 1 of 2");
+        book.StartPart("Part 2 of 2");
+        book.ForgetLastPart();
+
+        Assert.Equal(["Part 1 of 2"], book.MissingParts);
+        Assert.StartsWith("Not in this PDF (its sheet could not be made)", SongSheetBook.MissingNote(book.MissingParts), StringComparison.Ordinal);
+        Assert.StartsWith("Not in this PDF (their sheets could not be made)", SongSheetBook.MissingNote(["a", "b"]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EverySheetFailing_GivesNoSongPdfAndAWarning()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Split.Method = SplitMethod.WholeSong;
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string partPdf = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        Directory.CreateDirectory(Path.GetDirectoryName(partPdf)!);
+        using var locked = new FileStream(partPdf + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var song = await RunAsync(settings);
+
+        Assert.Equal("", song.SongSheet);
+        Assert.Contains("The PDF for the whole song was not made: no part's sheet could be made.", song.Warnings);
+        Assert.False(File.Exists(Path.Combine(output, "song", SongPdfName)));
+    }
+
+    [Fact]
+    public async Task AcrossSongsKeepLast_RemovesThePartsAndTheSongPdfOfASongWithNoPartLeft()
+    {
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        string songs = Path.Combine(temp.Path, "across");
+        Directory.CreateDirectory(songs);
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} | :1 r |")));
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = output;
+        settings.Sheets.MakeSheets = true;
+        settings.Sheets.OnePdfPerSong = true;
+        settings.Duplicates.Keep = KeepWhichCopies.Last;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var songA = result.Files.Single(file => file.RelativePath == "a.gp");
+        Assert.Equal(FileStatus.Skipped, songA.Status);
+        Assert.Equal("", songA.SongSheet);
+        Assert.DoesNotContain(Directory.GetFiles(output, "*.pdf", SearchOption.AllDirectories), path => Path.GetFileName(path).StartsWith("a ", StringComparison.Ordinal));
+        Assert.NotEqual("", result.Files.Single(file => file.RelativePath == "b.gp").SongSheet);
     }
 
     [Fact]

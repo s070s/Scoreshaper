@@ -39,6 +39,18 @@ public sealed class SongSheetBook
         }
     }
 
+    /// <summary>Takes the part that was started last out again (it turned out to have no files, so no sheet is missing).</summary>
+    public void ForgetLastPart() => parts.RemoveAt(parts.Count - 1);
+
+    /// <summary>
+    /// True when the last part started still needs a sheet drawn at this speed for the song PDF: it has none yet, or
+    /// this is full speed and the one kept is not (used when the part's own PDF is left alone and only drawn for the book).
+    /// </summary>
+    public bool Wants(int speed) =>
+        parts.Count > 0 && (parts[^1].Sheet == null || (speed == PracticeSpeeds.FullSpeed && parts[^1].Speed != PracticeSpeeds.FullSpeed));
+
+    public bool HasParts => parts.Count > 0;
+
     public bool HasSheets => parts.Any(part => part.Sheet != null);
 
     /// <summary>The part lines of the parts whose sheet is not in the song PDF.</summary>
@@ -46,7 +58,7 @@ public sealed class SongSheetBook
 
     /// <summary>The sentence on the first page that names the parts left out, or "" when no part is.</summary>
     public static string MissingNote(IReadOnlyList<string> missingParts) =>
-        missingParts.Count == 0 ? "" : "Not in this PDF (their sheets could not be made): " + string.Join("; ", missingParts);
+        missingParts.Count == 0 ? "" : $"Not in this PDF ({(missingParts.Count == 1 ? "its sheet" : "their sheets")} could not be made): " + string.Join("; ", missingParts);
 
     /// <summary>The song's PDF with the sheets of all parts that have one.</summary>
     public SheetFile Make(SheetSettings sheet, string songTitle)
