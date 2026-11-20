@@ -70,6 +70,10 @@ public sealed class PartRegister
         return found && entry!.Description != description ? entry.Description : null;
     }
 
+    /// <summary>The name of the file an earlier run kept for this music, or "" when there is none.</summary>
+    public string EarlierRunFileName(string instrument, string music) =>
+        earlierRuns.TryGetValue((instrument, music), out var entry) ? Path.GetFileName(entry.RelativeFile) : "";
+
     /// <summary>
     /// Claims the music for this part. Returns the part that claimed it earlier in run order (this part is then not
     /// written), or null when this part is the earliest so far and should be written.

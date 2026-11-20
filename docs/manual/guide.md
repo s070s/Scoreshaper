@@ -287,7 +287,7 @@ and nothing is written for it. Songs in low tunings with high solos fail most of
 **Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).
 
 **What does "Same music as Part 9" mean?** The part has exactly the same music as Part 9, so it is left out and you
-practise that riff once. The part is shown as skipped, not as an error.
+practise that riff once. The part is shown as skipped, not as an error. The file named after "saved as" holds that music.
 
 **Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.

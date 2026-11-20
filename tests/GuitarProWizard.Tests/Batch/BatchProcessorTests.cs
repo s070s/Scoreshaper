@@ -79,6 +79,8 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal(["1-4", "9-12"], parts.Select(part => part.OriginalBars));
         Assert.Equal("", parts[0].RemovedDuplicates);
         Assert.StartsWith("bars 5-8 left out", parts[1].RemovedDuplicates);
+        Assert.Equal("", parts[0].LeftOutSummary);
+        Assert.Equal("4 bars left out: 1 repeat of bars 1-4", parts[1].LeftOutSummary);
     }
 
     [Theory]
@@ -440,6 +442,27 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal(1, result.Skipped);
         Assert.Equal(1, result.Successful);
         Assert.Contains(result.Notices, notice => notice.StartsWith("1 song added no new music", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task SameMusicSong_OriginalWithTwoParts_SaysAndOneMorePart()
+    {
+        string songs = Path.Combine(root, "same-two-parts");
+        Directory.CreateDirectory(songs);
+        foreach (string name in new[] { "a.gp", "b.gp" })
+        {
+            File.WriteAllBytes(Path.Combine(songs, name), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 3, 5, 7, 8, 10, 12)));
+        }
+
+        var settings = SettingsFor("Every 4 bars");
+        settings.Input.InputFolder = songs;
+        settings.Library.SkipSameMusic = true;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.EndsWith(" and 1 more part.", songB.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
