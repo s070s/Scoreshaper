@@ -796,19 +796,45 @@
             <TabItem Header="Keys" Visibility="{Binding HasKeyChoices, Converter={StaticResource ShowWhenTrue}}">
               <DockPanel Margin="4,8,4,4">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
-                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs." />
+                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in comes from the file's own key signature: check it first." />
                 <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
                         Command="{Binding MoveChosenSongsCommand}"
-                        ToolTip="Process only the songs with a picked key, moving each from that key to the target key." />
+                        ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />
                 <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
-                    <DataGridTextColumn Header="Song" Binding="{Binding File}" IsReadOnly="True" MaxWidth="360" />
+                    <DataGridTemplateColumn Header="Song" IsReadOnly="True" MaxWidth="360">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <StackPanel>
+                            <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding InfoText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="Key">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                          <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140"
-                                    SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
+                          <Grid>
+                            <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}"
+                                      AutomationProperties.Name="Choose the key"
+                                      SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
+                            <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->
+                            <TextBlock Text="Choose the key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ChosenKey}" Value="">
+                                      <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </Grid>
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

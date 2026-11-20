@@ -84,6 +84,16 @@ public sealed partial class MainViewModel
 
     public bool HasKeyChoices => KeyChoiceRows.Count > 0;
 
+    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay on the Keys tab.</summary>
+    private readonly List<(string File, string Key)> movedKeyChoices = [];
+
+    /// <summary>The tooltip of "Move chosen songs": says why it is greyed when no song has a key yet.</summary>
+    public string MoveChosenSongsHint => KeyChoiceRows.Any(IsPicked)
+        ? "Process only the songs with a picked key, moving each from that key to the target key."
+        : "Pick a key for at least one song first.";
+
+    private static bool IsPicked(KeyChoiceRow row) => !row.IsMoved && row.ChosenKey.Length > 0;
+
     private bool CanRun() => !IsRunning && !IsWatching && !HasProblems;
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
@@ -109,16 +119,25 @@ public sealed partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanMoveChosenSongs))]
     private Task MoveChosenSongsAsync()
     {
-        var chosenFiles = KeyChoiceRows.Where(row => row.ChosenKey.Length > 0).Select(row => row.File).ToList();
-        return RunBatchAsync(previewOnly: false, chosenFiles);
+        var pickedRows = KeyChoiceRows.Where(IsPicked).ToList();
+        foreach (var row in pickedRows)
+        {
+            // A key filled in from the file's signature is saved only now, when the buyer confirms it by pressing the button.
+            Settings.SetKeyChoice(row.File, row.ChosenKey);
+            movedKeyChoices.RemoveAll(moved => moved.File == row.File);
+            movedKeyChoices.Add((row.File, row.ChosenKey));
+        }
+
+        return RunBatchAsync(previewOnly: false, pickedRows.Select(row => row.File).ToList());
     }
 
-    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(row => row.ChosenKey.Length > 0);
+    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(IsPicked);
 
     private void OnKeyChosen(string file, string key)
     {
         Settings.SetKeyChoice(file, key);
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]
@@ -136,6 +155,12 @@ public sealed partial class MainViewModel
         {
             Dialogs.ShowProblem(diskProblem);
             return;
+        }
+
+        if (onlyFiles == null)
+        {
+            // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.
+            movedKeyChoices.Clear();
         }
 
         WizardSettings runSettings = Settings.ToSettings();
@@ -283,13 +308,55 @@ public sealed partial class MainViewModel
         KeyChoiceRows.Clear();
         foreach (FileReport file in result.SongsNeedingKeyChoice)
         {
-            var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
-            string chosen = Settings.KeyChoices.FirstOrDefault(choice => choice.File == file.RelativePath)?.Key ?? "";
-            KeyChoiceRows.Add(new KeyChoiceRow(file.RelativePath, candidates, candidates.Contains(chosen) ? chosen : "", OnKeyChosen));
+            KeyChoiceRows.Add(WaitingKeyRow(file));
+        }
+
+        foreach (var (movedFile, movedKey) in movedKeyChoices)
+        {
+            var report = result.Files.FirstOrDefault(file => file.RelativePath == movedFile);
+            if (report is { Status: FileStatus.Success })
+            {
+                string movedText = $"Moved: {report.KeyText}";
+                KeyChoiceRows.Add(new KeyChoiceRow(movedFile, [movedKey], "", movedKey, OnKeyChosen, movedText));
+            }
         }
 
         OnPropertyChanged(nameof(HasKeyChoices));
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// A row for a tied song. A key picked earlier is shown (and forgotten when the song file changed since); else the
+    /// key the file's own signature names is shown as a start, but it is only a suggestion until the buyer presses the button.
+    /// </summary>
+    private KeyChoiceRow WaitingKeyRow(FileReport file)
+    {
+        var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
+        string chosen = EarlierKeyChoice(file, candidates);
+        if (chosen.Length == 0)
+        {
+            chosen = file.Facts?.Key.FileSignatureKey?.Text ?? "";
+        }
+
+        return new KeyChoiceRow(file.RelativePath, candidates, file.Facts?.Key.FitText ?? "", chosen, OnKeyChosen);
+    }
+
+    private string EarlierKeyChoice(FileReport file, List<string> candidates)
+    {
+        var choice = Settings.KeyChoices.FirstOrDefault(candidate => candidate.File == file.RelativePath);
+        if (choice == null)
+        {
+            return "";
+        }
+
+        if (!choice.IsCurrentFor(file.SourcePath))
+        {
+            Settings.SetKeyChoice(file.RelativePath, "");
+            return "";
+        }
+
+        return candidates.Contains(choice.Key) ? choice.Key : "";
     }
 
     private void AddSummaryToLog(BatchResult result)

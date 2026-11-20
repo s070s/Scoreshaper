@@ -1,3 +1,4 @@
+using System.IO;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -142,14 +143,18 @@ public sealed partial class SettingsViewModel
 
     // ----- Keys picked for songs with an unclear key -----
 
-    /// <summary>Remembers the key picked for one song (path inside the input folder); "" removes the choice.</summary>
+    /// <summary>
+    /// Remembers the key picked for one song (path inside the input folder) together with the version of the song file
+    /// it was picked for, so the pick is forgotten when the file changes; "" removes the choice.
+    /// </summary>
     public void SetKeyChoice(string file, string key)
     {
         var choices = settings.Input.KeyChoices;
         choices.RemoveAll(choice => choice.File.Equals(file, StringComparison.OrdinalIgnoreCase));
         if (key.Length > 0)
         {
-            choices.Add(new KeyChoice { File = file, Key = key });
+            string stamp = KeyChoice.StampOf(Path.Combine(settings.Input.InputFolder, file));
+            choices.Add(new KeyChoice { File = file, Key = key, Stamp = stamp });
         }
 
         OnPropertyChanged(nameof(KeyChoices));
