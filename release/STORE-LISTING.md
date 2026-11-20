@@ -382,8 +382,8 @@ and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` a
 
 > Version 1.2.0 is out. What is new:
 > - **Printable practice sheets:** every part as a PDF with notes and tab, checked note by note against the part.
->   The preset "Printable practice sheets, one per instrument" gives one compact sheet per instrument.
-> - **Riff library:** the preset "1-bar riffs from all songs, repeats left out" keeps every riff once across your whole
+>   The preset "Printable practice sheets per instrument" gives one compact sheet per instrument.
+> - **Riff library:** the preset "1-bar riffs, each once in all songs" keeps every riff once across your whole
 >   folder, even when it comes back in another key or octave.
 > - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.

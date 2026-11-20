@@ -48,7 +48,7 @@ Built-in presets (40; the old names of 1.2.1 and earlier are in the rename table
 |---|---|
 | Cutting songs into parts | Practice parts of about 16 bars, repeats left out (default) · Practice parts of 4 / 8 / 16 / 32 bars · Practice loops of 4 bars, repeats left out · Practice loops of 1 beat · Practice loops of 2 beats · Practice loops of 2 beats, repeats left out · Practice parts by section · Practice parts by section, repeats left out · Practice parts between repeat signs · Practice parts cut at empty bars · Practice parts of equal length, 4 per song · Printable practice sheets, one per instrument · Printable practice sheets, whole band on one sheet · 1-bar riffs from all songs, repeats left out |
 | Leave out repeated music | Whole songs, repeats left out · Whole songs, repeats left out in any key |
-| Whole songs | Whole songs as MIDI files · Whole songs as Guitar Pro files · Whole songs, repeats written out · Whole songs, plain notes only (no lyrics, chords, markers, dynamics or techniques) |
+| Whole songs | Whole songs as MIDI files · Whole songs as Guitar Pro files · Whole songs, repeat signs written out · Whole songs, plain notes only (no lyrics, chords, markers, dynamics or techniques) |
 | Instruments in separate files | Whole songs, one file per instrument · Whole songs, one file per track · Practice parts of about 16 bars, one set of files per instrument · Whole songs, guitars only · Whole songs, bass only · Whole songs, drums only |
 | Play-along backing tracks | MIDI backing track without guitars / bass / drums |
 | Track changes | Tracks split into low and high at middle C · Guitar tracks merged into one track · Tracks in standard order (Vocals, Guitars, Keys, Bass, Drums) |

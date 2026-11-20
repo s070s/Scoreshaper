@@ -82,7 +82,7 @@ as a failed song with a reason in `_reports/<time>/report.csv`.
 | Remove duplicate Patterns in any key | Whole songs, repeats left out in any key |
 | Whole song → MIDI | Whole songs as MIDI files |
 | Whole song → Guitar Pro | Whole songs as Guitar Pro files |
-| Whole song, repeats written out | Whole songs, repeats written out |
+| Whole song, repeats written out | Whole songs, repeat signs written out |
 | Plain notes only | Whole songs, plain notes only |
 | One file per instrument | Whole songs, one file per instrument |
 | One file per track | Whole songs, one file per track |

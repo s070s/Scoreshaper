@@ -274,9 +274,8 @@ ScoreShaper comes with 40 presets in groups: **Practice parts**, **Leave out rep
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does. Presets are named by the result you get.
 
-A song with two guitar tracks shows how the one preset **Practice parts of about 16 bars, one set of files per instrument**
-differs from the others: with one file per instrument it gives one guitar file, with one file per track it gives
-two. Choose between them under **Files** on the **Tracks** tab.
+For a song with two guitar tracks, **Practice parts of about 16 bars, one set of files per instrument** gives one
+guitar file; set **Files** on the **Tracks** tab to "File per track" to get two.
 
 ### Old preset names
 
@@ -303,7 +302,7 @@ two. Choose between them under **Files** on the **Tracks** tab.
 | Remove duplicate Patterns in any key | Whole songs, repeats left out in any key |
 | Whole song → MIDI | Whole songs as MIDI files |
 | Whole song → Guitar Pro | Whole songs as Guitar Pro files |
-| Whole song, repeats written out | Whole songs, repeats written out |
+| Whole song, repeats written out | Whole songs, repeat signs written out |
 | Plain notes only | Whole songs, plain notes only |
 | One file per instrument | Whole songs, one file per instrument |
 | One file per track | Whole songs, one file per track |
@@ -330,7 +329,8 @@ option `--preset "<old name>"` still work with them and give the same files as b
 one line that says which new name to use. The three old "Split ... separately" presets became the one preset
 **Practice parts of about 16 bars, one set of files per instrument**; the old
 names "Split guitar, bass and drums separately" and "Split every track separately" still set the matching
-choices (only guitars, bass and drums; one file per track).
+choices (only guitars, bass and drums; one file per track). A saved setup with one of these two old names opens
+as **Custom**, because its values differ from the new preset.
 
 ## How your files stay safe and correct
 

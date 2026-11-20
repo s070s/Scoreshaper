@@ -7,7 +7,7 @@ never changed (unless you choose to move exact copies to the Recycle Bin).
 
 NEEDS
 - Windows 10 or 11, 64-bit. Nothing else to install.
-- About 1 GB of free memory (2 GB for "Whole songs, repeats written out" on very long songs).
+- About 1 GB of free memory (2 GB for "Whole songs, repeat signs written out" on very long songs).
 - Guitar Pro 7 or 8 to open .gp results (or any program that opens Guitar Pro 7 files); any MIDI
   player for .mid results.
 
