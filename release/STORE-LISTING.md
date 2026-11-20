@@ -456,6 +456,7 @@ Each title starts with the phrase guitarists type into a search box. The 3-line 
 formats `howto-<name>-16x9.mp4` and `howto-<name>-9x16.mp4`, the thumbnail `howto-<name>-thumb.png` and the subtitles
 `howto-<name>.srt` (upload the .srt in YouTube Studio → Subtitles; the 9x16 file is the Short, same title).
 The preset names are the 1.2.2 names; if a name changes, change it in the description and re-record that video.
+`catalog-16x9.mp4` (preset "Catalog of all songs, no new song files") is made for the website only (`site/media/catalog.mp4`), not for YouTube.
 
 | Name | Title | 3-line description | Tags |
 |---|---|---|---|
