@@ -1,0 +1,771 @@
+<UserControl x:Class="GuitarProWizard.App.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
+             xmlns:app="clr-namespace:GuitarProWizard.App">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="SettingsPageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- The pages sit in a tab control whose tab strip is hidden: the navigation list picks the page. -->
+      <Style x:Key="PagesOnly" TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TabControl">
+              <ContentPresenter ContentSource="SelectedContent" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- The width of the cards of every page. -->
+      <system:Double xmlns:system="clr-namespace:System;assembly=System.Runtime" x:Key="PageWidth">780</system:Double>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <!-- All settings: a page of its own over the whole window. Back arrow and Done at the top, the navigation list at the left, the cards of the chosen page at the right. -->
+  <Grid Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" KeyboardNavigation.TabNavigation="Local">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <DockPanel Margin="0,0,0,12">
+      <Button DockPanel.Dock="Right" Content="Done" Style="{StaticResource AccentButtonStyle}" MinWidth="88" Command="{Binding CloseSettingsCommand}"
+              AutomationProperties.Name="Done" ToolTip="Back to the three steps." />
+      <Button DockPanel.Dock="Right" Content="Reset to the preset" Margin="0,0,8,0" Command="{Binding ResetToPresetCommand}"
+              AutomationProperties.Name="Reset to the preset" ToolTip="{Binding ResetToPresetHint}" ToolTipService.ShowOnDisabled="True" />
+      <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Margin="0,0,12,0"
+              AutomationProperties.Name="Back to the three steps" Command="{Binding CloseSettingsCommand}" ToolTip="Back to the three steps." />
+      <TextBlock Text="All settings" Style="{StaticResource AppTitle}" />
+    </DockPanel>
+
+    <Grid Grid.Row="1" IsEnabled="{Binding IsIdle}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="220" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <!-- While a run is going the pages are greyed; the tooltip says why (only then, so it does not show while they work). -->
+      <Grid.Style>
+        <Style TargetType="Grid">
+          <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsIdle}" Value="False">
+              <Setter Property="ToolTip" Value="Settings are locked during a run." />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Grid.Style>
+
+      <ListBox x:Name="Navigation" Margin="0,0,16,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedSettingsTab}"
+               ItemContainerStyle="{StaticResource NavItem}" AutomationProperties.Name="Settings pages">
+        <ListBoxItem AutomationProperties.Name="Songs and files">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Songs and files" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Split">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Split" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Repeats">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Repeats" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Tracks">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Tracks" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Pitch">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9E9;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Pitch" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Notation">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Notation" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Output">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Output" /></StackPanel>
+        </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Library">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Library" /></StackPanel>
+        </ListBoxItem>
+      </ListBox>
+
+      <TabControl Grid.Column="1" Style="{StaticResource PagesOnly}" SelectedIndex="{Binding SelectedSettingsTab}">
+        <!-- ============ Songs and files ============ -->
+        <TabItem Header="Songs and files">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSongs, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+
+              <TextBlock Text="Your songs" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Songs folder" Description="The folder with your Guitar Pro, MIDI or MusicXML files. They are only read, never changed."
+                              Error="{Binding Errors[Input.InputFolder]}">
+                <DockPanel Width="360">
+                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
+                          AutomationProperties.Name="Browse for the songs folder" />
+                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}" />
+                </DockPanel>
+              </app:SettingRow>
+              <app:SettingRow Title="Include subfolders" Description="Also look for songs in the folders inside the songs folder.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.IncludeSubfolders}" />
+              </app:SettingRow>
+              <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
+                <StackPanel>
+                  <TextBlock Text="File types" />
+                  <TextBlock Style="{StaticResource Caption}" Text="Which kinds of song files are read." Margin="0,2,0,4" />
+                  <WrapPanel>
+                    <CheckBox Content="Guitar Pro 7-8 (.gp)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
+                    <CheckBox Content="Guitar Pro 6 (.gpx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
+                    <CheckBox Content="Guitar Pro 5 (.gp5)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro5}" ToolTip="Guitar Pro 5" />
+                    <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
+                    <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
+                    <CheckBox Content="MIDI (.mid, .midi)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
+                              ToolTip="Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
+                    <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
+                              ToolTip="For example from MuseScore, Sibelius or Finale." />
+                    <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
+                              ToolTip="Off by default, because many other programs use .xml files too." />
+                    <CheckBox Content="Capella (.capx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Files from the Capella program." />
+                    <CheckBox Content="alphaTex (.atex)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
+                  </WrapPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="Save folder" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Save folder" Description="New files go in a new folder next to your songs. It must differ from the songs folder."
+                              Error="{Binding Errors[Output.OutputFolder]}">
+                <DockPanel Width="360">
+                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
+                          AutomationProperties.Name="Browse for the save folder" />
+                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}" />
+                </DockPanel>
+              </app:SettingRow>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Split ============ -->
+        <TabItem Header="Split">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSplit, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+
+              <TextBlock Text="How each song is cut" Style="{StaticResource GroupTitle}" />
+              <Border Style="{StaticResource Card}" Padding="16,6" Margin="0,0,0,4">
+                <StackPanel>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsWholeSong}" AutomationProperties.Name="Whole song">
+                    <StackPanel>
+                      <TextBlock Text="Whole song" />
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="One part per song: conversion, track changes and leaving out repeats." />
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsEveryNBars}" AutomationProperties.Name="Every N bars">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Every" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource InlineNumberBox}" IsEnabled="{Binding Settings.IsEveryNBars}" AutomationProperties.Name="Bars per part"
+                                 app:NumberBoxCheck.Field="Split.BarsPerPart" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="bars" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut every few bars." />
+                      <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
+                      <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.ShortestPartNote}"
+                                 Visibility="{Binding Settings.HasShortestPartNote, Converter={StaticResource ShowWhenTrue}}" />
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsEveryNBeats}" AutomationProperties.Name="Every N beats">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Every" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource InlineNumberBox}" IsEnabled="{Binding Settings.IsEveryNBeats}" AutomationProperties.Name="Beats per part"
+                                 app:NumberBoxCheck.Field="Split.BeatsPerPart" Text="{Binding Settings.BeatsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="beats" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                 Text="Cut every bar into pieces of a few beats, for short practice loops. Parts never cross a bar line, and a held note is never cut." />
+                      <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsBySections}" AutomationProperties.Name="By sections">
+                    <StackPanel>
+                      <TextBlock Text="By sections" />
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="One part per section (verse, chorus…)." />
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsByRepeats}" IsEnabled="{Binding Settings.CanUseByRepeats}" AutomationProperties.Name="By repeats">
+                    <StackPanel>
+                      <TextBlock Text="By repeats" />
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Each section between repeat signs is a part." />
+                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Settings.Texts.ByRepeatsReason}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                            <Style.Triggers>
+                              <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                              </Trigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsEqualParts}" AutomationProperties.Name="Equal parts">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Into" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource InlineNumberBox}" IsEnabled="{Binding Settings.IsEqualParts}" AutomationProperties.Name="Number of parts"
+                                 app:NumberBoxCheck.Field="Split.NumberOfParts" Text="{Binding Settings.NumberOfParts, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="equal parts" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut each song into a number of parts of about the same length." />
+                      <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.NumberOfParts]}" />
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsByEmptyBars}" AutomationProperties.Name="By empty bars">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="At" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource InlineNumberBox}" IsEnabled="{Binding Settings.IsByEmptyBars}" AutomationProperties.Name="Empty bars"
+                                 app:NumberBoxCheck.Field="Split.EmptyBarsInRow" Text="{Binding Settings.EmptyBarsInRow, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="empty bars in a row" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut where that many empty bars follow each other; the empty bars themselves are left out." />
+                      <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.EmptyBarsInRow]}" />
+                    </StackPanel>
+                  </RadioButton>
+                </StackPanel>
+              </Border>
+              <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.Method]}" />
+              <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.MethodSwitchNote}"
+                         Visibility="{Binding Settings.HasMethodSwitchNote, Converter={StaticResource ShowWhenTrue}}" />
+              <TextBlock Style="{StaticResource Hint}" Visibility="{Binding Settings.WholeSongLeavesOutRepeats, Converter={StaticResource ShowWhenTrue}}">
+                <Run Text="Repeated bars are left out (Repeats page)." />
+                <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" ToolTip="Stop leaving out repeated bars, so the whole song is kept.">Keep every bar?</Hyperlink>
+              </TextBlock>
+
+              <TextBlock Text="Section names" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Use section markers" Description="Markers written in Guitar Pro always start a new part and name it."
+                              IsEnabled="{Binding Settings.IsBySections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.UseSectionMarkers}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Detect sections" Description="Where the song has no markers, look for repeats, key or time changes, double bar lines and repeated music."
+                              IsEnabled="{Binding Settings.IsBySections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FindSectionsFromMusic}" />
+              </app:SettingRow>
+
+              <TextBlock Text="What is left out or written out" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Trim empty bars" Description="Empty bars before the first and after the last note are left out; silent bars in the middle stay.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.LeaveOutEmptyBars}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Leave out silent parts" Description="A part in which the saved tracks play no note at all is not written (useful for short parts such as 1-bar riffs).">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.LeaveOutSilentParts}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Write out repeats" Description="Turn repeat signs and alternate endings into plain bars first (D.C., D.S. and Coda jumps are not written out).">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.WriteOutRepeats}" />
+              </app:SettingRow>
+
+              <!-- Closed at first: rules that most songs never need. -->
+              <Expander Margin="0,16,0,0" AutomationProperties.Name="Fine tuning">
+                <Expander.Header>
+                  <StackPanel>
+                    <TextBlock Text="Fine tuning" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource Caption}" Text="Rules for the length of parts. The usual values are fine for most songs." />
+                  </StackPanel>
+                </Expander.Header>
+                <StackPanel Margin="0,8,0,0">
+                  <app:SettingRow Title="Shortest part (bars)" Description="A shorter part joins the part before it (the first part joins the next one)."
+                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}" Error="{Binding Errors[Split.MinimumBarsPerPart]}">
+                    <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MinimumBarsPerPart" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Longest part (bars)" Description="A longer part is cut at the best place inside it."
+                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}" Error="{Binding Errors[Split.MaximumBarsPerPart]}">
+                    <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MaximumBarsPerPart" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Move cuts (bars)" Description="Not used any more: cuts are not moved to nearby sections. Kept so older settings still load."
+                                  IsEnabled="False" Error="{Binding Errors[Split.SnapWithinBars]}">
+                    <TextBox Style="{StaticResource CardNumberBox}" Text="{Binding Settings.SnapWithinBars, UpdateSourceTrigger=PropertyChanged}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Keep repeats whole" Description="Never cut between repeat signs, unless that section is longer than the longest part."
+                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepRepeatBlocksWhole}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Shorter last part" Description="Allow a last part shorter than the others; when off, it joins the part before it."
+                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AllowShorterLastPart}" />
+                  </app:SettingRow>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Repeats ============ -->
+        <TabItem Header="Repeats">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                         Text="Music that comes back is a repeat (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
+
+              <TextBlock Text="What counts as the same" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Match by" Description="Notes and rhythm: pitch and timing only. Exact: also playing techniques and dynamics.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.CompareModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Compare}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Match transposed" Description="The same music moved up or down by any number of semitones.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.TransposedCopiesMatch}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Match octaves" Description="The same music moved up or down by whole octaves only.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OctaveCopiesMatch}" />
+              </app:SettingRow>
+              <app:SettingRow Title="How alike" Description="How many of the notes must match. 100 % = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
+                <StackPanel Orientation="Horizontal">
+                  <Slider Width="160" Minimum="{Binding Settings.LowestSimilarityPercent}" Maximum="{Binding Settings.HighestSimilarityPercent}" Ticks="50,75,100" TickPlacement="BottomRight"
+                          SmallChange="1" LargeChange="5" VerticalAlignment="Center" Value="{Binding Settings.SimilarityPercent}" AutomationProperties.Name="How alike" />
+                  <TextBlock Width="52" VerticalAlignment="Center" Margin="8,0,0,0" TextAlignment="Right" Text="{Binding Settings.SimilarityPercent, StringFormat={}{0} %}" />
+                </StackPanel>
+              </app:SettingRow>
+              <app:SettingRow Title="Shortest repeat (bars)" Description="The fewest bars that count as a repeat. 2 = repeats of 2 bars or more count; use 1 for one-bar riffs."
+                              Error="{Binding Errors[Match.MinimumPatternBars]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Match.MinimumPatternBars" Text="{Binding Settings.MinimumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Longest repeat (bars)" Description="The most bars that count as one repeat." Error="{Binding Errors[Match.MaximumPatternBars]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Match.MaximumPatternBars" Text="{Binding Settings.MaximumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Leave out repeats" Style="{StaticResource GroupTitle}" />
+              <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
+                <StackPanel>
+                  <TextBlock Text="Remove" />
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,6" Text="Which repeats are left out of the new files." />
+                  <ListBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" SelectedValuePath="Value" SelectedValue="{Binding Settings.DuplicateMode}"
+                           ItemContainerStyle="{StaticResource RadioRow}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove" />
+                </StackPanel>
+              </Border>
+              <app:SettingRow Title="Repeats to keep" Description="How many times each repeat stays in."
+                              IsEnabled="{Binding Settings.RemovesDuplicates}" Reason="{Binding Settings.Texts.RepeatsReason}" Error="{Binding Errors[Duplicates.CopiesToKeep]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Duplicates.CopiesToKeep" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Which repeats" Description="Keep the first or the last times each repeat comes."
+                              IsEnabled="{Binding Settings.RemovesDuplicates}" Reason="{Binding Settings.Texts.RepeatsReason}">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.KeepCopies}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (the first one is kept).">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AcrossSongs}" />
+              </app:SettingRow>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Tracks ============ -->
+        <TabItem Header="Tracks">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultTracks, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+
+              <TextBlock Text="Which tracks" Style="{StaticResource GroupTitle}" />
+              <!-- The tracks of the first song as tick boxes; ticking one writes the Keep tracks rule below, and typing the rule ticks the boxes. -->
+              <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
+                <StackPanel>
+                  <TextBlock Text="Tracks of the first song" />
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Tick the tracks that go into the new files." />
+                  <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource Hint}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                  <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox Content="{Binding Text}" IsChecked="{Binding IsTicked}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Margin="0,6,0,0">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                        <Setter Property="Text" Value="Ticking writes the rule below as track numbers, so it applies to the same track numbers in every song." />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Settings.Songs.HasSongTracks}" Value="False">
+                            <Setter Property="Text" Value="The rule below then applies by track name or number to every song." />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </StackPanel>
+              </Border>
+              <app:SettingRow Title="Keep tracks" Description="The rule behind the boxes, for experts: All, families (Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other), track numbers (#1, #2-4) or name text in quotes (&quot;Lead&quot;), separated with commas."
+                              Error="{Binding Errors[Tracks.KeepTracks]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.KeepTracks, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Look for repeats in" Description="The tracks searched for sections, empty bars and repeats.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.AnalysisModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.AnalysisMode}" />
+              </app:SettingRow>
+              <app:SettingRow Title="These tracks" Description="Written like Keep tracks."
+                              IsEnabled="{Binding Settings.UsesAnalysisRule}" Reason="{Binding Settings.Texts.AnalysisRuleReason}" Error="{Binding Errors[Tracks.AnalysisRule]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.AnalysisRule, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Files" Description="Put all output tracks in one file, or make a file for each track or instrument family.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFilesModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.OutputFiles}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Track changes" Style="{StaticResource GroupTitle}" ToolTip="Changes are done from top to bottom." />
+              <TextBlock Style="{StaticResource Hint}" Text="Changes are done from top to bottom." />
+              <!-- Shown only while the list below has no rows. -->
+              <TextBlock Text="None yet. Examples: take out the drums, merge two guitar tracks, put vocals first.">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Items.Count, ElementName=TrackChangesList}" Value="0">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <ItemsControl x:Name="TrackChangesList" ItemsSource="{Binding Settings.Operations}" IsTabStop="False" AutomationProperties.Name="Track changes">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
+                    <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
+                      <StackPanel>
+                        <!-- A sentence: "1. [Remove] the tracks [Drums]". -->
+                        <WrapPanel>
+                          <TextBlock Text="{Binding Number, StringFormat={}{0}.}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,6" MinWidth="20" />
+                          <ComboBox Width="150" Margin="0,0,8,6" HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
+                                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
+                                    ToolTip="What to do with the tracks." AutomationProperties.Name="Track change" />
+                          <StackPanel Orientation="Horizontal" Margin="0,0,8,6" Visibility="{Binding ShowRule, Converter={StaticResource ShowWhenTrue}}">
+                            <TextBlock Text="the tracks" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Width="200" Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tracks this change applies to"
+                                     ToolTip="Which tracks this change applies to: All, a family, track numbers like #2 or name text in quotes." />
+                          </StackPanel>
+                          <Button Content="&#xE74A;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
+                                  Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="Up"
+                                  Command="{Binding DataContext.Settings.MoveOperationUpCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
+                                  CommandParameter="{Binding}" />
+                          <Button Content="&#xE74B;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
+                                  Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="Down"
+                                  Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
+                                  CommandParameter="{Binding}" />
+                          <Button Content="&#xE74D;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
+                                  Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="Delete"
+                                  Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
+                                  CommandParameter="{Binding}" />
+                        </WrapPanel>
+                        <!-- Before or after the cut only matters when the song is cut. -->
+                        <DockPanel Style="{StaticResource Field}"
+                                   Visibility="{Binding DataContext.Settings.IsCutIntoParts, RelativeSource={RelativeSource AncestorType=app:SettingsPage}, Converter={StaticResource ShowWhenTrue}}"
+                                   ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed.">
+                          <TextBlock Text="When" Style="{StaticResource FieldLabel}" />
+                          <ComboBox HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationTimings}"
+                                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}" AutomationProperties.Name="When it is done" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowCopies, Converter={StaticResource ShowWhenTrue}}"
+                                   ToolTip="How many copies of each track to add.">
+                          <TextBlock Text="Copies" Style="{StaticResource FieldLabel}" />
+                          <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Operations.Copies" Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <StackPanel Visibility="{Binding ShowRename, Converter={StaticResource ShowWhenTrue}}">
+                          <DockPanel Style="{StaticResource Field}" ToolTip="Text in the track name to replace.">
+                            <TextBlock Text="Replace" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}" />
+                          </DockPanel>
+                          <DockPanel Style="{StaticResource Field}" ToolTip="The new text.">
+                            <TextBlock Text="With" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding WithText, UpdateSourceTrigger=PropertyChanged}" />
+                          </DockPanel>
+                        </StackPanel>
+                        <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowFamilyOrder, Converter={StaticResource ShowWhenTrue}}"
+                                   ToolTip="Families in the order you want, for example: Vocals, Guitars, Keys, Bass, Drums; other tracks keep their order.">
+                          <TextBlock Text="Family order" Style="{StaticResource FieldLabel}" />
+                          <TextBox Text="{Binding FamilyOrder, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowNewName, Converter={StaticResource ShowWhenTrue}}"
+                                   ToolTip="Name of the merged track; empty = the first track's name.">
+                          <TextBlock Text="New name" Style="{StaticResource FieldLabel}" />
+                          <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <StackPanel Visibility="{Binding ShowPitch, Converter={StaticResource ShowWhenTrue}}">
+                          <DockPanel Style="{StaticResource Field}" ToolTip="Notes from this note up go to the high track, the rest to the low track (C4 = middle C; C#4 and Db4 also work).">
+                            <TextBlock Text="Split point" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource NumberBox}" Text="{Binding SplitNote, UpdateSourceTrigger=PropertyChanged}" />
+                          </DockPanel>
+                          <DockPanel Style="{StaticResource Field}" ToolTip="Optional, for more than two tracks, for example: E1-B2, C3-B4, C5-; used instead of the split point when filled in.">
+                            <TextBlock Text="Note ranges" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding PitchRanges, UpdateSourceTrigger=PropertyChanged}" />
+                          </DockPanel>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource ErrorText}" Text="{Binding ErrorText}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Content="Add track change" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding Settings.AddOperationCommand}"
+                      ToolTip="Add a row: remove, keep only, copy, rename, reorder, merge or split tracks by pitch." />
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Pitch ============ -->
+        <TabItem Header="Pitch">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Change the key or the tuning. Every changed song is checked note by note." />
+
+              <TextBlock Text="Transpose" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Mode" Description="Move every pitched note (drums stay): by semitones, the same step for every song; to key, each song moves to the key.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.TransposeModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.TransposeMode}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Semitones" Description="From -24 to 24 (12 = one octave); minus moves down."
+                              Visibility="{Binding Settings.UsesSemitones, Converter={StaticResource ShowWhenTrue}}" Error="{Binding Errors[Pitch.Semitones]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Pitch.Semitones" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <StackPanel Visibility="{Binding Settings.UsesTargetKey, Converter={StaticResource ShowWhenTrue}}">
+                <app:SettingRow Title="Target key" Description="The key every song moves to. A major key and its relative minor are one key (C/Am)." Error="{Binding Errors[Pitch.TargetKey]}">
+                  <ComboBox ItemsSource="{x:Static viewModels:Choices.Keys}" SelectedItem="{Binding Settings.TargetKey}" />
+                </app:SettingRow>
+                <app:SettingRow Title="Direction" Description="Nearest: the shorter way (up to 6 semitones), or the other way if a note does not fit. Up or Down: always that way.">
+                  <ComboBox ItemsSource="{x:Static viewModels:Choices.Directions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Direction}" />
+                </app:SettingRow>
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="The key is found from the notes that are played, not from the key signature. Songs that fit several keys equally well wait under Keys in the results until you pick their key." />
+              </StackPanel>
+
+              <TextBlock Text="Retune" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="New tuning" Description="Changes strings and frets, not the sound. With Same frets the strings follow a transposed song and fret numbers stay.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.RetuneTargets}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Retune}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Custom tuning" Description="Notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4; only tracks with that many strings."
+                              Visibility="{Binding Settings.UsesCustomTuning, Converter={StaticResource ShowWhenTrue}}" Error="{Binding Errors[Pitch.CustomTuning]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.CustomTuning, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Retune tracks" Description="Which tracks get the new tuning (written like Keep tracks)."
+                              IsEnabled="{Binding Settings.Retunes}" Reason="{Binding Settings.Texts.RetuneTracksReason}" Error="{Binding Errors[Pitch.RetuneTracks]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.RetuneTracks, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <TextBlock Style="{StaticResource Hint}"
+                         Text="Every changed song is checked note by note before it is saved. A song fails, and nothing is written for it, when a note cannot be played after the change (below the lowest string or above fret 24)." />
+
+              <TextBlock Text="Speed" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Speeds (%)" Description="Percent of the song's tempo, for example 70, 85, 100. Each speed gets its own files, and 100 alone = normal files."
+                              Error="{Binding Errors[Practice.Speeds]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.PracticeSpeeds, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Speed-up file" Description="Also one file per part that plays the part once at each speed, slowest first; needs at least two speeds.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SpeedUpFile}" />
+              </app:SettingRow>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Notation ============ -->
+        <TabItem Header="Notation">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultNotation, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Notes, tuning and tempo are always kept." />
+
+              <TextBlock Text="Keep in files" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Lyrics" Description="Keep the lyrics (also on the printed sheets).">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepLyrics}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Chords" Description="Keep chord names and chord diagrams.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepChordNames}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Section markers" Description="Keep section markers such as Verse or Chorus.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepSectionMarkers}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Dynamics" Description="Keep loudness marks such as p, mf and ff.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepDynamics}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Playing techniques" Description="Keep bends, slides, hammer-ons, palm mute, harmonics and similar marks.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepPlayingTechniques}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Printed sheets" Style="{StaticResource GroupTitle}" />
+              <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                             Text="How printed sheets look. Sheets are tidied for reading; your files and every note stay as they are." />
+                  <!-- PDF sheets lives in one place only: the Output page. -->
+                  <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Caption}">
+                    <Run Text="PDF sheets are switched on or off on the Output page." />
+                    <Hyperlink Command="{Binding ShowSettingsPageCommand}" CommandParameter="6">Go to Output</Hyperlink>
+                  </TextBlock>
+                </StackPanel>
+              </Border>
+              <app:SettingRow Title="Paper" Description="Paper size of the sheets." IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetPaper}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Show" Description="What guitar and bass tracks show; keyboards, vocals and drums always show notes."
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetStaves}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Note size" Description="Normal fits more bars on a page; Large is easier to read from a music stand."
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetNoteSize}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Bars per line" Description="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line."
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}" Error="{Binding Errors[Sheets.BarsPerLine]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Sheets.BarsPerLine" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
+                         Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
+              <app:SettingRow Title="Fit at least 2 bars per line" Description="On by default: busy songs get 2 bars per line instead of 1, so fewer pages. Only used when Bars per line is 0."
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}" />
+              </app:SettingRow>
+
+              <!-- Closed at first: five settings that most sheets never need. -->
+              <Expander Margin="0,16,0,0" AutomationProperties.Name="Advanced">
+                <Expander.Header>
+                  <StackPanel>
+                    <TextBlock Text="Advanced" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource Caption}" Text="Rarely used sheet settings. The usual values are fine for most songs." />
+                  </StackPanel>
+                </Expander.Header>
+                <StackPanel Margin="0,8,0,0">
+                  <app:SettingRow Title="Simplify rests" Description="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest."
+                                  IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetTidyRests}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Hide extra voice" Description="Do not draw a second voice that has only rests in a bar."
+                                  IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetHideEmptyVoices}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Multi-bar rests" Description="Draw several empty bars in a row as one bar with the number of bars."
+                                  IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetMultiBarRests}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Hide empty staves" Description="A track with nothing to play on a line leaves that line (the first line always shows every track)."
+                                  IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                    <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetHideEmptyStaves}" />
+                  </app:SettingRow>
+                  <app:SettingRow Title="Join tiny rests (MIDI files)" Description="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early."
+                                  IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                    <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetGapLimits}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetCloseGaps}" />
+                  </app:SettingRow>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Output ============ -->
+        <TabItem Header="Output">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultOutput, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="File type and file names of the new files." />
+
+              <TextBlock Text="Files" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFormats}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Format}" />
+              </app:SettingRow>
+              <app:SettingRow Title="PDF sheets" Description="Also a printable PDF with notes and tab for every part and practice speed. The look of the sheets is set on the Notation page.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.MakeSheets}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Folder per song" Description="Put the parts of each song in their own folder, keeping the input subfolders.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerSong}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Folder per track" Description="A folder for each track or instrument family."
+                              IsEnabled="{Binding Settings.UsesFilePerTrack}" Reason="{Binding Settings.Texts.FolderPerTrackReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerTrack}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Instrument folders (Guitars, Bass...)" Description="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerInstrument}" />
+              </app:SettingRow>
+
+              <TextBlock Text="File names" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="File name" Description="{Binding Settings.FileNameExample}" Error="{Binding Errors[Output.FileNameTemplate]}">
+                <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.FileNameTemplate, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <TextBlock Style="{StaticResource Hint}"
+                         Text="You can use: {song} file name · {title} song title · {artist} · {album} · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main repeat · {key} key · {tuning} · {bpm} tempo · {level}. {part:00} adds leading zeros (01, 02…)." />
+              <app:SettingRow Title="If file exists" Description="What to do when a file with the same name is already there.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.ExistingFileModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.IfFileExists}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Processing" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Use all processor cores" Description="Work on several songs at once; faster on computers with several processor cores.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ParallelFiles}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Verify files" Description="Re-open and count bars, tracks and notes of each new file; a file that fails the check is deleted and reported.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ValidateOutputs}" />
+              </app:SettingRow>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- ============ Library ============ -->
+        <TabItem Header="Library">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
+
+              <TextBlock Text="Identical files" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Exact copies" Description="Files with exactly the same content. Recycle Bin: Process asks first, then moves all but one of them there.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.CopyModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.ExactCopies}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Skip same music" Description="A song with the same music as an earlier one, even in another file type, writes nothing; the catalog names it.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SkipSameMusic}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Catalog" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Write catalog" Description="Also write catalog.csv and catalog.html (title, artist, key, tuning, tempo, level) in the run's _reports folder.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.WriteCatalog}" />
+              </app:SettingRow>
+
+              <TextBlock Text="Filters" Style="{StaticResource GroupTitle}" />
+              <TextBlock Style="{StaticResource Hint}" Text="Only songs that match are processed. Empty or 0 = any." />
+              <!-- The lists are read from the songs in the background; this line says so, and Stop ends the reading. -->
+              <DockPanel Margin="0,0,0,8" Visibility="{Binding Settings.Songs.IsReadingSongs, Converter={StaticResource ShowWhenTrue}}">
+                <Button DockPanel.Dock="Right" Content="Stop" MinWidth="64" Command="{Binding Settings.Songs.StopReadingSongsCommand}"
+                        AutomationProperties.Name="Stop reading songs" ToolTip="Stop reading the songs; the lists keep what was found." />
+                <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+              </DockPanel>
+              <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" Style="{StaticResource Hint}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding Settings.Songs.IsNotReadingSongs, Converter={StaticResource ShowWhenTrue}}" />
+              <app:SettingRow Title="Tunings" Description="For example: Standard, Drop D, Eb standard. A song matches when a guitar or bass track has one of them.">
+                <app:FilterListBox ListName="tunings" Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}"
+                                   Choices="{Binding Settings.Songs.FoundTunings}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Keys" Description="For example: C/Am, G/Em. Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
+                <app:FilterListBox ListName="keys" Text="{Binding Settings.FilterKeys, UpdateSourceTrigger=PropertyChanged}"
+                                   Choices="{Binding Settings.Songs.FoundKeys}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Lowest tempo (BPM)" Description="Lowest tempo to process (the tempo the song plays the longest)." Error="{Binding Errors[Library.MinimumTempo]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MinimumTempo" Text="{Binding Settings.MinimumTempo, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Highest tempo (BPM)" Description="Highest tempo to process (the tempo the song plays the longest)." Error="{Binding Errors[Library.MaximumTempo]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumTempo" Text="{Binding Settings.MaximumTempo, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Lowest level" Description="Lowest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MinimumLevel]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MinimumLevel" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Highest level" Description="Highest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MaximumLevel]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </Grid>
+</UserControl>

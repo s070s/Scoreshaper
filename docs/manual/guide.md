@@ -44,8 +44,8 @@ that step is done.
 Then press **Preview** to see every part and file name without writing anything, or **Process** to make the files; both
 work as soon as a songs folder is chosen. The results appear on the right (below the cards in a narrow window), one row per
 part. **Open folder** opens the save folder. **More** (next to Process) holds **Watch folder** and **Delete results…**; the
-three dots hold **Save as preset…**. The gear at the top right opens **All settings**, the tabs described under
-[Settings reference](#settings-reference); the arrow in its corner goes back to the three steps.
+three dots hold **Save as preset…**. The gear at the top right opens **All settings**, a page with a list of setting groups at the left and the settings of the chosen
+group as cards (described under [Settings reference](#settings-reference)); **Done** or the arrow in its corner goes back to the three steps.
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
@@ -112,16 +112,16 @@ still writes the report and the riff list for the songs already done.
 ### Printable practice sheets (PDF)
 
 1. Preset **Printable practice sheets, one per instrument** (a separate, shorter sheet for guitars, bass, drums …) or
-   **Printable practice sheets, whole band on one sheet**, or tick **PDF sheets** on the **Output** tab (under
-   **All settings**) with any other preset.
+   **Printable practice sheets, whole band on one sheet**, or switch **PDF sheets** on under
+   **All settings** → **Output** with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
-3. The look is set on the **Notation** tab under **Printed sheets**:
+3. The look is set under **All settings** → **Notation** → **Printed sheets**:
    - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand).
    - **Show**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
      notes). With tab only, the rhythm is drawn under the tab.
    - **Bars per line**: 0 lets the layout choose and is best for most songs; 1 to 8 fixes the number (above 4 the notes get small).
-   - **Fit at least 2 bars per line** (on): with bars per line 0, a busy part that would get only one bar on a
+   - **Fit at least 2 bars per line** (on by default): with bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars (busy songs: 2 bars per line instead of 1, fewer pages). The notes never get smaller than about two thirds of the
      chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
    - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
@@ -147,7 +147,7 @@ Similar presets remove the bass or the drums.
 
 ### Move every song to one key
 
-1. **All settings** (the gear) → **Pitch** tab → **Transpose: To key**, choose the key (for example `G/Em`) and the
+1. **All settings** (the gear) → **Pitch** → **Transpose: To key**, choose the key (for example `G/Em`) and the
    direction (**Nearest**, **Up** or **Down**).
 2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
    riffs), the song is not moved but listed with all fitting keys. Pick its key on the **Keys** tab of the results
@@ -158,7 +158,7 @@ bar and note named; nothing half-changed is ever written.
 
 ### Retune to Drop D, Eb or your own tuning
 
-**Pitch** tab → **New tuning**. Every note keeps its pitch; only strings and frets change. **Same frets** moves the
+**All settings** → **Pitch** → **New tuning**. Every note keeps its pitch; only strings and frets change. **Same frets** moves the
 strings together with a transpose, so every note keeps its string and fret.
 
 ### MIDI to tab
@@ -169,7 +169,7 @@ Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 
 ### Library: duplicates and catalog
 
-**Library** tab: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
+**All settings** → **Library**: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
 Process asks before it moves anything. **Skip same music** leaves out songs whose music equals an earlier song, even in another
 file type. **Write catalog** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
@@ -179,7 +179,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 ### Practice speeds
 
-**Output** tab → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`); the full-speed file is named `Song - 01 (100%).gp`, so it sorts with the others.
+**All settings** → **Pitch** → **Speed** → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`); the full-speed file is named `Song - 01 (100%).gp`, so it sorts with the others.
 **Speed-up file** also writes one file that plays the part once at each speed, slowest first.
 
 ### Watch folder: new songs are processed by themselves
@@ -200,7 +200,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After **Preview**
   the notice says nothing was written. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
-  exists** (press the gear, **All settings**, to see the Output tab). When you change a setting, the table
+  exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
 - **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
   practice-speed file also shows its tempo, for example "(70%) = 70 BPM" (the song's main tempo at that speed).
@@ -232,13 +232,19 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 ## Settings reference
 
-Press the gear at the top right (**All settings**) to see every tab. Changing any setting turns the preset into
+Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
 **Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
-**Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
-from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
-repeats whole, allow a shorter last part, trim empty bars at the start and
-end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.
+Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
+A setting that does not apply is greyed, with the reason under it.
+
+**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, and the save folder.
+
+**Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
+By sections (markers in the file or found from the music), By repeats, Into [N] equal parts, At [N] empty bars in a row.
+Also on this page: trim empty bars at the start and end, leave out silent parts (parts in which the saved tracks play
+nothing), and write out repeats as plain bars. The closed group **Fine tuning** holds the rules for the length of parts:
+shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars a
 part is never longer than Bars per part. A part longer than the longest part is cut at the best place inside it.
 Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Move cuts
@@ -248,20 +254,22 @@ cross a bar line.
 **Repeats** – music that comes back inside a song is a repeat (P1, P2 … in the results). **Match by** compares notes
 and rhythm (pitch and timing only) or exact (also playing techniques and dynamics); **Match transposed** and
 **Match octaves** also count the same music moved up or down; **How alike** (50–100 %) is how many of the notes must
-match, and 100 % means exactly the same notes. **Match across tracks** gives the same music on different tracks the
-same ID (for example a bass line that doubles the guitar); only the IDs change, because leaving out repeats always
-compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
+match, and 100 % means exactly the same notes. Leaving out repeats always compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
 repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **Remove** chooses what is left out:
-repeated bars in the whole song (before cutting), repeated bars inside each part and then whole parts that sound like
-an earlier part (After split), both, or only whole parts that sound like an earlier part (Repeated parts, nothing is cut
-out of a part). **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
+**Off**, **Repeated bars** (repeated bars in the whole song, before cutting), **Repeated parts** (whole parts that sound like
+an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
+earlier version as "After split" now reads as **Both**. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
 the last stays. **Also across songs** does not write a part whose music is the same as a part of another song (or
 another track of the same kind of instrument); the first one is kept. It works in this run or in an earlier run into
 the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
-**Tracks** – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
-`#1, #2-4`, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
-track changes (remove, keep only, copy track, rename, reorder, merge, split by pitch) before or after splitting.
+**Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,
+Drums, Keys, Vocals, track numbers like `#1, #2-4`, or names in quotes); the boxes and the typed rule always match. Ticking
+writes the rule as track numbers, so it applies to the same track numbers in every song. Without a songs folder the page says
+"Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. Also: which tracks decide
+the cuts, one file for all tracks or per track or family, and track changes (remove, keep only, copy track, rename, reorder,
+merge, split by pitch). Each track change reads as a numbered sentence ("1. Remove the tracks Drums"); **When** (before or after
+splitting) shows only when songs are cut.
 **Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
 all tracks, or the tracks you type in **These tracks**.
 A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
@@ -272,18 +280,20 @@ synth sound.
 **Direction** Nearest takes the shorter way (up to 6 semitones) and the other way when a note does not fit, Up and Down
 always go that way. **New tuning** changes strings and frets, not the sound; with Same frets the strings follow a
 transposed song, so the fret numbers stay. **Retune tracks** says which tracks are retuned (not used with Same frets).
-See also the tutorials.
+The **Speed** group holds the practice speeds. See also the tutorials.
 
 **Notation** – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
-and the **Printed sheets** settings.
+and the **Printed sheets** settings (paper, what to show, note size, bars per line); five rarely used sheet settings are in the
+closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page.
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
-`{level}` …; a misspelled name is marked in red and a grey line shows an example), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
+`{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number). The practice speeds are on the **Pitch** page.
 
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.
-The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
+The tuning and key filters are drop-downs of the values found in your songs, read in the background when the page opens
+("Reading songs…", with a **Stop** button); a typed value still works, and keys are written as C/Am. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
 out from the speed and variety of the busiest track.
 
 ## Presets
@@ -293,7 +303,7 @@ ScoreShaper comes with 40 presets in groups: **Practice parts**, **Leave out rep
 Each preset shows one plain sentence about what it does. Presets are named by the result you get.
 
 For a song with two guitar tracks, **Practice parts of about 16 bars, one set of files per instrument** gives one
-guitar file; set **Files** on the **Tracks** tab to "File per track" to get two.
+guitar file; set **Files** on the **Tracks** page to "File per track" to get two.
 
 ### Old preset names
 
