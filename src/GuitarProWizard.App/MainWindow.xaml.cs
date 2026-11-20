@@ -28,8 +28,9 @@ public partial class MainWindow : Window
     private const string ExtraPart = "Extra";
     private const string DropZonePart = "DropZone";
 
-    private const double DropZoneHeight = 64;
+    private const double DropZoneHeight = 56;
     private const double CompactDropZoneHeight = 36;
+    private const double CompactResultsHeight = 300;
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
@@ -85,25 +86,40 @@ public partial class MainWindow : Window
         ContentBottomRow.Height = isCompact && !settingsFillWindow ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         StepsRow.Height = isCompact && !settingsFillWindow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         RunArea.Visibility = settingsFillWindow ? Visibility.Collapsed : Visibility.Visible;
+        // A narrow window is a page that scrolls, so nothing is cut off; the table keeps a fixed height inside it.
+        bool pageScrolls = isCompact && !settingsFillWindow;
+        ContentScroll.VerticalScrollBarVisibility = pageScrolls ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        ResultsCard.Height = pageScrolls ? CompactResultsHeight : double.NaN;
 
         foreach (Border card in StepsPanel.Children.OfType<Border>())
         {
             ArrangeStepCard(card, isCompact);
         }
+
+        // The last card has no space under it, so the steps need no scroll bar when they fit.
+        StepsPanel.Children.OfType<Border>().Last().Margin = new Thickness(0);
     }
 
     private static void ArrangeStepCard(Border card, bool isCompact)
     {
         var grid = (Grid)card.Child;
-        card.Padding = isCompact ? new Thickness(12, 8, 12, 8) : new Thickness(16);
+        card.Padding = isCompact ? new Thickness(12, 8, 12, 8) : new Thickness(16, 12, 16, 12);
         card.Margin = new Thickness(0, 0, 0, isCompact ? 8 : 12);
         grid.ColumnDefinitions[1].Width = isCompact ? new GridLength(112) : GridLength.Auto;
         foreach (FrameworkElement part in grid.Children.OfType<FrameworkElement>())
         {
+            // The number circle (28 px) and the title line up with the 36 px box beside them.
+            if (part is ContentControl badge)
+            {
+                badge.Margin = new Thickness(0, isCompact ? 4 : 0, 12, 0);
+            }
+
             switch (part.Tag as string)
             {
                 case TitlePart:
                     Grid.SetColumnSpan(part, isCompact ? 1 : 2);
+                    part.VerticalAlignment = isCompact ? VerticalAlignment.Top : VerticalAlignment.Center;
+                    part.Margin = new Thickness(0, isCompact ? 8 : 0, 0, 0);
                     SetVisible(part, HintPart, !isCompact);
                     break;
                 case BodyPart:
@@ -111,7 +127,7 @@ public partial class MainWindow : Window
                     Grid.SetColumn(part, isCompact ? 2 : 1);
                     Grid.SetColumnSpan(part, isCompact ? 1 : 2);
                     part.Margin = new Thickness(0, isCompact ? 0 : 12, 0, 0);
-                    part.VerticalAlignment = isCompact ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+                    part.VerticalAlignment = VerticalAlignment.Top;
                     SetVisible(part, ExtraPart, !isCompact);
                     SetDropZoneHeight(part, isCompact);
                     break;

@@ -75,17 +75,30 @@ public sealed partial class MainViewModel
     private const string ChooseSongsCaption = "Step 1 of 3: choose your songs.";
     private const string ReadyCaption = "Preview shows the plan and writes nothing. Process makes the files.";
 
+    private bool songsFolderIsFine;
+    private bool saveFolderIsFine;
+
+    /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
+    private int songsFound = -1;
+
     private void ShowStepStates(WizardSettings current, List<SettingsProblem> problems)
     {
-        bool songsAreFine = Directory.Exists(current.Input.InputFolder)
+        songsFolderIsFine = Directory.Exists(current.Input.InputFolder)
             && !problems.Any(problem => problem.Field is InputFolderField or "Input.FileTypes");
-        bool saveFolderIsFine = current.Output.OutputFolder.Length > 0 && !problems.Any(problem => problem.Field == OutputFolderField);
-        SongsStep = songsAreFine ? StepState.Done : StepState.Active;
-        PresetStep = songsAreFine ? StepState.Done : StepState.Waiting;
-        SaveStep = !songsAreFine ? StepState.Waiting : saveFolderIsFine ? StepState.Done : StepState.Active;
+        saveFolderIsFine = current.Output.OutputFolder.Length > 0 && !problems.Any(problem => problem.Field == OutputFolderField);
+        ShowStepCircles();
         OnPropertyChanged(nameof(HasSongsFolder));
         OnPropertyChanged(nameof(HasNoSongsFolder));
         ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? $"Not ready yet: {problems[0].Message}" : ChooseSongsCaption;
+    }
+
+    /// <summary>The first step is done when the folder is fine and the look did not find it empty.</summary>
+    private void ShowStepCircles()
+    {
+        bool songsAreDone = songsFolderIsFine && songsFound != 0;
+        SongsStep = songsAreDone ? StepState.Done : StepState.Active;
+        PresetStep = songsAreDone ? StepState.Done : StepState.Waiting;
+        SaveStep = !songsAreDone ? StepState.Waiting : saveFolderIsFine ? StepState.Done : StepState.Active;
     }
 
     // ----- The song count under the songs folder -----
@@ -116,6 +129,7 @@ public sealed partial class MainViewModel
         }
 
         songCountKey = key;
+        songsFound = -1;
         songCounting?.Cancel();
         songCounting = null;
         if (!Directory.Exists(current.Input.InputFolder))
@@ -134,10 +148,12 @@ public sealed partial class MainViewModel
         try
         {
             await Task.Delay(SongCountDelay, stop);
-            string text = await Task.Run(() => SongCountSentence(input, saveFolder), stop);
+            (int songs, string text) = await Task.Run(() => LookForSongs(input, saveFolder), stop);
             if (!stop.IsCancellationRequested)
             {
+                songsFound = songs;
                 SongCountText = text;
+                ShowStepCircles();
             }
         }
         catch (OperationCanceledException)
@@ -146,16 +162,16 @@ public sealed partial class MainViewModel
         }
     }
 
-    private static string SongCountSentence(InputSettings input, string saveFolder)
+    private static (int Songs, string Text) LookForSongs(InputSettings input, string saveFolder)
     {
         var notRead = new SkippedFiles();
         int songs = SourceScanner.Scan(input, saveFolder, null, notRead).Count;
         if (songs == 0)
         {
-            return NoSongsNotice.For(input, notRead.Describe().Length > 0);
+            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0));
         }
 
-        return songs == 1 ? "1 song found" : $"{songs} songs found";
+        return (songs, songs == 1 ? "1 song found" : $"{songs} songs found");
     }
 
     // ----- The preset list with its search box and quick choices -----

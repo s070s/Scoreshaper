@@ -197,17 +197,17 @@
                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
               <ControlTemplate.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Static viewModels:StepState.Active}">
+                <Trigger Property="Tag" Value="{x:Static viewModels:StepState.Active}">
                   <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                   <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                   <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Static viewModels:StepState.Done}">
+                </Trigger>
+                <Trigger Property="Tag" Value="{x:Static viewModels:StepState.Done}">
                   <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                   <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                   <Setter TargetName="Number" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="Check" Property="Visibility" Value="Visible" />
-                </DataTrigger>
+                </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
@@ -216,7 +216,7 @@
 
       <!-- "Choose a folder, or drop one here": a dashed area that is also a button. -->
       <Style x:Key="DropZoneButton" TargetType="Button">
-        <Setter Property="Height" Value="64" />
+        <Setter Property="Height" Value="56" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Template">
           <Setter.Value>
@@ -252,7 +252,8 @@
             <ControlTemplate TargetType="Button">
               <Border x:Name="Chip" CornerRadius="12" Padding="10,3" BorderThickness="1" BorderBrush="Transparent"
                       Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
-                <ContentPresenter x:Name="Label" TextElement.FontSize="{StaticResource CaptionFontSize}" />
+                <ContentPresenter x:Name="Label" TextElement.FontSize="{StaticResource CaptionFontSize}"
+                                  TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
               </Border>
               <ControlTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
@@ -273,8 +274,14 @@
 
       <!-- A button with only an icon: 32 x 32. Each one gets a tooltip and an accessible name where it is used. -->
       <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <!-- The icon font is set on the icon only: set on the button it would reach the tooltip text too. -->
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontFamily="{StaticResource IconFont}" FontSize="16" />
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
         <Setter Property="MinWidth" Value="0" />

@@ -62,7 +62,8 @@
     </DockPanel>
 
     <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
-    <Grid x:Name="ContentGrid" Grid.Row="1">
+    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="ContentGrid">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="440" />
         <ColumnDefinition Width="16" />
@@ -81,7 +82,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer x:Name="StepsScroll" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
+        <ScrollViewer x:Name="StepsScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
           <StackPanel x:Name="StepsPanel" IsEnabled="{Binding IsIdle}">
             <!-- While a run goes on the steps are greyed; the tooltip says why (only then, so it does not show while they work). -->
             <StackPanel.Style>
@@ -215,8 +216,7 @@
                         <DockPanel>
                           <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                             <TextBox x:Name="PresetSearchBox" Text="{Binding PresetSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="Search presets" KeyDown="OnPresetSearchKeyDown"
-                                     ToolTip="Type part of a name or a word, for example drop d, midi, tab or sheet." />
+                                     AutomationProperties.Name="Search presets" KeyDown="OnPresetSearchKeyDown" />
                             <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                             <TextBlock Text="Search presets, for example drop d" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -1099,7 +1099,7 @@
         </app:InfoBar>
 
         <!-- Results -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="6">
+        <Border x:Name="ResultsCard" Grid.Row="3" Style="{StaticResource Card}" Padding="6">
           <TabControl Background="Transparent" BorderThickness="0" AutomationProperties.Name="Results tabs">
             <TabItem Header="Parts">
               <DockPanel Margin="4,8,4,4">
@@ -1316,5 +1316,6 @@
         </Border>
       </Grid>
     </Grid>
+    </ScrollViewer>
   </Grid>
 </Window>
