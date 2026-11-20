@@ -71,7 +71,16 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 
 ## Make a release
 
-1. Raise `<Version>` in `Directory.Build.props` and add the changes to `release/CHANGELOG.txt`.
+1. Raise `<Version>` in `Directory.Build.props`, add the changes to `release/CHANGELOG.txt` and replace its `(unreleased)`
+   heading with the month, e.g. `1.2.2 (2026-11)`.
 2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
    Upload both: the demo as the free demo file.
 3. For new store pictures run `pwsh release/make-images.ps1`.
+
+**One rule: change the exe only when needed, and bundle fixes into one release.** Windows counts how often it has seen
+each downloaded exe, and every new build starts that count again, so buyers see "Windows protected your PC" again.
+Collect text and small fixes and ship them together; the Help texts are built into the exe, so a text change is an exe change too.
+
+The release script stops when `CHANGELOG.txt` still says "(unreleased)", when a package of the app's `packages.lock.json` (it includes Core's packages) is not named in
+`THIRD-PARTY-NOTICES.txt` (add its entry and licence text), or when a file for the zip is missing. Each zip holds one folder
+(`ScoreShaper-<version>\` or `ScoreShaper-Demo-<version>\`) and `.itch.toml` beside it for the itch.io app (butler pushes the zip, not the inner folder); the Demo carries `QUICK-START-Demo.txt` as its `QUICK-START.txt`.
