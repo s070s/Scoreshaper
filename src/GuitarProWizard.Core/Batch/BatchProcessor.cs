@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -32,9 +33,10 @@ public sealed class BatchProcessor
     /// <param name="onlyFiles">
     /// Paths inside the input folder to process (for "Move chosen songs"); null = every song in the folder.
     /// </param>
+    /// <param name="watchSession">The watch folder's session: its batches share one report folder; null = a report folder of its own.</param>
     public Task<BatchResult> RunAsync(
         WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? onlyFiles = null)
+        IReadOnlyCollection<string>? onlyFiles = null, WatchSession? watchSession = null)
     {
         var problems = SettingsValidator.Validate(settings);
         if (problems.Count > 0)
@@ -44,7 +46,7 @@ public sealed class BatchProcessor
 
         var frozenSettings = settings.Clone();
         int? limit = previewOnly ? null : songLimit;
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, limit).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, limit, watchSession).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -71,11 +73,13 @@ public sealed class BatchProcessor
         private PartRegister? register;
         private readonly int? songLimit;
         private int leftOutByLimit;
+        private readonly WatchSession? watchSession;
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles, int? songLimit)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession)
         {
+            this.watchSession = watchSession;
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
@@ -327,12 +331,26 @@ public sealed class BatchProcessor
         {
             try
             {
-                result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
-                ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+                // A watch session keeps one report folder with the newest row of every song; other runs make their own.
+                IReadOnlyList<FileReport> reportFiles = result.Files;
+                IReadOnlyList<string> reportLog = log.Lines;
+                if (watchSession != null)
+                {
+                    watchSession.Add(result.Files, log.Lines);
+                    reportFiles = watchSession.Files;
+                    reportLog = watchSession.LogLines;
+                    result.ReportFolder = watchSession.EnsureReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+                else
+                {
+                    result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+
+                ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
                 bool wantsCatalog = settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
                 if (wantsCatalog)
                 {
-                    CatalogWriter.Write(result.ReportFolder, result.Files);
+                    CatalogWriter.Write(result.ReportFolder, reportFiles);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

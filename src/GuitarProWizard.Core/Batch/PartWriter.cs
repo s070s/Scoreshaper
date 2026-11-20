@@ -126,12 +126,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
                 continue;
             }
 
+            // Only Overwrite gets here with a file that exists: Skip left it out and Add number chose a free name.
+            bool existedBefore = File.Exists(finalPath);
             string extension = Path.GetExtension(plannedPath);
             if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {
                 // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
                 guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                wrote |= WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                bool sheetWritten = WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                report.ReplacedFiles |= sheetWritten && existedBefore;
+                wrote |= sheetWritten;
                 readPart = null;
                 continue;
             }
@@ -146,6 +150,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             }
 
             report.Outputs.Add(finalPath);
+            report.ReplacedFiles |= existedBefore;
             wrote = true;
         }
 

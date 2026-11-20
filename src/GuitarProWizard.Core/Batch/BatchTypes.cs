@@ -44,6 +44,9 @@ public sealed class PartReport
 
     /// <summary>PDF sheets that were asked for but could not be made for this part (the part's other files are written).</summary>
     public int SheetsMissing { get; set; }
+
+    /// <summary>True when a file of this part was already there and was written over (If file exists = Overwrite, or a changed song while watching).</summary>
+    public bool ReplacedFiles { get; set; }
 }
 
 /// <summary>How a part or song that is "Done" really ended; the screen adds it to the word: "Done, check".</summary>
@@ -156,6 +159,9 @@ public sealed class FileReport
 
     /// <summary>PDF sheets asked for and not made, over all parts.</summary>
     public int SheetsMissing => Parts.Sum(part => part.SheetsMissing);
+
+    /// <summary>True when files of this song from an earlier run were written over.</summary>
+    public bool ReplacedFiles => Parts.Any(part => part.ReplacedFiles);
 
     /// <summary>How a "Done" song ended, over all its notes and parts (see <see cref="ReportRow.DoneKind"/> for one row).</summary>
     public DoneKind DoneKind
