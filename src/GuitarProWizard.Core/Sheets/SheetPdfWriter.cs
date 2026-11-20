@@ -6,6 +6,9 @@ namespace GuitarProWizard.Core.Sheets;
 /// <summary>The heading of a sheet: the song title, the part line and a details line (each may be empty).</summary>
 public sealed record SheetHeading(string Title, string PartLine, string DetailsLine);
 
+/// <summary>The title's lines and the font size (in points) they are drawn at.</summary>
+public sealed record TitleLayout(IReadOnlyList<string> Lines, float Size);
+
 /// <summary>A finished sheet: the PDF bytes and its number of pages.</summary>
 public sealed record SheetFile(byte[] Bytes, int PageCount);
 
@@ -25,6 +28,10 @@ public static class SheetPdfWriter
     private const float LabelGap = 4;
 
     private const float TitleSize = 16;
+    private const float SmallestTitleSize = 11;
+    private const float TitleSizeStep = 1;
+    private const int MostTitleLines = 2;
+    private const string Ellipsis = "…";
     private const float LineSize = 9.5f;
     private const float SmallSize = 8;
     private const float LabelSize = 8.5f;
@@ -36,6 +43,102 @@ public static class SheetPdfWriter
 
     /// <summary>The width of the music area in points; the music is laid out to exactly this width.</summary>
     public static float MusicWidth(PaperSize paper) => PageSize(paper).Width - 2 * SideMargin;
+
+    /// <summary>
+    /// The title on the first page: on one line at 16 pt when it fits, otherwise on up to two lines, shrinking down to
+    /// 11 pt; a title that is still too long at 11 pt is cut with "…" at the end of the second line.
+    /// </summary>
+    public static TitleLayout LayOutTitle(string title, PaperSize paper) => LayOutTitle(title, MusicWidth(paper));
+
+    private static TitleLayout LayOutTitle(string title, float maxWidth)
+    {
+        var typeface = SheetFonts.FindTypeface([TextFamily], bold: true, italic: false);
+        for (float size = TitleSize; size >= SmallestTitleSize; size -= TitleSizeStep)
+        {
+            using var font = new SKFont(typeface, size);
+            var lines = WrapWords(title, maxWidth, font);
+            if (lines.Count <= MostTitleLines)
+            {
+                return new TitleLayout(lines, size);
+            }
+        }
+
+        using var smallest = new SKFont(typeface, SmallestTitleSize);
+        var cutLines = WrapWords(title, maxWidth, smallest).Take(MostTitleLines).ToList();
+        cutLines[^1] = CutToWidth(cutLines[^1] + Ellipsis, maxWidth, smallest);
+        return new TitleLayout(cutLines, SmallestTitleSize);
+    }
+
+    /// <summary>Breaks the text at spaces into lines no wider than the width; a single word wider than a line is broken inside.</summary>
+    private static List<string> WrapWords(string text, float maxWidth, SKFont font)
+    {
+        var lines = new List<string>();
+        string current = "";
+        foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string candidate = current.Length == 0 ? word : current + " " + word;
+            if (font.MeasureText(candidate) <= maxWidth)
+            {
+                current = candidate;
+                continue;
+            }
+
+            if (current.Length > 0)
+            {
+                lines.Add(current);
+            }
+
+            current = word;
+            while (font.MeasureText(current) > maxWidth)
+            {
+                int fitting = CountFittingLetters(current, maxWidth, font);
+                lines.Add(current[..fitting]);
+                current = current[fitting..];
+            }
+        }
+
+        if (current.Length > 0 || lines.Count == 0)
+        {
+            lines.Add(current);
+        }
+
+        return lines;
+    }
+
+    private static int CountFittingLetters(string text, float maxWidth, SKFont font)
+    {
+        int count = 1;
+        while (count < text.Length && font.MeasureText(text[..(count + 1)]) <= maxWidth)
+        {
+            count++;
+        }
+
+        // Never split a letter that is written as two characters (emoji and rare symbols).
+        bool splitsPair = count < text.Length && char.IsHighSurrogate(text[count - 1]);
+        if (splitsPair)
+        {
+            count = count > 1 ? count - 1 : count + 1;
+        }
+
+        return count;
+    }
+
+    /// <summary>The text with letters taken off before its last "…" until it fits the width.</summary>
+    private static string CutToWidth(string textWithEllipsis, float maxWidth, SKFont font)
+    {
+        string text = textWithEllipsis[..^Ellipsis.Length];
+        while (text.Length > 0 && font.MeasureText(text + Ellipsis) > maxWidth)
+        {
+            text = text[..^1];
+        }
+
+        if (text.Length > 0 && char.IsHighSurrogate(text[^1]))
+        {
+            text = text[..^1];
+        }
+
+        return text.TrimEnd() + Ellipsis;
+    }
 
     /// <param name="drawingScale">Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</param>
     public static SheetFile Write(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale)
@@ -85,7 +188,7 @@ public static class SheetPdfWriter
 
     private static List<List<PiecePlacement>> PlanPages(SheetDrawing drawing, SheetHeading heading, SKSize size, double drawingScale)
     {
-        float firstHeadingHeight = FirstPageHeadingHeight(heading);
+        float firstHeadingHeight = FirstPageHeadingHeight(heading, size.Width - 2 * SideMargin);
         float otherHeadingHeight = SmallSize * LineSpacing + GapBelowHeading;
         float pageSpace = size.Height - TopMargin - BottomMargin - FooterHeight;
         var heights = drawing.Pieces.Select(piece => piece.Height * PieceScale(piece, drawingScale) + BandHeight(piece)).ToList();
@@ -100,21 +203,29 @@ public static class SheetPdfWriter
         DrawFooter(canvas, letters, $"Page {pageIndex + 1} of {pages.Count}", size);
     }
 
-    private static float FirstPageHeadingHeight(SheetHeading heading)
+    private static float FirstPageHeadingHeight(SheetHeading heading, float musicWidth)
     {
         int smallLines = new[] { heading.PartLine, heading.DetailsLine }.Count(text => text.Length > 0);
-        return TitleSize * LineSpacing + smallLines * LineSize * LineSpacing + GapBelowHeading;
+        var title = LayOutTitle(heading.Title, musicWidth);
+        return title.Size * LineSpacing * title.Lines.Count + smallLines * LineSize * LineSpacing + GapBelowHeading;
     }
 
     /// <summary>Title in bold, centred; the part and details lines below it. Returns the height used.</summary>
     private static float DrawFirstHeading(SKCanvas canvas, SheetText letters, SheetHeading heading, SKSize size)
     {
         float centre = size.Width / 2f;
-        float baseline = TopMargin + TitleSize;
-        using (var titleFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: true, italic: false), TitleSize))
+        float baseline = TopMargin;
+        var title = LayOutTitle(heading.Title, size.Width - 2 * SideMargin);
+        using (var titleFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: true, italic: false), title.Size))
         using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black })
         {
-            letters.Draw(canvas, heading.Title, centre, baseline, SKTextAlign.Center, titleFont, paint);
+            for (int lineIndex = 0; lineIndex < title.Lines.Count; lineIndex++)
+            {
+                // The first line sits one font size below the margin; the next lines follow at the line spacing.
+                baseline += lineIndex == 0 ? title.Size : title.Size * LineSpacing;
+                letters.Draw(canvas, title.Lines[lineIndex], centre, baseline, SKTextAlign.Center, titleFont, paint);
+            }
+
             using var lineFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), LineSize);
             foreach (string line in new[] { heading.PartLine, heading.DetailsLine }.Where(text => text.Length > 0))
             {
@@ -123,7 +234,7 @@ public static class SheetPdfWriter
             }
         }
 
-        return FirstPageHeadingHeight(heading);
+        return FirstPageHeadingHeight(heading, size.Width - 2 * SideMargin);
     }
 
     /// <summary>Later pages: one small line with the title and part, and a thin rule below it.</summary>
@@ -133,6 +244,12 @@ public static class SheetPdfWriter
         using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), SmallSize);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         float baseline = TopMargin + SmallSize;
+        float maxWidth = size.Width - 2 * SideMargin;
+        if (font.MeasureText(text) > maxWidth)
+        {
+            text = CutToWidth(text + Ellipsis, maxWidth, font);
+        }
+
         letters.Draw(canvas, text, SideMargin, baseline, SKTextAlign.Left, font, paint);
         using var rule = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.5f, Style = SKPaintStyle.Stroke };
         float ruleY = baseline + 3;

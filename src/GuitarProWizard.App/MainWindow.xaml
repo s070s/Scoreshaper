@@ -460,10 +460,9 @@
           <TabItem Header="Notation" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which extras are kept in the new files, and how printed sheets look." />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Notes, tuning and tempo are always kept." />
                 <TextBlock Text="Keep in files" Style="{StaticResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Hint}"
-                           Text="Always kept: instrument sounds, tuning, capo, tempo, time and key signatures, clefs, track settings, song info and triplet feel." />
+                <TextBlock Style="{StaticResource Hint}" Text="What the new files keep (also on the printed sheets)." />
                 <CheckBox Content="Lyrics" IsChecked="{Binding Settings.KeepLyrics}" ToolTip="Keep the lyrics." />
                 <CheckBox Content="Chords" IsChecked="{Binding Settings.KeepChordNames}" ToolTip="Keep chord names and chord diagrams." />
                 <CheckBox Content="Section markers" IsChecked="{Binding Settings.KeepSectionMarkers}" ToolTip="Keep section markers such as Verse or Chorus." />
@@ -473,16 +472,17 @@
 
                 <TextBlock Text="Printed sheets" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}"
-                           Text="Used when &quot;PDF sheets&quot; is ticked on the Output tab. Only the sheet is tidied; every note keeps its place, and the files keep their rests." />
+                           Text="How printed sheets look. Sheets are tidied for reading; your files and every note stay as they are." />
                 <CheckBox Content="PDF sheets" IsChecked="{Binding Settings.MakeSheets}" ToolTip="Make a printable PDF for every part." />
+                <TextBlock Style="{StaticResource Hint}" Text="Tick PDF sheets to change these." />
                 <StackPanel IsEnabled="{Binding Settings.UsesSheets}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="Paper size of the sheets.">
                     <TextBlock Text="Paper" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetPaper}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show. Keyboards, vocals and drums always show notes.">
-                    <TextBlock Text="Staves" Style="{StaticResource FieldLabel}" />
+                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes.">
+                    <TextBlock Text="Show" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetStaves}" />
                   </DockPanel>
@@ -491,24 +491,26 @@
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetNoteSize}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="0 = as many bars as fit nicely; 1 to 8 = always this many bars on a line.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line.">
                     <TextBlock Text="Bars per line" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Sheets.BarsPerLine]}" />
+                  <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
+                             Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
                   <CheckBox Content="Fit at least 2 bars per line" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}"
                             ToolTip="When bars per line is 0 and a line would hold only one bar, the sheet's music is drawn smaller (down to a size still easy to read) so lines hold at least 2 bars." />
-                  <CheckBox Content="Tidy rests" IsChecked="{Binding Settings.SheetTidyRests}"
-                            ToolTip="Write rests as the fewest rests the beat allows (two 16th rests on a beat become one 8th rest; an empty bar gets one whole-bar rest)." />
-                  <CheckBox Content="Hide empty voices" IsChecked="{Binding Settings.SheetHideEmptyVoices}"
+                  <CheckBox Content="Simplify rests" IsChecked="{Binding Settings.SheetTidyRests}"
+                            ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest." />
+                  <CheckBox Content="Hide extra voice" IsChecked="{Binding Settings.SheetHideEmptyVoices}"
                             ToolTip="Do not draw a second voice that has only rests in a bar." />
                   <CheckBox Content="Multi-bar rests" IsChecked="{Binding Settings.SheetMultiBarRests}"
                             ToolTip="Draw several empty bars in a row as one bar with the number of bars." />
                   <CheckBox Content="Hide empty staves" IsChecked="{Binding Settings.SheetHideEmptyStaves}"
                             ToolTip="A track with nothing to play on a line leaves that line (the first line always shows every track)." />
                   <DockPanel Style="{StaticResource Field}"
-                             ToolTip="A rest this short right after a note is added to the note, when that gives a normal note value (helps MIDI files whose notes end early). The note's start never moves.">
-                    <TextBlock Text="Close small gaps" Style="{StaticResource FieldLabel}" />
+                             ToolTip="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early.">
+                    <TextBlock Text="Join tiny rests (MIDI files)" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetGapLimits}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetCloseGaps}" />
                   </DockPanel>

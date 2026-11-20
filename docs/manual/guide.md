@@ -100,23 +100,23 @@ still writes the report and the riff list for the songs already done.
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set on the **Notation** tab under **Printed sheets**:
    - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand).
-   - **Staves**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
+   - **Show**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
      notes). With tab only, the rhythm is drawn under the tab.
-   - **Bars per line**: 0 lets the layout choose; 1 to 8 fixes the number.
+   - **Bars per line**: 0 lets the layout choose and is best for most songs; 1 to 8 fixes the number (above 4 the notes get small).
    - **Fit at least 2 bars per line** (off): with bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars. The notes never get smaller than about two thirds of the
      chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
-   - **Tidy rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
+   - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
      one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
-   - **Hide empty voices** (on): a second voice that only holds rests in a bar is not drawn.
+   - **Hide extra voice** (on): a second voice that only holds rests in a bar is not drawn.
    - **Multi-bar rests** (on): several empty bars in a row become one bar with the number of bars.
    - **Hide empty staves** (on): a track with nothing to play on a line leaves that line.
-   - **Close small gaps** (off): a rest of up to 1/32 or 1/16 right after a note joins the note, when that gives a
+   - **Join tiny rests (MIDI files)** (off): a rest of up to 1/32 or 1/16 right after a note joins the note, when that gives a
      normal note value. This helps MIDI files whose notes end a little early. A note's start never moves.
 
 Every sheet is checked before it is saved: the tidied copy must hold exactly the part's notes – same start,
-string, fret and pitch – and only "Close small gaps" may make a note longer. A sheet that fails the check is left
+string, fret and pitch – and only "Join tiny rests" may make a note longer. A sheet that fails the check is left
 out with a warning in the results; the part's other files stay. Only the sheet is tidied; the `.gp` and `.mid`
 files keep their rests exactly as written.
 
