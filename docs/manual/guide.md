@@ -152,10 +152,12 @@ Use **Whole song → Guitar Pro** to turn a folder of MIDI files into tab.
 ### Library: duplicates and catalog
 
 **Library** tab: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
-where they can be restored. **Skip same music** leaves out songs whose music equals an earlier song, even in another
+where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
+Process asks before it moves anything. **Skip same music** leaves out songs whose music equals an earlier song, even in another
 file type. **Write catalog** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
-difficulty level (1–10) for every song; click a column heading in the HTML page to sort. **Filters** process only
-songs with the chosen tunings, keys, tempo or level.
+difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
+**Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key can be
+written C/Am or C-Am. A tuning that no song has is named in a notice, with the tunings your songs do have.
 
 ### Practice speeds
 
