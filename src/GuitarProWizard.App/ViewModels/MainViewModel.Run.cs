@@ -405,6 +405,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Process makes the save folder now, so a place that cannot be written to stops it here with one sentence.
+        string makeProblem = previewOnly || isWatchBatch ? "" : SaveFolderMaker.TryCreate(FolderPaths.Clean(Settings.OutputFolder));
+        if (makeProblem.Length > 0)
+        {
+            Dialogs.ShowProblem(makeProblem);
+            return;
+        }
+
         if (onlyFiles == null)
         {
             // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.

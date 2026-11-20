@@ -10,9 +10,11 @@ public static class SourceScanner
     /// <summary>
     /// Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.
     /// Files that are left out are counted in skipped, so the run can say what was not read.
+    /// stopAfter ends the scan once that many songs are found; a cancelled token ends it with an OperationCanceledException.
     /// </summary>
     public static List<string> Scan(
-        InputSettings input, string outputFolder, List<string>? unreadableFolders = null, SkippedFiles? skipped = null)
+        InputSettings input, string outputFolder, List<string>? unreadableFolders = null, SkippedFiles? skipped = null,
+        int stopAfter = int.MaxValue, CancellationToken cancel = default)
     {
         var files = new List<string>();
         if (!Directory.Exists(input.InputFolder))
@@ -25,8 +27,9 @@ public static class SourceScanner
         var visitedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Stack<string>();
         pending.Push(input.InputFolder);
-        while (pending.Count > 0)
+        while (pending.Count > 0 && files.Count < stopAfter)
         {
+            cancel.ThrowIfCancellationRequested();
             string folder = pending.Pop();
             // The output folder (and its _reports folder inside it) is never read as input.
             if (IsSameOrInside(folder, outputFolder))
@@ -54,7 +57,7 @@ public static class SourceScanner
         }
 
         files.Sort(StringComparer.OrdinalIgnoreCase);
-        return files;
+        return files.Count > stopAfter ? files.GetRange(0, stopAfter) : files;
     }
 
     private static void AddMatchingFiles(string folder, HashSet<string> allowedTypes, List<string> files, SkippedFiles? skipped)

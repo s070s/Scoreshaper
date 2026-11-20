@@ -30,7 +30,13 @@ public partial class MainWindow : Window
 
     private const double DropZoneHeight = 56;
     private const double CompactDropZoneHeight = 36;
-    private const double CompactResultsHeight = 300;
+    private const double CompactResultsMinHeight = 200;
+    private const string CompactCountPart = "CompactCount";
+
+    /// <summary>True while the one-line layout shows the page (not All settings): the results table then keeps at least its minimum height.</summary>
+    private bool isCompactPage;
+
+    private bool fitQueued;
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
@@ -49,6 +55,10 @@ public partial class MainWindow : Window
         // The Log tab opens at the newest line, not at the top.
         LogList.IsVisibleChanged += (_, _) => QueueLogScroll();
         viewModel.PropertyChanged += OnViewModelChanged;
+        // The narrow page is as tall as the window needs, so the parts that size themselves (steps, notices) are measured again when they change.
+        ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();
+        LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
+        RunArea.SizeChanged += (_, _) => QueueFitCompactPage();
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
@@ -86,10 +96,12 @@ public partial class MainWindow : Window
         ContentBottomRow.Height = isCompact && !settingsFillWindow ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         StepsRow.Height = isCompact && !settingsFillWindow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         RunArea.Visibility = settingsFillWindow ? Visibility.Collapsed : Visibility.Visible;
-        // A narrow window is a page that scrolls, so nothing is cut off; the table keeps a fixed height inside it.
-        bool pageScrolls = isCompact && !settingsFillWindow;
-        ContentScroll.VerticalScrollBarVisibility = pageScrolls ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        ResultsCard.Height = pageScrolls ? CompactResultsHeight : double.NaN;
+        // A narrow window fits the window; only when the steps, notices and a table of at least 200 px do not fit, the page scrolls.
+        isCompactPage = isCompact && !settingsFillWindow;
+        ContentScroll.VerticalScrollBarVisibility = isCompactPage ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        ResultsCard.MinHeight = isCompactPage ? CompactResultsMinHeight : 0;
+        ArrangeBars(isCompact);
+        FitCompactPage();
 
         foreach (Border card in StepsPanel.Children.OfType<Border>())
         {
@@ -100,10 +112,100 @@ public partial class MainWindow : Window
         StepsPanel.Children.OfType<Border>().Last().Margin = new Thickness(0);
     }
 
+    /// <summary>
+    /// One line each: the action bar loses its card and caption (it sits under the steps, as in the narrow mock-up), and the
+    /// progress card that still says "No run yet" is one line.
+    /// </summary>
+    private void ArrangeBars(bool isCompact)
+    {
+        if (isCompact)
+        {
+            ActionBar.Background = System.Windows.Media.Brushes.Transparent;
+            ActionBar.BorderThickness = new Thickness(0);
+            ActionBar.Padding = new Thickness(0);
+            ActionBar.Margin = new Thickness(0, 8, 0, 0);
+            ProgressCard.Padding = new Thickness(12, 8, 12, 8);
+            ProgressCard.Margin = new Thickness(0, 0, 0, 8);
+        }
+        else
+        {
+            ActionBar.ClearValue(Border.BackgroundProperty);
+            ActionBar.ClearValue(Border.BorderThicknessProperty);
+            ActionBar.Padding = new Thickness(12);
+            ActionBar.Margin = new Thickness(0, 12, 0, 0);
+            ProgressCard.ClearValue(Border.PaddingProperty);
+            ProgressCard.Margin = new Thickness(0, 0, 0, 12);
+        }
+
+        // The notices above the table sit closer together in the narrow layout.
+        foreach (InfoBar notice in RunArea.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<InfoBar>())
+            .Concat(RunArea.Children.OfType<InfoBar>()))
+        {
+            notice.Margin = new Thickness(0, 0, 0, isCompact ? 6 : 12);
+        }
+
+        ActionBarCaptionText.Visibility = isCompact ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>
+    /// The narrow page is as tall as the window, or taller when the steps, the notices and a table of 200 px need more
+    /// (then it scrolls and nothing is cut off). The table fills what is left.
+    /// </summary>
+    private void QueueFitCompactPage()
+    {
+        if (fitQueued)
+        {
+            return;
+        }
+
+        // The row heights are final only after the layout pass that reported the change.
+        fitQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            fitQueued = false;
+            FitCompactPage();
+        });
+    }
+
+    private void FitCompactPage()
+    {
+        if (!isCompactPage)
+        {
+            ContentGrid.ClearValue(HeightProperty);
+            return;
+        }
+
+        double sizedByContent = RunArea.RowDefinitions.Take(3).Sum(row => row.ActualHeight);
+        double needed = LeftPanel.ActualHeight + ContentGapRow.Height.Value + sizedByContent + CompactResultsMinHeight;
+        double viewport = ContentScroll.ViewportHeight > 0 ? ContentScroll.ViewportHeight : ContentScroll.ActualHeight;
+        double height = Math.Max(viewport, needed);
+        if (double.IsNaN(ContentGrid.Height) || Math.Abs(ContentGrid.Height - height) > 0.5)
+        {
+            ContentGrid.Height = height;
+        }
+    }
+
+    /// <summary>A folder box shows the end of its path (the part that tells folders apart) while nobody is typing in it.</summary>
+    private void OnFolderBoxChanged(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not System.Windows.Controls.TextBox box)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (!box.IsKeyboardFocused)
+            {
+                box.ScrollToHorizontalOffset(double.MaxValue);
+            }
+        });
+    }
+
     private static void ArrangeStepCard(Border card, bool isCompact)
     {
         var grid = (Grid)card.Child;
-        card.Padding = isCompact ? new Thickness(12, 8, 12, 8) : new Thickness(16, 12, 16, 12);
+        card.Padding = isCompact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 12, 16, 12);
         card.Margin = new Thickness(0, 0, 0, isCompact ? 8 : 12);
         grid.ColumnDefinitions[1].Width = isCompact ? new GridLength(112) : GridLength.Auto;
         foreach (FrameworkElement part in grid.Children.OfType<FrameworkElement>())
@@ -121,6 +223,7 @@ public partial class MainWindow : Window
                     part.VerticalAlignment = isCompact ? VerticalAlignment.Top : VerticalAlignment.Center;
                     part.Margin = new Thickness(0, isCompact ? 8 : 0, 0, 0);
                     SetVisible(part, HintPart, !isCompact);
+                    SetVisible(part, CompactCountPart, isCompact);
                     break;
                 case BodyPart:
                     Grid.SetRow(part, isCompact ? 0 : 1);
@@ -145,7 +248,15 @@ public partial class MainWindow : Window
 
         foreach (FrameworkElement child in panel.Children.OfType<FrameworkElement>().Where(child => child.Tag as string == tag))
         {
-            child.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+            // Shown means "as the part decides itself" (the song count is empty, so it stays hidden), not a forced Visible.
+            if (isVisible)
+            {
+                child.ClearValue(VisibilityProperty);
+            }
+            else
+            {
+                child.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
@@ -241,18 +352,48 @@ public partial class MainWindow : Window
                 break;
             case System.Windows.Input.Key.Down:
                 eventArgs.Handled = true;
-                PresetList.Focus();
-                if (PresetList.SelectedItem is null && PresetList.Items.Count > 0)
-                {
-                    PresetList.SelectedIndex = 0;
-                }
-
+                FocusPresetListItem();
                 break;
             case System.Windows.Input.Key.Escape:
                 eventArgs.Handled = true;
                 viewModel.IsPresetListOpen = false;
                 break;
         }
+    }
+
+    /// <summary>Puts the keyboard on the chosen preset in the list (or the first one), so the arrow keys go on from there.</summary>
+    private void FocusPresetListItem()
+    {
+        if (PresetList.Items.Count == 0)
+        {
+            return;
+        }
+
+        int index = Math.Max(PresetList.SelectedIndex, 0);
+        PresetList.SelectedIndex = index;
+        PresetList.UpdateLayout();
+        // The list is grouped, so its own generator hands out the group headers; the row is found in the visual tree.
+        FindListBoxItem(PresetList, PresetList.SelectedItem)?.Focus();
+    }
+
+    private static ListBoxItem? FindListBoxItem(DependencyObject parent, object? item)
+    {
+        for (int position = 0; position < VisualTreeHelper.GetChildrenCount(parent); position++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, position);
+            if (child is ListBoxItem row && ReferenceEquals(row.DataContext, item))
+            {
+                return row;
+            }
+
+            ListBoxItem? found = FindListBoxItem(child, item);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>In the list: Enter or Space picks the preset the arrow keys stopped on, Esc closes the list.</summary>
