@@ -176,6 +176,49 @@ public sealed class PartPlaybackTests : IDisposable
         Assert.False(Directory.Exists(TempRoot) && Directory.EnumerateFileSystemEntries(TempRoot).Any());
     }
 
+    [Fact]
+    public void TryReadSong_GuitarProOnly_ReadsTheNotesInMemoryAndWritesNothing()
+    {
+        string guitarPro = GuitarProFile("Song - 01.gp");
+        string before = Fingerprint(Path.Combine(root, "out"));
+
+        bool ok = PartPlayback.TryReadSong([guitarPro], out var song, out string problem);
+
+        Assert.True(ok, problem);
+        Assert.Equal("", problem);
+        Assert.NotEmpty(song!.Parts.SelectMany(part => part.Notes));
+        Assert.Equal(before, Fingerprint(Path.Combine(root, "out")));
+        Assert.False(Directory.Exists(TempRoot));
+    }
+
+    [Fact]
+    public void TryReadSong_MidiFile_ReadsItsNotes()
+    {
+        PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out _, TempRoot);
+        string midi = Touch("Song.mid", File.ReadAllBytes(playable!.Path));
+        playable.Dispose();
+
+        bool ok = PartPlayback.TryReadSong([midi], out var song, out string problem);
+
+        Assert.True(ok, problem);
+        Assert.NotEmpty(song!.Parts.SelectMany(part => part.Notes));
+    }
+
+    [Fact]
+    public void TryReadSong_NoMusicFileOrADamagedOne_GivesAPlainMessage()
+    {
+        Assert.False(PartPlayback.TryReadSong([Touch("Song.pdf")], out var none, out string noMusic));
+        Assert.Null(none);
+        Assert.Contains("no MIDI or Guitar Pro file", noMusic);
+
+        Assert.False(PartPlayback.TryReadSong([Touch("Bad.gp", [9, 9, 9, 9])], out var broken, out string damaged));
+        Assert.Null(broken);
+        Assert.StartsWith("This part cannot be shown: ", damaged);
+
+        Assert.False(PartPlayback.TryReadSong([Path.Combine(root, "out", "gone.mid")], out _, out string gone));
+        Assert.Contains("not there any more", gone);
+    }
+
     [Theory]
     [InlineData(FileStatus.Pending, "Preview")]
     [InlineData(FileStatus.Failed, "failed")]

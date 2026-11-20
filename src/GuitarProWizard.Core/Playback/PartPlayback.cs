@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.Core.Playback;
 
@@ -79,6 +80,49 @@ public static partial class PartPlayback
     public static bool TryPrepare(IReadOnlyList<string> outputs, out PlayableMidi? playable, out string problem, string? tempRoot = null)
     {
         playable = null;
+        if (!TryChoose(outputs, out string? chosen, out problem))
+        {
+            return false;
+        }
+
+        string root = tempRoot ?? Path.Combine(Path.GetTempPath(), TempFolderName);
+        if (IsMidi(chosen!))
+        {
+            return TryCopyMidi(chosen!, root, out playable, out problem);
+        }
+
+        return TryMakeTemporaryMidi(chosen!, root, out playable, out problem);
+    }
+
+    /// <summary>
+    /// Reads the notes of the same file Play would play, for the preview strip. Nothing is written anywhere: a Guitar
+    /// Pro file is converted in memory with the same writer. Problem is a short plain sentence when it cannot be read.
+    /// </summary>
+    public static bool TryReadSong(IReadOnlyList<string> outputs, out MidiSong? song, out string problem)
+    {
+        song = null;
+        if (!TryChoose(outputs, out string? chosen, out problem))
+        {
+            return false;
+        }
+
+        try
+        {
+            byte[] midi = IsMidi(chosen!) ? File.ReadAllBytes(chosen!) : MidiWriter.ToBytes(ScoreReader.LoadFile(chosen!));
+            song = MidiFileReader.Read(midi);
+            return true;
+        }
+        catch (Exception error)
+        {
+            // Any reader failure means this one part cannot be shown; the strip shows the sentence, never a crash.
+            problem = $"This part cannot be shown: {error.Message}";
+            return false;
+        }
+    }
+
+    private static bool TryChoose(IReadOnlyList<string> outputs, out string? chosen, out string problem)
+    {
+        chosen = null;
         problem = "";
         var musicFiles = outputs.Where(IsMusicFile).ToList();
         if (musicFiles.Count == 0)
@@ -87,20 +131,14 @@ public static partial class PartPlayback
             return false;
         }
 
-        string? chosen = ChooseFile(outputs);
+        chosen = ChooseFile(outputs);
         if (chosen == null)
         {
             problem = $"The file {Path.GetFileName(musicFiles[0])} is not there any more.";
             return false;
         }
 
-        string root = tempRoot ?? Path.Combine(Path.GetTempPath(), TempFolderName);
-        if (IsMidi(chosen))
-        {
-            return TryCopyMidi(chosen, root, out playable, out problem);
-        }
-
-        return TryMakeTemporaryMidi(chosen, root, out playable, out problem);
+        return true;
     }
 
     // The player keeps its file open for about a second after it stops, which would block a run that overwrites the
