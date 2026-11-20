@@ -53,7 +53,7 @@ public static partial class PartPlayback
 
     // Files of a practice speed end in " (70%)", the speed-up file in " (speed-up)"; "Add number" may append " (2)".
     [GeneratedRegex(@" \((\d+%|speed-up)\)( \(\d+\))?$")]
-    private static partial Regex SpeedEnding();
+    internal static partial Regex SpeedEnding();
 
     /// <summary>"" when the part can be played, otherwise a plain sentence that says why not (shown as the Play tooltip).</summary>
     public static string WhyNotPlayable(FileStatus status, IReadOnlyList<string> outputs) => status switch

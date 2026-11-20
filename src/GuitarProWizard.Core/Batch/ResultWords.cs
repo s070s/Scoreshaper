@@ -1,0 +1,62 @@
+using System.Globalization;
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.Core.Batch;
+
+/// <summary>The words of the progress card and the table: units on every number, and the tempo of speed files.</summary>
+public static class ResultWords
+{
+    private const int FullSpeedPercent = 100;
+    private const string TempoSeparator = " = ";
+
+    public static string Songs(int count) => count == 1 ? "1 song" : $"{count} songs";
+
+    public static string Files(int count) => count == 1 ? "1 file" : $"{count} files";
+
+    /// <summary>"Moving 12 of 132 files, reports included…" while Delete results works; the total is every file it moves.</summary>
+    public static string Moving(int done, int total) => $"Moving {done} of {Files(total)}, reports included…";
+
+    /// <summary>"Song 15 of 40" while a run goes on.</summary>
+    public static string SongProgress(int done, int total) => total == 0 ? "Starting…" : $"Song {done} of {total}";
+
+    /// <summary>"60 parts from 12 songs" after a run; "20 parts from 15 of 40 songs" when the run was stopped.</summary>
+    public static string PartsFromSongs(int parts, int finished, int total)
+    {
+        string partsText = parts == 1 ? "1 part" : $"{parts} parts";
+        string songsText = finished == total ? Songs(finished) : $"{finished} of {total} songs";
+        return $"{partsText} from {songsText}";
+    }
+
+    /// <summary>
+    /// The names of the files a part made, comma separated. The first file of each practice speed names its tempo:
+    /// "song (70%).gp = 70 BPM" (the song's main tempo at that percent). No tempo is named when the song's is unknown.
+    /// </summary>
+    public static string FileNames(IEnumerable<string> outputs, int mainTempo)
+    {
+        var namesShown = new List<string>();
+        var speedsNamed = new HashSet<int>();
+        foreach (string output in outputs)
+        {
+            string name = Path.GetFileName(output);
+            int percent = PracticePercentOf(name);
+            bool isNewSpeed = percent > 0 && mainTempo > 0 && speedsNamed.Add(percent);
+            namesShown.Add(isNewSpeed ? name + TempoSeparator + TempoAt(percent, mainTempo) : name);
+        }
+
+        return string.Join(", ", namesShown);
+    }
+
+    /// <summary>The percent in a practice-speed file name (" (70%)" before the extension), or 0 for any other file.</summary>
+    private static int PracticePercentOf(string fileName)
+    {
+        var ending = PartPlayback.SpeedEnding().Match(Path.GetFileNameWithoutExtension(fileName));
+        string speed = ending.Groups[1].Value;
+        return speed.EndsWith('%') ? int.Parse(speed.TrimEnd('%'), CultureInfo.InvariantCulture) : 0;
+    }
+
+    private static string TempoAt(int percent, int mainTempo)
+    {
+        int beatsPerMinute = (int)Math.Round(mainTempo * (double)percent / FullSpeedPercent, MidpointRounding.AwayFromZero);
+        return $"{beatsPerMinute} BPM";
+    }
+}

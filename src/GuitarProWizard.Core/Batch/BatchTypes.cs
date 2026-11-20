@@ -15,7 +15,8 @@ public sealed record BatchProgress(
     string TimeLeftText,
     string? LogLine,
     bool IsStopping,
-    FileStatus? FinishedFileStatus = null);
+    FileStatus? FinishedFileStatus = null,
+    FileReport? FinishedFile = null);
 
 /// <summary>One output part (one report.csv row; one preview row).</summary>
 public sealed class PartReport

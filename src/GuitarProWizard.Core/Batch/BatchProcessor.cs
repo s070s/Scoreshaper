@@ -20,6 +20,9 @@ public sealed class BatchProcessor
     /// <summary>Songs skipped before the run that get their own line in the window's log.</summary>
     private const int MostSkippedLinesSent = 100;
 
+    /// <summary>The start of the reason of a song left out by the Demo's limit; the results card recognises the song by it.</summary>
+    public const string OverTheLimitStart = "Over the Demo limit";
+
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
 
@@ -203,7 +206,7 @@ public sealed class BatchProcessor
             report.Status == FileStatus.Success
             || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
 
-        private static string OverTheLimitReason(int limit) => $"Over the Demo limit: Process saves {limit} songs per run.";
+        private static string OverTheLimitReason(int limit) => $"{OverTheLimitStart}: Process saves {limit} songs per run.";
 
         private void LeaveOutSongs(List<int> leftOut, int limit)
         {
@@ -340,7 +343,7 @@ public sealed class BatchProcessor
             }
 
             RecordEstimateCheckpoint();
-            Send(null, line, finished.Status);
+            Send(null, line, finished.Status, finished);
         }
 
         private void RecordEstimateCheckpoint()
@@ -516,8 +519,8 @@ public sealed class BatchProcessor
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose " +
-                    "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
+                result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose \"Overwrite\" in " +
+                    "Output tab > If file exists (tick \"Show all settings\" on the Start tab to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.");
             }
 
             int addedNothing = result.Files.Count(file =>
@@ -613,7 +616,8 @@ public sealed class BatchProcessor
         }
 
         /// <param name="finishedStatus">The status of the file that just finished, when this update is about one.</param>
-        private void Send(string? timeTextOverride, string? logLine, FileStatus? finishedStatus = null)
+        /// <param name="finishedFile">The report of that file, so the window can show its rows while the run goes on.</param>
+        private void Send(string? timeTextOverride, string? logLine, FileStatus? finishedStatus = null, FileReport? finishedFile = null)
         {
             if (progress == null)
             {
@@ -638,7 +642,8 @@ public sealed class BatchProcessor
                     timeText,
                     logLine,
                     token.IsCancellationRequested,
-                    finishedStatus);
+                    finishedStatus,
+                    finishedFile);
             }
 
             progress.Report(snapshot);

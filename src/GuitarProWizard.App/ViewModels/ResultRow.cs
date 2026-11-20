@@ -103,7 +103,7 @@ public sealed class ResultRow
         Tracks = part.Tracks,
         Key = row.File.KeyText,
         Level = row.File.LevelText,
-        FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
+        FileNames = ResultWords.FileNames(part.Outputs, TempoOf(row.File)),
         Status = StatusText(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
@@ -111,6 +111,10 @@ public sealed class ResultRow
         OutputPaths = [.. part.Outputs],
         WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
     };
+
+    /// <summary>The song's one tempo, or 0 when it changes (a speed file's BPM would then only be right for part of it).</summary>
+    private static int TempoOf(FileReport file) =>
+        file.Facts is { } facts && facts.LowestTempo == facts.HighestTempo ? facts.MainTempo : 0;
 
     /// <summary>The song's pitch changes are shown once, on its first part.</summary>
     private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;

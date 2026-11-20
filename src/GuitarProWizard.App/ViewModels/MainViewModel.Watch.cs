@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
@@ -35,12 +36,6 @@ public sealed partial class MainViewModel : IDisposable
 
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
     public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : FilesText;
-
-    /// <summary>What the empty results table says: the how-to before a run, or that watching waits for songs.</summary>
-    public string EmptyTableText => IsWatching ? WaitingForSongsText : GettingStartedText;
-
-    private const string GettingStartedText = "Nothing here yet.\n\nOn the Start tab: choose your songs folder, pick what to do and choose where to save.\n" +
-        "Then press Preview to see the plan, or Process to make the files.";
 
     private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
 
@@ -98,17 +93,16 @@ public sealed partial class MainViewModel : IDisposable
         KeyChoiceRows.Clear();
         OnPropertyChanged(nameof(HasKeyChoices));
         Results = [];
-        FilesText = "0 / 0";
+        FilesText = ResultWords.SongProgress(0, 0);
         CurrentFile = "";
         ProgressPercent = 0;
         TimeText = "";
-        SuccessfulCount = 0;
-        FailedCount = 0;
-        SkippedCount = 0;
-        CheckCount = 0;
-        UnchangedCount = 0;
-        SheetsMissingCount = 0;
-        StoppedCount = 0;
+        ResetCounts();
+        SkippedChips = [];
+        FoundNoSongs = false;
+        ResultsAreStale = false;
+        waitingRows.Clear();
+        EmptyResultsText = FirstRunText;
         DoneLabel = DoneWord;
         HasRun = true;
         RunNoticeIsError = false;

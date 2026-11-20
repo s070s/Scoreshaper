@@ -177,8 +177,16 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 ## The results
 
-- **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files.
-  **Show only failed** hides the rest; **More columns** shows Patterns, removed duplicates, tracks and time taken.
+- The card above the table says "Song 15 of 40" while a run goes on and, after it, for example "60 parts from 12 songs".
+  Its chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
+  Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After **Preview**
+  the notice says nothing was written. A second **Process** into the same save folder skips songs whose files are
+  already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
+  exists** (tick **Show all settings** on the Start tab to see the Output tab). When you change a setting, the table
+  is greyed and says the results are from the earlier settings.
+- **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
+  practice-speed file also shows its tempo, for example "(70%) = 70 BPM" (the song's main tempo at that speed).
+  **Show only failed** hides the rest and shows how many parts failed; **More columns** shows Patterns, removed duplicates, tracks and time taken.
 - **Play** (above the list) lets you listen to a part without Guitar Pro: click a part, then **Play** (or press the
   Space key). While it sounds the button says **Stop** and the name of the part is shown; click another part and
   **Play** to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
@@ -197,8 +205,12 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
-- **Delete…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
-  and `_reports`) and keeps every other file. It always asks first.
+- **Delete…** moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
+  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
+  files and how many; use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
+  counts the files and **Cancel** stops before the next one. Afterwards the card says "No run yet".
+  A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
+  (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 
 ## Settings reference
 

@@ -321,6 +321,56 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_SecondRun_NoticeNamesTheOutputTab_AndTheSkippedSongsAreAlreadyThere()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Contains(second.Notices, notice => notice.Contains("Output tab > If file exists", StringComparison.Ordinal));
+        Assert.Equal([(SkipKind.AlreadyThere, 2)], SkipKinds.Count(second.Files));
+    }
+
+    [Fact]
+    public async Task Progress_SendsEachFinishedSongWithItsReport_SoTheTableCanFillDuringTheRun()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        var finished = new List<FileReport>();
+        var progress = new DirectProgress(snapshot =>
+        {
+            if (snapshot.FinishedFile != null)
+            {
+                lock (finished)
+                {
+                    finished.Add(snapshot.FinishedFile);
+                }
+            }
+        });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, progress, CancellationToken.None);
+
+        Assert.Equal(result.Files.Select(file => file.RelativePath).Order(), finished.Select(file => file.RelativePath).Order());
+        Assert.All(finished, file => Assert.NotEqual(FileStatus.Processing, file.Status));
+    }
+
+    /// <summary>Reports at once on the calling thread, so the test sees every update without waiting.</summary>
+    private sealed class DirectProgress(Action<BatchProgress> onReport) : IProgress<BatchProgress>
+    {
+        public void Report(BatchProgress value) => onReport(value);
+    }
+
+    [Fact]
+    public async Task Process_SongsBeyondTheDemoLimit_AreCountedAsDemoLimit()
+    {
+        var settings = SettingsFor("Every 8 bars");
+
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Equal([(SkipKind.DemoLimit, 1)], SkipKinds.Count(result.Files));
+    }
+
+    [Fact]
     public async Task Process_ReportThatCannotBeSaved_KeepsTheResults()
     {
         Directory.CreateDirectory(output);

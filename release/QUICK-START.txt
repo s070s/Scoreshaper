@@ -57,8 +57,8 @@ The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
-- "Delete..." deletes only the .gp, .mid and .pdf files and the reports in the save folder,
-  and asks first.
+- "Delete..." moves only the .gp, .mid and .pdf files and the reports in the save folder to the
+  Recycle Bin (use "Restore" there to get them back), and asks first.
 - PDF sheets are checked note by note against their part; only the sheet is tidied, the .gp and
   .mid files keep their rests as written.
 - Settings and your own presets are kept in %AppData%\ScoreShaper\.
