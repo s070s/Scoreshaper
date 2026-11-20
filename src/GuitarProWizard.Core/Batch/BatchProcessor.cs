@@ -520,7 +520,7 @@ public sealed class BatchProcessor
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
                 result.Notices.Add($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" in " +
-                    "Output tab > If file exists (tick \"Show all settings\" on the Start tab to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.");
+                    "Output tab > If file exists (press the gear, All settings, to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.");
             }
 
             int addedNothing = result.Files.Count(file =>

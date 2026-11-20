@@ -448,7 +448,7 @@ public sealed class NewFeatureRunTests : IDisposable
     {
         Assert.True(PresetGuide.DescribesEveryBuiltInPreset());
         Assert.Equal(PresetGuide.MyPresetsGroup, PresetGuide.Describe("My own riffs").Group);
-        Assert.Contains("Show all settings", PresetGuide.Describe(BuiltInPresets.CustomPresetName).Description);
+        Assert.Contains("All settings", PresetGuide.Describe(BuiltInPresets.CustomPresetName).Description);
     }
 
     [Fact]

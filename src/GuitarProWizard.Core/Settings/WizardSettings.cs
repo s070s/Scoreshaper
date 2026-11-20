@@ -297,6 +297,6 @@ public sealed class RunSettings
 {
     public bool ParallelFiles { get; set; } = true;
     public bool ValidateOutputs { get; set; } = true;
-    /// <summary>The app shows every settings tab; off = only the Start tab (the three steps every run needs).</summary>
+    /// <summary>Not used any more: the gear opens the settings tabs. Kept so settings files from earlier versions still load.</summary>
     public bool ShowAllSettings { get; set; }
 }

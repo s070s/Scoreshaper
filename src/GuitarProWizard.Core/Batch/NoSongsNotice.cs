@@ -20,6 +20,16 @@ public static class NoSongsNotice
     /// <param name="filesOfOtherTypesWereLeftOut">The scan met files of other types; only then is the note about other formats useful.</param>
     public static string For(InputSettings input, bool filesOfOtherTypesWereLeftOut)
     {
+        var (kindNames, endings) = ChosenKinds(input);
+        string sentence = $"No songs found in this folder. ScoreShaper reads {JoinWithAnd(kindNames)} files ({string.Join(", ", endings)}).";
+        return filesOfOtherTypesWereLeftOut ? $"{sentence} {OtherFormatsText}" : sentence;
+    }
+
+    /// <summary>The kinds of file the File types setting reads, for example "Guitar Pro, MIDI and MusicXML"; "" when none is chosen.</summary>
+    public static string KindsText(InputSettings input) => JoinWithAnd(ChosenKinds(input).KindNames);
+
+    private static (List<string> KindNames, List<string> Endings) ChosenKinds(InputSettings input)
+    {
         var chosen = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
         // A MIDI file in a RIFF wrapper (.rmi) is read whenever .mid is chosen, so it counts as read too.
         if (chosen.Contains(InputFileTypes.Midi))
@@ -39,8 +49,7 @@ public static class NoSongsNotice
             }
         }
 
-        string sentence = $"No songs found in this folder. ScoreShaper reads {JoinWithAnd(kindNames)} files ({string.Join(", ", endings)}).";
-        return filesOfOtherTypesWereLeftOut ? $"{sentence} {OtherFormatsText}" : sentence;
+        return (kindNames, endings);
     }
 
     private static string JoinWithAnd(List<string> names) => names.Count <= 1
