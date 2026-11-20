@@ -2,7 +2,8 @@ SCORESHAPER DEMO - QUICK START
 
 THE FREE DEMO
 - This is the free Demo. It has every feature and every setting of the full version. The only limit:
-  each run saves at most 10 songs (damaged songs do not use them up). "Preview" still shows every song
+  each run saves at most 10 songs (damaged songs and songs left out by a filter do not use them up;
+  songs already in the save folder, and songs with the same music as another song, do). "Preview" still shows every song
   and marks the ones past the limit. If your folder has more than 10 songs, "Process" saves 10 and
   lists the others as skipped, with the reason. To go on, move the finished songs out of the songs
   folder, then press "Process" again.
