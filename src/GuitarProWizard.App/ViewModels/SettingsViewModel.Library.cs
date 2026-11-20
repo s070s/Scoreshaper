@@ -153,7 +153,7 @@ public sealed partial class SettingsViewModel
         choices.RemoveAll(choice => choice.File.Equals(file, StringComparison.OrdinalIgnoreCase));
         if (key.Length > 0)
         {
-            string stamp = KeyChoice.StampOf(Path.Combine(settings.Input.InputFolder, file));
+            string stamp = KeyChoice.StampOf(Path.Combine(FolderPaths.Clean(settings.Input.InputFolder), file));
             if (stamp.Length == 0)
             {
                 // The song file cannot be read, so there is no version to tie the choice to: it is not saved.

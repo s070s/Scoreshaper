@@ -44,6 +44,11 @@ public static class SettingsValidator
         string output = FolderPaths.Clean(settings.Output.OutputFolder);
         CheckInputFolder(input, problems);
 
+        if (settings.Input.FileTypes.Count == 0)
+        {
+            problems.Add(new("Input.FileTypes", "Choose at least one file type."));
+        }
+
         if (output.Length == 0)
         {
             problems.Add(new("Output.OutputFolder", "Choose where to save the new files (step 3 on the Start tab).", IsMissingInput: true));
@@ -58,11 +63,6 @@ public static class SettingsValidator
         else
         {
             CheckSaveFolder(output, problems);
-        }
-
-        if (settings.Input.FileTypes.Count == 0)
-        {
-            problems.Add(new("Input.FileTypes", "Choose at least one file type."));
         }
     }
 
@@ -119,6 +119,13 @@ public static class SettingsValidator
             }
         }
 
+        // A network folder (\\server\share) is not checked: asking a server that is away would make the window wait.
+        bool isDriveLetter = root.Length == 3 && root[1] == Path.VolumeSeparatorChar;
+        if (!isDriveLetter)
+        {
+            return "";
+        }
+
         if (Directory.Exists(fullPath))
         {
             return "";
@@ -129,9 +136,7 @@ public static class SettingsValidator
             return "a file with that name already exists";
         }
 
-        // A network folder (\\server\share) is not checked: asking a server that is away would make the window wait.
-        bool isDriveLetter = root.Length == 3 && root[1] == Path.VolumeSeparatorChar;
-        if (isDriveLetter && !Directory.Exists(root))
+        if (!Directory.Exists(root))
         {
             return $"the drive {root[..2]} is not available";
         }

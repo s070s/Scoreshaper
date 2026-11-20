@@ -466,7 +466,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void BrowseInputFolder()
     {
-        string? folder = Dialogs.PickFolder("Choose the folder with your songs", Settings.InputFolder);
+        string? folder = Dialogs.PickFolder("Choose the folder with your songs", FolderPaths.Clean(Settings.InputFolder));
         if (folder is not null)
         {
             Settings.InputFolder = folder;
@@ -476,7 +476,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void BrowseOutputFolder()
     {
-        string? folder = Dialogs.PickFolder("Choose where the new files go", Settings.OutputFolder);
+        string? folder = Dialogs.PickFolder("Choose where the new files go", FolderPaths.Clean(Settings.OutputFolder));
         if (folder is not null)
         {
             Settings.OutputFolder = folder;
@@ -522,13 +522,13 @@ public sealed partial class MainViewModel : ObservableObject
         var plan = OutputCleaner.Plan(FolderPaths.Clean(Settings.OutputFolder), FolderPaths.Clean(Settings.InputFolder));
         if (plan.Problem.Length > 0)
         {
-            AddLog(plan.Problem);
+            Dialogs.ShowMessage(plan.Problem);
             return;
         }
 
         if (plan.Files.Count == 0 && !plan.HasReports)
         {
-            AddLog("There are no results to delete in the save folder.");
+            Dialogs.ShowMessage("There are no results to delete in the save folder.");
             return;
         }
 

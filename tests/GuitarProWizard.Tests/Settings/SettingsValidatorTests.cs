@@ -142,4 +142,22 @@ public sealed class SettingsValidatorTests : IDisposable
         Assert.Empty(ProblemsOf(SettingsWith(songs, newFolder), OutputField));
         Assert.False(Directory.Exists(newFolder));
     }
+
+    [Fact]
+    public void NoFileTypes_IsReportedAlsoWhileTheSaveFolderIsStillEmpty()
+    {
+        var settings = SettingsWith(songs, "");
+        settings.Input.FileTypes = [];
+
+        var fields = SettingsValidator.Validate(settings).Select(problem => problem.Field).ToList();
+
+        Assert.Contains("Input.FileTypes", fields);
+        Assert.Contains(OutputField, fields);
+    }
+
+    [Fact]
+    public void NetworkSaveFolder_IsNotCheckedOnTheDisk()
+    {
+        Assert.Empty(ProblemsOf(SettingsWith(songs, @"\\no-such-server\share\out"), OutputField));
+    }
 }

@@ -17,7 +17,8 @@ public static class NoSongsNotice
         ("alphaTex", [InputFileTypes.AlphaTex, InputFileTypes.AlphaTexLong]),
     ];
 
-    public static string For(InputSettings input)
+    /// <param name="filesOfOtherTypesWereLeftOut">The scan met files of other types; only then is the note about other formats useful.</param>
+    public static string For(InputSettings input, bool filesOfOtherTypesWereLeftOut)
     {
         var chosen = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
         // A MIDI file in a RIFF wrapper (.rmi) is read whenever .mid is chosen, so it counts as read too.
@@ -38,7 +39,8 @@ public static class NoSongsNotice
             }
         }
 
-        return $"No songs found in this folder. ScoreShaper reads {JoinWithAnd(kindNames)} files ({string.Join(", ", endings)}). {OtherFormatsText}";
+        string sentence = $"No songs found in this folder. ScoreShaper reads {JoinWithAnd(kindNames)} files ({string.Join(", ", endings)}).";
+        return filesOfOtherTypesWereLeftOut ? $"{sentence} {OtherFormatsText}" : sentence;
     }
 
     private static string JoinWithAnd(List<string> names) => names.Count <= 1

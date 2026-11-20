@@ -339,7 +339,7 @@ public sealed class BatchProcessor
 
             if (result.Files.Count == 0)
             {
-                result.Notices.Add(NoSongsNotice.For(settings.Input));
+                result.Notices.Add(NoSongsNotice.For(settings.Input, notReadText.Length > 0));
             }
 
             int waiting = result.SongsNeedingKeyChoice.Count();

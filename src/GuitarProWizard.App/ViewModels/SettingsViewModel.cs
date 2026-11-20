@@ -267,7 +267,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void AddOperation()
     {
         // Starts with an empty Tracks box: the musician must choose tracks, so a new row can never remove everything by itself.
-        Operations.Add(CreateRow(new TrackOperationSettings { Rule = "" }));
+        Operations.Add(CreateRow(new TrackOperationSettings { Rule = "" }, isTouched: false));
     }
 
     [RelayCommand]
@@ -318,13 +318,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         Operations.Clear();
         foreach (TrackOperationSettings model in models)
         {
-            Operations.Add(CreateRow(model));
+            Operations.Add(CreateRow(model, isTouched: true));
         }
     }
 
-    private TrackOperationViewModel CreateRow(TrackOperationSettings model)
+    private TrackOperationViewModel CreateRow(TrackOperationSettings model, bool isTouched)
     {
-        var row = new TrackOperationViewModel(model);
+        var row = new TrackOperationViewModel(model, isTouched);
         row.PropertyChanged += OnOperationRowChanged;
         return row;
     }

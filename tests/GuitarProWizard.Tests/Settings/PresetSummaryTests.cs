@@ -17,6 +17,23 @@ public sealed class PresetSummaryTests
     }
 
     [Fact]
+    public void SingleBarBeatPartAndSemitone_UseTheSingularForm()
+    {
+        var bar = BuiltInPresets.Create("Every 4 bars");
+        bar.Split.BarsPerPart = 1;
+        bar.Pitch.Mode = TransposeMode.BySemitones;
+        bar.Pitch.Semitones = 1;
+        var beat = BuiltInPresets.Create("Every beat");
+        beat.Split.BeatsPerPart = 1;
+        var parts = BuiltInPresets.Create("Equal parts");
+        parts.Split.NumberOfParts = 1;
+
+        Assert.Equal("Every bar, +1 semitone", PresetSummary.Of(bar));
+        Assert.StartsWith("Every beat", PresetSummary.Of(beat), StringComparison.Ordinal);
+        Assert.StartsWith("1 part", PresetSummary.Of(parts), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TwoDifferentPresets_GetDifferentDescriptions()
     {
         Assert.NotEqual(PresetSummary.Of(BuiltInPresets.Create("Every 4 bars")), PresetSummary.Of(BuiltInPresets.Create("Whole song → MIDI")));

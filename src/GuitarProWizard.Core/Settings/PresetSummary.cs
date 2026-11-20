@@ -37,12 +37,12 @@ public static class PresetSummary
     private static string SplitText(SplitSettings split) => split.Method switch
     {
         SplitMethod.WholeSong => "whole songs",
-        SplitMethod.EveryNBars => $"every {split.BarsPerPart} bars",
+        SplitMethod.EveryNBars => split.BarsPerPart == 1 ? "every bar" : $"every {split.BarsPerPart} bars",
         SplitMethod.BySections => "by sections",
         SplitMethod.ByRepeats => "by repeats",
-        SplitMethod.EqualParts => $"{split.NumberOfParts} equal parts",
+        SplitMethod.EqualParts => split.NumberOfParts == 1 ? "1 part" : $"{split.NumberOfParts} equal parts",
         SplitMethod.ByEmptyBars => "cut at empty bars",
-        SplitMethod.EveryNBeats => $"every {split.BeatsPerPart} beats",
+        SplitMethod.EveryNBeats => split.BeatsPerPart == 1 ? "every beat" : $"every {split.BeatsPerPart} beats",
         _ => "",
     };
 
@@ -50,7 +50,8 @@ public static class PresetSummary
     {
         if (pitch.Mode == TransposeMode.BySemitones)
         {
-            choices.Add($"{pitch.Semitones:+#;-#} semitones");
+            string unit = Math.Abs(pitch.Semitones) == 1 ? "semitone" : "semitones";
+            choices.Add($"{pitch.Semitones:+#;-#} {unit}");
         }
         else if (pitch.Mode == TransposeMode.ToKey)
         {

@@ -47,7 +47,7 @@ START
 
 To change any detail (how songs are cut, duplicates, tracks, key and tuning, file names, the song
 library), tick "Show all settings" at the bottom of the Start tab. Your changes show as "Custom";
-"Save as preset" keeps them for next time.
+"Save as preset" keeps them for next time, and the same window renames or deletes a saved preset.
 
 "Watch folder" (next to Process) processes new or changed songs as soon as they arrive in the songs
 folder, for example from your downloads, until you press "Stop watching".

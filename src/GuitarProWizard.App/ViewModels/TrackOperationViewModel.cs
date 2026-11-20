@@ -8,16 +8,18 @@ public sealed class TrackOperationViewModel : ObservableObject
 {
     private string errorText = "";
 
-    public TrackOperationViewModel(TrackOperationSettings model)
+    /// <param name="isTouched">False only for a row the buyer has just added; a row loaded from saved settings counts as touched.</param>
+    public TrackOperationViewModel(TrackOperationSettings model, bool isTouched)
     {
         Model = model;
+        IsTouched = isTouched;
     }
 
     public TrackOperationSettings Model { get; }
 
     /// <summary>
-    /// True once the buyer has changed the operation or the tracks of this row. A new row has an empty Tracks box; that is
-    /// shown as a problem only after this, so adding a row never opens with a red line.
+    /// True once the buyer has changed the operation or the tracks of this row (or when the row came from saved settings).
+    /// A row just added has an empty Tracks box; that is shown as a problem only after this, so adding a row never opens with a red line.
     /// </summary>
     public bool IsTouched { get; private set; }
 

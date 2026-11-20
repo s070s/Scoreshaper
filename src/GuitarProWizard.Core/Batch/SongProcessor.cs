@@ -483,6 +483,11 @@ public sealed partial class SongProcessor
             partReport.Reason = error.Message;
             AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
         }
+        catch (UnauthorizedAccessException error)
+        {
+            partReport.Status = FileStatus.Failed;
+            partReport.Reason = error.Message;
+        }
         catch (Exception error)
         {
             // One broken part fails the file but never hides the parts that were written fine.
