@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 
@@ -50,5 +53,72 @@ public sealed class LoadFixTests
         Assert.True(reopened.HasBend);
         Assert.Equal(4, reopened.BendPoints!.Max(point => point.Value));
         Assert.Equal(0, reopened.BendPoints!.Last().Value);
+    }
+
+    [Fact]
+    public void WrittenGuitarProFile_HasTheRightChecksumInEveryEntry()
+    {
+        // 7-Zip and unzip check the stored CRC-32 of each entry; alphaTab's own zip writer stores wrong ones.
+        var score = TestSongs.FromBarFrets(3, 5);
+
+        byte[] bytes = GuitarProWriter.ToBytes(score);
+
+        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        Assert.NotEmpty(archive.Entries);
+        foreach (var entry in archive.Entries)
+        {
+            using var content = new MemoryStream();
+            using (var stream = entry.Open())
+            {
+                stream.CopyTo(content);
+            }
+
+            Assert.True(Crc32Of(content.ToArray()) == entry.Crc32, $"Wrong checksum for {entry.FullName}");
+        }
+    }
+
+    [Fact]
+    public void WrittenGuitarProFile_ReadsBackWithTheSameNotes()
+    {
+        var score = TestSongs.FromBarFrets(3, 5);
+
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal(TrackSongs.SortedPitches(score.Tracks[0]), TrackSongs.SortedPitches(reopened.Tracks[0]));
+    }
+
+    [Fact]
+    public void FretAboveTheHighestFret_GetsAWarning_AndNormalSongsGetNone()
+    {
+        var impossible = TestSongs.FromAlphaTex("\\title \"T\" . :4 99.6 3.6 r r |");
+        var normal = TestSongs.FromBarFrets(3);
+        var impossibleWarnings = new List<string>();
+        var normalWarnings = new List<string>();
+
+        SongProcessor.ReadScore(TestSongs.ToGuitarProBytes(impossible), impossibleWarnings, out _);
+        SongProcessor.ReadScore(TestSongs.ToGuitarProBytes(normal), normalWarnings, out _);
+
+        // Fret 99 on the low string is also a pitch far above 127, so both warnings are right.
+        var fretWarning = Assert.Single(impossibleWarnings, text => text.Contains("above fret 24", StringComparison.Ordinal));
+        Assert.Contains("fret 99", fretWarning, StringComparison.Ordinal);
+        Assert.Single(impossibleWarnings, text => text.Contains("pitch range 0-127", StringComparison.Ordinal));
+        Assert.Empty(normalWarnings);
+    }
+
+    /// <summary>The standard CRC-32 (the one zip files store), written out so the test does not depend on a library.</summary>
+    private static uint Crc32Of(byte[] data)
+    {
+        const uint Polynomial = 0xEDB88320;
+        uint crc = 0xFFFFFFFF;
+        foreach (byte value in data)
+        {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ Polynomial : crc >> 1;
+            }
+        }
+
+        return ~crc;
     }
 }

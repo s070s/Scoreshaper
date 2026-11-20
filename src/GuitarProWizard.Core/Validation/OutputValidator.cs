@@ -2,6 +2,7 @@ using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Core.Validation;
@@ -24,6 +25,36 @@ public static class OutputValidator
 
         return CheckRepeats(score);
     }
+
+    /// <summary>
+    /// Notes no instrument can play: a fret above the highest fret, or a pitch outside 0-127. The song is still read;
+    /// the warnings say which tracks to look at.
+    /// </summary>
+    public static List<string> NoteRangeWarnings(Score score)
+    {
+        var warnings = new List<string>();
+        foreach (var track in score.Tracks)
+        {
+            string name = string.IsNullOrWhiteSpace(track.Name) ? $"Track {track.Index + 1}" : track.Name;
+            var notes = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion).ToList();
+            var highFrets = notes.Where(note => note.IsStringed && note.Fret > MusicLimits.HighestFret).ToList();
+            if (highFrets.Count > 0)
+            {
+                warnings.Add($"{name}: {NoteCount(highFrets.Count)} above fret {MusicLimits.HighestFret} " +
+                    $"(the highest is fret {highFrets.Max(note => note.Fret)}), which Guitar Pro cannot show.");
+            }
+
+            int outOfRange = notes.Count(note => note.RealValue < MusicLimits.LowestMidiNumber || note.RealValue > MusicLimits.HighestMidiNumber);
+            if (outOfRange > 0)
+            {
+                warnings.Add($"{name}: {NoteCount(outOfRange)} outside the pitch range {MusicLimits.LowestMidiNumber}-{MusicLimits.HighestMidiNumber}.");
+            }
+        }
+
+        return warnings;
+    }
+
+    private static string NoteCount(int count) => count == 1 ? "1 note is" : $"{count} notes are";
 
     public static string CheckGuitarPro(byte[] bytes, ExpectedContent expected) => CheckGuitarPro(bytes, expected, out _);
 

@@ -89,8 +89,7 @@ public static class ScoreReader
         long size = new FileInfo(path).Length;
         if (size > LargestSongFileBytes)
         {
-            throw new InvalidDataException(
-                $"the file is {size / (1024 * 1024)} MB, too big to be a song (the limit is {LargestSongFileBytes / (1024 * 1024)} MB).");
+            throw new InvalidDataException(ReadFailures.TooBig(size / (1024 * 1024), LargestSongFileBytes / (1024 * 1024)));
         }
 
         return File.ReadAllBytes(path);

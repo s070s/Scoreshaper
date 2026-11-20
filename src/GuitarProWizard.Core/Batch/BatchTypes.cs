@@ -52,7 +52,7 @@ public sealed class FileReport
     public string Reason { get; set; } = "";
     public List<PartReport> Parts { get; set; } = [];
     public List<string> Warnings { get; set; } = [];
-    /// <summary>Technical error details for log.txt only (never shown in the table).</summary>
+    /// <summary>The file library's own error text, for the "details" column of report.csv (never shown in the table or log.txt).</summary>
     public List<string> Details { get; set; } = [];
     public TimeSpan TimeTaken { get; set; }
 

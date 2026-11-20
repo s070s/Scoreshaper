@@ -138,7 +138,7 @@ MIDI files (`.mid`, `.midi`) are read like Guitar Pro files (tick "MIDI (.mid)" 
 ## Output
 
 - `<output>/<same subfolders as input>/<song>/<song> - 01 - <section>.gp` (and `.mid`).
-- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, key, level, pitch changes, warnings, time taken).
+- `<output>/_reports/<date_time>/report.csv`: one row per part (source, outputs, status, original bars, section, Patterns, same as, tracks, key, level, pitch changes, warnings, reason, time taken, details: the file library's own error text for a song that could not be read, kept for support).
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 

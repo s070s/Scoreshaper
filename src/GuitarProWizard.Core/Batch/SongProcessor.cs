@@ -74,17 +74,34 @@ public sealed partial class SongProcessor
         {
             // A clear reason from our own checks or writers (for example a note the Guitar Pro writer cannot save).
             Fail(report, error.Message);
-            report.Details.Add(error.ToString());
+            AddRawText(report, error, report.Reason);
         }
         catch (Exception error)
         {
-            Fail(report, $"Unexpected problem: {error.Message}");
-            report.Details.Add(error.ToString());
+            Fail(report, ReadFailures.Unexpected(SaveProblemLog(error, report.RelativePath)));
+            AddRawText(report, error, report.Reason);
         }
 
         report.TimeTaken = watch.Elapsed;
         return report;
     }
+
+    /// <summary>
+    /// The library's own sentence goes to the "details" column of report.csv, for support. The stack trace is never
+    /// put into log.txt; an unexpected problem gets a problem log of its own (see <see cref="SaveProblemLog"/>).
+    /// </summary>
+    private static void AddRawText(FileReport report, Exception error, string shownReason, string prefix = "")
+    {
+        string raw = error.GetBaseException().Message;
+        if (raw != shownReason)
+        {
+            report.Details.Add(prefix + raw);
+        }
+    }
+
+    /// <summary>Saves the stack trace in the problem logs folder; returns that folder, or "" when it could not be saved.</summary>
+    private static string SaveProblemLog(Exception error, string where) =>
+        CrashLog.Write(error, $"song {where}").Length > 0 ? CrashLog.Folder : "";
 
     private void ProcessSong(FileReport report, Action<double> reportProgress, CancellationToken token)
     {
@@ -166,8 +183,8 @@ public sealed partial class SongProcessor
         }
         catch (Exception error)
         {
-            Fail(report, $"Could not read this file: {error.Message}");
-            report.Details.Add(error.ToString());
+            Fail(report, ReadFailures.Describe(error, report.SourcePath));
+            AddRawText(report, error, report.Reason);
             return null;
         }
 
@@ -374,13 +391,16 @@ public sealed partial class SongProcessor
         if (MidiImporter.IsMidi(bytes))
         {
             changedOnLoad = true;
-            return MidiImporter.ToScore(bytes, warnings);
+            var converted = MidiImporter.ToScore(bytes, warnings);
+            warnings.AddRange(OutputValidator.NoteRangeWarnings(converted));
+            return converted;
         }
 
         NestingGuard.Check(bytes);
         var score = ScoreReader.Load(bytes);
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
+        warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
         changedOnLoad = tempoWarnings.Count > 0;
         return score;
     }
@@ -457,14 +477,14 @@ public sealed partial class SongProcessor
         {
             partReport.Status = FileStatus.Failed;
             partReport.Reason = error.Message;
-            report.Details.Add($"Part {part.PartNumber}: {error}");
+            AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
         }
         catch (Exception error)
         {
             // One broken part fails the file but never hides the parts that were written fine.
             partReport.Status = FileStatus.Failed;
-            partReport.Reason = $"Unexpected problem: {error.Message}";
-            report.Details.Add($"Part {part.PartNumber}: {error}");
+            partReport.Reason = ReadFailures.Unexpected(SaveProblemLog(error, $"{report.RelativePath}, part {part.PartNumber}"));
+            AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
         }
 
         partReport.TimeTaken = watch.Elapsed;

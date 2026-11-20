@@ -7,8 +7,15 @@ public static class SourceScanner
 {
     private const string OfficeTempPrefix = "~$";
 
-    /// <summary>Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.</summary>
-    public static List<string> Scan(InputSettings input, string outputFolder, List<string>? unreadableFolders = null)
+    /// <summary>A MIDI file in a RIFF wrapper; it is read whenever .mid is ticked.</summary>
+    public const string RiffMidi = ".rmi";
+
+    /// <summary>
+    /// Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.
+    /// Files that are left out are counted in skipped, so the run can say what was not read.
+    /// </summary>
+    public static List<string> Scan(
+        InputSettings input, string outputFolder, List<string>? unreadableFolders = null, SkippedFiles? skipped = null)
     {
         var files = new List<string>();
         if (!Directory.Exists(input.InputFolder))
@@ -37,7 +44,7 @@ public static class SourceScanner
                     continue;
                 }
 
-                AddMatchingFiles(folder, allowedTypes, files);
+                AddMatchingFiles(folder, allowedTypes, files, skipped);
                 if (input.IncludeSubfolders)
                 {
                     AddSubfolders(folder, pending);
@@ -53,20 +60,42 @@ public static class SourceScanner
         return files;
     }
 
-    private static void AddMatchingFiles(string folder, HashSet<string> allowedTypes, List<string> files)
+    private static void AddMatchingFiles(string folder, HashSet<string> allowedTypes, List<string> files, SkippedFiles? skipped)
     {
         foreach (string file in Directory.GetFiles(folder))
         {
             string name = Path.GetFileName(file);
-            bool isWanted = allowedTypes.Contains(Path.GetExtension(file))
-                && !name.StartsWith(OfficeTempPrefix, StringComparison.Ordinal)
-                && !IsHiddenOrSystem(file);
-            if (isWanted)
+            string extension = Path.GetExtension(file);
+            bool isHidden = IsHiddenOrSystem(file);
+            if (!IsReadableType(extension, allowedTypes))
+            {
+                // Hidden and system files (desktop.ini, Thumbs.db) are never song files and are not worth a word.
+                if (!isHidden)
+                {
+                    skipped?.CountOtherType(extension);
+                }
+
+                continue;
+            }
+
+            if (name.StartsWith(OfficeTempPrefix, StringComparison.Ordinal))
+            {
+                skipped?.CountOfficeTemp();
+            }
+            else if (isHidden)
+            {
+                skipped?.CountHidden();
+            }
+            else
             {
                 files.Add(file);
             }
         }
     }
+
+    private static bool IsReadableType(string extension, HashSet<string> allowedTypes) =>
+        allowedTypes.Contains(extension)
+        || (extension.Equals(RiffMidi, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
 
     private static void AddSubfolders(string folder, Stack<string> pending)
     {
@@ -107,5 +136,58 @@ public static class SourceScanner
         }
 
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+    }
+}
+
+/// <summary>Counts of the files a scan left out, so a run can tell the musician what was not read and why.</summary>
+public sealed class SkippedFiles
+{
+    // Kinds the app can read but that are not ticked (.xml by default), by ending in lower case.
+    private readonly SortedDictionary<string, int> untickedTypes = [];
+    private int hidden;
+    private int officeTemp;
+    private int otherTypes;
+
+    public void CountOtherType(string extension)
+    {
+        string lowerCase = extension.ToLowerInvariant();
+        if (InputFileTypes.All.Contains(lowerCase))
+        {
+            untickedTypes[lowerCase] = untickedTypes.GetValueOrDefault(lowerCase) + 1;
+            return;
+        }
+
+        otherTypes++;
+    }
+
+    public void CountHidden() => hidden++;
+
+    public void CountOfficeTemp() => officeTemp++;
+
+    /// <summary>"Not read: 2 .xml files (tick .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
+    public string Describe()
+    {
+        var parts = new List<string>();
+        foreach (var (extension, count) in untickedTypes)
+        {
+            parts.Add($"{count} {extension} {(count == 1 ? "file" : "files")} (tick {extension} under File types to read {(count == 1 ? "it" : "them")})");
+        }
+
+        if (hidden > 0)
+        {
+            parts.Add($"{hidden} hidden {(hidden == 1 ? "file" : "files")}");
+        }
+
+        if (officeTemp > 0)
+        {
+            parts.Add($"{officeTemp} Office temp {(officeTemp == 1 ? "file" : "files")}");
+        }
+
+        if (otherTypes > 0)
+        {
+            parts.Add(otherTypes == 1 ? "1 file of another type" : $"{otherTypes} files of other types");
+        }
+
+        return parts.Count == 0 ? "" : $"Not read: {string.Join(", ", parts)}.";
     }
 }

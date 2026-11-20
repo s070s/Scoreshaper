@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using AlphaTab.Midi;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Loading;
@@ -14,7 +15,8 @@ public static class GuitarProWriter
     {
         try
         {
-            return TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro writer (alphaTab) did not finish for this part");
+            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro writer (alphaTab) did not finish for this part");
+            return WithRightChecksums(written);
         }
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
         {
@@ -23,6 +25,28 @@ public static class GuitarProWriter
                 : "";
             throw new InvalidDataException($"The Guitar Pro writer (alphaTab) could not save this part.{hint}", error);
         }
+    }
+
+    /// <summary>
+    /// alphaTab's zip writer stores a wrong CRC-32 for every entry, which 7-Zip and unzip report as "bad CRC". Packing the
+    /// same entries again with the .NET zip classes stores the right ones; the content is not changed.
+    /// </summary>
+    private static byte[] WithRightChecksums(byte[] alphaTabZip)
+    {
+        using var input = new ZipArchive(new MemoryStream(alphaTabZip), ZipArchiveMode.Read);
+        using var output = new MemoryStream();
+        using (var repacked = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var entry in input.Entries)
+            {
+                var newEntry = repacked.CreateEntry(entry.FullName, CompressionLevel.Optimal);
+                using var from = entry.Open();
+                using var to = newEntry.Open();
+                from.CopyTo(to);
+            }
+        }
+
+        return output.ToArray();
     }
 
     private static bool HasPitchOutsideMidiRange(Score score)
