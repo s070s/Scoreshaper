@@ -7,112 +7,152 @@ public class WindowPlacementTests
 {
     private const double DefaultWidth = 1280;
     private const double DefaultHeight = 860;
-    private const double MinimumWidth = 1000;
+    private const double MinimumWidth = 1090;
     private const double MinimumHeight = 660;
 
-    // A laptop screen at 150 % scaling (1280x720 units, 680 high above the taskbar) with a second screen on its right.
-    private static readonly ScreenArea MainScreen = new(0, 0, 1280, 680);
-    private static readonly ScreenArea SecondScreen = new(1280, 0, 1920, 1040);
+    // All sizes are device pixels. A 1366x768 laptop at 125 % scaling: 1093x566 window units above the taskbar.
+    private static readonly ScreenArea SmallLaptop = new(0, 0, 1366, 708, 1.25);
+    // A full-HD screen at 100 % (taskbar 40 px) with a second 4K screen at 150 % on its right.
+    private static readonly ScreenArea MainScreen = new(0, 0, 1920, 1040);
+    private static readonly ScreenArea SecondScreen = new(1920, 0, 3840, 2120, 1.5);
 
-    private static WindowPlacement Resolve(WindowPlacement? saved, params ScreenArea[] screens) =>
+    private static WindowPlacement Saved(double left, double top, double width, double height, bool maximised = false) =>
+        new(left, top, width, height, maximised, WindowPlacement.CurrentVersion);
+
+    private static WindowPlacement.Start Resolve(WindowPlacement? saved, params ScreenArea[] screens) =>
         WindowPlacement.Resolve(saved, screens, DefaultWidth, DefaultHeight, MinimumWidth, MinimumHeight);
 
-    [Fact]
-    public void Resolve_NothingSaved_CentresAndClampsTheDefaultSizeToTheWorkArea()
+    private static void AssertInside(WindowPlacement place, ScreenArea screen)
     {
-        WindowPlacement place = Resolve(null, MainScreen);
+        Assert.True(place.Width <= screen.Width, $"width {place.Width} > {screen.Width}");
+        Assert.True(place.Height <= screen.Height, $"height {place.Height} > {screen.Height}");
+        Assert.True(place.Left >= screen.Left, $"left {place.Left} < {screen.Left}");
+        Assert.True(place.Top >= screen.Top, $"top {place.Top} < {screen.Top}");
+        Assert.True(place.Left + place.Width <= screen.Right, "right edge outside the screen");
+        Assert.True(place.Top + place.Height <= screen.Bottom, "bottom edge outside the screen");
+    }
 
-        Assert.Null(place.Left);
-        Assert.Null(place.Top);
-        Assert.Equal(1280, place.Width);
-        Assert.Equal(680, place.Height);
+    [Fact]
+    public void Resolve_NothingSaved_CentresTheDefaultSizeOnTheMainScreen()
+    {
+        WindowPlacement place = Resolve(null, MainScreen).Place;
+
+        Assert.Equal(DefaultWidth, place.Width);
+        Assert.Equal(DefaultHeight, place.Height);
+        Assert.Equal(320, place.Left);
+        Assert.Equal(90, place.Top);
         Assert.False(place.IsMaximised);
     }
 
     [Fact]
-    public void Resolve_BigScreen_KeepsTheDefaultSize()
+    public void Resolve_NothingSaved_DefaultSizeIsCutToTheWorkAreaOfASmallLaptop()
     {
-        WindowPlacement place = Resolve(null, SecondScreen);
+        WindowPlacement.Start start = Resolve(null, SmallLaptop);
 
-        Assert.Equal(DefaultWidth, place.Width);
-        Assert.Equal(DefaultHeight, place.Height);
+        AssertInside(start.Place, SmallLaptop);
+        Assert.Equal(1366, start.Place.Width);
+        Assert.Equal(708, start.Place.Height);
     }
 
     [Fact]
-    public void Resolve_ScreenSmallerThanTheMinimum_KeepsTheMinimumSize()
+    public void Resolve_SmallLaptop_LowersTheMinimumSoTheWindowFitsTheScreen()
     {
-        WindowPlacement place = Resolve(null, new ScreenArea(0, 0, 900, 600));
+        WindowPlacement.Start start = Resolve(null, SmallLaptop);
 
-        Assert.Equal(MinimumWidth, place.Width);
-        Assert.Equal(MinimumHeight, place.Height);
+        Assert.True(start.MinimumWidth <= 1093, $"minimum width {start.MinimumWidth}");
+        Assert.True(start.MinimumHeight <= 566.4, $"minimum height {start.MinimumHeight}");
+    }
+
+    [Fact]
+    public void Resolve_SavedSmallWindowOnASmallLaptop_StaysInsideTheScreen()
+    {
+        // The saved window is wider and taller than this screen (it was saved on a bigger monitor).
+        WindowPlacement.Start start = Resolve(Saved(40, 30, 2000, 1500), SmallLaptop);
+
+        AssertInside(start.Place, SmallLaptop);
+        Assert.True(start.MinimumWidth <= 1093);
+        Assert.True(start.MinimumHeight <= 566.4);
+    }
+
+    [Fact]
+    public void Resolve_ScreenSmallerThanTheMinimum_NeverGivesAWindowLargerThanTheScreen()
+    {
+        var tiny = new ScreenArea(100, 50, 900, 600);
+
+        WindowPlacement.Start fromNothing = Resolve(null, tiny);
+        WindowPlacement.Start fromSaved = Resolve(Saved(150, 80, 1200, 700), tiny);
+
+        AssertInside(fromNothing.Place, tiny);
+        AssertInside(fromSaved.Place, tiny);
+        Assert.Equal(900, fromNothing.MinimumWidth);
+        Assert.Equal(600, fromSaved.MinimumHeight);
+    }
+
+    [Fact]
+    public void Resolve_BigScreen_KeepsTheNormalMinimum()
+    {
+        WindowPlacement.Start start = Resolve(null, MainScreen);
+
+        Assert.Equal(MinimumWidth, start.MinimumWidth);
+        Assert.Equal(MinimumHeight, start.MinimumHeight);
     }
 
     [Fact]
     public void Resolve_SavedPlaceOnScreen_IsRestoredWithMaximisedState()
     {
-        var saved = new WindowPlacement(100, 5, 1100, 670, true);
+        WindowPlacement saved = Saved(100, 5, 1100, 700, true);
 
-        WindowPlacement place = Resolve(saved, MainScreen);
-
-        Assert.Equal(saved, place);
+        Assert.Equal(saved, Resolve(saved, MainScreen).Place);
     }
 
     [Fact]
     public void Resolve_SavedSizeLargerThanTheScreen_OpensClampedInsideIt()
     {
-        var saved = new WindowPlacement(300, 100, 3000, 2000, false);
+        WindowPlacement place = Resolve(Saved(300, 100, 6000, 4000), MainScreen).Place;
 
-        WindowPlacement place = Resolve(saved, MainScreen);
-
-        Assert.Equal(1280, place.Width);
-        Assert.Equal(680, place.Height);
-        Assert.Equal(0, place.Left);
-        Assert.Equal(0, place.Top);
+        AssertInside(place, MainScreen);
+        Assert.Equal(1920, place.Width);
+        Assert.Equal(1040, place.Height);
     }
 
     [Fact]
     public void Resolve_SavedPlaceHangingOverTheEdge_IsMovedInside()
     {
-        var saved = new WindowPlacement(500, 400, 1100, 670, false);
+        WindowPlacement place = Resolve(Saved(1000, 600, 1100, 700), MainScreen).Place;
 
-        WindowPlacement place = Resolve(saved, MainScreen);
-
-        Assert.Equal(180, place.Left);
-        Assert.Equal(10, place.Top);
+        Assert.Equal(820, place.Left);
+        Assert.Equal(340, place.Top);
     }
 
     [Fact]
-    public void Resolve_SavedPlaceOnTheSecondScreen_StaysThere()
+    public void Resolve_SavedPlaceOnTheSecondScreen_StaysThereAndUsesItsScale()
     {
-        var saved = new WindowPlacement(1500, 100, 1280, 860, false);
+        WindowPlacement saved = Saved(2200, 100, 1900, 1300);
 
-        WindowPlacement place = Resolve(saved, MainScreen, SecondScreen);
+        WindowPlacement.Start start = Resolve(saved, MainScreen, SecondScreen);
 
-        Assert.Equal(saved, place);
+        Assert.Equal(saved, start.Place);
+        Assert.Equal(MinimumWidth, start.MinimumWidth);
     }
 
     [Fact]
     public void Resolve_SavedPlaceOnAnUnpluggedScreen_FallsBackToTheCentre()
     {
-        var saved = new WindowPlacement(1500, 100, 1280, 860, true);
+        WindowPlacement place = Resolve(Saved(2200, 100, 1900, 1300, true), MainScreen).Place;
 
-        WindowPlacement place = Resolve(saved, MainScreen);
-
-        Assert.Null(place.Left);
-        Assert.Null(place.Top);
-        Assert.Equal(680, place.Height);
+        Assert.Equal(320, place.Left);
+        Assert.Equal(90, place.Top);
+        Assert.Equal(DefaultWidth, place.Width);
         Assert.False(place.IsMaximised);
     }
 
     [Fact]
     public void Resolve_SavedPlaceFarOffEveryScreen_FallsBackToTheCentre()
     {
-        var saved = new WindowPlacement(-32000, -32000, 1280, 860, false);
+        WindowPlacement place = Resolve(Saved(-32000, -32000, 1280, 860), MainScreen, SecondScreen).Place;
 
-        WindowPlacement place = Resolve(saved, MainScreen, SecondScreen);
-
-        Assert.Null(place.Left);
-        Assert.Null(place.Top);
+        Assert.Equal(320, place.Left);
+        AssertInside(place, MainScreen);
     }
 
     [Theory]
@@ -121,30 +161,28 @@ public class WindowPlacementTests
     [InlineData(double.NaN, 500)]
     public void Resolve_SavedSizeThatMakesNoSense_FallsBackToTheCentre(double width, double height)
     {
-        var saved = new WindowPlacement(10, 10, width, height, false);
+        WindowPlacement place = Resolve(Saved(10, 10, width, height), MainScreen).Place;
 
-        WindowPlacement place = Resolve(saved, MainScreen);
-
-        Assert.Null(place.Left);
+        Assert.Equal(320, place.Left);
+        Assert.Equal(DefaultWidth, place.Width);
     }
 
     [Fact]
-    public void Resolve_NoScreenKnown_KeepsTheDefaultSizeInTheCentre()
+    public void Resolve_NoScreenKnown_KeepsTheDefaultSize()
     {
-        WindowPlacement place = Resolve(new WindowPlacement(10, 10, 1100, 700, true));
+        WindowPlacement place = Resolve(Saved(10, 10, 1100, 700, true)).Place;
 
-        Assert.Null(place.Left);
         Assert.Equal(DefaultWidth, place.Width);
+        Assert.False(place.IsMaximised);
     }
 
     [Fact]
     public void Store_SaveThenLoad_ReturnsTheSamePlace()
     {
         using var folder = new TempFolder("window");
-        var store = new WindowPlacementStore(folder.Path);
-        var saved = new WindowPlacement(12.5, -3, 1100, 700, true);
+        WindowPlacement saved = Saved(12.5, -3, 1100, 700, true);
 
-        store.Save(saved);
+        new WindowPlacementStore(folder.Path).Save(saved);
 
         Assert.Equal(saved, new WindowPlacementStore(folder.Path).Load());
     }
@@ -167,14 +205,19 @@ public class WindowPlacementTests
     }
 
     [Fact]
-    public void Store_FileWithoutPosition_OpensInTheCentre()
+    public void Store_FileFromAnEarlierBuildInWindowUnits_OpensInTheCentre()
     {
+        // The first version saved window units without a Version; those numbers are not pixels.
         using var folder = new TempFolder("window");
-        File.WriteAllText(Path.Combine(folder.Path, "window.json"), """{ "Width": 1100, "Height": 700 }""");
+        File.WriteAllText(Path.Combine(folder.Path, "window.json"),
+            """{"Left":2200,"Top":100,"Width":1400,"Height":900,"IsMaximised":true}""");
 
         WindowPlacement? saved = new WindowPlacementStore(folder.Path).Load();
+        WindowPlacement place = Resolve(saved, MainScreen, SecondScreen).Place;
 
-        Assert.Null(Resolve(saved, MainScreen).Left);
+        Assert.Equal(320, place.Left);
+        Assert.Equal(DefaultWidth, place.Width);
+        Assert.False(place.IsMaximised);
     }
 
     [Fact]
@@ -183,11 +226,11 @@ public class WindowPlacementTests
         // The window place lives in window.json, so settings.json keeps the format every version reads.
         using var folder = new TempFolder("window");
         File.WriteAllText(Path.Combine(folder.Path, "settings.json"), """{ "PresetName": "Mine" }""");
-        new WindowPlacementStore(folder.Path).Save(new WindowPlacement(0, 0, 1100, 700, false));
+        new WindowPlacementStore(folder.Path).Save(Saved(0, 0, 1100, 700, false));
 
         WizardSettings settings = new SettingsStore(folder.Path).LoadLast();
 
         Assert.NotNull(settings);
-        Assert.Equal(new WindowPlacement(0, 0, 1100, 700, false), new WindowPlacementStore(folder.Path).Load());
+        Assert.Equal(Saved(0, 0, 1100, 700, false), new WindowPlacementStore(folder.Path).Load());
     }
 }

@@ -300,6 +300,32 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadOnlyOutputFileWithOverwrite_FailsThePartNamingTheFile()
+    {
+        AddSong("a.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        await Run(settings);
+        string written = Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Single();
+        File.SetAttributes(written, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await Run(settings);
+
+            string reason = result.Files.Single().Parts.Single().Reason;
+            Assert.Equal(FileStatus.Failed, result.Files.Single().Status);
+            Assert.Contains(Path.GetFileName(written), reason, StringComparison.Ordinal);
+            Assert.Contains("Access is denied", reason, StringComparison.Ordinal);
+            Assert.DoesNotContain("Unexpected problem", reason, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.SetAttributes(written, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public async Task Preview_WithSkipSameMusic_NeverDeletesFilesFromAnEarlierRun()
     {
         AddSong("a.gp", CMajorRiff);
@@ -330,7 +356,7 @@ public sealed class NewFeatureRunTests : IDisposable
     {
         var result = await Run(WholeSongSettings(), previewOnly: true);
 
-        Assert.Contains(result.Notices, notice => notice.StartsWith("No song files were found", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("No songs found in this folder", StringComparison.Ordinal));
     }
 
     [Fact]

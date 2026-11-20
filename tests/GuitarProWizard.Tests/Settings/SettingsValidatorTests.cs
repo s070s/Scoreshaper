@@ -1,0 +1,163 @@
+using GuitarProWizard.Core.Settings;
+
+// Not namespace ...Tests.Settings: that name would hide the "Settings" variables of the other tests.
+namespace GuitarProWizard.Tests.SettingsChecks;
+
+/// <summary>The folder checks: pasted paths are cleaned up, and a save folder that cannot be used says so in plain words.</summary>
+public sealed class SettingsValidatorTests : IDisposable
+{
+    private const string InputField = "Input.InputFolder";
+    private const string OutputField = "Output.OutputFolder";
+
+    private readonly TempFolder temp = new("validator");
+    private readonly string songs;
+
+    public SettingsValidatorTests()
+    {
+        songs = Path.Combine(temp.Path, "songs");
+        Directory.CreateDirectory(songs);
+    }
+
+    public void Dispose() => temp.Dispose();
+
+    private static WizardSettings SettingsWith(string inputFolder, string outputFolder)
+    {
+        var settings = new WizardSettings();
+        settings.Input.InputFolder = inputFolder;
+        settings.Output.OutputFolder = outputFolder;
+        return settings;
+    }
+
+    private static List<SettingsProblem> ProblemsOf(WizardSettings settings, string field) =>
+        SettingsValidator.Validate(settings).Where(problem => problem.Field == field).ToList();
+
+    [Fact]
+    public void QuotedPath_IsAccepted()
+    {
+        var settings = SettingsWith($"\"{songs}\"", Path.Combine(temp.Path, "out"));
+
+        Assert.Empty(SettingsValidator.Validate(settings));
+    }
+
+    [Fact]
+    public void PathWithLeadingAndTrailingSpaces_IsAccepted()
+    {
+        var settings = SettingsWith($"  {songs} ", $" \"{Path.Combine(temp.Path, "out")}\" ");
+
+        Assert.Empty(SettingsValidator.Validate(settings));
+    }
+
+    [Fact]
+    public void PathWithAnEnvironmentVariable_IsAccepted()
+    {
+        var settings = SettingsWith("%TEMP%", Path.Combine(temp.Path, "out"));
+
+        Assert.Empty(ProblemsOf(settings, InputField));
+    }
+
+    [Fact]
+    public void CleanFolders_WritesTheCleanedPathsBack()
+    {
+        var settings = SettingsWith($"\"{songs}\"", $" {Path.Combine(temp.Path, "out")} ");
+
+        FolderPaths.CleanFolders(settings);
+
+        Assert.Equal(songs, settings.Input.InputFolder);
+        Assert.Equal(Path.Combine(temp.Path, "out"), settings.Output.OutputFolder);
+    }
+
+    [Fact]
+    public void SongFilePath_GivesTheSongFileMessage()
+    {
+        string songFile = Path.Combine(songs, "riff.gp");
+        File.WriteAllText(songFile, "x");
+
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songFile, Path.Combine(temp.Path, "out")), InputField));
+
+        Assert.Equal("That is a song file; choose the folder that holds it.", problem.Message);
+        Assert.False(problem.IsMissingInput);
+    }
+
+    [Fact]
+    public void EmptyFolders_AreMarkedAsMissingInput_AndATypedFolderThatIsNotThereIsNot()
+    {
+        var empty = SettingsValidator.Validate(SettingsWith("", ""));
+        var typed = ProblemsOf(SettingsWith(Path.Combine(temp.Path, "nothing"), Path.Combine(temp.Path, "out")), InputField);
+
+        Assert.Equal([InputField, OutputField], empty.Select(problem => problem.Field));
+        Assert.All(empty, problem => Assert.True(problem.IsMissingInput));
+        Assert.False(Assert.Single(typed).IsMissingInput);
+    }
+
+    [Fact]
+    public void SaveFolderOnAMissingDrive_GivesThePlainMessage()
+    {
+        char freeLetter = Enumerable.Range('D', 'Z' - 'D' + 1).Select(letter => (char)letter).First(letter => !Directory.Exists($@"{letter}:\"));
+
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songs, $@"{freeLetter}:\nowhere\out"), OutputField));
+
+        Assert.Equal($"The save folder cannot be used: the drive {freeLetter}: is not available. Choose another folder.", problem.Message);
+    }
+
+    [Fact]
+    public void SaveFolderThatIsAFile_GivesThePlainMessage()
+    {
+        string file = Path.Combine(temp.Path, "notes.txt");
+        File.WriteAllText(file, "x");
+
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songs, file), OutputField));
+
+        Assert.Equal("The save folder cannot be used: a file with that name already exists. Choose another folder.", problem.Message);
+    }
+
+    [Fact]
+    public void SaveFolderInsideAFile_GivesThePlainMessage()
+    {
+        string file = Path.Combine(temp.Path, "notes.txt");
+        File.WriteAllText(file, "x");
+
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songs, Path.Combine(file, "out")), OutputField));
+
+        Assert.Equal("The save folder cannot be used: \"notes.txt\" is a file, not a folder. Choose another folder.", problem.Message);
+    }
+
+    [Theory]
+    [InlineData("<")]
+    [InlineData("?")]
+    [InlineData("|")]
+    public void SaveFolderWithInvalidCharacters_GivesThePlainMessage(string badCharacter)
+    {
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songs, Path.Combine(temp.Path, $"out{badCharacter}x")), OutputField));
+
+        Assert.Equal(
+            "The save folder cannot be used: the folder name has characters Windows does not allow (< > : \" | ? *). Choose another folder.",
+            problem.Message);
+    }
+
+    [Fact]
+    public void SaveFolderThatIsNotThereYetOnAnExistingDrive_IsAccepted_AndNotCreatedByTheCheck()
+    {
+        string newFolder = Path.Combine(temp.Path, "new", "deeper", "out");
+
+        Assert.Empty(ProblemsOf(SettingsWith(songs, newFolder), OutputField));
+        Assert.False(Directory.Exists(newFolder));
+    }
+
+    [Fact]
+    public void NoFileTypes_IsReportedAlsoWhileTheSaveFolderIsStillEmpty()
+    {
+        var settings = SettingsWith(songs, "");
+        settings.Input.FileTypes = [];
+
+        var fields = SettingsValidator.Validate(settings).Select(problem => problem.Field).ToList();
+
+        Assert.Contains("Input.FileTypes", fields);
+        Assert.Contains(OutputField, fields);
+    }
+
+    [Fact]
+    public void NetworkSaveFolder_IsNotCheckedOnTheDisk()
+    {
+        Assert.Empty(ProblemsOf(SettingsWith(songs, @"\\no-such-server\share\out"), OutputField));
+    }
+}

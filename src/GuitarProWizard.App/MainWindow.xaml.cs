@@ -11,6 +11,9 @@ public partial class MainWindow : Window
     private readonly MainViewModel viewModel = new();
     private readonly Core.Settings.WindowPlacementStore windowStore = new();
 
+    /// <summary>Opened at this width or wider, the settings column keeps its full width (540); narrower windows take the difference from it.</summary>
+    private const double DefaultWindowWidth = 1250;
+
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
 
@@ -21,13 +24,26 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
-        WindowPlacementKeeper.Restore(this, windowStore);
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
+    }
+
+    /// <summary>The window is sized and placed here, once it exists and before it is shown (see WindowPlacementKeeper).</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowPlacementKeeper.Restore(this, windowStore);
+
+        // A window narrower than the default gives the settings column less room, so the buttons on the right stay whole.
+        double narrowerBy = DefaultWindowWidth - Width;
+        if (narrowerBy > 0)
+        {
+            SettingsColumn.Width = new GridLength(Math.Max(SettingsColumn.MinWidth, SettingsColumn.Width.Value - narrowerBy));
+        }
     }
 
     /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>

@@ -8,12 +8,20 @@ public sealed class TrackOperationViewModel : ObservableObject
 {
     private string errorText = "";
 
-    public TrackOperationViewModel(TrackOperationSettings model)
+    /// <param name="isTouched">False only for a row the buyer has just added; a row loaded from saved settings counts as touched.</param>
+    public TrackOperationViewModel(TrackOperationSettings model, bool isTouched)
     {
         Model = model;
+        IsTouched = isTouched;
     }
 
     public TrackOperationSettings Model { get; }
+
+    /// <summary>
+    /// True once the buyer has changed the operation or the tracks of this row (or when the row came from saved settings).
+    /// A row just added has an empty Tracks box; that is shown as a problem only after this, so adding a row never opens with a red line.
+    /// </summary>
+    public bool IsTouched { get; private set; }
 
     public TrackOperationKind Kind
     {
@@ -22,6 +30,7 @@ public sealed class TrackOperationViewModel : ObservableObject
         {
             if (SetProperty(Model.Kind, value, Model, (row, newValue) => row.Kind = newValue))
             {
+                IsTouched = true;
                 // The visible settings depend on the chosen operation.
                 OnPropertyChanged(string.Empty);
             }
@@ -31,7 +40,17 @@ public sealed class TrackOperationViewModel : ObservableObject
     public string Rule
     {
         get => Model.Rule;
-        set => SetProperty(Model.Rule, value, Model, (row, newValue) => row.Rule = newValue);
+        set
+        {
+            if (value == Model.Rule)
+            {
+                return;
+            }
+
+            // Marked before the change is announced, so the checks that follow already know the box was touched.
+            IsTouched = true;
+            SetProperty(Model.Rule, value, Model, (row, newValue) => row.Rule = newValue);
+        }
     }
 
     public int Copies

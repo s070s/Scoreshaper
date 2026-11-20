@@ -1,7 +1,10 @@
 namespace GuitarProWizard.Core.Settings;
 
-/// <summary>The work area of one screen (the part a window can use, without the taskbar), in the window's own units.</summary>
-public readonly record struct ScreenArea(double Left, double Top, double Width, double Height)
+/// <summary>
+/// The work area of one screen (the part a window can use, without the taskbar) in device pixels, and the
+/// scale of that screen (1.0 = 100 %, 1.5 = 150 %), which turns the window's units (1/96 inch) into pixels.
+/// </summary>
+public readonly record struct ScreenArea(double Left, double Top, double Width, double Height, double Scale = 1.0)
 {
     public double Right => Left + Width;
 
@@ -9,50 +12,61 @@ public readonly record struct ScreenArea(double Left, double Top, double Width, 
 }
 
 /// <summary>
-/// Where the main window was when it was closed. A null Left or Top means "centre on the screen".
-/// A file without these values (or an older app that never saved them) gives the default place.
+/// Where the main window was when it was closed, in device pixels: the place it has when it is not maximised
+/// or minimised. Version tells which unit a file was written in; a file from before pixels were used (no
+/// Version) counts as "nothing saved".
 /// </summary>
-public sealed record WindowPlacement(double? Left, double? Top, double Width, double Height, bool IsMaximised)
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximised, int Version = 0)
 {
-    // At least this much of the window must be on a screen, or the place counts as lost (unplugged monitor).
+    public const int CurrentVersion = 2;
+
+    // At least this much of the window (in units of 1/96 inch) must be on a screen, or the place counts as
+    // lost (an unplugged monitor).
     private const double MinimumVisibleWidth = 100;
     private const double MinimumVisibleHeight = 40;
 
+    /// <summary>The place to open the window at, and the smallest size it may be given on that screen.</summary>
+    public sealed record Start(WindowPlacement Place, double MinimumWidth, double MinimumHeight);
+
     /// <summary>
     /// The place to open the window at: the saved place kept inside the screen it is on, or, when nothing was
-    /// saved or the saved place is on no screen any more, the default size (never larger than the first, main
-    /// screen) in the centre. The window's minimum size always wins over a small screen.
+    /// saved or the saved place is on no screen any more, the default size in the centre of the first (main)
+    /// screen. The size never exceeds the screen: the window's minimum size (in window units) is lowered to
+    /// what the screen offers, so the window is never wider or taller than the screen.
     /// </summary>
-    public static WindowPlacement Resolve(WindowPlacement? saved, IReadOnlyList<ScreenArea> screens,
+    public static Start Resolve(WindowPlacement? saved, IReadOnlyList<ScreenArea> screens,
         double defaultWidth, double defaultHeight, double minimumWidth, double minimumHeight)
     {
         if (screens.Count == 0)
         {
-            return new WindowPlacement(null, null, defaultWidth, defaultHeight, false);
+            return new Start(new WindowPlacement(0, 0, defaultWidth, defaultHeight, false, CurrentVersion), minimumWidth, minimumHeight);
         }
 
-        if (saved == null || saved.Left == null || saved.Top == null || !saved.HasUsableSize())
+        ScreenArea? savedScreen = HasUsablePlace(saved) ? FindScreen(saved!, screens) : null;
+        ScreenArea screen = savedScreen ?? screens[0];
+        double effectiveMinimumWidth = Math.Min(minimumWidth, screen.Width / screen.Scale);
+        double effectiveMinimumHeight = Math.Min(minimumHeight, screen.Height / screen.Scale);
+
+        if (savedScreen == null)
         {
-            return Centred(screens[0], defaultWidth, defaultHeight, minimumWidth, minimumHeight);
+            double width = FitSize(defaultWidth * screen.Scale, screen.Width, effectiveMinimumWidth * screen.Scale);
+            double height = FitSize(defaultHeight * screen.Scale, screen.Height, effectiveMinimumHeight * screen.Scale);
+            var centred = new WindowPlacement(screen.Left + (screen.Width - width) / 2, screen.Top + (screen.Height - height) / 2,
+                width, height, false, CurrentVersion);
+            return new Start(centred, effectiveMinimumWidth, effectiveMinimumHeight);
         }
 
-        ScreenArea? screen = FindScreen(saved, screens);
-        if (screen == null)
-        {
-            return Centred(screens[0], defaultWidth, defaultHeight, minimumWidth, minimumHeight);
-        }
-
-        double width = FitSize(saved.Width, screen.Value.Width, minimumWidth);
-        double height = FitSize(saved.Height, screen.Value.Height, minimumHeight);
-        double left = KeepInside(saved.Left.Value, screen.Value.Left, screen.Value.Right - width);
-        double top = KeepInside(saved.Top.Value, screen.Value.Top, screen.Value.Bottom - height);
-        return new WindowPlacement(left, top, width, height, saved.IsMaximised);
+        double savedWidth = FitSize(saved!.Width, screen.Width, effectiveMinimumWidth * screen.Scale);
+        double savedHeight = FitSize(saved.Height, screen.Height, effectiveMinimumHeight * screen.Scale);
+        double left = KeepInside(saved.Left, screen.Left, screen.Right - savedWidth);
+        double top = KeepInside(saved.Top, screen.Top, screen.Bottom - savedHeight);
+        var place = new WindowPlacement(left, top, savedWidth, savedHeight, saved.IsMaximised, CurrentVersion);
+        return new Start(place, effectiveMinimumWidth, effectiveMinimumHeight);
     }
 
-    private bool HasUsableSize() => double.IsFinite(Width) && double.IsFinite(Height) && Width > 0 && Height > 0;
-
-    private static WindowPlacement Centred(ScreenArea main, double width, double height, double minimumWidth, double minimumHeight) =>
-        new(null, null, FitSize(width, main.Width, minimumWidth), FitSize(height, main.Height, minimumHeight), false);
+    private static bool HasUsablePlace(WindowPlacement? place) => place != null && place.Version == CurrentVersion
+        && double.IsFinite(place.Left) && double.IsFinite(place.Top)
+        && double.IsFinite(place.Width) && double.IsFinite(place.Height) && place.Width > 0 && place.Height > 0;
 
     private static double FitSize(double wanted, double available, double minimum) => Math.Max(minimum, Math.Min(wanted, available));
 
@@ -62,15 +76,13 @@ public sealed record WindowPlacement(double? Left, double? Top, double Width, do
     /// <summary>The screen that shows most of the saved window, or null when no screen shows enough of it.</summary>
     private static ScreenArea? FindScreen(WindowPlacement saved, IReadOnlyList<ScreenArea> screens)
     {
-        double left = saved.Left!.Value;
-        double top = saved.Top!.Value;
         ScreenArea? best = null;
         double bestArea = 0;
         foreach (ScreenArea screen in screens)
         {
-            double visibleWidth = Math.Min(left + saved.Width, screen.Right) - Math.Max(left, screen.Left);
-            double visibleHeight = Math.Min(top + saved.Height, screen.Bottom) - Math.Max(top, screen.Top);
-            if (visibleWidth < MinimumVisibleWidth || visibleHeight < MinimumVisibleHeight)
+            double visibleWidth = Math.Min(saved.Left + saved.Width, screen.Right) - Math.Max(saved.Left, screen.Left);
+            double visibleHeight = Math.Min(saved.Top + saved.Height, screen.Bottom) - Math.Max(saved.Top, screen.Top);
+            if (visibleWidth < MinimumVisibleWidth * screen.Scale || visibleHeight < MinimumVisibleHeight * screen.Scale)
             {
                 continue;
             }

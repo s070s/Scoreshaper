@@ -100,6 +100,34 @@ public sealed class SettingsStore
         WriteJson(Path.Combine(folder, PresetsFileName), presets);
     }
 
+    /// <summary>Gives a saved preset another name. False when there is no preset with the old name or the new name is already taken.</summary>
+    public bool RenameUserPreset(string oldName, string newName)
+    {
+        var presets = LoadUserPresets();
+        if (presets.ContainsKey(newName) || !presets.Remove(oldName, out WizardSettings? preset))
+        {
+            return false;
+        }
+
+        preset.PresetName = newName;
+        presets[newName] = preset;
+        WriteJson(Path.Combine(folder, PresetsFileName), presets);
+        return true;
+    }
+
+    /// <summary>Removes a saved preset. False when there is no preset with that name.</summary>
+    public bool DeleteUserPreset(string name)
+    {
+        var presets = LoadUserPresets();
+        if (!presets.Remove(name))
+        {
+            return false;
+        }
+
+        WriteJson(Path.Combine(folder, PresetsFileName), presets);
+        return true;
+    }
+
     /// <summary>A settings file given to the command line tool; never changed or copied.</summary>
     public static WizardSettings? LoadFile(string path)
     {

@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
     /// <param name="isWatchBatch">A run started by the watch folder: the log is kept and nothing goes to the Recycle Bin.</param>
     private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false)
     {
-        string diskProblem = previewOnly ? "" : DiskSpace.ProblemFor(Settings.OutputFolder);
+        string diskProblem = previewOnly ? "" : DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder));
         if (diskProblem.Length > 0)
         {
             Dialogs.ShowProblem(diskProblem);

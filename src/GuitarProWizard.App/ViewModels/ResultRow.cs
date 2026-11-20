@@ -10,7 +10,12 @@ public sealed class ResultRow
 {
     private const string NoteSeparator = "; ";
 
+    /// <summary>The song's path inside the songs folder: the key of the row (the table shows SongName, its tooltip shows this).</summary>
     public string File { get; init; } = "";
+
+    /// <summary>Only the song's file name, so songs in Artist\Album folders can be told apart at a glance.</summary>
+    public string SongName => Path.GetFileName(File);
+
     public string Part { get; init; } = "";
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";
@@ -32,7 +37,7 @@ public sealed class ResultRow
     public string WhyNotPlayable { get; init; } = "";
 
     /// <summary>The name shown while the row plays, like "song.gp, part 2".</summary>
-    public string PlayName => Part.Length > 0 ? $"{File}, part {Part}" : File;
+    public string PlayName => Part.Length > 0 ? $"{SongName}, part {Part}" : SongName;
 
     /// <summary>The same rows as report.csv (see ReportRows), so song warnings and failures show in the app too.</summary>
     public static IEnumerable<ResultRow> FromFileReport(FileReport file) => ReportRows.Of(file).Select(FromRow);

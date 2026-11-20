@@ -5,8 +5,11 @@ using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Core.Settings;
 
-/// <summary>A settings problem. Field is the setting path, e.g. "Split.BarsPerPart" or "Tracks.Operations[0]".</summary>
-public sealed record SettingsProblem(string Field, string Message)
+/// <summary>
+/// A settings problem. Field is the setting path, e.g. "Split.BarsPerPart" or "Tracks.Operations[0]".
+/// IsMissingInput: the field is simply still empty (a to-do, not a mistake), so the window waits to show it until the buyer touches the field.
+/// </summary>
+public sealed record SettingsProblem(string Field, string Message, bool IsMissingInput = false)
 {
     /// <summary>The field name of track operation row "index", so the app can show the problem next to that row.</summary>
     public static string OperationField(int index) => $"Tracks.Operations[{index}]";
@@ -37,16 +40,18 @@ public static class SettingsValidator
 
     private static void CheckFolders(WizardSettings settings, List<SettingsProblem> problems)
     {
-        string input = settings.Input.InputFolder;
-        string output = settings.Output.OutputFolder;
-        if (string.IsNullOrWhiteSpace(input) || !Directory.Exists(input))
+        string input = FolderPaths.Clean(settings.Input.InputFolder);
+        string output = FolderPaths.Clean(settings.Output.OutputFolder);
+        CheckInputFolder(input, problems);
+
+        if (settings.Input.FileTypes.Count == 0)
         {
-            problems.Add(new("Input.InputFolder", "Choose your songs folder (step 1 on the Start tab); it must exist."));
+            problems.Add(new("Input.FileTypes", "Choose at least one file type."));
         }
 
-        if (string.IsNullOrWhiteSpace(output))
+        if (output.Length == 0)
         {
-            problems.Add(new("Output.OutputFolder", "Choose where to save the new files (step 3 on the Start tab)."));
+            problems.Add(new("Output.OutputFolder", "Choose where to save the new files (step 3 on the Start tab).", IsMissingInput: true));
             return;
         }
 
@@ -55,11 +60,107 @@ public static class SettingsValidator
         {
             problems.Add(new("Output.OutputFolder", "The save folder must be different from the songs folder and must not contain it."));
         }
-
-        if (settings.Input.FileTypes.Count == 0)
+        else
         {
-            problems.Add(new("Input.FileTypes", "Choose at least one file type."));
+            CheckSaveFolder(output, problems);
         }
+    }
+
+    private static void CheckInputFolder(string input, List<SettingsProblem> problems)
+    {
+        const string Field = "Input.InputFolder";
+        if (input.Length == 0)
+        {
+            problems.Add(new(Field, "Choose your songs folder (step 1 on the Start tab); it must exist.", IsMissingInput: true));
+        }
+        else if (File.Exists(input))
+        {
+            problems.Add(new(Field, "That is a song file; choose the folder that holds it."));
+        }
+        else if (!Directory.Exists(input))
+        {
+            problems.Add(new(Field, "The songs folder does not exist. Choose the folder that holds your songs."));
+        }
+    }
+
+    /// <summary>A save folder that does not exist yet is fine on a drive that is there: the run creates it.</summary>
+    private static void CheckSaveFolder(string output, List<SettingsProblem> problems)
+    {
+        string reason = SaveFolderProblem(output);
+        if (reason.Length > 0)
+        {
+            problems.Add(new("Output.OutputFolder", $"The save folder cannot be used: {reason}. Choose another folder."));
+        }
+    }
+
+    /// <summary>Why the folder can never be made or written to, or "" when it exists or can be created.</summary>
+    private static string SaveFolderProblem(string folder)
+    {
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(folder);
+        }
+        catch (PathTooLongException)
+        {
+            return "the folder name is too long";
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException)
+        {
+            return $"the folder name has characters Windows does not allow ({InvalidCharactersText})";
+        }
+
+        string root = Path.GetPathRoot(fullPath) ?? "";
+        foreach (string name in fullPath[root.Length..].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+        {
+            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                return $"the folder name has characters Windows does not allow ({InvalidCharactersText})";
+            }
+        }
+
+        // A network folder (\\server\share) is not checked: asking a server that is away would make the window wait.
+        bool isDriveLetter = root.Length == 3 && root[1] == Path.VolumeSeparatorChar;
+        if (!isDriveLetter)
+        {
+            return "";
+        }
+
+        if (Directory.Exists(fullPath))
+        {
+            return "";
+        }
+
+        if (File.Exists(fullPath))
+        {
+            return "a file with that name already exists";
+        }
+
+        if (!Directory.Exists(root))
+        {
+            return $"the drive {root[..2]} is not available";
+        }
+
+        return FileInsideThePath(fullPath);
+    }
+
+    private const string InvalidCharactersText = "< > : \" | ? *";
+
+    /// <summary>A file where a folder is needed ("C:\notes.txt\out"), or "" when the first folder that exists is a folder.</summary>
+    private static string FileInsideThePath(string fullPath)
+    {
+        string? parent = Path.GetDirectoryName(fullPath);
+        while (!string.IsNullOrEmpty(parent) && !Directory.Exists(parent))
+        {
+            if (File.Exists(parent))
+            {
+                return $"\"{Path.GetFileName(parent)}\" is a file, not a folder";
+            }
+
+            parent = Path.GetDirectoryName(parent);
+        }
+
+        return "";
     }
 
     private static void CheckSplit(SplitSettings split, List<SettingsProblem> problems)
@@ -111,7 +212,9 @@ public static class SettingsValidator
             string message = TrackOperationRunner.Validate(tracks.Operations[index]);
             if (message.Length > 0)
             {
-                problems.Add(new(SettingsProblem.OperationField(index), $"Track operation {index + 1}: {message}"));
+                TrackOperationSettings operation = tracks.Operations[index];
+                bool isMissingRule = SettingRules.UsesTrackRule(operation.Kind) && string.IsNullOrWhiteSpace(operation.Rule);
+                problems.Add(new(SettingsProblem.OperationField(index), $"Track operation {index + 1}: {message}", isMissingRule));
             }
         }
     }
