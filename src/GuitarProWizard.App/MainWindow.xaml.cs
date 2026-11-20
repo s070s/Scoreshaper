@@ -38,9 +38,6 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
-        // F5 and Ctrl+Enter are set here, with the commands themselves, so they work wherever the keyboard focus is.
-        InputBindings.Add(new System.Windows.Input.KeyBinding(viewModel.PreviewCommand, System.Windows.Input.Key.F5, System.Windows.Input.ModifierKeys.None));
-        InputBindings.Add(new System.Windows.Input.KeyBinding(viewModel.ProcessCommand, System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control));
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         // The Log tab opens at the newest line, not at the top.
         LogList.IsVisibleChanged += (_, _) => QueueLogScroll();
@@ -88,6 +85,28 @@ public partial class MainWindow : Window
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         menu.DataContext = DataContext;
         menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// F5 runs Preview and Ctrl+Enter runs Process, wherever the keyboard focus is. This is checked while the key tunnels down,
+    /// because a focused button or the results table would otherwise take Enter before a key binding saw it.
+    /// </summary>
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        bool isPreviewKey = e.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None;
+        bool isProcessKey = e.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control;
+        if (e.IsRepeat || !(isPreviewKey || isProcessKey))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        System.Windows.Input.ICommand command = isPreviewKey ? viewModel.PreviewCommand : viewModel.ProcessCommand;
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
     }
 
     /// <summary>Space on the selected row does what the Play button does.</summary>
@@ -243,6 +262,12 @@ public partial class MainWindow : Window
             AnnounceChangeOf(WatchingNoticeText);
         }
 
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin)
+        {
+            // A focused control that greys out at the start of a run takes the keyboard focus away; keep it in this window.
+            Focus();
+        }
+
         bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
         if (runEnded)
         {
@@ -264,7 +289,7 @@ public partial class MainWindow : Window
         {
             if (notice.IsVisible)
             {
-                UIElementAutomationPeer.FromElement(notice)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+                UIElementAutomationPeer.CreatePeerForElement(notice)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             }
         });
     }
@@ -279,7 +304,7 @@ public partial class MainWindow : Window
 
         string summary = $"{viewModel.CardTitle}. {viewModel.DoneLabel} {viewModel.SuccessfulCount}. Failed {viewModel.FailedCount}.";
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-            UIElementAutomationPeer.FromElement(CardTitleText)?.RaiseNotificationEvent(
+            UIElementAutomationPeer.CreatePeerForElement(CardTitleText)?.RaiseNotificationEvent(
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
     }
 
