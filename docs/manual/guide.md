@@ -60,7 +60,7 @@ ignored.
 
 1. Preset **Practice loops: 4 bars, each once** (or **Split + match + remove duplicates** for longer parts).
 2. Process. Each song becomes numbered parts (`Song - 01 - Intro.gp`, `Song - 02 - Verse.gp` …); a loop that
-   sounds like an earlier one is left out, so you practise each riff once.
+   sounds like an earlier one is left out, so you practice each riff once.
 3. The **Bars** column tells you where each part comes from in the original song.
 
 ### A library of 1-bar riffs, each once in all your songs
@@ -326,7 +326,7 @@ and nothing is written for it. Songs in low tunings with high solos fail most of
 **Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).
 
 **What does "Same music as Part 9" mean?** The part has exactly the same music as Part 9, so it is left out and you
-practise that riff once. The part is shown as skipped, not as an error. The file named after "saved as" holds that music.
+practice that riff once. The part is shown as skipped, not as an error. The file named after "saved as" holds that music.
 
 **Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.
