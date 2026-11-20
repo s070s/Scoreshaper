@@ -36,6 +36,12 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(PlayStatus))]
     private string playProblem = "";
 
+    /// <summary>Set while the selected part's file is gone from the disk: Play is off and this sentence is its tooltip.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayToolTip))]
+    [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
+    private string missingFileText = "";
+
     partial void OnPlayingRowChanged(ResultRow? value) => RefreshLineTimer();
 
     /// <summary>The button stops the sound when the selected part is the one playing (or nothing is selected).</summary>
@@ -58,14 +64,50 @@ public sealed partial class MainViewModel
                 return PickPartText;
             }
 
-            return SelectedResult.WhyNotPlayable.Length > 0 ? SelectedResult.WhyNotPlayable : PlayText;
+            if (SelectedResult.WhyNotPlayable.Length > 0)
+            {
+                return SelectedResult.WhyNotPlayable;
+            }
+
+            return MissingFileText.Length > 0 ? MissingFileText : PlayText;
         }
     }
 
-    /// <summary>"Playing: song, part 2" while a part plays, or the problem of the last try.</summary>
-    public string PlayStatus => PlayingRow != null ? $"Playing: {PlayingRow.PlayName}" : PlayProblem;
+    /// <summary>The one place for messages: "Playing: song, part 2" while a part plays, else the problem of the last try, else why the selected part shows no picture.</summary>
+    public string PlayStatus
+    {
+        get
+        {
+            if (PlayingRow != null)
+            {
+                return $"Playing: {PlayingRow.PlayName}";
+            }
 
-    private bool CanPlay() => StopsSound || (SelectedResult != null && SelectedResult.WhyNotPlayable.Length == 0);
+            return PlayProblem.Length > 0 ? PlayProblem : PreviewProblem;
+        }
+    }
+
+    private bool CanPlay() => StopsSound || (SelectedResult != null && SelectedResult.WhyNotPlayable.Length == 0 && MissingFileText.Length == 0);
+
+    /// <summary>
+    /// A click on another part while one plays is a clear request: the sound switches to it at once, or stops when that
+    /// part cannot be played (its reason shows in the message place).
+    /// </summary>
+    private void SwitchSoundToSelection(ResultRow? row)
+    {
+        if (PlayingRow == null || row == null || row == PlayingRow)
+        {
+            return;
+        }
+
+        if (row.WhyNotPlayable.Length > 0)
+        {
+            StopPlaying("");
+            return;
+        }
+
+        _ = PlayAsync();
+    }
 
     /// <summary>Plays the selected part, or stops the sound. A part saved only as Guitar Pro is converted off the window's thread.</summary>
     [RelayCommand(CanExecute = nameof(CanPlay), AllowConcurrentExecutions = true)]
@@ -74,6 +116,8 @@ public sealed partial class MainViewModel
         if (StopsSound)
         {
             StopPlaying("");
+            // After Stop the line is back at 0:00; a place the musician picks while nothing plays is where Play starts.
+            PreviewSeconds = 0;
             return;
         }
 
