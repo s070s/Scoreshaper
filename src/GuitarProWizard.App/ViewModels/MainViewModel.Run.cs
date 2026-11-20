@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -84,6 +85,19 @@ public sealed partial class MainViewModel
 
     public bool HasKeyChoices => KeyChoiceRows.Count > 0;
 
+    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay on the Keys tab.</summary>
+    private readonly List<(string File, string Key)> movedKeyChoices = [];
+
+    /// <summary>Rows of songs still waiting for a key when a second pass starts.</summary>
+    private List<KeyChoiceRow> keptWaitingRows = [];
+
+    /// <summary>The tooltip of "Move chosen songs": says why it is greyed when no song has a key yet.</summary>
+    public string MoveChosenSongsHint => KeyChoiceRows.Any(IsPicked)
+        ? "Process only the songs with a picked key, moving each from that key to the target key."
+        : "Pick a key for at least one song first.";
+
+    private static bool IsPicked(KeyChoiceRow row) => !row.IsMoved && row.ChosenKey.Length > 0;
+
     private bool CanRun() => !IsRunning && !IsWatching && !HasProblems;
 
     partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
@@ -109,16 +123,25 @@ public sealed partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanMoveChosenSongs))]
     private Task MoveChosenSongsAsync()
     {
-        var chosenFiles = KeyChoiceRows.Where(row => row.ChosenKey.Length > 0).Select(row => row.File).ToList();
-        return RunBatchAsync(previewOnly: false, chosenFiles);
+        var pickedRows = KeyChoiceRows.Where(IsPicked).ToList();
+        foreach (var row in pickedRows)
+        {
+            // A key filled in from the file's signature is saved only now, when the buyer confirms it by pressing the button.
+            Settings.SetKeyChoice(row.File, row.ChosenKey);
+            movedKeyChoices.RemoveAll(moved => moved.File == row.File);
+            movedKeyChoices.Add((row.File, row.ChosenKey));
+        }
+
+        return RunBatchAsync(previewOnly: false, pickedRows.Select(row => row.File).ToList());
     }
 
-    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(row => row.ChosenKey.Length > 0);
+    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(IsPicked);
 
     private void OnKeyChosen(string file, string key)
     {
         Settings.SetKeyChoice(file, key);
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]
@@ -138,6 +161,12 @@ public sealed partial class MainViewModel
             return;
         }
 
+        if (onlyFiles == null)
+        {
+            // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.
+            movedKeyChoices.Clear();
+        }
+
         WizardSettings runSettings = Settings.ToSettings();
         if (isWatchBatch && runSettings.Library.ExactCopies == CopyMode.RecycleBin)
         {
@@ -146,6 +175,8 @@ public sealed partial class MainViewModel
         }
 
         SaveLastSettings();
+        // The second pass only runs some songs; the other songs still waiting for a key keep their rows (PrepareForRun clears them).
+        keptWaitingRows = onlyFiles == null ? [] : KeyChoiceRows.Where(row => !row.IsMoved).ToList();
         PrepareForRun(previewOnly, keepLog: isWatchBatch);
 
         using var runCancellation = new CancellationTokenSource();
@@ -283,13 +314,64 @@ public sealed partial class MainViewModel
         KeyChoiceRows.Clear();
         foreach (FileReport file in result.SongsNeedingKeyChoice)
         {
-            var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
-            string chosen = Settings.KeyChoices.FirstOrDefault(choice => choice.File == file.RelativePath)?.Key ?? "";
-            KeyChoiceRows.Add(new KeyChoiceRow(file.RelativePath, candidates, candidates.Contains(chosen) ? chosen : "", OnKeyChosen));
+            KeyChoiceRows.Add(WaitingKeyRow(file));
+        }
+
+        var knownFiles = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var kept in keptWaitingRows.Where(row => !knownFiles.Contains(row.File)))
+        {
+            KeyChoiceRows.Add(kept);
+        }
+
+        keptWaitingRows = [];
+
+        foreach (var (movedFile, movedKey) in movedKeyChoices)
+        {
+            var report = result.Files.FirstOrDefault(file => file.RelativePath == movedFile);
+            if (report is { Status: FileStatus.Success })
+            {
+                string movedText = $"Moved: {report.KeyText}";
+                KeyChoiceRows.Add(new KeyChoiceRow(movedFile, [movedKey], "", movedKey, OnKeyChosen, movedText));
+            }
         }
 
         OnPropertyChanged(nameof(HasKeyChoices));
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// A row for a tied song. A key picked earlier is shown (and forgotten when the song file changed since). The file's
+    /// own key signature is only named in the row text: it never fills in the choice, the buyer picks.
+    /// </summary>
+    private KeyChoiceRow WaitingKeyRow(FileReport file)
+    {
+        var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
+        string chosen = EarlierKeyChoice(file, candidates);
+        string fitText = file.Facts?.Key.FitText ?? "";
+        if (file.Facts?.Key.FileSignatureKey is MusicalKey signed)
+        {
+            fitText += $"; the file's key signature says {signed.Text}";
+        }
+
+        return new KeyChoiceRow(file.RelativePath, candidates, fitText, chosen, OnKeyChosen);
+    }
+
+    private string EarlierKeyChoice(FileReport file, List<string> candidates)
+    {
+        var choice = Settings.KeyChoices.FirstOrDefault(candidate => candidate.File == file.RelativePath);
+        if (choice == null)
+        {
+            return "";
+        }
+
+        if (!choice.IsCurrentFor(file.SourcePath))
+        {
+            Settings.SetKeyChoice(file.RelativePath, "");
+            return "";
+        }
+
+        return candidates.Contains(choice.Key) ? choice.Key : "";
     }
 
     private void AddSummaryToLog(BatchResult result)

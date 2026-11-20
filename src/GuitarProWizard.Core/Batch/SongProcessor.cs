@@ -41,6 +41,9 @@ public sealed partial class SongProcessor
         filter = new SongFilter(settings.Library);
     }
 
+    /// <summary>Ends the reason of a song that failed because a note cannot be played after the change.</summary>
+    private const string NothingWrittenText = "Nothing was written for this song.";
+
     public const string CatalogOnlyReason = "Described in the catalog (no song files are written).";
 
     public FileReport Process(string sourcePath, string relativePath, Action<double> reportProgress, CancellationToken token)
@@ -208,7 +211,7 @@ public sealed partial class SongProcessor
     private LoadedSong? ChangePitch(FileReport report, LoadedSong song)
     {
         var key = report.Facts!.Key;
-        var planned = PitchPlanner.Plan(song.Score, key, settings.Pitch, KeyChoiceFor(report.RelativePath));
+        var planned = PitchPlanner.Plan(song.Score, key, settings.Pitch, KeyChoiceFor(report));
         report.Warnings.AddRange(planned.Warnings);
         if (planned.NeedsKeyChoice.Length > 0)
         {
@@ -242,11 +245,16 @@ public sealed partial class SongProcessor
             }
             catch (PitchException secondError)
             {
-                throw new PitchException($"Neither way fits. Moving {firstSemitones:+0;-0} semitones: {firstError.Message} " +
-                    $"Moving {plan.Semitones:+0;-0} semitones: {secondError.Message}");
+                throw new PitchException($"Neither way fits. Moving {MoveText(firstSemitones)}: {firstError.Message} " +
+                    $"Moving {MoveText(plan.Semitones)}: {secondError.Message} {NothingWrittenText} Try another target key or tuning.");
             }
 
             report.Warnings.Add($"The shorter move did not fit ({firstError.Message.TrimEnd('.')}), so the song moved the other way.");
+        }
+        catch (PitchException error)
+        {
+            string nextStep = plan.Semitones == 0 ? "Try another tuning." : "Try a smaller move or the other direction.";
+            throw new PitchException($"{error.Message} {NothingWrittenText} {nextStep}");
         }
 
         ScoreCopier.ForgetSourceBytes(song.Score);
@@ -282,22 +290,38 @@ public sealed partial class SongProcessor
         if (plan.Semitones != 0)
         {
             report.KeyAfter = plan.ToKey?.Text ?? "";
-            report.Changes.Add($"Moved {plan.Semitones:+0;-0} semitones");
+            report.KeyBefore = plan.FromKey?.Text ?? "";
+            report.MovedWithUnclearKey = plan.ToKey == null && report.Facts?.Key.IsUnclear == true;
+            report.Changes.Add($"Moved {MoveText(plan.Semitones)}");
         }
 
         foreach (int trackIndex in plan.NewTunings.Keys.Order())
         {
-            string newTuning = SongFacts.TuningName(changed.Tracks[trackIndex]);
+            var track = changed.Tracks[trackIndex];
+            string newTuning = SongFacts.TuningName(track);
             if (newTuning != oldTunings[trackIndex])
             {
-                report.Changes.Add($"{changed.Tracks[trackIndex].Name}: {oldTunings[trackIndex]} → {newTuning}");
+                // The buyer's own wording for the tuning ("Drop D" stays "Drop D" on a 7-string), not the name of its lowest string.
+                string newTuningText = Tunings.RetuneName(plan.NewTunings[trackIndex].LowToHigh, Tunings.IsBass(track));
+                report.Changes.Add($"{track.Name}: {oldTunings[trackIndex]} → {newTuningText}");
             }
         }
     }
 
-    /// <summary>The key picked for this song on the Keys tab of the results, or "".</summary>
-    private string KeyChoiceFor(string relativePath) =>
-        settings.Input.KeyChoices.FirstOrDefault(choice => choice.File.Equals(relativePath, StringComparison.OrdinalIgnoreCase))?.Key ?? "";
+    /// <summary>"up 1 semitone", "down 5 semitones".</summary>
+    private static string MoveText(int semitones)
+    {
+        string unit = Math.Abs(semitones) == 1 ? "semitone" : "semitones";
+        return $"{(semitones > 0 ? "up" : "down")} {Math.Abs(semitones)} {unit}";
+    }
+
+    /// <summary>The key picked for this song on the Keys tab of the results, or "" (also when the song file changed since).</summary>
+    private string KeyChoiceFor(FileReport report)
+    {
+        var choice = settings.Input.KeyChoices.FirstOrDefault(
+            candidate => candidate.File.Equals(report.RelativePath, StringComparison.OrdinalIgnoreCase));
+        return choice != null && choice.IsCurrentFor(report.SourcePath) ? choice.Key : "";
+    }
 
     private LoadedSong ApplyBeforeSplitOperations(FileReport report, LoadedSong song)
     {
@@ -532,9 +556,10 @@ public sealed partial class SongProcessor
             partLine.Add(job.Group.Name);
         }
 
-        var keyNow = report.KeyAfter.Length > 0 && KeyNames.TryParse(report.KeyAfter, out MusicalKey moved) ? moved : report.Facts?.Key.Key;
-        string keyText = keyNow?.Text ?? "";
-        string details = keyText.Length > 0 ? $"Key {keyText}" : "";
+        // The song is already the moved score, so its signature has moved with the key.
+        var keyNow = KeyNames.TryParse(report.KeyAfter, out MusicalKey movedKey) ? movedKey : report.Facts?.Key.Key;
+        int signature = KeyFinder.MainSignature(song.Score);
+        string details = KeyFinder.SheetKeyText(keyNow, signature);
         return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
     }
 

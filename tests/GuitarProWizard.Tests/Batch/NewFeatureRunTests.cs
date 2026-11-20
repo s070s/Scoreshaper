@@ -71,6 +71,7 @@ public sealed class NewFeatureRunTests : IDisposable
 
         Assert.Equal(FileStatus.Failed, file.Status);
         Assert.Contains("lower than the lowest string", file.Reason);
+        Assert.Contains("Nothing was written for this song. Try a smaller move or the other direction.", file.Reason);
         Assert.False(Directory.Exists(output) && Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length > 0);
     }
 
@@ -94,7 +95,102 @@ public sealed class NewFeatureRunTests : IDisposable
 
         var moved = Assert.Single(second.Files);
         Assert.Equal(FileStatus.Success, moved.Status);
-        Assert.Equal(["Moved -5 semitones"], moved.Changes);
+        Assert.Equal(["Moved down 5 semitones"], moved.Changes);
+        Assert.Contains("key chosen earlier: D/Bm", moved.Warnings);
+        Assert.Equal("D/Bm → A/F#m", moved.KeyText);
+    }
+
+    [Fact]
+    public async Task Transpose_TiedSongBySemitones_ShowsThatItsKeyIsUnclear()
+    {
+        AddSong("riff.gp", PentatonicRiff);
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Equal("(key unclear)", file.KeyText);
+    }
+
+    [Theory]
+    [InlineData(1, "Moved up 1 semitone")]
+    [InlineData(2, "Moved up 2 semitones")]
+    [InlineData(-1, "Moved down 1 semitone")]
+    [InlineData(-5, "Moved down 5 semitones")]
+    public async Task Transpose_SaysUpOrDownWithTheRightPlural(int semitones, string expected)
+    {
+        AddSong("scale.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = semitones;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal([expected], file.Changes);
+    }
+
+    [Fact]
+    public async Task MoveToKey_KeyChosenForAnOlderVersionOfTheSongIsForgotten()
+    {
+        AddSong("riff.gp", PentatonicRiff);
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "A/F#m";
+        settings.Input.KeyChoices.Add(new KeyChoice { File = "riff.gp", Key = "D/Bm", Stamp = "1-1" });
+
+        var result = await Run(settings);
+
+        Assert.Single(result.SongsNeedingKeyChoice);
+    }
+
+    [Fact]
+    public async Task MoveToKey_TiedSongWithAFileSignatureStillWaits()
+    {
+        AddSong("riff.gp", "\\title \"Riff\" . \\ks G :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "A/F#m";
+
+        var result = await Run(settings);
+
+        var waiting = Assert.Single(result.SongsNeedingKeyChoice);
+        Assert.Equal(FileStatus.Skipped, waiting.Status);
+        Assert.Contains("Key unclear", waiting.Reason);
+    }
+
+    [Fact]
+    public async Task MoveToKey_NothingFitsEitherWay_SaysWhatHappenedAndWhatToTry()
+    {
+        // E major with the open low E and a fret-24 E6: up 1 and down 11 both leave a note without a place.
+        AddSong("wide.gp", "\\title \"Wide\" . :4 0.6 2.5 4.5 2.4 | 4.4 1.4 1.3 2.3 | 24.1 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "F/Dm";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Failed, file.Status);
+        Assert.Contains("up 1 semitone", file.Reason);
+        Assert.Contains("down 11 semitones", file.Reason);
+        Assert.Contains("Nothing was written for this song. Try another target key or tuning.", file.Reason);
+        Assert.DoesNotContain("tied or slid", file.Reason);
+    }
+
+    [Fact]
+    public async Task Retune_NoteCannotBePlayed_SuggestsAnotherTuning()
+    {
+        // The low D of Drop D has no string in standard tuning.
+        AddSong("dropd.gp", "\\title \"D\" . \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Retune = RetuneTarget.Standard;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Failed, file.Status);
+        Assert.Contains("Nothing was written for this song. Try another tuning.", file.Reason);
+        Assert.DoesNotContain("smaller move", file.Reason);
     }
 
     [Fact]
@@ -109,7 +205,7 @@ public sealed class NewFeatureRunTests : IDisposable
         var file = (await Run(settings)).Files.Single();
 
         Assert.Equal(FileStatus.Success, file.Status);
-        Assert.Equal(["Moved +8 semitones"], file.Changes);
+        Assert.Equal(["Moved up 8 semitones"], file.Changes);
         Assert.Contains(file.Warnings, warning => warning.Contains("moved the other way"));
     }
 

@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Pitch;
 
 /// <summary>
 /// The key found from the notes. Candidates are the keys that hold the most note time (several when they tie).
-/// Key is set when the result is certain: one best key, or a tie that the file's own key signature settles.
+/// Key is set only when the result is certain: one best key. A tie is always listed and never guessed.
 /// </summary>
 public sealed class KeyResult
 {
@@ -13,6 +13,12 @@ public sealed class KeyResult
 
     public required IReadOnlyList<MusicalKey> Candidates { get; init; }
     public MusicalKey? Key { get; init; }
+
+    /// <summary>
+    /// For a tie: the tied key that the file's own key signature names, when the file really has one (a signature of C
+    /// counts as none, because MIDI files and many exports always say C). It only pre-selects the choice, it never settles it.
+    /// </summary>
+    public MusicalKey? FileSignatureKey { get; init; }
 
     /// <summary>Share of the note time (0 to 1) that lies on the seven notes of the best key(s).</summary>
     public required double Coverage { get; init; }
@@ -24,16 +30,39 @@ public sealed class KeyResult
     public string Text => Key?.Text ?? string.Join(" | ", Candidates.Select(candidate => candidate.Text));
 
     public string CoverageText => HasNotes ? $"{Math.Round(Coverage * 100)}%" : "";
+
+    /// <summary>"fits C/Am, F/Dm and G/Em equally" for a tie, "fits all 12 keys equally" when every key fits, else "".</summary>
+    public string FitText
+    {
+        get
+        {
+            if (!IsUnclear)
+            {
+                return "";
+            }
+
+            if (Candidates.Count == KeyNames.KeyCount)
+            {
+                return $"fits all {KeyNames.KeyCount} keys equally";
+            }
+
+            var names = Candidates.Select(candidate => candidate.Text).ToList();
+            return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} equally";
+        }
+    }
 }
 
 /// <summary>
 /// Finds a song's key from the pitches it really plays (spec "Key"). Every pitched note adds its sounding time to its
-/// pitch class; the key whose seven notes hold the most of that time wins. Key signatures do not decide the key: the
-/// file's signature only breaks an exact tie between keys and chooses the spelling of the key it names.
+/// pitch class; the key whose seven notes hold the most of that time wins. Key signatures do not decide the key: a tie
+/// between keys stays a tie (the file's signature only pre-selects the choice) and the signature chooses the spelling of
+/// the key it names.
 /// Drum tracks and dead (muted) notes have no pitch and are left out.
 /// </summary>
 public static class KeyFinder
 {
+    private const int NoSignature = 0;
+
     public static KeyResult Find(Score score)
     {
         long[] timePerPitchClass = PitchClassTime(score);
@@ -56,21 +85,37 @@ public static class KeyFinder
         return new KeyResult
         {
             Candidates = candidates,
-            Key = ChooseKey(candidates, fileSignature),
+            Key = candidates.Count == 1 ? candidates[0] : null,
+            FileSignatureKey = candidates.Count == 1 ? null : SignatureKey(candidates, fileSignature),
             Coverage = best / (double)totalTime,
         };
     }
 
-    /// <summary>One best key is certain; in a tie, the file's own key signature settles it when it names one of the tied keys.</summary>
-    private static MusicalKey? ChooseKey(List<MusicalKey> candidates, int fileSignature)
+    /// <summary>The tied key the file's key signature names; null when the file has no real signature (C) or it names none of them.</summary>
+    private static MusicalKey? SignatureKey(List<MusicalKey> candidates, int fileSignature)
     {
-        if (candidates.Count == 1)
+        if (fileSignature == NoSignature)
         {
-            return candidates[0];
+            return null;
         }
 
-        var signed = candidates.Where(candidate => candidate.Signature == fileSignature).ToList();
-        return signed.Count == 1 ? signed[0] : null;
+        var named = candidates.Where(candidate => candidate.Signature == fileSignature).ToList();
+        return named.Count == 1 ? named[0] : null;
+    }
+
+    /// <summary>
+    /// The key line of a printed sheet ("Key D/Bm"), or "" for a tie. A key found from the notes that the file's own
+    /// signature does not name is marked, so the sheet never contradicts the file silently.
+    /// </summary>
+    public static string SheetKeyText(MusicalKey? key, int fileSignature)
+    {
+        if (key is not MusicalKey found)
+        {
+            return "";
+        }
+
+        bool signatureNamesIt = KeyNames.ClassOfSignature(fileSignature) == found.Class;
+        return signatureNamesIt ? $"Key {found.Text}" : $"Key {found.Text} (found from the notes)";
     }
 
     /// <summary>The file's spelling when its key signature names this key (Gb/Ebm stays Gb/Ebm), else the usual one.</summary>

@@ -66,6 +66,55 @@ public sealed class RepitchTests
     }
 
     [Fact]
+    public void Transpose_FailsWithAPlainSentenceWhenANoteIsTooHigh()
+    {
+        // Fret 24 on the high E string is E6; one semitone up is F6, above the last fret.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 24.1 r r r |");
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = 1 }));
+
+        Assert.Contains("Bar 1", error.Message);
+        Assert.Contains("F6", error.Message);
+        Assert.Contains("would be higher than fret 24", error.Message);
+        Assert.DoesNotContain("tied or slid", error.Message);
+    }
+
+    [Fact]
+    public void Transpose_FailsWithAPlainSentenceWhenATrillIsTooHigh()
+    {
+        // The note itself still fits at fret 21, but its trill (fret 24 now) would need fret 25.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 20.1{tr 24 16} r r r |");
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = 1 }));
+
+        Assert.Contains("its trill would go above fret 24", error.Message);
+        Assert.DoesNotContain("tied or slid", error.Message);
+    }
+
+    [Fact]
+    public void Retune_ToDropD_SaysAlreadyInInTheBuyersWordingOnASevenString()
+    {
+        // 7-string in Drop D (low A): NameOf calls it "Drop A", the buyer chose "Drop D".
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tuning E4 B3 G3 D3 A2 E2 A1 :4 0.7 3.7 5.7 r |");
+        var settings = new PitchSettings { Retune = RetuneTarget.DropD };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Contains(planned.Warnings, warning => warning.StartsWith("Already in Drop D (7-string: low A) tuning", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Retune_ToStandard_SaysWhenATrackIsAlreadyInIt()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 3.6 5.6 r |");
+        var settings = new PitchSettings { Retune = RetuneTarget.Standard };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Contains(planned.Warnings, warning => warning.StartsWith("Already in standard tuning", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void FailedChange_LeavesTheSongExactlyAsItWas()
     {
         // The guitar track could move, but the bass's low E cannot go 3 semitones down: nothing may change.
@@ -241,6 +290,21 @@ public sealed class RepitchTests
         Assert.Equal("Standard", Tunings.NameOf([28, 33, 38, 43], true));
         Assert.Equal("DADGAD", Tunings.NameOf([38, 45, 50, 55, 57, 62], false));
         Assert.Equal("E A D G C F", Tunings.NameOf([40, 45, 50, 55, 60, 65], false));
+    }
+
+    [Theory]
+    [InlineData(RetuneTarget.DropD, 7, false, "Drop D (7-string: low A)")]
+    [InlineData(RetuneTarget.DropC, 8, false, "Drop C (8-string: low D)")]
+    [InlineData(RetuneTarget.DropCSharp, 8, false, "Drop C# (8-string: low D#)")]
+    [InlineData(RetuneTarget.DropD, 5, true, "Drop D (5-string: low A)")]
+    [InlineData(RetuneTarget.DropD, 6, false, "Drop D")]
+    [InlineData(RetuneTarget.DropC, 4, true, "Drop C")]
+    [InlineData(RetuneTarget.EbStandard, 7, false, "Eb standard")]
+    public void RetuneName_KeepsTheBuyersWordingAndNamesTheLowString(RetuneTarget target, int strings, bool isBass, string expected)
+    {
+        var tuning = Tunings.TargetFor(target, strings, isBass, [])!;
+
+        Assert.Equal(expected, Tunings.RetuneName(tuning, isBass));
     }
 
     [Fact]

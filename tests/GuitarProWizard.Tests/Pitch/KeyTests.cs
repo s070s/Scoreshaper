@@ -69,14 +69,141 @@ public sealed class KeyTests
         Assert.Equal("D/Bm | G/Em | A/F#m", key.Text);
     }
 
-    [Fact]
-    public void Find_TieIsSettledByAMatchingKeySignatureOnly()
+    [Theory]
+    [InlineData("\\ks G")]
+    [InlineData("\\ks F")]
+    public void Find_TieIsNeverSettledByTheKeySignature(string signature)
     {
-        var withSignature = TestSongs.FromAlphaTex("\\title \"T\" . \\ks G :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
-        var otherSignature = TestSongs.FromAlphaTex("\\title \"T\" . \\ks F :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . {signature} :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
 
-        Assert.Equal("G/Em", KeyFinder.Find(withSignature).Text);
-        Assert.True(KeyFinder.Find(otherSignature).IsUnclear);
+        Assert.True(KeyFinder.Find(score).IsUnclear);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\\ks C")]
+    public void Find_CPentatonicRiff_IsTiedWithOrWithoutASignature(string signature)
+    {
+        // C D E G A fits C/Am, F/Dm and G/Em equally; a missing or default signature must not pick one.
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . {signature} :4 3.5 0.4 2.4 0.3 | 2.3 3.5 0.4 2.4 |");
+
+        var key = KeyFinder.Find(score);
+
+        Assert.True(key.IsUnclear);
+        Assert.Equal("C/Am | F/Dm | G/Em", key.Text);
+    }
+
+    [Fact]
+    public void Find_TwelveNoteSong_IsTiedBetweenEveryKey()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 1.6 2.6 3.6 | 4.6 5.6 6.6 7.6 | 8.6 9.6 10.6 11.6 |");
+
+        var key = KeyFinder.Find(score);
+
+        Assert.True(key.IsUnclear);
+        Assert.Equal(12, key.Candidates.Count);
+    }
+
+    [Fact]
+    public void Find_ClearDMajorSong_StaysDBmUnderASignatureOfC()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ks C :4 0.4 2.4 4.4 0.3 | 2.3 4.3 2.2 3.2 |");
+
+        var key = KeyFinder.Find(score);
+
+        Assert.False(key.IsUnclear);
+        Assert.Equal("D/Bm", key.Text);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\\ks C")]
+    public void Planner_ToKey_DoesNotMoveATiedSong(string signature)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . {signature} :4 3.5 0.4 2.4 0.3 | 2.3 3.5 0.4 2.4 |");
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = "D/Bm" };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Contains("Key unclear", planned.NeedsKeyChoice);
+        Assert.Equal(0, planned.Plan.Semitones);
+    }
+
+    [Fact]
+    public void Planner_ToKey_SaysWhenTheSongIsAlreadyInTheKey()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |");
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = "C/Am" };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Equal(0, planned.Plan.Semitones);
+        Assert.Contains("Already in C/Am", planned.Warnings);
+    }
+
+    [Fact]
+    public void Find_TieNamesTheKeySignatureOnlyWhenTheFileReallyHasOne()
+    {
+        string notes = ":4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |";
+        var matching = KeyFinder.Find(TestSongs.FromAlphaTex($"\\title \"T\" . \\ks G {notes}"));
+        var other = KeyFinder.Find(TestSongs.FromAlphaTex($"\\title \"T\" . \\ks F {notes}"));
+        var none = KeyFinder.Find(TestSongs.FromAlphaTex($"\\title \"T\" . {notes}"));
+
+        Assert.Equal("G/Em", matching.FileSignatureKey?.Text);
+        Assert.Null(other.FileSignatureKey);
+        Assert.Null(none.FileSignatureKey);
+        Assert.True(matching.IsUnclear);
+    }
+
+    [Fact]
+    public void FitText_ListsTheTiedKeys()
+    {
+        var three = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 0.3 | 2.3 3.5 0.4 2.4 |"));
+        var all = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 1.6 2.6 3.6 | 4.6 5.6 6.6 7.6 | 8.6 9.6 10.6 11.6 |"));
+        var clear = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |"));
+
+        Assert.Equal("fits C/Am, F/Dm and G/Em equally", three.FitText);
+        Assert.Equal("fits all 12 keys equally", all.FitText);
+        Assert.Equal("", clear.FitText);
+    }
+
+    [Fact]
+    public void SheetKeyText_PrintsTheFoundKeyAndLeavesOutATie()
+    {
+        var found = new MusicalKey(2, 2);
+
+        Assert.Equal("Key D/Bm", KeyFinder.SheetKeyText(found, 2));
+        Assert.Equal("Key D/Bm (found from the notes)", KeyFinder.SheetKeyText(found, 0));
+        Assert.Equal("", KeyFinder.SheetKeyText(null, 0));
+        var tied = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 0.3 | 2.3 3.5 0.4 2.4 |"));
+        Assert.Equal("", KeyFinder.SheetKeyText(tied.Key, 0));
+    }
+
+    [Fact]
+    public void KeyChoice_IsForgottenWhenTheSongFileChanges()
+    {
+        using var temp = new TempFolder("keychoice");
+        string song = Path.Combine(temp.Path, "riff.gp");
+        File.WriteAllText(song, "one");
+        var choice = new KeyChoice { File = "riff.gp", Key = "G/Em", Stamp = KeyChoice.StampOf(song) };
+        var legacyChoice = new KeyChoice { File = "riff.gp", Key = "G/Em" };
+
+        Assert.True(choice.IsCurrentFor(song));
+        File.WriteAllText(song, "changed");
+
+        Assert.False(choice.IsCurrentFor(song));
+        Assert.True(legacyChoice.IsCurrentFor(song));
+    }
+
+    [Fact]
+    public void Planner_SaysWhenAKeyChosenEarlierIsUsed()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |");
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = "C/Am" };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "G/Em");
+
+        Assert.Contains("key chosen earlier: G/Em", planned.Warnings);
     }
 
     [Fact]
@@ -112,7 +239,7 @@ public sealed class KeyTests
     public void Find_WeighsNotesByHowLongTheySound()
     {
         // Mostly C major with one short F#: C/Am wins and the fit is below 100%.
-        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 3.5 0.4 | :2 2.4 3.4 | :2 0.3 2.3 | :16 2.6 r r r :4 r r r |");
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 3.5 0.4 | :2 2.4 3.4 | :2 0.3 2.3 | :2 0.2 3.2 | :16 2.6 r r r :4 r r r |");
 
         var key = KeyFinder.Find(score);
 
