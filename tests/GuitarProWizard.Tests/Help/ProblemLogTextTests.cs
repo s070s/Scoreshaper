@@ -1,0 +1,34 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests.Help;
+
+public sealed class ProblemLogTextTests
+{
+    [Fact]
+    public void ReadForSupport_ReturnsTheWholeLog()
+    {
+        using var temp = new TempFolder("problem-log-text");
+        string path = Path.Combine(temp.Path, "problem-1.txt");
+        File.WriteAllText(path, "Time: now\r\nSystem.InvalidOperationException: Test problem");
+
+        string text = CrashLog.ReadForSupport(path);
+
+        Assert.Contains("Test problem", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReadForSupport_NoLogSaved_SaysSoInsteadOfThrowing()
+    {
+        Assert.Equal("The problem log could not be saved.", CrashLog.ReadForSupport(""));
+    }
+
+    [Fact]
+    public void ReadForSupport_LogGone_SaysSoInsteadOfThrowing()
+    {
+        using var temp = new TempFolder("problem-log-gone");
+
+        string text = CrashLog.ReadForSupport(Path.Combine(temp.Path, "missing.txt"));
+
+        Assert.Equal("The problem log could not be read.", text);
+    }
+}
