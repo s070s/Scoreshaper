@@ -57,6 +57,7 @@ public static class ExactCopies
     /// <summary>The file that stays: the shortest file name ("Alpha.atex", not "Alpha copy.atex"), then the oldest, then the first by path.</summary>
     private static string KeptFile(List<string> group) =>
         group.OrderBy(file => Path.GetFileName(file).Length)
+            .ThenBy(File.GetCreationTimeUtc)
             .ThenBy(File.GetLastWriteTimeUtc)
             .ThenBy(file => file, StringComparer.OrdinalIgnoreCase)
             .First();

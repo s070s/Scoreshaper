@@ -352,6 +352,38 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task TuningNotice_IsOnlyGivenWhenTheWholeFolderWasRead()
+    {
+        AddSong("a.gp", CMajorRiff);
+        AddSong("b.gp", PentatonicRiff);
+        var settings = WholeSongSettings();
+        settings.Library.Tunings = "Dorp D";
+
+        var picked = await Run(settings, previewOnly: true, onlyFiles: ["a.gp"]);
+        var watched = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None, null, new GuitarProWizard.Core.Watching.WatchSession());
+
+        Assert.DoesNotContain(picked.Notices, notice => notice.StartsWith("No song has the tuning", StringComparison.Ordinal));
+        Assert.DoesNotContain(watched.Notices, notice => notice.StartsWith("No song has the tuning", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task KeepWithSkipSameMusic_TheOriginalIsWrittenNotItsCopyThatSortsFirst()
+    {
+        AddSong("Alpha.gp", CMajorRiff);
+        File.Copy(Path.Combine(input, "Alpha.gp"), Path.Combine(input, "Alpha copy.gp"));
+        var settings = WholeSongSettings();
+        settings.Run.ParallelFiles = false;
+        settings.Library.ExactCopies = CopyMode.Keep;
+        settings.Library.SkipSameMusic = true;
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Success, files.Single(file => file.RelativePath == "Alpha.gp").Status);
+        Assert.Equal(FileStatus.Skipped, files.Single(file => file.RelativePath == "Alpha copy.gp").Status);
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public async Task ReportCsv_HasRelativeOutputs_AppWordsAndBarsAsWords()
     {
         AddSong("a.gp", CMajorRiff);

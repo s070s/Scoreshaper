@@ -8,6 +8,7 @@ using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -35,6 +36,7 @@ public sealed partial class MainViewModel
     private double progressPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardTitle))]
     private string filesText = NoRunYet;
 
     private const string NoRunYet = "No run yet";
@@ -98,6 +100,9 @@ public sealed partial class MainViewModel
     /// <summary>"Ready" after a Preview (nothing was written), "Done" after Process.</summary>
     [ObservableProperty]
     private string doneLabel = DoneWord;
+
+    /// <summary>Start of the log line that names the report folder; a double-click on it opens the folder.</summary>
+    public const string ReportSavedPrefix = "Report saved in ";
 
     private const string DoneWord = "Done";
     private const string ReadyWord = "Ready";
@@ -206,10 +211,9 @@ public sealed partial class MainViewModel
         }
 
         WizardSettings runSettings = Settings.ToSettings();
-        if (isWatchBatch && runSettings.Library.ExactCopies == CopyMode.RecycleBin)
+        if (isWatchBatch)
         {
-            // Nobody may be watching the screen, so copies are only skipped, never moved.
-            runSettings.Library.ExactCopies = CopyMode.Skip;
+            WatchBatch.Apply(runSettings);
         }
 
         SaveLastSettings();
@@ -229,7 +233,12 @@ public sealed partial class MainViewModel
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
-            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles), token);
+            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles, watchSession), token);
+            if (isWatchBatch)
+            {
+                result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
+            }
+
             if (onlyFiles != null)
             {
                 MergeWithLastRun(result);
@@ -275,7 +284,7 @@ public sealed partial class MainViewModel
     private void PrepareForRun(bool previewOnly, bool keepLog = false)
     {
         Results = [];
-        RunNotice = "";
+        RunNotice = WithWatchingNotice("");
         RunSizeNotice = "";
         RunNoticeIsError = false;
         if (!keepLog)
@@ -360,7 +369,7 @@ public sealed partial class MainViewModel
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         FilesText = $"{finished} / {result.Files.Count}";
-        RunNotice = string.Join(Environment.NewLine, result.Notices);
+        RunNotice = WithWatchingNotice(string.Join(Environment.NewLine, result.Notices));
         RunNoticeIsError = result.Failed > 0;
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;
@@ -450,7 +459,7 @@ public sealed partial class MainViewModel
         result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {
-            AddLog($"Report saved in {result.ReportFolder}");
+            AddLog(ReportSavedPrefix + result.ReportFolder);
         }
     }
 

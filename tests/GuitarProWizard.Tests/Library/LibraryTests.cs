@@ -162,9 +162,13 @@ public sealed class LibraryTests
             File.SetLastWriteTimeUtc(path, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
         }
 
-        File.SetLastWriteTimeUtc(second, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        // A file copied today keeps its old write time but has a new creation time: the creation time says which is oldest.
+        File.SetCreationTimeUtc(first, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
+        File.SetCreationTimeUtc(second, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetCreationTimeUtc(third, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
         var byAge = ExactCopies.Find([first, second, third]);
-        File.SetLastWriteTimeUtc(second, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
+        File.SetCreationTimeUtc(second, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
         var byPath = ExactCopies.Find([first, second, third]);
 
         Assert.Equal([first, third], byAge.Keys.Order());
@@ -242,6 +246,59 @@ public sealed class LibraryTests
         Assert.Equal("Skipped - tuning filter", Cell(3, "Status"));
         Assert.Equal("Skipped - same music", Cell(4, "Status"));
         Assert.Equal("Skipped - exact copy", Cell(5, "Status"));
+    }
+
+    [Fact]
+    public void Catalog_ACopyKeptByTheKeepModeButSkippedForAnotherReason_IsNotCalledAnExactCopySkip()
+    {
+        using var temp = new TempFolder("catalogkeepcopy");
+        var facts = SongFacts.Read(TrackSongs.GuitarBassDrums());
+        var existsSkip = new FileReport
+        {
+            RelativePath = "b.gp", Facts = facts, Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = PartWriter.ExistsReason,
+        };
+
+        CatalogWriter.Write(temp.Path, [existsSkip]);
+
+        var lines = File.ReadAllLines(Path.Combine(temp.Path, CatalogWriter.CsvFileName), System.Text.Encoding.UTF8);
+        Assert.Equal("Skipped", CsvCells(lines[1])[CsvCells(lines[0]).IndexOf("Status")]);
+    }
+
+    [Fact]
+    public void RecycleBinQuestion_NamesOnlyTheKeptFilesOfCopiesThatCanMove()
+    {
+        using var temp = new TempFolder("recyclekept");
+        var reports = WrittenReports(temp.Path, "Alpha copy.gp", "Alpha.gp", "Beta copy.gp", "Beta.gp");
+        File.WriteAllBytes(reports[2].SourcePath, [1, 1]);
+        File.WriteAllBytes(reports[3].SourcePath, [1, 1]);
+        var questions = new List<string>();
+
+        using (new RecycleBinQuestion(question => { questions.Add(question); return false; }).Use())
+        {
+            LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog());
+        }
+
+        Assert.Equal(["Move 2 identical copies to the Recycle Bin? Kept: Alpha.gp, Beta.gp"], questions);
+    }
+
+    [Fact]
+    public void MarkSameMusic_AnExactCopyNeverComesBeforeItsOriginal()
+    {
+        using var temp = new TempFolder("samemusiccopy");
+        var score = TrackSongs.GuitarBassDrums();
+        string[] names = ["Alpha copy.gp", "Alpha.gp"];
+        var reports = names.Select(name => new FileReport
+        {
+            SourcePath = Path.Combine(temp.Path, name), RelativePath = name, Facts = SongFacts.Read(score),
+        }).ToArray();
+        reports.ToList().ForEach(report => File.WriteAllBytes(report.SourcePath, GuitarProWizard.Core.Export.GuitarProWriter.ToBytes(score)));
+        reports[0].ExactCopyOf = "Alpha.gp";
+
+        LibraryChecks.MarkSameMusic(reports, skipSameMusic: true, previewOnly: true, new RunLog());
+
+        Assert.Equal(FileStatus.Skipped, reports[0].Status);
+        Assert.Equal("Alpha.gp", reports[0].SameMusicAs);
+        Assert.Equal(FileStatus.Pending, reports[1].Status);
     }
 
     [Fact]

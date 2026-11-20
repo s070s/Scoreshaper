@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>
 /// The plain sentences a musician reads when a song file cannot be read, each with what to do next. Checks of our own
 /// throw one of these; for anything else (the file library's own sentences), <see cref="Describe"/> looks at the file
-/// and picks the sentence that fits. The raw text goes to the "details" column of report.csv.
+/// and picks the sentence that fits. The raw text goes to the "Details" column of report.csv.
 /// </summary>
 public static class ReadFailures
 {

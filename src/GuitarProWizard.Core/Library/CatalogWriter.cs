@@ -60,18 +60,19 @@ public static class CatalogWriter
 
     private static string SkipCause(FileReport file)
     {
+        // The cause comes from the reason: with "Keep" a song can be an exact copy and be skipped for another reason.
         string filter = SongFilter.FilterNameOf(file.Reason);
         if (filter.Length > 0)
         {
             return filter;
         }
 
-        if (file.ExactCopyOf.Length > 0)
+        if (file.Reason.StartsWith(LibraryChecks.ExactCopyReasonStart, StringComparison.Ordinal))
         {
             return "exact copy";
         }
 
-        return file.SameMusicAs.Length > 0 ? "same music" : "";
+        return file.Reason.StartsWith(LibraryChecks.SameMusicReasonStart, StringComparison.Ordinal) ? "same music" : "";
     }
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

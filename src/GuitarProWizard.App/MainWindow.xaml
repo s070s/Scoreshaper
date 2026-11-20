@@ -40,8 +40,8 @@
         </Button.ContextMenu>
       </Button>
       <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version"
-              Style="{StaticResource AccentButtonStyle}" Command="{Binding BuyFullVersionCommand}"
-              ToolTip="The demo saves a few songs per run; the full version processes every song at once."
+              Command="{Binding BuyFullVersionCommand}"
+              ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
               Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
@@ -687,7 +687,7 @@
           <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="72" Command="{Binding CancelCommand}"
                   ToolTip="Stop after the part being written. Files already written stay; a song stopped in the middle is only partly written." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
-                  ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
+                  ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching. Watching works only while this window is open." />
           <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}"
                   ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
@@ -699,7 +699,7 @@
           <StackPanel>
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-              <TextBlock Text="{Binding FilesText}" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding CardTitle}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </DockPanel>
             <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
             <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
@@ -776,7 +776,8 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <TextBlock Text="{Binding RunNotice}" TextWrapping="Wrap" />
+          <!-- Filled by MainWindow.ShowRunNotice, so a web address in the text is a link. -->
+          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" />
         </Border>
         <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
         <Border>
@@ -936,7 +937,7 @@
                 <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                            MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="14"
-                           Text="Nothing here yet.&#x0a;&#x0a;On the Start tab: choose your songs folder, pick what to do and choose where to save.&#x0a;Then press Preview to see the plan, or Process to make the files." />
+                           Text="{Binding EmptyTableText}" />
                 </Grid>
               </DockPanel>
             </TabItem>
@@ -990,7 +991,8 @@
               </DockPanel>
             </TabItem>
             <TabItem Header="Log">
-              <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent"
+              <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent" MouseDoubleClick="OnLogDoubleClick"
+                       ToolTip="Double-click the &quot;Report saved in&quot; line to open that report folder."
                        FontFamily="Cascadia Mono, Consolas" FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                   <!-- A long log line wraps instead of running out at the window edge. -->

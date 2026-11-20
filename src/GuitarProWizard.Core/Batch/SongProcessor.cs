@@ -30,13 +30,16 @@ public sealed partial class SongProcessor
     private readonly PartRegister? register;
     private readonly int songOrder;
     private readonly SameMusicClaims? sameMusic;
+    private readonly IReadOnlySet<string>? ownedPaths;
 
     /// <param name="register">With "Also across songs": the run's part register; songOrder is the song's place in the run.</param>
     /// <param name="sameMusic">With "Skip same music": the run's claims, so a song whose music is taken is skipped before it is written.</param>
+    /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
-        SameMusicClaims? sameMusic = null)
+        IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null)
     {
+        this.ownedPaths = ownedPaths;
         this.settings = settings;
         this.previewOnly = previewOnly;
         this.usedPaths = usedPaths;
@@ -92,7 +95,7 @@ public sealed partial class SongProcessor
     }
 
     /// <summary>
-    /// The library's own sentence goes to the "details" column of report.csv, for support. The stack trace is never
+    /// The library's own sentence goes to the "Details" column of report.csv, for support. The stack trace is never
     /// put into log.txt; an unexpected problem gets a problem log of its own (see <see cref="SaveProblemLog"/>).
     /// </summary>
     private static void AddRawText(FileReport report, Exception error, string shownReason, string prefix = "")
@@ -484,7 +487,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths);
             writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport), job.TrackFamilies);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
