@@ -48,10 +48,14 @@ public static class ReportRows
     public static IEnumerable<FileReport> FailedFirst(IEnumerable<FileReport> files) =>
         files.OrderBy(file => file.Status == FileStatus.Failed ? 0 : 1);
 
-    /// <summary>A song without parts (unreadable, skipped), a failure that no part explains, or a stopped song gets its own row.</summary>
+    /// <summary>
+    /// A song without parts (unreadable, skipped), a failure that no part explains, a stopped song, or a song with its
+    /// own PDF (that file belongs to no part) gets its own row.
+    /// </summary>
     private static bool NeedsSongRow(FileReport file)
     {
         bool partsExplainFailure = file.Parts.Any(part => part.Status == FileStatus.Failed);
-        return file.Parts.Count == 0 || file.Status == FileStatus.Cancelled || (file.Status == FileStatus.Failed && !partsExplainFailure);
+        return file.Parts.Count == 0 || file.Status == FileStatus.Cancelled || (file.Status == FileStatus.Failed && !partsExplainFailure)
+            || file.SongSheet.Length > 0;
     }
 }

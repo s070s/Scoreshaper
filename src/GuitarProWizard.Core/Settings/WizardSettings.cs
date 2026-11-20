@@ -270,6 +270,8 @@ public sealed class OutputSettings
 public sealed class SheetSettings
 {
     public bool MakeSheets { get; set; }
+    /// <summary>Also one PDF per song with every part (a new page and a bookmark for each part), next to the PDF of each part.</summary>
+    public bool OnePdfPerSong { get; set; }
     public PaperSize Paper { get; set; } = PaperSize.A4;
     public SheetStaves Staves { get; set; } = SheetStaves.NotesAndTab;
     /// <summary>0 = as many bars as fit nicely on a line.</summary>

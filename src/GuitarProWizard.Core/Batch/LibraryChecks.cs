@@ -140,13 +140,14 @@ public static class LibraryChecks
         {
             // Only files this run wrote: the outputs of parts that were written successfully.
             var writtenFiles = report.Parts.Where(part => part.Status == FileStatus.Success).SelectMany(part => part.Outputs);
-            foreach (string output in writtenFiles.Where(File.Exists))
+            foreach (string output in writtenFiles.Append(report.SongSheet).Where(File.Exists))
             {
                 File.Delete(output);
             }
         }
 
         report.Parts.Clear();
+        report.SongSheet = "";
         report.Status = FileStatus.Skipped;
         report.Reason = SameMusicReason(report.SameMusicAs, SavedAsText(original));
     }
