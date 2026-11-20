@@ -13,7 +13,7 @@ The pages in `site/` already point at these names. After the 1.2.2 release, copy
 | `release/video/howto-transpose-16x9.mp4` (SS-SALE-07) | `transpose.mp4` | 1.2 MB (1.2.2, done) | 1920x1080, 16:9 | transpose page |
 | `release/video/howto-retune-16x9.mp4` (SS-SALE-07) | `retune.mp4` | 1.2 MB (1.2.2, done) | 1920x1080, 16:9 | retune page |
 | `release/video/howto-midi-to-tab-16x9.mp4` (SS-SALE-07) | `midi-to-tab.mp4` | 1.2 MB (1.2.2, done) | 1920x1080, 16:9 | MIDI to tab page |
-| `release/video/howto-slow-down-16x9.mp4` (SS-SALE-07) | `practice-loops.mp4` | 1.1 MB (1.2.2, done) | 1920x1080, 16:9 | practice loops page |
+| `release/video/howto-slow-down-16x9.mp4` (SS-SALE-07) | `practice-loops.mp4` | 1.2 MB (1.2.2, done) | 1920x1080, 16:9 | practice loops page |
 | `release/video/howto-print-tab-16x9.mp4` (SS-SALE-07) | `pdf-sheets.mp4` | 1.1 MB (1.2.2, done) | 1920x1080, 16:9 | PDF sheets page |
 | `release/video/catalog-16x9.mp4` (made with the how-to videos) | `catalog.mp4` | 1.3 MB (1.2.2, done) | 1920x1080, 16:9 | duplicates and catalog page |
 
