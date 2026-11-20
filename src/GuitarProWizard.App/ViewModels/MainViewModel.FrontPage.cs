@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
 {
     // ----- All settings (the gear) -----
 
-    /// <summary>True while the settings tabs are shown instead of the three step cards.</summary>
+    /// <summary>True while the All settings page is shown instead of the three step cards.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSteps))]
     private bool isSettingsOpen;
@@ -29,7 +29,43 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void CloseSettings() => IsSettingsOpen = false;
 
-    partial void OnIsSettingsOpenChanged(bool value) => CheckSettings();
+    partial void OnIsSettingsOpenChanged(bool value)
+    {
+        Settings.Songs.ShowPage(value ? SelectedSettingsTab : -1);
+        CheckSettings();
+    }
+
+    /// <summary>A link on one page that points to another (Notation to Output); the parameter is the page number.</summary>
+    [RelayCommand]
+    private void ShowSettingsPage(string page) => SelectedSettingsTab = int.Parse(page, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The preset the settings were last the same as; set when a change made them "Custom". Null when they were made by hand.</summary>
+    private string? presetToResetTo;
+
+    private string? PresetToResetTo => SelectedPreset != BuiltInPresets.CustomPresetName ? SelectedPreset : presetToResetTo;
+
+    /// <summary>Why "Reset to the preset" is greyed, or the name of the preset it goes back to.</summary>
+    public string ResetToPresetHint => PresetToResetTo is { } name
+        ? $"Put the settings of \"{name}\" back. The songs folder and the save folder stay."
+        : "These settings were made by hand, so there is no preset to go back to. Choose a preset on the front page.";
+
+    private bool CanResetToPreset() => PresetToResetTo is not null && IsIdle;
+
+    [RelayCommand(CanExecute = nameof(CanResetToPreset))]
+    private void ResetToPreset()
+    {
+        string? name = PresetToResetTo;
+        if (name is null || !Dialogs.Ask($"Put back the settings of \"{name}\"? Your changes to the settings are lost.", "Reset"))
+        {
+            return;
+        }
+
+        isChangingQuietly = true;
+        SelectedPreset = name;
+        isChangingQuietly = false;
+        ApplyPreset(name);
+        OnPropertyChanged(nameof(ResetToPresetHint));
+    }
 
     // ----- The save folder fills itself in -----
 

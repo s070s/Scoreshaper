@@ -22,9 +22,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         settings = startSettings;
         Operations.CollectionChanged += OnOperationsChanged;
         LoadOperations();
+        Texts = new SettingsTexts(this);
+        Songs = new SongLookups(this);
     }
 
     public ObservableCollection<TrackOperationViewModel> Operations { get; } = [];
+
+    /// <summary>The Result sentences and the reasons of greyed settings that the settings pages show.</summary>
+    public SettingsTexts Texts { get; }
+
+    /// <summary>The tracks of the first song and the tunings and keys of the songs, for the Tracks and Library pages.</summary>
+    public SongLookups Songs { get; }
+
+    /// <summary>The settings object itself, for reading only (the pages' sentences); ToSettings gives a copy.</summary>
+    internal WizardSettings CurrentSettings => settings;
 
     /// <summary>Replaces all settings at once (used for presets) and refreshes the whole window.</summary>
     public void Load(WizardSettings newSettings)
@@ -151,6 +162,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsByEmptyBars { get => Method == SplitMethod.ByEmptyBars; set => ChooseMethod(SplitMethod.ByEmptyBars, value); }
     public bool IsEveryNBeats { get => Method == SplitMethod.EveryNBeats; set => ChooseMethod(SplitMethod.EveryNBeats, value); }
 
+    /// <summary>False for "Whole song": a song that is not cut has no "before split" or "after split" for a track change.</summary>
+    public bool IsCutIntoParts => Method != SplitMethod.WholeSong;
+
     /// <summary>
     /// One line for "Every N bars" asking for parts shorter than "Shortest part": the shortest part then follows the
     /// bars per part, so the parts stay as long as asked. "" when there is nothing to say.
@@ -162,7 +176,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasShortestPartNote => ShortestPartNote.Length > 0;
 
-    /// <summary>"Whole song" still takes out repeated bars while the Duplicates tab removes duplicates before or after splitting.</summary>
+    /// <summary>"Whole song" still takes out repeated bars while the Repeats page removes duplicates before or after splitting.</summary>
     public bool WholeSongLeavesOutRepeats =>
         IsWholeSong && DuplicateMode is DuplicateRemovalMode.InWholeSong or DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both;
 
@@ -358,13 +372,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         // Keep the settings list in the same order as the rows on screen.
         settings.Tracks.Operations = [.. Operations.Select(row => row.Model)];
+        for (int index = 0; index < Operations.Count; index++)
+        {
+            Operations[index].Number = index + 1;
+        }
+
         OnPropertyChanged(nameof(Operations));
     }
 
     private void OnOperationRowChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        // The error text is not a setting; passing it on would check the settings again forever.
-        if (eventArgs.PropertyName == nameof(TrackOperationViewModel.ErrorText))
+        // The error text and the row number are not settings; passing them on would check the settings again forever.
+        if (eventArgs.PropertyName is nameof(TrackOperationViewModel.ErrorText) or nameof(TrackOperationViewModel.Number))
         {
             return;
         }

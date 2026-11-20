@@ -1,0 +1,59 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The sentences of the settings pages that follow the settings: the "Result:" line at the top of each page, and under a
+/// greyed setting the reason it is greyed. They live apart from SettingsViewModel, so a new sentence is not seen as a
+/// change of a setting; every change of a setting writes them again.
+/// </summary>
+public sealed class SettingsTexts : ObservableObject
+{
+    private readonly SettingsViewModel owner;
+
+    public SettingsTexts(SettingsViewModel owner)
+    {
+        this.owner = owner;
+        owner.PropertyChanged += (_, _) => OnPropertyChanged(string.Empty);
+    }
+
+    private WizardSettings Current => owner.CurrentSettings;
+
+    // ----- The Result sentence of each page -----
+
+    public string ResultSongs => ResultSentences.Songs(Current.Input);
+
+    public string ResultSplit => ResultSentences.Split(Current.Split);
+
+    public string ResultRepeats => ResultSentences.Duplicates(Current);
+
+    public string ResultTracks => ResultSentences.Tracks(Current.Tracks);
+
+    public string ResultPitch => ResultSentences.Pitch(Current.Pitch, Current.Practice);
+
+    public string ResultNotation => ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format != OutputFormat.CatalogOnly);
+
+    public string ResultOutput => ResultSentences.Output(Current.Output);
+
+    public string ResultLibrary => ResultSentences.Library(Current.Library);
+
+    // ----- Why a setting is greyed ("" when it is not) -----
+
+    public string PartRulesReason => owner.PartRulesAreUsed ? "" : "Not used by Every N beats: its parts are as short as asked.";
+
+    public string ByRepeatsReason => owner.CanUseByRepeats ? "" : "Not available while \"Write out repeats\" is on.";
+
+    public string SectionNamesReason => owner.IsBySections ? "" : "Used when the method is By sections.";
+
+    public string RepeatsReason => owner.RemovesDuplicates ? "" : "Used when Remove is not Off.";
+
+    public string AnalysisRuleReason => owner.UsesAnalysisRule ? "" : "Used when \"These tracks\" is chosen above.";
+
+    public string RetuneTracksReason => owner.Retunes ? "" : "Not used while New tuning is Off or Same frets.";
+
+    public string FolderPerTrackReason => owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per family\" (Tracks page).";
+
+    public string SheetsReason => owner.UsesSheets ? ""
+        : owner.MakeSheets ? "No song files are written while Save as is Catalog only." : "PDF sheets is off. Turn it on under Output.";
+}

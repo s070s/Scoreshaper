@@ -18,6 +18,15 @@ public sealed class TrackOperationViewModel : ObservableObject
 
     public TrackOperationSettings Model { get; }
 
+    private int number;
+
+    /// <summary>The place in the list from 1: "1. Remove the tracks Drums". Set by the list; not a setting.</summary>
+    public int Number
+    {
+        get => number;
+        set => SetProperty(ref number, value);
+    }
+
     /// <summary>
     /// True once the buyer has changed the operation or the tracks of this row (or when the row came from saved settings).
     /// A row just added has an empty Tracks box; that is shown as a problem only after this, so adding a row never opens with a red line.

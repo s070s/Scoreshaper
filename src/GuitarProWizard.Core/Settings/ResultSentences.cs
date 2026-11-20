@@ -1,0 +1,178 @@
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Library;
+
+namespace GuitarProWizard.Core.Settings;
+
+/// <summary>
+/// The "Result:" sentence at the top of each settings page: what the settings of that page will do to a song, in plain
+/// words and from the saved values only, so it follows every change at once. The window writes "Result:" in bold before it.
+/// </summary>
+public static class ResultSentences
+{
+    public static string Songs(InputSettings input)
+    {
+        string kinds = NoSongsNotice.KindsText(input);
+        if (kinds.Length == 0)
+        {
+            return "no file type is ticked, so no song is read.";
+        }
+
+        string where = input.IncludeSubfolders ? "in the songs folder and the folders inside it" : "in the songs folder only";
+        return $"{kinds} songs {where} are read. They are only read, never changed.";
+    }
+
+    public static string Split(SplitSettings split)
+    {
+        string cut = split.Method switch
+        {
+            SplitMethod.WholeSong => "every song stays in one part.",
+            SplitMethod.EveryNBars => $"every song is cut into parts of {Count(split.BarsPerPart, "bar")}.",
+            SplitMethod.EveryNBeats => $"every bar is cut into pieces of {Count(split.BeatsPerPart, "beat")}.",
+            SplitMethod.BySections => "every song is cut where a section starts (verse, chorus ...).",
+            SplitMethod.ByRepeats => "every section between repeat signs becomes a part.",
+            SplitMethod.EqualParts => $"every song is cut into {Count(split.NumberOfParts, "part")} of about the same length.",
+            SplitMethod.ByEmptyBars => $"every song is cut where {Count(split.EmptyBarsInRow, "empty bar")} come in a row; the empty bars are left out.",
+            _ => "",
+        };
+
+        bool shortPartsJoin = split.Method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats)
+            && split.MinimumBarsPerPart > 1
+            && !(split.Method == SplitMethod.EveryNBars && split.BarsPerPart <= split.MinimumBarsPerPart);
+        return shortPartsJoin ? $"{cut} A part shorter than {Count(split.MinimumBarsPerPart, "bar")} joins the part before it." : cut;
+    }
+
+    /// <summary>The one-line meaning of each Remove choice, shown under the choice.</summary>
+    public static string RemoveMeaning(DuplicateRemovalMode mode) => mode switch
+    {
+        DuplicateRemovalMode.Off => "Nothing is left out.",
+        DuplicateRemovalMode.InWholeSong => "Bars that repeat earlier music are left out before the song is cut.",
+        DuplicateRemovalMode.RepeatedParts => "A part with the same music as another part is written only once; nothing is cut out of a part.",
+        DuplicateRemovalMode.AfterSplitting => "Repeats are left out after the song is cut: inside each part, and a part with the same music as another part is written only once.",
+        _ => "Repeated bars are left out before cutting, and a part with the same music as another part is written only once.",
+    };
+
+    public static string Duplicates(WizardSettings settings)
+    {
+        var duplicates = settings.Duplicates;
+        if (duplicates.Mode == DuplicateRemovalMode.Off)
+        {
+            return "repeated music stays in; nothing is left out.";
+        }
+
+        string which = duplicates.Keep == KeepWhichCopies.First ? "first" : "last";
+        string kept = duplicates.CopiesToKeep == 1 ? $"the {which} one" : $"the {which} {duplicates.CopiesToKeep}";
+        string meaning = RemoveMeaning(duplicates.Mode);
+        string sentence = $"{meaning[..^1]}. Of each repeat, {kept} stays in.";
+        // Parts are compared as a whole by Repeated parts, so the length of a repeated block does not matter there.
+        bool matchesBlocks = duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
+        return matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats." : sentence;
+    }
+
+    public static string Tracks(TrackSettings tracks)
+    {
+        string rule = tracks.KeepTracks.Trim();
+        bool keepsAll = rule.Length == 0 || rule.Equals("All", StringComparison.OrdinalIgnoreCase);
+        string kept = keepsAll ? "every track goes into the new files." : $"only {rule} go into the new files.";
+        int changes = tracks.Operations.Count;
+        string follow = changes == 1 ? "1 track change follows" : $"{changes} track changes follow";
+        return changes == 0 ? kept : $"{kept} {follow} in the order shown.";
+    }
+
+    public static string Pitch(PitchSettings pitch, PracticeSettings practice)
+    {
+        var parts = new List<string>();
+        if (pitch.Mode == TransposeMode.BySemitones)
+        {
+            parts.Add($"every song moves {Math.Abs(pitch.Semitones)} {(Math.Abs(pitch.Semitones) == 1 ? "semitone" : "semitones")} {(pitch.Semitones < 0 ? "down" : "up")}");
+        }
+        else if (pitch.Mode == TransposeMode.ToKey)
+        {
+            parts.Add($"every song moves to {pitch.TargetKey}");
+        }
+
+        string retune = RetuneText(pitch.Retune);
+        if (retune.Length > 0)
+        {
+            parts.Add($"guitar and bass are retuned to {retune}");
+        }
+
+        string pitchSentence = parts.Count == 0 ? "the notes and the tuning stay as they are." : string.Join(" and ", parts) + ".";
+        return PracticeSpeeds.TryParse(practice.Speeds, out List<int> speeds, out _) && speeds.Any(speed => speed != PracticeSpeeds.FullSpeed)
+            ? $"{pitchSentence} Files are also made at {string.Join(", ", speeds)} % of the tempo."
+            : pitchSentence;
+    }
+
+    public static string Notation(KeepSettings keep, SheetSettings sheets, bool formatWritesSongs)
+    {
+        var kept = new List<string>();
+        AddIf(kept, keep.Lyrics, "lyrics");
+        AddIf(kept, keep.ChordNames, "chords");
+        AddIf(kept, keep.SectionMarkers, "section markers");
+        AddIf(kept, keep.Dynamics, "dynamics");
+        AddIf(kept, keep.PlayingTechniques, "playing techniques");
+        string keeps = kept.Count == 0
+            ? "the new files keep the notes only."
+            : $"the new files keep the notes and {JoinWithAnd(kept)}.";
+        string pdf = sheets.MakeSheets && formatWritesSongs ? "PDF sheets are made." : "No PDF sheets are made.";
+        return $"{keeps} {pdf}";
+    }
+
+    public static string Output(OutputSettings output)
+    {
+        string files = output.Format switch
+        {
+            OutputFormat.GuitarProAndMidi => "Guitar Pro and MIDI files",
+            OutputFormat.GuitarPro => "Guitar Pro files",
+            OutputFormat.Midi => "MIDI files",
+            _ => "no song files (only the catalog)",
+        };
+        string folders = output.FolderPerSong ? "each song in its own folder" : "all in the save folder";
+        return $"the new files are {files}, {folders}. If a file is already there: {IfExists(output.IfFileExists)}.";
+    }
+
+    public static string Library(LibrarySettings library)
+    {
+        var filters = new SongFilter(library);
+        var copies = library.ExactCopies switch
+        {
+            CopyMode.Skip => "Exact copies are processed once.",
+            CopyMode.RecycleBin => "Exact copies are moved to the Recycle Bin after asking.",
+            _ => "",
+        };
+        string songs = filters.IsActive ? "only songs that match the filters are processed." : "every song is processed.";
+        return copies.Length == 0 ? songs : $"{songs} {copies}";
+    }
+
+    private static string IfExists(ExistingFileMode mode) => mode switch
+    {
+        ExistingFileMode.Overwrite => "it is replaced",
+        ExistingFileMode.AddNumber => "a number is added to the new name",
+        _ => "it is skipped",
+    };
+
+    private static string RetuneText(RetuneTarget target) => target switch
+    {
+        RetuneTarget.Standard => "Standard",
+        RetuneTarget.EbStandard => "Eb standard",
+        RetuneTarget.DStandard => "D standard",
+        RetuneTarget.DropD => "Drop D",
+        RetuneTarget.DropCSharp => "Drop C#",
+        RetuneTarget.DropC => "Drop C",
+        RetuneTarget.Custom => "your own tuning",
+        RetuneTarget.SameFrets => "the same frets",
+        _ => "",
+    };
+
+    private static void AddIf(List<string> list, bool condition, string text)
+    {
+        if (condition)
+        {
+            list.Add(text);
+        }
+    }
+
+    private static string JoinWithAnd(List<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
+
+    private static string Count(int number, string unit) => $"{number} {unit}{(number == 1 ? "" : "s")}";
+}

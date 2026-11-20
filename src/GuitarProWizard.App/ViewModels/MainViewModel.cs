@@ -24,7 +24,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SelectedPresetDescription))]
     private string? selectedPreset;
 
-    /// <summary>The settings tab on show (its position among the tabs), while "All settings" is open.</summary>
+    /// <summary>The page of All settings on show (its position in the navigation list, see SettingsPages), while "All settings" is open.</summary>
     [ObservableProperty]
     private int selectedSettingsTab;
 
@@ -40,6 +40,10 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand),
         nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool hasProblems;
+
+    /// <summary>A wrong value in the closed "Fine tuning" group of the Split page: the group opens so the red line is seen.</summary>
+    [ObservableProperty]
+    private bool hasFineTuningProblem;
 
     /// <summary>Problems that are in the list in the run area (the red settings notice); false while there is nothing to list.</summary>
     [ObservableProperty]
@@ -403,16 +407,27 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (eventArgs.PropertyName == nameof(IsRunning))
         {
+            if (IsRunning)
+            {
+                Settings.Songs.StopReading();
+            }
+
             SaveFolderExists = Directory.Exists(FolderPaths.Clean(Settings.OutputFolder));
         }
 
         if (eventArgs.PropertyName == nameof(SelectedPreset))
         {
             MarkCurrentPresetChip();
+            ResetToPresetCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ResetToPresetHint));
         }
     }
 
-    partial void OnSelectedSettingsTabChanged(int value) => CheckSettings();
+    partial void OnSelectedSettingsTabChanged(int value)
+    {
+        Settings.Songs.ShowPage(IsSettingsOpen ? value : -1);
+        CheckSettings();
+    }
 
     /// <summary>
     /// Folders and key choices are kept when presets change, so changing them does not make the preset "Custom".
@@ -429,6 +444,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // "Reset to the preset" in All settings goes back to the preset the changes were made on.
+        presetToResetTo = SelectedPreset;
         isChangingQuietly = true;
         SelectedPreset = BuiltInPresets.CustomPresetName;
         Settings.PresetName = BuiltInPresets.CustomPresetName;
@@ -442,6 +459,7 @@ public sealed partial class MainViewModel : ObservableObject
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
+        HasFineTuningProblem = shownProblems.Any(problem => problem.Field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart" or "Split.SnapWithinBars");
         Settings.ShowOperationErrors(shownProblems);
         // Each problem is shown once: next to its field, or in the list when its field is not on screen.
         List<SettingsProblem> listedProblems = shownProblems.Where(problem => !IsOnScreen(problem.Field)).ToList();
@@ -463,9 +481,14 @@ public sealed partial class MainViewModel : ObservableObject
         CountSongs(current);
     }
 
-    /// <summary>True when the field's own red line is on screen: a front page field while the cards show, a settings field while its tab is open.</summary>
+    /// <summary>
+    /// True when the field's own red line is on screen: a front page field while the cards show (and on the Songs and files page,
+    /// which holds the same folders), a settings field while its page is open.
+    /// </summary>
     private bool IsOnScreen(string field) =>
-        FrontPageFields.Contains(field) ? !IsSettingsOpen : IsSettingsOpen && TabOf(field) == SelectedSettingsTab;
+        FrontPageFields.Contains(field)
+            ? !IsSettingsOpen || SelectedSettingsTab == SettingsPages.SongsAndFiles
+            : IsSettingsOpen && TabOf(field) == SelectedSettingsTab;
 
     private bool IsStillToDo(SettingsProblem problem) => problem.IsMissingInput && !IsTouched(problem.Field);
 
@@ -474,21 +497,22 @@ public sealed partial class MainViewModel : ObservableObject
         || Settings.Operations.Where((row, index) => SettingsProblem.OperationField(index) == field).Any(row => row.IsTouched);
 
     /// <summary>
-    /// The settings tab (by its position in the window) that shows the field's own red line; -1 when no tab does.
-    /// The tabs are Split, Duplicates (with Match), Tracks, Pitch, Notation, Output (with Practice), Library.
+    /// The settings page (see SettingsPages) that shows the field's own red line; -1 when no page does. The pages are Songs and
+    /// files, Split, Repeats (with Match), Tracks, Pitch (with Practice speeds), Notation, Output, Library.
     /// </summary>
     private static int TabOf(string field)
     {
         string section = field.Split('.')[0];
         return section switch
         {
-            "Split" => 0,
-            "Match" or "Duplicates" => 1,
-            "Tracks" => 2,
-            "Pitch" => 3,
-            "Sheets" => 4,
-            "Output" or "Practice" => 5,
-            "Library" => 6,
+            "Input" => SettingsPages.SongsAndFiles,
+            "Split" => SettingsPages.Split,
+            "Match" or "Duplicates" => SettingsPages.Repeats,
+            "Tracks" => SettingsPages.Tracks,
+            "Pitch" or "Practice" => SettingsPages.Pitch,
+            "Sheets" => SettingsPages.Notation,
+            "Output" => SettingsPages.Output,
+            "Library" => SettingsPages.Library,
             _ => -1,
         };
     }

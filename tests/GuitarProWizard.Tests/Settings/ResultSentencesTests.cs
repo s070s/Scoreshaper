@@ -1,0 +1,95 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests.SettingsChecks;
+
+/// <summary>The "Result:" sentence of a settings page says what the saved values do, so it follows every change.</summary>
+public class ResultSentencesTests
+{
+    [Fact]
+    public void Split_EveryNBars_SaysTheBarsAndWhereShortPartsGo()
+    {
+        var split = new SplitSettings { Method = SplitMethod.EveryNBars, BarsPerPart = 8, MinimumBarsPerPart = 4 };
+
+        Assert.Equal("every song is cut into parts of 8 bars. A part shorter than 4 bars joins the part before it.", ResultSentences.Split(split));
+    }
+
+    [Fact]
+    public void Split_ShortestPartNotUsed_LeavesTheJoinSentenceOut()
+    {
+        var split = new SplitSettings { Method = SplitMethod.EveryNBars, BarsPerPart = 2, MinimumBarsPerPart = 4 };
+
+        Assert.Equal("every song is cut into parts of 2 bars.", ResultSentences.Split(split));
+    }
+
+    [Theory]
+    [InlineData(SplitMethod.WholeSong, "every song stays in one part.")]
+    [InlineData(SplitMethod.EveryNBeats, "every bar is cut into pieces of 2 beats.")]
+    [InlineData(SplitMethod.EqualParts, "every song is cut into 4 parts of about the same length. A part shorter than 4 bars joins the part before it.")]
+    public void Split_OtherMethods(SplitMethod method, string expected) =>
+        Assert.Equal(expected, ResultSentences.Split(new SplitSettings { Method = method }));
+
+    [Theory]
+    [InlineData(DuplicateRemovalMode.Off)]
+    [InlineData(DuplicateRemovalMode.InWholeSong)]
+    [InlineData(DuplicateRemovalMode.RepeatedParts)]
+    [InlineData(DuplicateRemovalMode.Both)]
+    [InlineData(DuplicateRemovalMode.AfterSplitting)]
+    public void EveryRemoveChoice_HasAOneLineMeaning(DuplicateRemovalMode mode)
+    {
+        string meaning = ResultSentences.RemoveMeaning(mode);
+
+        Assert.EndsWith(".", meaning);
+        Assert.DoesNotContain("\n", meaning);
+    }
+
+    [Fact]
+    public void Duplicates_Off_LeavesNothingOut() =>
+        Assert.Equal("repeated music stays in; nothing is left out.", ResultSentences.Duplicates(new WizardSettings { Duplicates = { Mode = DuplicateRemovalMode.Off } }));
+
+    [Fact]
+    public void Duplicates_Both_NamesTheMatchingRule()
+    {
+        var settings = new WizardSettings { Duplicates = { Mode = DuplicateRemovalMode.Both } };
+
+        Assert.Contains("Blocks of 2 bars or more count as repeats.", ResultSentences.Duplicates(settings));
+        Assert.Contains("the first one stays in", ResultSentences.Duplicates(settings));
+    }
+
+    [Fact]
+    public void Tracks_NamesTheRuleAndTheChanges()
+    {
+        var tracks = new TrackSettings { KeepTracks = "#1, #3", Operations = [new TrackOperationSettings()] };
+
+        Assert.Equal("only #1, #3 go into the new files. 1 track change follows in the order shown.", ResultSentences.Tracks(tracks));
+        Assert.Equal("every track goes into the new files.", ResultSentences.Tracks(new TrackSettings()));
+    }
+
+    [Fact]
+    public void Pitch_SaysTheMoveTheTuningAndTheSpeeds()
+    {
+        var pitch = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = -2, Retune = RetuneTarget.DropD };
+
+        Assert.Equal(
+            "every song moves 2 semitones down and guitar and bass are retuned to Drop D. Files are also made at 70, 100 % of the tempo.",
+            ResultSentences.Pitch(pitch, new PracticeSettings { Speeds = "70, 100" }));
+        Assert.Equal("the notes and the tuning stay as they are.", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings()));
+    }
+
+    [Fact]
+    public void Notation_SaysWhatIsKeptAndWhetherSheetsAreMade()
+    {
+        var keep = new KeepSettings { Lyrics = false, PlayingTechniques = false };
+
+        Assert.Equal(
+            "the new files keep the notes and chords, section markers and dynamics. PDF sheets are made.",
+            ResultSentences.Notation(keep, new SheetSettings { MakeSheets = true }, formatWritesSongs: true));
+        Assert.EndsWith("No PDF sheets are made.", ResultSentences.Notation(keep, new SheetSettings { MakeSheets = true }, formatWritesSongs: false));
+    }
+
+    [Fact]
+    public void Library_SaysWhetherFiltersApply()
+    {
+        Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings()));
+        Assert.Equal("only songs that match the filters are processed.", ResultSentences.Library(new LibrarySettings { Tunings = "Drop D" }));
+    }
+}

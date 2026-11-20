@@ -10,6 +10,12 @@ public sealed record Choice<T>(T Value, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>A choice that also says in one line what it does, for a list of rows with a meaning under each label.</summary>
+public sealed record DescribedChoice<T>(T Value, string Label, string Meaning)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>The drop-down lists of the window, written in plain musical words.</summary>
 public static class Choices
 {
@@ -19,14 +25,19 @@ public static class Choices
         new(CompareMode.Exact, "Exact"),
     ];
 
-    public static IReadOnlyList<Choice<DuplicateRemovalMode>> DuplicateModes { get; } =
+    /// <summary>The four Remove choices, and a fifth for the older "After split" that shows only while it is the saved value.</summary>
+    public static IReadOnlyList<DescribedChoice<DuplicateRemovalMode>> DuplicateModes { get; } =
     [
-        new(DuplicateRemovalMode.Off, "Off"),
-        new(DuplicateRemovalMode.InWholeSong, "Whole song"),
-        new(DuplicateRemovalMode.AfterSplitting, "After split"),
-        new(DuplicateRemovalMode.Both, "Both"),
-        new(DuplicateRemovalMode.RepeatedParts, "Repeated parts"),
+        RemoveChoice(DuplicateRemovalMode.Off, "Off"),
+        RemoveChoice(DuplicateRemovalMode.InWholeSong, "Repeated bars"),
+        RemoveChoice(DuplicateRemovalMode.RepeatedParts, "Repeated parts"),
+        RemoveChoice(DuplicateRemovalMode.Both, "Both"),
+        // Listed only while a setting holds it (see SettingsViewModel.ShowsAfterCutting).
+        RemoveChoice(DuplicateRemovalMode.AfterSplitting, "After cutting (older setting)"),
     ];
+
+    private static DescribedChoice<DuplicateRemovalMode> RemoveChoice(DuplicateRemovalMode mode, string label) =>
+        new(mode, label, ResultSentences.RemoveMeaning(mode));
 
     public static IReadOnlyList<Choice<KeepWhichCopies>> KeepCopies { get; } =
     [
