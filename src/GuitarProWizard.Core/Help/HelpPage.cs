@@ -20,7 +20,10 @@ public static partial class HelpPage
     private const int HeadingMaxLength = 60;
 
     /// <summary>A line shorter than this is not a wrapped line, so the next line stays on a new line.</summary>
-    private const int WrappedLineMinLength = 50;
+    private const int WrappedLineMinLength = 60;
+
+    /// <summary>A line that starts like this is a new line of a credit block, never the rest of a wrapped line.</summary>
+    private static readonly string[] CreditLineStarts = ["Copyright", "License:", "Source code:"];
 
     private const int IndentOfSubItem = 2;
 
@@ -210,7 +213,8 @@ public static partial class HelpPage
             bool continuesParagraph = hasPending && pendingKind == HelpBlockKind.Paragraph;
             if (continuesItem || continuesParagraph)
             {
-                AddToPending(trimmed, keepLineBreak: lastLineLength < WrappedLineMinLength);
+                bool startsCreditLine = CreditLineStarts.Any(start => trimmed.StartsWith(start, StringComparison.Ordinal));
+                AddToPending(trimmed, keepLineBreak: lastLineLength < WrappedLineMinLength || startsCreditLine);
                 return;
             }
 

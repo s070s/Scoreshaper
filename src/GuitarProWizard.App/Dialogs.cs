@@ -168,5 +168,5 @@ public static class Dialogs
     /// <summary>The window in front (so a question asked from the Save as preset window opens above it), or the main window.</summary>
     private static Window? CurrentOwner() =>
         Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive && window.IsVisible)
-        ?? Application.Current.MainWindow;
+        ?? (Application.Current.MainWindow is { IsVisible: true } mainWindow ? mainWindow : null);
 }

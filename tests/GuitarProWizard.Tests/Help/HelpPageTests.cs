@@ -77,6 +77,25 @@ public sealed class HelpPageTests
     }
 
     [Fact]
+    public void Parse_NoticeHeaderLines_KeepTheirBreaks()
+    {
+        string text = "Text.\n\nalphaTab 1.8.4 (reads and writes Guitar Pro and MIDI data)\n" +
+                      "Copyright (c) 2025, Daniel Kuschny and Contributors that is a rather long line\n" +
+                      "License: Mozilla Public License 2.0\n" +
+                      "Source code: https://github.com/CoderLine/alphaTab (tag v1.8.4) and\n" +
+                      "             https://www.nuget.org/packages/AlphaTab/1.8.4\n";
+
+        var blocks = HelpPage.Parse(text);
+
+        Assert.Equal(
+            "alphaTab 1.8.4 (reads and writes Guitar Pro and MIDI data)\n" +
+            "Copyright (c) 2025, Daniel Kuschny and Contributors that is a rather long line\n" +
+            "License: Mozilla Public License 2.0\n" +
+            "Source code: https://github.com/CoderLine/alphaTab (tag v1.8.4) and https://www.nuget.org/packages/AlphaTab/1.8.4",
+            blocks[1].Text);
+    }
+
+    [Fact]
     public void Parse_NumberedBulletAndSubBulletItems_KeepMarkerAndLevel()
     {
         string text = "Text.\n\n1. First step that goes on for a good while so that the line wraps around the edge\n" +

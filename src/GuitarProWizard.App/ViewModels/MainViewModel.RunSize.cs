@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
     private static RecycleBinQuestion NewRecycleBinQuestion()
     {
         Dispatcher dispatcher = Application.Current.Dispatcher;
-        return new RecycleBinQuestion(question => dispatcher.Invoke(() => Dialogs.Ask(question, "Move copies")));
+        return new RecycleBinQuestion(question => dispatcher.Invoke(() => Dialogs.Ask(question, "Move copies", removesFiles: true)));
     }
 
     /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>

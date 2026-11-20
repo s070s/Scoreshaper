@@ -18,7 +18,7 @@
       <Button x:Name="ExtraButton" MinWidth="90" Margin="0,0,8,0" Visibility="Collapsed" Click="OnExtraClick" />
       <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
     </StackPanel>
-    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="True"
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="True" FocusVisualStyle="{x:Null}"
                   AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}">
       <StackPanel x:Name="PageContent" MaxWidth="680" HorizontalAlignment="Left" Margin="0,0,16,0">
         <TextBlock x:Name="PageTitle" Style="{StaticResource AppTitle}" Margin="0,0,0,12" />
