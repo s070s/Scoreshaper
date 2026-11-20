@@ -14,6 +14,13 @@ namespace GuitarProWizard.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
+    private readonly Core.Settings.WindowPlacementStore windowStore = new();
+
+    /// <summary>At this window width or wider, the settings column keeps its full width; narrower windows take the difference from it.</summary>
+    private const double DefaultWindowWidth = 1250;
+
+    /// <summary>The settings column's width in MainWindow.xaml.</summary>
+    private const double FullSettingsWidth = 540;
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
@@ -36,6 +43,31 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
+    }
+
+    /// <summary>The window is sized and placed here, once it exists and before it is shown (see WindowPlacementKeeper).</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowPlacementKeeper.Restore(this, windowStore);
+        FitSettingsColumn(Width);
+        SizeChanged += (_, sizeEvent) => FitSettingsColumn(sizeEvent.NewSize.Width);
+    }
+
+    /// <summary>
+    /// A window narrower than the default gives the settings column less room, so the buttons on the right stay whole,
+    /// also when the window is made smaller later. The column is never widened, so a width set with the splitter stays.
+    /// </summary>
+    private void FitSettingsColumn(double windowWidth)
+    {
+        double room = windowWidth - (DefaultWindowWidth - FullSettingsWidth);
+        double current = SettingsColumn.ActualWidth > 0 ? SettingsColumn.ActualWidth : SettingsColumn.Width.Value;
+        if (current <= room)
+        {
+            return;
+        }
+
+        SettingsColumn.Width = new GridLength(Math.Max(SettingsColumn.MinWidth, room));
     }
 
     /// <summary>The Help button opens its menu below itself (a menu outside the window's tree needs its data set here).</summary>
@@ -122,6 +154,7 @@ public partial class MainWindow : Window
         if (!viewModel.IsRunning)
         {
             viewModel.SaveLastSettings();
+            WindowPlacementKeeper.Save(this, windowStore);
             return;
         }
 

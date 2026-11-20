@@ -5,7 +5,7 @@
         xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="ScoreShaper"
-        Width="1280" Height="860" MinWidth="1000" MinHeight="660"
+        Width="1280" Height="860" MinWidth="1090" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
@@ -58,9 +58,9 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="580" MinWidth="420" />
+        <ColumnDefinition x:Name="SettingsColumn" Width="540" MinWidth="420" />
         <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" MinWidth="380" />
+        <ColumnDefinition Width="*" MinWidth="600" />
       </Grid.ColumnDefinitions>
 
       <!-- ============ Settings ============ -->
@@ -678,15 +678,15 @@
 
         <!-- Main actions on the left; folder actions on the right -->
         <DockPanel Margin="0,0,0,12" LastChildFill="False">
-          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="100" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
+          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
                   ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Process" MinWidth="110" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
+          <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
                   Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
+          <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="72" Command="{Binding CancelCommand}"
                   ToolTip="Stop after the part being written. Files already written stay; a song stopped in the middle is only partly written." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
                   ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
-          <Button DockPanel.Dock="Right" Content="Delete results…" Command="{Binding CleanOutputFolderCommand}"
+          <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}"
                   ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
                   ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True" />
