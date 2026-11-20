@@ -10,6 +10,20 @@ public class TimeEstimatorTests
     }
 
     [Fact]
+    public void ChangeTotalWork_MovesTheFractionAndTheTimeLeft()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+        estimator.FinishFile(0, 100);
+
+        estimator.ChangeTotalWork(-900);
+
+        Assert.Equal(1, estimator.Fraction);
+        estimator.ChangeTotalWork(900);
+        Assert.Equal(0.1, estimator.Fraction, 6);
+    }
+
+    [Fact]
     public void StartsWithEstimating()
     {
         var clock = new FakeClock();

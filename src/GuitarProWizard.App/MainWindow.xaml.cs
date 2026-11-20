@@ -1,12 +1,12 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
-using System.Text.RegularExpressions;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -198,22 +198,20 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>A web address in a run notice becomes a link inside its sentence.</summary>
-    [GeneratedRegex(@"https?://\S*[A-Za-z0-9/]")]
-    private static partial Regex WebAddress();
-
+    /// <summary>The store address in a run notice becomes a link inside its sentence; no other text is turned into a link.</summary>
     private void ShowRunNotice()
     {
         string notice = viewModel.RunNotice;
         RunNoticeText.Inlines.Clear();
         int position = 0;
-        foreach (Match address in WebAddress().Matches(notice))
+        int found;
+        while ((found = notice.IndexOf(ProductInfo.StoreLink, position, StringComparison.Ordinal)) >= 0)
         {
-            RunNoticeText.Inlines.Add(new Run(notice[position..address.Index]));
-            var link = new Hyperlink(new Run(address.Value)) { NavigateUri = new Uri(address.Value), ToolTip = "Opens this page in your web browser." };
+            RunNoticeText.Inlines.Add(new Run(notice[position..found]));
+            var link = new Hyperlink(new Run(ProductInfo.StoreLink)) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = "Opens this page in your web browser." };
             link.RequestNavigate += OnNoticeLinkClick;
             RunNoticeText.Inlines.Add(link);
-            position = address.Index + address.Length;
+            position = found + ProductInfo.StoreLink.Length;
         }
 
         RunNoticeText.Inlines.Add(new Run(notice[position..]));
@@ -222,7 +220,7 @@ public partial class MainWindow : Window
     private static void OnNoticeLinkClick(object sender, System.Windows.Navigation.RequestNavigateEventArgs eventArgs)
     {
         eventArgs.Handled = true;
-        string problem = HelpTexts.OpenWithWindows(eventArgs.Uri.AbsoluteUri);
+        string problem = HelpTexts.OpenWithWindows(ProductInfo.StoreLink);
         if (problem.Length > 0)
         {
             Dialogs.ShowProblem(problem);

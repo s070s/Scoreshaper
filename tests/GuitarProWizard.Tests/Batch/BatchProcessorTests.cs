@@ -182,6 +182,21 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_WithASongLimit_SongsLeftOutByAFilterDoNotUseItUp()
+    {
+        File.WriteAllBytes(Path.Combine(input, "a-slow.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"Slow\" \\tempo 60 . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |")));
+        File.WriteAllBytes(Path.Combine(input, "b-fast.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"Fast\" \\tempo 160 . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |")));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Library.MinimumTempo = 100;
+
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "a-slow.gp").Status);
+        Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "b-fast.gp").Status);
+        Assert.Equal(1, result.Successful);
+    }
+
+    [Fact]
     public async Task Process_WithASongLimit_SecondRunOnTheSameFolderSaysNothingNewWasSaved()
     {
         var settings = SettingsFor("Every 8 bars");

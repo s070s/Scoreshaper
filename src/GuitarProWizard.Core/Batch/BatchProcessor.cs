@@ -166,32 +166,44 @@ public sealed class BatchProcessor
                 return;
             }
 
+            // The songs past the limit are out of the time estimate until a round reaches them, so the bar moves sensibly.
+            long workPastTheLimit = byName.Skip(limit).Sum(index => sizes[index]);
+            estimator.ChangeTotalWork(-workPastTheLimit);
             int used = 0;
             int next = 0;
             while (used < limit && next < byName.Count)
             {
                 var round = byName.Skip(next).Take(limit - used).ToList();
+                if (next >= limit)
+                {
+                    estimator.ChangeTotalWork(round.Sum(index => sizes[index]));
+                }
+
                 ProcessAll(files, sizes, round);
                 used += round.Count(index => UsesUpTheLimit(reports[index]));
                 next += round.Count;
             }
 
-            LeaveOutSongs(byName.Skip(next).ToList(), sizes, limit);
+            LeaveOutSongs(byName.Skip(next).ToList(), limit);
         }
 
-        /// <summary>A song that could be read uses up the limit, also when its files exist already; a damaged or stopped one does not.</summary>
-        private static bool UsesUpTheLimit(FileReport report) => report.Status is not (FileStatus.Failed or FileStatus.Cancelled);
+        /// <summary>
+        /// Only a song that was saved, or whose files were there already, uses up the limit. A damaged or stopped song, or one
+        /// that a filter or "nothing to save" left out, does not.
+        /// </summary>
+        private static bool UsesUpTheLimit(FileReport report) =>
+            report.Status == FileStatus.Success
+            || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
 
         private static string OverTheLimitReason(int limit) => $"Over the Demo limit: Process saves {limit} songs per run.";
 
-        private void LeaveOutSongs(List<int> leftOut, long[] sizes, int limit)
+        private void LeaveOutSongs(List<int> leftOut, int limit)
         {
             foreach (int index in leftOut)
             {
                 reports[index].Status = FileStatus.Skipped;
                 reports[index].Reason = OverTheLimitReason(limit);
                 notProcessed.Add(index);
-                estimator.FinishFile(index, sizes[index]);
             }
 
             leftOutByLimit = leftOut.Count;
