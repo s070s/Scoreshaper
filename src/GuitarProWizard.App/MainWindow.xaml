@@ -5,7 +5,7 @@
         xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="ScoreShaper"
-        Width="1280" Height="860" MinWidth="1000" MinHeight="660"
+        Width="1280" Height="860" MinWidth="1250" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
@@ -58,7 +58,7 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="580" MinWidth="420" />
+        <ColumnDefinition Width="540" MinWidth="420" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" MinWidth="380" />
       </Grid.ColumnDefinitions>
@@ -667,11 +667,11 @@
 
         <!-- Main actions on the left; folder actions on the right -->
         <DockPanel Margin="0,0,0,12" LastChildFill="False">
-          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="100" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
+          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
                   ToolTip="See what would happen. Nothing is written." />
-          <Button DockPanel.Dock="Left" Content="Process" MinWidth="110" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
+          <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
                   Command="{Binding ProcessCommand}" ToolTip="Make the new files." />
-          <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
+          <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="72" Command="{Binding CancelCommand}"
                   ToolTip="Stop after the current song. Finished files stay." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
                   ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
