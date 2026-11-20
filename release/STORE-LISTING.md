@@ -3,19 +3,9 @@
 Everything needed to put ScoreShaper on Gumroad, itch.io and similar small-creator stores.
 Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/make-images.ps1` (covers).
 
-> **Unreleased 1.2.2 - Play is not listed yet.** The three store lines about the Play button (the "Listen to any
-> part inside the app" bullet, the "Or listen to a part right in ScoreShaper" sentence of the requirements and the
-> "Play any part inside the app" feature-list line) were taken out. Put them back, worded as below, after Play has
-> been checked in the built Full and Demo zips (done in the 1.2.2 release task):
-> - Bullet: "Listen to any part inside the app: select it and press Play. It uses the simple sound built into
->   Windows, a quick preview (not Guitar Pro's sound); no extra program needed."
-> - Requirements sentence: "Or listen to a part right in ScoreShaper with its Play button (Windows' simple
->   built-in sound)."
-> - Feature list: "Play any part inside the app (simple built-in Windows sound, a preview)".
->
-> Also unreleased 1.2.2, to be listed together with Play: the notes strip next to Play. Bullet: "See the whole
-> part at a glance: a small strip next to Play shows every note, each track in its own colour, with a line you can
-> drag or click to move through the part while it plays."
+> **1.2.2 texts.** The Play button, the notes strip, the front page with three steps and the Demo-or-Full table
+> are in the texts below. Check Play and the notes strip once in the built Full and Demo zips before the pages go live;
+> checksums are filled in at release.
 
 ## 1. Before the first sale
 
@@ -117,6 +107,10 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   by the beat, empty bars as multi-bar rests, chord boxes for the chords played – and checked note
 >   by note against the part. A4 or Letter, normal or large notes.
 > - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
+> - Listen to any part inside the app: select it and press Play. It uses the simple sound built into Windows, a
+>   quick preview (not Guitar Pro's sound); no extra program needed.
+> - See the whole part at a glance: a small strip next to Play shows every note, each track in its own colour, with
+>   a line you can drag or click to move through the part while it plays.
 > - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
@@ -138,9 +132,22 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
 > - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
+> **Demo or Full?**
+>
+> | | Free Demo | Full version (USD 17) |
+> |---|---|---|
+> | Songs saved per Process run | 10 | No limit |
+> | All 40 presets and every setting | Yes | Yes |
+> | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
+> | Play and the notes strip | Yes | Yes |
+> | Printable practice sheets | Yes | Yes |
+> | Exact copies (moved to the Recycle Bin) | Yes | Yes |
+> | One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes |
+>
 > **Requirements:** Windows 10 or 11 (64-bit). No installation, no account, no internet needed.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
-> files; any MIDI player opens the .mid results.
+> files; any MIDI player opens the .mid results. Or listen to a part right in ScoreShaper with its Play button
+> (Windows' simple built-in sound).
 >
 > *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not
 > made, endorsed or supported by Arobas Music.*
@@ -153,6 +160,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Guitar Pro and MIDI output, every file verified
 - Printable PDF practice sheets (notes and tab), checked note by note
 - Watch folder for new songs
+- Play any part inside the app (simple built-in Windows sound, a preview)
 - MIDI to tablature conversion
 - Transpose, move to one key, retune with exact pitches
 - Practice speeds and speed-up files
@@ -206,8 +214,8 @@ title and, if possible, attach the log.txt and report.csv files from the output 
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-1.2.1-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.1-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
+| `release/out/ScoreShaper-1.2.2-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-1.2.2-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
 | `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -267,8 +275,8 @@ fraud); keep the AI disclosure honest; one-time test purchases with the 100 % co
 Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install Gyan.FFmpeg`). Steps:
 1. **Demo songs, no real artists' music:** 40 original songs written as alphaTex (guitar, bass, drums), 80 bars
    each with sections Intro, Verse, Pre-chorus, Chorus, Bridge, Interlude, Solo, Outro and 8 different riff bars per
-   section, then converted with the CLI presets "Whole song → Guitar Pro" (songs 1–30) and "Whole song → MIDI"
-   (31–40). Short or repetitive songs collapse into a single part after duplicates are removed, which makes the
+   section, then converted with the CLI presets "Whole songs as Guitar Pro files" (songs 1–30) and "Whole songs as MIDI
+   files" (31–40; called "Whole song → Guitar Pro" and "Whole song → MIDI" in 1.2.1). Short or repetitive songs collapse into a single part after duplicates are removed, which makes the
    splitting look weak; with 80 varied bars every song gives 4 parts.
 2. The folder was mapped to a drive letter (`subst T: <folder>`) so the app shows `T:\Guitar Tabs` and
    `T:\Practice Parts`; the app settings were backed up first and restored afterwards (`subst T: /d` at the end).
@@ -303,7 +311,7 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.0: 42 presets, the demo saves
+For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.2: 40 presets, the demo saves
 10 songs per run, USD 17 on itch.io and Gumroad. Discount: Gumroad code WELCOME25 (USD 12.75) and an
 itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
@@ -343,6 +351,18 @@ free 1.x updates, 14-day money-back guarantee. Works offline, no account.
 >
 > **Try it free:** the demo below has every feature and saves 10 songs per run. A sample practice sheet (PDF) is a
 > free download too.
+>
+> **Demo or Full?**
+>
+> | | Free Demo | Full version (USD 17) |
+> |---|---|---|
+> | Songs saved per Process run | 10 | No limit |
+> | All 40 presets and every setting | Yes | Yes |
+> | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
+> | Play and the notes strip | Yes | Yes |
+> | Printable practice sheets | Yes | Yes |
+> | Exact copies (moved to the Recycle Bin) | Yes | Yes |
+> | One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes |
 
 Then insert `release/images/demo-loop.gif` as an image right below this block (Edit → description → image button).
 
@@ -364,8 +384,8 @@ Then insert `release/images/demo-loop.gif` as an image right below this block (E
 > 6. QUICK-START.txt explains the three steps on the Start tab; F1 opens the full guide.
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
-> with this SHA-256 of ScoreShaper-1.2.1-win-x64.zip:
-> E84E0E5D2A2232F7BBA62D31DEB29DA38C6FDFA6000433CED52999ED5609E2E6
+> with this SHA-256 of ScoreShaper-1.2.2-win-x64.zip:
+> SHA-256: (filled in at release)
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 >
@@ -411,7 +431,7 @@ Description footer for every video (paste under the 3 lines):
 
 | Video | Title | 3-line description | Tags |
 |---|---|---|---|
-| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 42 presets. ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
+| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 40 presets. ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
 | `short-retune-drop-d-*.mp4` | Retune a whole Guitar Pro folder to Drop D in one click | Hundreds of tabs in E standard, you play in Drop D: one preset retunes them all. Every note keeps its pitch, and a note that cannot be played stops that song instead of changing it. Works for Eb standard, Drop C and your own tunings too. | drop d, retune guitar pro, guitar pro tuning, drop d tabs, eb standard, metal guitar, guitar pro |
 | `short-practice-loops-*.mp4` | Every song cut into practice loops at 70, 85 and 100% speed | Each song is cut into its sections or 4-bar loops, each riff only once, saved at 70, 85 and 100 % speed plus a speed-up file. Open the loops in Guitar Pro or any MIDI player and practise slow to fast. | guitar practice, practice loops, slow down tabs, speed trainer, guitar pro, learn riffs |
 | `short-printable-sheets-*.mp4` | Printable tab sheets for every riff, made from your Guitar Pro files | Every practice part becomes a PDF with standard notation and tab, one sheet per instrument, A4 or Letter. Rests are tidied, chords get chord boxes, and every sheet is checked note by note. | printable tabs, guitar tab pdf, sheet music, guitar pro to pdf, guitar teacher, practice sheets |
