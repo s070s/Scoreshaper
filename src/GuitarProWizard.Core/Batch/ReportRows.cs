@@ -8,7 +8,8 @@ public sealed record ReportRow(FileReport File, PartReport? Part, string Reason,
     {
         get
         {
-            if ((Part?.Status ?? File.Status) != FileStatus.Success)
+            // A Preview row that would be written ("Ready") is judged the same way as a written one.
+            if ((Part?.Status ?? File.Status) is not (FileStatus.Success or FileStatus.Pending))
             {
                 return DoneKind.Plain;
             }

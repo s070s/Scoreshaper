@@ -49,6 +49,17 @@ public class ReportRowsTests
     }
 
     [Fact]
+    public void PreviewRowWithAWarning_IsReadyCheck()
+    {
+        var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Drums: 12 notes could not be written."] };
+        file.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Pending });
+
+        var row = ReportRows.Of(file)[0];
+
+        Assert.Equal("Ready, check", StatusWords.Of(FileStatus.Pending, row.DoneKind));
+    }
+
+    [Fact]
     public void StoppedSong_GetsASongRowWithItsReason()
     {
         var file = new FileReport { RelativePath = "d.gp", Status = FileStatus.Cancelled, Reason = "1 of 3 parts written before you stopped the run." };

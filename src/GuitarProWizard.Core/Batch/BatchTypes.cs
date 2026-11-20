@@ -54,17 +54,19 @@ public static class StatusWords
 {
     public static string Of(FileStatus status, DoneKind doneKind = DoneKind.Plain) => status switch
     {
-        FileStatus.Pending => "Ready",
+        FileStatus.Pending => WithKind("Ready", doneKind),
         FileStatus.Processing => "Working",
-        FileStatus.Success => doneKind switch
-        {
-            DoneKind.Check => "Done, check",
-            DoneKind.Unchanged => "Done, unchanged",
-            DoneKind.SheetMissing => "Done, sheet missing",
-            _ => "Done",
-        },
+        FileStatus.Success => WithKind("Done", doneKind),
         FileStatus.Cancelled => "Stopped",
         _ => status.ToString(),
+    };
+
+    private static string WithKind(string word, DoneKind doneKind) => doneKind switch
+    {
+        DoneKind.Check => $"{word}, check",
+        DoneKind.Unchanged => $"{word}, unchanged",
+        DoneKind.SheetMissing => $"{word}, sheet missing",
+        _ => word,
     };
 }
 

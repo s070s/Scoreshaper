@@ -714,14 +714,14 @@
                       Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Done, check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
                       Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Done, unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
