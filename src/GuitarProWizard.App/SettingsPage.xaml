@@ -734,7 +734,7 @@
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.MakeSheets}" />
               </app:SettingRow>
               <app:SettingRow Title="One PDF per song (all parts)" Description="Also one PDF for each song with every part in order, each part on a new page with a bookmark."
-                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.OnePdfPerSongReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OnePdfPerSong}" />
               </app:SettingRow>
               <app:SettingRow Title="Folder per song" Description="Put the parts of each song in their own folder, keeping the input subfolders.">
