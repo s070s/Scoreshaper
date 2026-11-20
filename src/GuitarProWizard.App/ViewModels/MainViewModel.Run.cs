@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? cancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
     private bool isRunning;

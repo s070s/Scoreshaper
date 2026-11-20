@@ -68,6 +68,17 @@
       <Border Style="{StaticResource Card}" Padding="6">
         <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Settings tabs"
                     SelectedIndex="{Binding SelectedSettingsTab}">
+          <!-- While a run is going the tabs are greyed; the tooltip says why (only then, so it does not show while the tabs work). -->
+          <TabControl.Style>
+            <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+              <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                  <Setter Property="ToolTip" Value="Settings are locked during a run." />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TabControl.Style>
 
           <!-- Start: the three things every run needs -->
           <TabItem Header="Start" AutomationProperties.Name="Start">
@@ -368,7 +379,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                       <Border Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,4">
+                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" Padding="10" Margin="0,4">
                         <StackPanel>
                           <WrapPanel>
                             <ComboBox Width="150" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
@@ -523,22 +534,22 @@
                 <CheckBox Content="PDF sheets" IsChecked="{Binding Settings.MakeSheets}" ToolTip="Make a printable PDF for every part." />
                 <TextBlock Style="{StaticResource Hint}" Text="Tick PDF sheets to change these." />
                 <StackPanel IsEnabled="{Binding Settings.UsesSheets}">
-                  <DockPanel Style="{StaticResource Field}" ToolTip="Paper size of the sheets. Used when PDF sheets is ticked.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Paper size of the sheets. Used when PDF sheets is ticked and Save as is not Catalog only.">
                     <TextBlock Text="Paper" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetPaper}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes. Used when PDF sheets is ticked.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes. Used when PDF sheets is ticked and Save as is not Catalog only.">
                     <TextBlock Text="Show" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetStaves}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="Normal fits more bars on a page; Large is easier to read from a music stand. Used when PDF sheets is ticked.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="Normal fits more bars on a page; Large is easier to read from a music stand. Used when PDF sheets is ticked and Save as is not Catalog only.">
                     <TextBlock Text="Note size" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetNoteSize}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line. Used when PDF sheets is ticked.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line. Used when PDF sheets is ticked and Save as is not Catalog only.">
                     <TextBlock Text="Bars per line" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Sheets.BarsPerLine" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
@@ -546,22 +557,22 @@
                   <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
                              Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
                   <CheckBox Content="Fit at least 2 bars per line" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}"
-                            ToolTip="Busy songs get 2 bars per line instead of 1, so fewer pages; only used when Bars per line is 0. Used when PDF sheets is ticked."
+                            ToolTip="Busy songs get 2 bars per line instead of 1, so fewer pages; only used when Bars per line is 0. Used when PDF sheets is ticked and Save as is not Catalog only."
                             ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Simplify rests" IsChecked="{Binding Settings.SheetTidyRests}"
-                            ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest. Used when PDF sheets is ticked."
+                            ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest. Used when PDF sheets is ticked and Save as is not Catalog only."
                             ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Hide extra voice" IsChecked="{Binding Settings.SheetHideEmptyVoices}"
-                            ToolTip="Do not draw a second voice that has only rests in a bar. Used when PDF sheets is ticked."
+                            ToolTip="Do not draw a second voice that has only rests in a bar. Used when PDF sheets is ticked and Save as is not Catalog only."
                             ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Multi-bar rests" IsChecked="{Binding Settings.SheetMultiBarRests}"
-                            ToolTip="Draw several empty bars in a row as one bar with the number of bars. Used when PDF sheets is ticked."
+                            ToolTip="Draw several empty bars in a row as one bar with the number of bars. Used when PDF sheets is ticked and Save as is not Catalog only."
                             ToolTipService.ShowOnDisabled="True" />
                   <CheckBox Content="Hide empty staves" IsChecked="{Binding Settings.SheetHideEmptyStaves}"
-                            ToolTip="A track with nothing to play on a line leaves that line (the first line always shows every track). Used when PDF sheets is ticked."
+                            ToolTip="A track with nothing to play on a line leaves that line (the first line always shows every track). Used when PDF sheets is ticked and Save as is not Catalog only."
                             ToolTipService.ShowOnDisabled="True" />
                   <DockPanel Style="{StaticResource Field}"
-                             ToolTip="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early. Used when PDF sheets is ticked.">
+                             ToolTip="A very short rest right after a note is added to the note, which helps MIDI files whose notes end early. Used when PDF sheets is ticked and Save as is not Catalog only.">
                     <TextBlock Text="Join tiny rests (MIDI files)" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetGapLimits}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetCloseGaps}" />
@@ -683,7 +694,7 @@
         </TabControl>
       </Border>
 
-      <GridSplitter Grid.Column="1" Width="16" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsTabStop="False" Focusable="False"
+      <GridSplitter Grid.Column="1" Width="16" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsTabStop="False"
                     ResizeBehavior="PreviousAndNext" ToolTip="Drag to give the settings or the results more room." />
 
       <!-- ============ Run area ============ -->
@@ -705,7 +716,7 @@
           <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
                   ToolTip="Stop after the part being written; files already written stay. Used while a run is going." ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}" KeyboardNavigation.TabIndex="3"
-                  ToolTip="Process new or finished songs as soon as they appear in the songs folder; settings lock, so keep this window open." />
+                  ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}" KeyboardNavigation.TabIndex="5"
                   ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Open results" AutomationProperties.Name="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}" KeyboardNavigation.TabIndex="4"
@@ -791,7 +802,7 @@
               </Border>
             </WrapPanel>
             <app:InfoBar Kind="Info" Margin="0,12,0,0" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
-              <TextBlock Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             </app:InfoBar>
           </StackPanel>
         </Border>
@@ -1022,12 +1033,13 @@
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                           <Grid>
-                            <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}"
+                            <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}" ToolTipService.ShowOnDisabled="True"
+                                      ToolTip="This song was already moved to its key."
                                       AutomationProperties.Name="Choose the key"
                                       SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
                             <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->
                             <TextBlock Text="Choose the key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                               <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                   <Setter Property="Visibility" Value="Collapsed" />
