@@ -118,8 +118,86 @@ public class MidiImportTests
 
         var song = MidiFileReader.Read(stream.ToArray());
 
-        Assert.Equal(["Guitars (track 1)", "Bass (track 1)"], song.Parts.Select(part => part.Name));
+        Assert.Equal(["Distortion Guitar, channel 1", "Electric Bass (finger), channel 3"], song.Parts.Select(part => part.Name));
         Assert.Equal(2, song.Parts[0].Notes.Count);
+    }
+
+    [Fact]
+    public void Import_GivesTheSixChannelsOfAFormat0FileSixDifferentNames()
+    {
+        // One unnamed MIDI track with six instruments: guitar, piano, bass, drums, violin and flute.
+        var channels = new[] { (0, 24), (1, 0), (2, 33), (9, 0), (4, 40), (5, 73) };
+        var events = new List<(long Tick, MidiEvent Event)>();
+        foreach (var (channel, program) in channels)
+        {
+            events.Add((0, new ProgramChangeEvent((SevenBitNumber)program) { Channel = (FourBitNumber)channel }));
+            events.Add((0, new NoteOnEvent((SevenBitNumber)45, (SevenBitNumber)100) { Channel = (FourBitNumber)channel }));
+            events.Add((Quarter, new NoteOffEvent((SevenBitNumber)45, (SevenBitNumber)0) { Channel = (FourBitNumber)channel }));
+        }
+
+        var file = new MidiFile(Chunk([.. events])) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream, MidiFileFormat.SingleTrack);
+
+        var song = MidiFileReader.Read(stream.ToArray());
+
+        Assert.Equal(6, song.Parts.Select(part => part.Name).Distinct().Count());
+        Assert.Contains("Electric Bass (finger), channel 3", song.Parts.Select(part => part.Name));
+        Assert.Contains("Drums, channel 10", song.Parts.Select(part => part.Name));
+    }
+
+    [Fact]
+    public void Import_CutShortFile_LoadsWhatIsThereAndWarnsAboutTheMissingBytes()
+    {
+        byte[] whole = BandMidi();
+        byte[] cut = whole[..(whole.Length * 6 / 10)];
+        var cutWarnings = new List<string>();
+        var wholeWarnings = new List<string>();
+
+        var score = MidiImporter.ToScore(cut, cutWarnings);
+        MidiImporter.ToScore(whole, wholeWarnings);
+
+        Assert.NotEmpty(score.Tracks);
+        var warning = Assert.Single(cutWarnings, text => text.Contains("ends early", StringComparison.Ordinal));
+        Assert.StartsWith("This MIDI file ends early (", warning, StringComparison.Ordinal);
+        Assert.Contains($"({cut.Length} of about ", warning, StringComparison.Ordinal);
+        Assert.EndsWith("may be missing.", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain(wholeWarnings, text => text.Contains("ends early", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Import_FileCutBetweenTwoTracks_NamesTheMissingTracks()
+    {
+        var conductor = Chunk((0, new SetTempoEvent(500_000)));
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, Quarter, 40));
+        var bass = NoteChunk("Bass", channel: 1, program: 33, (0, Quarter, 28));
+        byte[] whole = BytesOf(new MidiFile(conductor, guitar, bass) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) });
+        // The header announces 3 tracks; the file stops where the third one starts.
+        int headerLength = 14;
+        int conductorLength = (whole[headerLength + 4] << 24) | (whole[headerLength + 5] << 16) | (whole[headerLength + 6] << 8) | whole[headerLength + 7];
+        int guitarStart = headerLength + 8 + conductorLength;
+        int guitarLength = (whole[guitarStart + 4] << 24) | (whole[guitarStart + 5] << 16) | (whole[guitarStart + 6] << 8) | whole[guitarStart + 7];
+        byte[] cut = whole[..(guitarStart + 8 + guitarLength)];
+        var warnings = new List<string>();
+
+        var score = MidiImporter.ToScore(cut, warnings);
+
+        Assert.Equal(["Guitar"], TrackSongs.Names(score));
+        Assert.Contains(" and 1 track may be missing.", Assert.Single(warnings, text => text.Contains("ends early", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Import_ReadsAMidiFileInsideARiffWrapper()
+    {
+        byte[] midi = BandMidi();
+        byte[] riffSize = BitConverter.GetBytes(midi.Length + 12);
+        byte[] dataSize = BitConverter.GetBytes(midi.Length);
+        byte[] wrapped = [.. "RIFF"u8, .. riffSize, .. "RMID"u8, .. "data"u8, .. dataSize, .. midi];
+
+        var score = SavedAndReloaded(wrapped, []);
+
+        Assert.True(MidiImporter.IsMidi(wrapped));
+        Assert.Equal(TrackSongs.Names(SavedAndReloaded(midi, [])), TrackSongs.Names(score));
     }
 
     [Fact]

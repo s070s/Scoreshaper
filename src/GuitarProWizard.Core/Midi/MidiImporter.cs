@@ -8,12 +8,12 @@ namespace GuitarProWizard.Core.Midi;
 public static class MidiImporter
 {
     /// <summary>True when the bytes start like a Standard MIDI File, whatever the file is called.</summary>
-    public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes);
+    public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes) || FileSignatures.IsRiffMidi(bytes);
 
     /// <summary>Converts a MIDI file to a finished alphaTab song. Anything changed or left out is added to warnings.</summary>
     public static Score ToScore(byte[] midiBytes, List<string> warnings)
     {
-        var song = MidiFileReader.Read(midiBytes);
+        var song = MidiFileReader.Read(midiBytes, warnings);
         string alphaTex = MidiToAlphaTex.Write(song, warnings);
         var score = ScoreReader.ImportAlphaTex(alphaTex);
         AddTempoChangesInsideBars(score, song);
