@@ -16,23 +16,40 @@ public static partial class RunSizeNotices
     [GeneratedRegex(@"(\d+) " + BeatChunker.LeftOutCutsText)]
     private static partial Regex LeftOutCutsPattern();
 
-    /// <summary>The new files a Preview plans: the names Process would use, without the ones that exist and are skipped.</summary>
-    public static int CountFilesToWrite(BatchResult preview) => preview.Files.Sum(PlannedFilesOf);
+    /// <summary>
+    /// The new files a Preview plans: the names Process would use, without the ones that exist and are skipped.
+    /// songLimit = the Demo's songs per run: only the first songs by name are counted (an estimate: the Demo counts saved songs).
+    /// </summary>
+    public static int CountFilesToWrite(BatchResult preview, int? songLimit = null) =>
+        SongsCounted(preview, songLimit).Sum(PlannedFilesOf);
 
-    /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "" when nothing would be written.</summary>
-    public static string FileCountLine(BatchResult preview)
+    /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "about" in the Demo; "" when nothing would be written.</summary>
+    public static string FileCountLine(BatchResult preview, int? songLimit = null)
     {
-        int files = CountFilesToWrite(preview);
+        int files = CountFilesToWrite(preview, songLimit);
         if (files == 0)
         {
             return "";
         }
 
-        var songsToWrite = preview.Files.Where(file => PlannedFilesOf(file) > 0).ToList();
+        var songsToWrite = SongsCounted(preview, songLimit).Where(file => PlannedFilesOf(file) > 0).ToList();
         int songs = songsToWrite.Count;
         int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
-        return $"Process will write {Count(files, "file")} ({Count(songs, "song")}, {Count(parts, "part")}).";
+        string about = songLimit == null ? "" : "about ";
+        return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}, {Count(parts, "part")}).";
     }
+
+    /// <summary>The question in the middle of a run that reaches the limit without a Preview having shown it.</summary>
+    public static string MidRunAskText(int filesWritten, string saveFolder) =>
+        $"This run has written {Count(filesWritten, "file")} and would write more into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
+
+    public static string StoppedLine(int filesWritten) =>
+        $"You stopped the run before it wrote more files: {Count(filesWritten, "file")} {(filesWritten == 1 ? "was" : "were")} written, the rest was not.";
+
+    private static IEnumerable<FileReport> SongsCounted(BatchResult preview, int? songLimit) =>
+        songLimit is int limit
+            ? preview.Files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Take(limit)
+            : preview.Files;
 
     public static string AskText(int fileCount, string saveFolder) =>
         $"This will write {Count(fileCount, "file")} into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";

@@ -544,6 +544,7 @@ public sealed partial class MainViewModel : ObservableObject
         int deleted = OutputCleaner.Clean(plan);
         Results = [];
         RunNotice = "";
+        RunSizeNotice = "";
         AddLog($"Deleted the results: {deleted} files{reportsText}.");
     }
 

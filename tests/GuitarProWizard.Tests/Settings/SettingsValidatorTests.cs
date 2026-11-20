@@ -42,6 +42,15 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void UnreadableCopies_NamesTheRowAndTheCopiesRange()
+    {
+        SettingsProblem problem = SettingsValidator.UnreadableCopiesProblem(2);
+
+        Assert.Equal(SettingsProblem.OperationField(2), problem.Field);
+        Assert.Equal("Please type a whole number from 1 to 10.", problem.Message);
+    }
+
+    [Fact]
     public void EveryNBeats_DoesNotCheckThePartRulesItDoesNotUse()
     {
         var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));

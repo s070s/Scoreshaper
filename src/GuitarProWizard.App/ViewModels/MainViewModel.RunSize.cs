@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Settings;
 
@@ -6,10 +9,18 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// How big a run is: Preview says how many files Process will write, and Process asks first above
-/// RunSizeNotices.AskAboveFiles. Also the number boxes whose text cannot be read.
+/// RunSizeNotices.AskAboveFiles (or, with no Preview of these settings, in the middle of the run). Also the number
+/// boxes whose text cannot be read.
 /// </summary>
 public sealed partial class MainViewModel
 {
+    /// <summary>The file count, held-note and stopped-early lines above the table; a notice of its own, so a failed song never turns it red.</summary>
+    [ObservableProperty]
+    private string runSizeNotice = "";
+
+    /// <summary>True when the question before the run was asked, so the run does not ask again in the middle.</summary>
+    private bool askedBeforeRun;
+
     /// <summary>The files the last Preview planned, and the settings it ran with ("" = no Preview of the current run).</summary>
     private int previewedFileCount;
     private string previewedSettingsKey = "";
@@ -20,27 +31,53 @@ public sealed partial class MainViewModel
     /// <summary>A Preview of the same settings that plans more files than the limit: Process asks before it starts.</summary>
     private bool ConfirmLargeRun()
     {
+        askedBeforeRun = false;
         bool previewIsCurrent = previewedSettingsKey.Length > 0 && previewedSettingsKey == SettingsKey();
         if (!previewIsCurrent || previewedFileCount <= RunSizeNotices.AskAboveFiles)
         {
             return true;
         }
 
+        askedBeforeRun = true;
         return Dialogs.Confirm(RunSizeNotices.AskText(previewedFileCount, FolderPaths.Clean(Settings.OutputFolder)));
     }
 
-    /// <summary>Adds the file count (after a Preview) and the held-note sentence to the notice above the table.</summary>
-    private void ShowRunSizeNotices(BatchResult result, bool previewOnly)
+    /// <summary>
+    /// For a Process run that no Preview has sized: the run pauses before the part that would pass the limit and asks
+    /// once; "No" stops it like Cancel. Null when no question is needed (Preview, watching, or already asked).
+    /// </summary>
+    private RunSizeGuard? NewSizeGuard(bool previewOnly, bool isWatchBatch, CancellationTokenSource runCancellation)
     {
-        previewedFileCount = previewOnly ? RunSizeNotices.CountFilesToWrite(result) : 0;
+        if (previewOnly || isWatchBatch || askedBeforeRun)
+        {
+            return null;
+        }
+
+        string saveFolder = FolderPaths.Clean(Settings.OutputFolder);
+        Dispatcher dispatcher = Application.Current.Dispatcher;
+        return new RunSizeGuard(
+            RunSizeNotices.AskAboveFiles,
+            filesWritten => dispatcher.Invoke(() => Dialogs.Confirm(RunSizeNotices.MidRunAskText(filesWritten, saveFolder))),
+            () =>
+            {
+                runCancellation.Cancel();
+                dispatcher.Invoke(() => IsStopping = true);
+            });
+    }
+
+    /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>
+    private void ShowRunSizeNotices(BatchResult result, bool previewOnly, RunSizeGuard? sizeGuard)
+    {
+        int? songLimit = ProductInfo.SongsPerRunLimit;
+        previewedFileCount = previewOnly ? RunSizeNotices.CountFilesToWrite(result, songLimit) : 0;
         previewedSettingsKey = previewOnly ? SettingsKey() : "";
         string[] lines =
         [
-            RunNotice,
-            previewOnly ? RunSizeNotices.FileCountLine(result) : "",
+            previewOnly ? RunSizeNotices.FileCountLine(result, songLimit) : "",
             RunSizeNotices.HeldNoteLine(result),
+            sizeGuard is { WasStopped: true } ? RunSizeNotices.StoppedLine(sizeGuard.FilesWritten) : "",
         ];
-        RunNotice = string.Join(Environment.NewLine, lines.Where(line => line.Length > 0));
+        RunSizeNotice = string.Join(Environment.NewLine, lines.Where(line => line.Length > 0));
     }
 
     private string SettingsKey() => JsonSerializer.Serialize(Settings.ToSettings());
@@ -58,13 +95,21 @@ public sealed partial class MainViewModel
     /// <summary>An unreadable box shows its own message instead of the range message about the old value, and locks Preview and Process.</summary>
     private List<SettingsProblem> WithUnreadableNumbers(List<SettingsProblem> problems)
     {
-        if (unreadableNumberFields.Count == 0)
+        List<SettingsProblem> unreadable = unreadableNumberFields
+            .Select(SettingsValidator.UnreadableNumberProblem).OfType<SettingsProblem>().ToList();
+        for (int index = 0; index < Settings.Operations.Count; index++)
+        {
+            if (Settings.Operations[index].CopiesAreUnreadable)
+            {
+                unreadable.Add(SettingsValidator.UnreadableCopiesProblem(index));
+            }
+        }
+
+        if (unreadable.Count == 0)
         {
             return problems;
         }
 
-        List<SettingsProblem> unreadable = unreadableNumberFields
-            .Select(SettingsValidator.UnreadableNumberProblem).OfType<SettingsProblem>().ToList();
         List<SettingsProblem> others = problems.Where(problem => unreadable.All(item => item.Field != problem.Field)).ToList();
         return [.. others, .. unreadable];
     }

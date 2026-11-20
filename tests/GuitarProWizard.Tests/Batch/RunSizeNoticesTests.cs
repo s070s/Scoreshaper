@@ -5,6 +5,7 @@ namespace GuitarProWizard.Tests.Batch;
 
 public sealed class RunSizeNoticesTests
 {
+    private static readonly string[] SongNames = ["c.gp", "a.gp", "b.gp"];
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "sheets");
 
     private static PartReport PlannedPart(int files)
@@ -52,6 +53,25 @@ public sealed class RunSizeNoticesTests
         Assert.Equal("Process will write 3,180 files (1 song, 1 part).", RunSizeNotices.FileCountLine(preview));
         Assert.True(RunSizeNotices.CountFilesToWrite(preview) > RunSizeNotices.AskAboveFiles);
         Assert.Equal($"This will write 3,180 files into {Folder}.{Environment.NewLine}{Environment.NewLine}Continue?", RunSizeNotices.AskText(3180, Folder));
+    }
+
+    [Fact]
+    public void FileCountLine_InTheDemoCountsOnlyTheFirstSongsByNameAndSaysAbout()
+    {
+        var songs = SongNames.Select(name => { var song = Song(PlannedPart(2)); song.RelativePath = name; return song; }).ToList();
+        var preview = new BatchResult { Files = songs };
+
+        Assert.Equal(4, RunSizeNotices.CountFilesToWrite(preview, songLimit: 2));
+        Assert.Equal("Process will write about 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview, songLimit: 2));
+        Assert.Equal("Process will write 6 files (3 songs, 3 parts).", RunSizeNotices.FileCountLine(preview));
+    }
+
+    [Fact]
+    public void MidRunTexts_SayHowManyFilesWereWritten()
+    {
+        Assert.Equal($"This run has written 2,000 files and would write more into {Folder}.{Environment.NewLine}{Environment.NewLine}Continue?",
+            RunSizeNotices.MidRunAskText(2000, Folder));
+        Assert.Equal("You stopped the run before it wrote more files: 1,999 files were written, the rest was not.", RunSizeNotices.StoppedLine(1999));
     }
 
     [Fact]

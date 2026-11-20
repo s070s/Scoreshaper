@@ -461,6 +461,12 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
+        // A very large run pauses here to ask; "No" stops it like Cancel (see RunSizeGuard).
+        if (RunSizeGuard.Current is { } guard && !guard.MayWrite(variants.Sum(variant => variant.Paths.Count)))
+        {
+            return CancelledPart(part);
+        }
+
         try
         {
             var writer = new PartWriter(settings, usedPaths);

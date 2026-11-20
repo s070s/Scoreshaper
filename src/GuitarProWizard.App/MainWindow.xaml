@@ -387,7 +387,7 @@
                           <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowCopies, Converter={StaticResource ShowWhenTrue}}"
                                      ToolTip="How many copies of each track to add.">
                             <TextBlock Text="Copies" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource NumberBox}" Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Operations.Copies" Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
                           </DockPanel>
                           <StackPanel Visibility="{Binding ShowRename, Converter={StaticResource ShowWhenTrue}}">
                             <DockPanel Style="{StaticResource Field}" ToolTip="Text in the track name to replace.">
@@ -760,7 +760,8 @@
         </Border>
 
         <!-- Messages from the last run that need attention -->
-        <Border Grid.Row="2">
+        <StackPanel Grid.Row="2">
+        <Border>
           <Border.Style>
             <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
               <Style.Triggers>
@@ -777,6 +778,20 @@
           </Border.Style>
           <TextBlock Text="{Binding RunNotice}" TextWrapping="Wrap" />
         </Border>
+        <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
+        <Border>
+          <Border.Style>
+            <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <TextBlock Text="{Binding RunSizeNotice}" TextWrapping="Wrap" />
+        </Border>
+        </StackPanel>
 
         <Border Grid.Row="3" Style="{StaticResource ProblemPanel}"
                 Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">

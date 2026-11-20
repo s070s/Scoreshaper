@@ -186,6 +186,7 @@ public sealed partial class MainViewModel
     /// <param name="isWatchBatch">A run started by the watch folder: the log is kept and nothing goes to the Recycle Bin.</param>
     private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false)
     {
+        askedBeforeRun = false;
         if (!previewOnly && onlyFiles == null && !isWatchBatch && !ConfirmLargeRun())
         {
             return;
@@ -222,6 +223,8 @@ public sealed partial class MainViewModel
         // Progress<T> is created here on the window's thread, so updates arrive on the window's thread.
         var progress = new Progress<BatchProgress>(ShowProgress);
         var processor = new BatchProcessor();
+        RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
+        using IDisposable? sizeGuardScope = sizeGuard?.Use();
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
@@ -233,7 +236,7 @@ public sealed partial class MainViewModel
 
             lastFiles = result.Files;
             ShowResult(result);
-            ShowRunSizeNotices(result, previewOnly);
+            ShowRunSizeNotices(result, previewOnly, sizeGuard);
         }
         catch (OperationCanceledException)
         {
@@ -272,6 +275,7 @@ public sealed partial class MainViewModel
     {
         Results = [];
         RunNotice = "";
+        RunSizeNotice = "";
         RunNoticeIsError = false;
         if (!keepLog)
         {
