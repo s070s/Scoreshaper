@@ -7,8 +7,8 @@ SCORESHAPER - VERSION HISTORY
   folder. Works in the free Demo too.
 - New preview strip next to Play: shows every note of the selected part, a 1-bar riff or a 300-bar song, each
   track in its own colour, with a line that follows the sound. Drag the line or click in the strip to move the
-  sound there (the Left and Right keys move one beat); it also works while nothing plays. Follows the Windows
-  light or dark setting. Nothing is written to your save folder.
+  sound there (the Left and Right keys move one beat); it also works while nothing plays. Uses the app's
+  light or dark colours. Nothing is written to your save folder.
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it

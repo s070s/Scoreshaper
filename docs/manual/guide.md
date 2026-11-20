@@ -169,7 +169,7 @@ songs with the chosen tunings, keys, tempo or level.
   while nothing plays: **Play** then starts from the line. Choosing another part replaces the picture and puts the line
   at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
   hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
-  it never changes a file. Its colours follow the Windows light or dark setting and the high-contrast themes.
+  it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
 - **Delete results…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
