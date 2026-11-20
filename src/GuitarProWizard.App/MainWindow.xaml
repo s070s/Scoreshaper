@@ -298,8 +298,8 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which instruments go into the new files, and changes to tracks such as removing, merging or splitting them." />
                 <TextBlock Text="Which tracks" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}"
-                           Text="Choosing tracks: All, or families (Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other), track numbers (#1, #2-4) or name text in quotes (&quot;Lead&quot;). Separate with commas." />
-                <DockPanel Style="{StaticResource Field}" ToolTip="The tracks written to the new files.">
+                           Text="Choosing tracks: All, or families (Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other), track numbers (#1, #2-4) or name text in quotes (&quot;Lead&quot;). Separate with commas. Families come from the instrument sound; the name only decides vocals." />
+                <DockPanel Style="{StaticResource Field}" ToolTip="The tracks written to the new files. Empty or All = every track.">
                   <TextBlock Text="Keep tracks" Style="{StaticResource FieldLabel}" />
                   <TextBox Text="{Binding Settings.KeepTracks, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
@@ -321,7 +321,20 @@
                 </DockPanel>
 
                 <TextBlock Text="Track changes" Style="{StaticResource SectionTitle}" ToolTip="Changes are done from top to bottom." />
-                <ItemsControl ItemsSource="{Binding Settings.Operations}">
+                <!-- Shown only while the list below has no rows. -->
+                <TextBlock Text="None yet. Examples: take out the drums, merge two guitar tracks, put vocals first.">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Items.Count, ElementName=TrackChangesList}" Value="0">
+                          <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <ItemsControl x:Name="TrackChangesList" ItemsSource="{Binding Settings.Operations}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                       <Border Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
@@ -334,13 +347,16 @@
                             <ComboBox Width="140" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationTimings}"
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}"
                                       ToolTip="Before split: cutting and Pattern finding see the changed tracks. After split: each finished part is changed." />
-                            <Button Content="Up" MinWidth="0" Margin="0,0,4,6" ToolTip="Do this change earlier."
+                            <Button Content="&#xE74A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                                    Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="Up"
                                     Command="{Binding DataContext.Settings.MoveOperationUpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
-                            <Button Content="Down" MinWidth="0" Margin="0,0,4,6" ToolTip="Do this change later."
+                            <Button Content="&#xE74B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                                    Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="Down"
                                     Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
-                            <Button Content="Delete" MinWidth="0" Margin="0,0,0,6" ToolTip="Delete this change from the list."
+                            <Button Content="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="32" Height="32" Padding="0" MinWidth="0"
+                                    Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="Delete"
                                     Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}" />
                           </WrapPanel>
