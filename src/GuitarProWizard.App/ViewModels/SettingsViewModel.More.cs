@@ -1,3 +1,5 @@
+using System.IO;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -206,7 +208,72 @@ public sealed partial class SettingsViewModel
     public string FileNameTemplate
     {
         get => settings.Output.FileNameTemplate;
-        set => SetProperty(settings.Output.FileNameTemplate, value, settings.Output, (output, newValue) => output.FileNameTemplate = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.FileNameTemplate, value, settings.Output, (output, newValue) => output.FileNameTemplate = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
+    }
+
+    private const string ExampleSongName = "Demo Song";
+
+    // The first song is looked up again only when the songs folder or the file types change.
+    private string exampleSongKey = "";
+    private string exampleSongName = ExampleSongName;
+
+    /// <summary>
+    /// "Example: Song - 01 - Intro" for the first song in the songs folder ("Demo Song" while there is none); "" while the
+    /// template is empty or holds a name that is not a variable (the red line says what is wrong).
+    /// </summary>
+    public string FileNameExample
+    {
+        get
+        {
+            string template = settings.Output.FileNameTemplate;
+            if (string.IsNullOrWhiteSpace(template) || FileNamer.UnknownNames(template).Count > 0)
+            {
+                return "";
+            }
+
+            return $"Example: {FileNamer.Example(template, FirstSongName())}";
+        }
+    }
+
+    private string FirstSongName()
+    {
+        string folder = FolderPaths.Clean(settings.Input.InputFolder);
+        string key = $"{folder}|{settings.Input.IncludeSubfolders}|{string.Join(",", settings.Input.FileTypes)}";
+        if (key == exampleSongKey)
+        {
+            return exampleSongName;
+        }
+
+        exampleSongKey = key;
+        exampleSongName = FindFirstSongName(folder) ?? ExampleSongName;
+        return exampleSongName;
+    }
+
+    /// <summary>The name (without ending) of the first song file in the folder, cut like {song}; null when there is none.</summary>
+    private string? FindFirstSongName(string folder)
+    {
+        if (folder.Length == 0 || !Directory.Exists(folder))
+        {
+            return null;
+        }
+
+        var option = settings.Input.IncludeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+        try
+        {
+            string? firstSong = Directory.EnumerateFiles(folder, "*", option)
+                .FirstOrDefault(path => settings.Input.FileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+            return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     public ExistingFileMode IfFileExists

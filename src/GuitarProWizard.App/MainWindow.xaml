@@ -572,13 +572,14 @@
                 <CheckBox Content="Folder per track" IsChecked="{Binding Settings.FolderPerTrack}"
                           IsEnabled="{Binding Settings.UsesFilePerTrack}" ToolTipService.ShowOnDisabled="True"
                           ToolTip="A folder for each track or instrument family. Only used with &quot;File per track&quot; or &quot;File per family&quot; (Tracks tab)." />
-                <CheckBox Content="Folder per instrument first" IsChecked="{Binding Settings.FolderPerInstrument}"
+                <CheckBox Content="Instrument folders (Guitars, Bass...)" IsChecked="{Binding Settings.FolderPerInstrument}"
                           ToolTip="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="How the new files are named. Use the names in braces below.">
                   <TextBlock Text="File name" Style="{StaticResource FieldLabel}" />
                   <TextBox Text="{Binding Settings.FileNameTemplate, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.FileNameTemplate]}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.FileNameExample}" />
                 <TextBlock Style="{StaticResource Hint}"
                            Text="You can use: {song} file name · {title} song title · {artist} · {album} · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main Pattern · {key} key · {tuning} · {bpm} tempo · {level}. {part:00} adds leading zeros (01, 02…)." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="What to do when a file with the same name is already there.">
@@ -598,7 +599,7 @@
                           ToolTip="Also one file per part that plays the part once at each speed, slowest first. Needs at least two speeds." />
 
                 <TextBlock Text="Processing" Style="{StaticResource SectionTitle}" />
-                <CheckBox Content="Multi-core" IsChecked="{Binding Settings.ParallelFiles}"
+                <CheckBox Content="Use all processor cores" IsChecked="{Binding Settings.ParallelFiles}"
                           ToolTip="Work on several songs at once. Faster on computers with several processor cores." />
                 <CheckBox Content="Verify files" IsChecked="{Binding Settings.ValidateOutputs}"
                           ToolTip="Re-open and count bars, tracks and notes of each new file. A file that fails the check is deleted and reported." />

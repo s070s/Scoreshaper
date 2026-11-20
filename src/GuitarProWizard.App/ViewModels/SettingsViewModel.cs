@@ -65,7 +65,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string InputFolder
     {
         get => settings.Input.InputFolder;
-        set => SetProperty(settings.Input.InputFolder, value, settings.Input, (input, newValue) => input.InputFolder = newValue);
+        set
+        {
+            if (SetProperty(settings.Input.InputFolder, value, settings.Input, (input, newValue) => input.InputFolder = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public bool IncludeSubfolders

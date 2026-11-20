@@ -159,7 +159,7 @@ songs with the chosen tunings, keys, tempo or level.
 
 ### Practice speeds
 
-**Output** tab → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`).
+**Output** tab → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`); the full-speed file is named `Song - 01 (100%).gp`, so it sorts with the others.
 **Speed-up file** also writes one file that plays the part once at each speed, slowest first.
 
 ### Watch folder: new songs are processed by themselves
@@ -227,8 +227,8 @@ synth sound.
 and the **Printed sheets** settings.
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
-track, folder per instrument first, the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
-`{level}` …), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
+track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
+`{level}` …; a misspelled name is marked in red and a grey line shows an example), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
 
 **Library** – exact copies, same music, catalog and filters.
 

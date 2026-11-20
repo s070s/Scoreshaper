@@ -107,7 +107,7 @@ The **Help** button (F1 = user guide) shows the quick start, version history, li
 
 ## Practice speeds
 
-**Output** tab (under **Show all settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp`; every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
+**Output** tab (under **Show all settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp` (the full-speed file `Song - 01 (100%).gp`); every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
 
 ## Library: copies, same music, catalog, filters
 
@@ -171,7 +171,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - A few old files hold notes that alphaTab's Guitar Pro writer cannot save (pitch outside 0-127); those parts fail with that reason.
 - The app draws its window in software mode, because graphics-card drawing left blank areas on the test machine.
 - Song names longer than 60 characters are shortened in output folder and file names, and file names are shortened further when a full path would pass 250 characters (Windows' usual limit is 260).
-- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Multi-core" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
+- alphaTab restarts its internal numbering at every song load, so songs are loaded one at a time; building, writing and checking still run on several songs at once. "Use all processor cores" uses every core but one, and no more songs than half the PC's memory allows (about 700 MB each, since alphaTab needed about 650 MB to load the largest test song). The biggest files start first.
 - Speed (measured on 10,000 files, 4 cores): about 0.8 s per song; Guitar Pro saving is about 57% of the time and the full output check (reopening every file) about 30%. Because songs load one at a time, more than about 4 cores add little speed.
 - Memory: loading one very large song briefly needs about 650 MB. "Write out repeats" can reach about 1.8 GB for a run, because each repeated bar needs another full copy of the song (alphaTab cannot copy bars).
 - Settings and preset files record their format version. Values that cannot be read (a damaged file, or a choice added by a newer version) keep their defaults and everything else is kept; the old file is kept next to it as a dated `.damaged-…json` or `.from-newer-version-…json` copy. A file without a needed section falls back to defaults.

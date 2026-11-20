@@ -388,7 +388,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
-        || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings);
+        || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings)
+        || propertyName == nameof(SettingsViewModel.FileNameExample);
 
     private void MarkAsCustom()
     {
