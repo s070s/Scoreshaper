@@ -1,15 +1,15 @@
 # Site media: what to copy into `site/media/`
 
-The pages in `site/` already point at these names. After the 1.2.2 release, copy the 1.2.2 files below into `site/media/` under the new names (sizes are of the current 1.2.0 files). Only demo songs, never real artists' music, nothing from `input/`. The free host allows files up to 25 MiB; the whole `site/` folder is what gets uploaded, nothing else.
+The pages in `site/` already point at these names. After the 1.2.2 release, copy the 1.2.2 files below into `site/media/` under the new names (sizes are of the current 1.2.2 files). Only demo songs, never real artists' music, nothing from `input/`. The free host allows files up to 25 MiB; the whole `site/` folder is what gets uploaded, nothing else.
 
 | Copy this release file | to `site/media/` as | Size now | Pixels | Used on |
 |---|---|---|---|---|
-| `release/images/demo-loop.gif` | `demo.gif` | 1.1 MB | 800x600 | home page |
-| `release/images/screenshot-5-pitch.png` | `screenshot-5-pitch.png` | 0.18 MB | 1936x1168 | transpose and retune pages |
-| `release/images/screenshot-1-results.png` | `screenshot-1-results.png` | 0.18 MB | 1936x1168 | MIDI to tab page |
-| `release/images/screenshot-2-split.png` | `screenshot-2-split.png` | 0.18 MB | 1936x1168 | practice loops page |
+| `release/images/demo-loop.gif` | `demo.gif` | 0.7 MB | 800x600 | home page |
+| `release/images/screenshot-5-pitch.png` | `screenshot-5-pitch.png` | 0.06 MB | 1936x1168 | transpose and retune pages |
+| `release/images/screenshot-1-results.png` | `screenshot-1-results.png` | 0.12 MB | 1936x1168 | MIDI to tab page |
+| `release/images/screenshot-2-split.png` | `screenshot-2-split.png` | 0.08 MB | 1936x1168 | practice loops page |
 | `release/images/screenshot-7-sheet.png` | `screenshot-7-sheet.png` | 0.11 MB | 909x1286 | PDF sheets page |
-| `release/images/screenshot-6-library.png` | `screenshot-6-library.png` | 0.18 MB | 1936x1168 | duplicates and catalog page |
+| `release/images/screenshot-6-library.png` | `screenshot-6-library.png` | 0.07 MB | 1936x1168 | duplicates and catalog page |
 | the 1.2.2 "transpose a Guitar Pro file" how-to video, 16x9 (SS-SALE-07) | `transpose.mp4` | about 7 MB | 16:9 | transpose page |
 | `release/video/short-retune-drop-d-16x9.mp4` or its 1.2.2 remake | `retune.mp4` | 7.1 MB | 16:9 | retune page |
 | the 1.2.2 "convert MIDI to guitar tab" video, 16x9 (SS-SALE-07) | `midi-to-tab.mp4` | about 7 MB | 16:9 | MIDI to tab page |
