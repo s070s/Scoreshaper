@@ -200,7 +200,7 @@ refund.
 **Support text:**
 Questions or problems? Message me through this page. Please mention the version number from the window
 title and, if possible, attach the log.txt file from the output folder's _reports folder. After a
-"Something went wrong" message, please also attach the newest file from %LocalAppData%\ScoreShaper\logs.
+"ScoreShaper hit a problem" message, please also attach the newest file from %LocalAppData%\ScoreShaper\logs.
 
 ## 4. Files to upload
 

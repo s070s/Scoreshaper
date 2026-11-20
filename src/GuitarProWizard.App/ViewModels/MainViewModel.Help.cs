@@ -12,8 +12,9 @@ public sealed partial class MainViewModel
         "itch.io: " + HelpTexts.ItchPage + "\n\n" +
         "Please include:\n" +
         "- the support details below (the About window can copy them),\n" +
-        "- the log.txt file from the _reports folder of the run (inside your output folder),\n" +
-        "- after a \"Something went wrong\" message: the newest file in the problem logs folder.\n\n";
+        "- the log.txt file of the run: open the newest folder inside _reports (its name is the date and time),\n" +
+        "  which is inside your save folder,\n" +
+        "- after a \"ScoreShaper hit a problem\" message: the newest file in the problem logs folder.\n\n";
 
     [RelayCommand]
     private void OpenGuide() => ShowIfProblem(HelpTexts.OpenGuide());
@@ -41,11 +42,21 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void BuyFullVersion() => ShowIfProblem(HelpTexts.OpenWithWindows(ProductInfo.StoreLink));
 
+    /// <summary>The Product page entry in the Help menu.</summary>
+    [RelayCommand]
+    private void OpenProductPage() => ShowIfProblem(HelpTexts.OpenWithWindows(HelpTexts.GumroadPage));
+
     private static void OpenProblemLogs()
     {
         string folder = CrashLog.Folder;
-        System.IO.Directory.CreateDirectory(folder);
-        ShowIfProblem(Dialogs.OpenFolder(folder));
+        bool hasLogs = System.IO.Directory.Exists(folder) && System.IO.Directory.EnumerateFileSystemEntries(folder).Any();
+        if (!hasLogs)
+        {
+            Dialogs.ShowMessage("No problems have been logged.");
+            return;
+        }
+
+        ShowIfProblem(Dialogs.OpenFolder(folder, "the problem logs folder"));
     }
 
     private static void ShowIfProblem(string problem)

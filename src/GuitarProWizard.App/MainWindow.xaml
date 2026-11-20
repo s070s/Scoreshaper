@@ -28,6 +28,9 @@
             <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
             <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
             <Separator />
+            <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
+            <MenuItem Header="Buy the full version" Command="{Binding BuyFullVersionCommand}"
+                      Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
             <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
             <MenuItem Header="License agreement" Command="{Binding ShowLicenseCommand}" />
             <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
