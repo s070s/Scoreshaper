@@ -33,7 +33,7 @@ SCORESHAPER - VERSION HISTORY
   preset list has a search box, and your own presets can be renamed and deleted in the same window.
 - File names: the full-speed file next to other speeds is now named (100%), and files per track without a track
   folder name the track. Files from earlier versions keep their old names: use Delete... before running into the
-  same save folder again. The Output tab shows an example file name, flags unknown {names}, and says when a name was
+  same save folder again. The Output page shows an example file name, flags unknown {names}, and says when a name was
   shortened.
 - report.csv: column Patterns is now Repeats; the command-line summary says Done and Stopped instead of Successful
   and Cancelled. Results use the same words everywhere (Done, Stopped, Failed, check, unchanged, sheet missing), a
@@ -53,12 +53,21 @@ SCORESHAPER - VERSION HISTORY
   read stops Preview and Process with a message; above 2,000 files a question asks first.
 - Keys: when several keys fit equally well, they are listed and you pick one (never guessed). Pitch notes and
   failure sentences are in plain words, and a MIDI file that ends early is warned about.
-- Sheets: long titles fit the page (two lines), drum staves get a neutral clef, the Notation tab has plain words.
+- Sheets: long titles fit the page (two lines), drum staves get a neutral clef, the Notation page has plain words.
 - Plainer help menu, messages and tooltips (one sentence each); screen reader names, Tab order, F5 and Ctrl+Enter
   in the results; no underlined access keys.
 - Support: a reply within 1 week through the store page. Quick start for the Demo and one folder per zip.
-- New results card: one row for each song with its parts under it (press the arrow or the Right and Left keys), failed songs first with their reason, a strip under the table for the other columns, a summary line such as "60 parts from 12 songs, 3 skipped", and Hide skipped. Notices above the results carry their own button: Show the 5, Run again and replace, Process, Buy, Choose keys, Open the catalog (Watch folder: Open last report). The log opens from a Details link on its own page with Copy and Open report folder; the Keys tab became a Choose keys button.
-- (window redesign: settings page and dialogs - filled in at release)
+- New results card: one row for each song with its parts under it (press the arrow or the Right and Left keys),
+  failed songs first with their reason, a strip under the table for the other columns, a summary line such as "60
+  parts from 12 songs, 3 skipped", and Hide skipped. Notices above the results carry their own button: Show the 5,
+  Run again and replace, Process, Buy, Choose keys, Open the catalog (Watch folder: Open last report). The log opens
+  from a Details link on its own page with Copy and Open report folder; the Keys tab became a Choose keys button.
+- Questions and messages share one look: the main button says what it does (for example "Move 20 files" or "Stop
+  and close"), and Cancel or Esc closes them. "ScoreShaper hit a problem" shows a short plain text with Copy
+  details, Open log folder and Close.
+- Quick start, What's new, License, Third-party notices and Support are formatted pages with headings and links.
+  Support has links to both stores, what to send, and a Copy button for the support details. About has links to
+  the product page and to Support, and in the Demo a line with a Buy link.
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it
