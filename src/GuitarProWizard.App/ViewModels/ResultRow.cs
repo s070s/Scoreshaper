@@ -57,7 +57,8 @@ public sealed class ResultRow
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
         File = DisplayName(row.File),
-        Part = part.PartNumber.ToString(CultureInfo.InvariantCulture),
+        // A part left out as a repeat has no number: only the parts that are written are numbered.
+        Part = part.PartNumber > 0 ? part.PartNumber.ToString(CultureInfo.InvariantCulture) : "",
         OriginalBars = part.OriginalBars,
         Section = part.Section,
         CutReason = part.BoundaryReason,

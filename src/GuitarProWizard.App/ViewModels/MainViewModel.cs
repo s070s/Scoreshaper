@@ -406,7 +406,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void CheckSettings()
     {
         WizardSettings current = Settings.ToSettings();
-        List<SettingsProblem> problems = ValidateSettings(current);
+        List<SettingsProblem> problems = WithUnreadableNumbers(ValidateSettings(current));
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
