@@ -32,15 +32,15 @@ public partial class App : Application
     {
         eventArgs.Handled = true;
         string logPath = CrashLog.Write(eventArgs.Exception, "window");
-        string details = logPath.Length > 0 ? $"\n\nThe details are saved in {logPath}" : "";
+        string details = logPath.Length > 0 ? $"The details are in {CrashLog.Folder}." : "The details could not be saved.";
         bool windowIsOpen = MainWindow is { IsLoaded: true };
         if (windowIsOpen)
         {
-            Dialogs.ShowProblem($"Something went wrong, but the app is still running.\n\n{eventArgs.Exception.Message}{details}");
+            Dialogs.ShowProblem($"{ProductInfo.Name} hit a problem. Nothing in your songs was changed. {details}");
             return;
         }
 
-        MessageBox.Show($"The app could not start.\n\n{eventArgs.Exception.Message}{details}", ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show($"The app could not start. {details}", ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         Shutdown(1);
     }
 }

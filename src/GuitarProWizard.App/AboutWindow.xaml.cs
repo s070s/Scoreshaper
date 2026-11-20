@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using GuitarProWizard.Core.Settings;
 
@@ -15,7 +16,17 @@ public partial class AboutWindow : Window
 
     private void OnCopyClick(object sender, RoutedEventArgs eventArgs)
     {
-        Clipboard.SetText(HelpTexts.SupportDetails());
+        try
+        {
+            Clipboard.SetText(HelpTexts.SupportDetails());
+        }
+        catch (COMException)
+        {
+            // Another program is holding the clipboard.
+            Dialogs.ShowProblem("Could not copy; select the text instead.");
+            return;
+        }
+
         Dialogs.ShowMessage("The support details are copied. Paste them into your message to the store page.");
     }
 }

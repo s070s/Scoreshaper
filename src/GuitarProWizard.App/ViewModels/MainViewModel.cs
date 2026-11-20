@@ -293,7 +293,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        string problem = Dialogs.OpenFolder(folder);
+        string problem = Dialogs.OpenFolder(folder, "the save folder");
         if (problem.Length > 0)
         {
             AddLog(problem);

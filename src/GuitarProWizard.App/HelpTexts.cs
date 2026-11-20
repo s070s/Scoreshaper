@@ -71,8 +71,22 @@ public static class HelpTexts
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
-               $"Windows: {Environment.OSVersion.VersionString} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}){Environment.NewLine}" +
+               $"Windows: {WindowsName()} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}){Environment.NewLine}" +
                $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}{Environment.NewLine}" +
                $"Problem logs: {Core.Settings.CrashLog.Folder}";
+    }
+
+    /// <summary>"Windows 11 (build 26300)": the system reports Windows 11 as "NT 10.0", so the build number tells them apart.</summary>
+    private static string WindowsName()
+    {
+        const int FirstWindows11Build = 22000;
+        var version = Environment.OSVersion.Version;
+        if (version.Major != 10)
+        {
+            return Environment.OSVersion.VersionString;
+        }
+
+        int windowsNumber = version.Build >= FirstWindows11Build ? 11 : 10;
+        return $"Windows {windowsNumber} (build {version.Build})";
     }
 }

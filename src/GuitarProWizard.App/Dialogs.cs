@@ -61,8 +61,8 @@ public static class Dialogs
         return answer == MessageBoxResult.Yes;
     }
 
-    /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem.</summary>
-    public static string OpenFolder(string folder)
+    /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem (naming the folder as "folderName").</summary>
+    public static string OpenFolder(string folder, string folderName)
     {
         try
         {
@@ -71,7 +71,7 @@ public static class Dialogs
         }
         catch (Win32Exception exception)
         {
-            return $"Could not open the output folder: {exception.Message}";
+            return $"Could not open {folderName}: {exception.Message}";
         }
     }
 }
