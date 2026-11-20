@@ -9,6 +9,9 @@ SCORESHAPER - VERSION HISTORY
   track in its own colour, with a line that follows the sound. Drag the line or click in the strip to move the
   sound there (the Left and Right keys move one beat); it also works while nothing plays. Uses the app's
   light or dark colours. Nothing is written to your save folder.
+- Fix: a part that starts on "repeat the previous two bars" marks could make Process stop at that song and never
+  end (one processor core stayed busy); such songs are now saved like any other. The MIDI file of a part also no
+  longer holds its last note on past the end of the part.
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it
