@@ -302,6 +302,72 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipSameMusic_DecidesBeforeWriting_SoNoFileOfTheLaterSongIsMade()
+    {
+        AddSong("a.gp", CMajorRiff);
+        // The same music under a title of the same length, so a.gp (first by path) starts first.
+        AddSong("c.gp", CMajorRiff.Replace("Scale", "Scalf"));
+        var settings = WholeSongSettings();
+        settings.Run.ParallelFiles = false;
+        settings.Library.SkipSameMusic = true;
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Skipped, files[1].Status);
+        string keptFile = Path.GetFileName(files[0].Parts.Single().Outputs[0]);
+        Assert.Equal($"Same music as a.gp, saved as {keptFile}.", files[1].Reason);
+        // A deleted file would leave its (empty) song folder behind: nothing of c.gp was ever written.
+        Assert.DoesNotContain(Directory.GetFileSystemEntries(output).Select(Path.GetFileName), name => name == "c");
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+        string log = File.ReadAllText(Path.Combine(Directory.GetDirectories(Path.Combine(output, ReportWriter.ReportsFolderName)).Single(), ReportWriter.LogFileName));
+        Assert.Single(log.Split('\n'), line => line.Contains("Skipped: c.gp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Catalog_InKeepMode_NamesTheOriginalOfAnExactCopy()
+    {
+        AddSong("a.gp", CMajorRiff);
+        File.Copy(Path.Combine(input, "a.gp"), Path.Combine(input, "b.gp"));
+        var settings = WholeSongSettings();
+        settings.Library.ExactCopies = CopyMode.Keep;
+        settings.Library.WriteCatalog = true;
+
+        var result = await Run(settings);
+
+        string[] lines = File.ReadAllLines(Path.Combine(result.ReportFolder, CatalogWriter.CsvFileName));
+        Assert.EndsWith("\"a.gp\",\"Done\"", lines.Single(line => line.StartsWith("\"b.gp\"", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.All(result.Files, file => Assert.Equal(FileStatus.Success, file.Status));
+    }
+
+    [Fact]
+    public async Task TuningNoSongHas_GetsANoticeWithTheTuningsFound()
+    {
+        AddSong("a.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Library.Tunings = "Dorp D";
+
+        var result = await Run(settings, previewOnly: true);
+
+        Assert.Contains(result.Notices, notice => notice == "No song has the tuning \"Dorp D\". Tunings found in your songs: Standard.");
+    }
+
+    [Fact]
+    public async Task ReportCsv_HasRelativeOutputs_AppWordsAndBarsAsWords()
+    {
+        AddSong("a.gp", CMajorRiff);
+
+        var result = await Run(WholeSongSettings());
+
+        string csv = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.ReportFileName));
+        string[] lines = csv.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.StartsWith("\"Song\",\"New files\",\"Status\",\"Bars\"", lines[0], StringComparison.Ordinal);
+        Assert.DoesNotContain(temp.Path, csv, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"Done\"", lines[1], StringComparison.Ordinal);
+        Assert.Contains("\"bars 1-2\"", lines[1], StringComparison.Ordinal);
+        Assert.Contains(Path.Combine("a", "a - 01.gp"), lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReadOnlyOutputFileWithOverwrite_FailsThePartNamingTheFile()
     {
         AddSong("a.gp", CMajorRiff);

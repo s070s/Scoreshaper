@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Settings;
@@ -111,7 +112,7 @@ public sealed class LibraryTests
     public void Catalog_WritesCsvAndHtml()
     {
         using var temp = new TempFolder("catalog");
-        var report = new Core.Batch.FileReport
+        var report = new FileReport
         {
             RelativePath = "song <1>.gp",
             Facts = SongFacts.Read(TrackSongs.GuitarBassDrums()),
@@ -124,4 +125,168 @@ public sealed class LibraryTests
         Assert.Contains("\"song <1>.gp\"", csv);
         Assert.Contains("song &lt;1&gt;.gp", html);
     }
+
+    [Fact]
+    public void ExactCopies_KeepTheShortestNameNotTheFirstByPath()
+    {
+        using var temp = new TempFolder("keptcopy");
+        Directory.CreateDirectory(Path.Combine(temp.Path, "sub"));
+        string alphaCopy = Path.Combine(temp.Path, "Alpha copy.atex");
+        string alpha = Path.Combine(temp.Path, "Alpha.atex");
+        string numbered = Path.Combine(temp.Path, "sub", "Alpha (1).atex");
+        foreach (string path in new[] { alphaCopy, alpha, numbered })
+        {
+            File.WriteAllBytes(path, [1, 2, 3, 4]);
+        }
+
+        // In path order "Alpha copy.atex" comes first.
+        var copies = ExactCopies.Find([alphaCopy, alpha, numbered]);
+
+        Assert.Equal(2, copies.Count);
+        Assert.False(copies.ContainsKey(alpha));
+        Assert.Equal(alpha, copies[alphaCopy]);
+        Assert.Equal(alpha, copies[numbered]);
+    }
+
+    [Fact]
+    public void ExactCopies_WithEqualNames_KeepTheOldestThenTheFirstByPath()
+    {
+        using var temp = new TempFolder("keptold");
+        string first = Path.Combine(temp.Path, "a", "Song.gp");
+        string second = Path.Combine(temp.Path, "b", "Song.gp");
+        string third = Path.Combine(temp.Path, "c", "Song.gp");
+        foreach (string path in new[] { first, second, third })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, [9, 9, 9]);
+            File.SetLastWriteTimeUtc(path, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
+        }
+
+        File.SetLastWriteTimeUtc(second, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var byAge = ExactCopies.Find([first, second, third]);
+        File.SetLastWriteTimeUtc(second, new DateTime(2024, 5, 5, 0, 0, 0, DateTimeKind.Utc));
+        var byPath = ExactCopies.Find([first, second, third]);
+
+        Assert.Equal([first, third], byAge.Keys.Order());
+        Assert.All(byAge.Values, original => Assert.Equal(second, original));
+        Assert.Equal([second, third], byPath.Keys.Order());
+        Assert.All(byPath.Values, original => Assert.Equal(first, original));
+    }
+
+    [Fact]
+    public void MarkExactCopies_InKeepMode_NamesTheOriginalButSkipsNothing()
+    {
+        using var temp = new TempFolder("keepcopy");
+        var reports = WrittenReports(temp.Path, "a.gp", "b.gp");
+
+        var skipped = LibraryChecks.MarkExactCopies(reports, CopyMode.Keep, previewOnly: false, new RunLog());
+
+        Assert.Empty(skipped);
+        Assert.Equal("a.gp", reports[1].ExactCopyOf);
+        Assert.Equal(FileStatus.Pending, reports[1].Status);
+        Assert.Equal("", reports[0].ExactCopyOf);
+    }
+
+    [Fact]
+    public void RecycleBinQuestion_NamesTheCopiesAndTheKeptFiles_AndNoLeavesTheCopiesInPlace()
+    {
+        using var temp = new TempFolder("recycleask");
+        var reports = WrittenReports(temp.Path, "Alpha copy.gp", "Alpha.gp");
+        var questions = new List<string>();
+
+        using (new RecycleBinQuestion(question => { questions.Add(question); return false; }).Use())
+        {
+            var skipped = LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog());
+
+            Assert.Equal([0], skipped);
+        }
+
+        Assert.Equal(["Move 1 identical copy to the Recycle Bin? Kept: Alpha.gp"], questions);
+        Assert.True(File.Exists(reports[0].SourcePath));
+        Assert.Equal(FileStatus.Skipped, reports[0].Status);
+        Assert.Equal("Exact copy of Alpha.gp; you chose not to move it to the Recycle Bin.", reports[0].Reason);
+    }
+
+    [Fact]
+    public void RecycleBinQuestion_ListsAFewKeptFilesAndCountsTheRest()
+    {
+        Assert.Equal("Move 2 identical copies to the Recycle Bin? Kept: A.gp", RecycleBinQuestion.TextFor(2, ["A.gp"]));
+        Assert.Equal(
+            "Move 9 identical copies to the Recycle Bin? Kept: A.gp, B.gp, C.gp and 2 more",
+            RecycleBinQuestion.TextFor(9, ["A.gp", "B.gp", "C.gp", "D.gp", "E.gp"]));
+    }
+
+    [Fact]
+    public void Catalog_HasLengthInSeconds_ExactCopyAndStatusWithItsReason()
+    {
+        using var temp = new TempFolder("catalogcolumns");
+        var facts = SongFacts.Read(TrackSongs.GuitarBassDrums());
+        var done = new FileReport { RelativePath = "a.gp", Facts = facts, Status = FileStatus.Success };
+        var copy = new FileReport { RelativePath = "b.gp", Facts = facts, Status = FileStatus.Success, ExactCopyOf = "a.gp" };
+        var leftOut = new FileReport
+        {
+            RelativePath = "c.gp", Facts = facts, Status = FileStatus.Skipped, Reason = "Left out by the tuning filter (tuning: Standard).",
+        };
+        var sameMusic = new FileReport { RelativePath = "d.gp", Facts = facts, Status = FileStatus.Skipped, SameMusicAs = "a.gp", Reason = "Same music as a.gp." };
+        var skippedCopy = new FileReport { RelativePath = "e.gp", Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = "Exact copy of a.gp." };
+
+        CatalogWriter.Write(temp.Path, [done, copy, leftOut, sameMusic, skippedCopy]);
+
+        var lines = File.ReadAllLines(Path.Combine(temp.Path, CatalogWriter.CsvFileName), System.Text.Encoding.UTF8);
+        var header = CsvCells(lines[0]);
+        string Cell(int row, string column) => CsvCells(lines[row])[header.IndexOf(column)];
+        Assert.Equal(((int)Math.Round(facts.LengthSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture), Cell(1, "Length (s)"));
+        Assert.Equal(facts.LengthText, Cell(1, "Length"));
+        Assert.Equal("Done", Cell(1, "Status"));
+        Assert.Equal("a.gp", Cell(2, "Exact copy of"));
+        Assert.Equal("Skipped - tuning filter", Cell(3, "Status"));
+        Assert.Equal("Skipped - same music", Cell(4, "Status"));
+        Assert.Equal("Skipped - exact copy", Cell(5, "Status"));
+    }
+
+    [Fact]
+    public void CatalogHtml_HasASearchBoxAndSortArrows()
+    {
+        using var temp = new TempFolder("cataloghtml");
+
+        CatalogWriter.Write(temp.Path, [new FileReport { RelativePath = "a.gp", Facts = SongFacts.Read(TrackSongs.GuitarBassDrums()) }]);
+
+        string html = File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName));
+        Assert.Contains("type=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-sort", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Filter_WithATuningNoSongHas_NamesTheTuningsFound()
+    {
+        var facts = new[] { SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 |")) };
+
+        string notice = new SongFilter(new LibrarySettings { Tunings = "Dorp D" }).UnknownTuningNotice(facts);
+
+        Assert.Equal("No song has the tuning \"Dorp D\". Tunings found in your songs: Standard.", notice);
+        Assert.Equal(notice, new SongFilter(new LibrarySettings { Tunings = "E standard, Dorp D" }).UnknownTuningNotice(facts));
+        Assert.Equal("", new SongFilter(new LibrarySettings { Tunings = "Standard" }).UnknownTuningNotice(facts));
+        Assert.Equal("", new SongFilter(new LibrarySettings()).UnknownTuningNotice(facts));
+    }
+
+    [Fact]
+    public void Filter_LevelZeroMeansAny_AndTheLevelFilterNeedsNoValueForIt()
+    {
+        var facts = SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 |"));
+        var any = new SongFilter(new LibrarySettings { MinimumLevel = 0, MaximumLevel = 0 });
+
+        Assert.Equal("", any.Check(facts));
+        Assert.False(any.IsActive);
+    }
+
+    /// <summary>Reports of files that really exist, all with the same bytes.</summary>
+    private static FileReport[] WrittenReports(string folder, params string[] names)
+    {
+        var reports = names.Select(name => new FileReport { SourcePath = Path.Combine(folder, name), RelativePath = name }).ToArray();
+        reports.ToList().ForEach(report => File.WriteAllBytes(report.SourcePath, [5, 6, 7]));
+        return reports;
+    }
+
+    private static List<string> CsvCells(string line) =>
+        line.Trim('"').Split("\",\"").Select(cell => cell.Replace("\"\"", "\"")).ToList();
 }

@@ -17,7 +17,7 @@ public static class CatalogWriter
 
     private static readonly string[] Header =
     [
-        "File", "Title", "Artist", "Album", "Key", "Key fit", "Tunings", "Tempo (BPM)", "Length", "Bars", "Tracks",
+        "File", "Title", "Artist", "Album", "Key", "Key fit", "Tunings", "Tempo (BPM)", "Length", "Length (s)", "Bars", "Tracks",
         "Notes per second", "Techniques", "Level", "Same music as", "Exact copy of", "Status",
     ];
 
@@ -33,16 +33,45 @@ public static class CatalogWriter
         var facts = file.Facts;
         if (facts == null)
         {
-            return [file.RelativePath, "", "", "", "", "", "", "", "", "", "", "", "", "", file.SameMusicAs, file.ExactCopyOf, file.Status.ToString()];
+            return [file.RelativePath, "", "", "", "", "", "", "", "", "", "", "", "", "", "", file.SameMusicAs, file.ExactCopyOf, StatusText(file)];
         }
 
         return
         [
             file.RelativePath, facts.Title, facts.Artist, facts.Album, facts.Key.Text, facts.Key.CoverageText, facts.TuningText,
-            facts.TempoText, facts.LengthText, Number(facts.Bars), Number(facts.Tracks),
+            facts.TempoText, facts.LengthText, Number((int)Math.Round(facts.LengthSeconds)), Number(facts.Bars), Number(facts.Tracks),
             facts.NotesPerSecond.ToString("0.0", CultureInfo.InvariantCulture), string.Join(", ", facts.Techniques),
-            Number(facts.Level), file.SameMusicAs, file.ExactCopyOf, file.Status.ToString(),
+            Number(facts.Level), file.SameMusicAs, file.ExactCopyOf, StatusText(file),
         ];
+    }
+
+    /// <summary>The status word the window shows; a skipped song says why ("Skipped - tuning filter").</summary>
+    private static string StatusText(FileReport file)
+    {
+        string word = StatusWords.Of(file.Status, file.DoneKind);
+        if (file.Status != FileStatus.Skipped)
+        {
+            return word;
+        }
+
+        string cause = SkipCause(file);
+        return cause.Length > 0 ? $"{word} - {cause}" : word;
+    }
+
+    private static string SkipCause(FileReport file)
+    {
+        string filter = SongFilter.FilterNameOf(file.Reason);
+        if (filter.Length > 0)
+        {
+            return filter;
+        }
+
+        if (file.ExactCopyOf.Length > 0)
+        {
+            return "exact copy";
+        }
+
+        return file.SameMusicAs.Length > 0 ? "same music" : "";
     }
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
@@ -68,7 +97,8 @@ public static class CatalogWriter
         html.AppendLine($"<title>{Settings.ProductInfo.Name} catalog</title>");
         html.AppendLine(PageStyle);
         html.AppendLine("</head><body>");
-        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalog</h1><p>{rows.Count} songs. Click a column heading to sort.</p>");
+        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalog</h1><p>{rows.Count} songs. Click a column heading to sort, or type in the box to find songs.</p>");
+        html.AppendLine("<p><input type=\"search\" id=\"search\" placeholder=\"Search songs\" aria-label=\"Search songs\"></p>");
         html.AppendLine("<table><thead><tr>");
         foreach (string heading in Header)
         {
@@ -100,15 +130,23 @@ public static class CatalogWriter
         table { border-collapse: collapse; font-size: 13px; }
         th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
         th { background: var(--head); cursor: pointer; position: sticky; top: 0; }
+        th::after { content: " ⇅"; opacity: 0.4; }
+        th[aria-sort="ascending"]::after { content: " ▲"; opacity: 1; }
+        th[aria-sort="descending"]::after { content: " ▼"; opacity: 1; }
+        #search { font-size: 14px; padding: 4px 8px; width: 280px; }
         </style>
         """;
 
-    // Sorts numbers as numbers ("9" before "10") and text without case; a second click reverses the order.
+    // Sorts numbers as numbers ("9" before "10") and text without case; a second click reverses the order. The arrow
+    // in the heading shows the sorted column. The search box hides the rows that do not contain the typed words.
     private const string SortScript = """
         <script>
-        document.querySelectorAll("th").forEach((heading, column) => {
+        const headings = Array.from(document.querySelectorAll("th"));
+        headings.forEach((heading, column) => {
           let ascending = true;
           heading.addEventListener("click", () => {
+            headings.forEach(other => other.removeAttribute("aria-sort"));
+            heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
             const body = document.querySelector("tbody");
             const rows = Array.from(body.rows);
             const value = row => row.cells[column].textContent;
@@ -119,6 +157,13 @@ public static class CatalogWriter
             });
             ascending = !ascending;
             rows.forEach(row => body.appendChild(row));
+          });
+        });
+        document.getElementById("search").addEventListener("input", event => {
+          const words = event.target.value.toLowerCase().split(" ").filter(word => word.length > 0);
+          document.querySelectorAll("tbody tr").forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.hidden = !words.every(word => text.includes(word));
           });
         });
         </script>

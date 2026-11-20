@@ -29,15 +29,20 @@ public sealed partial class SongProcessor
     private readonly SongFilter filter;
     private readonly PartRegister? register;
     private readonly int songOrder;
+    private readonly SameMusicClaims? sameMusic;
 
     /// <param name="register">With "Also across songs": the run's part register; songOrder is the song's place in the run.</param>
-    public SongProcessor(WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0)
+    /// <param name="sameMusic">With "Skip same music": the run's claims, so a song whose music is taken is skipped before it is written.</param>
+    public SongProcessor(
+        WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
+        SameMusicClaims? sameMusic = null)
     {
         this.settings = settings;
         this.previewOnly = previewOnly;
         this.usedPaths = usedPaths;
         this.register = register;
         this.songOrder = songOrder;
+        this.sameMusic = sameMusic;
         filter = new SongFilter(settings.Library);
     }
 
@@ -197,6 +202,14 @@ public sealed partial class SongProcessor
         if (filteredOut.Length > 0)
         {
             Skip(report, filteredOut);
+            return null;
+        }
+
+        string? sameMusicAs = sameMusic?.Claim(report.Facts.MusicFingerprint, report.RelativePath, report.SourcePath);
+        if (sameMusicAs != null)
+        {
+            report.SameMusicAs = sameMusicAs;
+            Skip(report, LibraryChecks.SameMusicReason(sameMusicAs, ""));
             return null;
         }
 

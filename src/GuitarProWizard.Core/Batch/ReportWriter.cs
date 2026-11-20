@@ -3,7 +3,11 @@ using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Core.Batch;
 
-/// <summary>Writes report.csv (one row per part) and log.txt into &lt;output&gt;/_reports/&lt;timestamp&gt;/.</summary>
+/// <summary>
+/// Writes report.csv (one row per part) and log.txt into &lt;output&gt;/_reports/&lt;timestamp&gt;/. The columns use the
+/// words of the results table, outputs are paths inside the save folder, and bars read "bars 1-4" (a spreadsheet would
+/// turn a bare 1-4 into a date).
+/// </summary>
 public static class ReportWriter
 {
     public const string ReportsFolderName = "_reports";
@@ -12,8 +16,8 @@ public static class ReportWriter
 
     private static readonly string[] Header =
     [
-        "source", "outputs", "status", "original bars", "section", "boundary", "Patterns", "removed duplicates",
-        "same as", "tracks", "key", "level", "pitch changes", "warnings", "reason", "time taken (s)", "details",
+        "Song", "New files", "Status", "Bars", "Section", "Cut at", "Patterns", "Left-out repeats",
+        "Same as", "Tracks", "Key", "Level", "Pitch changes", "Warnings", "Reason", "Time taken (s)", "Details",
     ];
 
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
@@ -23,13 +27,18 @@ public static class ReportWriter
         return folder;
     }
 
+    /// <summary>The save folder a report folder (&lt;save folder&gt;/_reports/&lt;timestamp&gt;) was made in.</summary>
+    private static string SaveFolderOf(string reportFolder) =>
+        Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(reportFolder))) ?? "";
+
     public static void Write(string reportFolder, IEnumerable<FileReport> files, IReadOnlyList<string> logLines)
     {
-        SafeFile.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files), new UTF8Encoding(true));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files, SaveFolderOf(reportFolder)), new UTF8Encoding(true));
         SafeFile.WriteAllText(Path.Combine(reportFolder, LogFileName), string.Concat(logLines.Select(line => line + Environment.NewLine)), new UTF8Encoding(false));
     }
 
-    public static string BuildCsv(IEnumerable<FileReport> files)
+    /// <param name="outputFolder">The save folder: written files are named by their path inside it.</param>
+    public static string BuildCsv(IEnumerable<FileReport> files, string outputFolder = "")
     {
         var csv = new StringBuilder();
         csv.AppendLine(string.Join(",", Header.Select(Quote)));
@@ -41,32 +50,42 @@ public static class ReportWriter
             var rows = ReportRows.Of(file);
             for (int index = 0; index < rows.Count; index++)
             {
-                AppendRow(csv, rows[index], index == 0 ? details : "");
+                AppendRow(csv, rows[index], index == 0 ? details : "", outputFolder);
             }
         }
 
         return csv.ToString();
     }
 
-    private static void AppendRow(StringBuilder csv, ReportRow row, string details)
+    private static void AppendRow(StringBuilder csv, ReportRow row, string details, string outputFolder)
     {
         var part = row.Part;
         string[] cells = part == null
             ?
             [
-                row.File.RelativePath, "", row.File.Status.ToString(), "", "", "", "", "", "", "",
+                row.File.RelativePath, "", StatusWords.Of(row.File.Status, row.DoneKind), "", "", "", "", "", "", "",
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken), details,
             ]
             :
             [
-                row.File.RelativePath, string.Join(" | ", part.Outputs), part.Status.ToString(), part.OriginalBars,
+                row.File.RelativePath, string.Join(" | ", part.Outputs.Select(output => InSaveFolder(output, outputFolder))),
+                StatusWords.Of(part.Status, row.DoneKind), BarsText(part.OriginalBars),
                 part.Section, part.BoundaryReason, part.Patterns, part.RemovedDuplicates, part.SameAs, part.Tracks,
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken), details,
             ];
         csv.AppendLine(string.Join(",", cells.Select(Quote)));
     }
+
+    /// <summary>A written file's path inside the save folder; a note like "name.gp (exists, skipped)" is not a path and stays as it is.</summary>
+    private static string InSaveFolder(string output, string outputFolder)
+    {
+        bool isInside = outputFolder.Length > 0 && Path.IsPathRooted(output);
+        return isInside ? Path.GetRelativePath(outputFolder, output) : output;
+    }
+
+    private static string BarsText(string originalBars) => originalBars.Length > 0 ? "bars " + originalBars : "";
 
     private static string Seconds(TimeSpan time) =>
         time.TotalSeconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);

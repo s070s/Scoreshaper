@@ -613,7 +613,7 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
                 <TextBlock Text="Duplicates" Style="{StaticResource SectionTitle}" />
                 <DockPanel Style="{StaticResource Field}"
-                           ToolTip="Files whose every byte is the same. Keep: process all. Skip: process only the first (by path). Recycle Bin: Process moves the others to the Windows Recycle Bin (Preview only lists them). The first file always stays.">
+                           ToolTip="Files whose every byte is the same. Keep: process all. Skip: process only one of them. Recycle Bin: Process asks first, then moves the others to the Windows Recycle Bin (Preview only lists them). The file with the shortest name always stays (then the oldest, then the first by path).">
                   <TextBlock Text="Exact copies" Style="{StaticResource FieldLabel}" />
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.CopyModes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding Settings.ExactCopies}" />
@@ -648,13 +648,13 @@
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MaximumTempo]}" />
                 <DockPanel Style="{StaticResource Field}"
-                           ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
+                           ToolTip="1 = easy, 10 = hard. The catalog shows every song's level.">
                   <TextBlock Text="Lowest level" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MinimumLevel" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MinimumLevel]}" />
                 <DockPanel Style="{StaticResource Field}"
-                           ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
+                           ToolTip="1 = easy, 10 = hard. The catalog shows every song's level.">
                   <TextBlock Text="Highest level" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>

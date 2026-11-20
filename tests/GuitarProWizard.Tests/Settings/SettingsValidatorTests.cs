@@ -194,4 +194,30 @@ public sealed class SettingsValidatorTests : IDisposable
     {
         Assert.Empty(ProblemsOf(SettingsWith(songs, @"\\no-such-server\share\out"), OutputField));
     }
+
+    [Fact]
+    public void LibraryLevelsOfZero_MeanAny_AndKeysMayBeWrittenLikeAFileName()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Library.MinimumLevel = 0;
+        settings.Library.MaximumLevel = 0;
+        settings.Library.Keys = "C-Am, G/Em";
+
+        var fields = SettingsValidator.Validate(settings, checkFolders: false).Select(problem => problem.Field).ToList();
+
+        Assert.DoesNotContain("Library.MinimumLevel", fields);
+        Assert.DoesNotContain("Library.MaximumLevel", fields);
+        Assert.DoesNotContain("Library.Keys", fields);
+    }
+
+    [Fact]
+    public void LibraryLevelAbove10_IsStillRejected()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Library.MaximumLevel = 11;
+
+        var fields = SettingsValidator.Validate(settings, checkFolders: false).Select(problem => problem.Field).ToList();
+
+        Assert.Contains("Library.MaximumLevel", fields);
+    }
 }
