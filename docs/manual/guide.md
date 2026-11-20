@@ -224,8 +224,8 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
 - **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
-  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
-  files and how many; use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
+  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, in a box that names the kinds of
+  files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
   counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
   A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
   (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
@@ -422,8 +422,13 @@ preparing practice material for your pupils. See Help → License agreement.
 ## Support
 
 Write to me through the store page where you got ScoreShaper (Help → Support shows both links). I reply within 1 week. Please include the
-version number from the window title (Help → About → **Copy support details**), the `log.txt` and `report.csv` files of the run (in the newest folder inside `_reports`; its name is the date and
+support details (the **Copy support details** button on that page copies the version and Windows details), the `log.txt` and `report.csv` files of the run (in the newest folder inside `_reports`; its name is the date and
 time), and after a "ScoreShaper hit a problem" message the newest file from the problem logs folder.
+
+**Help → About** shows the version, the copyright and two links: the product page and Support. In the Demo it also has one line with a link to buy the full version.
+
+**"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
+**Copy details** copies the version, Windows and the details of the error to paste into your message to the store page, **Open log folder** opens the problem logs folder, and **Close** closes the box.
 
 *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 supported by Arobas Music.*

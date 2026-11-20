@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
 
 namespace GuitarProWizard.App;
@@ -10,10 +13,10 @@ namespace GuitarProWizard.App;
 /// <summary>What the buyer chose when asked whether a preset may replace their own settings.</summary>
 public enum ReplaceChoice { Cancel, SaveFirst, Replace }
 
-/// <summary>Small windows and Explorer calls used by the view model.</summary>
+/// <summary>Small windows and Explorer calls used by the view model. Every question and message uses the one DialogWindow.</summary>
 public static class Dialogs
 {
-    private const string AppTitle = Core.Settings.ProductInfo.Name;
+    private const string AppTitle = ProductInfo.Name;
 
     /// <summary>Returns the chosen folder, or null when the musician cancels.</summary>
     public static string? PickFolder(string title, string currentFolder)
@@ -42,101 +45,78 @@ public static class Dialogs
     /// <summary>"Replace your settings with ...?" with the buttons "Save mine first", "Replace" and "Cancel" ("Cancel" is the default).</summary>
     public static ReplaceChoice AskReplaceSettings(string presetName)
     {
-        var choice = ReplaceChoice.Cancel;
-        var window = new Window
+        var saveFirst = new DialogButton("Save mine first…");
+        var replace = new DialogButton("Replace", DialogButtonKind.Main);
+        var cancel = new DialogButton("Cancel", IsCancel: true);
+        DialogButton? clicked = Show(
+            $"Replace your settings with \"{presetName}\"?",
+            "You changed the settings, and they are not saved as a preset yet. Choosing this preset replaces all of them.",
+            saveFirst, replace, cancel);
+        if (clicked == saveFirst)
         {
-            Title = AppTitle,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Application.Current.MainWindow,
-            Style = (Style)Application.Current.FindResource("WindowStyle"),
-        };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        buttons.Children.Add(ChoiceButton("Save mine first…", () => choice = ReplaceChoice.SaveFirst, window, isCancel: false));
-        buttons.Children.Add(ChoiceButton("Replace", () => choice = ReplaceChoice.Replace, window, isCancel: false));
-        buttons.Children.Add(ChoiceButton("Cancel", () => choice = ReplaceChoice.Cancel, window, isCancel: true));
+            return ReplaceChoice.SaveFirst;
+        }
 
-        var content = new StackPanel { Margin = new Thickness(20), Width = 420 };
-        content.Children.Add(new TextBlock { Text = $"Replace your settings with \"{presetName}\"?", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        content.Children.Add(new TextBlock
-        {
-            Text = "You changed the settings, and they are not saved as a preset yet. Choosing this preset replaces all of them.",
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 8, 0, 0),
-        });
-        content.Children.Add(buttons);
-        window.Content = content;
-        window.ShowDialog();
-        return choice;
+        return clicked == replace ? ReplaceChoice.Replace : ReplaceChoice.Cancel;
     }
 
-    /// <summary>A question whose button names what it does ("Move to Recycle Bin"), next to "Cancel", which is the default so Enter never does it by accident.</summary>
-    public static bool Ask(string message, string actionText)
+    /// <summary>
+    /// A question whose main button names what it does ("Move 20 files", "Stop and close"), next to "Cancel", which is the
+    /// default so Enter never does it by accident. The message's first paragraph is the title. removesFiles makes the button red.
+    /// </summary>
+    public static bool Ask(string message, string actionText, bool removesFiles = false)
     {
-        bool confirmed = false;
-        var window = new Window
-        {
-            Title = AppTitle,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Application.Current.MainWindow,
-            Style = (Style)Application.Current.FindResource("WindowStyle"),
-        };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        buttons.Children.Add(ChoiceButton(actionText, () => confirmed = true, window, isCancel: false));
-        buttons.Children.Add(ChoiceButton("Cancel", () => confirmed = false, window, isCancel: true));
-
-        var content = new StackPanel { Margin = new Thickness(20), Width = 460 };
-        content.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
-        content.Children.Add(buttons);
-        window.Content = content;
-        window.ShowDialog();
-        return confirmed;
+        (string title, string body) = DialogText.Split(message);
+        var action = new DialogButton(actionText, removesFiles ? DialogButtonKind.Danger : DialogButtonKind.Main);
+        DialogButton? clicked = Show(title, body, action, new DialogButton("Cancel", IsCancel: true));
+        return clicked == action;
     }
 
-    private static Button ChoiceButton(string text, Action onChosen, Window window, bool isCancel)
+    public static void ShowText(string title, string text, PageExtras? extras = null)
     {
-        var button = new Button { Content = text, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0), IsCancel = isCancel, IsDefault = isCancel };
-        button.Click += (sender, eventArgs) =>
-        {
-            onChosen();
-            window.Close();
-        };
-        return button;
-    }
-
-    public static void ShowText(string title, string text, string extraButtonText = "", Action? extraAction = null)
-    {
-        var window = new TextWindow(title, text, extraButtonText, extraAction) { Owner = Application.Current.MainWindow };
+        var window = new TextWindow(title, HelpPage.Parse(text), extras ?? new PageExtras()) { Owner = CurrentOwner() };
         window.ShowDialog();
     }
 
     public static void ShowAbout()
     {
-        var window = new AboutWindow { Owner = Application.Current.MainWindow };
+        var window = new AboutWindow { Owner = CurrentOwner() };
         window.ShowDialog();
     }
 
-    public static void ShowMessage(string message)
+    public static void ShowMessage(string message) => Show("", message, new DialogButton("OK", DialogButtonKind.Main, IsCancel: true));
+
+    public static void ShowProblem(string message) => ShowMessage(message);
+
+    /// <summary>
+    /// The "ScoreShaper hit a problem" dialog: a fixed plain text (the system's own words go only into the log), Copy details,
+    /// Open log folder and Close. logPath is the saved log, or "" when it could not be saved.
+    /// </summary>
+    public static void ShowUnexpectedProblem(string logPath)
     {
-        MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+        string supportDetails = HelpTexts.SupportDetails() + Environment.NewLine + Environment.NewLine + CrashLog.ReadForSupport(logPath);
+        Show(
+            $"{AppTitle} hit a problem",
+            "Nothing in your songs was changed, and the app is still open. If it happens again, press Copy details and send them with your message to the store page.",
+            new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
+            new DialogButton("Open log folder", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem log folder"))),
+            new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
     }
 
-    public static void ShowProblem(string message)
+    /// <summary>Puts the text on the clipboard and shows "Copied" on the button; tells the musician when another program holds the clipboard.</summary>
+    public static void CopyText(string text, Button button)
     {
-        MessageBox.Show(Application.Current.MainWindow, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (COMException)
+        {
+            ShowProblem("Could not copy because another program is using the clipboard. Try again.");
+            return;
+        }
 
-    /// <summary>Yes/No question; "No" is the default so Enter never deletes by accident.</summary>
-    public static bool Confirm(string message)
-    {
-        var answer = MessageBox.Show(
-            Application.Current.MainWindow, message, AppTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        return answer == MessageBoxResult.Yes;
+        button.Content = "Copied";
     }
 
     /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem (naming the folder as "folderName").</summary>
@@ -152,4 +132,25 @@ public static class Dialogs
             return $"Could not open {folderName}: {exception.Message}";
         }
     }
+
+    private static void ShowIfProblem(string problem)
+    {
+        if (problem.Length > 0)
+        {
+            ShowProblem(problem);
+        }
+    }
+
+    /// <summary>Shows the dialog and returns the button that closed it, or null when Esc did.</summary>
+    private static DialogButton? Show(string heading, string body, params DialogButton[] buttons)
+    {
+        var window = new DialogWindow(heading, body, buttons) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        return window.Clicked;
+    }
+
+    /// <summary>The window in front (so a question asked from the Save as preset window opens above it), or the main window.</summary>
+    private static Window? CurrentOwner() =>
+        Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive && window.IsVisible)
+        ?? Application.Current.MainWindow;
 }

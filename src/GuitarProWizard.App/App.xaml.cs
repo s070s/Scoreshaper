@@ -32,14 +32,14 @@ public partial class App : Application
     {
         eventArgs.Handled = true;
         string logPath = CrashLog.Write(eventArgs.Exception, "window");
-        string details = logPath.Length > 0 ? $"The details are in {CrashLog.Folder}." : "The details could not be saved.";
         bool windowIsOpen = MainWindow is { IsLoaded: true };
         if (windowIsOpen)
         {
-            Dialogs.ShowProblem($"{ProductInfo.Name} hit a problem. Nothing in your songs was changed. {details}");
+            Dialogs.ShowUnexpectedProblem(logPath);
             return;
         }
 
+        string details = logPath.Length > 0 ? $"The details are in {CrashLog.Folder}." : "The details could not be saved.";
         MessageBox.Show($"The app could not start. {details}", ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         Shutdown(1);
     }
