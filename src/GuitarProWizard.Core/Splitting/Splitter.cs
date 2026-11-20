@@ -104,9 +104,11 @@ public static class Splitter
 
     private static List<PartDraft> ApplyRules(List<PartDraft> parts, SplitContext context, List<string> warnings)
     {
-        SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
+        var movedBlocks = SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
         SplitRules.JoinShortParts(parts, context.Settings);
-        return SplitRules.CutLongParts(parts, context, warnings);
+        var finalParts = SplitRules.CutLongParts(parts, context, warnings);
+        SplitRules.AddMovedCutNotes(movedBlocks, finalParts, context, warnings);
+        return finalParts;
     }
 
     /// <summary>

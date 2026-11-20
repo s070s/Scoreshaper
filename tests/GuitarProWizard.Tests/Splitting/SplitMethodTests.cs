@@ -452,6 +452,22 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void EveryNBars_RepeatBlockAcrossThreeParts_GetsOneNoteWithTheFinalPartLength()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(2, 9, 2)];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+        settings.MinimumBarsPerPart = 4;
+        settings.KeepRepeatBlocksWhole = true;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(12, result.Parts[0].Bars.Count);
+        Assert.Equal(["Bars 3-10 kept together (repeat block), so this part has 12 bars."], result.Warnings);
+    }
+
+    [Fact]
     public void BarInfo_AlternatingTimeSignatures_HaveNoPickup()
     {
         string sevenEight = "\\ts 7 8 :8 3.5 3.5 3.5 3.5 3.5 3.5 3.5 | ";

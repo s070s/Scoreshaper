@@ -32,12 +32,16 @@ public static class SplitRules
         return parts;
     }
 
-    /// <summary>Never cut inside a repeat block, unless it is longer than the maximum (then warn).</summary>
-    public static void KeepRepeatBlocksWhole(List<PartDraft> parts, SplitContext context, List<string> warnings)
+    /// <summary>
+    /// Never cut inside a repeat block, unless it is longer than the maximum (then warn). Returns the blocks whose cut
+    /// was moved, so their note can name the part's final length once every rule has run.
+    /// </summary>
+    public static List<RepeatBlock> KeepRepeatBlocksWhole(List<PartDraft> parts, SplitContext context, List<string> warnings)
     {
+        var movedBlocks = new List<RepeatBlock>();
         if (!context.Settings.KeepRepeatBlocksWhole)
         {
-            return;
+            return movedBlocks;
         }
 
         int index = 1;
@@ -60,7 +64,11 @@ public static class SplitRules
             }
 
             MoveBlockBarsForward(previous, current, block);
-            AddMovedCutNote(block, current, context, warnings);
+            if (!movedBlocks.Contains(block))
+            {
+                movedBlocks.Add(block);
+            }
+
             if (previous.Bars.Count > 0)
             {
                 index++;
@@ -72,6 +80,8 @@ public static class SplitRules
             parts.RemoveAt(index - 1);
             index = Math.Max(1, index - 1);
         }
+
+        return movedBlocks;
     }
 
     /// <summary>
@@ -85,20 +95,30 @@ public static class SplitRules
     }
 
     /// <summary>
-    /// "Every N bars" and "Equal parts" promise part lengths, so a cut that "Keep repeats whole" moved is said on the
-    /// song (the other methods cut at the song's own structure anyway).
+    /// "Every N bars" and "Equal parts" promise part lengths, so each cut that "Keep repeats whole" moved is said on
+    /// the song, once per block, with the length of the final part that holds it (the other methods cut at the
+    /// song's own structure anyway).
     /// </summary>
-    private static void AddMovedCutNote(RepeatBlock block, PartDraft part, SplitContext context, List<string> warnings)
+    public static void AddMovedCutNotes(List<RepeatBlock> movedBlocks, List<PartDraft> finalParts, SplitContext context, List<string> warnings)
     {
         if (context.Settings.Method is not (SplitMethod.EveryNBars or SplitMethod.EqualParts))
         {
             return;
         }
 
-        string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (repeat block), so this part has {part.Bars.Count} bars.";
-        if (!warnings.Contains(note))
+        foreach (var block in movedBlocks)
         {
-            warnings.Add(note);
+            var part = finalParts.FirstOrDefault(candidate => candidate.Bars.Contains(block.StartBar));
+            if (part == null)
+            {
+                continue;
+            }
+
+            string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (repeat block), so this part has {part.Bars.Count} bars.";
+            if (!warnings.Contains(note))
+            {
+                warnings.Add(note);
+            }
         }
     }
 
