@@ -14,6 +14,7 @@ public sealed class SettingsStore
     private const string PresetsFileName = "presets.json";
     private const string DamagedCopyLabel = "damaged";
     private const string NewerVersionCopyLabel = "from-newer-version";
+    private const string SavedCopyLabel = "saved";
 
     // Settings sections hold single values and lists, so two levels (file, section) reach every setting.
     private const int SalvageDepth = 2;
@@ -80,7 +81,10 @@ public sealed class SettingsStore
             WizardSettings? preset = presetJson == null ? null : ReadSettings(presetJson.ToJsonString(), path, keepCopies: true);
             if (preset != null && preset.HasAllParts())
             {
-                presets[name] = preset;
+                // A name a built-in preset has now (renamed in 1.2.2 or new) would hide the saved one: keep it under another name.
+                string keptName = BuiltInPresets.IsReservedName(name) ? FreeSavedName(name, root, presets) : name;
+                preset.PresetName = keptName;
+                presets[keptName] = preset;
                 continue;
             }
 
@@ -89,6 +93,18 @@ public sealed class SettingsStore
         }
 
         return presets;
+    }
+
+    /// <summary>"name (saved)", numbered ("name (saved) 2") when that is taken by another saved preset.</summary>
+    private static string FreeSavedName(string name, JsonObject root, Dictionary<string, WizardSettings> presets)
+    {
+        string candidate = $"{name} ({SavedCopyLabel})";
+        for (int number = 2; root.ContainsKey(candidate) || presets.ContainsKey(candidate); number++)
+        {
+            candidate = $"{name} ({SavedCopyLabel}) {number}";
+        }
+
+        return candidate;
     }
 
     public void SaveUserPreset(string name, WizardSettings settings)
@@ -169,10 +185,31 @@ public sealed class SettingsStore
     }
 
     /// <summary>
-    /// Brings settings saved by an older version to the current format. No meaning has changed yet; when one does,
-    /// raise WizardSettings.CurrentFormatVersion and add a step here, e.g. "if (settings.FormatVersion &lt; 2) { ... }".
+    /// Brings settings saved by an older version to the current format. The 1.2.2 preset renames are handled here by
+    /// name (no saved value changed its meaning); when a value does get a new meaning, raise
+    /// WizardSettings.CurrentFormatVersion and add a step here, e.g. "if (settings.FormatVersion &lt; 2) { ... }".
     /// </summary>
-    private static WizardSettings Upgrade(WizardSettings settings) => settings;
+    private static WizardSettings Upgrade(WizardSettings settings)
+    {
+        // A preset renamed in 1.2.2: the saved values are kept, only the name shown in the list is the new one.
+        // A hand-edited file may have no name at all; the file check after reading handles that.
+        if (settings.PresetName is not { } presetName)
+        {
+            return settings;
+        }
+
+        if (BuiltInPresets.KeepsOldSettings(presetName))
+        {
+            // The saved values differ from the merged preset, and values that differ from a preset show as Custom.
+            settings.PresetName = BuiltInPresets.CustomPresetName;
+        }
+        else if (BuiltInPresets.RenamedTo(presetName) is { } newName)
+        {
+            settings.PresetName = newName;
+        }
+
+        return settings;
+    }
 
     /// <summary>Copies every value that can be read into the object, one property at a time; the others keep their defaults.</summary>
     private static void SalvageInto(object target, JsonObject json, int depth)

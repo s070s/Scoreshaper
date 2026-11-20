@@ -85,7 +85,7 @@ public static class Program
                 return null;
             }
         }
-        else if (!BuiltInPresets.Exists(options.Preset))
+        else if (!BuiltInPresets.Exists(options.Preset) && BuiltInPresets.RenamedTo(options.Preset) == null)
         {
             error = $"Unknown preset \"{options.Preset}\". Presets: {string.Join("; ", BuiltInPresets.Names)}";
             return null;
@@ -93,6 +93,11 @@ public static class Program
         else
         {
             settings = BuiltInPresets.Create(options.Preset);
+            if (settings.PresetName != options.Preset)
+            {
+                // An old name still works and gives the old output; this line tells which name to use from now on.
+                Console.WriteLine($"Preset \"{options.Preset}\" is now called \"{settings.PresetName}\".");
+            }
         }
 
         settings.Input.InputFolder = Path.GetFullPath(options.Input);

@@ -57,8 +57,8 @@ under <a href="#questions-and-problems">Questions and problems</a>.</p>
 <li><strong>Your songs</strong> – choose the folder with your song files. Subfolders are included unless you untick
 <strong>Include subfolders</strong>. <strong>File types</strong> chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML,
 Capella and alphaTex are all ticked by default).</li>
-<li><strong>What to do</strong> – pick a preset, for example <strong>Split + match + remove duplicates</strong> (parts of about 16 bars, each
-riff once) or <strong>Printable practice sheets</strong>. The line below the list says what the preset does.</li>
+<li><strong>What to do</strong> – pick a preset, for example <strong>Practice parts of about 16 bars, repeats left out</strong> (parts of about 16 bars;
+music that repeats is left out) or <strong>Printable practice sheets, one per instrument</strong>. The line below the list says what the preset does.</li>
 <li><strong>Save folder</strong> – choose an empty folder for the new files. It must not be the songs folder.</li>
 </ol>
 <p>Then press <strong>Preview</strong> to see every part and file name without writing anything, or <strong>Process</strong> to make the files.
@@ -118,7 +118,7 @@ ignored.</p>
 <h2 id="tutorials">Tutorials <a class="top" href="#contents">Contents</a></h2>
 <h3 id="practice-loops-each-riff-once">Practice loops: each riff once</h3>
 <ol>
-<li>Preset <strong>Practice loops: 4 bars, each once</strong> (or <strong>Split + match + remove duplicates</strong> for longer parts).</li>
+<li>Preset <strong>Practice loops of 4 bars, repeats left out</strong> (or <strong>Practice parts of about 16 bars, repeats left out</strong> for longer parts).</li>
 <li>Process. Each song becomes numbered parts (<code>Song - 01 - Intro.gp</code>, <code>Song - 02 - Verse.gp</code> …); a loop that
 sounds like an earlier one is left out, so you practice each riff once.</li>
 <li>The <strong>Bars</strong> column tells you where each part comes from in the original song.</li>
@@ -126,7 +126,7 @@ sounds like an earlier one is left out, so you practice each riff once.</li>
 <h3 id="a-library-of-1-bar-riffs-each-once-in-all-your-songs">A library of 1-bar riffs, each once in all your songs</h3>
 <ol>
 <li><strong>Your songs</strong>: the folder with all the songs you want to break down (subfolders count).</li>
-<li><strong>What to do</strong>: preset <strong>1-bar riffs, each once in all songs</strong>.</li>
+<li><strong>What to do</strong>: preset <strong>1-bar riffs from all songs, repeats left out</strong>.</li>
 <li><strong>Save folder</strong>: an empty folder.</li>
 <li>Press <strong>Preview</strong> first: every bar of every track is listed; rows marked <strong>Skipped</strong> with &quot;Same music as …&quot;
 are repeats that will not be written. Then press <strong>Process</strong>.</li>
@@ -150,8 +150,8 @@ techniques, or untick <strong>Match transposed</strong> to keep the same riff in
 still writes the report and the riff list for the songs already done.</p>
 <h3 id="printable-practice-sheets-pdf">Printable practice sheets (PDF)</h3>
 <ol>
-<li>Preset <strong>Printable practice sheets per instrument</strong> (a separate, shorter sheet for guitars, bass, drums …) or
-<strong>Printable practice sheets</strong> (the whole band on one sheet), or tick <strong>PDF sheets</strong> on the <strong>Output</strong> tab (under
+<li>Preset <strong>Printable practice sheets, one per instrument</strong> (a separate, shorter sheet for guitars, bass, drums …) or
+<strong>Printable practice sheets, whole band on one sheet</strong>, or tick <strong>PDF sheets</strong> on the <strong>Output</strong> tab (under
 <strong>Show all settings</strong>) with any other preset.</li>
 <li>Process. Next to every part's <code>.gp</code> file you get a <code>.pdf</code> with notes and tab, a heading (song, part, section,
 bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.</li>
@@ -181,7 +181,7 @@ out with a warning in the results; the part's other files stay. Only the sheet i
 files keep their rests exactly as written.</p>
 <p>Chord boxes are shown only for chords the part plays, and alphaTab's tuning box shows the strings above the music.</p>
 <h3 id="backing-track-without-guitar">Backing track without guitar</h3>
-<p>Preset <strong>Backing track without guitars → MIDI</strong> writes each song without its guitar tracks, ready to play along.
+<p>Preset <strong>MIDI backing track without guitars</strong> writes each song without its guitar tracks, ready to play along.
 Similar presets remove the bass or the drums.</p>
 <h3 id="move-every-song-to-one-key">Move every song to one key</h3>
 <ol>
@@ -199,7 +199,7 @@ strings together with a transpose, so every note keeps its string and fret.</p>
 <h3 id="midi-to-tab">MIDI to tab</h3>
 <p>MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning, more strings or a
 lower tuning when the music goes lower), the timing is rounded to clean note values, and channel 10 becomes drums.
-Use <strong>Whole song → Guitar Pro</strong> to turn a folder of MIDI files into tab.</p>
+Use <strong>Whole songs as Guitar Pro files</strong> to turn a folder of MIDI files into tab.</p>
 <h3 id="library-duplicates-and-catalog">Library: duplicates and catalog</h3>
 <p><strong>Library</strong> tab: <strong>Exact copies</strong> (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
@@ -214,7 +214,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 <h3 id="watch-folder-new-songs-are-processed-by-themselves">Watch folder: new songs are processed by themselves</h3>
 <ol>
 <li>Set up the three steps as usual (for example your downloads folder as <strong>Your songs</strong> and the preset
-<strong>Printable practice sheets</strong>).</li>
+<strong>Printable practice sheets, one per instrument</strong>).</li>
 <li>Press <strong>Watch folder</strong> next to Process. From now on every new or changed song in the folder is processed as soon
 as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
 the log keep growing.</li>
@@ -307,9 +307,197 @@ one file always stays: the shortest name, then the oldest, then the first by pat
 The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
 out from the speed and variety of the busiest track.</p>
 <h2 id="presets">Presets <a class="top" href="#contents">Contents</a></h2>
-<p>ScoreShaper comes with 42 presets in groups: <strong>Practice parts</strong>, <strong>Leave out repeated music</strong>, <strong>Whole songs</strong>,
+<p>ScoreShaper comes with 40 presets in groups: <strong>Practice parts</strong>, <strong>Leave out repeated music</strong>, <strong>Whole songs</strong>,
 <strong>Instruments</strong>, <strong>Play-along backing tracks</strong>, <strong>Track changes</strong>, <strong>Key, tuning and speed</strong> and <strong>Song library</strong>.
-Each preset shows one plain sentence about what it does.</p>
+Each preset shows one plain sentence about what it does. Presets are named by the result you get.</p>
+<p>For a song with two guitar tracks, <strong>Practice parts of about 16 bars, one set of files per instrument</strong> gives one
+guitar file; set <strong>Files</strong> on the <strong>Tracks</strong> tab to &quot;File per track&quot; to get two.</p>
+<h3 id="old-preset-names">Old preset names</h3>
+<table>
+<thead>
+<tr>
+<th>Old name</th>
+<th>New name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Split + match + remove duplicates</td>
+<td>Practice parts of about 16 bars, repeats left out</td>
+</tr>
+<tr>
+<td>Every 4 bars</td>
+<td>Practice parts of 4 bars</td>
+</tr>
+<tr>
+<td>Every 8 bars</td>
+<td>Practice parts of 8 bars</td>
+</tr>
+<tr>
+<td>Every 16 bars</td>
+<td>Practice parts of 16 bars</td>
+</tr>
+<tr>
+<td>Every 32 bars</td>
+<td>Practice parts of 32 bars</td>
+</tr>
+<tr>
+<td>Practice loops: 4 bars, each once</td>
+<td>Practice loops of 4 bars, repeats left out</td>
+</tr>
+<tr>
+<td>Every beat</td>
+<td>Practice loops of 1 beat</td>
+</tr>
+<tr>
+<td>Every 2 beats</td>
+<td>Practice loops of 2 beats</td>
+</tr>
+<tr>
+<td>Every 2 beats, each once</td>
+<td>Practice loops of 2 beats, repeats left out</td>
+</tr>
+<tr>
+<td>By sections</td>
+<td>Practice parts by section</td>
+</tr>
+<tr>
+<td>Each section once</td>
+<td>Practice parts by section, repeats left out</td>
+</tr>
+<tr>
+<td>By repeats</td>
+<td>Practice parts between repeat signs</td>
+</tr>
+<tr>
+<td>By empty bars</td>
+<td>Practice parts cut at empty bars</td>
+</tr>
+<tr>
+<td>Equal parts</td>
+<td>Practice parts of equal length, 4 per song</td>
+</tr>
+<tr>
+<td>Printable practice sheets per instrument</td>
+<td>Printable practice sheets, one per instrument</td>
+</tr>
+<tr>
+<td>Printable practice sheets</td>
+<td>Printable practice sheets, whole band on one sheet</td>
+</tr>
+<tr>
+<td>1-bar riffs, each once in all songs</td>
+<td>1-bar riffs from all songs, repeats left out</td>
+</tr>
+<tr>
+<td>Remove duplicate Patterns</td>
+<td>Whole songs, repeats left out</td>
+</tr>
+<tr>
+<td>Remove duplicate Patterns in any key</td>
+<td>Whole songs, repeats left out in any key</td>
+</tr>
+<tr>
+<td>Whole song → MIDI</td>
+<td>Whole songs as MIDI files</td>
+</tr>
+<tr>
+<td>Whole song → Guitar Pro</td>
+<td>Whole songs as Guitar Pro files</td>
+</tr>
+<tr>
+<td>Whole song, repeats written out</td>
+<td>Whole songs, repeat signs written out</td>
+</tr>
+<tr>
+<td>Plain notes only</td>
+<td>Whole songs, plain notes only</td>
+</tr>
+<tr>
+<td>One file per instrument</td>
+<td>Whole songs, one file per instrument</td>
+</tr>
+<tr>
+<td>One file per track</td>
+<td>Whole songs, one file per track</td>
+</tr>
+<tr>
+<td>Split guitar, bass and drums separately</td>
+<td>Practice parts of about 16 bars, one set of files per instrument</td>
+</tr>
+<tr>
+<td>Split every track separately</td>
+<td>Practice parts of about 16 bars, one set of files per instrument</td>
+</tr>
+<tr>
+<td>Split every instrument separately</td>
+<td>Practice parts of about 16 bars, one set of files per instrument</td>
+</tr>
+<tr>
+<td>Guitars only</td>
+<td>Whole songs, guitars only</td>
+</tr>
+<tr>
+<td>Bass only</td>
+<td>Whole songs, bass only</td>
+</tr>
+<tr>
+<td>Drums only</td>
+<td>Whole songs, drums only</td>
+</tr>
+<tr>
+<td>Backing track without guitars → MIDI</td>
+<td>MIDI backing track without guitars</td>
+</tr>
+<tr>
+<td>Backing track without bass → MIDI</td>
+<td>MIDI backing track without bass</td>
+</tr>
+<tr>
+<td>Backing track without drums → MIDI</td>
+<td>MIDI backing track without drums</td>
+</tr>
+<tr>
+<td>Split track by pitch</td>
+<td>Tracks split into low and high at middle C</td>
+</tr>
+<tr>
+<td>Merge tracks</td>
+<td>Guitar tracks merged into one track</td>
+</tr>
+<tr>
+<td>Standard track order</td>
+<td>Tracks in standard order</td>
+</tr>
+<tr>
+<td>Move every song to C/Am</td>
+<td>Songs moved to C/Am</td>
+</tr>
+<tr>
+<td>Retune to standard</td>
+<td>Songs retuned to standard tuning</td>
+</tr>
+<tr>
+<td>Retune to Drop D</td>
+<td>Songs retuned to Drop D</td>
+</tr>
+<tr>
+<td>Practice loops at 70, 85 and 100%</td>
+<td>Practice loops of 4 bars at 70, 85 and 100 percent speed</td>
+</tr>
+<tr>
+<td>Library catalog only</td>
+<td>Catalog of all songs, no new song files</td>
+</tr>
+</tbody>
+</table>
+<p>Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file) and the command line
+option <code>--preset &quot;&lt;old name&gt;&quot;</code> still work with them and give the same files as before; the command line prints
+one line that says which new name to use. The three old &quot;Split ... separately&quot; presets became the one preset
+<strong>Practice parts of about 16 bars, one set of files per instrument</strong>; the old
+names &quot;Split guitar, bass and drums separately&quot; and &quot;Split every track separately&quot; still set the matching
+choices (only guitars, bass and drums; one file per track). A saved setup with one of these two old names opens
+as <strong>Custom</strong>, because its values differ from the new preset.</p>
 <h2 id="how-your-files-stay-safe-and-correct">How your files stay safe and correct <a class="top" href="#contents">Contents</a></h2>
 <ul>
 <li>Song files are only read. Exact copies are only ever moved to the Recycle Bin, never deleted.</li>
