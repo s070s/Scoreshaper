@@ -44,6 +44,30 @@ public sealed class NewFeatureRunTests : IDisposable
         TrackSongs.Notes(ScoreReader.LoadFile(path).Tracks[0]).Select(note => (int)note.RealValue).ToList();
 
     [Fact]
+    public async Task BassNameWithGuitarSound_ShowsTheSoundRemarkInTracksAndNotes()
+    {
+        AddSong("band.gp", "\\title \"Band\" . \\track \"Bass Guitar\" \\instrument 25 :4 0.6 r r r |");
+
+        var file = (await Run(WholeSongSettings())).Files.Single();
+
+        Assert.Equal("Bass Guitar (guitar sound)", file.Parts.Single().Tracks);
+        Assert.Contains("\"Bass Guitar\" has a guitar sound, so it counts by its sound, not by its name.", file.Warnings);
+    }
+
+    [Fact]
+    public async Task BassRuleWithOnlyAGuitarSoundTrack_IsSkippedAndExplained()
+    {
+        AddSong("band.gp", "\\title \"Band\" . \\track \"Bass Guitar\" \\instrument 25 :4 0.6 r r r |");
+        var settings = WholeSongSettings();
+        settings.Tracks.KeepTracks = "Bass";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Skipped, file.Status);
+        Assert.Contains(file.Warnings, warning => warning.Contains("guitar sound"));
+    }
+
+    [Fact]
     public async Task Transpose_WritesEveryNoteMoved()
     {
         AddSong("scale.gp", CMajorRiff);

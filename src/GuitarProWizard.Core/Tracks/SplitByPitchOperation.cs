@@ -31,7 +31,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
         }
 
         TryGetRanges(settings, out var ranges, out _);
-        var baseNames = TrackListEditor.BaseNames(score, selected);
+        var baseNames = TrackListEditor.BaseNames(score, selected, settings.Kind, warnings);
 
         // One full-score copy per range gives each range its own independent track copies.
         var copiedScores = ranges.Select(_ => ScoreCopier.DeepCopy(score)).ToList();
@@ -40,6 +40,14 @@ internal sealed class SplitByPitchOperation : ITrackOperation
         {
             if (!selected.Contains(trackIndex))
             {
+                tracks.Add(score.Tracks[trackIndex]);
+                continue;
+            }
+
+            if (!HasNotes(score.Tracks[trackIndex]))
+            {
+                // A track without any notes has nothing to split: keep it as it was.
+                warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: \"{score.Tracks[trackIndex].Name}\" has no notes, so it was not split.");
                 tracks.Add(score.Tracks[trackIndex]);
                 continue;
             }
@@ -55,14 +63,6 @@ internal sealed class SplitByPitchOperation : ITrackOperation
                 }
 
                 warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: no notes in the {ranges[rangeIndex].Label} range of \"{baseNames[trackIndex]}\", so there is no \"{rangeTrack.Name}\" track.");
-            }
-
-            if (rangeTracks.Count == 0)
-            {
-                // A track without any notes has nothing to split: keep it as it was.
-                warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: \"{score.Tracks[trackIndex].Name}\" has no notes, so it was not split.");
-                tracks.Add(score.Tracks[trackIndex]);
-                continue;
             }
 
             tracks.AddRange(rangeTracks);

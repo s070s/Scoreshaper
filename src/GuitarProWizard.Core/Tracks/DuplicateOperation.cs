@@ -38,7 +38,7 @@ internal sealed class DuplicateOperation : ITrackOperation
             copiedScores.Add(ScoreCopier.DeepCopy(score));
         }
 
-        var baseNames = TrackListEditor.BaseNames(score, selected);
+        var baseNames = TrackListEditor.BaseNames(score, selected, settings.Kind, warnings);
         var tracks = new List<Track>();
         for (int index = 0; index < score.Tracks.Count; index++)
         {

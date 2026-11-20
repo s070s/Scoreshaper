@@ -95,6 +95,7 @@ public sealed partial class SongProcessor
         }
 
         reportProgress(LoadShare);
+        report.Warnings.AddRange(SoundRemarkWarnings(song.Score));
         var outputTracks = TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score);
         if (outputTracks.Count == 0)
         {
@@ -103,7 +104,6 @@ public sealed partial class SongProcessor
             return;
         }
 
-        report.Warnings.AddRange(SoundRemarkWarnings(song.Score, outputTracks));
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
         if (settings.Split.Method == SplitMethod.EveryNBeats)
         {
@@ -612,15 +612,15 @@ public sealed partial class SongProcessor
         return remark.Length == 0 ? track.Name : $"{track.Name} ({remark})";
     }
 
-    /// <summary>One note per saved track whose name and sound disagree: families come from the sound.</summary>
-    private static IEnumerable<string> SoundRemarkWarnings(Score score, IReadOnlyList<int> trackIndexes)
+    /// <summary>One note per track whose name and sound disagree: families come from the sound.</summary>
+    private static IEnumerable<string> SoundRemarkWarnings(Score score)
     {
-        foreach (int index in trackIndexes)
+        foreach (var track in score.Tracks)
         {
-            string remark = InstrumentFamilies.SoundRemark(score.Tracks[index]);
+            string remark = InstrumentFamilies.SoundRemark(track);
             if (remark.Length > 0)
             {
-                yield return $"\"{score.Tracks[index].Name}\" has a {remark}, so it counts by its sound, not by its name.";
+                yield return $"\"{track.Name}\" has a {remark}, so it counts by its sound, not by its name.";
             }
         }
     }

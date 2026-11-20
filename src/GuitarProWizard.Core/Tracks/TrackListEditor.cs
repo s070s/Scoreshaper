@@ -31,16 +31,40 @@ internal static class TrackListEditor
     /// Names to build new track names from. A name used by several selected tracks is numbered in song order
     /// ("Guitar 1", "Guitar 2") so the new tracks never share a name; other names stay as they are.
     /// </summary>
-    public static Dictionary<int, string> BaseNames(Score score, HashSet<int> selected)
+    public static Dictionary<int, string> BaseNames(Score score, HashSet<int> selected, TrackOperationKind kind, List<string> warnings)
     {
         var useCounts = selected.GroupBy(index => score.Tracks[index].Name ?? "").ToDictionary(group => group.Key, group => group.Count());
-        var seenCounts = new Dictionary<string, int>();
+        var takenNames = score.Tracks.Select(track => track.Name ?? "").ToHashSet();
+        var nextNumbers = new Dictionary<string, int>();
+        var newNames = new Dictionary<string, List<string>>();
         var baseNames = new Dictionary<int, string>();
         foreach (int index in selected.Order())
         {
             string name = score.Tracks[index].Name ?? "";
-            seenCounts[name] = seenCounts.GetValueOrDefault(name) + 1;
-            baseNames[index] = useCounts[name] > 1 ? $"{name} {seenCounts[name]}" : name;
+            if (useCounts[name] == 1)
+            {
+                baseNames[index] = name;
+                continue;
+            }
+
+            // A number may already be part of another track's name ("Guitar 1"): take the next free one.
+            int number = nextNumbers.GetValueOrDefault(name, 1);
+            while (takenNames.Contains($"{name} {number}"))
+            {
+                number++;
+            }
+
+            nextNumbers[name] = number + 1;
+            baseNames[index] = $"{name} {number}";
+            takenNames.Add(baseNames[index]);
+            newNames.TryAdd(name, []);
+            newNames[name].Add($"\"{baseNames[index]}\"");
+        }
+
+        foreach (var (name, numbered) in newNames)
+        {
+            string list = string.Join(", ", numbered[..^1]) + " and " + numbered[^1];
+            warnings.Add($"{TrackOperationNames.Of(kind)}: {numbered.Count} tracks are named \"{name}\", so they are now {list}.");
         }
 
         return baseNames;

@@ -54,18 +54,15 @@ public static class InstrumentFamilies
         (127, InstrumentFamily.Other),
     ];
 
-    // Words for "<word> sound" in the remark on a track whose name and sound disagree.
+    // Words for "<word> sound" in the remark on a track whose name and sound disagree. Only these families get a remark:
+    // names like "Bassoon" or "Bass Clarinet" name winds, and strings, winds and "other" sounds are too varied to compare.
     private static readonly Dictionary<InstrumentFamily, string> SoundWords = new()
     {
         [InstrumentFamily.Guitars] = "guitar",
         [InstrumentFamily.Bass] = "bass",
         [InstrumentFamily.Drums] = "drum",
         [InstrumentFamily.Keys] = "keyboard",
-        [InstrumentFamily.Vocals] = "voice",
-        [InstrumentFamily.Strings] = "strings",
-        [InstrumentFamily.Winds] = "wind",
         [InstrumentFamily.Synth] = "synth",
-        [InstrumentFamily.Other] = "other",
     };
 
     public static InstrumentFamily Of(Track track)
@@ -113,7 +110,7 @@ public static class InstrumentFamilies
         string trimmed = (text ?? "").Trim();
         foreach (var candidate in Enum.GetValues<InstrumentFamily>())
         {
-            if (SpellingsOf(candidate).Any(spelling => string.Equals(spelling, trimmed, StringComparison.OrdinalIgnoreCase)))
+            if (Spellings[candidate].Any(spelling => string.Equals(spelling, trimmed, StringComparison.OrdinalIgnoreCase)))
             {
                 family = candidate;
                 return true;
@@ -137,12 +134,12 @@ public static class InstrumentFamilies
 
         var nameFamily = FamilyNamedBy(track.Name ?? "");
         var family = Of(track);
-        if (nameFamily == null || nameFamily == family || family == InstrumentFamily.Vocals)
+        if (nameFamily == null || nameFamily == family || !SoundWords.TryGetValue(family, out string? soundWord))
         {
             return "";
         }
 
-        return $"{SoundWords[family]} sound";
+        return $"{soundWord} sound";
     }
 
     /// <summary>All family names joined with commas, for error messages.</summary>
@@ -151,7 +148,8 @@ public static class InstrumentFamilies
     /// <summary>The family a track name names ("Bass Guitar" is Bass), or null when it names no instrument clearly.</summary>
     private static InstrumentFamily? FamilyNamedBy(string name)
     {
-        if (NameHas(name, ["bass"], []))
+        // "bass" is a whole word only: "Bassoon" and "Contrabassoon" are winds.
+        if (NameHas(name, [], ["bass", "basses"]))
         {
             return InstrumentFamily.Bass;
         }
@@ -169,13 +167,19 @@ public static class InstrumentFamilies
         return NameHas(name, ["synth"], []) ? InstrumentFamily.Synth : null;
     }
 
-    /// <summary>The family name as typed in a rule: as is, singular and plural ("Guitars", "Guitar", "Basses").</summary>
-    private static string[] SpellingsOf(InstrumentFamily family)
+    /// <summary>The spellings a rule accepts for each family (any case): the family name and its other number.</summary>
+    private static readonly Dictionary<InstrumentFamily, string[]> Spellings = new()
     {
-        string name = family.ToString();
-        string singular = name.EndsWith('s') ? name[..^1] : name;
-        return [name, singular, name + "s", name + "es"];
-    }
+        [InstrumentFamily.Guitars] = ["Guitars", "Guitar"],
+        [InstrumentFamily.Bass] = ["Bass", "Basses"],
+        [InstrumentFamily.Drums] = ["Drums", "Drum"],
+        [InstrumentFamily.Keys] = ["Keys", "Key"],
+        [InstrumentFamily.Vocals] = ["Vocals", "Vocal"],
+        [InstrumentFamily.Strings] = ["Strings", "String"],
+        [InstrumentFamily.Winds] = ["Winds", "Wind"],
+        [InstrumentFamily.Synth] = ["Synth", "Synths"],
+        [InstrumentFamily.Other] = ["Other", "Others"],
+    };
 
     /// <summary>True when the name contains one of the parts, or one of its words (letters only) is one of the words.</summary>
     private static bool NameHas(string name, string[] parts, string[] words)
