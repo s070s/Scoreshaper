@@ -71,7 +71,7 @@ public static class SettingsValidator
 
         if (output.Length == 0)
         {
-            problems.Add(new("Output.OutputFolder", "Choose the save folder for the new files (step 3 on the Start tab).", IsMissingInput: true));
+            problems.Add(new("Output.OutputFolder", "Choose the save folder for the new files (step 3, Where to save).", IsMissingInput: true));
             return;
         }
 
@@ -91,7 +91,7 @@ public static class SettingsValidator
         const string Field = "Input.InputFolder";
         if (input.Length == 0)
         {
-            problems.Add(new(Field, "Choose your songs folder (step 1 on the Start tab); it must exist.", IsMissingInput: true));
+            problems.Add(new(Field, "Choose your songs folder (step 1, Your songs); it must exist.", IsMissingInput: true));
         }
         else if (File.Exists(input))
         {

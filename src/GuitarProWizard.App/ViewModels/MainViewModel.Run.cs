@@ -182,8 +182,8 @@ public sealed partial class MainViewModel
 
     // ----- The empty table, results from earlier settings, and the table filling during a run -----
 
-    private const string FirstRunText = "Nothing here yet.\n\nOn the Start tab: choose your songs folder, pick what to do and choose the save folder.\n" +
-        "Then press Preview to see the plan, or Process to make the files.";
+    private const string FirstRunText = "Your parts will appear here.\n\nChoose your songs folder in step 1; the save folder fills in by itself.\n" +
+        "Then press Preview to see the plan without writing anything, or Process to make the files.";
 
     private const string NoFailedPartsText = "No failed parts.";
     private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
@@ -402,6 +402,14 @@ public sealed partial class MainViewModel
         if (diskProblem.Length > 0)
         {
             Dialogs.ShowProblem(diskProblem);
+            return;
+        }
+
+        // Process makes the save folder now, so a place that cannot be written to stops it here with one sentence.
+        string makeProblem = previewOnly || isWatchBatch ? "" : SaveFolderMaker.TryCreate(FolderPaths.Clean(Settings.OutputFolder));
+        if (makeProblem.Length > 0)
+        {
+            Dialogs.ShowProblem(makeProblem);
             return;
         }
 

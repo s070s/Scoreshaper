@@ -24,10 +24,12 @@ START
    do not switch Windows security off for it. To see whether Smart App Control is on: Windows
    Security > App & browser control > Smart App Control settings. The free Demo lets you test your
    PC before you pay.
-   The Start tab on the left walks you through the three steps every run needs:
-2. "1. Your songs": choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
-   MusicXML, Capella, alphaTex). Subfolders are included.
-3. "2. What to do": pick a job from the list; a short sentence under it says what it does. For example:
+   The front page on the left walks you through the three steps every run needs:
+2. "1. Your songs": press "Choose a folder, or drop one here" (or drag a folder onto the card) and pick the folder with
+   your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, MusicXML, Capella, alphaTex). Subfolders are included. The card
+   says how many songs it found.
+3. "2. What to do": open the list and pick a job (type in its search box to find one, for example "drop d" or "sheet");
+   a short sentence under it says what it does. For example:
    - "Practice parts of about 16 bars, repeats left out": parts of about 16 bars, music that repeats left out.
    - "Practice loops of 4 bars, repeats left out": every 4-bar loop once.
    - "Practice loops of 2 beats": very short loops.
@@ -40,16 +42,17 @@ START
      "Printable practice sheets, one per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
    - "1-bar riffs from all songs, repeats left out": every 1-bar riff of each instrument once across all your
      songs (also in another key or octave).
-4. "3. Save folder": choose an empty folder for the new files. It must not be the songs folder.
+4. "3. Where to save": filled in by itself as a new folder next to your songs ("Change..." picks another one). It must
+   not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
-6. "Open results" opens the folder with the new files. Each run also writes a report (report.csv and
+6. "Open folder" (above the results) opens the folder with the new files. Each run also writes a report (report.csv and
    log.txt) in a new folder inside _reports (its name is the date and time).
 
 To change any detail (how songs are cut, repeats, tracks, key and tuning, file names, the song
-library), tick "Show all settings" at the bottom of the Start tab. Your changes show as "Custom";
-"Save as preset" keeps them for next time, and the same window renames or deletes a saved preset.
+library), press the gear at the top right ("All settings"). Your changes show as "Custom"; "Save as preset" (the three
+dots next to "More") keeps them for next time, and the same window renames or deletes a saved preset.
 
-"Watch folder" (next to Process) processes new or changed songs as soon as they arrive in the songs
+"Watch folder" (under "More", next to Process) processes new or changed songs as soon as they arrive in the songs
 folder, for example from your downloads, until you press "Stop watching".
 
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in the zip).

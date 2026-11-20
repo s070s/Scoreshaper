@@ -25,24 +25,34 @@ under [Questions and problems](#questions-and-problems).
 
 ## The three steps
 
-The **Start** tab holds everything a normal run needs:
+The front page holds everything a normal run needs, in three cards. The number of a card turns into a green check when
+that step is done.
 
-1. **Your songs** – choose the folder with your song files. Subfolders are included unless you untick
-   **Include subfolders**. **File types** chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML,
-   Capella and alphaTex are all ticked by default).
+1. **Your songs** – press **Choose a folder, or drop one here**, or drag a folder from Explorer onto the card. The card then
+   says how many songs it found, for example "12 songs found", or, when the folder holds none, which kinds of files are read.
+   The line under it (for example "Reads Guitar Pro, MIDI and MusicXML") opens **Include subfolders** (on by default) and
+   **File types**, which chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML, Capella and alphaTex are all
+   ticked by default). **Change…** picks another folder.
 2. **What to do** – pick a preset, for example **Practice parts of about 16 bars, repeats left out** (parts of about 16 bars;
-   music that repeats is left out) or **Printable practice sheets, one per instrument**. The line below the list says what the preset does.
-3. **Save folder** – choose an empty folder for the new files. It must not be the songs folder.
+   music that repeats is left out) or **Printable practice sheets, one per instrument**. The line below the list says what the
+   preset does. Open the list and type in its search box to find a preset ("drop d", "midi", "tab", "sheet"); the buttons under
+   the list (**Practice parts**, **Whole songs**, **Instruments**, **Key and tuning**) open the list with only that kind.
+3. **Where to save** – filled in by itself as a new folder next to your songs, named like the songs folder followed by
+   " - ScoreShaper" (for a whole drive such as `E:\`, the folder `E:\ScoreShaper results`). **Change…** picks another folder,
+   and a folder you picked stays when you choose other songs. It must not be the songs folder.
 
-Then press **Preview** to see every part and file name without writing anything, or **Process** to make the files.
-The results appear on the right, one row per part. **Open results** opens the save folder.
+Then press **Preview** to see every part and file name without writing anything, or **Process** to make the files; both
+work as soon as a songs folder is chosen. The results appear on the right (below the cards in a narrow window), one row per
+part. **Open folder** opens the save folder. **More** (next to Process) holds **Watch folder** and **Delete results…**; the
+three dots hold **Save as preset…**. The gear at the top right opens **All settings**, the tabs described under
+[Settings reference](#settings-reference); the arrow in its corner goes back to the three steps.
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
 ### Keyboard and screen readers
 
 - **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
-- **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Browse** button.
+- **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Change…** button.
 - **Space** plays the selected part, also when the notes strip has the keyboard focus.
 - Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
   The notice above the results and the count at the end of a run are announced.
@@ -75,7 +85,7 @@ ignored.
 
 1. **Your songs**: the folder with all the songs you want to break down (subfolders count).
 2. **What to do**: preset **1-bar riffs from all songs, repeats left out**.
-3. **Save folder**: an empty folder.
+3. **Where to save**: filled in by itself; pick an empty folder with **Change…** if you want another.
 4. Press **Preview** first: every bar of every track is listed; rows marked **Skipped** with "Same music as …"
    are repeats that will not be written. Then press **Process**.
 5. You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
@@ -84,14 +94,14 @@ ignored.
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
-   folder. **Delete…** clears the list too.
+   folder. **Delete results…** (under **More**) clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
 riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track
 is silent are left out. The first song in folder order keeps a riff (**Which repeats** = Last keeps the last one).
 
-To change the recipe, tick **Show all settings**: on **Repeats** choose Match by = Notes and rhythm to ignore
+To change the recipe, open **All settings** (the gear): on **Repeats** choose Match by = Notes and rhythm to ignore
 techniques, or untick **Match transposed** to keep the same riff in another key; on **Split** set **Bars per part** to
 2 for 2-bar riffs; on **Tracks** keep only **Guitars**.
 
@@ -103,7 +113,7 @@ still writes the report and the riff list for the songs already done.
 
 1. Preset **Printable practice sheets, one per instrument** (a separate, shorter sheet for guitars, bass, drums …) or
    **Printable practice sheets, whole band on one sheet**, or tick **PDF sheets** on the **Output** tab (under
-   **Show all settings**) with any other preset.
+   **All settings**) with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set on the **Notation** tab under **Printed sheets**:
@@ -137,7 +147,7 @@ Similar presets remove the bass or the drums.
 
 ### Move every song to one key
 
-1. **Show all settings** → **Pitch** tab → **Transpose: To key**, choose the key (for example `G/Em`) and the
+1. **All settings** (the gear) → **Pitch** tab → **Transpose: To key**, choose the key (for example `G/Em`) and the
    direction (**Nearest**, **Up** or **Down**).
 2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
    riffs), the song is not moved but listed with all fitting keys. Pick its key on the **Keys** tab of the results
@@ -176,7 +186,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 1. Set up the three steps as usual (for example your downloads folder as **Your songs** and the preset
    **Printable practice sheets, one per instrument**).
-2. Press **Watch folder** next to Process. From now on every new or changed song in the folder is processed as soon
+2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
    the log keep growing. A green notice above the results names the watched folder and has its own **Stop** button.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
@@ -190,7 +200,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After **Preview**
   the notice says nothing was written. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
-  exists** (tick **Show all settings** on the Start tab to see the Output tab). When you change a setting, the table
+  exists** (press the gear, **All settings**, to see the Output tab). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
 - **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
   practice-speed file also shows its tempo, for example "(70%) = 70 BPM" (the song's main tempo at that speed).
@@ -213,7 +223,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
-- **Delete…** moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
+- **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
   and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
   files and how many; use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
   counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
@@ -222,8 +232,8 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 ## Settings reference
 
-Tick **Show all settings** on the Start tab to see every tab. Changing any setting turns the preset into
-**Custom**; **Save as preset…** keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
+Press the gear at the top right (**All settings**) to see every tab. Changing any setting turns the preset into
+**Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
 **Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
@@ -384,7 +394,7 @@ on and nothing is written for the failed song. See [Which song files can I use?]
 per run. Move the finished songs out of the songs folder, then press **Process** again. See [Demo and Full](#demo-and-full).
 
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
-Tick **MusicXML as .xml** under **File types** (Start tab, **Your songs**) to read MusicXML saved with that ending.
+Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
 
 **Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,

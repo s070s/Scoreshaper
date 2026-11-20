@@ -1,0 +1,276 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>How a numbered step circle on the front page looks: not yet, the step to do now, or done (a green check).</summary>
+public enum StepState { Waiting, Active, Done }
+
+/// <summary>The front page: the three step cards, the save folder that fills itself in, the preset search, the song count and the "All settings" view.</summary>
+public sealed partial class MainViewModel
+{
+    // ----- All settings (the gear) -----
+
+    /// <summary>True while the settings tabs are shown instead of the three step cards.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSteps))]
+    private bool isSettingsOpen;
+
+    public bool ShowSteps => !IsSettingsOpen;
+
+    [RelayCommand]
+    private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
+
+    [RelayCommand]
+    private void CloseSettings() => IsSettingsOpen = false;
+
+    partial void OnIsSettingsOpenChanged(bool value) => CheckSettings();
+
+    // ----- The save folder fills itself in -----
+
+    /// <summary>The songs folder as it was before the last change, to tell whether the save folder is still the default made from it.</summary>
+    private string lastSongsFolder;
+
+    private bool isFillingInSaveFolder;
+
+    /// <summary>The save folder follows the songs folder while it is empty or the default; a folder the buyer chose stays.</summary>
+    private void FillInSaveFolder()
+    {
+        string saveFolder = DefaultSaveFolder.AfterSongsFolderChange(lastSongsFolder, Settings.InputFolder, Settings.OutputFolder);
+        lastSongsFolder = Settings.InputFolder;
+        if (saveFolder == Settings.OutputFolder)
+        {
+            return;
+        }
+
+        isFillingInSaveFolder = true;
+        Settings.OutputFolder = saveFolder;
+        isFillingInSaveFolder = false;
+    }
+
+    // ----- The three steps -----
+
+    [ObservableProperty]
+    private StepState songsStep = StepState.Active;
+
+    [ObservableProperty]
+    private StepState presetStep = StepState.Waiting;
+
+    [ObservableProperty]
+    private StepState saveStep = StepState.Waiting;
+
+    /// <summary>The line in the action bar: the step to do, why the buttons wait, or what the two buttons do.</summary>
+    [ObservableProperty]
+    private string actionBarCaption = ChooseSongsCaption;
+
+    public bool HasSongsFolder => FolderPaths.Clean(Settings.InputFolder).Length > 0;
+
+    public bool HasNoSongsFolder => !HasSongsFolder;
+
+    private const string ChooseSongsCaption = "Step 1 of 3: choose your songs.";
+    private const string ReadyCaption = "Preview shows the plan and writes nothing. Process makes the files.";
+
+    private bool songsFolderIsFine;
+    private bool saveFolderIsFine;
+
+    /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
+    private int songsFound = -1;
+
+    private void ShowStepStates(WizardSettings current, List<SettingsProblem> problems)
+    {
+        songsFolderIsFine = Directory.Exists(current.Input.InputFolder)
+            && !problems.Any(problem => problem.Field is InputFolderField or "Input.FileTypes");
+        saveFolderIsFine = current.Output.OutputFolder.Length > 0 && !problems.Any(problem => problem.Field == OutputFolderField);
+        ShowStepCircles();
+        OnPropertyChanged(nameof(HasSongsFolder));
+        OnPropertyChanged(nameof(HasNoSongsFolder));
+        ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? $"Not ready yet: {problems[0].Message}" : ChooseSongsCaption;
+    }
+
+    /// <summary>The first step is done when the folder is fine and the look did not find it empty.</summary>
+    private void ShowStepCircles()
+    {
+        bool songsAreDone = songsFolderIsFine && songsFound != 0;
+        SongsStep = songsAreDone ? StepState.Done : StepState.Active;
+        PresetStep = songsAreDone ? StepState.Done : StepState.Waiting;
+        SaveStep = !songsAreDone ? StepState.Waiting : saveFolderIsFine ? StepState.Done : StepState.Active;
+    }
+
+    // ----- The song count under the songs folder -----
+
+    /// <summary>"12 songs found", or the one plain sentence for a folder with no song; "" when there is no folder to look in.</summary>
+    [ObservableProperty]
+    private string songCountText = "";
+
+    /// <summary>The short form for the one-line cards: "12 songs found", "No songs found", or "" when there is nothing to say.</summary>
+    [ObservableProperty]
+    private string songCountShortText = "";
+
+    /// <summary>The look stops here: a whole drive of songs would take a long time to count, and the number would mean little.</summary>
+    private const int MostSongsCounted = 10_000;
+
+    /// <summary>"Reads Guitar Pro, MIDI and MusicXML", the header of the file types list.</summary>
+    [ObservableProperty]
+    private string fileTypesSummary = "";
+
+    private static readonly TimeSpan SongCountDelay = TimeSpan.FromMilliseconds(300);
+
+    private CancellationTokenSource? songCounting;
+    private string songCountKey = "";
+
+    /// <summary>Looks for songs again when the folder, subfolders or file types changed; the look waits a moment, so typing a path does not scan on every key.</summary>
+    private void CountSongs(WizardSettings current)
+    {
+        string kinds = NoSongsNotice.KindsText(current.Input);
+        FileTypesSummary = kinds.Length > 0 ? $"Reads {kinds}" : "Reads no file type";
+
+        string key = $"{current.Input.InputFolder}|{current.Input.IncludeSubfolders}|{string.Join(',', current.Input.FileTypes)}|{current.Output.OutputFolder}";
+        if (key == songCountKey)
+        {
+            return;
+        }
+
+        songCountKey = key;
+        songsFound = -1;
+        songCounting?.Cancel();
+        songCounting = null;
+        if (!Directory.Exists(current.Input.InputFolder))
+        {
+            SongCountText = "";
+            SongCountShortText = "";
+            return;
+        }
+
+        songCounting = new CancellationTokenSource();
+        SongCountText = "Looking for songs…";
+        SongCountShortText = SongCountText;
+        _ = CountSongsAsync(current.Input, current.Output.OutputFolder, songCounting.Token);
+    }
+
+    private async Task CountSongsAsync(InputSettings input, string saveFolder, CancellationToken stop)
+    {
+        try
+        {
+            await Task.Delay(SongCountDelay, stop);
+            (int songs, string text, string shortText) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
+            if (!stop.IsCancellationRequested)
+            {
+                songsFound = songs;
+                SongCountText = text;
+                SongCountShortText = shortText;
+                ShowStepCircles();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer look took over.
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // A folder that cannot be read has no count; Preview and Process say what is wrong.
+            SongCountText = "";
+            SongCountShortText = "";
+        }
+    }
+
+    private static (int Songs, string Text, string ShortText) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
+    {
+        var notRead = new SkippedFiles();
+        int songs = SourceScanner.Scan(input, saveFolder, null, notRead, MostSongsCounted + 1, stop).Count;
+        if (songs == 0)
+        {
+            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0), "No songs found");
+        }
+
+        if (songs > MostSongsCounted)
+        {
+            string many = "More than 10,000 songs found";
+            return (songs, many, many);
+        }
+
+        string found = songs == 1 ? "1 song found" : $"{songs} songs found";
+        return (songs, found, found);
+    }
+
+    // ----- The preset list with its search box and quick choices -----
+
+    public ObservableCollection<PresetChip> PresetChips { get; } = [.. PresetGuide.QuickChoices.Select(choice => new PresetChip(choice))];
+
+    /// <summary>True while the list of presets (with the search box on top) is open.</summary>
+    [ObservableProperty]
+    private bool isPresetListOpen;
+
+    /// <summary>What the buyer typed in the search box above the preset list.</summary>
+    [ObservableProperty]
+    private string presetSearchText = "";
+
+    /// <summary>The quick choice pressed, so the list shows only its groups; null shows all of them.</summary>
+    private PresetChip? presetChipFilter;
+
+    [ObservableProperty]
+    private bool noPresetMatches;
+
+    public string NoPresetMatchText => $"No preset matches \"{PresetSearchText.Trim()}\".";
+
+    partial void OnPresetSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(NoPresetMatchText));
+        ApplyPresetFilter();
+    }
+
+    partial void OnIsPresetListOpenChanged(bool value)
+    {
+        if (value)
+        {
+            return;
+        }
+
+        // Closed: the next opening shows every preset again.
+        presetChipFilter = null;
+        PresetSearchText = "";
+        ApplyPresetFilter();
+    }
+
+    private bool IsShownInPresetList(object item) =>
+        item is PresetInfo preset
+        && PresetSearch.Matches(preset, PresetSearchText)
+        && (presetChipFilter is null || presetChipFilter.Groups.Contains(preset.Group));
+
+    private void ApplyPresetFilter()
+    {
+        PresetView.Refresh();
+        NoPresetMatches = PresetView.IsEmpty;
+    }
+
+    /// <summary>A quick choice opens the list with only its presets.</summary>
+    [RelayCommand]
+    private void ShowPresetGroup(PresetChip chip)
+    {
+        presetChipFilter = chip;
+        PresetSearchText = "";
+        ApplyPresetFilter();
+        IsPresetListOpen = true;
+    }
+
+    /// <summary>The list closes first, so the question "Replace your settings?" is not asked under an open list.</summary>
+    public void ChoosePreset(PresetInfo preset)
+    {
+        IsPresetListOpen = false;
+        SelectedPreset = preset.Name;
+    }
+
+    /// <summary>Marks the quick choice that holds the chosen preset.</summary>
+    private void MarkCurrentPresetChip()
+    {
+        string group = PresetItems.FirstOrDefault(item => item.Name == SelectedPreset)?.Group ?? "";
+        foreach (PresetChip chip in PresetChips)
+        {
+            chip.IsCurrent = chip.Groups.Contains(group);
+        }
+    }
+}

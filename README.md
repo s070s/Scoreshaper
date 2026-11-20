@@ -22,7 +22,7 @@ dotnet test
 dotnet run --project src/GuitarProWizard.App
 ```
 
-The **Start** tab walks through the three steps every run needs: **1. Your songs** (the input folder), **2. What to do** (a preset, grouped, with one sentence on what it does) and **3. Save folder** (where the new files go); then press **Preview** (shows the plan, writes nothing) or **Process**. Every other setting is on the tabs shown by **Show all settings**. Before the first run the results area says what to do; the table shows plain statuses (Ready, Done, Failed, Skipped) and the most useful columns, with **More columns** for the rest. Settings and your own presets are kept in `%AppData%\ScoreShaper\`.
+The front page (`MainWindow.xaml`) is three step cards, each with a numbered circle that turns into a green check when the step is done: **Your songs** (a drop zone that is also a button, the count "12 songs found" from `SourceScanner`, or the `NoSongsNotice` sentence for a folder without songs, and a line "Reads Guitar Pro, MIDI and MusicXML" that opens the file types and Include subfolders), **What to do** (a drop-down with a search box on top, `PresetSearch` over name, group and description, the description of the chosen preset, and four quick-choice buttons from `PresetGuide.QuickChoices`) and **Where to save**. The save folder fills in by itself (`DefaultSaveFolder`: `<songs folder> - ScoreShaper` next to the songs, `E:\ScoreShaper results` for a drive root); it follows the songs folder until the buyer picks another one, which then stays. **Preview** (shows the plan, writes nothing) and **Process** sit in the action bar at the bottom of the left column and work as soon as the songs folder is valid; **More** holds Watch folder and Delete results, the three dots hold Save as preset. At 1100 px width or more the left column is 440 px next to the results; under that the results go below the steps and each step card is one line (`MainWindow.ApplyLayout`). The gear in the header opens **All settings**: the settings tabs, in place of the cards. Before the first run the results area says what to do; the table shows plain statuses (Ready, Done, Failed, Skipped) and the most useful columns, with **More columns** for the rest. Settings and your own presets are kept in `%AppData%\ScoreShaper\`.
 
 ## Make a release
 
@@ -68,7 +68,7 @@ A song with nothing to keep (for example "Whole songs, drums only" on a song wit
 
 ## Pitch: transpose, move to a key, retune
 
-**Pitch** tab (under **Show all settings**). Drum tracks never change.
+**Pitch** tab (under **All settings**). Drum tracks never change.
 
 - **Transpose by semitones** moves every pitched note by the same amount (-24 to 24).
 - **Transpose to key** moves each song from its own key to the chosen key, the shorter way (**Nearest**; when a note does not fit that way, the other way), or always **Up** or **Down**.
@@ -93,7 +93,7 @@ Correctness: every changed song is saved, opened again and compared note by note
 
 ## Watch folder
 
-**Watch folder** (next to Process) uses `Core/Watching/FolderWatcher`: a file counts as complete after 2 s without change, the same size and write time twice, and when it can be opened; files in the save folder and temporary download names are ignored. Each batch runs through the normal Process path with only those songs (rows merge into the table). While watching, a green notice (`App/InfoBar`, kind Success) names the folder and has a Stop button. Settings are locked while watching; watching is off at every start; exact copies are never moved to the Recycle Bin while watching.
+**Watch folder** (under More, next to Process) uses `Core/Watching/FolderWatcher`: a file counts as complete after 2 s without change, the same size and write time twice, and when it can be opened; files in the save folder and temporary download names are ignored. Each batch runs through the normal Process path with only those songs (rows merge into the table). While watching, a green notice (`App/InfoBar`, kind Success) names the folder and has a Stop button. Settings are locked while watching; watching is off at every start; exact copies are never moved to the Recycle Bin while watching.
 
 ## Listen to a part
 
@@ -107,11 +107,11 @@ The **Help** button (F1 = user guide) shows the quick start, version history, li
 
 ## Practice speeds
 
-**Output** tab (under **Show all settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp` (the full-speed file `Song - 01 (100%).gp`); every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
+**Output** tab (under **All settings**). **Speeds (%)** such as `70, 85, 100` writes one set of files per speed, named like `Song - 01 (70%).gp` (the full-speed file `Song - 01 (100%).gp`); every tempo mark is multiplied by the speed. **Speed-up file** also writes one file per part that plays the part once at each speed, slowest first (`Song - 01 (speed-up).gp`).
 
 ## Library: copies, same music, catalog, filters
 
-**Library** tab (under **Show all settings**).
+**Library** tab (under **All settings**).
 
 - **Exact copies** (files whose every byte is the same, checked by size, SHA-256 and then byte by byte): Keep, Skip (only one of them is processed), or Recycle Bin (Process asks first, e.g. "Move 2 identical copies to the Recycle Bin? Kept: Alpha.atex", then moves the others to the Windows Recycle Bin, where they can be restored; Preview only lists them). The file with the shortest name always stays, then the oldest, then the first by path. Drives without a Recycle Bin (USB, network) are left alone.
 - **Skip same music**: a song whose notes, rhythm, techniques, tempos and time signatures equal an earlier song's (by path), even in another file type, writes nothing. Equal songs are confirmed by reading both files again and are decided before any file is written; the catalog always names them.
@@ -127,7 +127,7 @@ MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked), Capella (`.capx`) 
 
 ## MIDI input
 
-MIDI files (`.mid`, `.midi`, and `.rmi`, a MIDI file in a RIFF wrapper) are read like Guitar Pro files (tick "MIDI (.mid, .midi)" under File types on the Start tab; it is on by default) and go through every preset. They are converted with DryWetMIDI:
+MIDI files (`.mid`, `.midi`, and `.rmi`, a MIDI file in a RIFF wrapper) are read like Guitar Pro files (tick "MIDI (.mid, .midi)" under the file types line of the Your songs card; it is on by default) and go through every preset. They are converted with DryWetMIDI:
 
 - Each MIDI track and instrument becomes a track; channel 10 becomes drums. Channels of one track that set the same instrument are joined (some writers put bent notes on a second channel); channels that never set an instrument stay separate tracks. Track names, instruments, time signatures and tempo changes are kept; a tempo change inside a bar stays at its place in the bar.
 - Timing is rounded beat by beat: to 32nd notes, or to 16th-note triplets when a beat's notes clearly fit triplets better (this also covers swing). On MIDI copies of 146 songs 98.3% of notes start at exactly the right time (a straight 32nd grid alone could reach at most 92.9%). Beats that mix triplets with straight notes, quintuplets and 32nd-note triplets are rounded to the nearest point.
@@ -142,7 +142,7 @@ MIDI files (`.mid`, `.midi`, and `.rmi`, a MIDI file in a RIFF wrapper) are read
 - `<output>/_reports/<date_time>/catalog.csv` and `catalog.html`: one row per song (see Library).
 - `<output>/_reports/<date_time>/log.txt`: timestamps, errors, and the time-estimate checks at 25/50/75%.
 
-**Delete…** (app button) moves the `.gp`, `.mid` and `.pdf` files, unfinished temporary files and the files of the `_reports` folder in the save folder to the Recycle Bin (it deletes them for good only on a drive without a Recycle Bin, and the question says so first), then removes folders left empty. A file that cannot be moved stays and is named. The move runs in the background (Windows needs about 0.04 s per file): the card counts the files and Stop run stops before the next one. It asks first, keeps every other file, and refuses when the input folder is the save folder or inside it, or when the save folder is a whole drive.
+**Delete results…** (under More) moves the `.gp`, `.mid` and `.pdf` files, unfinished temporary files and the files of the `_reports` folder in the save folder to the Recycle Bin (it deletes them for good only on a drive without a Recycle Bin, and the question says so first), then removes folders left empty. A file that cannot be moved stays and is named. The move runs in the background (Windows needs about 0.04 s per file): the card counts the files and Stop run stops before the next one. It asks first, keeps every other file, and refuses when the input folder is the save folder or inside it, or when the save folder is a whole drive.
 
 Every written file is checked first (bar, track and note counts; the `.gp` is reopened with alphaTab; the `.mid` is reopened with DryWetMIDI's strict reader, like other music programs would). A file that fails the check is deleted and the part is reported as Failed with the reason.
 

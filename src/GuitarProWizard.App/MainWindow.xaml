@@ -5,7 +5,7 @@
         xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="ScoreShaper"
-        Width="1280" Height="860" MinWidth="1090" MinHeight="660"
+        Width="1280" Height="860" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
@@ -17,11 +17,15 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Header: app name, and the Help menu on the right -->
+    <!-- Header: the tile, the name and the tagline; at the right the Buy button (Demo only), Help and All settings -->
     <DockPanel Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local">
-      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Help ▾" MinWidth="80" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Help"
-              ToolTip="User guide (F1), quick start, what's new, license, support and About."
-              Click="OnHelpButtonClick">
+      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
+              AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
+              ToolTip="All settings: splitting, repeats, tracks, pitch, notation, file names and the library." />
+      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
+              AutomationProperties.Name="Help"
+              ToolTip="Help: user guide (F1), quick start, what's new, license, support and About."
+              Click="OnMenuButtonClick">
         <Button.ContextMenu>
           <ContextMenu>
             <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
@@ -57,118 +61,323 @@
       </StackPanel>
     </DockPanel>
 
-    <Grid Grid.Row="1">
+    <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
+    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="ContentGrid">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition x:Name="SettingsColumn" Width="540" MinWidth="420" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" MinWidth="600" />
+        <ColumnDefinition Width="440" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" MinWidth="480" />
       </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition x:Name="ContentTopRow" Height="*" />
+        <RowDefinition x:Name="ContentGapRow" Height="0" />
+        <RowDefinition x:Name="ContentBottomRow" Height="0" />
+      </Grid.RowDefinitions>
 
-      <!-- ============ Settings ============ -->
-      <Border Style="{StaticResource Card}" Padding="6">
-        <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Settings tabs"
-                    SelectedIndex="{Binding SelectedSettingsTab}">
-          <!-- While a run is going the tabs are greyed; the tooltip says why (only then, so it does not show while the tabs work). -->
-          <TabControl.Style>
-            <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
-              <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding IsIdle}" Value="False">
-                  <Setter Property="ToolTip" Value="Settings are locked during a run." />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </TabControl.Style>
+      <!-- ============ Left column: the three steps (or All settings) and the action bar ============ -->
+      <Grid x:Name="LeftPanel" Grid.RowSpan="3">
+        <Grid.RowDefinitions>
+          <RowDefinition x:Name="StepsRow" Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-          <!-- Start: the three things every run needs -->
-          <TabItem Header="Start" AutomationProperties.Name="Start">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="10">
-                <TextBlock Text="1. Your songs" Style="{StaticResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Hint}" Text="The folder with your song files. They are only read, never changed." />
-                <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local"
-                           ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
-                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
-                          KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
-                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
-                           KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" />
-                </DockPanel>
-                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.InputFolder]}" />
-                <CheckBox Content="Include subfolders" IsChecked="{Binding Settings.IncludeSubfolders}"
-                          ToolTip="Also look for songs in the folders inside this folder." />
-                <Expander Header="File types" Margin="0,4,0,0" ToolTip="Which kinds of song files to read.">
-                <WrapPanel Margin="0,4,0,0">
-                  <CheckBox Content="Guitar Pro 7-8 (.gp)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
-                  <CheckBox Content="Guitar Pro 6 (.gpx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
-                  <CheckBox Content="Guitar Pro 5 (.gp5)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro5}" ToolTip="Guitar Pro 5" />
-                  <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
-                  <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
-                  <CheckBox Content="MIDI (.mid, .midi)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
-                            ToolTip="Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
-                  <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
-                            ToolTip="For example from MuseScore, Sibelius or Finale." />
-                  <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
-                            ToolTip="Off by default, because many other programs use .xml files too." />
-                  <CheckBox Content="Capella (.capx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Files from the Capella program." />
-                  <CheckBox Content="alphaTex (.atex)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
-                </WrapPanel>
-                </Expander>
-                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
+        <ScrollViewer x:Name="StepsScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
+          <StackPanel x:Name="StepsPanel" IsEnabled="{Binding IsIdle}">
+            <!-- While a run goes on the steps are greyed; the tooltip says why (only then, so it does not show while they work). -->
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                    <Setter Property="ToolTip" Value="Settings are locked during a run." />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
 
-                <TextBlock Text="2. What to do" Style="{StaticResource SectionTitle}" />
-                <ComboBox ItemsSource="{Binding PresetView}" DisplayMemberPath="Name" SelectedValuePath="Name"
-                          SelectedValue="{Binding SelectedPreset}" Margin="0,4,0,0" AutomationProperties.Name="Preset"
-                          ToolTip="Choose a preset; your folders stay as they are.">
-                  <ComboBox.GroupStyle>
-                    <GroupStyle>
-                      <GroupStyle.HeaderTemplate>
+            <!-- Step 1: the songs folder. Every card: badge, title with its hint, and the body (Tag names the parts for the layout code). -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12" AllowDrop="True" PreviewDragOver="OnSongsFolderDragOver" PreviewDrop="OnSongsFolderDrop">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ContentControl Style="{StaticResource StepBadge}" Content="1" Margin="0,0,12,0" Tag="{Binding SongsStep}"
+                                AutomationProperties.Name="Step 1" AutomationProperties.ItemStatus="{Binding SongsStep}" />
+                <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
+                  <TextBlock Text="Your songs" FontWeight="SemiBold" />
+                  <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
+                             Text="The folder with your song files. They are only read, never changed." />
+                  <!-- Only in the one-line layout: the count moves under the title, since the line under the box is left out there. -->
+                  <TextBlock Style="{StaticResource Caption}" Tag="CompactCount" Visibility="Collapsed" Text="{Binding SongCountShortText}" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
+                  <Button Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
+                          AutomationProperties.Name="Choose the songs folder"
+                          ToolTip="Choose the folder with your Guitar Pro, MIDI or MusicXML files, or drop it here; the files are only read, never changed."
+                          Visibility="{Binding HasNoSongsFolder, Converter={StaticResource ShowWhenTrue}}" />
+                  <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local" Margin="0"
+                             Visibility="{Binding HasSongsFolder, Converter={StaticResource ShowWhenTrue}}"
+                             ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
+                    <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
+                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
+                    <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
+                             KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
+                             TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Margin="0,4,0,0" Text="{Binding Errors[Input.InputFolder]}" />
+                  <TextBlock Text="{Binding SongCountText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" Tag="Extra">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                        <Style.Triggers>
+                          <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </Trigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <Expander Margin="0,4,0,0" Tag="Extra" ToolTip="Which kinds of song files to read, and whether to look in the folders inside the songs folder."
+                            AutomationProperties.Name="File types">
+                    <Expander.Header>
+                      <TextBlock Text="{Binding FileTypesSummary}" Style="{StaticResource Caption}" />
+                    </Expander.Header>
+                    <StackPanel>
+                      <CheckBox Content="Include subfolders" IsChecked="{Binding Settings.IncludeSubfolders}"
+                                ToolTip="Also look for songs in the folders inside this folder." />
+                      <WrapPanel Margin="0,4,0,0">
+                        <CheckBox Content="Guitar Pro 7-8 (.gp)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
+                        <CheckBox Content="Guitar Pro 6 (.gpx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
+                        <CheckBox Content="Guitar Pro 5 (.gp5)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro5}" ToolTip="Guitar Pro 5" />
+                        <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
+                        <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
+                        <CheckBox Content="MIDI (.mid, .midi)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
+                                  ToolTip="Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
+                        <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
+                                  ToolTip="For example from MuseScore, Sibelius or Finale." />
+                        <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
+                                  ToolTip="Off by default, because many other programs use .xml files too." />
+                        <CheckBox Content="Capella (.capx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Files from the Capella program." />
+                        <CheckBox Content="alphaTex (.atex)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
+                      </WrapPanel>
+                    </StackPanel>
+                  </Expander>
+                  <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Step 2: what to do. A drop-down with a search box on top, the description, and the quick choices. -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ContentControl Style="{StaticResource StepBadge}" Content="2" Margin="0,0,12,0" Tag="{Binding PresetStep}"
+                                AutomationProperties.Name="Step 2" AutomationProperties.ItemStatus="{Binding PresetStep}" />
+                <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
+                  <TextBlock Text="What to do" FontWeight="SemiBold" />
+                  <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
+                             Text="Ready-made jobs. Pick one; change details later if you like." />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
+                  <Grid>
+                    <ToggleButton x:Name="PresetButton" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  AutomationProperties.Name="{Binding SelectedPreset, StringFormat=Preset: {0}}"
+                                  IsChecked="{Binding IsPresetListOpen, Mode=TwoWay}"
+                                  ToolTip="Choose a preset; your folders stay as they are. The list has a search box.">
+                      <ToggleButton.Style>
+                        <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                          <Style.Triggers>
+                            <!-- An open list closes itself on a click outside; this keeps the click on the button from opening it again at once. -->
+                            <DataTrigger Binding="{Binding IsPresetListOpen}" Value="True">
+                              <Setter Property="IsHitTestVisible" Value="False" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ToggleButton.Style>
+                      <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <TextBlock Style="{StaticResource ButtonLabel}" Text="{Binding SelectedPreset}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </ToggleButton>
+                    <Popup x:Name="PresetPopup" IsOpen="{Binding IsPresetListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=PresetButton}"
+                           Placement="Bottom" StaysOpen="False" AllowsTransparency="True" Opened="OnPresetListOpened">
+                      <Border Width="{Binding ActualWidth, ElementName=PresetButton}" Margin="0,4,0,8" Padding="8" CornerRadius="8" BorderThickness="1"
+                              Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                        <DockPanel>
+                          <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="PresetSearchBox" Text="{Binding PresetSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Search presets" PreviewKeyDown="OnPresetSearchKeyDown" />
+                            <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+                            <TextBlock Text="Search presets, for example drop d" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding PresetSearchText}" Value="">
+                                      <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </Grid>
+                          <TextBlock DockPanel.Dock="Top" Text="{Binding NoPresetMatchText}" TextWrapping="Wrap" Margin="4,0,4,8" AutomationProperties.LiveSetting="Polite"
+                                     Visibility="{Binding NoPresetMatches, Converter={StaticResource ShowWhenTrue}}" />
+                          <ListBox x:Name="PresetList" ItemsSource="{Binding PresetView}" SelectedValuePath="Name" SelectedValue="{Binding SelectedPreset, Mode=OneWay}"
+                                   MaxHeight="300" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Presets"
+                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnPresetListKeyDown">
+                            <ListBox.GroupStyle>
+                              <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,8,0,2"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                  </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                              </GroupStyle>
+                            </ListBox.GroupStyle>
+                            <ListBox.ItemContainerStyle>
+                              <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnPresetItemClick" />
+                              </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                              <DataTemplate>
+                                <StackPanel>
+                                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </ListBox.ItemTemplate>
+                          </ListBox>
+                        </DockPanel>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                  <StackPanel Tag="Extra">
+                    <TextBlock Text="{Binding SelectedPresetDescription}" Style="{StaticResource Hint}" Margin="2,8,0,8" />
+                    <ItemsControl ItemsSource="{Binding PresetChips}" IsTabStop="False" AutomationProperties.Name="Quick choices">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,8,0,2"
-                                     Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                          <Button Style="{StaticResource ChipButton}" Content="{Binding Label}"
+                                  Command="{Binding DataContext.ShowPresetGroupCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}"
+                                  AutomationProperties.Name="{Binding Label, StringFormat=Show the presets for {0}}"
+                                  ToolTip="{Binding Label, StringFormat=Show the presets for {0}}" />
                         </DataTemplate>
-                      </GroupStyle.HeaderTemplate>
-                    </GroupStyle>
-                  </ComboBox.GroupStyle>
-                </ComboBox>
-                <TextBlock Text="{Binding SelectedPresetDescription}" TextWrapping="Wrap" Margin="2,8,0,0" />
-                <Button Content="Save as preset…" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SavePresetCommand}"
-                        ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
-                <TextBlock Text="{Binding SavedPresetNote}" TextWrapping="Wrap" Margin="2,6,0,0">
-                  <TextBlock.Style>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                      <Style.Triggers>
-                        <Trigger Property="Text" Value="">
-                          <Setter Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                      </Style.Triggers>
-                    </Style>
-                  </TextBlock.Style>
-                </TextBlock>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding SavedPresetNote}" TextWrapping="Wrap" Margin="2,0,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                          <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                              <Setter Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
 
-                <TextBlock Text="3. Save folder" Style="{StaticResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Hint}" Text="The save folder for the new files. It must not be the songs folder." />
-                <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local"
-                           ToolTip="The save folder for the new files; it must differ from the songs folder.">
-                  <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
-                          KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
-                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
-                           KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" />
-                </DockPanel>
-                <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Output.OutputFolder]}" />
+            <!-- Step 3: where to save. Filled in by itself once the songs folder is chosen. -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ContentControl Style="{StaticResource StepBadge}" Content="3" Margin="0,0,12,0" Tag="{Binding SaveStep}"
+                                AutomationProperties.Name="Step 3" AutomationProperties.ItemStatus="{Binding SaveStep}" />
+                <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
+                  <TextBlock Text="Where to save" FontWeight="SemiBold" />
+                  <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
+                             Text="New files go in a new folder next to your songs." />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
+                  <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local" Margin="0"
+                             ToolTip="The save folder for the new files; it must differ from the songs folder.">
+                    <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
+                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
+                    <Grid>
+                      <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
+                               KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}"
+                               TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
+                      <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+                      <TextBlock Text="Pick your songs first, then this fills in" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Settings.OutputFolder}" Value="">
+                                <Setter Property="Visibility" Value="Visible" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource ErrorText}" Margin="0,4,0,0" Text="{Binding Errors[Output.OutputFolder]}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
 
-                <TextBlock Text="4. Go" Style="{StaticResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Hint}"
-                           Text="Press Preview to see the plan (nothing is written), then Process to make the files. The results appear on the right." />
-
-                <Separator Margin="0,18,0,10" />
-                <CheckBox Content="Show all settings" IsChecked="{Binding Settings.ShowAllSettings}"
-                          ToolTip="Show the tabs with every setting: splitting, repeats, tracks, pitch, notation, file names and the library." />
-              </StackPanel>
-            </ScrollViewer>
-          </TabItem>
+        <!-- All settings: the existing tabs, opened by the gear; the arrow goes back to the three steps. -->
+        <Border x:Name="SettingsPanel" Style="{StaticResource Card}" Padding="6" Visibility="{Binding IsSettingsOpen, Converter={StaticResource ShowWhenTrue}}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="6,2,6,8" KeyboardNavigation.TabNavigation="Local">
+              <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Width="32" Height="32" Margin="0,0,8,0"
+                      AutomationProperties.Name="Back to the three steps" Command="{Binding CloseSettingsCommand}" ToolTip="Back to the three steps." />
+              <TextBlock Text="All settings" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <TabControl IsEnabled="{Binding IsIdle}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Settings tabs"
+                        SelectedIndex="{Binding SelectedSettingsTab}">
+              <!-- While a run is going the tabs are greyed; the tooltip says why (only then, so it does not show while the tabs work). -->
+              <TabControl.Style>
+                <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+                  <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                      <Setter Property="ToolTip" Value="Settings are locked during a run." />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TabControl.Style>
 
           <!-- Split -->
-          <TabItem Header="Split" AutomationProperties.Name="Split" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Split" AutomationProperties.Name="Split">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="How each song is cut into parts. &quot;Whole song&quot; makes one part per song." />
@@ -273,7 +482,7 @@
           </TabItem>
 
           <!-- Repeats -->
-          <TabItem Header="Repeats" AutomationProperties.Name="Repeats" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Repeats" AutomationProperties.Name="Repeats">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Music that comes back is a repeat (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
@@ -332,7 +541,7 @@
           </TabItem>
 
           <!-- Tracks -->
-          <TabItem Header="Tracks" AutomationProperties.Name="Tracks" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Tracks" AutomationProperties.Name="Tracks">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Which instruments go into the new files, and changes to tracks such as removing, merging or splitting them." />
@@ -455,7 +664,7 @@
           </TabItem>
 
           <!-- Pitch -->
-          <TabItem Header="Pitch" AutomationProperties.Name="Pitch" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Pitch" AutomationProperties.Name="Pitch">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Change the key or the tuning. Every changed song is checked note by note." />
@@ -515,7 +724,7 @@
           </TabItem>
 
           <!-- Notation -->
-          <TabItem Header="Notation" AutomationProperties.Name="Notation" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Notation" AutomationProperties.Name="Notation">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Notes, tuning and tempo are always kept." />
@@ -583,7 +792,7 @@
           </TabItem>
 
           <!-- Output -->
-          <TabItem Header="Output" AutomationProperties.Name="Output" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Output" AutomationProperties.Name="Output">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="File type, file names and practice speeds of the new files." />
@@ -636,7 +845,7 @@
           </TabItem>
 
           <!-- Library -->
-          <TabItem Header="Library" AutomationProperties.Name="Library" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
+          <TabItem Header="Library" AutomationProperties.Name="Library">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
@@ -691,46 +900,86 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-        </TabControl>
-      </Border>
+            </TabControl>
+          </DockPanel>
+        </Border>
 
-      <GridSplitter Grid.Column="1" Width="16" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsTabStop="False"
-                    ResizeBehavior="PreviousAndNext" ToolTip="Drag to give the settings or the results more room." />
+        <!-- Action bar, fixed at the bottom of the left column: Preview, the one blue button Process, More and the three dots. -->
+        <Border x:Name="ActionBar" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock x:Name="ActionBarCaptionText" Text="{Binding ActionBarCaption}" ToolTip="{Binding ActionBarCaption}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                       TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="2,0,0,8" />
+            <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
+              <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
+                      ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
+              <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
+                      Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
+              <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
+                      Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}"
+                      ToolTip="Stop after the part being written; files already written stay." />
+              <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="4" AutomationProperties.Name="Preset menu"
+                      ToolTip="Preset menu: save the current settings as a preset." Click="OnMenuButtonClick">
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Save as preset…" Command="{Binding SavePresetCommand}"
+                              ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+              <Button DockPanel.Dock="Right" Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"
+                      ToolTip="More: watch the songs folder, or delete the results." Click="OnMenuButtonClick">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="More" />
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{Binding WatchButtonText}" Command="{Binding ToggleWatchCommand}"
+                              ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
+                    <MenuItem Header="Delete results…" Command="{Binding CleanOutputFolderCommand}"
+                              ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <!-- ============ Run area ============ -->
-      <Grid Grid.Column="2">
+      <Grid x:Name="RunArea" Grid.Column="2" Grid.RowSpan="3">
         <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Main actions on the left; folder actions on the right -->
-        <DockPanel Margin="0,0,0,12" LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
-          <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
-                  ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
-                  Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
-                  ToolTip="Stop after the part being written; files already written stay. Used while a run is going." ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}" KeyboardNavigation.TabIndex="3"
-                  ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}" KeyboardNavigation.TabIndex="5"
-                  ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
-          <Button DockPanel.Dock="Right" Content="Open results" AutomationProperties.Name="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}" KeyboardNavigation.TabIndex="4"
-                  ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True" />
-        </DockPanel>
-
         <!-- Progress and counts -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+        <Border x:Name="ProgressCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
           <StackPanel>
             <DockPanel>
+              <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
+                      ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="Open folder" />
+                </StackPanel>
+              </Button>
               <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
               <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </DockPanel>
-            <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
+            <TextBlock Text="{Binding CurrentFile}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                  <Style.Triggers>
+                    <Trigger Property="Text" Value="">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
             <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
                          Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}" />
             <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
@@ -808,7 +1057,7 @@
         </Border>
 
         <!-- Messages from the last run that need attention -->
-        <StackPanel Grid.Row="2">
+        <StackPanel Grid.Row="1">
         <!-- Shows while the Watch folder runs: what is watched, and the button that stops it. -->
         <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
           <app:InfoBar.Action>
@@ -847,13 +1096,13 @@
         </app:InfoBar>
         </StackPanel>
 
-        <app:InfoBar Grid.Row="3" Kind="Error"
+        <app:InfoBar Grid.Row="2" Kind="Error"
                      Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
           <StackPanel>
             <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
                        Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
-                       Text="Some of them are on the setting tabs: tick &quot;Show all settings&quot; on the Start tab to see them." />
+                       Text="Some of them are on the setting tabs: press the gear at the top right (All settings) to see them." />
             <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -865,7 +1114,7 @@
         </app:InfoBar>
 
         <!-- Results -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="6">
+        <Border x:Name="ResultsCard" Grid.Row="3" Style="{StaticResource Card}" Padding="6">
           <TabControl Background="Transparent" BorderThickness="0" AutomationProperties.Name="Results tabs">
             <TabItem Header="Parts">
               <DockPanel Margin="4,8,4,4">
@@ -1082,5 +1331,6 @@
         </Border>
       </Grid>
     </Grid>
+    </ScrollViewer>
   </Grid>
 </Window>

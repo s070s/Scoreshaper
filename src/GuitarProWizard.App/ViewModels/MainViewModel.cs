@@ -24,11 +24,11 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SelectedPresetDescription))]
     private string? selectedPreset;
 
-    /// <summary>The settings tab on show; the Start tab (0) when the other tabs are hidden.</summary>
+    /// <summary>The settings tab on show (its position among the tabs), while "All settings" is open.</summary>
     [ObservableProperty]
     private int selectedSettingsTab;
 
-    /// <summary>Settings problems on tabs that are hidden while "Show all settings" is off.</summary>
+    /// <summary>Settings problems on tabs that are not on screen because "All settings" is closed.</summary>
     [ObservableProperty]
     private bool problemsAreHidden;
 
@@ -58,7 +58,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Folder boxes the buyer has typed in or browsed; an empty one is only reported after that.</summary>
     private readonly HashSet<string> touchedFields = [];
 
-    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist; choose it in step 3 (Process makes it when it saves).";
+    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist; Process makes it when it saves.";
 
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
@@ -95,19 +95,27 @@ public sealed partial class MainViewModel : ObservableObject
         WizardSettings startSettings = LoadStartSettings();
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
+        lastSongsFolder = startSettings.Input.InputFolder;
+        // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
+        if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
+        {
+            Settings.OutputFolder = DefaultSaveFolder.For(Settings.InputFolder);
+        }
+
         Settings.PropertyChanged += OnSettingsChanged;
         // A run can make the save folder, so the buttons that need it look again when a run starts and ends.
         PropertyChanged += OnOwnPropertyChanged;
         player.Finished += OnPlayerFinished;
         PresetView = CollectionViewSource.GetDefaultView(PresetItems);
         PresetView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PresetInfo.Group)));
+        PresetView.Filter = IsShownInPresetList;
         RefreshPresetNames(startSettings.PresetName);
         CheckSettings();
     }
 
     public SettingsViewModel Settings { get; }
 
-    /// <summary>Every preset with its group and description; shown grouped in the Start tab's "What to do" list.</summary>
+    /// <summary>Every preset with its group and description; shown grouped in the "What to do" list.</summary>
     public ObservableCollection<PresetInfo> PresetItems { get; } = [];
 
     public ICollectionView PresetView { get; }
@@ -115,11 +123,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>One plain sentence about what the chosen preset does.</summary>
     public string SelectedPresetDescription => PresetItems.FirstOrDefault(item => item.Name == SelectedPreset)?.Description ?? "";
 
-    /// <summary>Fields that are on the Start tab, so their problems are never hidden.</summary>
+    /// <summary>Fields that are on the front page (the three step cards), so their problems are always shown next to them.</summary>
     private const string InputFolderField = "Input.InputFolder";
     private const string OutputFolderField = "Output.OutputFolder";
 
-    private static readonly HashSet<string> StartTabFields = [InputFolderField, "Input.FileTypes", OutputFolderField];
+    private static readonly HashSet<string> FrontPageFields = [InputFolderField, "Input.FileTypes", OutputFolderField];
 
     /// <summary>All problem messages, shown as a summary in the run area.</summary>
     public ObservableCollection<string> Problems { get; } = [];
@@ -196,8 +204,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        // Choosing a preset keeps the songs folder (with subfolders, file types and key choices), the output folder and
-        // whether every settings tab is shown.
+        // Choosing a preset keeps the songs folder (with subfolders, file types and key choices) and the output folder.
         presetSettings.Input = Settings.ToSettings().Input;
         presetSettings.Output.OutputFolder = Settings.OutputFolder;
         presetSettings.Run.ShowAllSettings = Settings.ShowAllSettings;
@@ -343,6 +350,7 @@ public sealed partial class MainViewModel : ObservableObject
         isChangingQuietly = false;
         // The same name can stand for new settings (saved again), so the description is read again either way.
         OnPropertyChanged(nameof(SelectedPresetDescription));
+        MarkCurrentPresetChip();
     }
 
     /// <summary>A saved preset is described by its main choices, so two saved presets can be told apart.</summary>
@@ -371,9 +379,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         TouchFolderField(eventArgs.PropertyName);
-        if (eventArgs.PropertyName == nameof(SettingsViewModel.ShowAllSettings) && !Settings.ShowAllSettings)
+        if (eventArgs.PropertyName == nameof(SettingsViewModel.InputFolder))
         {
-            SelectedSettingsTab = 0;
+            FillInSaveFolder();
         }
 
         CheckSettings();
@@ -385,7 +393,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             touchedFields.Add(InputFolderField);
         }
-        else if (propertyName == nameof(SettingsViewModel.OutputFolder))
+        else if (propertyName == nameof(SettingsViewModel.OutputFolder) && !isFillingInSaveFolder)
         {
             touchedFields.Add(OutputFolderField);
         }
@@ -397,13 +405,17 @@ public sealed partial class MainViewModel : ObservableObject
         {
             SaveFolderExists = Directory.Exists(FolderPaths.Clean(Settings.OutputFolder));
         }
+
+        if (eventArgs.PropertyName == nameof(SelectedPreset))
+        {
+            MarkCurrentPresetChip();
+        }
     }
 
     partial void OnSelectedSettingsTabChanged(int value) => CheckSettings();
 
     /// <summary>
-    /// Folders, key choices and "Show all settings" are kept when presets change, so changing them does not make the
-    /// preset "Custom".
+    /// Folders and key choices are kept when presets change, so changing them does not make the preset "Custom".
     /// </summary>
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
@@ -431,8 +443,8 @@ public sealed partial class MainViewModel : ObservableObject
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
         Settings.ShowOperationErrors(shownProblems);
-        // Each problem is shown once: next to its field, or in the list when its tab is not the one on screen.
-        List<SettingsProblem> listedProblems = shownProblems.Where(problem => TabOf(problem.Field) != SelectedSettingsTab).ToList();
+        // Each problem is shown once: next to its field, or in the list when its field is not on screen.
+        List<SettingsProblem> listedProblems = shownProblems.Where(problem => !IsOnScreen(problem.Field)).ToList();
         Problems.Clear();
         foreach (SettingsProblem problem in listedProblems)
         {
@@ -445,9 +457,15 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
         OnPropertyChanged(nameof(WatchButtonHint));
-        ProblemsAreHidden = !Settings.ShowAllSettings && listedProblems.Any(problem => !StartTabFields.Contains(problem.Field));
+        ProblemsAreHidden = !IsSettingsOpen && listedProblems.Count > 0;
         SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
+        ShowStepStates(current, problems);
+        CountSongs(current);
     }
+
+    /// <summary>True when the field's own red line is on screen: a front page field while the cards show, a settings field while its tab is open.</summary>
+    private bool IsOnScreen(string field) =>
+        FrontPageFields.Contains(field) ? !IsSettingsOpen : IsSettingsOpen && TabOf(field) == SelectedSettingsTab;
 
     private bool IsStillToDo(SettingsProblem problem) => problem.IsMissingInput && !IsTouched(problem.Field);
 
@@ -457,25 +475,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The settings tab (by its position in the window) that shows the field's own red line; -1 when no tab does.
-    /// The tabs are Start, Split, Duplicates (with Match), Tracks, Pitch, Notation, Output (with Practice), Library.
+    /// The tabs are Split, Duplicates (with Match), Tracks, Pitch, Notation, Output (with Practice), Library.
     /// </summary>
     private static int TabOf(string field)
     {
-        if (StartTabFields.Contains(field))
-        {
-            return 0;
-        }
-
         string section = field.Split('.')[0];
         return section switch
         {
-            "Split" => 1,
-            "Match" or "Duplicates" => 2,
-            "Tracks" => 3,
-            "Pitch" => 4,
-            "Sheets" => 5,
-            "Output" or "Practice" => 6,
-            "Library" => 7,
+            "Split" => 0,
+            "Match" or "Duplicates" => 1,
+            "Tracks" => 2,
+            "Pitch" => 3,
+            "Sheets" => 4,
+            "Output" or "Practice" => 5,
+            "Library" => 6,
             _ => -1,
         };
     }

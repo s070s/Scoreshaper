@@ -7,12 +7,16 @@ public sealed record PresetInfo(string Name, string Group, string Description)
     public override string ToString() => Name;
 }
 
+/// <summary>One quick-choice button: its label and the preset groups it stands for.</summary>
+public sealed record PresetQuickChoice(string Label, IReadOnlyList<string> Groups);
+
 /// <summary>Plain-language groups and descriptions for the built-in presets, so a musician knows what each one does.</summary>
 public static class PresetGuide
 {
     public const string MyPresetsGroup = "My presets";
+    public const string PrintSheetsGroup = "Print sheets";
     private const string MyPresetDescription = "A preset you saved with \"Save as preset\".";
-    private const string CustomDescription = "Your own settings, changed under \"Show all settings\".";
+    private const string CustomDescription = "Your own settings, changed under \"All settings\" (the gear at the top right).";
 
     private const string PracticeParts = "Practice parts";
     private const string Duplicates = "Leave out repeated music";
@@ -40,9 +44,9 @@ public static class PresetGuide
         ["Practice parts between repeat signs"] = (PracticeParts, "One part per repeated block (between repeat signs)."),
         ["Practice parts cut at empty bars"] = (PracticeParts, "Cuts where the music stops for a few bars."),
         ["Practice parts of equal length, 4 per song"] = (PracticeParts, "Cuts each song into 4 parts of about the same length."),
-        [BuiltInPresets.PrintableSheetsPerInstrumentPresetName] = (PracticeParts,
+        [BuiltInPresets.PrintableSheetsPerInstrumentPresetName] = (PrintSheetsGroup,
             "One part per section, each once, as a Guitar Pro file plus a printable PDF sheet for each kind of instrument (guitars, bass, drums …)."),
-        [BuiltInPresets.PrintableSheetsPresetName] = (PracticeParts,
+        [BuiltInPresets.PrintableSheetsPresetName] = (PrintSheetsGroup,
             "Like the one above, with the whole band on one sheet (longer: every line is spaced by its busiest instrument)."),
         [BuiltInPresets.OneBarRiffsPresetName] = (PracticeParts,
             "Every 1-bar riff of each instrument once in all your songs; the same riff in another key or octave counts once."),
@@ -76,6 +80,15 @@ public static class PresetGuide
         ["Catalog of all songs, no new song files"] = (Library,
             "Makes a list of all your songs (key, tuning, tempo, length, level …) without making new song files."),
     };
+
+    /// <summary>The quick-choice buttons under the preset list: a label and the groups of presets it shows.</summary>
+    public static readonly IReadOnlyList<PresetQuickChoice> QuickChoices =
+    [
+        new("Practice parts", [PracticeParts]),
+        new("Whole songs", [WholeSongs, Duplicates]),
+        new("Instruments", [Instruments]),
+        new("Key and tuning", [KeyAndTuning]),
+    ];
 
     /// <summary>The group and description of any preset name: built-in, Custom, or one the musician saved.</summary>
     public static PresetInfo Describe(string name)
