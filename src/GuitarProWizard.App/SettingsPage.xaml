@@ -733,6 +733,10 @@
               <app:SettingRow Title="PDF sheets" Description="Also a printable PDF with notes and tab for every part and practice speed. The look of the sheets is set on the Notation page.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.MakeSheets}" />
               </app:SettingRow>
+              <app:SettingRow Title="One PDF per song (all parts)" Description="Also one PDF for each song with every part in order, each part on a new page with a bookmark."
+                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.OnePdfPerSongReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OnePdfPerSong}" />
+              </app:SettingRow>
               <app:SettingRow Title="Folder per song" Description="Put the parts of each song in their own folder, keeping the input subfolders.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerSong}" />
               </app:SettingRow>

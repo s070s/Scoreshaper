@@ -203,6 +203,6 @@ public static class SheetWriter
     private static SheetFile MakeNow(PartSource source, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
         var drawing = Draw(source, sheet, readPart);
-        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet));
+        return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet)) with { Drawing = drawing };
     }
 }

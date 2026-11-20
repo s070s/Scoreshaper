@@ -125,6 +125,9 @@ public sealed class FileReport
     /// <summary>Facts read from the original file (key, tunings, tempo, level); null when it could not be read.</summary>
     public Library.SongFacts? Facts { get; set; }
 
+    /// <summary>The song's own PDF with every part ("One PDF per song"): its path, the "exists, skipped" note, or "" when there is none.</summary>
+    public string SongSheet { get; set; } = "";
+
     /// <summary>The key after a pitch change ("" = unchanged).</summary>
     public string KeyAfter { get; set; } = "";
 

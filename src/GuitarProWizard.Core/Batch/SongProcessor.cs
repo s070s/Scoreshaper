@@ -10,6 +10,7 @@ using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Core.Tracks;
 using GuitarProWizard.Core.Validation;
@@ -129,19 +130,112 @@ public sealed partial class SongProcessor
         }
 
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
+        var songBook = StartSongBook(report);
         if (settings.Split.Method == SplitMethod.EveryNBeats)
         {
-            CutAndWriteGroupByGroup(report, song, groups, reportProgress, token);
+            CutAndWriteGroupByGroup(report, song, groups, reportProgress, songBook, token);
         }
         else
         {
             var jobs = groups.Select(group => new PlannedJob(song, SongPlanner.Plan(song.Score, song.Pool, group, settings))).ToList();
             reportProgress(LoadShare + AnalyzeShare);
             PrepareSourceIfBarsRepeat(song, jobs.Select(job => job.Job).ToList());
-            WriteJobs(report, jobs, reportProgress, token);
+            WriteJobs(report, jobs, reportProgress, songBook, token);
         }
 
+        WriteSongSheet(report, song, songBook);
         report.Status = OverallStatus(report);
+    }
+
+    /// <summary>"One PDF per song" is on and PDF sheets are made (a Preview names the song's PDF but writes nothing).</summary>
+    private bool WantsSongSheet => settings.Sheets.MakeSheets && settings.Sheets.OnePdfPerSong && settings.Output.Format != OutputFormat.CatalogOnly;
+
+    /// <summary>
+    /// The book that collects the song's sheets, or null when there is no song PDF to make: the option is off, or the
+    /// song's PDF is already there and "If file exists" is Skip (it is kept, so no sheet is drawn for it again).
+    /// </summary>
+    private SongSheetBook? StartSongBook(FileReport report)
+    {
+        if (!WantsSongSheet)
+        {
+            return null;
+        }
+
+        string plannedPath = PlannedSongSheetPath(report);
+        bool keepsExisting = settings.Output.IfFileExists == ExistingFileMode.Skip && File.Exists(plannedPath) && ownedPaths?.Contains(plannedPath) != true;
+        if (!keepsExisting)
+        {
+            return new SongSheetBook();
+        }
+
+        report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
+        return null;
+    }
+
+    /// <summary>
+    /// The song's one PDF with every part. A song with a failed or stopped part gets none (the song is not complete);
+    /// a part whose sheet could not be made is left out and named on the PDF's first page.
+    /// </summary>
+    private void WriteSongSheet(FileReport report, LoadedSong song, SongSheetBook? songBook)
+    {
+        bool complete = report.Parts.All(part => part.Status is not (FileStatus.Failed or FileStatus.Cancelled));
+        if (songBook == null || !complete || !report.Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending or FileStatus.Skipped))
+        {
+            return;
+        }
+
+        if (!previewOnly && !songBook.HasSheets)
+        {
+            // Parts left out before they are written start no sheet; only a part whose sheet failed is worth a word.
+            if (songBook.HasParts)
+            {
+                report.Warnings.Add("The PDF for the whole song was not made: no part's sheet could be made.");
+            }
+
+            return;
+        }
+
+        string plannedPath = PlannedSongSheetPath(report);
+        string? finalPath = FileNamer.ResolveConflicts([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths)[0];
+        if (finalPath == null)
+        {
+            report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
+            return;
+        }
+
+        if (previewOnly)
+        {
+            report.SongSheet = finalPath;
+            return;
+        }
+
+        string problem;
+        try
+        {
+            var sheet = songBook.Make(settings.Sheets, SongTitleOf(report, song));
+            problem = new PartWriter(settings, usedPaths, ownedPaths).WriteSongSheet(finalPath, sheet);
+        }
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
+        {
+            problem = error.Message;
+        }
+
+        if (problem.Length > 0)
+        {
+            report.Warnings.Add($"The PDF for the whole song was not made: {problem}");
+            return;
+        }
+
+        report.SongSheet = finalPath;
+    }
+
+    /// <summary>The song's PDF: "Song name - sheets.pdf" in the song's folder (the save folder when there is no folder per song).</summary>
+    private string PlannedSongSheetPath(FileReport report)
+    {
+        string songName = SongNameOf(report.SourcePath);
+        string folder = OutputFolderFor(report.RelativePath, songName, "", "");
+        string fileName = FileNamer.FitFileName(folder, FileNamer.SafeName(songName), SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
+        return Path.Combine(folder, fileName + SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
     }
 
     /// <summary>
@@ -149,7 +243,8 @@ public sealed partial class SongProcessor
     /// written before the next copy is loaded, so only one cut copy is in memory at a time.
     /// </summary>
     private void CutAndWriteGroupByGroup(
-        FileReport report, LoadedSong song, IReadOnlyList<TrackGroup> groups, Action<double> reportProgress, CancellationToken token)
+        FileReport report, LoadedSong song, IReadOnlyList<TrackGroup> groups, Action<double> reportProgress, SongSheetBook? songBook,
+        CancellationToken token)
     {
         if (groups.Count > 1)
         {
@@ -164,7 +259,7 @@ public sealed partial class SongProcessor
             var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings);
             PrepareSourceIfBarsRepeat(groupSong, [job]);
             int groupIndex = index;
-            WriteJobs(report, [new PlannedJob(groupSong, job)], fraction => reportProgress((groupIndex + fraction) / groups.Count), token);
+            WriteJobs(report, [new PlannedJob(groupSong, job)], fraction => reportProgress((groupIndex + fraction) / groups.Count), songBook, token);
         }
     }
 
@@ -427,7 +522,7 @@ public sealed partial class SongProcessor
 
     private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();
 
-    private void WriteJobs(FileReport report, List<PlannedJob> jobs, Action<double> reportProgress, CancellationToken token)
+    private void WriteJobs(FileReport report, List<PlannedJob> jobs, Action<double> reportProgress, SongSheetBook? songBook, CancellationToken token)
     {
         int totalParts = Math.Max(1, jobs.Sum(planned => planned.Job.Parts.Count));
         int partsDone = 0;
@@ -441,7 +536,7 @@ public sealed partial class SongProcessor
             {
                 var partReport = token.IsCancellationRequested
                     ? CancelledPart(part)
-                    : WritePart(report, song, job, part);
+                    : WritePart(report, song, job, part, songBook);
                 report.Parts.Add(partReport);
                 partsDone++;
                 reportProgress(LoadShare + AnalyzeShare + WriteShare * partsDone / totalParts);
@@ -451,7 +546,7 @@ public sealed partial class SongProcessor
         LibraryChecks.NameKeptParts(report);
     }
 
-    private PartReport WritePart(FileReport report, LoadedSong song, SongJob job, PartPlan part)
+    private PartReport WritePart(FileReport report, LoadedSong song, SongJob job, PartPlan part, SongSheetBook? songBook)
     {
         var watch = Stopwatch.StartNew();
         var partReport = DescribePart(song, job, part);
@@ -488,13 +583,16 @@ public sealed partial class SongProcessor
         try
         {
             var writer = new PartWriter(settings, usedPaths, ownedPaths);
-            writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport), job.TrackFamilies);
+            var heading = SheetHeadingFor(report, song, job, part, partReport);
+            songBook?.StartPart(heading.PartLine);
+            writer.Write(song.Pool, job.Group, part, variants, partReport, heading, job.TrackFamilies, songBook);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
         {
             // The same rule before splitting skips the song, so after splitting it skips the part.
             partReport.Status = FileStatus.Skipped;
             partReport.Reason = $"{error.Message} Nothing to save for this part.";
+            songBook?.ForgetLastPart();
         }
         catch (TrackOperationException error)
         {
@@ -599,7 +697,7 @@ public sealed partial class SongProcessor
     /// </summary>
     private static Sheets.SheetHeading SheetHeadingFor(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport)
     {
-        string title = string.IsNullOrWhiteSpace(song.Score.Title) ? Path.GetFileNameWithoutExtension(report.SourcePath) : song.Score.Title.Trim();
+        string title = SongTitleOf(report, song);
         var writtenParts = job.Parts.Where(candidate => !candidate.IsDropped).ToList();
         var partLine = new List<string> { $"Part {writtenParts.IndexOf(part) + 1} of {writtenParts.Count}" };
         if (part.SectionName.Length > 0)
@@ -623,6 +721,9 @@ public sealed partial class SongProcessor
         string details = KeyFinder.SheetKeyText(keyNow, signature);
         return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
     }
+
+    private static string SongTitleOf(FileReport report, LoadedSong song) =>
+        string.IsNullOrWhiteSpace(song.Score.Title) ? Path.GetFileNameWithoutExtension(report.SourcePath) : song.Score.Title.Trim();
 
     /// <summary>" (pickup + 8)" for a part that counts the song's short first bar together with its next bars, otherwise "".</summary>
     private static string PickupLabel(PartPlan part) => part.StartsWithPickup ? $" (pickup + {part.Bars.Count - 1})" : "";

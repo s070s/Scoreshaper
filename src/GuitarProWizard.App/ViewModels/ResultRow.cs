@@ -212,6 +212,8 @@ public sealed partial class ResultRow : ObservableObject
             PartCount = partCount,
             Key = file.KeyText,
             Level = file.LevelText,
+            // The song's own PDF (One PDF per song) belongs to no part, so it is named on the song row.
+            FileNames = file.SongSheet.Length > 0 ? ResultWords.FileNames([file.SongSheet], 0) : "",
             Status = isPlainDone ? "" : StatusText(file.Status, doneKind),
             StatusKind = isPlainDone ? StatusLevel.None : LevelOf(file.Status, doneKind),
             IsFailed = file.Status == FileStatus.Failed,

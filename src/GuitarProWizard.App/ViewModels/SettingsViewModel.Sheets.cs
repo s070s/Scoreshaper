@@ -21,6 +21,12 @@ public sealed partial class SettingsViewModel
     /// <summary>The sheet settings only matter when sheets are made (and songs are written at all).</summary>
     public bool UsesSheets => MakeSheets && Format != OutputFormat.CatalogOnly;
 
+    public bool OnePdfPerSong
+    {
+        get => settings.Sheets.OnePdfPerSong;
+        set => SetProperty(settings.Sheets.OnePdfPerSong, value, settings.Sheets, (sheets, newValue) => sheets.OnePdfPerSong = newValue);
+    }
+
     public PaperSize SheetPaper
     {
         get => settings.Sheets.Paper;

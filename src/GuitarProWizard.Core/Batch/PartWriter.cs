@@ -39,11 +39,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>Each track's family as decided on the whole song, for the printed sheet (null after track changes).</summary>
     private IReadOnlyList<InstrumentFamily>? sheetFamilies;
 
+    /// <summary>True when the part is also written at full speed, which is the sheet the song's PDF keeps.</summary>
+    private bool fullSpeedSheetComes;
+
     /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
+    /// <param name="songBook">Where the part's drawn sheet is also collected for the song's one PDF, or null when there is none.</param>
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading,
-        IReadOnlyList<InstrumentFamily>? trackFamilies = null)
+        IReadOnlyList<InstrumentFamily>? trackFamilies = null, SongSheetBook? songBook = null)
     {
         sheetFamilies = trackFamilies;
+        fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
@@ -77,7 +82,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             var outcome = (Problem: "", Wrote: false);
             var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
-            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report, variantHeading));
+            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report, variantHeading, songBook, speed));
             if (outcome.Problem.Length > 0)
             {
                 Fail(report, outcome.Problem);
@@ -111,7 +116,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     }
 
     /// <summary>Writes one file per path; Problem is "" or the reason the part failed.</summary>
-    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading)
+    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading,
+        SongSheetBook? songBook, int speed)
     {
         byte[]? guitarProBytes = null;
         // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
@@ -123,20 +129,30 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         {
             string plannedPath = plannedPaths[index];
             string? finalPath = finalPaths[index];
+            string extension = Path.GetExtension(plannedPath);
+            bool isSheet = extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase);
             if (finalPath == null)
             {
                 report.Outputs.Add(SkippedOutputText(plannedPath));
+                bool bookWantsIt = songBook?.Wants(speed) == true && (speed == PracticeSpeeds.FullSpeed || !fullSpeedSheetComes);
+                if (isSheet && bookWantsIt)
+                {
+                    // The part's own sheet is left alone, but the song's PDF still needs it.
+                    guitarProBytes ??= GuitarProWriter.ToBytes(score);
+                    WriteSheet(null, guitarProBytes, heading, report, readPart, songBook, speed);
+                    readPart = null;
+                }
+
                 continue;
             }
 
             // A file that exists here is either written over by Overwrite or one this song made earlier (watch folder).
             bool existedBefore = File.Exists(finalPath) && ownedPaths?.Contains(finalPath) == true;
-            string extension = Path.GetExtension(plannedPath);
-            if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
+            if (isSheet)
             {
                 // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
                 guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                bool sheetWritten = WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                bool sheetWritten = WriteSheet(finalPath, guitarProBytes, heading, report, readPart, songBook, speed);
                 report.ReplacedFiles |= sheetWritten && existedBefore;
                 wrote |= sheetWritten;
                 readPart = null;
@@ -161,16 +177,19 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     }
 
     /// <summary>
-    /// The printed sheet. A sheet that cannot be made or fails its checks is left out with a warning; the part's
-    /// other files are already checked and stay (only the sheet is missing).
+    /// The printed sheet (finalPath null = the part's file is not written, only drawn for the song's PDF). A sheet that
+    /// cannot be made or fails its checks is left out with a warning; the part's other files are already checked and
+    /// stay (only the sheet is missing). A sheet that was made also goes into the song book.
     /// </summary>
-    private bool WriteSheet(string finalPath, byte[] guitarProBytes, SheetHeading heading, PartReport report, Score? readPart)
+    private bool WriteSheet(string? finalPath, byte[] guitarProBytes, SheetHeading heading, PartReport report, Score? readPart,
+        SongSheetBook? songBook, int speed)
     {
         string problem;
+        SheetFile? sheet = null;
         try
         {
-            var sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies);
-            problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
+            sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies);
+            problem = finalPath == null ? "" : WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
         {
@@ -178,16 +197,35 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             problem = error.Message;
         }
 
-        if (problem.Length > 0)
+        if (problem.Length > 0 || sheet?.Drawing == null)
         {
+            if (finalPath == null)
+            {
+                // Only drawn for the song's PDF: the part's own sheet was never asked for in this run.
+                report.Warnings.Add($"Not in the song PDF: {problem}");
+                return false;
+            }
+
             report.Warnings.Add($"PDF sheet not made: {problem}");
             report.SheetsMissing++;
+            return false;
+        }
+
+        songBook?.AddSheet(speed, heading, sheet.Drawing);
+        if (finalPath == null)
+        {
             return false;
         }
 
         report.Outputs.Add(finalPath);
         return true;
     }
+
+    /// <summary>
+    /// Writes the song's one PDF (checked like a part's sheet); Problem is "" or the reason it was not written.
+    /// </summary>
+    public string WriteSongSheet(string finalPath, SheetFile sheet) =>
+        WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
 
     private static string JoinDetails(string details, string more) => details.Length > 0 ? $"{details} · {more}" : more;
 

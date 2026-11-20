@@ -56,4 +56,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string SheetsReason => owner.UsesSheets ? ""
         : owner.MakeSheets ? "No song files are written while Save as is Catalog only." : "PDF sheets is off. Turn it on under Output.";
+
+    public string OnePdfPerSongReason => owner.UsesSheets ? ""
+        : owner.MakeSheets ? "No song files are written while Save as is Catalog only." : "PDF sheets is off. Turn it on above.";
 }

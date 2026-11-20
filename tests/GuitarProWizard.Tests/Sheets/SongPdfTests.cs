@@ -1,0 +1,335 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Tests.Sheets;
+
+/// <summary>"One PDF per song (all parts)": one extra PDF per song with every part, a new page and a bookmark for each part.</summary>
+public sealed class SongPdfTests : IDisposable
+{
+    private const string SongPdfName = "song - sheets.pdf";
+
+    private readonly TempFolder temp = new("songpdf");
+    private readonly string input;
+    private readonly string output;
+
+    public SongPdfTests()
+    {
+        input = Path.Combine(temp.Path, "in");
+        output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        // 24 bars: three parts of 8 bars.
+        var frets = Enumerable.Range(0, 24).Select(bar => bar % 6).ToArray();
+        File.WriteAllBytes(Path.Combine(input, "song.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(frets)));
+    }
+
+    public void Dispose() => temp.Dispose();
+
+    private WizardSettings SettingsFor(bool onePdfPerSong, bool makeSheets = true)
+    {
+        var settings = BuiltInPresets.Create("Every 8 bars");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Sheets.MakeSheets = makeSheets;
+        settings.Sheets.OnePdfPerSong = onePdfPerSong;
+        return settings;
+    }
+
+    private static string TextOf(byte[] bytes) => Encoding.Latin1.GetString(bytes);
+
+    private static int PageCountOf(byte[] bytes) => Regex.Count(TextOf(bytes), @"/Type\s*/Page(?![s\w])");
+
+    /// <summary>The bookmark titles in the order of the outline (each is a UTF-16 text written in hex).</summary>
+    private static List<string> BookmarkTitlesOf(byte[] bytes) =>
+        Regex.Matches(TextOf(bytes), @"/Title\s*<([0-9A-Fa-f]+)>")
+            .Select(match => Encoding.BigEndianUnicode.GetString(Convert.FromHexString(match.Groups[1].Value)).TrimStart('﻿'))
+            .ToList();
+
+    /// <summary>The page object numbers the bookmarks point to, in the order of the bookmarks.</summary>
+    private static List<int> BookmarkPagesOf(byte[] bytes) =>
+        Regex.Matches(TextOf(bytes), @"/Dest\s*\[\s*(\d+)\s+0\s+R")
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
+            .ToList();
+
+    private static async Task<FileReport> RunAsync(WizardSettings settings, int? songLimit = null)
+    {
+        var result = await new BatchProcessor(songLimit: songLimit).RunAsync(settings, false, null, CancellationToken.None);
+        return result.Files.Single();
+    }
+
+    [Fact]
+    public async Task OptionOn_GivesThePartPdfsAndOneSongPdfWithEveryPartInOrder()
+    {
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        string songPdfPath = Path.Combine(output, "song", SongPdfName);
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.Equal(songPdfPath, song.SongSheet);
+        byte[] songPdf = File.ReadAllBytes(songPdfPath);
+        var partPdfs = song.Parts.Select(part => part.Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))).ToList();
+        Assert.Equal(3, partPdfs.Count);
+        Assert.All(partPdfs, path => Assert.True(File.Exists(path)));
+        int partPages = partPdfs.Sum(path => PageCountOf(File.ReadAllBytes(path)));
+        Assert.Equal("", OutputValidator.CheckPdf(songPdf, partPages));
+        Assert.Equal(["Part 1 of 3 · bars 1-8", "Part 2 of 3 · bars 9-16", "Part 3 of 3 · bars 17-24"], BookmarkTitlesOf(songPdf));
+        var pages = BookmarkPagesOf(songPdf);
+        Assert.Equal(3, pages.Distinct().Count());
+        Assert.Equal(pages.Order().ToList(), pages);
+    }
+
+    [Fact]
+    public async Task OptionOn_EachPartStartsOnANewPage()
+    {
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        byte[] songPdf = File.ReadAllBytes(song.SongSheet);
+        int pagesOfFirstPart = PageCountOf(File.ReadAllBytes(song.Parts[0].Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))));
+        // One page per part here, so three bookmarks on three different pages and no page shared by two parts.
+        Assert.Equal(3 * pagesOfFirstPart, PageCountOf(songPdf));
+        Assert.Equal(3, BookmarkTitlesOf(songPdf).Count);
+    }
+
+    [Fact]
+    public async Task SeveralPracticeSpeeds_GiveEachPartOnceInTheSongPdf()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Practice.Speeds = "70, 100";
+
+        var song = await RunAsync(settings);
+
+        Assert.Equal(6, song.Parts.Sum(part => part.Outputs.Count(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))));
+        byte[] songPdf = File.ReadAllBytes(song.SongSheet);
+        Assert.Equal(3, BookmarkTitlesOf(songPdf).Count);
+        Assert.Equal(3, PageCountOf(songPdf));
+    }
+
+    [Fact]
+    public async Task EveryNBeats_GivesOneSongPdfWithEveryPiece()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Split.Method = SplitMethod.EveryNBeats;
+        settings.Split.BeatsPerPart = 2;
+
+        var song = await RunAsync(settings);
+
+        byte[] songPdf = File.ReadAllBytes(song.SongSheet);
+        Assert.Equal(song.Parts.Count(part => part.Status == FileStatus.Success), BookmarkTitlesOf(songPdf).Count);
+        Assert.Equal("", OutputValidator.CheckPdf(songPdf, PageCountOf(songPdf)));
+    }
+
+    [Fact]
+    public async Task RunAgainWithSkip_KeepsTheSongPdfAndNamesItAsSkipped()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        await RunAsync(settings);
+
+        var song = await RunAsync(settings);
+
+        Assert.Equal(PartWriter.SkippedOutputText(Path.Combine(output, "song", SongPdfName)), song.SongSheet);
+        Assert.Single(Directory.GetFiles(output, "* - sheets.pdf", SearchOption.AllDirectories));
+        Assert.Empty(song.Warnings);
+        Assert.All(song.Parts, part => Assert.Empty(part.Warnings));
+    }
+
+    [Fact]
+    public void SongBook_AsksForASheetOnlyWhileTheLastPartStillNeedsOne()
+    {
+        var sheet = new SheetSettings();
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(TestSongs.FromAlphaTex(":8 0.6 0.6 3.6 r |")), sheet);
+        var heading = new SheetHeading("Riff", "Part 1 of 1", "");
+        var book = new SongSheetBook();
+        Assert.False(book.Wants(PracticeSpeeds.FullSpeed));
+        book.StartPart("Part 1 of 1");
+        Assert.True(book.Wants(70));
+
+        book.AddSheet(70, heading, drawing);
+
+        Assert.False(book.Wants(85));
+        Assert.True(book.Wants(PracticeSpeeds.FullSpeed));
+        book.AddSheet(PracticeSpeeds.FullSpeed, heading, drawing);
+        Assert.False(book.Wants(PracticeSpeeds.FullSpeed));
+    }
+
+    [Fact]
+    public void SongBook_ForgottenPart_IsNotNamedAsMissing_AndOneMissingPartSaysItsSheet()
+    {
+        var book = new SongSheetBook();
+        book.StartPart("Part 1 of 2");
+        book.StartPart("Part 2 of 2");
+        book.ForgetLastPart();
+
+        Assert.Equal(["Part 1 of 2"], book.MissingParts);
+        Assert.StartsWith("Not in this PDF (its sheet could not be made)", SongSheetBook.MissingNote(book.MissingParts), StringComparison.Ordinal);
+        Assert.StartsWith("Not in this PDF (their sheets could not be made)", SongSheetBook.MissingNote(["a", "b"]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EverySheetFailing_GivesNoSongPdfAndAWarning()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Split.Method = SplitMethod.WholeSong;
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string partPdf = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        Directory.CreateDirectory(Path.GetDirectoryName(partPdf)!);
+        using var locked = new FileStream(partPdf + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var song = await RunAsync(settings);
+
+        Assert.Equal("", song.SongSheet);
+        Assert.Contains("The PDF for the whole song was not made: no part's sheet could be made.", song.Warnings);
+        Assert.False(File.Exists(Path.Combine(output, "song", SongPdfName)));
+    }
+
+    [Fact]
+    public async Task AcrossSongsKeepLast_RemovesThePartsAndTheSongPdfOfASongWithNoPartLeft()
+    {
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        string songs = Path.Combine(temp.Path, "across");
+        Directory.CreateDirectory(songs);
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} | :1 r |")));
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = output;
+        settings.Sheets.MakeSheets = true;
+        settings.Sheets.OnePdfPerSong = true;
+        settings.Duplicates.Keep = KeepWhichCopies.Last;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var songA = result.Files.Single(file => file.RelativePath == "a.gp");
+        Assert.Equal(FileStatus.Skipped, songA.Status);
+        Assert.Equal("", songA.SongSheet);
+        Assert.DoesNotContain(Directory.GetFiles(output, "*.pdf", SearchOption.AllDirectories), path => Path.GetFileName(path).StartsWith("a ", StringComparison.Ordinal));
+        Assert.NotEqual("", result.Files.Single(file => file.RelativePath == "b.gp").SongSheet);
+    }
+
+    [Fact]
+    public async Task OptionTurnedOnAfterAnEarlierRun_StillMakesTheSongPdfFromTheSkippedParts()
+    {
+        await RunAsync(SettingsFor(onePdfPerSong: false));
+
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        Assert.Equal(Path.Combine(output, "song", SongPdfName), song.SongSheet);
+        Assert.Equal(3, BookmarkTitlesOf(File.ReadAllBytes(song.SongSheet)).Count);
+    }
+
+    [Fact]
+    public async Task OptionOff_WritesNoSongPdfAndTheFilesAreAsBefore()
+    {
+        var song = await RunAsync(SettingsFor(onePdfPerSong: false));
+
+        Assert.Equal("", song.SongSheet);
+        Assert.False(File.Exists(Path.Combine(output, "song", SongPdfName)));
+        Assert.Equal(3, Directory.GetFiles(output, "*.pdf", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public async Task PdfSheetsOff_WritesNoSongPdfEvenWhenTheOptionIsOn()
+    {
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true, makeSheets: false));
+
+        Assert.Equal("", song.SongSheet);
+        Assert.Empty(Directory.GetFiles(output, "*.pdf", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task PartWhoseSheetFails_IsLeftOutOfTheSongPdfAndWarnedAbout()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string secondPartPdf = planned.Files.Single().Parts[1].Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        Directory.CreateDirectory(Path.GetDirectoryName(secondPartPdf)!);
+        // A sheet of an earlier run that is still open in a PDF viewer: this part's sheet cannot be written.
+        using var locked = new FileStream(secondPartPdf + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var song = await RunAsync(settings);
+
+        Assert.Equal(1, song.SheetsMissing);
+        Assert.Contains(song.Parts[1].Warnings, warning => warning.StartsWith("PDF sheet not made", StringComparison.Ordinal));
+        byte[] songPdf = File.ReadAllBytes(song.SongSheet);
+        Assert.Equal(["Part 1 of 3 · bars 1-8", "Part 3 of 3 · bars 17-24"], BookmarkTitlesOf(songPdf));
+    }
+
+    [Fact]
+    public void SongBook_NamesTheMissingPartOnItsFirstPage()
+    {
+        var sheet = new SheetSettings();
+        var book = new SongSheetBook();
+        var part = GuitarProWriter.ToBytes(TestSongs.FromAlphaTex("\\title \"Riff\" . :8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 r |"));
+        book.StartPart("Part 1 of 3 · bars 1-8");
+        book.AddSheet(PracticeSpeeds.FullSpeed, new SheetHeading("Riff", "Part 1 of 3 · bars 1-8", ""), SheetWriter.Draw(part, sheet));
+        book.StartPart("Part 2 of 3 · bars 9-16");
+        book.StartPart("Part 3 of 3 · bars 17-24");
+        book.AddSheet(PracticeSpeeds.FullSpeed, new SheetHeading("Riff", "Part 3 of 3 · bars 17-24", ""), SheetWriter.Draw(part, sheet));
+
+        var file = book.Make(sheet, "Riff");
+
+        Assert.Equal(["Part 2 of 3 · bars 9-16"], book.MissingParts);
+        Assert.Equal(["Part 1 of 3 · bars 1-8", "Part 3 of 3 · bars 17-24"], BookmarkTitlesOf(file.Bytes));
+        var note = SheetPdfWriter.NoteLines(SongSheetBook.MissingNote(book.MissingParts), PaperSize.A4);
+        Assert.Contains("Part 2 of 3", string.Join(" ", note), StringComparison.Ordinal);
+        Assert.Equal("", OutputValidator.CheckPdf(file.Bytes, file.PageCount));
+    }
+
+    [Fact]
+    public async Task OptionOn_TheSongPdfIsListedInTheReportAndOnTheSongRow()
+    {
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        string csv = ReportWriter.BuildCsv([song], output);
+        Assert.Contains(Path.Combine("song", SongPdfName), csv, StringComparison.Ordinal);
+        var songRow = ReportRows.Of(song).Single(row => row.Part == null);
+        Assert.Equal(song, songRow.File);
+        Assert.Equal(3, ReportRows.Of(song).Count(row => row.Part != null));
+    }
+
+    [Fact]
+    public async Task OptionOn_ThePreviewNamesTheSongPdfAndWritesNothing()
+    {
+        var result = await new BatchProcessor().RunAsync(SettingsFor(onePdfPerSong: true), true, null, CancellationToken.None);
+
+        Assert.Equal(Path.Combine(output, "song", SongPdfName), result.Files.Single().SongSheet);
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
+    public async Task DemoLimit_StillCountsSongsNotPdfs()
+    {
+        File.WriteAllBytes(Path.Combine(input, "second.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(1, 2, 3, 4, 5, 6, 7, 8)));
+        var settings = SettingsFor(onePdfPerSong: true);
+
+        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Equal(1, result.Successful);
+        Assert.Single(result.Files, file => file.Status == FileStatus.Success);
+        Assert.Single(Directory.GetFiles(output, "* - sheets.pdf", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Setting_IsOffByDefault()
+    {
+        Assert.False(new SheetSettings().OnePdfPerSong);
+    }
+
+    [Fact]
+    public void OldSettingsFile_LoadsTheOptionOff_AndASavedOnStaysOn()
+    {
+        using var folder = new TempFolder("songpdf-settings");
+        File.WriteAllText(Path.Combine(folder.Path, "settings.json"), "{ \"Sheets\": { \"MakeSheets\": true } }");
+        var old = new SettingsStore(folder.Path).LoadLast();
+        File.WriteAllText(Path.Combine(folder.Path, "settings.json"), "{ \"Sheets\": { \"MakeSheets\": true, \"OnePdfPerSong\": true } }");
+        var saved = new SettingsStore(folder.Path).LoadLast();
+
+        Assert.True(old.Sheets.MakeSheets);
+        Assert.False(old.Sheets.OnePdfPerSong);
+        Assert.True(saved.Sheets.OnePdfPerSong);
+    }
+}

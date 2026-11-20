@@ -4,13 +4,23 @@ using SkiaSharp;
 namespace GuitarProWizard.Core.Sheets;
 
 /// <summary>The heading of a sheet: the song title, the part line and a details line (each may be empty).</summary>
-public sealed record SheetHeading(string Title, string PartLine, string DetailsLine);
+public sealed record SheetHeading(string Title, string PartLine, string DetailsLine)
+{
+    /// <summary>A short remark on the first page under the other lines (for example the parts missing from a song PDF); "" for none.</summary>
+    public string Note { get; init; } = "";
+}
+
+/// <summary>One part of a PDF: its drawn music and its heading.</summary>
+public sealed record SheetSection(SheetDrawing Drawing, SheetHeading Heading);
 
 /// <summary>The title's lines and the font size (in points) they are drawn at.</summary>
 public sealed record TitleLayout(IReadOnlyList<string> Lines, float Size);
 
-/// <summary>A finished sheet: the PDF bytes and its number of pages.</summary>
-public sealed record SheetFile(byte[] Bytes, int PageCount);
+/// <summary>A finished sheet: the PDF bytes and its number of pages (and, for one part's sheet, the drawing it was made from).</summary>
+public sealed record SheetFile(byte[] Bytes, int PageCount)
+{
+    public SheetDrawing? Drawing { get; init; }
+}
 
 /// <summary>Puts the drawn lines of music on PDF pages with a heading on page 1 and page numbers on every page.</summary>
 public static class SheetPdfWriter
@@ -31,6 +41,7 @@ public static class SheetPdfWriter
     private const float SmallestTitleSize = 11;
     private const float TitleSizeStep = 1;
     private const int MostTitleLines = 2;
+    private const int MostNoteLines = 3;
     private const string Ellipsis = "…";
     private const float LineSize = 9.5f;
     private const float SmallSize = 8;
@@ -140,35 +151,82 @@ public static class SheetPdfWriter
         return text.TrimEnd() + Ellipsis;
     }
 
+    /// <summary>A remark on the first page: wrapped to the music width on at most 3 lines, the last one cut with "…" when it is longer.</summary>
+    public static IReadOnlyList<string> NoteLines(string note, PaperSize paper) => NoteLines(note, MusicWidth(paper));
+
+    private static List<string> NoteLines(string note, float maxWidth)
+    {
+        if (note.Length == 0)
+        {
+            return [];
+        }
+
+        using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), LineSize);
+        var lines = WrapWords(note, maxWidth, font);
+        if (lines.Count <= MostNoteLines)
+        {
+            return lines;
+        }
+
+        var kept = lines.Take(MostNoteLines).ToList();
+        kept[^1] = CutToWidth(kept[^1] + Ellipsis, maxWidth, font);
+        return kept;
+    }
+
     /// <param name="drawingScale">Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</param>
     public static SheetFile Write(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale)
     {
+        string title = string.Join(" – ", new[] { heading.Title, heading.PartLine }.Where(text => text.Length > 0));
+        return WriteSections([new SheetSection(drawing, heading)], paper, drawingScale, title, withBookmarks: false);
+    }
+
+    /// <summary>
+    /// One PDF with every part: each part starts on a new page with its own heading, page numbers run through the whole
+    /// file, and each part has a bookmark named like its part line.
+    /// </summary>
+    public static SheetFile WriteBook(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title) =>
+        WriteSections(sections, paper, drawingScale, title, withBookmarks: true);
+
+    private static SheetFile WriteSections(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title, bool withBookmarks)
+    {
         var size = PageSize(paper);
-        var pages = PlanPages(drawing, heading, size, drawingScale);
+        var plans = sections.Select(section => PlanPages(section.Drawing, section.Heading, size, drawingScale)).ToList();
+        int totalPages = plans.Sum(pages => pages.Count);
 
         using var stream = new MemoryStream();
         // No dates in the file: the same part always gives the same bytes.
         var metadata = new SKDocumentPdfMetadata
         {
-            Title = string.Join(" – ", new[] { heading.Title, heading.PartLine }.Where(text => text.Length > 0)),
+            Title = title,
             Creator = Settings.ProductInfo.Name,
             Producer = Settings.ProductInfo.Name,
             Creation = null,
             Modified = null,
         };
+        var bookmarks = new List<PdfBookmark>();
         using (var document = SKDocument.CreatePdf(stream, metadata))
         {
-            for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++)
+            int pagesBefore = 0;
+            for (int sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
             {
-                var canvas = document.BeginPage(size.Width, size.Height);
-                DrawPage(canvas, drawing, heading, size, pages, pageIndex, drawingScale);
-                document.EndPage();
+                var section = sections[sectionIndex];
+                string bookmarkName = section.Heading.PartLine.Length > 0 ? section.Heading.PartLine : $"Part {sectionIndex + 1}";
+                bookmarks.Add(new PdfBookmark(bookmarkName, pagesBefore));
+                for (int pageIndex = 0; pageIndex < plans[sectionIndex].Count; pageIndex++)
+                {
+                    var canvas = document.BeginPage(size.Width, size.Height);
+                    DrawPage(canvas, section.Drawing, section.Heading, size, plans[sectionIndex], pageIndex, drawingScale, $"Page {pagesBefore + pageIndex + 1} of {totalPages}");
+                    document.EndPage();
+                }
+
+                pagesBefore += plans[sectionIndex].Count;
             }
 
             document.Close();
         }
 
-        return new SheetFile(stream.ToArray(), pages.Count);
+        byte[] bytes = stream.ToArray();
+        return new SheetFile(withBookmarks ? PdfBookmarks.Add(bytes, bookmarks) : bytes, totalPages);
     }
 
     /// <summary>One page as a PNG picture (for checking the look; the PDF is drawn by the same code).</summary>
@@ -180,7 +238,8 @@ public static class SheetPdfWriter
         using var surface = SKSurface.Create(new SKImageInfo((int)(size.Width * zoom), (int)(size.Height * zoom)));
         surface.Canvas.Clear(SKColors.White);
         surface.Canvas.Scale(zoom);
-        DrawPage(surface.Canvas, drawing, heading, size, pages, Math.Min(pageIndex, pages.Count - 1), drawingScale);
+        int shownPage = Math.Min(pageIndex, pages.Count - 1);
+        DrawPage(surface.Canvas, drawing, heading, size, pages, shownPage, drawingScale, $"Page {shownPage + 1} of {pages.Count}");
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
@@ -195,22 +254,26 @@ public static class SheetPdfWriter
         return PagePlanner.Plan(heights, pageSpace - firstHeadingHeight, pageSpace - otherHeadingHeight, MostExtraGap);
     }
 
-    private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale)
+    private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale, string footer)
     {
         using var letters = new SheetText();
         float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, letters, heading, size) : DrawOtherHeading(canvas, letters, heading, size);
         DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale);
-        DrawFooter(canvas, letters, $"Page {pageIndex + 1} of {pages.Count}", size);
+        DrawFooter(canvas, letters, footer, size);
     }
 
     private static float FirstPageHeadingHeight(SheetHeading heading, float musicWidth)
     {
-        int smallLines = new[] { heading.PartLine, heading.DetailsLine }.Count(text => text.Length > 0);
+        int smallLines = SmallLinesOf(heading, musicWidth).Count;
         var title = LayOutTitle(heading.Title, musicWidth);
         return title.Size * LineSpacing * title.Lines.Count + smallLines * LineSize * LineSpacing + GapBelowHeading;
     }
 
-    /// <summary>Title in bold, centred; the part and details lines below it. Returns the height used.</summary>
+    /// <summary>The lines below the title on the first page: the part line, the details line and the note.</summary>
+    private static List<string> SmallLinesOf(SheetHeading heading, float musicWidth) =>
+        new[] { heading.PartLine, heading.DetailsLine }.Where(text => text.Length > 0).Concat(NoteLines(heading.Note, musicWidth)).ToList();
+
+    /// <summary>Title in bold, centred; the part, details and note lines below it. Returns the height used.</summary>
     private static float DrawFirstHeading(SKCanvas canvas, SheetText letters, SheetHeading heading, SKSize size)
     {
         float centre = size.Width / 2f;
@@ -227,7 +290,7 @@ public static class SheetPdfWriter
             }
 
             using var lineFont = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), LineSize);
-            foreach (string line in new[] { heading.PartLine, heading.DetailsLine }.Where(text => text.Length > 0))
+            foreach (string line in SmallLinesOf(heading, size.Width - 2 * SideMargin))
             {
                 baseline += LineSize * LineSpacing;
                 letters.Draw(canvas, line, centre, baseline, SKTextAlign.Center, lineFont, paint);

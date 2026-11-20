@@ -63,7 +63,7 @@ public static class ReportWriter
         string[] cells = part == null
             ?
             [
-                row.File.RelativePath, "", StatusWords.Of(row.File.Status, row.DoneKind), "", "", "", "", "", "", "",
+                row.File.RelativePath, InSaveFolder(row.File.SongSheet, outputFolder), StatusWords.Of(row.File.Status, row.DoneKind), "", "", "", "", "", "", "",
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken), details,
             ]
