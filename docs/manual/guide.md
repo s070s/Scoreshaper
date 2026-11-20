@@ -178,8 +178,8 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
    **Printable practice sheets**).
 2. Press **Watch folder** next to Process. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
-   the log keep growing.
-3. Press **Stop watching** to end. Settings are locked while watching, and watching is always off when ScoreShaper
+   the log keep growing. A green notice above the results names the watched folder and has its own **Stop** button.
+3. Press **Stop watching** (or **Stop** in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching.
 
