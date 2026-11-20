@@ -498,9 +498,40 @@ public partial class MainWindow : Window
         {
             ResultsGrid.SelectedItem = row;
             ResultsGrid.ScrollIntoView(row);
+            ResultsGrid.UpdateLayout();
             ResultsGrid.CurrentCell = new DataGridCellInfo(row, ResultsGrid.Columns[1]);
-            ResultsGrid.Focus();
+            // The keyboard goes to a cell of the row, so the arrow keys go on from there (the grid itself would hand them to the next control).
+            if (ResultsGrid.ItemContainerGenerator.ContainerFromItem(row) is DataGridRow gridRow && FindCell(gridRow, 1) is { } cell)
+            {
+                cell.Focus();
+            }
+            else
+            {
+                ResultsGrid.Focus();
+            }
         });
+    }
+
+    private static DataGridCell? FindCell(DependencyObject parent, int index)
+    {
+        var cells = new List<DataGridCell>();
+        CollectCells(parent, cells);
+        return index < cells.Count ? cells[index] : null;
+    }
+
+    private static void CollectCells(DependencyObject parent, List<DataGridCell> cells)
+    {
+        for (int position = 0; position < VisualTreeHelper.GetChildrenCount(parent); position++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, position);
+            if (child is DataGridCell cell)
+            {
+                cells.Add(cell);
+                continue;
+            }
+
+            CollectCells(child, cells);
+        }
     }
 
     /// <summary>Space plays the selected part, like the Play button.</summary>

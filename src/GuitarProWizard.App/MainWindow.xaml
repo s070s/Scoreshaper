@@ -1147,7 +1147,7 @@
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
                 </DockPanel>
-                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" AutomationProperties.Name="Results table"
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" KeyboardNavigation.TabNavigation="Once" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" AutomationProperties.Name="Results table"
                           SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
                           PreviewKeyDown="OnPartsKeyDown" Background="Transparent" BorderThickness="0"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
