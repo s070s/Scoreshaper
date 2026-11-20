@@ -4,16 +4,24 @@ ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML s
 music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
 catalog of your library. Your song files are only read; nothing in your songs folder is ever changed.
 
-![The ScoreShaper window after a run](images/screenshot-1-results.png)
-
 ## First start
 
-1. Unzip the download (right-click the zip, then **Extract All**) and keep the folder anywhere you like.
-2. Double-click **ScoreShaper.exe**. There is no installer and no account.
-3. Windows may say **"Windows protected your PC"** the first time, because few people have downloaded the program
-   yet. Click **More info**, then **Run anyway**. This appears only once.
+1. If your browser says the zip "isn't commonly downloaded", keep the file: in Edge choose **Keep**, then **Show
+   more**, then **Keep anyway**; in Firefox choose **Allow download**. Only do this for the file from the page where
+   you bought or downloaded ScoreShaper. Then unzip it (right-click the zip, then **Extract All**) and keep the folder
+   anywhere you like.
+2. Double-click **ScoreShaper.exe**. There is no installer, no administrator rights and no account.
+3. The first time, Windows may show **"Windows protected your PC"**. ScoreShaper is not signed with a paid publisher
+   certificate, so Windows shows "Unknown publisher". Click **More info**, then **Run anyway**. Windows asks once for
+   this copy of the program; a new version asks again.
 
 ScoreShaper needs Windows 10 or 11 (64-bit) and works completely offline. It collects no data.
+
+To check that your zip is the file that was published, open PowerShell in the folder of the zip and run
+`Get-FileHash <name of the zip> -Algorithm SHA256`. The result must match the SHA-256 on the store page.
+
+If Windows blocks the program and shows no **Run anyway** button, see "Windows blocks it and offers no Run anyway"
+under [Questions and problems](#questions-and-problems).
 
 ## The three steps
 
@@ -30,6 +38,21 @@ Then press **Preview** to see every part and file name without writing anything,
 The results appear on the right, one row per part. **Open results** opens the save folder.
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
+
+### Which song files can I use?
+
+| Format | File endings | Read by default |
+|---|---|---|
+| Guitar Pro 7 and 8 | `.gp` | Yes |
+| Guitar Pro 3 to 6 | `.gp3`, `.gp4`, `.gp5`, `.gpx` | Yes |
+| MIDI | `.mid`, `.midi` | Yes |
+| MusicXML (compressed or named .musicxml) | `.mxl`, `.musicxml` | Yes |
+| MusicXML saved as plain `.xml` | `.xml` | No: tick `.xml` under **File types** |
+| Capella | `.capx` | Yes |
+| alphaTex | `.atex`, `.alphatex` | Yes |
+
+Other files (documents, pictures, hidden files, Office temporary files starting with `~$`) are not songs and are
+ignored.
 
 ## Tutorials
 
@@ -65,7 +88,7 @@ techniques, or untick **Match transposed** to keep the same riff in another key;
 2 for 2-bar riffs; on **Tracks** keep only **Guitars**.
 
 A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
-215,530 riff files (1 GB). Try a few songs with **Preview** first. **Cancel** (or Ctrl+C in the command-line tool) stops cleanly and
+215,530 riff files (1 GB). Try a few songs with **Preview** first. **Cancel** stops cleanly and
 still writes the report and the riff list for the songs already done.
 
 ### Printable practice sheets (PDF)
@@ -225,13 +248,49 @@ Each preset shows one plain sentence about what it does.
 - Every printed sheet is compared note by note with its part.
 - A report lists every part, its original bars and anything unusual.
 
+## Demo and Full
+
+The free **Demo** has every feature and every setting of the full version. The only difference: **Preview** shows
+every song, but **Process** saves at most 10 songs per run. With 12 songs, Preview says 12 are ready and Process
+saves 10 and lists the other 2 as skipped with the reason "Demo version: only 10 songs are saved per run". Use the
+Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you buy the full
+version. The full version has no limit.
+
 ## Questions and problems
 
 **Windows says "Windows protected your PC".** Click **More info**, then **Run anyway**. The program is not signed
-yet; the warning disappears as more people use it.
+with a paid certificate, so Windows shows "Unknown publisher"; it needs no installer and no administrator rights, and
+works offline. Windows asks once for each downloaded copy, and again for a new version.
+
+**Windows shows an older box "Open File - Security Warning" with Run and Cancel.** Click **Run**. It appears when
+another program, not Explorer, starts the file.
+
+**Windows blocks it and offers no "Run anyway".** Your PC uses Smart App Control, which blocks every unsigned program;
+Windows offers no way around it for one program, so ScoreShaper cannot run on that PC. To see whether it is on, open
+Windows Security, then **App & browser control**, then **Smart App Control settings**. Please do not switch Windows
+security off for ScoreShaper. Write to support within 14 days of your purchase for a full refund. The free Demo shows
+whether it starts on your PC before you pay.
+
+**Why does a song say Failed?** The results give the reason in the row: a damaged or unusual file that cannot be
+read, or a song in which a note cannot be played after a change (see the next question). The rest of the run carries
+on and nothing is written for the failed song. See [Which song files can I use?](#which-song-files-can-i-use).
+
+**Preview showed 12 songs, but only 10 were saved.** You are using the Demo, which saves at most 10 songs per run.
+See [Demo and Full](#demo-and-full).
+
+**Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
+Tick `.xml` under **File types** (Start tab, **Your songs**) to read MusicXML saved with that ending.
+
+**Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
+the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
+and nothing is written for it. Songs in low tunings with high solos fail most often. Try **Same frets** under
+**Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).
+
+**What does "Same music as Part 9" mean?** The part has exactly the same music as Part 9, so it is left out and you
+practise that riff once. The part is shown as skipped, not as an error.
 
 **Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
-rest of the run carries on. In a test library of 1,163 real songs, one file could not be read.
+rest of the run carries on.
 
 **A PDF sheet is missing.** The results show "PDF sheet not made" with the reason; the part's other files are
 complete. Please send the song and the log to support.

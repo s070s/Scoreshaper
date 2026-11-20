@@ -8,20 +8,50 @@ $images = Join-Path $PSScriptRoot 'images'
 
 $body = (ConvertFrom-Markdown -Path $source).Html
 
-# Screenshots become data addresses, so the page needs no other files.
-$body = [regex]::Replace($body, 'src="images/([^"]+)"', {
-    param($match)
-    $bytes = [IO.File]::ReadAllBytes((Join-Path $images $match.Groups[1].Value))
-    'src="data:image/png;base64,' + [Convert]::ToBase64String($bytes) + '"'
-})
+$version = ([xml](Get-Content (Join-Path $repository 'Directory.Build.props'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 
-# Every chapter gets an anchor and a line in the table of contents.
-$contents = [Text.StringBuilder]::new()
-$body = [regex]::Replace($body, '<h2 id="([^"]*)">(.+?)</h2>', {
+# Screenshots become data addresses, so the page needs no other files. A picture must carry the guide's version in
+# its file name (for example guide-1.2.2-start.png) and an alt text, so an old picture fails the build.
+$body = [regex]::Replace($body, '<img src="images/([^"]+)"([^>]*?)alt="([^"]*)"', {
     param($match)
-    [void]$contents.Append("<li><a href=`"#$($match.Groups[1].Value)`">$($match.Groups[2].Value)</a></li>")
-    $match.Value
+    $name = $match.Groups[1].Value
+    if (-not $name.Contains("-$version")) {
+        throw "Picture '$name' does not carry version $version in its name: take it again from this version."
+    }
+    if ([string]::IsNullOrWhiteSpace($match.Groups[3].Value)) {
+        throw "Picture '$name' has no alt text."
+    }
+    $bytes = [IO.File]::ReadAllBytes((Join-Path $images $name))
+    '<img src="data:image/png;base64,' + [Convert]::ToBase64String($bytes) + '"' + $match.Groups[2].Value + 'alt="' + $match.Groups[3].Value + '"'
 })
+if ($body -match 'src="images/') {
+    throw 'A picture in the guide is missing its alt text.'
+}
+
+# Every chapter gets a line in the table of contents and a link back to it; the tutorials are a second level.
+$contents = [Text.StringBuilder]::new()
+$script:chapterOpen = $false
+$script:tutorialsOpen = $false
+$body = [regex]::Replace($body, '<h([23]) id="([^"]*)">(.+?)</h\1>', {
+    param($match)
+    $level = $match.Groups[1].Value
+    $id = $match.Groups[2].Value
+    $title = $match.Groups[3].Value
+    if ($level -eq '3') {
+        if ($script:chapterId -ne 'tutorials') { return $match.Value }
+        if (-not $script:tutorialsOpen) { [void]$contents.Append('<ul>'); $script:tutorialsOpen = $true }
+        [void]$contents.Append("<li><a href=`"#$id`">$title</a></li>")
+        return $match.Value
+    }
+    if ($script:tutorialsOpen) { [void]$contents.Append('</ul>'); $script:tutorialsOpen = $false }
+    if ($script:chapterOpen) { [void]$contents.Append('</li>') }
+    [void]$contents.Append("<li><a href=`"#$id`">$title</a>")
+    $script:chapterOpen = $true
+    $script:chapterId = $id
+    "<h2 id=`"$id`">$title <a class=`"top`" href=`"#contents`">Contents</a></h2>"
+})
+if ($script:tutorialsOpen) { [void]$contents.Append('</ul>') }
+if ($script:chapterOpen) { [void]$contents.Append('</li>') }
 if ($contents.Length -eq 0) {
     $index = 0
     $body = [regex]::Replace($body, '<h2>(.+?)</h2>', {
@@ -32,7 +62,6 @@ if ($contents.Length -eq 0) {
     })
 }
 
-$version = ([xml](Get-Content (Join-Path $repository 'Directory.Build.props'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $page = @"
 <!doctype html>
 <html lang="en">
@@ -57,14 +86,16 @@ blockquote { margin: 1em 0; padding: 10px 16px; background: var(--note); border-
 .version { color: var(--muted); margin-bottom: 1.5em; }
 nav { background: var(--note); border-radius: 8px; padding: 12px 20px; margin: 1.5em 0; }
 nav ol { margin: 6px 0 0; padding-left: 22px; columns: 2; }
+nav ul { margin: 2px 0 6px; padding-left: 18px; font-size: 0.92em; }
+.top { float: right; font-size: 0.45em; font-weight: normal; }
 @media (max-width: 640px) { nav ol { columns: 1; } }
-@media print { nav { display: none; } h2 { break-before: page; border-top: none; } body { font-size: 11pt; } }
+@media print { nav, .top { display: none; } h2 { break-before: page; border-top: none; } body { font-size: 11pt; } }
 </style>
 </head>
 <body>
 <main>
 <div class="version">Version $version</div>
-<nav><strong>Contents</strong><ol>$($contents.ToString())</ol></nav>
+<nav id="contents"><strong>Contents</strong><ol>$($contents.ToString())</ol></nav>
 $body
 </main>
 </body>
