@@ -73,8 +73,8 @@ GOOD TO KNOW
 HELP
 Write through the store page where you bought ScoreShaper. Please include the version number
 from the window title and, if possible, the log.txt file of the run (in the newest folder inside
-_reports; its name is the date and time). If the app showed "ScoreShaper hit a problem", also attach the newest problem-....txt file from
-%LocalAppData%\ScoreShaper\logs (type that into the Explorer address bar).
+_reports; its name is the date and time). If the app showed "ScoreShaper hit a problem", also
+attach the newest problem-....txt file from %LocalAppData%\ScoreShaper\logs (type that into the Explorer address bar).
 
 Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made,
 endorsed or supported by Arobas Music.

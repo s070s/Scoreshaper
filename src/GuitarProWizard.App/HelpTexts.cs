@@ -71,7 +71,7 @@ public static class HelpTexts
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
-               $"Windows: {WindowsName()} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}){Environment.NewLine}" +
+               $"Windows: {WindowsName()}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}{Environment.NewLine}" +
                $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}{Environment.NewLine}" +
                $"Problem logs: {Core.Settings.CrashLog.Folder}";
     }

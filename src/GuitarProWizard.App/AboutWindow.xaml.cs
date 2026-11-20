@@ -23,7 +23,7 @@ public partial class AboutWindow : Window
         catch (COMException)
         {
             // Another program is holding the clipboard.
-            Dialogs.ShowProblem("Could not copy; select the text instead.");
+            Dialogs.ShowProblem("Could not copy; select the text in Help > Support instead.");
             return;
         }
 
