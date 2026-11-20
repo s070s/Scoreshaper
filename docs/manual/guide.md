@@ -94,7 +94,7 @@ ignored.
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
-   folder. **Delete…** clears the list too.
+   folder. **Delete results…** (under **More**) clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar

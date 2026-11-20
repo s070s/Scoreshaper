@@ -297,6 +297,6 @@ public sealed class RunSettings
 {
     public bool ParallelFiles { get; set; } = true;
     public bool ValidateOutputs { get; set; } = true;
-    /// <summary>Not used any more: the gear opens the settings tabs. Kept so settings files from earlier versions still load.</summary>
+    /// <summary>Not used any more: the gear opens the settings tabs. Kept so older versions reading this file still find it.</summary>
     public bool ShowAllSettings { get; set; }
 }

@@ -108,6 +108,13 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool hideSkipped;
 
+    /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPlanText))]
+    private string planText = "";
+
+    public bool HasPlanText => PlanText.Length > 0;
+
     /// <summary>The notices of the last run that need attention (shown above the table), each with its own look and button; none when all is well.</summary>
     public ObservableCollection<NoticeItem> RunNotices { get; } = [];
 
@@ -369,6 +376,7 @@ public sealed partial class MainViewModel
         ProgressPercent = 0;
         EmptyResultsText = tableText;
         RunNotices.Clear();
+        PlanText = "";
         RunSizeNotice = "";
         LastReportFolder = "";
         keptWaitingRows = [];
@@ -501,6 +509,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Process makes the save folder now, so a place that cannot be written to stops it here with one sentence.
+        string makeProblem = previewOnly || isWatchBatch ? "" : SaveFolderMaker.TryCreate(FolderPaths.Clean(Settings.OutputFolder));
+        if (makeProblem.Length > 0)
+        {
+            Dialogs.ShowProblem(makeProblem);
+            return;
+        }
+
         if (onlyFiles == null)
         {
             // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.
@@ -588,6 +604,7 @@ public sealed partial class MainViewModel
     {
         Results = [];
         RunNotices.Clear();
+        PlanText = "";
         RunSizeNotice = "";
         IsKeysViewOpen = false;
         RunningTitle = RunningText(previewOnly, 0, 0);
@@ -690,6 +707,7 @@ public sealed partial class MainViewModel
         FoundNoSongs = result.Files.Count == 0;
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
+        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? PlanNotice : "";
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = FoundNoSongs ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
@@ -727,9 +745,9 @@ public sealed partial class MainViewModel
     private List<NoticeItem> NoticeItemsOf(BatchResult result, bool isCatalogRun)
     {
         var items = new List<NoticeItem>();
-        foreach (string text in NoticesOf(result))
+        foreach (string text in NoticesOf(result).Where(text => text != PlanNotice))
         {
-            items.Add(NoticeItemFor(text, text == PlanNotice ? NoticeAction.None : result.ActionOf(text)));
+            items.Add(NoticeItemFor(text, result.ActionOf(text)));
         }
 
         int waitingForKey = KeyChoiceRows.Count(row => !row.IsMoved);
@@ -752,11 +770,6 @@ public sealed partial class MainViewModel
 
     private NoticeItem NoticeItemFor(string text, NoticeAction action)
     {
-        if (text == PlanNotice)
-        {
-            return new NoticeItem(text, NoticeKind.Info, "Process", ProcessCommand, "Make the files now.");
-        }
-
         return action switch
         {
             NoticeAction.ShowFailed => new NoticeItem(text, NoticeKind.Error, FailedRowCount == 1 ? "Show it" : $"Show the {FailedRowCount}",

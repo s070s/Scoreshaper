@@ -97,7 +97,7 @@
             </StackPanel.Style>
 
             <!-- Step 1: the songs folder. Every card: badge, title with its hint, and the body (Tag names the parts for the layout code). -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,12" AllowDrop="True" DragOver="OnSongsFolderDragOver" Drop="OnSongsFolderDrop">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12" AllowDrop="True" PreviewDragOver="OnSongsFolderDragOver" PreviewDrop="OnSongsFolderDrop">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
@@ -114,6 +114,8 @@
                   <TextBlock Text="Your songs" FontWeight="SemiBold" />
                   <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
                              Text="The folder with your song files. They are only read, never changed." />
+                  <!-- Only in the one-line layout: the count moves under the title, since the line under the box is left out there. -->
+                  <TextBlock Style="{StaticResource Caption}" Tag="CompactCount" Visibility="Collapsed" Text="{Binding SongCountShortText}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
                   <Button Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
@@ -126,10 +128,11 @@
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
                     <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
-                             KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" />
+                             KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
+                             TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Margin="0,4,0,0" Text="{Binding Errors[Input.InputFolder]}" />
-                  <TextBlock Text="{Binding SongCountText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite">
+                  <TextBlock Text="{Binding SongCountText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" Tag="Extra">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
                         <Style.Triggers>
@@ -140,7 +143,7 @@
                       </Style>
                     </TextBlock.Style>
                   </TextBlock>
-                  <Expander Margin="0,4,0,0" ToolTip="Which kinds of song files to read, and whether to look in the folders inside the songs folder."
+                  <Expander Margin="0,4,0,0" Tag="Extra" ToolTip="Which kinds of song files to read, and whether to look in the folders inside the songs folder."
                             AutomationProperties.Name="File types">
                     <Expander.Header>
                       <TextBlock Text="{Binding FileTypesSummary}" Style="{StaticResource Caption}" />
@@ -191,7 +194,8 @@
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
                   <Grid>
-                    <ToggleButton x:Name="PresetButton" Height="36" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Preset"
+                    <ToggleButton x:Name="PresetButton" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  AutomationProperties.Name="{Binding SelectedPreset, StringFormat=Preset: {0}}"
                                   IsChecked="{Binding IsPresetListOpen, Mode=TwoWay}"
                                   ToolTip="Choose a preset; your folders stay as they are. The list has a search box.">
                       <ToggleButton.Style>
@@ -205,8 +209,8 @@
                         </Style>
                       </ToggleButton.Style>
                       <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
-                        <TextBlock Text="{Binding SelectedPreset}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <TextBlock Style="{StaticResource ButtonLabel}" Text="{Binding SelectedPreset}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                       </DockPanel>
                     </ToggleButton>
                     <Popup x:Name="PresetPopup" IsOpen="{Binding IsPresetListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=PresetButton}"
@@ -216,7 +220,7 @@
                         <DockPanel>
                           <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                             <TextBox x:Name="PresetSearchBox" Text="{Binding PresetSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="Search presets" KeyDown="OnPresetSearchKeyDown" />
+                                     AutomationProperties.Name="Search presets" PreviewKeyDown="OnPresetSearchKeyDown" />
                             <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                             <TextBlock Text="Search presets, for example drop d" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -325,7 +329,8 @@
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
                     <Grid>
                       <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
-                               KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" />
+                               KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}"
+                               TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                       <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                       <TextBlock Text="Pick your songs first, then this fills in" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -900,9 +905,9 @@
         </Border>
 
         <!-- Action bar, fixed at the bottom of the left column: Preview, the one blue button Process, More and the three dots. -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,12,0,0">
+        <Border x:Name="ActionBar" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,12,0,0">
           <StackPanel>
-            <TextBlock Text="{Binding ActionBarCaption}" ToolTip="{Binding ActionBarCaption}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+            <TextBlock x:Name="ActionBarCaptionText" Text="{Binding ActionBarCaption}" ToolTip="{Binding ActionBarCaption}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="2,0,0,8" />
             <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
               <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
@@ -924,8 +929,8 @@
               <Button DockPanel.Dock="Right" Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"
                       ToolTip="More: watch the songs folder, or delete the results." Click="OnMenuButtonClick">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="More" />
-                  <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="More" />
+                  <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
                 <Button.ContextMenu>
                   <ContextMenu>
@@ -996,19 +1001,6 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
-          <app:InfoBar Kind="Warning">
-            <app:InfoBar.Style>
-              <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </app:InfoBar.Style>
-            <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-          </app:InfoBar>
         </StackPanel>
 
         <!-- The results card -->
@@ -1023,21 +1015,56 @@
             </Grid.RowDefinitions>
 
             <!-- Header: the sentence (while running "Making files… song 15 of 40", after it the summary), the progress bar, the chips and the two filters. -->
-            <StackPanel Grid.Row="0" Margin="16,12,16,8">
+            <StackPanel x:Name="ResultsHeader" Grid.Row="0" Margin="16,12,16,8">
               <DockPanel>
                 <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
                         ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="Open folder" />
+                    <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Style="{StaticResource ButtonLabel}" Text="Open folder" />
                   </StackPanel>
                 </Button>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
                 <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               </DockPanel>
-              <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
+              <TextBlock Text="{Binding CurrentFile}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                    <Style.Triggers>
+                      <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
               <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
                            Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}" />
+              <!-- After a Preview: nothing was written, and what Process would write. Part of the card, so the table keeps its rows in a small window. -->
+              <Grid Margin="0,6,0,0" Visibility="{Binding HasPlanText, Converter={StaticResource ShowWhenTrue}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"
+                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Grid.Column="1" x:Name="PlanText" Text="{Binding PlanText}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <Button Grid.Column="2" Content="Process" MinWidth="64" Margin="12,0,0,0" Command="{Binding ProcessCommand}" AutomationProperties.Name="Process now"
+                        ToolTip="Make the files now." />
+              </Grid>
+              <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
+              <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                    <Style.Triggers>
+                      <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
               <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
                 <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
                         ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
@@ -1105,25 +1132,9 @@
                     <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                   </StackPanel>
                 </Border>
-              </WrapPanel>
-              <WrapPanel Margin="0,4,0,0">
-                <WrapPanel.Style>
-                  <Style TargetType="WrapPanel">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                      <MultiDataTrigger>
-                        <MultiDataTrigger.Conditions>
-                          <Condition Binding="{Binding ShowCounts}" Value="True" />
-                          <Condition Binding="{Binding IsRunning}" Value="False" />
-                        </MultiDataTrigger.Conditions>
-                        <Setter Property="Visibility" Value="Visible" />
-                      </MultiDataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </WrapPanel.Style>
-                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="0,0,24,0"
+                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="12,0,12,0" Visibility="{Binding IsIdle, Converter={StaticResource ShowWhenTrue}}"
                           ToolTip="Hide the songs that were left out, so the songs that were made are easy to see." />
-                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}"
+                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}" Visibility="{Binding IsIdle, Converter={StaticResource ShowWhenTrue}}"
                           ToolTip="Hide the songs that worked, so problems are easy to find." />
               </WrapPanel>
             </StackPanel>
@@ -1268,10 +1279,16 @@
                          Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                          Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
               <!-- Says what to do before the first run, what happened after a run or a delete, or that no song failed -->
-              <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
+              <Grid IsHitTestVisible="False" Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="36" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="1"
                          HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                          MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
                          Text="{Binding EmptyTableText}" />
+              </Grid>
               <!-- The key choices: the Choose keys button of the notice opens them in place of the table. -->
               <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Visibility="{Binding IsKeysViewOpen, Converter={StaticResource ShowWhenTrue}}">
                 <DockPanel Margin="8,0,8,0" AutomationProperties.Name="Choose keys">

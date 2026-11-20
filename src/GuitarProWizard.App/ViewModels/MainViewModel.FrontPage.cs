@@ -107,6 +107,13 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string songCountText = "";
 
+    /// <summary>The short form for the one-line cards: "12 songs found", "No songs found", or "" when there is nothing to say.</summary>
+    [ObservableProperty]
+    private string songCountShortText = "";
+
+    /// <summary>The look stops here: a whole drive of songs would take a long time to count, and the number would mean little.</summary>
+    private const int MostSongsCounted = 10_000;
+
     /// <summary>"Reads Guitar Pro, MIDI and MusicXML", the header of the file types list.</summary>
     [ObservableProperty]
     private string fileTypesSummary = "";
@@ -135,11 +142,13 @@ public sealed partial class MainViewModel
         if (!Directory.Exists(current.Input.InputFolder))
         {
             SongCountText = "";
+            SongCountShortText = "";
             return;
         }
 
         songCounting = new CancellationTokenSource();
         SongCountText = "Looking for songs…";
+        SongCountShortText = SongCountText;
         _ = CountSongsAsync(current.Input, current.Output.OutputFolder, songCounting.Token);
     }
 
@@ -148,11 +157,12 @@ public sealed partial class MainViewModel
         try
         {
             await Task.Delay(SongCountDelay, stop);
-            (int songs, string text) = await Task.Run(() => LookForSongs(input, saveFolder), stop);
+            (int songs, string text, string shortText) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
             if (!stop.IsCancellationRequested)
             {
                 songsFound = songs;
                 SongCountText = text;
+                SongCountShortText = shortText;
                 ShowStepCircles();
             }
         }
@@ -160,18 +170,31 @@ public sealed partial class MainViewModel
         {
             // A newer look took over.
         }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // A folder that cannot be read has no count; Preview and Process say what is wrong.
+            SongCountText = "";
+            SongCountShortText = "";
+        }
     }
 
-    private static (int Songs, string Text) LookForSongs(InputSettings input, string saveFolder)
+    private static (int Songs, string Text, string ShortText) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
     {
         var notRead = new SkippedFiles();
-        int songs = SourceScanner.Scan(input, saveFolder, null, notRead).Count;
+        int songs = SourceScanner.Scan(input, saveFolder, null, notRead, MostSongsCounted + 1, stop).Count;
         if (songs == 0)
         {
-            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0));
+            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0), "No songs found");
         }
 
-        return (songs, songs == 1 ? "1 song found" : $"{songs} songs found");
+        if (songs > MostSongsCounted)
+        {
+            string many = "More than 10,000 songs found";
+            return (songs, many, many);
+        }
+
+        string found = songs == 1 ? "1 song found" : $"{songs} songs found";
+        return (songs, found, found);
     }
 
     // ----- The preset list with its search box and quick choices -----

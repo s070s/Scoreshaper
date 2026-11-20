@@ -101,7 +101,7 @@ public sealed class BatchProcessor
             DateTime startedAt = DateTime.Now;
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
-            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead);
+            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: CancellationToken.None);
             unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
             if (onlyFiles != null)
             {

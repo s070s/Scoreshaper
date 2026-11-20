@@ -96,6 +96,12 @@ public sealed partial class MainViewModel : ObservableObject
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         lastSongsFolder = startSettings.Input.InputFolder;
+        // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
+        if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
+        {
+            Settings.OutputFolder = DefaultSaveFolder.For(Settings.InputFolder);
+        }
+
         Settings.PropertyChanged += OnSettingsChanged;
         // A run can make the save folder, so the buttons that need it look again when a run starts and ends.
         PropertyChanged += OnOwnPropertyChanged;
@@ -457,9 +463,9 @@ public sealed partial class MainViewModel : ObservableObject
         CountSongs(current);
     }
 
-    /// <summary>True when the field's own red line is on screen: the front page fields always, a settings field while its tab is open.</summary>
+    /// <summary>True when the field's own red line is on screen: a front page field while the cards show, a settings field while its tab is open.</summary>
     private bool IsOnScreen(string field) =>
-        FrontPageFields.Contains(field) || (IsSettingsOpen && TabOf(field) == SelectedSettingsTab);
+        FrontPageFields.Contains(field) ? !IsSettingsOpen : IsSettingsOpen && TabOf(field) == SelectedSettingsTab;
 
     private bool IsStillToDo(SettingsProblem problem) => problem.IsMissingInput && !IsTouched(problem.Field);
 
@@ -504,7 +510,8 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void BrowseOutputFolder()
     {
-        string? folder = Dialogs.PickFolder("Choose where the new files go", FolderPaths.Clean(Settings.OutputFolder));        if (folder is not null)
+        string? folder = Dialogs.PickFolder("Choose where the new files go", FolderPaths.Clean(Settings.OutputFolder));
+        if (folder is not null)
         {
             Settings.OutputFolder = folder;
         }

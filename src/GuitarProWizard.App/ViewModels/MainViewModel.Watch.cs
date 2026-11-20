@@ -113,6 +113,7 @@ public sealed partial class MainViewModel : IDisposable
         DoneLabel = DoneWord;
         HasRun = true;
         RunNotices.Clear();
+        PlanText = "";
         IsKeysViewOpen = false;
         LastReportFolder = "";
     }
