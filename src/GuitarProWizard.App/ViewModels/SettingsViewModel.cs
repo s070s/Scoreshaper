@@ -132,15 +132,36 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsByEmptyBars { get => Method == SplitMethod.ByEmptyBars; set => ChooseMethod(SplitMethod.ByEmptyBars, value); }
     public bool IsEveryNBeats { get => Method == SplitMethod.EveryNBeats; set => ChooseMethod(SplitMethod.EveryNBeats, value); }
 
-    /// <summary>Snapping is used only by Every N bars and Equal parts.</summary>
-    public bool UsesSnap => SettingRules.UsesSnap(Method);
+    /// <summary>
+    /// One line for "Every N bars" asking for parts shorter than "Shortest part": the shortest part then follows the
+    /// bars per part, so the parts stay as long as asked. "" when there is nothing to say.
+    /// </summary>
+    public string ShortestPartNote =>
+        Method == SplitMethod.EveryNBars && BarsPerPart >= 1 && BarsPerPart < MinimumBarsPerPart
+            ? $"Parts of {BarsPerPart} {(BarsPerPart == 1 ? "bar is" : "bars are")} shorter than the shortest part ({MinimumBarsPerPart} bars). For Every N bars the shortest part is lowered to {BarsPerPart}."
+            : "";
+
+    public bool HasShortestPartNote => ShortestPartNote.Length > 0;
+
+    /// <summary>"Whole song" still takes out repeated bars while the Duplicates tab removes duplicates before or after splitting.</summary>
+    public bool WholeSongLeavesOutRepeats =>
+        IsWholeSong && DuplicateMode is DuplicateRemovalMode.InWholeSong or DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both;
+
+    [RelayCommand]
+    private void KeepEveryBar() => DuplicateMode = DuplicateRemovalMode.Off;
 
     public bool CanUseByRepeats => SettingRules.AllowsByRepeats(WriteOutRepeats);
 
     public int BarsPerPart
     {
         get => settings.Split.BarsPerPart;
-        set => SetProperty(settings.Split.BarsPerPart, value, settings.Split, (split, newValue) => split.BarsPerPart = newValue);
+        set
+        {
+            if (SetProperty(settings.Split.BarsPerPart, value, settings.Split, (split, newValue) => split.BarsPerPart = newValue))
+            {
+                OnShortestPartNoteChanged();
+            }
+        }
     }
 
     public int BeatsPerPart
@@ -178,7 +199,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int MinimumBarsPerPart
     {
         get => settings.Split.MinimumBarsPerPart;
-        set => SetProperty(settings.Split.MinimumBarsPerPart, value, settings.Split, (split, newValue) => split.MinimumBarsPerPart = newValue);
+        set
+        {
+            if (SetProperty(settings.Split.MinimumBarsPerPart, value, settings.Split, (split, newValue) => split.MinimumBarsPerPart = newValue))
+            {
+                OnShortestPartNoteChanged();
+            }
+        }
     }
 
     public int MaximumBarsPerPart
@@ -316,6 +343,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     // ----- Helpers -----
+
+    private void OnShortestPartNoteChanged()
+    {
+        OnPropertyChanged(nameof(ShortestPartNote));
+        OnPropertyChanged(nameof(HasShortestPartNote));
+    }
 
     private void ChooseMethod(SplitMethod method, bool isChosen)
     {

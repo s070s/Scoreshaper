@@ -73,9 +73,6 @@ public static class SettingRules
     /// <summary>Every track change except Reorder works on chosen tracks.</summary>
     public static bool UsesTrackRule(TrackOperationKind kind) => kind != TrackOperationKind.Reorder;
 
-    /// <summary>Only "Every N bars" and "Equal parts" move their cuts to nearby sections.</summary>
-    public static bool UsesSnap(SplitMethod method) => method is SplitMethod.EveryNBars or SplitMethod.EqualParts;
-
     /// <summary>"By repeats" makes no sense once repeats are written out as plain bars.</summary>
     public static bool AllowsByRepeats(bool writeOutRepeats) => !writeOutRepeats;
 }

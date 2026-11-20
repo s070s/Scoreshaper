@@ -63,6 +63,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Duplicates.Mode, value, settings.Duplicates, (duplicates, newValue) => duplicates.Mode = newValue))
             {
                 OnPropertyChanged(nameof(RemovesDuplicates));
+                OnPropertyChanged(nameof(WholeSongLeavesOutRepeats));
             }
         }
     }
