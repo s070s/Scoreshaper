@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Splitting;
 
-/// <summary>Shared rules from spec 5.2: snap, keep repeat blocks whole, minimum and maximum bars per part.</summary>
+/// <summary>Shared rules from spec 5.2: keep repeat blocks whole, minimum and maximum bars per part.</summary>
 public static class SplitRules
 {
     private const int SectionPriority = 3;
@@ -30,37 +30,6 @@ public static class SplitRules
 
         parts.Add(new PartDraft(Slice(bars, startPosition, bars.Count), startReason));
         return parts;
-    }
-
-    /// <summary>
-    /// Moves each cut to the nearest section/repeat boundary within ± "within" bars (tie → earlier), but never so far
-    /// that the part before it gets longer than the maximum.
-    /// </summary>
-    public static List<Cut> Snap(SplitContext context, IReadOnlyList<int> bars, List<Cut> cuts)
-    {
-        int within = context.Settings.SnapWithinBars;
-        if (within <= 0)
-        {
-            return cuts;
-        }
-
-        int maximum = Math.Max(1, context.Settings.MaximumBarsPerPart);
-        var snapped = new List<Cut>();
-        int previousPosition = 0;
-        foreach (var cut in cuts)
-        {
-            int latestPosition = previousPosition + maximum;
-            var nearest = FindNearestBoundary(context.Boundaries, bars, cut, within, previousPosition, latestPosition) ?? cut;
-            if (nearest.Position <= previousPosition)
-            {
-                continue;
-            }
-
-            snapped.Add(nearest);
-            previousPosition = nearest.Position;
-        }
-
-        return snapped;
     }
 
     /// <summary>Never cut inside a repeat block, unless it is longer than the maximum (then warn).</summary>
@@ -104,10 +73,20 @@ public static class SplitRules
         }
     }
 
+    /// <summary>
+    /// "Shortest part", except that "Every N bars" never uses more than N: the rule is there to remove accidental
+    /// crumbs, not to undo parts of the length that was asked for.
+    /// </summary>
+    public static int ShortestPart(SplitSettings settings)
+    {
+        int shortest = Math.Max(1, settings.MinimumBarsPerPart);
+        return settings.Method == SplitMethod.EveryNBars ? Math.Min(shortest, Math.Max(1, settings.BarsPerPart)) : shortest;
+    }
+
     /// <summary>A short part joins the previous part (the first joins the next); a short last part stays when allowed.</summary>
     public static void JoinShortParts(List<PartDraft> parts, SplitSettings settings)
     {
-        int minimum = settings.MinimumBarsPerPart;
+        int minimum = ShortestPart(settings);
         int index = 0;
         while (index < parts.Count && parts.Count > 1)
         {
@@ -169,40 +148,6 @@ public static class SplitRules
         return slice;
     }
 
-    private static Cut? FindNearestBoundary(
-        SplitBoundaries boundaries, IReadOnlyList<int> bars, Cut cut, int within, int previousPosition, int latestPosition)
-    {
-        for (int distance = 0; distance <= within; distance++)
-        {
-            var earlier = BoundaryAt(boundaries, bars, cut.Position - distance, previousPosition, latestPosition);
-            if (earlier != null)
-            {
-                return earlier;
-            }
-
-            var later = BoundaryAt(boundaries, bars, cut.Position + distance, previousPosition, latestPosition);
-            if (later != null)
-            {
-                return later;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>A section/repeat cut at this position, or null when there is none or the position is out of range.</summary>
-    private static Cut? BoundaryAt(
-        SplitBoundaries boundaries, IReadOnlyList<int> bars, int position, int previousPosition, int latestPosition)
-    {
-        if (position <= previousPosition || position >= bars.Count || position > latestPosition)
-        {
-            return null;
-        }
-
-        var reason = boundaries.ReasonBetween(bars[position - 1], bars[position]);
-        return reason == null ? null : new Cut(position, reason.Value);
-    }
-
     private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > context.Settings.MaximumBarsPerPart;
 
     /// <summary>Warns once per block when a cut really lands inside a repeat block that should be kept whole.</summary>
@@ -239,7 +184,7 @@ public static class SplitRules
     /// <summary>Best cut in the first "maximum" bars that leaves at least the minimum on both sides when possible (tie → latest).</summary>
     private static Cut FindBestCutInside(List<int> bars, SplitContext context, int maximum)
     {
-        int minimum = Math.Min(Math.Max(1, context.Settings.MinimumBarsPerPart), maximum);
+        int minimum = Math.Min(ShortestPart(context.Settings), maximum);
         int lastCandidate = maximum;
         if (bars.Count - minimum >= minimum)
         {

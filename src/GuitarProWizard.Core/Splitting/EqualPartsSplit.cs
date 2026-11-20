@@ -2,7 +2,7 @@ using GuitarProWizard.Core.Analysis;
 
 namespace GuitarProWizard.Core.Splitting;
 
-/// <summary>N parts with near-equal bar counts, then snap each cut to a nearby section/repeat boundary.</summary>
+/// <summary>N parts with near-equal bar counts.</summary>
 public sealed class EqualPartsSplit : ISplitMethod
 {
     public List<PartDraft> FindParts(SplitContext context)
@@ -17,6 +17,6 @@ public sealed class EqualPartsSplit : ISplitMethod
             cuts.Add(new Cut(position, BoundaryReason.EqualParts));
         }
 
-        return SplitRules.PartsFromCuts(bars, SplitRules.Snap(context, bars, cuts));
+        return SplitRules.PartsFromCuts(bars, cuts);
     }
 }

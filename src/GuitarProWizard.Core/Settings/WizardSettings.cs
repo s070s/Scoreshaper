@@ -112,7 +112,7 @@ public sealed class SplitSettings
     public int EmptyBarsInRow { get; set; } = 2;
     public int MinimumBarsPerPart { get; set; } = 4;
     public int MaximumBarsPerPart { get; set; } = 32;
-    /// <summary>0 = off. Used by Every N bars and Equal parts.</summary>
+    /// <summary>Not used any more (no method moves its cuts); kept so saved settings still load.</summary>
     public int SnapWithinBars { get; set; } = 2;
     public bool KeepRepeatBlocksWhole { get; set; } = true;
     public bool AllowShorterLastPart { get; set; } = true;

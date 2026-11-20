@@ -193,7 +193,6 @@ public static class BuiltInPresets
     {
         SetEveryNBars(settings, 1);
         settings.Split.MinimumBarsPerPart = 1;
-        settings.Split.SnapWithinBars = 0;
         settings.Split.KeepRepeatBlocksWhole = false;
         settings.Split.LeaveOutSilentParts = true;
         settings.Match.Compare = CompareMode.Exact;

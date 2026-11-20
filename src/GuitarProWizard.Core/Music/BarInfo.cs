@@ -55,12 +55,16 @@ public static class BarInfoReader
                 timeChange,
                 tempoChange,
                 tempoAtStart,
-                masterBar.IsAnacrusis));
+                masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar)));
             previous = masterBar;
         }
 
         return bars;
     }
+
+    /// <summary>A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not.</summary>
+    private static bool IsShortFirstBar(Score score, MasterBar masterBar) =>
+        masterBar.Index == 0 && score.MasterBars.Count > 1 && masterBar.CalculateDuration() < score.MasterBars[1].CalculateDuration();
 
     /// <summary>The tempo a bar sets right at its start, or null when it starts with the tempo before it.</summary>
     public static double? TempoSetAtStart(MasterBar masterBar) =>
