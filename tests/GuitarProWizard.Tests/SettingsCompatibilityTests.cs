@@ -119,4 +119,50 @@ public class SettingsCompatibilityTests
         Assert.Equal(["Good"], presets.Keys);
         Assert.Single(Directory.GetFiles(temp.Path, "presets.damaged-*.json"));
     }
+
+    [Fact]
+    public void RenamedSavedPreset_KeepsItsSettingsUnderTheNewName()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        store.SaveUserPreset("Old name", BuiltInPresets.Create("Every 8 bars"));
+        store.SaveUserPreset("Other", BuiltInPresets.Create("Every 4 bars"));
+
+        bool renamed = store.RenameUserPreset("Old name", "New name");
+
+        var presets = new SettingsStore(temp.Path).LoadUserPresets();
+        Assert.True(renamed);
+        Assert.Equal(["New name", "Other"], presets.Keys.Order());
+        Assert.Equal(8, presets["New name"].Split.BarsPerPart);
+        Assert.Equal("New name", presets["New name"].PresetName);
+    }
+
+    [Fact]
+    public void RenameToATakenNameOrOfAMissingPreset_ChangesNothing()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        store.SaveUserPreset("One", new WizardSettings());
+        store.SaveUserPreset("Two", new WizardSettings());
+
+        Assert.False(store.RenameUserPreset("One", "Two"));
+        Assert.False(store.RenameUserPreset("Missing", "Three"));
+
+        Assert.Equal(["One", "Two"], store.LoadUserPresets().Keys.Order());
+    }
+
+    [Fact]
+    public void DeletedSavedPreset_StaysGoneAfterReloading()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        store.SaveUserPreset("Keep", new WizardSettings());
+        store.SaveUserPreset("Drop", new WizardSettings());
+
+        bool deleted = store.DeleteUserPreset("Drop");
+
+        Assert.True(deleted);
+        Assert.Equal(["Keep"], new SettingsStore(temp.Path).LoadUserPresets().Keys);
+        Assert.False(store.DeleteUserPreset("Drop"));
+    }
 }
