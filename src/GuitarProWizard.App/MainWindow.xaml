@@ -686,7 +686,7 @@
                   ToolTip="Stop after the current song. Finished files stay." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
                   ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
-          <Button DockPanel.Dock="Right" Content="Delete…" Command="{Binding CleanOutputFolderCommand}"
+          <Button DockPanel.Dock="Right" Content="Delete…" AutomationProperties.Name="Delete results" Command="{Binding CleanOutputFolderCommand}"
                   ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
                   ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True" />
