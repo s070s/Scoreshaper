@@ -172,6 +172,7 @@ public static class SheetRenderer
         RemoveUnusedChordBoxes(score);
         GiveShortNames(score, families);
         UseBassClefForBass(score, families);
+        UseNeutralClefForDrums(score);
         GiveGraceGroupsOwnNames(score);
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
@@ -258,6 +259,18 @@ public static class SheetRenderer
             {
                 staff.DisplayTranspositionPitch = OctaveUp;
             }
+        }
+    }
+
+    /// <summary>
+    /// Songs from MIDI or alphaTex give a drum staff the treble clef; drummers read the neutral (percussion) clef.
+    /// Only the drawing changes.
+    /// </summary>
+    private static void UseNeutralClefForDrums(Score score)
+    {
+        foreach (var bar in score.Tracks.SelectMany(track => track.Staves).Where(staff => staff.IsPercussion).SelectMany(staff => staff.Bars))
+        {
+            bar.Clef = Clef.Neutral;
         }
     }
 

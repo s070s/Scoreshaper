@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Validation;
+using SkiaSharp;
 
 namespace GuitarProWizard.Tests.Sheets;
 
@@ -210,6 +211,67 @@ public class SheetTests
         Assert.Equal(first.Bytes, second.Bytes);
         Assert.Equal("", OutputValidator.CheckPdf(first.Bytes, first.PageCount));
         Assert.NotEqual("", OutputValidator.CheckPdf(first.Bytes, first.PageCount + 1));
+    }
+
+    private const float PointsPerMillimetre = 72f / 25.4f;
+
+    [Fact]
+    public void SheetPdfWriter_LongTitle_IsDrawnInsideThePageMarginsOnAtMostTwoLines()
+    {
+        string title = "A very long song title that goes on and on to see how the sheet heading and the file names cope with it (Live, Remastered 2011) [tab by someone]";
+        Assert.InRange(title.Length, 130, 160);
+        var part = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 0.6 |");
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(part), new SheetSettings());
+        var sheet = new SheetSettings();
+
+        byte[] png = SheetPdfWriter.PreviewPage(drawing, new SheetHeading(title, "", ""), PaperSize.A4, SheetWriter.DrawingScale(sheet), 0, 72);
+
+        using var bitmap = SKBitmap.Decode(png);
+        int marginPixels = (int)(15 * PointsPerMillimetre) - 1;
+        int titleRows = (int)(12 * PointsPerMillimetre + 2 * 16 * 1.35f);
+        for (int y = 0; y < titleRows; y++)
+        {
+            for (int x = 0; x < marginPixels; x++)
+            {
+                Assert.Equal(SKColors.White, bitmap.GetPixel(x, y));
+                Assert.Equal(SKColors.White, bitmap.GetPixel(bitmap.Width - 1 - x, y));
+            }
+        }
+
+        Assert.InRange(SheetPdfWriter.LayOutTitle(title, PaperSize.A4).Lines.Count, 1, 2);
+    }
+
+    [Fact]
+    public void SheetPdfWriter_ShortTitle_StaysOnOneLineAtFullSize()
+    {
+        var layout = SheetPdfWriter.LayOutTitle("Riff", PaperSize.A4);
+
+        Assert.Equal(["Riff"], layout.Lines);
+        Assert.Equal(16, layout.Size);
+    }
+
+    [Fact]
+    public void SheetPdfWriter_TitleTooLongForTwoLines_IsCutWithDotsAndStillFits()
+    {
+        string title = string.Join(" ", Enumerable.Repeat("endless", 80));
+
+        var layout = SheetPdfWriter.LayOutTitle(title, PaperSize.Letter);
+
+        Assert.Equal(2, layout.Lines.Count);
+        Assert.EndsWith("…", layout.Lines[1]);
+        Assert.Equal(11, layout.Size);
+    }
+
+    [Fact]
+    public void SheetRenderer_DrumTrack_UsesTheNeutralClef()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 38 36 38 | 36 38 36 38 |");
+
+        SheetRenderer.Draw(score, new SheetSettings(), 800);
+
+        var drumBars = score.Tracks.SelectMany(track => track.Staves).Where(staff => staff.IsPercussion).SelectMany(staff => staff.Bars).ToList();
+        Assert.NotEmpty(drumBars);
+        Assert.All(drumBars, bar => Assert.Equal(Clef.Neutral, bar.Clef));
     }
 
     [Fact]
