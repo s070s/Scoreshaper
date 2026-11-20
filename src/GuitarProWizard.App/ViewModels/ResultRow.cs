@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -24,6 +25,15 @@ public sealed class ResultRow
     public string Status { get; init; } = "";
     public string Notes { get; init; } = "";
 
+    /// <summary>The full paths of the files this row wrote (FileNames shows only their names); empty for a song row.</summary>
+    public IReadOnlyList<string> OutputPaths { get; init; } = [];
+
+    /// <summary>"" when Play can play this row, otherwise the plain reason (the Play button's tooltip).</summary>
+    public string WhyNotPlayable { get; init; } = "";
+
+    /// <summary>The name shown while the row plays, like "song.gp, part 2".</summary>
+    public string PlayName => Part.Length > 0 ? $"{File}, part {Part}" : File;
+
     /// <summary>The same rows as report.csv (see ReportRows), so song warnings and failures show in the app too.</summary>
     public static IEnumerable<ResultRow> FromFileReport(FileReport file) => ReportRows.Of(file).Select(FromRow);
 
@@ -36,6 +46,7 @@ public sealed class ResultRow
         Level = row.File.LevelText,
         Status = StatusText(row.File.Status),
         Notes = JoinNotes(row.Reason, [.. row.File.Changes, .. row.Warnings]),
+        WhyNotPlayable = PartPlayback.WhyNotPlayable(row.File.Status, []),
     };
 
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
@@ -54,6 +65,8 @@ public sealed class ResultRow
         FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
         Status = StatusText(part.Status),
         Notes = JoinNotes(row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
+        OutputPaths = [.. part.Outputs],
+        WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
     };
 
     /// <summary>The song's pitch changes are shown once, on its first part.</summary>

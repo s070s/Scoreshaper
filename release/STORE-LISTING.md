@@ -3,6 +3,16 @@
 Everything needed to put ScoreShaper on Gumroad, itch.io and similar small-creator stores.
 Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/make-images.ps1` (covers).
 
+> **Unreleased 1.2.2 - Play is not listed yet.** The three store lines about the Play button (the "Listen to any
+> part inside the app" bullet, the "Or listen to a part right in ScoreShaper" sentence of the requirements and the
+> "Play any part inside the app" feature-list line) were taken out. Put them back, worded as below, after Play has
+> been checked in the built Full and Demo zips (done in the 1.2.2 release task):
+> - Bullet: "Listen to any part inside the app: select it and press Play. It uses the simple sound built into
+>   Windows, a quick preview (not Guitar Pro's sound); no extra program needed."
+> - Requirements sentence: "Or listen to a part right in ScoreShaper with its Play button (Windows' simple
+>   built-in sound)."
+> - Feature list: "Play any part inside the app (simple built-in Windows sound, a preview)".
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard

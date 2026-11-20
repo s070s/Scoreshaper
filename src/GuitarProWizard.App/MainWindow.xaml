@@ -729,11 +729,17 @@
                   <CheckBox Content="Show only failed" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,24,0"
                             ToolTip="Hide the parts that worked, so problems are easy to find." />
                   <CheckBox x:Name="MoreColumns" Content="More columns"
-                            ToolTip="Also show where each part was cut, its Patterns, left-out repeats and tracks." />
+                            ToolTip="Also show where each part was cut, its Patterns, left-out repeats and tracks." Margin="0,0,24,0" />
+                  <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
+                  <Button Content="{Binding PlayButtonText}" Command="{Binding PlayCommand}" MinWidth="64"
+                          ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True" />
+                  <TextBlock Text="{Binding PlayStatus}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 </WrapPanel>
                 <Grid>
                 <!-- Status and notes come right after File and Part, so they are visible without scrolling sideways. -->
                 <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
+                          SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
+                          PreviewKeyDown="OnPartsKeyDown"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Song" Binding="{Binding File}" MaxWidth="260" />

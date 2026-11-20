@@ -103,9 +103,11 @@ public sealed partial class MainViewModel : IDisposable
         }
     }
 
-    /// <summary>Stops watching when the window closes.</summary>
+    /// <summary>Stops watching and the sound when the window closes.</summary>
     public void Dispose()
     {
+        StopPlaying("");
+        player.Dispose();
         folderWatcher?.Dispose();
         folderWatcher = null;
     }
