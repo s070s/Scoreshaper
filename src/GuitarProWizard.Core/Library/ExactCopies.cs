@@ -140,6 +140,38 @@ public static class RecycleBin
         return "";
     }
 
+    /// <summary>
+    /// Moves many files to the Recycle Bin in one Windows call (one call per file costs tens of milliseconds each). "" when every
+    /// file is in the Recycle Bin, otherwise why not; some files may have been moved then, so the caller looks at each file again.
+    /// </summary>
+    public static string MoveMany(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+        {
+            return "";
+        }
+
+        if (!HasRecycleBin(paths[0]))
+        {
+            return "This drive has no Recycle Bin (USB, memory card or network drive), so the files were left in place.";
+        }
+
+        // The list of paths is separated by zero characters and ends with two.
+        var operation = new FileOperation
+        {
+            Operation = DeleteOperation,
+            From = string.Join('\0', paths.Select(Path.GetFullPath)) + "\0\0",
+            Flags = (ushort)(AllowUndo | NoConfirmation | Silent | NoErrorWindow | WarnBeforeDeleting),
+        };
+        int result = SHFileOperation(ref operation);
+        if (result != 0 || operation.AnyOperationsAborted || paths.Any(File.Exists))
+        {
+            return $"Windows could not move all of them to the Recycle Bin (error {result}).";
+        }
+
+        return "";
+    }
+
     /// <summary>Only fixed drives (inside the PC) have a Recycle Bin; network paths (\\server\share) never do.</summary>
     public static bool HasRecycleBin(string path)
     {

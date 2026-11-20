@@ -6,9 +6,6 @@ public enum SkipKind { None, DemoLimit, ExactCopy, SameMusic, AlreadyThere, Wait
 /// <summary>Tells the reasons for a skipped song apart, from what the run recorded on the song.</summary>
 public static class SkipKinds
 {
-    /// <summary>The start of the reason BatchProcessor gives a song left out by the Demo's limit.</summary>
-    private const string DemoReasonStart = "Demo version";
-
     public static SkipKind Of(FileReport file)
     {
         if (file.Status != FileStatus.Skipped)
@@ -16,7 +13,7 @@ public static class SkipKinds
             return SkipKind.None;
         }
 
-        if (file.Reason.StartsWith(DemoReasonStart, StringComparison.Ordinal))
+        if (file.Reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal))
         {
             return SkipKind.DemoLimit;
         }

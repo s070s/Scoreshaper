@@ -40,12 +40,16 @@ public sealed class OutputCleanerTests : IDisposable
         }
     }
 
+    /// <summary>Stands in for the Recycle Bin's group call: removes every file it can and names the first problem.</summary>
+    private static string RemoveFiles(IReadOnlyList<string> paths) =>
+        paths.Select(RemoveFile).FirstOrDefault(problem => problem.Length > 0) ?? "";
+
     [Fact]
     public void Clean_MovesOutputsReportsAndEmptyFolders_KeepsOtherFiles()
     {
         var plan = OutputCleaner.Plan(output, input);
 
-        var result = OutputCleaner.Clean(plan, RemoveFile);
+        var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
 
         Assert.Equal(4, result.Removed);
         Assert.Empty(result.NotMoved);
@@ -63,11 +67,11 @@ public sealed class OutputCleanerTests : IDisposable
         var plan = OutputCleaner.Plan(output, input);
         var given = new List<string>();
 
-        OutputCleaner.Clean(plan, path =>
+        OutputCleaner.Clean(plan, group =>
         {
-            given.Add(Path.GetFileName(path));
-            return RemoveFile(path);
-        });
+            given.AddRange(group.Select(path => Path.GetFileName(path)));
+            return RemoveFiles(group);
+        }, RemoveFile);
 
         Assert.Equal(4, given.Count);
         Assert.Contains("report.csv", given);
@@ -75,33 +79,47 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
-    public void Clean_ReportsHowManyFilesAreDoneAfterEachFile()
+    public void Clean_ReportsHowManyFilesAreDoneAfterEachGroup()
     {
         var plan = OutputCleaner.Plan(output, input);
         var done = new List<int>();
 
-        OutputCleaner.Clean(plan, RemoveFile, new DirectProgress(count => done.Add(count)));
+        OutputCleaner.Clean(plan, RemoveFiles, RemoveFile, new DirectProgress(count => done.Add(count)));
 
         Assert.Equal(4, plan.TotalFiles);
-        Assert.Equal([1, 2, 3, 4], done);
+        Assert.Equal([4], done);
     }
 
     [Fact]
-    public void Clean_Stopped_KeepsTheRestInTheFolderAndSaysSo()
+    public void Clean_ManyFiles_GoInGroupsOf200_AndStopBeforeTheNextGroup()
     {
-        var plan = OutputCleaner.Plan(output, input);
+        string folder = Path.Combine(root, "many");
+        Directory.CreateDirectory(folder);
+        for (int number = 1; number <= 450; number++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"part {number}.gp"), "x");
+        }
+
+        var plan = OutputCleaner.Plan(folder, input);
+        var groupSizes = new List<int>();
         using var stop = new CancellationTokenSource();
 
-        var result = OutputCleaner.Clean(plan, path =>
+        var result = OutputCleaner.Clean(plan, group =>
         {
-            stop.Cancel();
-            return RemoveFile(path);
-        }, cancellationToken: stop.Token);
+            groupSizes.Add(group.Count);
+            if (groupSizes.Count == 2)
+            {
+                stop.Cancel();
+            }
 
+            return RemoveFiles(group);
+        }, RemoveFile, cancellationToken: stop.Token);
+
+        Assert.Equal([200, 200], groupSizes);
         Assert.True(result.WasStopped);
-        Assert.Equal(1, result.Removed);
+        Assert.Equal(400, result.Removed);
         Assert.Empty(result.NotMoved);
-        Assert.Equal(3, plan.Files.Concat(plan.ReportFiles).Count(File.Exists));
+        Assert.Equal(50, plan.Files.Count(File.Exists));
     }
 
     private sealed class DirectProgress(Action<int> onReport) : IProgress<int>
@@ -116,7 +134,7 @@ public sealed class OutputCleanerTests : IDisposable
         var plan = OutputCleaner.Plan(output, input);
         using var holder = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None);
 
-        var result = OutputCleaner.Clean(plan, RemoveFile);
+        var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
 
         Assert.Equal(3, result.Removed);
         var notMoved = Assert.Single(result.NotMoved);
@@ -132,7 +150,9 @@ public sealed class OutputCleanerTests : IDisposable
         var plan = OutputCleaner.Plan(output, input);
         plan.HasRecycleBin = false;
 
-        var result = OutputCleaner.Clean(plan, path => throw new InvalidOperationException("The Recycle Bin must not be used."));
+        var result = OutputCleaner.Clean(
+            plan, group => throw new InvalidOperationException("The Recycle Bin must not be used."),
+            path => throw new InvalidOperationException("The Recycle Bin must not be used."));
 
         Assert.True(result.DeletedForGood);
         Assert.Equal(4, result.Removed);

@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -19,6 +20,9 @@ public sealed class BatchProcessor
     /// <summary>Songs skipped before the run that get their own line in the window's log.</summary>
     private const int MostSkippedLinesSent = 100;
 
+    /// <summary>The start of the reason of a song left out by the Demo's limit; the results card recognises the song by it.</summary>
+    public const string OverTheLimitStart = "Over the Demo limit";
+
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
 
@@ -32,9 +36,10 @@ public sealed class BatchProcessor
     /// <param name="onlyFiles">
     /// Paths inside the input folder to process (for "Move chosen songs"); null = every song in the folder.
     /// </param>
+    /// <param name="watchSession">The watch folder's session: its batches share one report folder; null = a report folder of its own.</param>
     public Task<BatchResult> RunAsync(
         WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? onlyFiles = null)
+        IReadOnlyCollection<string>? onlyFiles = null, WatchSession? watchSession = null)
     {
         var problems = SettingsValidator.Validate(settings);
         if (problems.Count > 0)
@@ -43,8 +48,7 @@ public sealed class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        int? limit = previewOnly ? null : songLimit;
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, limit).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -71,11 +75,15 @@ public sealed class BatchProcessor
         private PartRegister? register;
         private readonly int? songLimit;
         private int leftOutByLimit;
+        private readonly WatchSession? watchSession;
+        // Shared by the rounds of a Demo run, so two songs never take the same output name.
+        private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles, int? songLimit)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession)
         {
+            this.watchSession = watchSession;
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
@@ -118,12 +126,11 @@ public sealed class BatchProcessor
                 }
             }
 
-            LeaveOutSongsBeyondLimit(sizes);
             SendSongsSkippedBeforeTheRun();
             register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
-                ProcessAll(files, sizes);
+                ProcessSongs(files, sizes);
             }
 
             var statusesBefore = reports.Select(report => report.Status).ToArray();
@@ -145,27 +152,65 @@ public sealed class BatchProcessor
         }
 
         /// <summary>
-        /// The demo saves only the first songs by name (so the musician knows which ones); the rest are Skipped with
-        /// the reason, and the notice after the run names the full version.
+        /// The demo saves only the first songs by name (so the musician knows which ones). Damaged songs do not use the limit
+        /// up, so the songs are processed in rounds of what is still left of it; the rest are Skipped with the reason, and the
+        /// notice after the run names the full version. Preview looks at every song and marks the ones past the limit.
         /// </summary>
-        private void LeaveOutSongsBeyondLimit(long[] sizes)
+        private void ProcessSongs(List<string> files, long[] sizes)
         {
+            var toProcess = Enumerable.Range(0, files.Count).Where(index => !notProcessed.Contains(index)).ToList();
             if (songLimit is not int limit)
             {
+                ProcessAll(files, sizes, toProcess);
                 return;
             }
 
-            var leftOut = Enumerable.Range(0, reports.Length)
-                .Where(index => !notProcessed.Contains(index))
-                .OrderBy(index => reports[index].RelativePath, StringComparer.OrdinalIgnoreCase)
-                .Skip(limit)
-                .ToList();
+            var byName = toProcess.OrderBy(index => reports[index].RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            if (previewOnly)
+            {
+                ProcessAll(files, sizes, byName);
+                MarkSongsPastTheLimitInPreview(byName, limit);
+                return;
+            }
+
+            // The songs past the limit are out of the time estimate until a round reaches them, so the bar moves sensibly.
+            long workPastTheLimit = byName.Skip(limit).Sum(index => sizes[index]);
+            estimator.ChangeTotalWork(-workPastTheLimit);
+            int used = 0;
+            int next = 0;
+            while (used < limit && next < byName.Count)
+            {
+                var round = byName.Skip(next).Take(limit - used).ToList();
+                if (next >= limit)
+                {
+                    estimator.ChangeTotalWork(round.Sum(index => sizes[index]));
+                }
+
+                ProcessAll(files, sizes, round);
+                used += round.Count(index => UsesUpTheLimit(reports[index]));
+                next += round.Count;
+            }
+
+            LeaveOutSongs(byName.Skip(next).ToList(), limit);
+        }
+
+        /// <summary>
+        /// Only a song that was saved, or whose files were there already, uses up the limit. A damaged or stopped song, or one
+        /// that a filter or "nothing to save" left out, does not.
+        /// </summary>
+        private static bool UsesUpTheLimit(FileReport report) =>
+            report.Status == FileStatus.Success
+            || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+
+        private static string OverTheLimitReason(int limit) => $"{OverTheLimitStart}: Process saves {limit} songs per run.";
+
+        private void LeaveOutSongs(List<int> leftOut, int limit)
+        {
             foreach (int index in leftOut)
             {
                 reports[index].Status = FileStatus.Skipped;
-                reports[index].Reason = $"Demo version: only {limit} songs are saved per run.";
+                reports[index].Reason = OverTheLimitReason(limit);
                 notProcessed.Add(index);
-                estimator.FinishFile(index, sizes[index]);
             }
 
             leftOutByLimit = leftOut.Count;
@@ -174,10 +219,36 @@ public sealed class BatchProcessor
             {
                 log.Write($"Demo version: {leftOut.Count} songs left out (at most {limit} per run).");
             }
+
+            SendSkippedLines(leftOut);
+        }
+
+        /// <summary>Preview has looked at every song; the ones Process would not reach are marked, the rest stay "Ready".</summary>
+        private void MarkSongsPastTheLimitInPreview(List<int> byName, int limit)
+        {
+            int used = 0;
+            foreach (int index in byName)
+            {
+                if (!UsesUpTheLimit(reports[index]))
+                {
+                    continue;
+                }
+
+                used++;
+                if (used <= limit)
+                {
+                    continue;
+                }
+
+                reports[index].Status = FileStatus.Skipped;
+                reports[index].Reason = OverTheLimitReason(limit);
+                reports[index].Parts = [];
+                leftOutByLimit++;
+            }
         }
 
         /// <summary>
-        /// Exact copies and songs beyond the Demo limit are never processed, so no song line comes for them later; the window's
+        /// Exact copies are never processed, so no song line comes for them later; the window's
         /// log names the first ones here with their reason (log.txt has them all).
         /// </summary>
         private void SendSongsSkippedBeforeTheRun() => SendSkippedLines(notProcessed.Order().ToList());
@@ -200,15 +271,13 @@ public sealed class BatchProcessor
             }
         }
 
-        private void ProcessAll(List<string> files, long[] sizes)
+        private void ProcessAll(List<string> files, long[] sizes, List<int> indexes)
         {
-            var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int degree = settings.Run.ParallelFiles ? SongsAtOnce() : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
             // The biggest files start first, so no long song is left running alone at the end while other cores
             // wait; NoBuffering hands out one file at a time. The report is still sorted by name.
-            var order = Enumerable.Range(0, files.Count)
-                .Where(index => !notProcessed.Contains(index))
+            var order = indexes
                 .OrderByDescending(index => sizes[index])
                 .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -247,7 +316,7 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index);
+            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index, watchSession?.OwnedBy(report.RelativePath));
             var finished = processor.Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
@@ -303,13 +372,12 @@ public sealed class BatchProcessor
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             // Songs picked again from a finished run were all found before; only a whole-folder run says what was left out.
             AddNotices(result, unreadableFolders, onlyFiles == null ? notRead.Describe() : "");
-            if (leftOutByLimit > 0)
+            if (leftOutByLimit > 0 && songLimit is int limit)
             {
-                int saved = result.Files.Count - leftOutByLimit;
-                result.Notices.Add($"Demo version: {saved} of {result.Files.Count} songs were processed (at most {songLimit} per run). " +
-                    $"The full version processes every song at once: {ProductInfo.StoreLink}");
+                result.Notices.Add(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit));
             }
 
+            AddWatchLines(result);
             result.Notices.ForEach(log.Write);
             string doneWord = previewOnly ? "ready" : "done";
             log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
@@ -323,16 +391,83 @@ public sealed class BatchProcessor
             return result;
         }
 
+        /// <summary>Watch folder: the songs whose own files were written over, and the old files of a changed song that were not written again.</summary>
+        private void AddWatchLines(BatchResult result)
+        {
+            if (watchSession == null)
+            {
+                return;
+            }
+
+            foreach (FileReport file in result.Files)
+            {
+                if (file.ReplacedFiles)
+                {
+                    log.Write(WatchBatch.ReplacedLine(file.RelativePath));
+                }
+
+                var oldFiles = watchSession.OldFilesNotWritten(file);
+                if (oldFiles.Count > 0)
+                {
+                    result.Notices.Add(WatchBatch.OldFilesKeptLine(file.RelativePath, oldFiles.Count));
+                    file.Warnings.Add($"Old files kept: {string.Join(" | ", oldFiles)}");
+                }
+            }
+        }
+
+        private static string FullVersionSentence() =>
+            $"The full version ({ProductInfo.PriceText}) processes every song at once: {ProductInfo.StoreLink}";
+
+        private static string DemoPreviewNotice(int limit) =>
+            $"Demo version: Process saves {limit} songs per run. Preview shows all songs and marks the ones past the limit \"Over the Demo limit\". " +
+            FullVersionSentence();
+
+        /// <summary>Says what was really saved, what was not, and how to go on (Process finds the saved songs as existing files).</summary>
+        private string DemoRunNotice(BatchResult result, int limit)
+        {
+            int saved = result.Successful;
+            var counts = new List<string> { $"{saved} new {(saved == 1 ? "song" : "songs")} saved" };
+            int existing = result.Files.Count(file =>
+                file.Status == FileStatus.Skipped && file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+            if (existing > 0)
+            {
+                counts.Add($"{existing} already in the save folder");
+            }
+
+            if (result.Failed > 0)
+            {
+                counts.Add($"{result.Failed} could not be made");
+            }
+
+            counts.Add($"{leftOutByLimit} not tried because of the Demo limit");
+            return $"Demo version: {string.Join("; ", counts)} ({limit} songs per run). " +
+                "To go on, move the finished songs out of the songs folder, then press Process again. " + FullVersionSentence();
+        }
+
         private void SaveReport(BatchResult result, DateTime startedAt)
         {
             try
             {
-                result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
-                ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+                // A watch session keeps one report folder with the newest row of every song; other runs make their own.
+                IReadOnlyList<FileReport> reportFiles = result.Files;
+                IReadOnlyList<string> reportLog = log.Lines;
+                if (watchSession != null)
+                {
+                    watchSession.Add(result.Files, log.Lines);
+                    reportFiles = watchSession.Files;
+                    reportLog = watchSession.LogLines;
+                    result.ReportFolder = watchSession.EnsureReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+                else
+                {
+                    result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+
+                ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
                 bool wantsCatalog = settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
                 if (wantsCatalog)
                 {
-                    CatalogWriter.Write(result.ReportFolder, result.Files);
+                    CatalogWriter.Write(result.ReportFolder, reportFiles);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

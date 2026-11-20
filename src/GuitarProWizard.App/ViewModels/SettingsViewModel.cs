@@ -30,6 +30,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void Load(WizardSettings newSettings)
     {
         settings = newSettings;
+        methodSwitchNote = "";
         LoadOperations();
         OnPropertyChanged(string.Empty);
     }
@@ -123,6 +124,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             if (SetProperty(settings.Split.Method, value, settings.Split, (split, newValue) => split.Method = newValue))
             {
+                methodSwitchNote = "";
                 // The radio buttons and the visible method settings all follow the method.
                 OnPropertyChanged(string.Empty);
             }
@@ -156,6 +158,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void KeepEveryBar() => DuplicateMode = DuplicateRemovalMode.Off;
 
     public bool CanUseByRepeats => SettingRules.AllowsByRepeats(WriteOutRepeats);
+
+    /// <summary>"Every N beats" makes parts as short as asked, so the part rules (shortest, longest, keep repeats whole, short last part) are not used.</summary>
+    public bool PartRulesAreUsed => Method != SplitMethod.EveryNBeats;
+
+    private string methodSwitchNote = "";
+
+    /// <summary>Says why the method changed by itself (ticking "Write out repeats" with "By repeats" chosen); "" when it did not.</summary>
+    public string MethodSwitchNote => methodSwitchNote;
+
+    public bool HasMethodSwitchNote => methodSwitchNote.Length > 0;
 
     public int BarsPerPart
     {
@@ -257,6 +269,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (SetProperty(settings.Split.WriteOutRepeats, value, settings.Split, (split, newValue) => split.WriteOutRepeats = newValue))
             {
                 OnPropertyChanged(nameof(CanUseByRepeats));
+                SwitchAwayFromByRepeats();
             }
         }
     }
@@ -348,6 +361,27 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     // ----- Helpers -----
+
+    /// <summary>"By repeats" cannot be used while repeats are written out: the method changes to "Every N bars" and says so, so a choice is always shown.</summary>
+    private void SwitchAwayFromByRepeats()
+    {
+        if (CanUseByRepeats || Method != SplitMethod.ByRepeats)
+        {
+            methodSwitchNote = "";
+            OnMethodSwitchNoteChanged();
+            return;
+        }
+
+        Method = SplitMethod.EveryNBars;
+        methodSwitchNote = "\"By repeats\" cannot be used while \"Write out repeats\" is on, so \"Every N bars\" is chosen.";
+        OnMethodSwitchNoteChanged();
+    }
+
+    private void OnMethodSwitchNoteChanged()
+    {
+        OnPropertyChanged(nameof(MethodSwitchNote));
+        OnPropertyChanged(nameof(HasMethodSwitchNote));
+    }
 
     private void OnShortestPartNoteChanged()
     {

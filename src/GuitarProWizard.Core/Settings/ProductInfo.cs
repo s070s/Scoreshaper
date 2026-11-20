@@ -11,6 +11,12 @@ public static class ProductInfo
     /// <summary>Songs the demo saves per Process run; Preview stays unlimited.</summary>
     public const int DemoSongsPerRun = 10;
 
+    /// <summary>The price and promises of the full version, as the Demo's notice and tooltip say them.</summary>
+    public const string PriceText = "USD 17 once, free 1.x updates, 14-day refund";
+
+    /// <summary>The tooltip of the Demo's Buy button.</summary>
+    public static string BuyTooltip { get; } = $"The Demo saves {DemoSongsPerRun} songs per run; the full version processes every song at once ({PriceText}).";
+
 #if DEMO
     /// <summary>True in the free demo, built with <c>-p:Edition=Demo</c> (see Directory.Build.props).</summary>
     public static bool IsDemo { get; } = true;

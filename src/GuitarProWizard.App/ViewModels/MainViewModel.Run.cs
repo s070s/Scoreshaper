@@ -10,6 +10,7 @@ using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -45,6 +46,7 @@ public sealed partial class MainViewModel
     private double progressPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardTitle))]
     private string filesText = NoRunYet;
 
     private const string NoRunYet = "No run yet";
@@ -112,12 +114,15 @@ public sealed partial class MainViewModel
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowGettingStarted))]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
     private ObservableCollection<ResultRow> results = [];
 
     /// <summary>"Ready" after a Preview (nothing was written), "Done" after Process.</summary>
     [ObservableProperty]
     private string doneLabel = DoneWord;
+
+    /// <summary>Start of the log line that names the report folder; a double-click on it opens the folder.</summary>
+    public const string ReportSavedPrefix = "Report saved in ";
 
     private const string DoneWord = "Done";
     private const string ReadyWord = "Ready";
@@ -196,7 +201,12 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool resultsAreStale;
 
-    public string EmptyTableText => ShowOnlyFailed && Results.Count > 0 ? NoFailedPartsText : EmptyResultsText;
+    /// <summary>True while Delete results moves the files; closing the window then asks about that, not about a run.</summary>
+    [ObservableProperty]
+    private bool isMovingResults;
+
+    /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
+    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 ? NoFailedPartsText : EmptyResultsText;
 
     public string ShowOnlyFailedText => $"Show only failed ({FailedRowCount})";
 
@@ -218,12 +228,9 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Adds the songs that finished since the last time to the table, at most twice a second.</summary>
-    private void ShowFinishedSongs(FileReport? finishedFile)
+    private void ShowFinishedSongs(IReadOnlyList<ResultRow> finishedRows)
     {
-        if (finishedFile != null)
-        {
-            waitingRows.AddRange(ResultRow.FromFileReport(finishedFile));
-        }
+        waitingRows.AddRange(finishedRows);
 
         if (waitingRows.Count == 0 || tableClock.Elapsed - lastTableFill < TableFillInterval)
         {
@@ -257,6 +264,7 @@ public sealed partial class MainViewModel
         ProgressPercent = 0;
         EmptyResultsText = tableText;
         RunNotice = "";
+        RunSizeNotice = "";
         RunNoticeIsError = false;
         keptWaitingRows = [];
         movedKeyChoices.Clear();
@@ -275,17 +283,18 @@ public sealed partial class MainViewModel
         using var stopMoving = new CancellationTokenSource();
         cancellation = stopMoving;
         IsStopping = false;
+        IsMovingResults = true;
         IsRunning = true;
-        FilesText = $"Moving 0 of {plan.TotalFiles} files…";
+        FilesText = ResultWords.Moving(0, plan.TotalFiles);
         CurrentFile = plan.Folder;
         var progress = new Progress<int>(done =>
         {
-            FilesText = $"Moving {done} of {plan.TotalFiles} files…";
+            FilesText = ResultWords.Moving(done, plan.TotalFiles);
             ProgressPercent = done * PercentScale / plan.TotalFiles;
         });
         try
         {
-            CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, progress, stopMoving.Token));
+            CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, null, progress, stopMoving.Token));
             CurrentFile = "";
             if (result.Removed == 0)
             {
@@ -299,6 +308,7 @@ public sealed partial class MainViewModel
         {
             cancellation = null;
             IsRunning = false;
+            IsMovingResults = false;
             IsStopping = false;
         }
     }
@@ -372,6 +382,12 @@ public sealed partial class MainViewModel
     /// <param name="isWatchBatch">A run started by the watch folder: the log is kept and nothing goes to the Recycle Bin.</param>
     private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false)
     {
+        askedBeforeRun = false;
+        if (!previewOnly && onlyFiles == null && !isWatchBatch && !ConfirmLargeRun())
+        {
+            return;
+        }
+
         string diskProblem = previewOnly ? "" : DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder));
         if (diskProblem.Length > 0)
         {
@@ -386,10 +402,9 @@ public sealed partial class MainViewModel
         }
 
         WizardSettings runSettings = Settings.ToSettings();
-        if (isWatchBatch && runSettings.Library.ExactCopies == CopyMode.RecycleBin)
+        if (isWatchBatch)
         {
-            // Nobody may be watching the screen, so copies are only skipped, never moved.
-            runSettings.Library.ExactCopies = CopyMode.Skip;
+            WatchBatch.Apply(runSettings);
         }
 
         SaveLastSettings();
@@ -401,12 +416,19 @@ public sealed partial class MainViewModel
         cancellation = runCancellation;
         CancellationToken token = runCancellation.Token;
         // Progress<T> is created here on the window's thread, so updates arrive on the window's thread.
-        var progress = new Progress<BatchProgress>(ShowProgress);
+        var progress = new RowBuildingProgress(ShowProgress);
         var processor = new BatchProcessor();
+        RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
+        using IDisposable? sizeGuardScope = sizeGuard?.Use();
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
-            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles), token);
+            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles, watchSession), token);
+            if (isWatchBatch)
+            {
+                result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
+            }
+
             if (onlyFiles != null)
             {
                 MergeWithLastRun(result);
@@ -414,6 +436,7 @@ public sealed partial class MainViewModel
 
             lastFiles = result.Files;
             ShowResult(result);
+            ShowRunSizeNotices(result, previewOnly, sizeGuard);
         }
         catch (OperationCanceledException)
         {
@@ -451,7 +474,8 @@ public sealed partial class MainViewModel
     private void PrepareForRun(bool previewOnly, bool keepLog = false)
     {
         Results = [];
-        RunNotice = "";
+        RunNotice = WithWatchingNotice("");
+        RunSizeNotice = "";
         RunNoticeIsError = false;
         if (!keepLog)
         {
@@ -489,10 +513,10 @@ public sealed partial class MainViewModel
         StoppedCount = 0;
     }
 
-    private void ShowProgress(BatchProgress progress)
+    private void ShowProgress(BatchProgress progress, IReadOnlyList<ResultRow> finishedRows)
     {
         FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
-        ShowFinishedSongs(progress.FinishedFile);
+        ShowFinishedSongs(finishedRows);
         CurrentFile = progress.CurrentFile;
         SuccessfulCount = progress.Successful;
         FailedCount = progress.Failed;
@@ -548,7 +572,7 @@ public sealed partial class MainViewModel
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count);
         FoundNoSongs = result.Files.Count == 0;
-        RunNotice = string.Join(Environment.NewLine, NoticesOf(result));
+        RunNotice = WithWatchingNotice(string.Join(Environment.NewLine, NoticesOf(result)));
         RunNoticeIsError = result.Failed > 0;
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = FoundNoSongs ? RunNotice : FirstRunText;
@@ -652,7 +676,7 @@ public sealed partial class MainViewModel
         result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {
-            AddLog($"Report saved in {result.ReportFolder}");
+            AddLog(ReportSavedPrefix + result.ReportFolder);
         }
     }
 

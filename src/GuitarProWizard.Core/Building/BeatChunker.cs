@@ -37,9 +37,14 @@ public sealed class ChunkedSong
 /// example 2/4), so the usual bar-based steps (patterns, duplicates, parts) work on them unchanged.
 /// A held note is never cut: when a note of an output track sounds across a cut, or is tied, slid or hammered across
 /// it, that cut is left out and the piece is longer. Rests across a cut are split into shorter rests, which sound the same.
+/// The last piece of a bar is never shorter than N beats: a leftover (the 4th beat of a 4/4 bar cut every 3 beats)
+/// joins the piece before it.
 /// </summary>
 public static class BeatChunker
 {
+    /// <summary>The end of the held-note warning, after the number of cuts (the run notice finds it again).</summary>
+    public const string LeftOutCutsText = "cuts were left out so held notes stay whole; those parts are longer.";
+
     /// <summary>alphaTab's ticks per quarter note.</summary>
     public const int TicksPerQuarter = 960;
     private const int TicksPerWhole = TicksPerQuarter * 4;
@@ -87,7 +92,7 @@ public static class BeatChunker
 
         if (leftOutCuts > 0)
         {
-            song.Warnings.Add($"{leftOutCuts} cuts were left out so held notes stay whole; those parts are longer.");
+            song.Warnings.Add($"{leftOutCuts} {LeftOutCutsText}");
         }
 
         ScoreFacts.FinishChanges(score);
@@ -114,7 +119,8 @@ public static class BeatChunker
     private static List<int> ChooseCuts(int barTicks, List<Bar> barsOfStaves, int chunkTicks, HashSet<int> outputSet, ref int leftOutCuts)
     {
         var cuts = new List<int>();
-        for (int cut = chunkTicks; cut < barTicks; cut += chunkTicks)
+        // A cut is only made where a whole piece of N beats still follows it, so no short leftover piece is made.
+        for (int cut = chunkTicks; barTicks - cut >= chunkTicks; cut += chunkTicks)
         {
             bool canCut = barsOfStaves.All(bar => BarAllowsCut(bar, cut, barTicks, MustKeepNotesWhole(bar.Staff, outputSet)));
             if (canCut)

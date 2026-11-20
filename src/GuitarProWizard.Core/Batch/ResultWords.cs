@@ -1,10 +1,10 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>The words of the progress card and the table: units on every number, and the tempo of speed files.</summary>
-public static partial class ResultWords
+public static class ResultWords
 {
     private const int FullSpeedPercent = 100;
     private const string TempoSeparator = " = ";
@@ -12,6 +12,9 @@ public static partial class ResultWords
     public static string Songs(int count) => count == 1 ? "1 song" : $"{count} songs";
 
     public static string Files(int count) => count == 1 ? "1 file" : $"{count} files";
+
+    /// <summary>"Moving 12 of 132 files, reports included…" while Delete results works; the total is every file it moves.</summary>
+    public static string Moving(int done, int total) => $"Moving {done} of {Files(total)}, reports included…";
 
     /// <summary>"Song 15 of 40" while a run goes on.</summary>
     public static string SongProgress(int done, int total) => total == 0 ? "Starting…" : $"Song {done} of {total}";
@@ -35,23 +38,25 @@ public static partial class ResultWords
         foreach (string output in outputs)
         {
             string name = Path.GetFileName(output);
-            var speedMark = SpeedMark().Match(name);
-            bool isNewSpeed = speedMark.Success && mainTempo > 0
-                && speedsNamed.Add(int.Parse(speedMark.Groups[1].Value, CultureInfo.InvariantCulture));
-            namesShown.Add(isNewSpeed ? name + TempoSeparator + TempoAt(speedMark, mainTempo) : name);
+            int percent = PracticePercentOf(name);
+            bool isNewSpeed = percent > 0 && mainTempo > 0 && speedsNamed.Add(percent);
+            namesShown.Add(isNewSpeed ? name + TempoSeparator + TempoAt(percent, mainTempo) : name);
         }
 
         return string.Join(", ", namesShown);
     }
 
-    private static string TempoAt(Match speedMark, int mainTempo)
+    /// <summary>The percent in a practice-speed file name (" (70%)" before the extension), or 0 for any other file.</summary>
+    private static int PracticePercentOf(string fileName)
     {
-        int percent = int.Parse(speedMark.Groups[1].Value, CultureInfo.InvariantCulture);
+        var ending = PartPlayback.SpeedEnding().Match(Path.GetFileNameWithoutExtension(fileName));
+        string speed = ending.Groups[1].Value;
+        return speed.EndsWith('%') ? int.Parse(speed.TrimEnd('%'), CultureInfo.InvariantCulture) : 0;
+    }
+
+    private static string TempoAt(int percent, int mainTempo)
+    {
         int beatsPerMinute = (int)Math.Round(mainTempo * (double)percent / FullSpeedPercent, MidpointRounding.AwayFromZero);
         return $"{beatsPerMinute} BPM";
     }
-
-    /// <summary>The " (70%)" that practice-speed files carry in their name.</summary>
-    [GeneratedRegex(@"\((\d+)%\)")]
-    private static partial Regex SpeedMark();
 }

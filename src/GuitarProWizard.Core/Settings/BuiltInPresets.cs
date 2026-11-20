@@ -26,8 +26,8 @@ public static class BuiltInPresets
             SetEveryNBars(settings, 4);
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
-        ["Every beat"] = settings => SetEveryNBeats(settings, 1),
-        ["Every 2 beats"] = settings => SetEveryNBeats(settings, 2),
+        ["Every beat"] = settings => SetEveryNBeatsAsGuitarPro(settings, 1),
+        ["Every 2 beats"] = settings => SetEveryNBeatsAsGuitarPro(settings, 2),
         ["Every 2 beats, each once"] = settings =>
         {
             SetEveryNBeats(settings, 2);
@@ -236,6 +236,13 @@ public static class BuiltInPresets
         settings.Split.Method = SplitMethod.EveryNBeats;
         settings.Split.BeatsPerPart = beatsPerPart;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+    }
+
+    /// <summary>Beat parts make thousands of files, so only one format is written (not Guitar Pro and MIDI).</summary>
+    private static void SetEveryNBeatsAsGuitarPro(WizardSettings settings, int beatsPerPart)
+    {
+        SetEveryNBeats(settings, beatsPerPart);
+        settings.Output.Format = OutputFormat.GuitarPro;
     }
 
     private static void SetMethodOnly(WizardSettings settings, SplitMethod method)

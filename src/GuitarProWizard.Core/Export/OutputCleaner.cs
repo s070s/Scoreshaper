@@ -90,6 +90,9 @@ public sealed class CleanResult
 /// </summary>
 public static class OutputCleaner
 {
+    /// <summary>Files handed to Windows in one Recycle Bin call.</summary>
+    private const int FilesPerCall = 200;
+
     private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, PartWriter.TemporarySuffix];
 
     public static CleanPlan Plan(string outputFolder, string inputFolder)
@@ -146,21 +149,24 @@ public static class OutputCleaner
     /// Moves the planned files and the report files to the Recycle Bin (deletes them for good on a drive that has none, which
     /// the question said first), then removes empty folders. A file that cannot be moved stays and is named in the result.
     /// </summary>
-    /// <param name="moveToRecycleBin">Returns "" when the file was moved, otherwise why not; null = the real Recycle Bin (tests pass their own).</param>
-    /// <param name="progress">Told how many files are done after each file: the Recycle Bin needs tens of milliseconds per file.</param>
-    /// <param name="cancellationToken">Stops before the next file; the files not yet reached stay in the folder.</param>
+    /// <param name="moveMany">Moves a group of files at once; returns "" when all were moved, otherwise why not. Null = the real Recycle Bin (tests pass their own).</param>
+    /// <param name="moveOne">Moves one file; used again for each file of a group that failed, so a locked file is named. Null = the real Recycle Bin.</param>
+    /// <param name="progress">Told how many files are done after each group: the Recycle Bin needs tens of milliseconds per call.</param>
+    /// <param name="cancellationToken">Stops before the next group; the files not yet reached stay in the folder.</param>
     public static CleanResult Clean(
-        CleanPlan plan, Func<string, string>? moveToRecycleBin = null, IProgress<int>? progress = null, CancellationToken cancellationToken = default)
+        CleanPlan plan, Func<IReadOnlyList<string>, string>? moveMany = null, Func<string, string>? moveOne = null,
+        IProgress<int>? progress = null, CancellationToken cancellationToken = default)
     {
         if (plan.Problem.Length > 0)
         {
             throw new InvalidOperationException(plan.Problem);
         }
 
-        Func<string, string> remove = plan.HasRecycleBin ? moveToRecycleBin ?? RecycleBin.Move : DeleteForGood;
+        Func<IReadOnlyList<string>, string> removeMany = moveMany ?? RecycleBin.MoveMany;
+        Func<string, string> removeOne = plan.HasRecycleBin ? moveOne ?? RecycleBin.Move : DeleteForGood;
         var result = new CleanResult { DeletedForGood = !plan.HasRecycleBin };
         int done = 0;
-        foreach (string file in plan.Files.Concat(plan.ReportFiles))
+        foreach (string[] group in plan.Files.Concat(plan.ReportFiles).Chunk(FilesPerCall))
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -168,7 +174,37 @@ public static class OutputCleaner
                 break;
             }
 
-            string problem = remove(file);
+            bool allMoved = plan.HasRecycleBin && removeMany(group).Length == 0;
+            if (allMoved)
+            {
+                result.Removed += group.Length;
+            }
+            else
+            {
+                RemoveOneByOne(group, removeOne, result);
+            }
+
+            done += group.Length;
+            progress?.Report(done);
+        }
+
+        RemoveEmptyFolders(plan.Folder);
+        return result;
+    }
+
+    /// <summary>After a failed group call (or without a Recycle Bin): each file on its own, so the ones that cannot go are named.</summary>
+    private static void RemoveOneByOne(string[] group, Func<string, string> removeOne, CleanResult result)
+    {
+        foreach (string file in group)
+        {
+            // The failed group call may have moved some of them already.
+            if (!File.Exists(file))
+            {
+                result.Removed++;
+                continue;
+            }
+
+            string problem = removeOne(file);
             if (problem.Length == 0)
             {
                 result.Removed++;
@@ -177,13 +213,7 @@ public static class OutputCleaner
             {
                 result.NotMoved.Add((file, problem));
             }
-
-            done++;
-            progress?.Report(done);
         }
-
-        RemoveEmptyFolders(plan.Folder);
-        return result;
     }
 
     /// <summary>"" when the file is gone, otherwise why it could not be deleted.</summary>
@@ -227,14 +257,33 @@ public static class OutputCleaner
     /// <summary>Deepest folders first, so a folder emptied by its subfolders is removed too. The output folder stays.</summary>
     private static void RemoveEmptyFolders(string outputFolder)
     {
-        var folders = Directory.EnumerateDirectories(outputFolder, "*", SearchOption.AllDirectories)
-            .OrderByDescending(folder => folder.Length);
-        foreach (string folder in folders)
+        List<string> folders;
+        try
+        {
+            folders = Directory.EnumerateDirectories(outputFolder, "*", SearchOption.AllDirectories)
+                .OrderByDescending(folder => folder.Length).ToList();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        folders.ForEach(RemoveIfEmpty);
+    }
+
+    /// <summary>A folder that cannot be read or removed (locked, no access) is left as it is; the files are already moved.</summary>
+    private static void RemoveIfEmpty(string folder)
+    {
+        try
         {
             if (!Directory.EnumerateFileSystemEntries(folder).Any())
             {
                 Directory.Delete(folder);
             }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
         }
     }
 }

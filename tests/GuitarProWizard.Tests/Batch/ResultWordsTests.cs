@@ -14,7 +14,7 @@ public class ResultWordsTests
     [Fact]
     public void SkipKind_TellsTheFourReasonsApart()
     {
-        var demo = Skipped("Demo version: only 10 songs are saved per run.");
+        var demo = Skipped($"{BatchProcessor.OverTheLimitStart}: Process saves 10 songs per run.");
         var copy = Skipped("Exact copy of b.gp.", file => file.ExactCopyOf = "b.gp");
         var sameMusic = Skipped("Same music as b.gp.", file => file.SameMusicAs = "b.gp");
         var existing = Skipped(PartWriter.ExistsReason, file => file.Parts.Add(new PartReport { Status = FileStatus.Skipped, Reason = PartWriter.ExistsReason }));
@@ -50,8 +50,8 @@ public class ResultWordsTests
     {
         var files = new List<FileReport>
         {
-            Skipped("Demo version: only 1 songs are saved per run."),
-            Skipped("Demo version: only 1 songs are saved per run."),
+            Skipped($"{BatchProcessor.OverTheLimitStart}: Process saves 1 songs per run."),
+            Skipped($"{BatchProcessor.OverTheLimitStart}: Process saves 1 songs per run."),
             Skipped("Exact copy of b.gp.", file => file.ExactCopyOf = "b.gp"),
             new() { Status = FileStatus.Success },
         };
@@ -72,6 +72,11 @@ public class ResultWordsTests
     [InlineData(0, "0 songs")]
     [InlineData(12, "12 songs")]
     public void Songs_UsesSingularForOne(int count, string expected) => Assert.Equal(expected, ResultWords.Songs(count));
+
+    [Theory]
+    [InlineData(0, 1, "Moving 0 of 1 file, reports included…")]
+    [InlineData(12, 132, "Moving 12 of 132 files, reports included…")]
+    public void Moving_CountsFilesAndSaysReportsAreIncluded(int done, int total, string expected) => Assert.Equal(expected, ResultWords.Moving(done, total));
 
     [Theory]
     [InlineData(1, "1 file")]
@@ -104,6 +109,15 @@ public class ResultWordsTests
         string text = ResultWords.FileNames(outputs, mainTempo: 100);
 
         Assert.Equal("song - 01.gp, song - 01.mid, song - 01 (70%).gp = 70 BPM, song - 01 (70%).mid, song - 01 (speed-up).gp", text);
+    }
+
+    [Fact]
+    public void FileNames_OnlyTheEndOfTheNameCounts_AndFullSpeedAndAddedNumbersWork()
+    {
+        string text = ResultWords.FileNames(
+            [@"C:\out\Rock (70%) mix - 01.gp", @"C:\out\a (100%).gp", @"C:\out\a (70%) (2).gp"], mainTempo: 120);
+
+        Assert.Equal("Rock (70%) mix - 01.gp, a (100%).gp = 120 BPM, a (70%) (2).gp = 84 BPM", text);
     }
 
     [Fact]

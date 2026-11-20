@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
@@ -16,17 +17,25 @@ public sealed partial class MainViewModel : IDisposable
 {
     private const string WatchFolderText = "Watch folder";
     private const string StopWatchingText = "Stop watching";
+    private const string WatchingNotice = "Watching the songs folder: new or changed songs are processed as soon as they are complete. " +
+        "Settings are locked until you stop watching. Watching works only while this window is open.";
+    private const string WaitingForSongsText = "Waiting for new songs ...";
 
     private FolderWatcher? folderWatcher;
+    private WatchSession? watchSession;
+    private string watchedFolderName = "";
     private readonly HashSet<string> waitingSongs = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(CardTitle), nameof(EmptyTableText))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
     private bool isWatching;
 
     public string WatchButtonText => IsWatching ? StopWatchingText : WatchFolderText;
+
+    /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
+    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : FilesText;
 
     private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
 
@@ -62,17 +71,56 @@ public sealed partial class MainViewModel : IDisposable
             return;
         }
 
+        watchSession = new WatchSession();
+        // The files of the run before watching count as the songs' own, so a song changed later replaces them.
+        watchSession.Seed(lastFiles);
+        watchedFolderName = Path.GetFileName(settings.Input.InputFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (watchedFolderName.Length == 0)
+        {
+            watchedFolderName = settings.Input.InputFolder;
+        }
+
+        ShowEmptySession();
         IsWatching = true;
-        HasRun = true;
-        AddLog("Watching the songs folder: new or changed songs are processed as soon as they are complete. Settings are locked until you stop watching.");
+        AddLog(WatchingNotice);
     }
+
+    /// <summary>Watching starts with an empty table and counts at 0: they count this session only, not the earlier runs.</summary>
+    private void ShowEmptySession()
+    {
+        lastFiles = [];
+        movedKeyChoices.Clear();
+        KeyChoiceRows.Clear();
+        OnPropertyChanged(nameof(HasKeyChoices));
+        Results = [];
+        FilesText = ResultWords.SongProgress(0, 0);
+        CurrentFile = "";
+        ProgressPercent = 0;
+        TimeText = "";
+        ResetCounts();
+        SkippedChips = [];
+        FoundNoSongs = false;
+        ResultsAreStale = false;
+        waitingRows.Clear();
+        EmptyResultsText = FirstRunText;
+        DoneLabel = DoneWord;
+        HasRun = true;
+        RunNoticeIsError = false;
+        RunNotice = WatchingNotice;
+    }
+
+    /// <summary>The notice of a run while watching starts with the sentence that says watching is on.</summary>
+    private string WithWatchingNotice(string notice) =>
+        !IsWatching ? notice : notice.Length == 0 ? WatchingNotice : WatchingNotice + Environment.NewLine + notice;
 
     private void StopWatching()
     {
         folderWatcher?.Dispose();
         folderWatcher = null;
         waitingSongs.Clear();
+        watchSession = null;
         IsWatching = false;
+        RunNotice = RunNotice.Replace(WatchingNotice, "").Trim();
         cancellation?.Cancel();
         AddLog("Stopped watching the songs folder.");
     }
