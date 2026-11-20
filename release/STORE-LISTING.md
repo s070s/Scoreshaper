@@ -381,8 +381,9 @@ Then insert `release/images/demo-loop.gif` as an image right below this block (E
 > 6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
-> with this SHA-256 of ScoreShaper-1.2.2-win-x64.zip:
-> SHA-256: (filled in at release)
+> with the SHA-256 of your zip:
+> ScoreShaper-1.2.2-win-x64.zip: A1696E0892D27BCCE3466FE3AFCB36ABCB83AB93D794617E94858852E5CCC7B1
+> ScoreShaper-Demo-1.2.2-win-x64.zip: ADDEB1131AC8C738A750169C7C7FB8F99584CD735A2065BF50D832749EF0BA3C
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 >
