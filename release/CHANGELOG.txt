@@ -9,6 +9,11 @@ SCORESHAPER - VERSION HISTORY
   track in its own colour, with a line that follows the sound. Drag the line or click in the strip to move the
   sound there (the Left and Right keys move one beat); it also works while nothing plays. Uses the app's
   light or dark colours. Nothing is written to your save folder.
+- Fix: Process could get stuck forever on a song with a part that starts on "repeat the previous two bars" marks
+  (one processor core stayed busy); such songs are now saved like any other. A part's last note no longer rings on
+  past the end of the part in its MIDI file, and a hammer-on mark that led out of the part is no longer in its
+  Guitar Pro file. A tied note in a part that shares bars with another part, or that follows a written-out repeat,
+  now sounds right in the MIDI file.
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it

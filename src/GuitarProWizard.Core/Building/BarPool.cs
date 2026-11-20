@@ -170,6 +170,60 @@ public static class ScoreFacts
     {
         score.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(score);
-        score.Finish(ScoreReader.CreateAlphaTabSettings());
+        ClearBeatLinksAtBarEdges(score);
+        ClearTieLinks(score);
+        FinishWithinLimit(score, Export.TimeLimit.Limit);
+    }
+
+    /// <summary>
+    /// Lets alphaTab finish the score. alphaTab can loop forever on rare content, so a finish that passes the limit
+    /// fails the part or song with a clear reason instead of blocking the batch.
+    /// </summary>
+    public static void FinishWithinLimit(Score score, TimeSpan limit)
+    {
+        var settings = ScoreReader.CreateAlphaTabSettings();
+        Export.TimeLimit.Run(
+            () =>
+            {
+                score.Finish(settings);
+                return true;
+            },
+            "The finish step (alphaTab) did not finish after bars or tracks moved",
+            limit);
+    }
+
+    /// <summary>
+    /// A moved bar or voice keeps the links of its first and last beats to its old neighbours in the song, which may sit in
+    /// another score or later in this one. alphaTab's finish step links the beats of neighbouring bars again, but never
+    /// clears the first bar's old link; two links of that kind can form a loop, and alphaTab's walk back over rests then
+    /// never ends. Cleared first, every beat links only to beats of this score, in its own order.
+    /// </summary>
+    private static void ClearBeatLinksAtBarEdges(Score score)
+    {
+        foreach (var voice in AllBars(score).SelectMany(bar => bar.Voices))
+        {
+            if (voice.Beats.Count == 0)
+            {
+                continue;
+            }
+
+            voice.Beats[0].PreviousBeat = null;
+            voice.Beats[voice.Beats.Count - 1].NextBeat = null;
+        }
+    }
+
+    /// <summary>
+    /// A tied note keeps its link to the note it was tied from in the song, which may now sit in another copy of the
+    /// song or elsewhere in this score (the first pass of a written-out repeat), and alphaTab's finish step keeps such
+    /// a link. Cleared first, alphaTab finds every tie's note in this score's own beat order, as when the saved file
+    /// is opened; the tie marks themselves stay.
+    /// </summary>
+    private static void ClearTieLinks(Score score)
+    {
+        foreach (var note in AllBeats(score).SelectMany(beat => beat.Notes))
+        {
+            note.TieOrigin = null;
+            note.TieDestination = null;
+        }
     }
 }
