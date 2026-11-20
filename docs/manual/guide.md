@@ -187,7 +187,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
    **Printable practice sheets, one per instrument**).
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
-   the log keep growing. A green notice above the results names the watched folder and has its own **Stop** button.
+   the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching.
@@ -196,11 +196,11 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 - One card holds the results. While a run goes on it says "Making files… song 15 of 40" with a progress bar, and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the chips below it count the same songs. A notice above the card says what needs attention and has the button that fixes it:
-  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder), **Process** (after a Preview),
+  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
-  Its chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
+  The chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
   Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish, the newest on top. After **Preview**
-  the notice says nothing was written. A second **Process** into the same save folder skips songs whose files are
+  the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
   exists** (press the gear, **All settings**, to see the Output tab). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
