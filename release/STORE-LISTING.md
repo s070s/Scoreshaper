@@ -121,7 +121,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
 >   riff comes back in another key or octave.
-> - 42 ready-made presets, from "Practice loops: 4 bars, each once" to "Printable practice sheets".
+> - 40 ready-made presets, from "Practice loops of 4 bars, repeats left out" to "Printable practice sheets, one per instrument".
 > - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**
@@ -158,7 +158,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Practice speeds and speed-up files
 - Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
 - Reads MusicXML, Capella and alphaTex too
-- 42 presets plus your own
+- 40 presets plus your own
 - Illustrated user guide and Help menu
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
@@ -338,7 +338,7 @@ free 1.x updates, 14-day money-back guarantee. Works offline, no account.
 > **3. MIDI to tab and a clean library** – MIDI files become tablature, duplicates are found, and you get a
 > sortable catalog by key, tuning, tempo and difficulty.
 >
-> **How it works:** 1. pick your songs folder · 2. pick what to do (42 ready-made presets) · 3. press Preview, then
+> **How it works:** 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then
 > Process. Your original files are never changed.
 >
 > **Try it free:** the demo below has every feature and saves 10 songs per run. A sample practice sheet (PDF) is a
@@ -382,8 +382,8 @@ and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` a
 
 > Version 1.2.0 is out. What is new:
 > - **Printable practice sheets:** every part as a PDF with notes and tab, checked note by note against the part.
->   The preset "Printable practice sheets per instrument" gives one compact sheet per instrument.
-> - **Riff library:** the preset "1-bar riffs, each once in all songs" keeps every riff once across your whole
+>   The preset "Printable practice sheets, one per instrument" gives one compact sheet per instrument.
+> - **Riff library:** the preset "1-bar riffs from all songs, repeats left out" keeps every riff once across your whole
 >   folder, even when it comes back in another key or octave.
 > - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.

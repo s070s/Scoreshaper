@@ -44,8 +44,8 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
 the failed counts with the last release. Baseline 1.2.0 (2026-10-10, 1,162 test songs; the damaged Mind Storm file was
-removed): Split + match + remove duplicates, Whole song → MIDI, Whole song → Guitar Pro and One file per instrument: no
-failures. Move every song to C/Am: 723 songs refused, all because notes would leave the instrument's range. Retune to
+removed): Practice parts of about 16 bars, repeats left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per instrument: no
+failures. Songs moved to C/Am: 723 songs refused, all because notes would leave the instrument's range. Songs retuned to
 Drop D: 383 refused (270 notes below the low D string, 100 chord notes without a free string, 13 above fret 24). A
 refusal names the note and bar; a song is never written with a changed note:
 
@@ -53,9 +53,59 @@ refusal names the note and bar; a song is never written with a changed note:
 dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"
 ```
 
-Presets: `Split + match + remove duplicates`, `Whole song → MIDI`, `Whole song → Guitar Pro`, `Move every song to C/Am`,
-`Retune to Drop D`, `One file per instrument`. Every pitch change is checked note by note, so a wrong result shows up
+Presets: `Practice parts of about 16 bars, repeats left out`, `Whole songs as MIDI files`, `Whole songs as Guitar Pro files`, `Songs moved to C/Am`,
+`Songs retuned to Drop D`, `Whole songs, one file per instrument`. Every pitch change is checked note by note, so a wrong result shows up
 as a failed song with a reason in `_reports/<time>/report.csv`.
+
+## Preset names before 1.2.2
+
+| Old name | New name |
+|---|---|
+| Split + match + remove duplicates | Practice parts of about 16 bars, repeats left out |
+| Every 4 bars | Practice parts of 4 bars |
+| Every 8 bars | Practice parts of 8 bars |
+| Every 16 bars | Practice parts of 16 bars |
+| Every 32 bars | Practice parts of 32 bars |
+| Practice loops: 4 bars, each once | Practice loops of 4 bars, repeats left out |
+| Every beat | Practice loops of 1 beat |
+| Every 2 beats | Practice loops of 2 beats |
+| Every 2 beats, each once | Practice loops of 2 beats, repeats left out |
+| By sections | Practice parts by section |
+| Each section once | Practice parts by section, repeats left out |
+| By repeats | Practice parts between repeat signs |
+| By empty bars | Practice parts cut at empty bars |
+| Equal parts | Practice parts of equal length, 4 per song |
+| Printable practice sheets per instrument | Printable practice sheets, one per instrument |
+| Printable practice sheets | Printable practice sheets, whole band on one sheet |
+| 1-bar riffs, each once in all songs | 1-bar riffs from all songs, repeats left out |
+| Remove duplicate Patterns | Whole songs, repeats left out |
+| Remove duplicate Patterns in any key | Whole songs, repeats left out in any key |
+| Whole song → MIDI | Whole songs as MIDI files |
+| Whole song → Guitar Pro | Whole songs as Guitar Pro files |
+| Whole song, repeats written out | Whole songs, repeats written out |
+| Plain notes only | Whole songs, plain notes only |
+| One file per instrument | Whole songs, one file per instrument |
+| One file per track | Whole songs, one file per track |
+| Split guitar, bass and drums separately | Practice parts of about 16 bars, one set of files per instrument |
+| Split every track separately | Practice parts of about 16 bars, one set of files per instrument |
+| Split every instrument separately | Practice parts of about 16 bars, one set of files per instrument |
+| Guitars only | Whole songs, guitars only |
+| Bass only | Whole songs, bass only |
+| Drums only | Whole songs, drums only |
+| Backing track without guitars → MIDI | MIDI backing track without guitars |
+| Backing track without bass → MIDI | MIDI backing track without bass |
+| Backing track without drums → MIDI | MIDI backing track without drums |
+| Split track by pitch | Tracks split into low and high at middle C |
+| Merge tracks | Guitar tracks merged into one track |
+| Standard track order | Tracks in standard order |
+| Move every song to C/Am | Songs moved to C/Am |
+| Retune to standard | Songs retuned to standard tuning |
+| Retune to Drop D | Songs retuned to Drop D |
+| Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
+| Library catalog only | Catalog of all songs, no new song files |
+
+The presets were renamed in 1.2.2, by the result a player wants. The old names still work in saved settings and as
+`--preset "<old name>"`; the table above is `BuiltInPresets.OldNames`. Never remove an old name from it.
 
 ## Settings files
 
