@@ -156,9 +156,9 @@ songs with the chosen tunings, keys, tempo or level.
   **Show only failed** hides the rest; **More columns** shows Patterns, removed duplicates, tracks and time taken.
 - **Play** (above the list) lets you listen to a part without Guitar Pro: click a part, then **Play** (or press the
   Space key). While it sounds the button says **Stop** and the name of the part is shown; click another part and
-  **Play** to switch. The part at normal speed is played, from its `.mid` file or, when you saved only Guitar Pro
-  files, from a temporary copy that is deleted when the sound ends and when you close ScoreShaper. Nothing is written
-  to your save folder. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
+  **Play** to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
+  files, made from it) that is deleted when the sound ends and when you close ScoreShaper. Nothing is written
+  to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
