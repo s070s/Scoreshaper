@@ -35,10 +35,43 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private FieldErrors errors = FieldErrors.None;
 
+    /// <summary>Any problem at all, also one the window does not show yet (an empty folder box): Preview and Process wait for it.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(MoveChosenSongsCommand),
         nameof(ToggleWatchCommand))]
     private bool hasProblems;
+
+    /// <summary>Problems that are in the list in the run area (the pink panel); false while there is nothing to list.</summary>
+    [ObservableProperty]
+    private bool hasListedProblems;
+
+    /// <summary>The save folder exists, so there can be results to open or delete.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenOutputFolderCommand), nameof(CleanOutputFolderCommand))]
+    [NotifyPropertyChangedFor(nameof(OpenResultsHint), nameof(DeleteResultsHint))]
+    private bool saveFolderExists;
+
+    /// <summary>"Saved as ..." under the preset list after "Save as preset"; "" when there is nothing to say.</summary>
+    [ObservableProperty]
+    private string savedPresetNote = "";
+
+    /// <summary>Folder boxes the buyer has typed in or browsed; an empty one is only reported after that.</summary>
+    private readonly HashSet<string> touchedFields = [];
+
+    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist. Choose it in step 3; Process makes it when it saves the first file.";
+
+    /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
+    private string firstProblemMessage = "";
+
+    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet. {firstProblemMessage}" : "See what would happen. Nothing is written.";
+
+    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet. {firstProblemMessage}" : "Make the new files.";
+
+    public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
+
+    public string DeleteResultsHint => SaveFolderExists
+        ? "Delete the Guitar Pro and MIDI files and reports this app made in the save folder. Asks first; other files are kept."
+        : SaveFolderMissingHint;
 
     public MainViewModel()
     {
@@ -46,6 +79,8 @@ public sealed partial class MainViewModel : ObservableObject
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         Settings.PropertyChanged += OnSettingsChanged;
+        // A run can make the save folder, so the buttons that need it look again when a run starts and ends.
+        PropertyChanged += OnOwnPropertyChanged;
         player.Finished += OnPlayerFinished;
         PresetView = CollectionViewSource.GetDefaultView(PresetItems);
         PresetView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PresetInfo.Group)));
@@ -61,10 +96,13 @@ public sealed partial class MainViewModel : ObservableObject
     public ICollectionView PresetView { get; }
 
     /// <summary>One plain sentence about what the chosen preset does.</summary>
-    public string SelectedPresetDescription => SelectedPreset is null ? "" : PresetGuide.Describe(SelectedPreset).Description;
+    public string SelectedPresetDescription => PresetItems.FirstOrDefault(item => item.Name == SelectedPreset)?.Description ?? "";
 
     /// <summary>Fields that are on the Start tab, so their problems are never hidden.</summary>
-    private static readonly HashSet<string> StartTabFields = ["Input.InputFolder", "Input.FileTypes", "Output.OutputFolder"];
+    private const string InputFolderField = "Input.InputFolder";
+    private const string OutputFolderField = "Output.OutputFolder";
+
+    private static readonly HashSet<string> StartTabFields = [InputFolderField, "Input.FileTypes", OutputFolderField];
 
     /// <summary>All problem messages, shown as a summary in the run area.</summary>
     public ObservableCollection<string> Problems { get; } = [];
@@ -84,14 +122,53 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ----- Presets -----
 
-    partial void OnSelectedPresetChanged(string? value)
+    partial void OnSelectedPresetChanged(string? oldValue, string? newValue)
     {
-        if (isChangingQuietly || value is null || value == BuiltInPresets.CustomPresetName)
+        if (isChangingQuietly || newValue is null || newValue == BuiltInPresets.CustomPresetName)
         {
             return;
         }
 
-        ApplyPreset(value);
+        SavedPresetNote = "";
+        // Settings the buyer changed by hand show as "Custom"; a preset replaces all of them, so ask first.
+        bool hasOwnChanges = oldValue == BuiltInPresets.CustomPresetName;
+        if (hasOwnChanges && !MayReplaceOwnSettings(newValue))
+        {
+            KeepCustomSelected();
+            return;
+        }
+
+        ApplyPreset(newValue);
+    }
+
+    /// <summary>Asks "Replace your settings with ...?"; "Save mine first" saves them as a preset, and a cancelled save keeps them.</summary>
+    private bool MayReplaceOwnSettings(string presetName)
+    {
+        ReplaceChoice choice = Dialogs.AskReplaceSettings(presetName);
+        if (choice == ReplaceChoice.SaveFirst)
+        {
+            if (!TrySavePreset())
+            {
+                return false;
+            }
+
+            // Saving selected the saved preset; the one the buyer picked is selected again.
+            RefreshPresetNames(presetName);
+            return true;
+        }
+
+        return choice == ReplaceChoice.Replace;
+    }
+
+    /// <summary>Puts "Custom" back in the list. Done after the click has finished, or the list would keep showing the preset that was not applied.</summary>
+    private void KeepCustomSelected()
+    {
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            isChangingQuietly = true;
+            SelectedPreset = BuiltInPresets.CustomPresetName;
+            isChangingQuietly = false;
+        });
     }
 
     private void ApplyPreset(string presetName)
@@ -131,25 +208,28 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SavePreset()
+    private void SavePreset() => TrySavePreset();
+
+    /// <summary>Asks for a name and saves the current settings under it. False when nothing was saved.</summary>
+    private bool TrySavePreset()
     {
-        string? presetName = Dialogs.AskPresetName();
+        string? presetName = Dialogs.AskPresetName(SavedPresetNames, RenameSavedPreset, DeleteSavedPreset);
         if (presetName is null)
         {
-            return;
+            return false;
         }
 
         string problem = CheckPresetName(presetName);
         if (problem.Length > 0)
         {
             Dialogs.ShowMessage(problem);
-            return;
+            return false;
         }
 
         bool replaces = userPresets.ContainsKey(presetName);
         if (replaces && !Dialogs.Confirm($"A saved preset named \"{presetName}\" already exists. Replace it?"))
         {
-            return;
+            return false;
         }
 
         try
@@ -159,11 +239,56 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Dialogs.ShowMessage($"Could not save the preset: {exception.Message}");
-            return;
+            return false;
         }
 
         userPresets = LoadUserPresets();
         RefreshPresetNames(presetName);
+        SavedPresetNote = $"Saved as \"{presetName}\".";
+        return true;
+    }
+
+    private List<string> SavedPresetNames() => [.. userPresets.Keys.Order().Where(name => !BuiltInPresets.IsReservedName(name))];
+
+    /// <summary>Rename for the "Save as preset" window. Returns "" when it worked, otherwise the problem in plain words.</summary>
+    private string RenameSavedPreset(string oldName, string newName)
+    {
+        string problem = CheckPresetName(newName);
+        if (problem.Length == 0 && userPresets.ContainsKey(newName))
+        {
+            problem = $"A saved preset named \"{newName}\" already exists. Please choose another name.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        return ChangeSavedPresets(() => store.RenameUserPreset(oldName, newName),
+            SelectedPreset == oldName ? newName : SelectedPreset ?? BuiltInPresets.CustomPresetName);
+    }
+
+    /// <summary>Delete for the "Save as preset" window. The settings on screen stay as they are, and show as "Custom" if they were this preset.</summary>
+    private string DeleteSavedPreset(string name) => ChangeSavedPresets(() => store.DeleteUserPreset(name), SelectedPreset ?? BuiltInPresets.CustomPresetName);
+
+    private string ChangeSavedPresets(Func<bool> change, string presetToSelect)
+    {
+        try
+        {
+            if (!change())
+            {
+                return "That saved preset is not there any more.";
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return $"Could not change the saved presets: {exception.Message}";
+        }
+
+        userPresets = LoadUserPresets();
+        RefreshPresetNames(presetToSelect);
+        SavedPresetNote = "";
+        return "";
     }
 
     private static string CheckPresetName(string presetName)
@@ -192,13 +317,23 @@ public sealed partial class MainViewModel : ObservableObject
         PresetItems.Clear();
         foreach (string name in names)
         {
-            PresetItems.Add(PresetGuide.Describe(name));
+            PresetItems.Add(DescribePreset(name));
         }
 
         string knownPreset = names.Contains(presetToSelect) ? presetToSelect : BuiltInPresets.CustomPresetName;
         SelectedPreset = knownPreset;
         Settings.PresetName = knownPreset;
         isChangingQuietly = false;
+        // The same name can stand for new settings (saved again), so the description is read again either way.
+        OnPropertyChanged(nameof(SelectedPresetDescription));
+    }
+
+    /// <summary>A saved preset is described by its main choices, so two saved presets can be told apart.</summary>
+    private PresetInfo DescribePreset(string name)
+    {
+        PresetInfo info = PresetGuide.Describe(name);
+        bool isSaved = !BuiltInPresets.IsReservedName(name) && userPresets.ContainsKey(name);
+        return isSaved ? info with { Description = PresetSummary.Of(userPresets[name]) } : info;
     }
 
     // ----- Settings changes and checks -----
@@ -213,8 +348,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (!IsKeptAcrossPresets(eventArgs.PropertyName))
         {
             MarkAsCustom();
+            SavedPresetNote = "";
         }
 
+        TouchFolderField(eventArgs.PropertyName);
         if (eventArgs.PropertyName == nameof(SettingsViewModel.ShowAllSettings) && !Settings.ShowAllSettings)
         {
             SelectedSettingsTab = 0;
@@ -222,6 +359,28 @@ public sealed partial class MainViewModel : ObservableObject
 
         CheckSettings();
     }
+
+    private void TouchFolderField(string? propertyName)
+    {
+        if (propertyName == nameof(SettingsViewModel.InputFolder))
+        {
+            touchedFields.Add(InputFolderField);
+        }
+        else if (propertyName == nameof(SettingsViewModel.OutputFolder))
+        {
+            touchedFields.Add(OutputFolderField);
+        }
+    }
+
+    private void OnOwnPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName == nameof(IsRunning))
+        {
+            SaveFolderExists = Directory.Exists(FolderPaths.Clean(Settings.OutputFolder));
+        }
+    }
+
+    partial void OnSelectedSettingsTabChanged(int value) => CheckSettings();
 
     /// <summary>
     /// Folders, key choices and "Show all settings" are kept when presets change, so changing them does not make the
@@ -246,17 +405,58 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void CheckSettings()
     {
-        List<SettingsProblem> problems = ValidateSettings(Settings.ToSettings());
-        Errors = new FieldErrors(problems);
-        Settings.ShowOperationErrors(problems);
+        WizardSettings current = Settings.ToSettings();
+        List<SettingsProblem> problems = ValidateSettings(current);
+        // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
+        List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
+        Errors = new FieldErrors(shownProblems);
+        Settings.ShowOperationErrors(shownProblems);
+        // Each problem is shown once: next to its field, or in the list when its tab is not the one on screen.
+        List<SettingsProblem> listedProblems = shownProblems.Where(problem => TabOf(problem.Field) != SelectedSettingsTab).ToList();
         Problems.Clear();
-        foreach (SettingsProblem problem in problems)
+        foreach (SettingsProblem problem in listedProblems)
         {
             Problems.Add(problem.Message);
         }
 
+        HasListedProblems = listedProblems.Count > 0;
         HasProblems = problems.Count > 0;
-        ProblemsAreHidden = !Settings.ShowAllSettings && problems.Any(problem => !StartTabFields.Contains(problem.Field));
+        firstProblemMessage = problems.Count > 0 ? problems[0].Message : "";
+        OnPropertyChanged(nameof(PreviewButtonHint));
+        OnPropertyChanged(nameof(ProcessButtonHint));
+        ProblemsAreHidden = !Settings.ShowAllSettings && listedProblems.Any(problem => !StartTabFields.Contains(problem.Field));
+        SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
+    }
+
+    private bool IsStillToDo(SettingsProblem problem) => problem.IsMissingInput && !IsTouched(problem.Field);
+
+    private bool IsTouched(string field) =>
+        touchedFields.Contains(field)
+        || Settings.Operations.Where((row, index) => SettingsProblem.OperationField(index) == field).Any(row => row.IsTouched);
+
+    /// <summary>
+    /// The settings tab (by its position in the window) that shows the field's own red line; -1 when no tab does.
+    /// The tabs are Start, Split, Duplicates (with Match), Tracks, Pitch, Notation, Output (with Practice), Library.
+    /// </summary>
+    private static int TabOf(string field)
+    {
+        if (StartTabFields.Contains(field))
+        {
+            return 0;
+        }
+
+        string section = field.Split('.')[0];
+        return section switch
+        {
+            "Split" => 1,
+            "Match" or "Duplicates" => 2,
+            "Tracks" => 3,
+            "Pitch" => 4,
+            "Sheets" => 5,
+            "Output" or "Practice" => 6,
+            "Library" => 7,
+            _ => -1,
+        };
     }
 
     private static List<SettingsProblem> ValidateSettings(WizardSettings settings) => SettingsValidator.Validate(settings);
@@ -283,13 +483,15 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(SaveFolderExists))]
     private void OpenOutputFolder()
     {
-        string folder = Settings.OutputFolder;
+        string folder = FolderPaths.Clean(Settings.OutputFolder);
         if (!Directory.Exists(folder))
         {
-            AddLog("The save folder does not exist yet: press Process first.");
+            // The folder went away after the buttons last looked.
+            SaveFolderExists = false;
+            AddLog("The save folder does not exist.");
             return;
         }
 
@@ -300,7 +502,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private bool CanCleanOutputFolder() => IsIdle && SaveFolderExists;
+
+    [RelayCommand(CanExecute = nameof(CanCleanOutputFolder))]
     private void CleanOutputFolder()
     {
         try
@@ -315,7 +519,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void AskAndCleanOutputFolder()
     {
-        var plan = OutputCleaner.Plan(Settings.OutputFolder, Settings.InputFolder);
+        var plan = OutputCleaner.Plan(FolderPaths.Clean(Settings.OutputFolder), FolderPaths.Clean(Settings.InputFolder));
         if (plan.Problem.Length > 0)
         {
             AddLog(plan.Problem);

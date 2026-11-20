@@ -34,8 +34,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Returns a copy, so a running batch is not affected by later edits.</summary>
-    public WizardSettings ToSettings() => settings.Clone();
+    /// <summary>Returns a copy, so a running batch is not affected by later edits. The folders are cleaned (quotes, spaces, %VARIABLES%).</summary>
+    public WizardSettings ToSettings()
+    {
+        WizardSettings copy = settings.Clone();
+        FolderPaths.CleanFolders(copy);
+        return copy;
+    }
 
     /// <summary>Shows each track operation problem next to its row.</summary>
     public void ShowOperationErrors(List<SettingsProblem> problems)
