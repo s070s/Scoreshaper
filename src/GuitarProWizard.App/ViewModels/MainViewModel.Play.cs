@@ -36,6 +36,8 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(PlayStatus))]
     private string playProblem = "";
 
+    partial void OnPlayingRowChanged(ResultRow? value) => RefreshLineTimer();
+
     /// <summary>The button stops the sound when the selected part is the one playing (or nothing is selected).</summary>
     private bool StopsSound => PlayingRow != null && (SelectedResult == null || SelectedResult == PlayingRow);
 
@@ -104,7 +106,9 @@ public sealed partial class MainViewModel
             return;
         }
 
-        player.Play(midi!);
+        // The line may have been moved while nothing played: the sound starts from there.
+        double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
+        player.Play(midi!, TimeSpan.FromSeconds(startSeconds));
     }
 
     private void StopPlaying(string problem)

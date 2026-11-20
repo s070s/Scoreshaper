@@ -107,6 +107,9 @@ public sealed partial class MainViewModel : IDisposable
     public void Dispose()
     {
         StopPlaying("");
+        previewBuild?.Cancel();
+        previewBuild?.Dispose();
+        previewBuild = null;
         player.Dispose();
         folderWatcher?.Dispose();
         folderWatcher = null;

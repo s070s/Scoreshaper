@@ -46,7 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         Settings.PropertyChanged += OnSettingsChanged;
-        player.Finished += StopPlaying;
+        player.Finished += OnPlayerFinished;
         PresetView = CollectionViewSource.GetDefaultView(PresetItems);
         PresetView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PresetInfo.Group)));
         RefreshPresetNames(startSettings.PresetName);

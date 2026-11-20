@@ -161,6 +161,15 @@ songs with the chosen tunings, keys, tempo or level.
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
+- The **preview strip** next to **Play** draws every note of the selected part: time runs from left to right over the
+  whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
+  colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
+  the strip counts up (for example `0:12 / 1:45`). **Drag the line** or **click anywhere in the strip** to move the
+  sound there at once; the **Left** and **Right** arrow keys (click the strip first) move one beat. This also works
+  while nothing plays: **Play** then starts from the line. Choosing another part replaces the picture and puts the line
+  at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
+  hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
+  it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Log** shows what happened, with times. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
 - **Delete results…** deletes what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
