@@ -171,7 +171,25 @@ public static class ScoreFacts
         score.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(score);
         ClearBeatLinksAtBarEdges(score);
-        score.Finish(ScoreReader.CreateAlphaTabSettings());
+        ClearTiesToOtherScores(score);
+        FinishWithinLimit(score, Export.TimeLimit.Limit);
+    }
+
+    /// <summary>
+    /// Lets alphaTab finish the score. alphaTab can loop forever on rare content, so a finish that passes the limit
+    /// fails the part or song with a clear reason instead of blocking the batch.
+    /// </summary>
+    public static void FinishWithinLimit(Score score, TimeSpan limit)
+    {
+        var settings = ScoreReader.CreateAlphaTabSettings();
+        Export.TimeLimit.Run(
+            () =>
+            {
+                score.Finish(settings);
+                return true;
+            },
+            "The finish step (alphaTab) did not finish after bars or tracks moved",
+            limit);
     }
 
     /// <summary>
@@ -191,6 +209,28 @@ public static class ScoreFacts
 
             voice.Beats[0].PreviousBeat = null;
             voice.Beats[voice.Beats.Count - 1].NextBeat = null;
+        }
+    }
+
+    /// <summary>
+    /// A tied note whose bar came from another copy of the song than the bar before it still points to the note it is
+    /// tied from in that copy. alphaTab's finish step keeps such a link and marks the other copy's note as tied to this
+    /// one. Cleared first, alphaTab finds the note it is tied from in this score again (the same note of the song).
+    /// </summary>
+    private static void ClearTiesToOtherScores(Score score)
+    {
+        var notes = AllBeats(score).SelectMany(beat => beat.Notes).ToHashSet();
+        foreach (var note in notes)
+        {
+            if (note.TieOrigin != null && !notes.Contains(note.TieOrigin))
+            {
+                note.TieOrigin = null;
+            }
+
+            if (note.TieDestination != null && !notes.Contains(note.TieDestination))
+            {
+                note.TieDestination = null;
+            }
         }
     }
 }

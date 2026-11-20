@@ -168,6 +168,23 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void Build_TieAndHammerAcrossABarInsideThePart_Stay()
+    {
+        // Bar 1 ends with a hammer-on into bar 2; bar 2 ends with a note tied into bar 3.
+        var pool = PoolFor(":4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 3.6{h} | 5.6 0.6 0.6 7.6 | -.6 0.6 0.6 0.6 |");
+
+        var hammerBars = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+        var hammerStart = hammerBars[0].Voices[0].Beats[^1].Notes[0];
+        Assert.True(hammerStart.IsHammerPullOrigin);
+        Assert.Same(hammerBars[1].Voices[0].Beats[0].Notes[0], hammerStart.HammerPullDestination);
+
+        var tieBars = ScoreBuilder.Build(pool, [2, 3], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+        var tied = tieBars[1].Voices[0].Beats[0].Notes[0];
+        Assert.True(tied.IsTieDestination);
+        Assert.Same(tieBars[0].Voices[0].Beats[^1].Notes[0], tied.TieOrigin);
+    }
+
+    [Fact]
     public void CarryChords_BarFromAnotherLoad_BringsItsChordAlong()
     {
         // Each load of a Guitar Pro 3-5 song names its chords anew, so a bar from a later load uses unknown ids.
