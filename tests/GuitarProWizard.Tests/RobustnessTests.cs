@@ -137,7 +137,7 @@ public class RobustnessTests
         Assert.DoesNotContain("Exception", log, StringComparison.Ordinal);
         Assert.DoesNotContain("Details for", log, StringComparison.Ordinal);
         string csv = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.ReportFileName));
-        Assert.Contains("\"details\"", csv, StringComparison.Ordinal);
+        Assert.Contains("\"Details\"", csv, StringComparison.Ordinal);
     }
 
     [Fact]

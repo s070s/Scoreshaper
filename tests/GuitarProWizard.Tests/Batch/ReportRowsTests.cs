@@ -72,6 +72,24 @@ public class ReportRowsTests
     }
 
     [Fact]
+    public void ReportCsv_WritesOutputsRelativeToTheSaveFolder_BarsAsWords_AndTheAppsStatusWords()
+    {
+        string saveFolder = Path.Combine(Path.GetTempPath(), "save folder");
+        string written = Path.Combine(saveFolder, "song", "song - 01.gp");
+        var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Drums: 12 notes could not be written."] };
+        file.Parts.Add(new PartReport
+        {
+            PartNumber = 1, Status = FileStatus.Success, OriginalBars = "1-4", Outputs = [written, "song - 01.mid (exists, skipped)"],
+        });
+
+        string[] lines = ReportWriter.BuildCsv([file], saveFolder).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.StartsWith("\"Song\",\"New files\",\"Status\",\"Bars\",\"Section\",\"Cut at\"", lines[0], StringComparison.Ordinal);
+        Assert.StartsWith($"\"a.gp\",\"{Path.Combine("song", "song - 01.gp")} | song - 01.mid (exists, skipped)\",\"Done, check\",\"bars 1-4\"", lines[1], StringComparison.Ordinal);
+        Assert.DoesNotContain(saveFolder, lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PreviewRowWithAWarning_IsReadyCheck()
     {
         var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Drums: 12 notes could not be written."] };

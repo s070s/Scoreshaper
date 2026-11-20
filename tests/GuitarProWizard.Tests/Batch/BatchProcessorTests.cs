@@ -301,7 +301,7 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.StartsWith("This is not a Guitar Pro, MIDI or MusicXML file", broken.Reason);
         string csv = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.ReportFileName));
         Assert.Contains("song.gp", csv);
-        Assert.Contains("\"1-8\"", csv);
+        Assert.Contains("\"bars 1-8\"", csv);
         Assert.True(File.Exists(Path.Combine(result.ReportFolder, ReportWriter.LogFileName)));
         Assert.True(File.Exists(Path.Combine(output, "song", "song - 01 - Section A.gp")) ||
             Directory.GetFiles(Path.Combine(output, "song"), "*.gp").Length == 3);

@@ -268,8 +268,9 @@ public static class SettingsValidator
         ["Sheets.BarsPerLine"] = new("Bars per line", 0, SheetRules.MostBarsPerLine),
         ["Library.MinimumTempo"] = new("Lowest tempo", 0, FastestTempo),
         ["Library.MaximumTempo"] = new("Highest tempo", 0, FastestTempo),
-        ["Library.MinimumLevel"] = new("Lowest level", SongLevels.Lowest, SongLevels.Highest),
-        ["Library.MaximumLevel"] = new("Highest level", SongLevels.Lowest, SongLevels.Highest),
+        // 0 = any level, like the tempo boxes.
+        ["Library.MinimumLevel"] = new("Lowest level", 0, SongLevels.Highest),
+        ["Library.MaximumLevel"] = new("Highest level", 0, SongLevels.Highest),
     };
 
     private static void CheckPitch(PitchSettings pitch, List<SettingsProblem> problems)
@@ -320,7 +321,7 @@ public static class SettingsValidator
 
         CheckNumber(problems, "Library.MinimumLevel", library.MinimumLevel);
         CheckNumber(problems, "Library.MaximumLevel", library.MaximumLevel);
-        if (library.MinimumLevel > library.MaximumLevel)
+        if (library.MaximumLevel > 0 && library.MinimumLevel > library.MaximumLevel)
         {
             problems.Add(new("Library.MaximumLevel", "Highest level must be at least the lowest level."));
         }

@@ -7,27 +7,29 @@ namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
 /// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs (or, with
-/// "Also across songs", parts) with the same music after. The first file in path order is kept as the original.
+/// "Also across songs", parts) with the same music after. Of exact copies the file with the shortest name is kept (see
+/// <see cref="ExactCopies"/>); of songs with the same music the first file in path order.
 /// </summary>
 public static class LibraryChecks
 {
     /// <summary>Ends the reason of an exact copy that really went to the Recycle Bin.</summary>
     public const string MovedToRecycleBinEnding = "; moved to the Recycle Bin.";
 
+    /// <summary>How the reasons of an exact copy and of a song with the same music begin.</summary>
+    public const string ExactCopyReasonStart = "Exact copy of";
+    public const string SameMusicReasonStart = "Same music as";
+
     /// <summary>
-    /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen). Returns the indexes of
-    /// the reports that must not be processed.
+    /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen, after the window's
+    /// question). Returns the indexes of the reports that must not be processed. With "Keep" nothing is left out; the
+    /// copies only name their original, for the catalog.
     /// </summary>
     public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log)
     {
         var skipped = new HashSet<int>();
-        if (mode == CopyMode.Keep)
-        {
-            return skipped;
-        }
-
         var copies = ExactCopies.Find(reports.Select(report => report.SourcePath).ToList());
         var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
+        bool mayMove = mode != CopyMode.RecycleBin || previewOnly || MayMoveCopies(copies);
         for (int index = 0; index < reports.Length; index++)
         {
             var report = reports[index];
@@ -37,8 +39,13 @@ public static class LibraryChecks
             }
 
             report.ExactCopyOf = relativeByPath[original];
+            if (mode == CopyMode.Keep)
+            {
+                continue;
+            }
+
             report.Status = FileStatus.Skipped;
-            report.Reason = CopyReason(report, mode, previewOnly);
+            report.Reason = CopyReason(report, mode, previewOnly, mayMove);
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
             skipped.Add(index);
         }
@@ -46,9 +53,25 @@ public static class LibraryChecks
         return skipped;
     }
 
-    private static string CopyReason(FileReport report, CopyMode mode, bool previewOnly)
+    /// <summary>Asks before Process moves copies to the Recycle Bin; true when there is nothing to ask (no window, or no copy that can be moved).</summary>
+    private static bool MayMoveCopies(Dictionary<string, string> copies)
     {
-        string reason = $"Exact copy of {report.ExactCopyOf}";
+        var movable = copies.Where(copy => RecycleBin.HasRecycleBin(copy.Key)).ToList();
+        var question = RecycleBinQuestion.Current;
+        if (movable.Count == 0 || question == null)
+        {
+            return true;
+        }
+
+        // Only the originals of copies that really can move are named.
+        var keptNames = movable.Select(copy => Path.GetFileName(copy.Value)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase).ToList();
+        return question.Ask(movable.Count, keptNames);
+    }
+
+    private static string CopyReason(FileReport report, CopyMode mode, bool previewOnly, bool mayMove)
+    {
+        string reason = $"{ExactCopyReasonStart} {report.ExactCopyOf}";
         if (mode != CopyMode.RecycleBin)
         {
             return reason + ".";
@@ -57,6 +80,11 @@ public static class LibraryChecks
         if (previewOnly)
         {
             return reason + "; Process moves it to the Recycle Bin.";
+        }
+
+        if (!mayMove)
+        {
+            return reason + "; you chose not to move it to the Recycle Bin.";
         }
 
         string problem = RecycleBin.Move(report.SourcePath);
@@ -79,11 +107,15 @@ public static class LibraryChecks
             .Where(group => group.Count() > 1);
         foreach (var group in groups)
         {
-            var ordered = group.OrderBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            // An exact copy comes after its original, whatever the names are ("Alpha copy.gp" sorts before "Alpha.gp").
+            var ordered = group.OrderBy(report => report.ExactCopyOf.Length > 0)
+                .ThenBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
             string? originalText = MusicTextOrNull(ordered[0].SourcePath);
             foreach (var report in ordered.Skip(1))
             {
-                if (originalText == null || MusicTextOrNull(report.SourcePath) != originalText)
+                // A song skipped before it was written was already confirmed against its earlier twin.
+                bool decidedBeforeWriting = report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0;
+                if (!decidedBeforeWriting && (originalText == null || MusicTextOrNull(report.SourcePath) != originalText))
                 {
                     continue;
                 }
@@ -121,7 +153,7 @@ public static class LibraryChecks
 
     /// <summary>"Same music as X." or, when the kept file is known, "Same music as X, saved as Y.".</summary>
     public static string SameMusicReason(string original, string savedAs) =>
-        savedAs.Length > 0 ? $"Same music as {original}, saved as {savedAs}." : $"Same music as {original}.";
+        savedAs.Length > 0 ? $"{SameMusicReasonStart} {original}, saved as {savedAs}." : $"{SameMusicReasonStart} {original}.";
 
     /// <summary>The first file the song's written parts have ("and 2 more parts" when it has several), or "" when it wrote none.</summary>
     private static string SavedAsText(FileReport report)
@@ -260,6 +292,13 @@ public static class LibraryChecks
     {
         string? file = part.Outputs.FirstOrDefault(output => !PartWriter.IsSkippedOutputText(output));
         return file == null ? "" : Path.GetFileName(file);
+    }
+
+    /// <summary>True when both files can be read and their music (every note, tempo and time signature) is the same.</summary>
+    public static bool IsSameMusic(string firstPath, string secondPath)
+    {
+        string? firstText = MusicTextOrNull(firstPath);
+        return firstText != null && firstText == MusicTextOrNull(secondPath);
     }
 
     private static string? MusicTextOrNull(string path)

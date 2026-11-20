@@ -229,6 +229,7 @@ public sealed partial class MainViewModel
         var processor = new BatchProcessor();
         RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
         using IDisposable? sizeGuardScope = sizeGuard?.Use();
+        using IDisposable recycleQuestionScope = NewRecycleBinQuestion().Use();
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.

@@ -202,10 +202,12 @@ lower tuning when the music goes lower), the timing is rounded to clean note val
 Use <strong>Whole song → Guitar Pro</strong> to turn a folder of MIDI files into tab.</p>
 <h3 id="library-duplicates-and-catalog">Library: duplicates and catalog</h3>
 <p><strong>Library</strong> tab: <strong>Exact copies</strong> (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
-where they can be restored. <strong>Skip same music</strong> leaves out songs whose music equals an earlier song, even in another
+where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
+Process asks before it moves anything. <strong>Skip same music</strong> leaves out songs whose music equals an earlier song, even in another
 file type. <strong>Write catalog</strong> makes <code>catalog.html</code> and <code>catalog.csv</code> with key, tuning, tempo, length, techniques and
-difficulty level (1–10) for every song; click a column heading in the HTML page to sort. <strong>Filters</strong> process only
-songs with the chosen tunings, keys, tempo or level.</p>
+difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
+<strong>Filters</strong> process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key can be
+written C/Am or C-Am. A tuning that no song has is named in a notice, with the tunings your songs do have.</p>
 <h3 id="practice-speeds">Practice speeds</h3>
 <p><strong>Output</strong> tab → <strong>Speeds (%)</strong>, for example <code>70, 85, 100</code>, writes one set of files per speed (<code>Song - 01 (70%).gp</code>).
 <strong>Speed-up file</strong> also writes one file that plays the part once at each speed, slowest first.</p>

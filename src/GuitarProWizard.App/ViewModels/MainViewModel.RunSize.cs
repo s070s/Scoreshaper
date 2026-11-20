@@ -65,6 +65,16 @@ public sealed partial class MainViewModel
             });
     }
 
+    /// <summary>
+    /// Before Process moves exact copies to the Recycle Bin the run asks once ("Move 2 identical copies to the Recycle Bin?
+    /// Kept: Alpha.atex"); "No" leaves the copies where they are. Preview and other copy settings never ask.
+    /// </summary>
+    private static RecycleBinQuestion NewRecycleBinQuestion()
+    {
+        Dispatcher dispatcher = Application.Current.Dispatcher;
+        return new RecycleBinQuestion(question => dispatcher.Invoke(() => Dialogs.Confirm(question)));
+    }
+
     /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>
     private void ShowRunSizeNotices(BatchResult result, bool previewOnly, RunSizeGuard? sizeGuard)
     {

@@ -70,6 +70,7 @@ public sealed class BatchProcessor
         private readonly HashSet<string>? onlyFiles;
         private HashSet<int> notProcessed = [];
         private PartRegister? register;
+        private readonly SameMusicClaims? sameMusicClaims;
         private readonly int? songLimit;
         private int leftOutByLimit;
         private readonly WatchSession? watchSession;
@@ -87,6 +88,7 @@ public sealed class BatchProcessor
             this.songLimit = songLimit;
             this.onlyFiles = onlyFiles == null ? null : new HashSet<string>(onlyFiles, StringComparer.OrdinalIgnoreCase);
             clock = clockOverride ?? (() => stopwatch.Elapsed);
+            sameMusicClaims = settings.Library.SkipSameMusic ? new SameMusicClaims() : null;
             log = new RunLog();
         }
 
@@ -112,10 +114,12 @@ public sealed class BatchProcessor
                 RelativePath = Path.GetRelativePath(settings.Input.InputFolder, file),
             }).ToArray();
 
-            if (settings.Library.ExactCopies != CopyMode.Keep)
+            // With "Keep" the copies are still looked for when a catalog is written, so it can name each copy's original.
+            if (settings.Library.ExactCopies != CopyMode.Keep || (WantsCatalog && !previewOnly) || settings.Library.SkipSameMusic)
             {
                 Send("Looking for exact copies…", null);
                 notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log);
+                sameMusicClaims?.SetExactCopies(reports.Where(report => report.ExactCopyOf.Length > 0).Select(report => report.RelativePath));
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
                 {
@@ -313,9 +317,12 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index, watchSession?.OwnedBy(report.RelativePath));
+            var processor = new SongProcessor(
+                settings, previewOnly, usedPaths, register, index, ownedPaths: watchSession?.OwnedBy(report.RelativePath), sameMusic: sameMusicClaims);
             var finished = processor.Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
+            // With "Keep" a processed song can still be a copy; the catalog names its original.
+            finished.ExactCopyOf = report.ExactCopyOf;
             reports[index] = finished;
             estimator.FinishFile(index, size);
             string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
@@ -324,8 +331,14 @@ public sealed class BatchProcessor
                 filesDone++;
             }
 
-            // The raw error text is in the "details" column of report.csv, not in the log.
-            log.Write(line);
+            // The raw error text is in the "Details" column of report.csv, not in the log.
+            // A song skipped as the same music is logged after the run, when the file that holds that music is known.
+            bool isLoggedLater = finished.Status == FileStatus.Skipped && finished.SameMusicAs.Length > 0;
+            if (!isLoggedLater)
+            {
+                log.Write(line);
+            }
+
             RecordEstimateCheckpoint();
             Send(null, line, finished.Status);
         }
@@ -387,6 +400,8 @@ public sealed class BatchProcessor
             SaveReport(result, startedAt);
             return result;
         }
+
+        private bool WantsCatalog => settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
 
         /// <summary>Watch folder: the songs whose own files were written over, and the old files of a changed song that were not written again.</summary>
         private void AddWatchLines(BatchResult result)
@@ -461,8 +476,7 @@ public sealed class BatchProcessor
                 }
 
                 ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
-                bool wantsCatalog = settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
-                if (wantsCatalog)
+                if (WantsCatalog)
                 {
                     CatalogWriter.Write(result.ReportFolder, reportFiles);
                 }
@@ -479,6 +493,16 @@ public sealed class BatchProcessor
         private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
             AddResultNotices(result);
+            // Only a run of the whole songs folder knows every song's tuning.
+            bool sawAllSongs = onlyFiles == null && watchSession == null && leftOutByLimit == 0 && !token.IsCancellationRequested;
+            string tuningNotice = sawAllSongs
+                ? new SongFilter(settings.Library).UnknownTuningNotice(result.Files.Select(file => file.Facts).OfType<SongFacts>())
+                : "";
+            if (tuningNotice.Length > 0)
+            {
+                result.Notices.Add(tuningNotice);
+            }
+
             if (unreadableFolders.Count > 0)
             {
                 string names = string.Join(", ", unreadableFolders.Take(MostFoldersNamed));

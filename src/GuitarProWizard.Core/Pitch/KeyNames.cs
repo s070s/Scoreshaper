@@ -72,7 +72,8 @@ public static partial class KeyNames
     }
 
     /// <summary>
-    /// Reads "C/Am", "C", "Am", "Gb/Ebm" or "F#m". Both halves of "X/Ym" must name the same key.
+    /// Reads "C/Am", "C", "Am", "Gb/Ebm" or "F#m"; "C-Am" (the form file names use) is read as "C/Am". Both halves of "X/Ym"
+    /// must name the same key.
     /// </summary>
     public static bool TryParse(string? text, out MusicalKey key)
     {
@@ -82,7 +83,7 @@ public static partial class KeyNames
             return false;
         }
 
-        string[] halves = text.Replace(" ", "").Split('/');
+        string[] halves = text.Replace(" ", "").Replace('-', '/').Split('/');
         if (halves.Length > 2)
         {
             return false;
