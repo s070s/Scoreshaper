@@ -22,7 +22,7 @@ public static class PresetGuide
     private static readonly Dictionary<string, (string Group, string Description)> Guide = new()
     {
         [BuiltInPresets.DefaultPresetName] = (PracticeParts,
-            "Cuts each song into parts of about 16 bars and leaves out music that repeats, so you practise each riff once."),
+            "Cuts each song into parts of about 16 bars and leaves out music that repeats, so you practice each riff once."),
         ["Every 4 bars"] = (PracticeParts, "Cuts each song into parts of 4 bars."),
         ["Every 8 bars"] = (PracticeParts, "Cuts each song into parts of 8 bars."),
         ["Every 16 bars"] = (PracticeParts, "Cuts each song into parts of 16 bars."),

@@ -114,7 +114,7 @@ public static class SplitRules
                 continue;
             }
 
-            string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (repeat block), so this part has {part.Bars.Count} bars.";
+            string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (between repeat signs), so this part has {part.Bars.Count} bars.";
             if (!warnings.Contains(note))
             {
                 warnings.Add(note);

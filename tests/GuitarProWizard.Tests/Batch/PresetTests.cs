@@ -150,6 +150,19 @@ public sealed class PresetTests : IDisposable
         Assert.Contains("Guitar Pro and MIDI", PresetGuide.Describe(BuiltInPresets.DefaultPresetName).Description);
     }
 
+    [Fact]
+    public void PresetDescriptions_UseUsSpellingAndNoProgramWords()
+    {
+        foreach (string preset in BuiltInPresets.Names)
+        {
+            string description = PresetGuide.Describe(preset).Description;
+            Assert.DoesNotContain("practise", description, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Pattern", description, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("practice each riff once", PresetGuide.Describe(BuiltInPresets.DefaultPresetName).Description);
+    }
+
     [Theory]
     [InlineData("Drums only")]
     [InlineData("Backing track without guitars → MIDI")]

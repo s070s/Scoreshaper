@@ -448,7 +448,7 @@ public class SplitMethodTests
         var result = Split(analysis, settings);
 
         Assert.Equal(8, result.Parts[0].Bars.Count);
-        Assert.Equal(["Bars 1-8 kept together (repeat block), so this part has 8 bars."], result.Warnings);
+        Assert.Equal(["Bars 1-8 kept together (between repeat signs), so this part has 8 bars."], result.Warnings);
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public class SplitMethodTests
         var result = Split(analysis, settings);
 
         Assert.Equal(12, result.Parts[0].Bars.Count);
-        Assert.Equal(["Bars 3-10 kept together (repeat block), so this part has 12 bars."], result.Warnings);
+        Assert.Equal(["Bars 3-10 kept together (between repeat signs), so this part has 12 bars."], result.Warnings);
     }
 
     [Fact]

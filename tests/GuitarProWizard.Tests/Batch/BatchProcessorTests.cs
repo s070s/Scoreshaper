@@ -317,7 +317,7 @@ public sealed class BatchProcessorTests : IDisposable
         var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(2, second.Skipped);
-        Assert.Contains(second.Notices, notice => notice.StartsWith("2 songs were skipped because the output files already exist", StringComparison.Ordinal));
+        Assert.Contains(second.Notices, notice => notice.StartsWith("2 songs were skipped because their files already exist", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public static class ReportWriter
 
     private static readonly string[] Header =
     [
-        "Song", "New files", "Status", "Bars", "Section", "Cut at", "Patterns", "Left-out repeats",
+        "Song", "New files", "Status", "Bars", "Section", "Cut at", "Repeats", "Left-out repeats",
         "Same as", "Tracks", "Key", "Level", "Pitch changes", "Warnings", "Reason", "Time taken (s)", "Details",
     ];
 

@@ -118,8 +118,8 @@ public static class Program
         var progress = new ConsoleProgress();
         var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token, onlyFiles);
         // A dry run writes nothing, so its "successful" songs are only planned.
-        string doneWord = dryRun ? "Planned" : "Successful";
-        Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Cancelled {result.Cancelled}");
+        string doneWord = dryRun ? "Planned" : "Done";
+        Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         result.Notices.ForEach(Console.WriteLine);
         foreach (var file in result.SongsNeedingKeyChoice)
