@@ -30,6 +30,10 @@ public partial class MainWindow : Window
     private const double DropZoneHeight = 56;
     private const double CompactDropZoneHeight = 36;
     private const double CompactResultsMinHeight = 200;
+    private const double BarHeight = 64;
+    private const double CompactBarHeight = 52;
+    private const double DetailsHeight = 96;
+    private const double CompactDetailsHeight = 44;
     private const string CompactCountPart = "CompactCount";
 
     /// <summary>True while the one-line layout shows the page (not All settings): the results table then keeps at least its minimum height.</summary>
@@ -117,8 +121,16 @@ public partial class MainWindow : Window
             ActionBar.BorderThickness = new Thickness(0);
             ActionBar.Padding = new Thickness(0);
             ActionBar.Margin = new Thickness(0, 8, 0, 0);
-            ResultsHeader.Margin = new Thickness(12, 8, 12, 4);
+            ResultsHeader.Margin = new Thickness(12, 6, 12, 2);
+            ChipsRow.Margin = new Thickness(0, 4, 0, 0);
+            DetailsFooter.Visibility = Visibility.Collapsed;
+            BarDetailsLink.Visibility = Visibility.Visible;
             CardTitleText.FontSize = (double)FindResource("BodyFontSize");
+            NowPlayingBar.Height = CompactBarHeight;
+            DetailsStrip.MaxHeight = CompactDetailsHeight;
+            DetailsStrip.Margin = new Thickness(16, 4, 16, 0);
+            NowPlayingBar.Margin = new Thickness(0);
+            JumpHintText.Visibility = Visibility.Collapsed;
         }
         else
         {
@@ -127,7 +139,15 @@ public partial class MainWindow : Window
             ActionBar.Padding = new Thickness(12);
             ActionBar.Margin = new Thickness(0, 12, 0, 0);
             ResultsHeader.Margin = new Thickness(16, 12, 16, 8);
+            ChipsRow.Margin = new Thickness(0, 12, 0, 0);
+            DetailsFooter.Visibility = Visibility.Visible;
+            BarDetailsLink.Visibility = Visibility.Collapsed;
             CardTitleText.FontSize = (double)FindResource("SubtitleFontSize");
+            NowPlayingBar.Height = BarHeight;
+            DetailsStrip.MaxHeight = DetailsHeight;
+            DetailsStrip.Margin = new Thickness(16, 8, 16, 0);
+            NowPlayingBar.Margin = new Thickness(0, 8, 0, 0);
+            JumpHintText.Visibility = Visibility.Visible;
         }
 
         // The notices above the table sit closer together in the narrow layout.

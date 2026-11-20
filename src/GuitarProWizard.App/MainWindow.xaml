@@ -1049,23 +1049,14 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"
                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Grid.Column="1" x:Name="PlanText" Text="{Binding PlanText}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="1" x:Name="PlanText" Text="{Binding PlanLine}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                 <Button Grid.Column="2" Content="Process" MinWidth="64" Margin="12,0,0,0" Command="{Binding ProcessCommand}" AutomationProperties.Name="Process now"
                         ToolTip="Make the files now." />
               </Grid>
               <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
-              <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                    <Style.Triggers>
-                      <Trigger Property="Text" Value="">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                      </Trigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-              <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
+              <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
+                         Style="{StaticResource Caption}" Visibility="{Binding ShowSizeLine, Converter={StaticResource ShowWhenTrue}}" />
+              <WrapPanel x:Name="ChipsRow" Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
                 <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
                         ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
                   <StackPanel Orientation="Horizontal">
@@ -1141,7 +1132,17 @@
 
             <!-- The table: one row for each song (its parts open under it) and a row for each part with a play icon. -->
             <Grid Grid.Row="1" Margin="8,0,8,0">
+              <!-- The table is out of the way while the key choices show. -->
               <DockPanel>
+                <DockPanel.Style>
+                  <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsKeysViewOpen}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DockPanel.Style>
                 <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}">
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
@@ -1161,6 +1162,17 @@
                       </Style.Triggers>
                     </Style>
                   </DataGrid.Style>
+                  <DataGrid.Resources>
+                    <Style TargetType="TextBlock" x:Key="CellText">
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </DataGrid.Resources>
+                  <DataGrid.CellStyle>
+                    <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                      <Setter Property="Padding" Value="8,0" />
+                      <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+                  </DataGrid.CellStyle>
                   <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                       <Setter Property="AutomationProperties.Name" Value="{Binding Path=., Mode=OneWay}" />
@@ -1179,7 +1191,7 @@
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                           <Grid>
-                            <Button Width="28" Height="28" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
                                     Background="Transparent" BorderThickness="0"
                                     Command="{Binding DataContext.ToggleSongCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding PartText, StringFormat=Show or hide the parts of {0}}"
@@ -1197,7 +1209,7 @@
                                 </TextBlock.Style>
                               </TextBlock>
                             </Button>
-                            <Button Width="28" Height="28" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
                                     Command="{Binding DataContext.PlayRowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding PlayButtonName}" ToolTip="{Binding PlayButtonName}"
                                     Visibility="{Binding CanPlay, Converter={StaticResource ShowWhenTrue}}">
@@ -1212,16 +1224,18 @@
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding File}" />
+                          <Setter Property="VerticalAlignment" Value="Center" />
                           <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                         </Style>
                       </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" Width="Auto" />
+                    <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" Width="Auto" ElementStyle="{StaticResource CellText}" />
                     <!-- "5 parts" on a song row, the section on a part row; the plain reason on a song that has no parts. Failed reasons show in full. -->
                     <DataGridTextColumn Header="Section" Binding="{Binding SectionText}" Width="*">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding SectionText}" />
+                          <Setter Property="VerticalAlignment" Value="Center" />
                           <Setter Property="TextWrapping" Value="Wrap" />
                           <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                           <Setter Property="MaxHeight" Value="40" />
@@ -1269,8 +1283,8 @@
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="Auto" />
-                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="Auto" />
+                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="Auto" ElementStyle="{StaticResource CellText}" />
                   </DataGrid.Columns>
                 </DataGrid>
               </DockPanel>
@@ -1347,7 +1361,7 @@
             </Grid>
 
             <!-- The details strip: the other columns of the selected row. -->
-            <Border Grid.Row="2" Margin="16,8,16,0" Padding="12,6" MaxHeight="96" CornerRadius="{StaticResource ControlRadius}"
+            <Border x:Name="DetailsStrip" Grid.Row="2" Margin="16,8,16,0" Padding="12,6" MaxHeight="96" CornerRadius="{StaticResource ControlRadius}"
                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" AutomationProperties.Name="Details of the selected row"
                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource ShowWhenTrue}}">
               <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -1364,7 +1378,7 @@
             </Border>
 
             <!-- The Now playing bar: fixed height and fixed places, so it never wraps or moves with the window width. -->
-            <Border Grid.Row="3" Height="64" Margin="0,8,0,0" Padding="16,0" BorderThickness="0,1,0,0"
+            <Border x:Name="NowPlayingBar" Grid.Row="3" Height="64" Margin="0,8,0,0" Padding="16,0" BorderThickness="0,1,0,0"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -1374,18 +1388,19 @@
                   <ColumnDefinition Width="112" />
                 </Grid.ColumnDefinitions>
                 <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
-                <Button Grid.Column="0" Style="{StaticResource IconButton}" Width="40" Height="40" Content="&#xE768;"
+                <Button Grid.Column="0" Width="40" Height="40"
                         Command="{Binding PlayCommand}" AutomationProperties.Name="{Binding PlayButtonText}"
                         ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True">
-                  <Button.Resources>
+                  <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                      <Setter Property="Content" Value="&#xE768;" />
                       <Style.Triggers>
                         <DataTrigger Binding="{Binding IsPlayingSound}" Value="True">
                           <Setter Property="Content" Value="&#xE71A;" />
                         </DataTrigger>
                       </Style.Triggers>
                     </Style>
-                  </Button.Resources>
+                  </Button.Style>
                 </Button>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                   <TextBlock Text="{Binding NowPlayingTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
@@ -1428,13 +1443,17 @@
                 </Grid>
                 <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
                   <TextBlock Text="{Binding PreviewTimeText}" TextAlignment="Right" />
-                  <TextBlock Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
+                  <TextBlock x:Name="JumpHintText" Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
+                  <!-- In the one-line layout the Details link of the card moves here, under the time. -->
+                  <TextBlock x:Name="BarDetailsLink" TextAlignment="Right" Visibility="Collapsed">
+                    <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
+                  </TextBlock>
                 </StackPanel>
               </Grid>
             </Border>
 
             <!-- The log of the run opens on its own page. -->
-            <Border Grid.Row="4" Padding="16,6,16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <Border x:Name="DetailsFooter" Grid.Row="4" Padding="16,6,16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <TextBlock>
                 <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
               </TextBlock>

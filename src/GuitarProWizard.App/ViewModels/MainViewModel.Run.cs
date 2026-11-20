@@ -110,10 +110,16 @@ public sealed partial class MainViewModel
 
     /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPlanText))]
+    [NotifyPropertyChangedFor(nameof(HasPlanText), nameof(PlanLine), nameof(ShowSizeLine))]
     private string planText = "";
 
     public bool HasPlanText => PlanText.Length > 0;
+
+    /// <summary>The plan sentence with the file count after it ("Process will write 120 files ..."), in one line of the card header.</summary>
+    public string PlanLine => PlanText.Length == 0 ? "" : RunSizeNotice.Length == 0 ? PlanText : $"{PlanText} {RunSizeNotice}";
+
+    /// <summary>The size lines get a line of their own only when there is no plan line to hold them.</summary>
+    public bool ShowSizeLine => !HasPlanText && RunSizeNotice.Length > 0;
 
     /// <summary>The notices of the last run that need attention (shown above the table), each with its own look and button; none when all is well.</summary>
     public ObservableCollection<NoticeItem> RunNotices { get; } = [];

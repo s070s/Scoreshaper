@@ -132,6 +132,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        if (row.HasParts)
+        {
+            // A song row has no notes of its own: its parts do.
+            switchPending = false;
+            PreviewHint = NoPartHint;
+            return;
+        }
+
         if (row.WhyNotPlayable.Length > 0)
         {
             switchPending = false;

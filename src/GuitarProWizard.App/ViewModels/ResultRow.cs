@@ -10,7 +10,11 @@ namespace GuitarProWizard.App.ViewModels;
 public enum StatusLevel { None, Good, Neutral, Check, Failed }
 
 /// <summary>One label and value of the details strip.</summary>
-public sealed record DetailLine(string Label, string Value);
+public sealed record DetailLine(string Label, string Value)
+{
+    /// <summary>What a screen reader reads for the line.</summary>
+    public override string ToString() => $"{Label}: {Value}";
+}
 
 /// <summary>
 /// One row of the results table: a song row (the header of its parts, which can be opened and closed) or one part of a song.
@@ -188,7 +192,8 @@ public sealed partial class ResultRow : ObservableObject
     private static ResultRow SongRowOf(FileReport file, ReportRow? songRow, int partCount)
     {
         DoneKind doneKind = file.DoneKind;
-        bool isPlainDone = file.Status is FileStatus.Success or FileStatus.Pending && doneKind == DoneKind.Plain;
+        // The parts below a song row say "Done"; a song without parts (a catalog run) says it itself.
+        bool isPlainDone = file.Status is FileStatus.Success or FileStatus.Pending && doneKind == DoneKind.Plain && partCount > 0;
         string reason = songRow?.Reason ?? file.Reason;
         return new ResultRow
         {
