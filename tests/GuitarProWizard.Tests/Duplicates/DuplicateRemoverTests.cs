@@ -189,6 +189,24 @@ public class DuplicateRemoverTests
     }
 
     [Fact]
+    public void NumberWrittenParts_NumbersOnlyThePartsThatStayAndPointsToTheirNewNumbers()
+    {
+        var parts = new List<PartPlan>
+        {
+            new() { PartNumber = 1 },
+            new() { PartNumber = 2, SameAs = "Part 1" },
+            new() { PartNumber = 3 },
+            new() { PartNumber = 4, SameAs = "Part 3" },
+            new() { PartNumber = 5 },
+        };
+
+        DuplicateRemover.NumberWrittenParts(parts);
+
+        Assert.Equal([1, 0, 2, 0, 3], parts.Select(part => part.PartNumber));
+        Assert.Equal(["", "Part 1", "", "Part 2", ""], parts.Select(part => part.SameAs));
+    }
+
+    [Fact]
     public void RemoveRepeats_LargeSongIsFast()
     {
         const int barCount = 320;

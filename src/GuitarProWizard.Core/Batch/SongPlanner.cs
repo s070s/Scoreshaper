@@ -61,6 +61,7 @@ public static class SongPlanner
             var barsBefore = job.Parts.SelectMany(part => part.Bars).ToHashSet();
             bool insideParts = mode != DuplicateRemovalMode.RepeatedParts;
             DuplicateRemover.RemoveAfterSplitting(job.Parts, analysis, settings.Match, settings.Duplicates, insideParts);
+            DuplicateRemover.NumberWrittenParts(job.Parts);
             barsBefore.ExceptWith(job.Parts.SelectMany(part => part.Bars));
             removedOnPurpose.UnionWith(barsBefore);
         }

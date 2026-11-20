@@ -23,8 +23,24 @@ public sealed class ResultRow
     /// <summary>The instrument (family or track) when each gets its own files, otherwise "".</summary>
     public string Group { get; init; } = "";
 
-    /// <summary>The Part cell: the part's number ("Guitar · 3" when the output is per instrument), or "(song)" for a row about the whole song (for example one that failed).</summary>
-    public string PartText => Part.Length == 0 ? SongRowText : Group.Length > 0 ? $"{Group} · {Part}" : Part;
+    /// <summary>True for a row about the whole song (for example one that failed), not about one part.</summary>
+    public bool IsSongRow { get; init; }
+
+    /// <summary>
+    /// The Part cell: the part's number ("Guitar · 3" when the output is per instrument), "(song)" for a row about the
+    /// whole song, and no number for a part left out as a repeat (only written parts are numbered).
+    /// </summary>
+    public string PartText => IsSongRow ? SongRowText : PartLabel();
+
+    private string PartLabel()
+    {
+        if (Part.Length == 0)
+        {
+            return Group;
+        }
+
+        return Group.Length > 0 ? $"{Group} · {Part}" : Part;
+    }
 
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";
@@ -62,6 +78,7 @@ public sealed class ResultRow
     private static ResultRow FromSong(ReportRow row) => new()
     {
         File = DisplayName(row.File),
+        IsSongRow = true,
         Key = row.File.KeyText,
         Level = row.File.LevelText,
         Status = StatusText(row.File.Status, row.DoneKind),
@@ -74,7 +91,8 @@ public sealed class ResultRow
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
         File = DisplayName(row.File),
-        Part = part.PartNumber.ToString(CultureInfo.InvariantCulture),
+        // A part left out as a repeat has no number: only the parts that are written are numbered.
+        Part = part.PartNumber > 0 ? part.PartNumber.ToString(CultureInfo.InvariantCulture) : "",
         Group = part.Group,
         OriginalBars = part.OriginalBars,
         Section = part.Section,

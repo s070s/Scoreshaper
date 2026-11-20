@@ -1,0 +1,95 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Batch;
+
+/// <summary>
+/// Plain sentences about the size of a run: how many files Process will write (from a Preview), the question before a
+/// very large run, and the note that "Every N beats" left cuts out to keep held notes whole.
+/// </summary>
+public static partial class RunSizeNotices
+{
+    /// <summary>Process asks before writing more files than this.</summary>
+    public const int AskAboveFiles = 2000;
+
+    [GeneratedRegex(@"(\d+) " + BeatChunker.LeftOutCutsText)]
+    private static partial Regex LeftOutCutsPattern();
+
+    /// <summary>
+    /// The new files a Preview plans: the names Process would use, without the ones that exist and are skipped.
+    /// songLimit = the Demo's songs per run: only the first songs by name are counted (an estimate: the Demo counts saved songs).
+    /// </summary>
+    public static int CountFilesToWrite(BatchResult preview, int? songLimit = null) =>
+        SongsCounted(preview, songLimit).Sum(PlannedFilesOf);
+
+    /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "about" in the Demo; "" when nothing would be written.</summary>
+    public static string FileCountLine(BatchResult preview, int? songLimit = null)
+    {
+        int files = CountFilesToWrite(preview, songLimit);
+        if (files == 0)
+        {
+            return "";
+        }
+
+        var songsToWrite = SongsCounted(preview, songLimit).Where(file => PlannedFilesOf(file) > 0).ToList();
+        int songs = songsToWrite.Count;
+        int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
+        string about = songLimit == null ? "" : "about ";
+        return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}, {Count(parts, "part")}).";
+    }
+
+    /// <summary>The question in the middle of a run that reaches the limit without a Preview having shown it.</summary>
+    public static string MidRunAskText(int filesWritten, string saveFolder) =>
+        $"This run has written {Count(filesWritten, "file")} and would write more into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
+
+    public static string StoppedLine(int filesWritten) =>
+        $"You stopped the run before it wrote more files: {Count(filesWritten, "file")} {(filesWritten == 1 ? "was" : "were")} written, the rest was not.";
+
+    private static IEnumerable<FileReport> SongsCounted(BatchResult preview, int? songLimit) =>
+        songLimit is int limit
+            ? preview.Files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Take(limit)
+            : preview.Files;
+
+    public static string AskText(int fileCount, string saveFolder) =>
+        $"This will write {Count(fileCount, "file")} into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
+
+    /// <summary>
+    /// "Every N beats" never cuts a held note, so some cuts are left out and those parts are longer; each song says so in
+    /// its Notes, and this is the one sentence for the whole run. "" when no cut was left out.
+    /// </summary>
+    public static string HeldNoteLine(BatchResult result)
+    {
+        int songs = 0;
+        int cuts = 0;
+        foreach (var file in result.Files)
+        {
+            int songCuts = file.Warnings.Sum(CutsLeftOutIn);
+            songs += songCuts > 0 ? 1 : 0;
+            cuts += songCuts;
+        }
+
+        if (cuts == 0)
+        {
+            return "";
+        }
+
+        return $"Held notes are never cut: {Count(cuts, "cut")} in {Count(songs, "song")} {(cuts == 1 ? "was" : "were")} left out, so those parts are longer than the beats you asked for.";
+    }
+
+    private static int CutsLeftOutIn(string warning)
+    {
+        Match match = LeftOutCutsPattern().Match(warning);
+        return match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+    }
+
+    private static int PlannedFilesOf(FileReport file) =>
+        file.Status == FileStatus.Failed ? 0 : file.Parts.Sum(PlannedFilesOf);
+
+    // A preview part with something to write is Pending; a skipped name is only a file name, a planned one is a full path.
+    private static int PlannedFilesOf(PartReport part) =>
+        part.Status == FileStatus.Pending ? part.Outputs.Count(Path.IsPathRooted) : 0;
+
+    private static string Count(int number, string word) =>
+        $"{number.ToString("N0", CultureInfo.InvariantCulture)} {word}{(number == 1 ? "" : "s")}";
+}
