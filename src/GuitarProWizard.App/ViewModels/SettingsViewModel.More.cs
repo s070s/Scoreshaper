@@ -1,3 +1,5 @@
+using System.IO;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -125,6 +127,7 @@ public sealed partial class SettingsViewModel
             {
                 OnPropertyChanged(nameof(UsesFilePerTrack));
                 OnPropertyChanged(nameof(FolderPerTrack));
+                OnPropertyChanged(nameof(FileNameExample));
             }
         }
     }
@@ -200,13 +203,93 @@ public sealed partial class SettingsViewModel
     {
         // Shown unticked while not used, so the screen never shows a choice that has no effect.
         get => settings.Output.FolderPerTrack && UsesFilePerTrack;
-        set => SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public string FileNameTemplate
     {
         get => settings.Output.FileNameTemplate;
-        set => SetProperty(settings.Output.FileNameTemplate, value, settings.Output, (output, newValue) => output.FileNameTemplate = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.FileNameTemplate, value, settings.Output, (output, newValue) => output.FileNameTemplate = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
+    }
+
+    private const string ExampleSongName = "Demo Song";
+    private const int MostFilesLookedAtForExample = 500;
+
+    // The first song is looked up again only when the songs folder or the file types change.
+    private string exampleSongKey = "";
+    private string exampleSongName = ExampleSongName;
+
+    /// <summary>
+    /// "Example: Song - 01 - Intro" for the first song in the songs folder ("Demo Song" while there is none); "" while the
+    /// template is empty or holds a name that is not a variable (the red line says what is wrong).
+    /// </summary>
+    public string FileNameExample
+    {
+        get
+        {
+            string template = settings.Output.FileNameTemplate;
+            if (string.IsNullOrWhiteSpace(template) || FileNamer.UnknownNames(template).Count > 0)
+            {
+                return "";
+            }
+
+            // Files per track without a track folder name the track in the file (as the run does).
+            if (UsesFilePerTrack && !FolderPerTrack)
+            {
+                template = FileNamer.TemplateWithTrack(template);
+            }
+
+            return $"Example: {FileNamer.Example(template, FirstSongName())}";
+        }
+    }
+
+    private string FirstSongName()
+    {
+        string folder = FolderPaths.Clean(settings.Input.InputFolder);
+        string key = $"{folder}|{settings.Input.IncludeSubfolders}|{string.Join(",", settings.Input.FileTypes)}";
+        if (key == exampleSongKey)
+        {
+            return exampleSongName;
+        }
+
+        exampleSongKey = key;
+        exampleSongName = FindFirstSongName(folder) ?? ExampleSongName;
+        return exampleSongName;
+    }
+
+    /// <summary>The name (without ending) of the first song file in the folder, cut like {song}; null when there is none.</summary>
+    private string? FindFirstSongName(string folder)
+    {
+        if (folder.Length == 0 || !Directory.Exists(folder))
+        {
+            return null;
+        }
+
+        // Only the first files are looked at, so a huge folder (a whole drive) never makes the window wait.
+        var options = new EnumerationOptions { RecurseSubdirectories = settings.Input.IncludeSubfolders, IgnoreInaccessible = true };
+        try
+        {
+            string? firstSong = Directory.EnumerateFiles(folder, "*", options)
+                .Take(MostFilesLookedAtForExample)
+                .FirstOrDefault(path => settings.Input.FileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+            return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     public ExistingFileMode IfFileExists

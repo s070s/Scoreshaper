@@ -52,4 +52,15 @@ public class OutputFileGroupsTests
         Assert.Equal(["Bass", "Guitars"], groups.Select(group => group.Name));
         Assert.Equal([1, 2], groups[1].TrackIndexes);
     }
+
+    [Theory]
+    [InlineData("Bass", "Bass", true, true)]
+    [InlineData("bass", "Bass", true, true)]
+    [InlineData("Bass", "Bass", false, false)]
+    [InlineData("Bass guitar", "Bass", true, false)]
+    [InlineData("", "Bass", true, false)]
+    public void InstrumentFolderNamesGroup_OnlyWhenTheFirstFolderIsTheGroupItself(string group, string instrument, bool instrumentFirst, bool expected)
+    {
+        Assert.Equal(expected, OutputFileGroups.InstrumentFolderNamesGroup(group, instrument, instrumentFirst));
+    }
 }

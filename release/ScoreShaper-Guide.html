@@ -209,7 +209,7 @@ difficulty level (1–10) for every song; the HTML page has a search box and sor
 <strong>Filters</strong> process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key can be
 written C/Am or C-Am. A tuning that no song has is named in a notice, with the tunings your songs do have.</p>
 <h3 id="practice-speeds">Practice speeds</h3>
-<p><strong>Output</strong> tab → <strong>Speeds (%)</strong>, for example <code>70, 85, 100</code>, writes one set of files per speed (<code>Song - 01 (70%).gp</code>).
+<p><strong>Output</strong> tab → <strong>Speeds (%)</strong>, for example <code>70, 85, 100</code>, writes one set of files per speed (<code>Song - 01 (70%).gp</code>); the full-speed file is named <code>Song - 01 (100%).gp</code>, so it sorts with the others.
 <strong>Speed-up file</strong> also writes one file that plays the part once at each speed, slowest first.</p>
 <h3 id="watch-folder-new-songs-are-processed-by-themselves">Watch folder: new songs are processed by themselves</h3>
 <ol>
@@ -281,8 +281,8 @@ synth sound.</p>
 <p><strong>Notation</strong> – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the <strong>Printed sheets</strong> settings.</p>
 <p><strong>Output</strong> – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
-track, folder per instrument first, the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
-<code>{level}</code> …), practice speeds, and what to do when a file exists (skip, overwrite, add a number).</p>
+track, instrument folders (Guitars, Bass…), the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
+<code>{level}</code> …; a misspelled name is marked in red and a grey line shows an example), practice speeds, and what to do when a file exists (skip, overwrite, add a number).</p>
 <p><strong>Library</strong> – exact copies, same music, catalog and filters.</p>
 <h2 id="presets">Presets <a class="top" href="#contents">Contents</a></h2>
 <p>ScoreShaper comes with 42 presets in groups: <strong>Practice parts</strong>, <strong>Leave out repeated music</strong>, <strong>Whole songs</strong>,

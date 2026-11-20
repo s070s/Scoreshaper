@@ -11,6 +11,7 @@ public sealed class ResultRow
     private const string NoteSeparator = "; ";
     private const string SongRowText = "(song)";
     private const string FailedMark = "✗ ";
+    private const string NameShortenedNote = "File name shortened to fit";
 
     /// <summary>The song's path inside the songs folder: the key of the row (the table shows SongName, its tooltip shows this).</summary>
     public string File { get; init; } = "";
@@ -107,7 +108,7 @@ public sealed class ResultRow
         Status = StatusText(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
-        Notes = JoinNotes(part.LeftOutSummary, row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
+        Notes = JoinNotes(part.LeftOutSummary, row.Reason, WarningsWithNameNote(row, part)),
         OutputPaths = [.. part.Outputs],
         WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
     };
@@ -115,6 +116,13 @@ public sealed class ResultRow
     /// <summary>The song's one tempo, or 0 when it changes (a speed file's BPM would then only be right for part of it).</summary>
     private static int TempoOf(FileReport file) =>
         file.Facts is { } facts && facts.LowestTempo == facts.HighestTempo ? facts.MainTempo : 0;
+
+    /// <summary>The part's warnings (and the song's pitch changes on its first part), then the note about a shortened file name.</summary>
+    private static IReadOnlyList<string> WarningsWithNameNote(ReportRow row, PartReport part)
+    {
+        IEnumerable<string> notes = IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings;
+        return part.NameShortened ? [.. notes, NameShortenedNote] : [.. notes];
+    }
 
     /// <summary>The song's pitch changes are shown once, on its first part.</summary>
     private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;

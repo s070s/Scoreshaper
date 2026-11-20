@@ -19,8 +19,11 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 {
     public const string SpeedUpLabel = "speed-up";
 
-    /// <summary>Added to file names: " (70%)" for a practice speed, " (speed-up)", or "" at full speed.</summary>
-    public string NameSuffix => IsSpeedUp ? $" ({SpeedUpLabel})" : Speed == PracticeSpeeds.FullSpeed ? "" : $" ({Speed}%)";
+    /// <summary>True when the part has files at other speeds too: the full-speed file is then named "(100%)", so it sorts with its siblings.</summary>
+    public bool HasOtherSpeeds { get; init; }
+
+    /// <summary>Added to file names: " (70%)" for a practice speed, " (speed-up)", "" at full speed (" (100%)" next to other speeds).</summary>
+    public string NameSuffix => IsSpeedUp ? $" ({SpeedUpLabel})" : Speed == PracticeSpeeds.FullSpeed && !HasOtherSpeeds ? "" : $" ({Speed}%)";
 }
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>

@@ -472,7 +472,7 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
-        var variants = PlanOutputs(report, song, job, part);
+        var variants = PlanOutputs(report, song, job, part, partReport);
         if (previewOnly)
         {
             PreviewOutputs(variants, partReport);
@@ -689,17 +689,17 @@ public sealed partial class SongProcessor
     }
 
     /// <summary>The files of one part: one set per practice speed, and the speed-up file when it is on.</summary>
-    private List<OutputVariant> PlanOutputs(FileReport report, LoadedSong song, SongJob job, PartPlan part)
+    private List<OutputVariant> PlanOutputs(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport)
     {
         var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
-        var variants = speeds.Select(speed => new OutputVariant(speed, false, [])).ToList();
+        var variants = speeds.Select(speed => new OutputVariant(speed, false, []) { HasOtherSpeeds = speeds.Count > 1 }).ToList();
         if (settings.Practice.SpeedUpFile && speeds.Count > 1)
         {
             variants.Add(new OutputVariant(PracticeSpeeds.FullSpeed, true, []));
         }
 
         // The speed-up file plays the part several times; a printed sheet of it would only repeat the part.
-        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
+        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, partReport, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
     }
 
     /// <summary>The song's markers in the part; "Part 02" when it has none and the song is written in several parts.</summary>
@@ -713,7 +713,7 @@ public sealed partial class SongProcessor
         return $"Part {writtenParts.IndexOf(part) + 1:00}";
     }
 
-    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, string nameSuffix, bool includeSheet)
+    private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport, string nameSuffix, bool includeSheet)
     {
         string songName = SongNameOf(report.SourcePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
@@ -732,13 +732,40 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         AddSongValues(values, report);
-        string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes));
+        string instrument = PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes);
+        string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
+        string template = FileTemplateFor(job.Group.Name, instrument);
+        string renderedName = FileNamer.Render(template, values);
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
-        string baseName = FileNamer.FitFileName(folder, FileNamer.Render(settings.Output.FileNameTemplate, values), nameSuffix + longestExtension) + nameSuffix;
+        string fittedName = FileNamer.FitFileName(folder, renderedName, nameSuffix + longestExtension);
+        bool songNameUsed = settings.Output.FolderPerSong || FileNamer.HasVariable(template, "song");
+        bool titleUsed = FileNamer.HasVariable(template, "title") && FileNamer.NeedsShortening(song.Score.Title ?? "");
+        bool songNameShortened = songNameUsed && FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(report.SourcePath));
+        partReport.NameShortened |= songNameShortened || titleUsed || fittedName.Length < renderedName.Length;
+        string baseName = fittedName + nameSuffix;
         return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
     }
+
+    /// <summary>The file name template; files per track or family without a folder for the group name the group in the file instead.</summary>
+    private string FileTemplateFor(string groupName, string instrument)
+    {
+        string template = settings.Output.FileNameTemplate;
+        if (groupName.Length == 0 || GroupHasFolder(groupName, instrument))
+        {
+            return template;
+        }
+
+        return FileNamer.TemplateWithTrack(template);
+    }
+
+    /// <summary>True when the group's name is a folder of its own: the track folder, or the first folder for the instrument.</summary>
+    private bool GroupHasFolder(string groupName, string instrument) =>
+        UsesGroupFolder(groupName) || (settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true));
+
+    private bool UsesGroupFolder(string groupName) =>
+        settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether && groupName.Length > 0;
 
     /// <summary>Artist, album, key, tunings, tempo and level for the file name, from the song's facts.</summary>
     private static void AddSongValues(FileNameValues values, FileReport report)
@@ -787,8 +814,9 @@ public sealed partial class SongProcessor
             folder = Path.Combine(folder, FileNamer.SafeName(songName));
         }
 
-        bool perGroup = settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether;
-        if (perGroup && groupName.Length > 0)
+        // With "Instrument folders (Guitars, Bass...)" a group folder named like the instrument (Bass\...\Bass) would only repeat it.
+        bool instrumentRepeated = settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true);
+        if (UsesGroupFolder(groupName) && !instrumentRepeated)
         {
             folder = Path.Combine(folder, FileNamer.SafeName(FileNamer.Shorten(groupName, FileNamer.MaxSongNameLength)));
         }

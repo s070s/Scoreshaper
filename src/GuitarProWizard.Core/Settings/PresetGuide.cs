@@ -79,12 +79,18 @@ public static class PresetGuide
     {
         if (Guide.TryGetValue(name, out var guide))
         {
-            return new PresetInfo(name, guide.Group, guide.Description);
+            return new PresetInfo(name, guide.Group, guide.Description + TwoFormatsSentence(name));
         }
 
         string description = name == BuiltInPresets.CustomPresetName ? CustomDescription : MyPresetDescription;
         return new PresetInfo(name, MyPresetsGroup, description);
     }
+
+    private const string TwoFormatsText = " Saves each file as Guitar Pro and MIDI.";
+
+    /// <summary>The ending for a preset that saves both formats, which is the default, so the files it makes are no surprise.</summary>
+    private static string TwoFormatsSentence(string name) =>
+        BuiltInPresets.Create(name).Output.Format == OutputFormat.GuitarProAndMidi ? TwoFormatsText : "";
 
     /// <summary>True when every built-in preset has its own description (checked by a test).</summary>
     public static bool DescribesEveryBuiltInPreset() => BuiltInPresets.Names.All(Guide.ContainsKey);

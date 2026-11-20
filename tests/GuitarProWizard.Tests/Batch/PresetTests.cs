@@ -138,6 +138,18 @@ public sealed class PresetTests : IDisposable
         Assert.Contains("many small files", PresetGuide.Describe(preset).Description);
     }
 
+    [Fact]
+    public void PresetDescriptions_SayGuitarProAndMidiExactlyWhenThePresetSavesBoth()
+    {
+        foreach (string preset in BuiltInPresets.Names)
+        {
+            bool savesBoth = BuiltInPresets.Create(preset).Output.Format == OutputFormat.GuitarProAndMidi;
+            Assert.Equal(savesBoth, PresetGuide.Describe(preset).Description.Contains("Guitar Pro and MIDI", StringComparison.Ordinal));
+        }
+
+        Assert.Contains("Guitar Pro and MIDI", PresetGuide.Describe(BuiltInPresets.DefaultPresetName).Description);
+    }
+
     [Theory]
     [InlineData("Drums only")]
     [InlineData("Backing track without guitars → MIDI")]

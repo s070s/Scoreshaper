@@ -65,13 +65,25 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string InputFolder
     {
         get => settings.Input.InputFolder;
-        set => SetProperty(settings.Input.InputFolder, value, settings.Input, (input, newValue) => input.InputFolder = newValue);
+        set
+        {
+            if (SetProperty(settings.Input.InputFolder, value, settings.Input, (input, newValue) => input.InputFolder = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public bool IncludeSubfolders
     {
         get => settings.Input.IncludeSubfolders;
-        set => SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue);
+        set
+        {
+            if (SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public bool IncludeGuitarPro7 { get => HasFileType(InputFileTypes.GuitarPro7); set => SetFileType(InputFileTypes.GuitarPro7, value); }
@@ -419,5 +431,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         OnPropertyChanged(propertyName);
+        OnPropertyChanged(nameof(FileNameExample));
     }
 }

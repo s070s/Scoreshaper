@@ -26,6 +26,13 @@ public static class OutputFileGroups
         return [new TrackGroup("", outputTrackIndexes.ToList())];
     }
 
+    /// <summary>
+    /// True when "Instrument folders (Guitars, Bass...)" already is the group's folder (files per family: the group is "Bass" and
+    /// the first folder is "Bass"), so a second folder of the same name is not made.
+    /// </summary>
+    public static bool InstrumentFolderNamesGroup(string groupName, string instrument, bool instrumentFirst) =>
+        instrumentFirst && groupName.Length > 0 && groupName.Equals(instrument, StringComparison.OrdinalIgnoreCase);
+
     private static List<TrackGroup> OnePerTrack(Score score, IReadOnlyList<int> outputTrackIndexes)
     {
         var groups = new List<TrackGroup>();

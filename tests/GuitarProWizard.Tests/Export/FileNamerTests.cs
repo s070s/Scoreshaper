@@ -100,6 +100,48 @@ public class FileNamerTests
     }
 
     [Fact]
+    public void UnknownNames_FindsMisspelledVariablesAndSuggestsTheClosest()
+    {
+        Assert.Equal(["sng", "sectoin"], FileNamer.UnknownNames("{sng} - {part:00} {sectoin} {SONG} {track}"));
+        Assert.Empty(FileNamer.UnknownNames("{song} - {part:00} - {section}"));
+        Assert.Equal("song", FileNamer.SuggestName("sng"));
+        Assert.Equal("section", FileNamer.SuggestName("sectoin"));
+        Assert.Null(FileNamer.SuggestName("zzzzzzzz"));
+    }
+
+    [Fact]
+    public void Example_FillsTheTemplateWithTheFirstSongsName()
+    {
+        Assert.Equal("Demo Song - 01 - Intro", FileNamer.Example("{song} - {part:00} - {section}", "Demo Song"));
+        Assert.Equal("Demo Song - Guitar", FileNamer.Example("{song} - {track}", "Demo Song"));
+    }
+
+    [Fact]
+    public void TemplateWithTrack_AddsTheTrackOnlyWhenTheTemplateHasNone()
+    {
+        Assert.Equal("{song} - {part:00} - {track}", FileNamer.TemplateWithTrack("{song} - {part:00}"));
+        Assert.Equal("{song} - {Track} - {part}", FileNamer.TemplateWithTrack("{song} - {Track} - {part}"));
+        Assert.Equal("Song - 01 - Bass", FileNamer.Render(FileNamer.TemplateWithTrack("{song} - {part:00}"),
+            new FileNameValues { Song = "Song", Part = 1, Track = "Bass" }));
+    }
+
+    [Fact]
+    public void HasVariable_IgnoresLetterCaseAndPadding()
+    {
+        Assert.True(FileNamer.HasVariable("{Song} - {part:00}", "song"));
+        Assert.True(FileNamer.HasVariable("{Song} - {part:00}", "part"));
+        Assert.False(FileNamer.HasVariable("{part:00} - {section}", "song"));
+    }
+
+    [Fact]
+    public void NeedsShortening_IsTrueForANameLongerThanTheLimit()
+    {
+        Assert.True(FileNamer.NeedsShortening(new string('a', 177)));
+        Assert.True(FileNamer.NeedsShortening(new string('a', FileNamer.MaxSongNameLength + 1)));
+        Assert.False(FileNamer.NeedsShortening(new string('a', FileNamer.MaxSongNameLength)));
+    }
+
+    [Fact]
     public void ResolveConflict_SameRunNeverOverwritesItself()
     {
         string path = Path.Combine(Path.GetTempPath(), "gpw-none-" + Guid.NewGuid().ToString("N"), "a.gp");

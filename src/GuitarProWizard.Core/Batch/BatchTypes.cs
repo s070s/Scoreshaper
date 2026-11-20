@@ -50,6 +50,9 @@ public sealed class PartReport
 
     /// <summary>True when a file of this part was already there and was written over (a changed song while watching).</summary>
     public bool ReplacedFiles { get; set; }
+
+    /// <summary>True when the song's name or the path was too long, so the file name was shortened (the row says so).</summary>
+    public bool NameShortened { get; set; }
 }
 
 /// <summary>How a part or song that is "Done" really ended; the screen adds it to the word: "Done, check".</summary>
