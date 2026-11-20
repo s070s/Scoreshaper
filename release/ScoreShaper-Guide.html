@@ -52,24 +52,34 @@ this copy of the program; a new version asks again.</li>
 <p>If Windows blocks the program and shows no <strong>Run anyway</strong> button, see &quot;Windows blocks it and offers no Run anyway&quot;
 under <a href="#questions-and-problems">Questions and problems</a>.</p>
 <h2 id="the-three-steps">The three steps <a class="top" href="#contents">Contents</a></h2>
-<p>The <strong>Start</strong> tab holds everything a normal run needs:</p>
+<p>The front page holds everything a normal run needs, in three cards. The number of a card turns into a green check when
+that step is done.</p>
 <ol>
-<li><strong>Your songs</strong> – choose the folder with your song files. Subfolders are included unless you untick
-<strong>Include subfolders</strong>. <strong>File types</strong> chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML,
-Capella and alphaTex are all ticked by default).</li>
+<li><strong>Your songs</strong> – press <strong>Choose a folder, or drop one here</strong>, or drag a folder from Explorer onto the card. The card then
+says how many songs it found, for example &quot;12 songs found&quot;, or, when the folder holds none, which kinds of files are read.
+The line under it (for example &quot;Reads Guitar Pro, MIDI and MusicXML&quot;) opens <strong>Include subfolders</strong> (on by default) and
+<strong>File types</strong>, which chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML, Capella and alphaTex are all
+ticked by default). <strong>Change…</strong> picks another folder.</li>
 <li><strong>What to do</strong> – pick a preset, for example <strong>Practice parts of about 16 bars, repeats left out</strong> (parts of about 16 bars;
-music that repeats is left out) or <strong>Printable practice sheets, one per instrument</strong>. The line below the list says what the preset does.</li>
-<li><strong>Save folder</strong> – choose an empty folder for the new files. It must not be the songs folder.</li>
+music that repeats is left out) or <strong>Printable practice sheets, one per instrument</strong>. The line below the list says what the
+preset does. Open the list and type in its search box to find a preset (&quot;drop d&quot;, &quot;midi&quot;, &quot;tab&quot;, &quot;sheet&quot;); the buttons under
+the list (<strong>Practice parts</strong>, <strong>Whole songs</strong>, <strong>Instruments</strong>, <strong>Key and tuning</strong>) open the list with only that kind.</li>
+<li><strong>Where to save</strong> – filled in by itself as a new folder next to your songs, named like the songs folder followed by
+&quot; - ScoreShaper&quot; (for a whole drive such as <code>E:\</code>, the folder <code>E:\ScoreShaper results</code>). <strong>Change…</strong> picks another folder,
+and a folder you picked stays when you choose other songs. It must not be the songs folder.</li>
 </ol>
-<p>Then press <strong>Preview</strong> to see every part and file name without writing anything, or <strong>Process</strong> to make the files.
-The results appear on the right, one row per part. <strong>Open results</strong> opens the save folder.</p>
+<p>Then press <strong>Preview</strong> to see every part and file name without writing anything, or <strong>Process</strong> to make the files; both
+work as soon as a songs folder is chosen. The results appear on the right (below the cards in a narrow window), one row per
+part. <strong>Open folder</strong> opens the save folder. <strong>More</strong> (next to Process) holds <strong>Watch folder</strong> and <strong>Delete results…</strong>; the
+three dots hold <strong>Save as preset…</strong>. The gear at the top right opens <strong>All settings</strong>, the tabs described under
+<a href="#settings-reference">Settings reference</a>; the arrow in its corner goes back to the three steps.</p>
 <blockquote>
 <p>Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.</p>
 </blockquote>
 <h3 id="keyboard-and-screen-readers">Keyboard and screen readers</h3>
 <ul>
 <li><strong>F5</strong> runs <strong>Preview</strong>, <strong>Ctrl+Enter</strong> runs <strong>Process</strong>, and <strong>F1</strong> opens this guide.</li>
-<li><strong>Tab</strong> and <strong>Shift+Tab</strong> move through the boxes and buttons in the order you read them: each box comes before its <strong>Browse</strong> button.</li>
+<li><strong>Tab</strong> and <strong>Shift+Tab</strong> move through the boxes and buttons in the order you read them: each box comes before its <strong>Change…</strong> button.</li>
 <li><strong>Space</strong> plays the selected part, also when the notes strip has the keyboard focus.</li>
 <li>Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
 The notice above the results and the count at the end of a run are announced.</li>
@@ -135,7 +145,7 @@ sounds like an earlier one is left out, so you practice each riff once.</li>
 <ol>
 <li><strong>Your songs</strong>: the folder with all the songs you want to break down (subfolders count).</li>
 <li><strong>What to do</strong>: preset <strong>1-bar riffs from all songs, repeats left out</strong>.</li>
-<li><strong>Save folder</strong>: an empty folder.</li>
+<li><strong>Where to save</strong>: filled in by itself; pick an empty folder with <strong>Change…</strong> if you want another.</li>
 <li>Press <strong>Preview</strong> first: every bar of every track is listed; rows marked <strong>Skipped</strong> with &quot;Same music as …&quot;
 are repeats that will not be written. Then press <strong>Process</strong>.</li>
 <li>You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
@@ -150,7 +160,7 @@ folder. <strong>Delete…</strong> clears the list too.</li>
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
 riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track
 is silent are left out. The first song in folder order keeps a riff (<strong>Which repeats</strong> = Last keeps the last one).</p>
-<p>To change the recipe, tick <strong>Show all settings</strong>: on <strong>Repeats</strong> choose Match by = Notes and rhythm to ignore
+<p>To change the recipe, open <strong>All settings</strong> (the gear): on <strong>Repeats</strong> choose Match by = Notes and rhythm to ignore
 techniques, or untick <strong>Match transposed</strong> to keep the same riff in another key; on <strong>Split</strong> set <strong>Bars per part</strong> to
 2 for 2-bar riffs; on <strong>Tracks</strong> keep only <strong>Guitars</strong>.</p>
 <p>A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
@@ -160,7 +170,7 @@ still writes the report and the riff list for the songs already done.</p>
 <ol>
 <li>Preset <strong>Printable practice sheets, one per instrument</strong> (a separate, shorter sheet for guitars, bass, drums …) or
 <strong>Printable practice sheets, whole band on one sheet</strong>, or tick <strong>PDF sheets</strong> on the <strong>Output</strong> tab (under
-<strong>Show all settings</strong>) with any other preset.</li>
+<strong>All settings</strong>) with any other preset.</li>
 <li>Process. Next to every part's <code>.gp</code> file you get a <code>.pdf</code> with notes and tab, a heading (song, part, section,
 bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.</li>
 <li>The look is set on the <strong>Notation</strong> tab under <strong>Printed sheets</strong>:
@@ -193,7 +203,7 @@ files keep their rests exactly as written.</p>
 Similar presets remove the bass or the drums.</p>
 <h3 id="move-every-song-to-one-key">Move every song to one key</h3>
 <ol>
-<li><strong>Show all settings</strong> → <strong>Pitch</strong> tab → <strong>Transpose: To key</strong>, choose the key (for example <code>G/Em</code>) and the
+<li><strong>All settings</strong> (the gear) → <strong>Pitch</strong> tab → <strong>Transpose: To key</strong>, choose the key (for example <code>G/Em</code>) and the
 direction (<strong>Nearest</strong>, <strong>Up</strong> or <strong>Down</strong>).</li>
 <li>Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
 riffs), the song is not moved but listed with all fitting keys. Pick its key on the <strong>Keys</strong> tab of the results
@@ -223,7 +233,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 <ol>
 <li>Set up the three steps as usual (for example your downloads folder as <strong>Your songs</strong> and the preset
 <strong>Printable practice sheets, one per instrument</strong>).</li>
-<li>Press <strong>Watch folder</strong> next to Process. From now on every new or changed song in the folder is processed as soon
+<li>Press <strong>More</strong> next to Process, then <strong>Watch folder</strong>. From now on every new or changed song in the folder is processed as soon
 as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
 the log keep growing. A green notice above the results names the watched folder and has its own <strong>Stop</strong> button.</li>
 <li>Press <strong>Stop watching</strong> (or <strong>Stop</strong> in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
@@ -237,7 +247,7 @@ Its chips count songs: Done, Failed, and one chip for each reason songs were ski
 Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish. After <strong>Preview</strong>
 the notice says nothing was written. A second <strong>Process</strong> into the same save folder skips songs whose files are
 already there (the chip <strong>Already there</strong>); to make them again choose <strong>Overwrite</strong> under <strong>Output</strong> &gt; <strong>If file
-exists</strong> (tick <strong>Show all settings</strong> on the Start tab to see the Output tab). When you change a setting, the table
+exists</strong> (press the gear, <strong>All settings</strong>, to see the Output tab). When you change a setting, the table
 is greyed and says the results are from the earlier settings.</li>
 <li><strong>Parts</strong> lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
 practice-speed file also shows its tempo, for example &quot;(70%) = 70 BPM&quot; (the song's main tempo at that speed).
@@ -260,7 +270,7 @@ hint instead. The strip only looks at the part (also for parts saved only as Gui
 it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.</li>
 <li><strong>Log</strong> shows what happened, with times. The same log is saved as <code>log.txt</code> in the run's <code>_reports</code> folder.</li>
 <li><strong>Keys</strong> appears when a song's key was unclear; pick a key there for <strong>Move chosen songs</strong>.</li>
-<li><strong>Delete…</strong> moves what ScoreShaper wrote into the save folder (<code>.gp</code>, <code>.mid</code>, <code>.pdf</code>, unfinished files
+<li><strong>Delete results…</strong> (under <strong>More</strong>) moves what ScoreShaper wrote into the save folder (<code>.gp</code>, <code>.mid</code>, <code>.pdf</code>, unfinished files
 and <code>_reports</code>) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
 files and how many; use <strong>Restore</strong> in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
 counts the files and <strong>Stop run</strong> stops before the next one. Afterwards the card says &quot;No run yet&quot;.
@@ -268,8 +278,8 @@ A file that cannot be moved (it is open in another program) stays and is named. 
 (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.</li>
 </ul>
 <h2 id="settings-reference">Settings reference <a class="top" href="#contents">Contents</a></h2>
-<p>Tick <strong>Show all settings</strong> on the Start tab to see every tab. Changing any setting turns the preset into
-<strong>Custom</strong>; <strong>Save as preset…</strong> keeps your own mix under <strong>My presets</strong>. The same window lists your saved presets: pick one to rename it (type the new name and press <strong>Rename</strong>) or <strong>Delete</strong> it.</p>
+<p>Press the gear at the top right (<strong>All settings</strong>) to see every tab. Changing any setting turns the preset into
+<strong>Custom</strong>; <strong>Save as preset…</strong> (the three dots next to <strong>More</strong>) keeps your own mix under <strong>My presets</strong>. The same window lists your saved presets: pick one to rename it (type the new name and press <strong>Rename</strong>) or <strong>Delete</strong> it.</p>
 <p><strong>Split</strong> – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
 repeats whole, allow a shorter last part, trim empty bars at the start and
@@ -542,7 +552,7 @@ on and nothing is written for the failed song. See <a href="#which-song-files-ca
 <p><strong>Process saved only 10 songs, or says &quot;0 new songs saved&quot;.</strong> You are using the Demo, which saves at most 10 songs
 per run. Move the finished songs out of the songs folder, then press <strong>Process</strong> again. See <a href="#demo-and-full">Demo and Full</a>.</p>
 <p><strong>Why are my .xml files ignored?</strong> Plain <code>.xml</code> is off by default because many other programs use that ending too.
-Tick <strong>MusicXML as .xml</strong> under <strong>File types</strong> (Start tab, <strong>Your songs</strong>) to read MusicXML saved with that ending.</p>
+Tick <strong>MusicXML as .xml</strong> under <strong>File types</strong> (the line under the songs folder on the <strong>Your songs</strong> card) to read MusicXML saved with that ending.</p>
 <p><strong>Why does Retune or Move to C/Am refuse so many songs?</strong> Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. Try <strong>Same frets</strong> under
