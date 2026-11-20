@@ -51,6 +51,31 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private int skippedCount;
 
+    /// <summary>The "Done, check", "Done, unchanged", "Sheets missing" and "Stopped" chips; each shows only when its count is above 0.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCheck))]
+    private int checkCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnchanged))]
+    private int unchangedCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSheetsMissing))]
+    private int sheetsMissingCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStopped))]
+    private int stoppedCount;
+
+    public bool HasCheck => CheckCount > 0;
+
+    public bool HasUnchanged => UnchangedCount > 0;
+
+    public bool HasSheetsMissing => SheetsMissingCount > 0;
+
+    public bool HasStopped => StoppedCount > 0;
+
     [ObservableProperty]
     private string timeText = "";
 
@@ -60,6 +85,10 @@ public sealed partial class MainViewModel
     /// <summary>Messages from the last run that need attention (shown above the table); "" when there are none.</summary>
     [ObservableProperty]
     private string runNotice = "";
+
+    /// <summary>True when songs failed in the last run, so its notice is red.</summary>
+    [ObservableProperty]
+    private bool runNoticeIsError;
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
@@ -77,6 +106,9 @@ public sealed partial class MainViewModel
     public bool ShowGettingStarted => Results.Count == 0 && !IsRunning;
 
     public bool IsIdle => !IsRunning && !IsWatching;
+
+    /// <summary>The log keeps the newest lines only, so a very long run cannot grow it (or the list showing it) without end.</summary>
+    private const int MostLogLines = 2000;
 
     public ObservableCollection<string> LogLines { get; } = [];
 
@@ -111,7 +143,7 @@ public sealed partial class MainViewModel
         view.Filter = ShowOnlyFailed ? IsFailedRow : null;
     }
 
-    private static bool IsFailedRow(object row) => row is ResultRow result && result.Status == nameof(FileStatus.Failed);
+    private static bool IsFailedRow(object row) => row is ResultRow result && result.IsFailed;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task PreviewAsync() => RunBatchAsync(previewOnly: true);
@@ -234,6 +266,7 @@ public sealed partial class MainViewModel
     {
         Results = [];
         RunNotice = "";
+        RunNoticeIsError = false;
         if (!keepLog)
         {
             LogLines.Clear();
@@ -245,6 +278,10 @@ public sealed partial class MainViewModel
         SuccessfulCount = 0;
         FailedCount = 0;
         SkippedCount = 0;
+        CheckCount = 0;
+        UnchangedCount = 0;
+        SheetsMissingCount = 0;
+        StoppedCount = 0;
         TimeText = TimeEstimator.EstimatingText;
         IsStopping = false;
         IsRunning = true;
@@ -281,6 +318,8 @@ public sealed partial class MainViewModel
     /// <summary>A run of only some songs (the second pass of "Move to key") replaces just those songs' rows.</summary>
     private void MergeWithLastRun(BatchResult result)
     {
+        // The run's own "songs could not be made" sentence counts only its songs; it is made again from the merged songs below.
+        string runFailedNotice = result.FailedNotice();
         var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
             .Concat(result.Files)
@@ -290,18 +329,35 @@ public sealed partial class MainViewModel
         result.Failed = result.Files.Count(file => file.Status == FileStatus.Failed);
         result.Skipped = result.Files.Count(file => file.Status == FileStatus.Skipped);
         result.Cancelled = result.Files.Count(file => file.Status == FileStatus.Cancelled);
+        if (runFailedNotice.Length > 0)
+        {
+            result.Notices.Remove(runFailedNotice);
+        }
+
+        string mergedFailedNotice = result.FailedNotice();
+        if (mergedFailedNotice.Length > 0)
+        {
+            result.Notices.Insert(0, mergedFailedNotice);
+        }
     }
 
     private void ShowResult(BatchResult result)
     {
-        Results = new ObservableCollection<ResultRow>(result.Files.SelectMany(ResultRow.FromFileReport));
+        // Songs that could not be made come first, so they are never below the fold.
+        var failedFirst = result.Files.OrderBy(file => file.Status == FileStatus.Failed ? 0 : 1);
+        Results = new ObservableCollection<ResultRow>(failedFirst.SelectMany(ResultRow.FromFileReport));
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         FilesText = $"{finished} / {result.Files.Count}";
         RunNotice = string.Join(Environment.NewLine, result.Notices);
+        RunNoticeIsError = result.Failed > 0;
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;
         SkippedCount = result.Skipped;
+        CheckCount = result.NeedingCheck;
+        UnchangedCount = result.Unchanged;
+        SheetsMissingCount = result.SheetsMissing;
+        StoppedCount = result.Cancelled;
         CurrentFile = "";
         TimeText = $"Total time {FormatDuration(result.Elapsed)}";
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
@@ -376,9 +432,10 @@ public sealed partial class MainViewModel
 
     private void AddSummaryToLog(BatchResult result)
     {
+        // One summary line, in the words of the screen's chips.
         string ending = result.WasCancelled ? "Stopped early" : "Finished";
-        AddLog($"{ending}: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
-            $"{result.Cancelled} cancelled, in {FormatDuration(result.Elapsed)}.");
+        AddLog($"{ending}: {DoneLabel.ToLowerInvariant()} {result.Successful}, failed {result.Failed}, skipped {result.Skipped}, " +
+            $"stopped {result.Cancelled}, in {FormatDuration(result.Elapsed)}.");
         result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {
@@ -389,6 +446,10 @@ public sealed partial class MainViewModel
     private void AddLog(string line)
     {
         LogLines.Add(line);
+        if (LogLines.Count > MostLogLines)
+        {
+            LogLines.RemoveAt(0);
+        }
     }
 
     /// <summary>The same wording as the command line tool and the time estimate.</summary>

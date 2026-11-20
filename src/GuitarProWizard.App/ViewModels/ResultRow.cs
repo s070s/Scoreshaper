@@ -9,6 +9,8 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed class ResultRow
 {
     private const string NoteSeparator = "; ";
+    private const string SongRowText = "(song)";
+    private const string FailedMark = "✗ ";
 
     /// <summary>The song's path inside the songs folder: the key of the row (the table shows SongName, its tooltip shows this).</summary>
     public string File { get; init; } = "";
@@ -17,6 +19,10 @@ public sealed class ResultRow
     public string SongName => Path.GetFileName(File);
 
     public string Part { get; init; } = "";
+
+    /// <summary>The Part cell: the part's number, or "(song)" for a row about the whole song (for example one that failed).</summary>
+    public string PartText => Part.Length > 0 ? Part : SongRowText;
+
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";
     public string CutReason { get; init; } = "";
@@ -28,6 +34,12 @@ public sealed class ResultRow
     public string Level { get; init; } = "";
     public string FileNames { get; init; } = "";
     public string Status { get; init; } = "";
+
+    /// <summary>True for a failed row (its Status says so with a red cross, and its notes show in full).</summary>
+    public bool IsFailed { get; init; }
+
+    /// <summary>True for a "Done" row whose notes or missing sheet need a look (amber).</summary>
+    public bool NeedsAttention { get; init; }
     public string Notes { get; init; } = "";
 
     /// <summary>The full paths of the files this row wrote (FileNames shows only their names); empty for a song row.</summary>
@@ -49,7 +61,9 @@ public sealed class ResultRow
         File = DisplayName(row.File),
         Key = row.File.KeyText,
         Level = row.File.LevelText,
-        Status = StatusText(row.File.Status),
+        Status = StatusText(row.File.Status, row.DoneKind),
+        IsFailed = row.File.Status == FileStatus.Failed,
+        NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(row.Reason, [.. row.File.Changes, .. row.Warnings]),
         WhyNotPlayable = PartPlayback.WhyNotPlayable(row.File.Status, []),
     };
@@ -68,7 +82,9 @@ public sealed class ResultRow
         Key = row.File.KeyText,
         Level = row.File.LevelText,
         FileNames = string.Join(", ", part.Outputs.Select(output => Path.GetFileName(output))),
-        Status = StatusText(part.Status),
+        Status = StatusText(part.Status, row.DoneKind),
+        IsFailed = part.Status == FileStatus.Failed,
+        NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(row.Reason, IsFirstPart(row, part) ? [.. row.File.Changes, .. row.Warnings] : row.Warnings),
         OutputPaths = [.. part.Outputs],
         WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
@@ -77,15 +93,17 @@ public sealed class ResultRow
     /// <summary>The song's pitch changes are shown once, on its first part.</summary>
     private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;
 
-    /// <summary>Plain status words: "Ready" (Preview: would be written), "Done", "Failed", "Skipped", "Stopped".</summary>
-    public static string StatusText(FileStatus status) => status switch
+    private static bool NeedsAttentionOf(DoneKind doneKind) => doneKind is DoneKind.Check or DoneKind.SheetMissing;
+
+    /// <summary>
+    /// Plain status words: "Ready" (Preview: would be written), "Done" (also "Done, check", "Done, unchanged",
+    /// "Done, sheet missing"), "✗ Failed", "Skipped", "Stopped".
+    /// </summary>
+    public static string StatusText(FileStatus status, DoneKind doneKind = DoneKind.Plain)
     {
-        FileStatus.Pending => "Ready",
-        FileStatus.Processing => "Working",
-        FileStatus.Success => "Done",
-        FileStatus.Cancelled => "Stopped",
-        _ => status.ToString(),
-    };
+        string word = StatusWords.Of(status, doneKind);
+        return status == FileStatus.Failed ? FailedMark + word : word;
+    }
 
     private static string DisplayName(FileReport file)
     {

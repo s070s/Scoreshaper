@@ -10,6 +10,9 @@ namespace GuitarProWizard.Core.Batch;
 /// </summary>
 public static class LibraryChecks
 {
+    /// <summary>Ends the reason of an exact copy that really went to the Recycle Bin.</summary>
+    public const string MovedToRecycleBinEnding = "; moved to the Recycle Bin.";
+
     /// <summary>
     /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen). Returns the indexes of
     /// the reports that must not be processed.
@@ -57,7 +60,7 @@ public static class LibraryChecks
 
         string problem = RecycleBin.Move(report.SourcePath);
         return problem.Length == 0
-            ? reason + "; moved to the Recycle Bin."
+            ? reason + MovedToRecycleBinEnding
             : $"{reason}; it could not be moved to the Recycle Bin: {problem}";
     }
 
@@ -144,7 +147,18 @@ public static class LibraryChecks
                 }
             }
         }
+
+        foreach (var report in reports.Where(HasNoWrittenPartLeft))
+        {
+            // The song was "Done" when its parts were written; now none is left, so it counts as skipped, as in a run that knew from the start.
+            report.Status = FileStatus.Skipped;
+            report.Reason = report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
+            log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+        }
     }
+
+    private static bool HasNoWrittenPartLeft(FileReport report) =>
+        report.Status == FileStatus.Success && report.Parts.Count > 0 && !report.Parts.Any(IsWritten);
 
     /// <summary>A part this run wrote (or, in Preview, would write).</summary>
     private static bool IsWritten(PartReport part) => part.Status is FileStatus.Success or FileStatus.Pending;

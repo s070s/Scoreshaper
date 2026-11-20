@@ -683,7 +683,7 @@
           <Button DockPanel.Dock="Left" Content="Process" MinWidth="110" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
                   Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
-                  ToolTip="Stop after the current song. Finished files stay." />
+                  ToolTip="Stop after the part being written. Files already written stay; a song stopped in the middle is only partly written." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
                   ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
           <Button DockPanel.Dock="Right" Content="Delete results…" Command="{Binding CleanOutputFolderCommand}"
@@ -703,7 +703,8 @@
             <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
                          Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}" />
             <WrapPanel Margin="0,12,0,0" Visibility="{Binding HasRun, Converter={StaticResource ShowWhenTrue}}">
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}">
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
+                      ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
                   <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
@@ -721,8 +722,36 @@
                   <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                 </StackPanel>
               </Border>
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                      Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                      Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
+                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                      Visibility="{Binding HasSheetsMissing, Converter={StaticResource ShowWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                  <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                      Visibility="{Binding HasStopped, Converter={StaticResource ShowWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                  <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                </StackPanel>
+              </Border>
             </WrapPanel>
-            <TextBlock Text="Stopping after the current file…" Margin="0,8,0,0" FontWeight="SemiBold"
+            <TextBlock Text="Stopping after the current part…" Margin="0,8,0,0" FontWeight="SemiBold"
                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
                        Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}" />
           </StackPanel>
@@ -735,6 +764,11 @@
               <Style.Triggers>
                 <DataTrigger Binding="{Binding RunNotice}" Value="">
                   <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <!-- After songs failed the notice is red like the problem panel, not yellow. -->
+                <DataTrigger Binding="{Binding RunNoticeIsError}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                 </DataTrigger>
               </Style.Triggers>
             </Style>
@@ -831,13 +865,36 @@
                         </Style>
                       </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Part" Binding="{Binding Part}" />
-                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
+                    <DataGridTextColumn Header="Part" Binding="{Binding PartText}" />
+                    <DataGridTextColumn Header="Status" Binding="{Binding Status}">
+                      <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                              <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                              <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                              <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                              <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <!-- Notes wrap to two lines; the reason a song failed is shown in full. -->
                     <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" MaxWidth="420">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding Notes}" />
+                          <Setter Property="TextWrapping" Value="Wrap" />
                           <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                          <Setter Property="MaxHeight" Value="40" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                              <Setter Property="MaxHeight" Value="Infinity" />
+                            </DataTrigger>
+                          </Style.Triggers>
                         </Style>
                       </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
@@ -917,7 +974,13 @@
             </TabItem>
             <TabItem Header="Log">
               <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent"
-                       FontFamily="Cascadia Mono, Consolas" FontSize="12">
+                       FontFamily="Cascadia Mono, Consolas" FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <!-- A long log line wraps instead of running out at the window edge. -->
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
                 <ListBox.ItemContainerStyle>
                   <!-- Log lines are compact; the theme's list rows are made for touch and too tall for a log. -->
                   <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">

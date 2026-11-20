@@ -16,6 +16,8 @@ public sealed class BatchProcessor
     private const long MemoryPerSongBytes = 700L * 1024 * 1024;
     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
     private const int MostFoldersNamed = 3;
+    /// <summary>Songs skipped before the run that get their own line in the window's log.</summary>
+    private const int MostSkippedLinesSent = 100;
 
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
@@ -117,12 +119,14 @@ public sealed class BatchProcessor
             }
 
             LeaveOutSongsBeyondLimit(sizes);
+            SendSongsSkippedBeforeTheRun();
             register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
                 ProcessAll(files, sizes);
             }
 
+            var statusesBefore = reports.Select(report => report.Status).ToArray();
             LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
             if (register != null)
             {
@@ -133,8 +137,10 @@ public sealed class BatchProcessor
                 }
             }
 
+            SendSongsSkippedAfterTheRun(statusesBefore);
+            // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
             var result = Summarize(startedAt);
-            Send(null, $"Finished in {TimeEstimator.FormatDuration(result.Elapsed)}.");
+            Send(null, null);
             return result;
         }
 
@@ -167,6 +173,30 @@ public sealed class BatchProcessor
             if (leftOut.Count > 0)
             {
                 log.Write($"Demo version: {leftOut.Count} songs left out (at most {limit} per run).");
+            }
+        }
+
+        /// <summary>
+        /// Exact copies and songs beyond the Demo limit are never processed, so no song line comes for them later; the window's
+        /// log names the first ones here with their reason (log.txt has them all).
+        /// </summary>
+        private void SendSongsSkippedBeforeTheRun() => SendSkippedLines(notProcessed.Order().ToList());
+
+        /// <summary>Songs that were "Done" and then found to repeat other music (same music, same parts in other songs) are skipped.</summary>
+        private void SendSongsSkippedAfterTheRun(FileStatus[] statusesBefore) =>
+            SendSkippedLines(Enumerable.Range(0, reports.Length)
+                .Where(index => statusesBefore[index] == FileStatus.Success && reports[index].Status == FileStatus.Skipped).ToList());
+
+        private void SendSkippedLines(List<int> skippedIndexes)
+        {
+            foreach (int index in skippedIndexes.Take(MostSkippedLinesSent))
+            {
+                Send(null, $"Skipped: {reports[index].RelativePath} — {reports[index].Reason}", FileStatus.Skipped);
+            }
+
+            if (skippedIndexes.Count > MostSkippedLinesSent)
+            {
+                Send(null, $"…and {skippedIndexes.Count - MostSkippedLinesSent} more songs skipped (see log.txt).");
             }
         }
 
@@ -222,7 +252,7 @@ public sealed class BatchProcessor
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
             estimator.FinishFile(index, size);
-            string line = $"{finished.Status}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
+            string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
             lock (gate)
             {
                 filesDone++;
@@ -281,8 +311,9 @@ public sealed class BatchProcessor
             }
 
             result.Notices.ForEach(log.Write);
-            log.Write($"Done: {result.Successful} successful, {result.Failed} failed, {result.Skipped} skipped, " +
-                $"{result.Cancelled} cancelled. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
+            string doneWord = previewOnly ? "ready" : "done";
+            log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
+                $"{result.Cancelled} stopped. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
             if (previewOnly || result.Files.Count == 0)
             {
                 return result;
@@ -315,6 +346,7 @@ public sealed class BatchProcessor
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
         private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
+            AddResultNotices(result);
             if (unreadableFolders.Count > 0)
             {
                 string names = string.Join(", ", unreadableFolders.Take(MostFoldersNamed));
@@ -330,6 +362,14 @@ public sealed class BatchProcessor
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
                 result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose " +
                     "\"Overwrite\" under \"If file exists\", or clean the output folder first.");
+            }
+
+            int addedNothing = result.Files.Count(file =>
+                file.Status == FileStatus.Skipped && file.Parts.Count > 0 && file.Parts.All(part => part.Status == FileStatus.Skipped && part.SameAs.Length > 0));
+            if (addedNothing > 0)
+            {
+                string songs = addedNothing == 1 ? "1 song added" : $"{addedNothing} songs added";
+                result.Notices.Add($"{songs} no new music: all of it is the same as music from other songs or from earlier runs.");
             }
 
             if (notReadText.Length > 0)
@@ -356,6 +396,46 @@ public sealed class BatchProcessor
                 string saves = stuck == 1 ? "1 save is" : $"{stuck} saves are";
                 result.Notices.Add($"{saves} stuck in the background and keep the processor busy. Close and reopen the app to free it.");
             }
+        }
+
+        /// <summary>The first notices after a run: songs that failed, a run that was stopped, and sheets that could not be made.</summary>
+        private static void AddResultNotices(BatchResult result)
+        {
+            if (result.Failed > 0)
+            {
+                result.Notices.Add(result.FailedNotice());
+            }
+
+            if (result.WasCancelled && result.Cancelled > 0)
+            {
+                result.Notices.Add(StoppedNotice(result));
+            }
+
+            if (result.SheetsMissing > 0)
+            {
+                string sheets = result.SheetsMissing == 1 ? "1 PDF sheet was" : $"{result.SheetsMissing} PDF sheets were";
+                result.Notices.Add($"{sheets} not made. The other files of those parts were saved; the Notes column says why.");
+            }
+        }
+
+        private static string StoppedNotice(BatchResult result)
+        {
+            int partly = result.PartlyWritten;
+            int notStarted = result.Cancelled - partly;
+            var sentences = new List<string>();
+            if (partly > 0)
+            {
+                string songs = partly == 1 ? "1 song is" : $"{partly} songs are";
+                sentences.Add($"{songs} only partly written");
+            }
+
+            if (notStarted > 0)
+            {
+                string songs = notStarted == 1 ? "1 song was" : $"{notStarted} songs were";
+                sentences.Add($"{songs} not started");
+            }
+
+            return $"Stopped by you: {string.Join(", ", sentences)}. Finished files are kept.";
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)
@@ -388,7 +468,7 @@ public sealed class BatchProcessor
             lock (gate)
             {
                 string timeText = timeTextOverride ?? (token.IsCancellationRequested
-                    ? "Stopping after the current file…"
+                    ? "Stopping after the current part…"
                     : estimator.TimeLeftText());
                 snapshot = new BatchProgress(
                     filesDone,

@@ -1,6 +1,9 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
@@ -13,6 +16,9 @@ public partial class MainWindow : Window
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
 
+    /// <summary>True while a scroll of the Log list waits for the dispatcher, so a burst of lines scrolls once.</summary>
+    private bool logScrollQueued;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -21,6 +27,8 @@ public partial class MainWindow : Window
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        // The Log tab opens at the newest line, not at the top.
+        LogList.IsVisibleChanged += (_, _) => QueueLogScroll();
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
@@ -58,14 +66,53 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Keeps the newest log line in view.</summary>
-    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => QueueLogScroll();
+
+    /// <summary>
+    /// Scrolling inside the change event lays the list out before the list has taken the change, which ends the program
+    /// with "An ItemsControl is inconsistent with its items source". So the scroll waits until the change is finished.
+    /// </summary>
+    private void QueueLogScroll()
     {
+        if (logScrollQueued)
+        {
+            return;
+        }
+
+        logScrollQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, ScrollLogToEnd);
+    }
+
+    private void ScrollLogToEnd()
+    {
+        logScrollQueued = false;
         if (viewModel.LogLines.Count == 0)
         {
             return;
         }
 
-        LogList.ScrollIntoView(viewModel.LogLines[^1]);
+        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
+        FindScrollViewer(LogList)?.ScrollToEnd();
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject parent)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+
+            var found = FindScrollViewer(child);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)

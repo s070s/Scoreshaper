@@ -1,7 +1,23 @@
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>One row of the results: a part, or the song itself (Part is null).</summary>
-public sealed record ReportRow(FileReport File, PartReport? Part, string Reason, IReadOnlyList<string> Warnings);
+public sealed record ReportRow(FileReport File, PartReport? Part, string Reason, IReadOnlyList<string> Warnings)
+{
+    /// <summary>How this row's "Done" ended: a sheet missing, notes to check, or nothing changed; Plain for any other status.</summary>
+    public DoneKind DoneKind
+    {
+        get
+        {
+            // A Preview row that would be written ("Ready") is judged the same way as a written one.
+            if ((Part?.Status ?? File.Status) is not (FileStatus.Success or FileStatus.Pending))
+            {
+                return DoneKind.Plain;
+            }
+
+            return Part?.SheetsMissing > 0 ? DoneKind.SheetMissing : UnchangedNote.KindOf(Warnings, File.Changes.Count > 0, File.Parts.Count);
+        }
+    }
+}
 
 /// <summary>
 /// The rows a song shows, used by both the app's table and report.csv: one per part in the order they were made, plus a
@@ -28,10 +44,10 @@ public static class ReportRows
         return rows;
     }
 
-    /// <summary>A song without parts (unreadable, skipped) or a failure that no part explains gets its own row.</summary>
+    /// <summary>A song without parts (unreadable, skipped), a failure that no part explains, or a stopped song gets its own row.</summary>
     private static bool NeedsSongRow(FileReport file)
     {
         bool partsExplainFailure = file.Parts.Any(part => part.Status == FileStatus.Failed);
-        return file.Parts.Count == 0 || (file.Status == FileStatus.Failed && !partsExplainFailure);
+        return file.Parts.Count == 0 || file.Status == FileStatus.Cancelled || (file.Status == FileStatus.Failed && !partsExplainFailure);
     }
 }

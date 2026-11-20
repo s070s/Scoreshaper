@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -136,8 +137,7 @@ public static class PitchPlanner
                 : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
             if (target == null)
             {
-                string instrument = isBass ? "bass" : "guitar";
-                warnings.Add($"Track \"{track.Name}\" was not retuned: the chosen tuning has no {staff.Tuning.Count}-string {instrument} form.");
+                warnings.Add($"{track.Name} {UnchangedNote.LeftAsItIs}: {Tunings.WhyNoTuningFor(settings.Retune, custom, staff.Tuning.Count)}");
                 continue;
             }
 
