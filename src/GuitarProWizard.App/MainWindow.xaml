@@ -1123,9 +1123,9 @@
                     <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                   </StackPanel>
                 </Border>
-                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="12,0,12,0" Visibility="{Binding IsIdle, Converter={StaticResource ShowWhenTrue}}"
+                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="12,0,12,0"
                           ToolTip="Hide the songs that were left out, so the songs that were made are easy to see." />
-                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}" Visibility="{Binding IsIdle, Converter={StaticResource ShowWhenTrue}}"
+                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}"
                           ToolTip="Hide the songs that worked, so problems are easy to find." />
               </WrapPanel>
             </StackPanel>
@@ -1147,7 +1147,7 @@
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
                 </DockPanel>
-                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Results table"
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" AutomationProperties.Name="Results table"
                           SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
                           PreviewKeyDown="OnPartsKeyDown" Background="Transparent" BorderThickness="0"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
@@ -1175,7 +1175,7 @@
                   </DataGrid.CellStyle>
                   <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                      <Setter Property="AutomationProperties.Name" Value="{Binding Path=., Mode=OneWay}" />
+                      <Setter Property="AutomationProperties.Name" Value="{Binding RowName, Mode=OneWay}" />
                       <Style.Triggers>
                         <!-- A song row stands out from its parts. -->
                         <DataTrigger Binding="{Binding IsSongRow}" Value="True">
@@ -1197,9 +1197,10 @@
                                     AutomationProperties.Name="{Binding PartText, StringFormat=Show or hide the parts of {0}}"
                                     ToolTip="Show or hide the parts of this song."
                                     Visibility="{Binding HasParts, Converter={StaticResource ShowWhenTrue}}">
-                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12" Text="&#xE76C;">
+                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12">
                                 <TextBlock.Style>
                                   <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE76C;" />
                                     <Style.Triggers>
                                       <DataTrigger Binding="{Binding IsExpanded}" Value="True">
                                         <Setter Property="Text" Value="&#xE70D;" />

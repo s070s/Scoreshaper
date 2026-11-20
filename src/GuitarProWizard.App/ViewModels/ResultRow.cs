@@ -51,6 +51,7 @@ public sealed partial class ResultRow : ObservableObject
 
     /// <summary>Whether the parts of this song row are shown.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RowName))]
     private bool isExpanded;
 
     /// <summary>True while this row's sound plays: its icon is Stop.</summary>
@@ -93,6 +94,12 @@ public sealed partial class ResultRow : ObservableObject
     {
         get
         {
+            // The plain reason of a failed row comes first: it is what the buyer needs to see.
+            if (IsFailed && Notes.Length > 0)
+            {
+                return Notes;
+            }
+
             if (!IsSongRow)
             {
                 return Section;
@@ -161,7 +168,10 @@ public sealed partial class ResultRow : ObservableObject
             new("Tracks", Tracks),
         }.Where(line => line.Value.Length > 0).ToList();
 
-    /// <summary>The name a screen reader reads for the row.</summary>
+    /// <summary>The name a screen reader reads for the row; a song row also says whether its parts are shown.</summary>
+    public string RowName => HasParts ? $"{this}, {(IsExpanded ? "open" : "closed")}" : ToString();
+
+    /// <summary>The name a screen reader reads for the row (without the open or closed word).</summary>
     public override string ToString()
     {
         if (IsSongRow)

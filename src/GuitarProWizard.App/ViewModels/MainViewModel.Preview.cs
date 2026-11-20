@@ -47,9 +47,9 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string previewHint = NoPartHint;
 
-    /// <summary>The plain sentence that says why the selected part shows no picture ("" when there is no problem); shown in the message place next to Play.</summary>
+    /// <summary>The plain sentence that says why the selected part shows no picture ("" when there is no problem); shown in the Now playing bar.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayStatus), nameof(NowPlayingDetail))]
+    [NotifyPropertyChangedFor(nameof(NowPlayingDetail))]
     private string previewProblem = "";
 
     /// <summary>The other columns of the selected row, for the details strip under the table.</summary>

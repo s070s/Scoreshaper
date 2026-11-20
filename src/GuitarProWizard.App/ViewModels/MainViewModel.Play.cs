@@ -27,13 +27,13 @@ public sealed partial class MainViewModel
     private ResultRow? selectedResult;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(PlayStatus), nameof(NowPlayingTitle), nameof(NowPlayingDetail), nameof(IsPlayingSound))]
+    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(NowPlayingTitle), nameof(NowPlayingDetail), nameof(IsPlayingSound))]
     [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
     private ResultRow? playingRow;
 
     /// <summary>A plain problem sentence after a part could not be played.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayStatus), nameof(NowPlayingDetail))]
+    [NotifyPropertyChangedFor(nameof(NowPlayingDetail))]
     private string playProblem = "";
 
     /// <summary>True while the Now playing bar's button stops the sound (its icon is Stop).</summary>
@@ -140,26 +140,12 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The one place for messages: "Playing: song, part 2" while a part plays, else the problem of the last try, else why the selected part shows no picture.</summary>
-    public string PlayStatus
-    {
-        get
-        {
-            if (PlayingRow != null)
-            {
-                return $"Playing: {PlayingRow.PlayName}";
-            }
-
-            return PlayProblem.Length > 0 ? PlayProblem : PreviewProblem;
-        }
-    }
-
     private bool CanPlay() => StopsSound || (SelectedResult != null && SelectedResult.WhyNotPlayable.Length == 0 && MissingFileText.Length == 0);
 
     /// <summary>
     /// A click on another part while one plays is a clear request: the old sound stops at once and the sound switches to
     /// the new part as soon as the selection has settled (a part that cannot be played just leaves the sound off, its
-    /// reason shows in the message place).
+    /// reason shows in the Now playing bar).
     /// </summary>
     private void SwitchSoundToSelection(ResultRow? row)
     {

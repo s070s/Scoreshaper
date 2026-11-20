@@ -29,7 +29,7 @@ public sealed partial class MainViewModel : IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isWatching;
 
     public string WatchButtonText => IsWatching ? StopWatchingText : WatchFolderText;

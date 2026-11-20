@@ -29,7 +29,10 @@ public partial class MainWindow : Window
 
     private const double DropZoneHeight = 56;
     private const double CompactDropZoneHeight = 36;
-    private const double CompactResultsMinHeight = 200;
+    /// <summary>The table keeps at least its column header and this many rows in the one-line layout.</summary>
+    private const int CompactMinimumRows = 3;
+    private const double TableHeaderHeight = 30;
+    private const double TableRowHeight = 28;
     private const double BarHeight = 64;
     private const double CompactBarHeight = 52;
     private const double DetailsHeight = 96;
@@ -56,6 +59,8 @@ public partial class MainWindow : Window
         ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();
         LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
         RunArea.SizeChanged += (_, _) => QueueFitCompactPage();
+        ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
+        DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
@@ -93,10 +98,10 @@ public partial class MainWindow : Window
         ContentBottomRow.Height = isCompact && !settingsFillWindow ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         StepsRow.Height = isCompact && !settingsFillWindow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         RunArea.Visibility = settingsFillWindow ? Visibility.Collapsed : Visibility.Visible;
-        // A narrow window fits the window; only when the steps, notices and a table of at least 200 px do not fit, the page scrolls.
+        // A narrow window fits the window; only when the steps, notices and a table of 3 rows and the Now playing bar do not fit, the page scrolls.
         isCompactPage = isCompact && !settingsFillWindow;
         ContentScroll.VerticalScrollBarVisibility = isCompactPage ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        ResultsCard.MinHeight = isCompactPage ? CompactResultsMinHeight : 0;
+        ResultsCard.MinHeight = isCompactPage ? CompactCardMinHeight() : 0;
         ArrangeBars(isCompact);
         FitCompactPage();
 
@@ -161,7 +166,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The narrow page is as tall as the window, or taller when the steps, the notices and a table of 200 px need more
+    /// The narrow page is as tall as the window, or taller when the steps, the notices and a table of 3 rows need more
     /// (then it scrolls and nothing is cut off). The table fills what is left.
     /// </summary>
     private void QueueFitCompactPage()
@@ -180,6 +185,18 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>
+    /// The card at its smallest: its header, the table header with 3 rows, the details strip when it shows, and the Now playing bar, which is never
+    /// cut off (the page scrolls instead).
+    /// </summary>
+    private double CompactCardMinHeight()
+    {
+        double header = ResultsHeader.ActualHeight + ResultsHeader.Margin.Top + ResultsHeader.Margin.Bottom;
+        double details = DetailsStrip.IsVisible ? DetailsStrip.ActualHeight + DetailsStrip.Margin.Top : 0;
+        double footer = DetailsFooter.IsVisible ? DetailsFooter.ActualHeight : 0;
+        return header + TableHeaderHeight + CompactMinimumRows * TableRowHeight + details + NowPlayingBar.Height + NowPlayingBar.Margin.Top + footer;
+    }
+
     private void FitCompactPage()
     {
         if (!isCompactPage)
@@ -189,7 +206,9 @@ public partial class MainWindow : Window
         }
 
         double sizedByContent = RunArea.RowDefinitions.Take(1).Sum(row => row.ActualHeight);
-        double needed = LeftPanel.ActualHeight + ContentGapRow.Height.Value + sizedByContent + CompactResultsMinHeight;
+        double cardMinHeight = CompactCardMinHeight();
+        ResultsCard.MinHeight = cardMinHeight;
+        double needed = LeftPanel.ActualHeight + ContentGapRow.Height.Value + sizedByContent + cardMinHeight;
         double viewport = ContentScroll.ViewportHeight > 0 ? ContentScroll.ViewportHeight : ContentScroll.ActualHeight;
         double height = Math.Max(viewport, needed);
         if (double.IsNaN(ContentGrid.Height) || Math.Abs(ContentGrid.Height - height) > 0.5)
@@ -449,6 +468,7 @@ public partial class MainWindow : Window
             case System.Windows.Input.Key.Space when row is { IsSongRow: true }:
                 eventArgs.Handled = true;
                 viewModel.SetSongOpen(row, !row.IsExpanded);
+                KeepFocusOn(row);
                 break;
             case System.Windows.Input.Key.Space:
                 OnPlayKeyDown(sender, eventArgs);
@@ -456,6 +476,7 @@ public partial class MainWindow : Window
             case System.Windows.Input.Key.Right when row is { IsSongRow: true }:
                 eventArgs.Handled = true;
                 viewModel.SetSongOpen(row, true);
+                KeepFocusOn(row);
                 break;
             case System.Windows.Input.Key.Left when row != null:
                 eventArgs.Handled = true;
@@ -463,10 +484,23 @@ public partial class MainWindow : Window
                 {
                     viewModel.SetSongOpen(songRow, false);
                     viewModel.SelectedResult = songRow;
+                    KeepFocusOn(songRow);
                 }
 
                 break;
         }
+    }
+
+    /// <summary>Opening or closing a song redraws the rows; the keyboard stays on the row it was on, in view.</summary>
+    private void KeepFocusOn(ResultRow row)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            ResultsGrid.SelectedItem = row;
+            ResultsGrid.ScrollIntoView(row);
+            ResultsGrid.CurrentCell = new DataGridCellInfo(row, ResultsGrid.Columns[1]);
+            ResultsGrid.Focus();
+        });
     }
 
     /// <summary>Space plays the selected part, like the Play button.</summary>

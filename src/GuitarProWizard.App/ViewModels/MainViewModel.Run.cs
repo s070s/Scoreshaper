@@ -24,7 +24,7 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isRunning;
 
     [ObservableProperty]
@@ -106,6 +106,7 @@ public sealed partial class MainViewModel
 
     /// <summary>"Hide skipped": the songs that were left out (and parts left out as repeats) are not in the table.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
     private bool hideSkipped;
 
     /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
@@ -152,7 +153,10 @@ public sealed partial class MainViewModel
     private const string ReadyWord = "Ready";
 
     /// <summary>The text in the empty results table: the how-to before the first run, what happened after a run or a delete, or "No failed parts.".</summary>
-    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0));
+    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0) || AllSkippedAndHidden);
+
+    /// <summary>"Hide skipped" is on and every song was skipped, so the table would be empty.</summary>
+    private bool AllSkippedAndHidden => HideSkipped && Results.Count > 0 && Results.All(row => row.IsSkipped);
 
     public bool IsIdle => !IsRunning && !IsWatching;
 
@@ -166,7 +170,7 @@ public sealed partial class MainViewModel
 
     public bool HasKeyChoices => KeyChoiceRows.Count > 0;
 
-    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay on the Keys tab.</summary>
+    /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay in the key view.</summary>
     private readonly List<(string File, string Key)> movedKeyChoices = [];
 
     /// <summary>Rows of songs still waiting for a key when a second pass starts.</summary>
@@ -208,8 +212,14 @@ public sealed partial class MainViewModel
     private void ApplyResultFilter()
     {
         ICollectionView view = CollectionViewSource.GetDefaultView(Results);
-        view.Filter = IsShown;
-        view.Refresh();
+        if (view.Filter == null)
+        {
+            view.Filter = IsShown;
+        }
+        else
+        {
+            view.Refresh();
+        }
     }
 
     /// <summary>A song row is shown unless a filter hides it; a part row also needs its song to be open.</summary>
@@ -271,6 +281,7 @@ public sealed partial class MainViewModel
         "Then press Preview to see the plan without writing anything, or Process to make the files.";
 
     private const string NoFailedPartsText = "No failed songs.";
+    private const string AllSkippedText = "All songs were skipped.";
     private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
 
     /// <summary>Shown over the table once a setting changed after the results were made.</summary>
@@ -301,7 +312,7 @@ public sealed partial class MainViewModel
     public string StoppingText => IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
 
     /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
-    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 ? NoFailedPartsText : EmptyResultsText;
+    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 && FailedRowCount == 0 ? NoFailedPartsText : AllSkippedAndHidden ? AllSkippedText : EmptyResultsText;
 
     public string ShowOnlyFailedText => $"Show only failed ({FailedRowCount})";
 
@@ -333,36 +344,15 @@ public sealed partial class MainViewModel
         }
 
         RegisterOpenSongs(waitingRows);
-        // The newest song comes first, so a finished song shows at the top without any scrolling.
-        int position = 0;
-        foreach (var songRows in Enumerable.Reverse(SongBlocks(waitingRows)))
+        // New songs go at the end, so the rows the buyer is looking at never move; the finished table puts failed songs first.
+        foreach (ResultRow row in waitingRows)
         {
-            foreach (ResultRow row in songRows)
-            {
-                Results.Insert(position++, row);
-            }
+            Results.Add(row);
         }
 
         FailedRowCount += waitingRows.Count(row => row.IsSongRow && row.IsFailed);
         waitingRows.Clear();
         lastTableFill = tableClock.Elapsed;
-    }
-
-    /// <summary>The rows split into one block for each song: a song row and the part rows after it.</summary>
-    private static List<List<ResultRow>> SongBlocks(IEnumerable<ResultRow> rows)
-    {
-        var blocks = new List<List<ResultRow>>();
-        foreach (ResultRow row in rows)
-        {
-            if (row.IsSongRow || blocks.Count == 0)
-            {
-                blocks.Add([]);
-            }
-
-            blocks[^1].Add(row);
-        }
-
-        return blocks;
     }
 
     /// <summary>The card, chips and table as before the first run, after Delete results; the table says what happened.</summary>
@@ -525,7 +515,7 @@ public sealed partial class MainViewModel
 
         if (onlyFiles == null)
         {
-            // A new full run starts the Keys tab over; only the second pass keeps the moved songs on it.
+            // A new full run starts the key view over; only the second pass keeps the moved songs on it.
             movedKeyChoices.Clear();
         }
 
