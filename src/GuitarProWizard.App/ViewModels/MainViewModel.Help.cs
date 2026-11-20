@@ -7,7 +7,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private const string SupportText =
-        "Questions or problems? Write through the store page where you bought ScoreShaper:\n\n" +
+        "Questions or problems? Write to me through the store page where you got ScoreShaper (links below). I reply within 1 week.\n\n" +
         "Gumroad: " + HelpTexts.GumroadPage + "\n" +
         "itch.io: " + HelpTexts.ItchPage + "\n\n" +
         "Please include:\n" +

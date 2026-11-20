@@ -79,7 +79,7 @@ GOOD TO KNOW
   (for example below the lowest string), that song fails and nothing is written for it.
 
 HELP
-Write through the store page where you downloaded the Demo. Please include the version number
+Write to me through the store page where you downloaded the Demo. I reply within 1 week. Please include the version number
 from the window title and, if possible, the log.txt and report.csv files of the run (in the newest folder inside
 _reports; its name is the date and time). If the app showed "ScoreShaper hit a problem", also
 attach the newest problem-....txt file from %LocalAppData%\ScoreShaper\logs (type that into the Explorer address bar).

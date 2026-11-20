@@ -521,7 +521,7 @@
                   <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
                              Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
                   <CheckBox Content="Fit at least 2 bars per line" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}"
-                            ToolTip="When bars per line is 0 and a line would hold only one bar, the sheet's music is drawn smaller (down to a size still easy to read) so lines hold at least 2 bars." />
+                            ToolTip="On by default. Busy songs: 2 bars per line instead of 1, fewer pages. When bars per line is 0 and a line would hold only one bar, the sheet's music is drawn smaller (down to a size still easy to read)." />
                   <CheckBox Content="Simplify rests" IsChecked="{Binding Settings.SheetTidyRests}"
                             ToolTip="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest." />
                   <CheckBox Content="Hide extra voice" IsChecked="{Binding Settings.SheetHideEmptyVoices}"

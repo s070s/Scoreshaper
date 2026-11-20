@@ -379,7 +379,7 @@ public class SheetTests
         const int Bars = 6;
         byte[] part = GuitarProWriter.ToBytes(DenseBand(3, Bars));
 
-        var normal = SheetWriter.Draw(part, new SheetSettings());
+        var normal = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = false });
         var fitted = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = true });
 
         Assert.Contains(1, BarsPerLine(normal, Bars).SkipLast(1));
@@ -394,7 +394,7 @@ public class SheetTests
         const int Bars = 6;
         byte[] part = GuitarProWriter.ToBytes(DenseBand(3, Bars, DropDTuning));
 
-        var normal = SheetWriter.Draw(part, new SheetSettings());
+        var normal = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = false });
         var fitted = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = true });
 
         var normalHeader = normal.Pieces.TakeWhile(piece => piece.FirstBar == SheetRenderer.NoBar).ToList();
@@ -426,7 +426,7 @@ public class SheetTests
         byte[] bytes = GuitarProWriter.ToBytes(part);
         var heading = new SheetHeading("Riff", "Part 1 of 1 · bars 1-4", "Key E/C#m");
 
-        var plain = SheetWriter.Make(bytes, heading, new SheetSettings());
+        var plain = SheetWriter.Make(bytes, heading, new SheetSettings { FitTwoBarsPerLine = false });
         var fitted = SheetWriter.Make(bytes, heading, new SheetSettings { FitTwoBarsPerLine = true });
 
         Assert.Equal(plain.Bytes, fitted.Bytes);
@@ -467,13 +467,47 @@ public class SheetTests
     }
 
     [Fact]
+    public void SheetSettings_StartWithFitTwoBarsPerLineOn()
+    {
+        Assert.True(new SheetSettings().FitTwoBarsPerLine);
+        Assert.True(new WizardSettings().Sheets.FitTwoBarsPerLine);
+    }
+
+    [Fact]
+    public void SheetPresets_StartWithFitTwoBarsPerLineOn()
+    {
+        var sheetPresets = BuiltInPresets.Names.Select(BuiltInPresets.Create).Where(settings => settings.Sheets.MakeSheets).ToList();
+
+        Assert.NotEmpty(sheetPresets);
+        Assert.All(sheetPresets, settings => Assert.True(settings.Sheets.FitTwoBarsPerLine, settings.PresetName));
+    }
+
+    [Fact]
+    public void SheetWriter_DefaultSettings_PutAtLeastTwoBarsOnEveryLineOfABusyPart()
+    {
+        const int Bars = 24;
+        byte[] part = GuitarProWriter.ToBytes(DenseBand(3, Bars));
+
+        var byDefault = SheetWriter.Draw(part, new SheetSettings());
+        var boxOff = SheetWriter.Draw(part, new SheetSettings { FitTwoBarsPerLine = false });
+
+        Assert.Contains(1, BarsPerLine(boxOff, Bars).SkipLast(1));
+        Assert.All(BarsPerLine(byDefault, Bars).SkipLast(1), bars => Assert.True(bars >= 2, $"a line holds {bars} bar"));
+
+        var heading = new SheetHeading("Band", "Part 1 of 1", "Key E/C#m");
+        var pagesByDefault = SheetWriter.Make(part, heading, new SheetSettings()).PageCount;
+        var pagesWithBoxOff = SheetWriter.Make(part, heading, new SheetSettings { FitTwoBarsPerLine = false }).PageCount;
+        Assert.True(pagesByDefault <= pagesWithBoxOff, $"{pagesByDefault} pages by default, {pagesWithBoxOff} with the box off");
+    }
+
+    [Fact]
     public void Settings_WithoutSheetSection_LoadSheetDefaults()
     {
         var settings = System.Text.Json.JsonSerializer.Deserialize<WizardSettings>("{\"FormatVersion\":1}")!;
 
         Assert.False(settings.Sheets.MakeSheets);
         Assert.True(settings.Sheets.TidyRests);
-        Assert.False(settings.Sheets.FitTwoBarsPerLine);
+        Assert.True(settings.Sheets.FitTwoBarsPerLine);
         Assert.True(settings.HasAllParts() || settings.Input.InputFolder == "");
     }
 }

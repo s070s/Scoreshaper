@@ -275,7 +275,7 @@ public sealed class SheetSettings
     /// <summary>0 = as many bars as fit nicely on a line.</summary>
     public int BarsPerLine { get; set; }
     /// <summary>With automatic bars per line, the music is drawn smaller when needed so a line holds at least 2 bars.</summary>
-    public bool FitTwoBarsPerLine { get; set; }
+    public bool FitTwoBarsPerLine { get; set; } = true;
     public SheetNoteSize NoteSize { get; set; } = SheetNoteSize.Normal;
     /// <summary>Rests are written as the fewest rests the beat allows (only on the sheet; the files keep their rests).</summary>
     public bool TidyRests { get; set; } = true;

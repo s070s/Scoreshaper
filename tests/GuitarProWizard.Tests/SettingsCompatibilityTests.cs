@@ -66,6 +66,29 @@ public class SettingsCompatibilityTests
     }
 
     [Fact]
+    public void SettingsFile_WithoutFitTwoBarsPerLine_GetsTheNewDefault()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Sheets\": { \"MakeSheets\": true } }");
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.True(settings.Sheets.MakeSheets);
+        Assert.True(settings.Sheets.FitTwoBarsPerLine);
+    }
+
+    [Fact]
+    public void SettingsFile_WithFitTwoBarsPerLineOff_KeepsItOff()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Sheets\": { \"MakeSheets\": true, \"FitTwoBarsPerLine\": false } }");
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.False(settings.Sheets.FitTwoBarsPerLine);
+    }
+
+    [Fact]
     public void SettingsFromANewerVersion_KeepEveryValueThisVersionKnows()
     {
         using var temp = new TempFolder("compat");
