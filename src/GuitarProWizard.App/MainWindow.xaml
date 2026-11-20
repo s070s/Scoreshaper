@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="ScoreShaper"
         Width="1280" Height="860" MinWidth="1000" MinHeight="660"
@@ -733,6 +734,20 @@
                   <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
                   <Button Content="{Binding PlayButtonText}" Command="{Binding PlayCommand}" MinWidth="64"
                           ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True" />
+                  <!-- One picture of the selected part's notes and a line for the place in it; click or drag to move, Left and Right keys move one beat. -->
+                  <Grid Margin="12,0,0,0" Width="300" Height="40" VerticalAlignment="Center">
+                    <app:PartPreview x:Name="PartStrip" Preview="{Binding Preview}" Position="{Binding PreviewSeconds, Mode=OneWay}"
+                                     BackgroundBrush="{DynamicResource ControlFillColorDefaultBrush}"
+                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                     NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                     LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                                     AutomationProperties.Name="Preview of the selected part"
+                                     AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
+                                     ToolTip="{x:Static viewModels:MainViewModel.PreviewToolTip}" />
+                    <TextBlock Text="{Binding PreviewHint}" Style="{StaticResource Caption}" IsHitTestVisible="False"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
+                  </Grid>
+                  <TextBlock Text="{Binding PreviewTimeText}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80" />
                   <TextBlock Text="{Binding PlayStatus}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 </WrapPanel>
                 <Grid>

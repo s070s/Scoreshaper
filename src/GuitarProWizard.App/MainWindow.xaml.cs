@@ -23,6 +23,8 @@ public partial class MainWindow : Window
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
+        StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
+        PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
     }
 
