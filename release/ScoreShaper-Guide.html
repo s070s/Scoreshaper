@@ -197,6 +197,15 @@ normal note value. This helps MIDI files whose notes end a little early. A note'
 string, fret and pitch – and only &quot;Join tiny rests&quot; may make a note longer. A sheet that fails the check is left
 out with a warning in the results; the part's other files stay. Only the sheet is tidied; the <code>.gp</code> and <code>.mid</code>
 files keep their rests exactly as written.</p>
+<p><strong>One PDF per song (all parts).</strong> Under <strong>All settings</strong> → <strong>Output</strong>, next to <strong>PDF sheets</strong>, this option (off by
+default; greyed while PDF sheets is off) also writes one PDF for each song, named <code>Song name - sheets.pdf</code>, in the
+song's folder (or in the save folder when there is no folder per song). It holds every part in order; each part starts
+on a new page with its own heading and has a bookmark, so a teacher can print one file per song and a viewer can jump
+from part to part. The per-part PDFs are still written next to it. When practice speeds are set, the song PDF shows each
+part at full speed (the first speed when 100% is not one of them). A part whose sheet could not be made is left out
+of the song PDF and named on its first page; the results show the usual &quot;PDF sheet not made&quot; warning for it. A song with
+a part that failed gets no song PDF. The results and <code>report.csv</code> list the song PDF on a row of its own below the parts.
+Parts left out as copies of other songs' parts are not in the song PDF.</p>
 <p>Chord boxes are shown only for chords the part plays, and alphaTab's tuning box shows the strings above the music.</p>
 <h3 id="backing-track-without-guitar">Backing track without guitar</h3>
 <p>Preset <strong>MIDI backing track without guitars</strong> writes each song without its guitar tracks, ready to play along.
@@ -327,7 +336,7 @@ The <strong>Speed</strong> group holds the practice speeds. See also the tutoria
 <p><strong>Notation</strong> – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the <strong>Printed sheets</strong> settings (paper, what to show, note size, bars per line); five rarely used sheet settings are in the
 closed group <strong>Advanced</strong>. Whether PDF sheets are made is set on the <strong>Output</strong> page.</p>
-<p><strong>Output</strong> – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
+<p><strong>Output</strong> – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, One PDF per song (all parts), folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
 <code>{level}</code> …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number). The practice speeds are on the <strong>Pitch</strong> page.</p>
 <p><strong>Library</strong> – <strong>Identical files</strong> (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and

@@ -1,5 +1,11 @@
 SCORESHAPER - VERSION HISTORY
 
+1.2.3 (unreleased)
+- New option "One PDF per song (all parts)" next to PDF sheets (All settings, Output; off by default, greyed while PDF
+  sheets is off). Each song also gets "Song name - sheets.pdf" with every part in order, each part on a new page with
+  its heading and a bookmark; the PDF of each part is still written. A part whose sheet cannot be made is left out and
+  named on the first page. The results and report.csv list the song PDF.
+
 1.2.2 (2026-11)
 - New All settings page: the gear opens a page with a list of setting groups at the left and the settings as cards, each page
   starting with a "Result:" sentence that follows your changes. Split shows the number inside each method ("Every 8

@@ -138,6 +138,16 @@ string, fret and pitch – and only "Join tiny rests" may make a note longer. A 
 out with a warning in the results; the part's other files stay. Only the sheet is tidied; the `.gp` and `.mid`
 files keep their rests exactly as written.
 
+**One PDF per song (all parts).** Under **All settings** → **Output**, next to **PDF sheets**, this option (off by
+default; greyed while PDF sheets is off) also writes one PDF for each song, named `Song name - sheets.pdf`, in the
+song's folder (or in the save folder when there is no folder per song). It holds every part in order; each part starts
+on a new page with its own heading and has a bookmark, so a teacher can print one file per song and a viewer can jump
+from part to part. The per-part PDFs are still written next to it. When practice speeds are set, the song PDF shows each
+part at full speed (the first speed when 100% is not one of them). A part whose sheet could not be made is left out
+of the song PDF and named on its first page; the results show the usual "PDF sheet not made" warning for it. A song with
+a part that failed gets no song PDF. The results and `report.csv` list the song PDF on a row of its own below the parts.
+Parts left out as copies of other songs' parts are not in the song PDF.
+
 Chord boxes are shown only for chords the part plays, and alphaTab's tuning box shows the strings above the music.
 
 ### Backing track without guitar
@@ -289,7 +299,7 @@ The **Speed** group holds the practice speeds. See also the tutorials.
 and the **Printed sheets** settings (paper, what to show, note size, bars per line); five rarely used sheet settings are in the
 closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page.
 
-**Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
+**Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, One PDF per song (all parts), folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
 `{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number). The practice speeds are on the **Pitch** page.
 
