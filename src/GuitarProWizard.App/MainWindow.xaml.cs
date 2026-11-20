@@ -425,7 +425,6 @@ public partial class MainWindow : Window
             AnnounceChangeOf(WatchingNoticeText);
         }
 
-=======
         if (eventArgs.PropertyName == nameof(MainViewModel.IsStopping) && viewModel.IsStopping)
         {
             AnnounceChangeOf(StoppingNoticeText);
