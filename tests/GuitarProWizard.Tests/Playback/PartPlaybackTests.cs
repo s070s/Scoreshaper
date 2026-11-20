@@ -100,6 +100,25 @@ public sealed class PartPlaybackTests : IDisposable
     }
 
     [Fact]
+    public void TryPrepare_RemovesTempFoldersLeftByAnEarlierCrash_ButNotRecentOnes()
+    {
+        string old = Path.Combine(TempRoot, "old");
+        string recent = Path.Combine(TempRoot, "recent");
+        Directory.CreateDirectory(old);
+        Directory.CreateDirectory(recent);
+        File.WriteAllBytes(Path.Combine(old, "left.mid"), [1]);
+        Directory.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-2));
+
+        PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out string problem, TempRoot);
+
+        Assert.NotNull(playable);
+        Assert.Equal("", problem);
+        Assert.False(Directory.Exists(old));
+        Assert.True(Directory.Exists(recent));
+        playable.Dispose();
+    }
+
+    [Fact]
     public void TryPrepare_DisposingTwice_IsHarmless()
     {
         PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out _, TempRoot);

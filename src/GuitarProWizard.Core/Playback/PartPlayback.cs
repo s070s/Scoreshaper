@@ -45,6 +45,8 @@ public static partial class PartPlayback
 {
     public const string TempFolderName = "ScoreShaper-play";
 
+    private static readonly TimeSpan StaleAfter = TimeSpan.FromDays(1);
+
     private const string NoMusicFileText = "This part has no MIDI or Guitar Pro file to play.";
 
     // Files of a practice speed end in " (70%)"; the speed-up file in " (speed-up)".
@@ -105,6 +107,7 @@ public static partial class PartPlayback
         playable = null;
         problem = "";
         string folder = Path.Combine(tempRoot, Guid.NewGuid().ToString("N"));
+        DeleteStaleFolders(tempRoot);
         try
         {
             byte[] midi = MidiWriter.ToBytes(ScoreReader.LoadFile(guitarProPath));
@@ -120,6 +123,21 @@ public static partial class PartPlayback
             new PlayableMidi("", folder).Dispose();
             problem = $"This part cannot be played: {error.Message}";
             return false;
+        }
+    }
+
+    /// <summary>A program that was killed or crashed while playing leaves its temp folder; folders of a day ago are removed.</summary>
+    private static void DeleteStaleFolders(string tempRoot)
+    {
+        if (!Directory.Exists(tempRoot))
+        {
+            return;
+        }
+
+        DateTime oldest = DateTime.UtcNow - StaleAfter;
+        foreach (string folder in Directory.GetDirectories(tempRoot).Where(folder => Directory.GetLastWriteTimeUtc(folder) < oldest))
+        {
+            new PlayableMidi("", folder).Dispose();
         }
     }
 
