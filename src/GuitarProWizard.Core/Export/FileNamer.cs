@@ -188,7 +188,7 @@ public static partial class FileNamer
             bool exists = paths.Any(IsOtherSongsFile);
             bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
             var finalPaths = needsNumber
-                ? NextFreePaths(paths, usedInThisRun)
+                ? NextFreePaths(paths, usedInThisRun, ownedPaths)
                 : paths.Select(path => IsOtherSongsFile(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
             foreach (string? finalPath in finalPaths)
             {
@@ -202,13 +202,19 @@ public static partial class FileNamer
         }
     }
 
-    /// <summary>The lowest " (N)" number that is free for every path.</summary>
-    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun)
+    /// <summary>
+    /// The lowest " (N)" number that is free for every path. A numbered file the same song made earlier (watch folder)
+    /// counts as free, so a changed song writes over its own " (2)" files instead of adding " (3)".
+    /// </summary>
+    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths)
     {
+        bool IsFree(string candidate) =>
+            !usedInThisRun.Contains(candidate) && (!File.Exists(candidate) || ownedPaths?.Contains(candidate) == true);
+
         for (int number = 2; ; number++)
         {
             var candidates = paths.Select(path => WithNumber(path, number)).ToList();
-            if (candidates.All(candidate => !File.Exists(candidate) && !usedInThisRun.Contains(candidate)))
+            if (candidates.All(IsFree))
             {
                 return [.. candidates];
             }

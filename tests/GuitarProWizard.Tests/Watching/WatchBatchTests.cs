@@ -143,6 +143,14 @@ public sealed class WatchBatchTests : IDisposable
         Assert.Equal(FileStatus.Success, result.Files.Single().Status);
         Assert.Equal(before, File.ReadAllBytes(savedPath));
         Assert.Equal(2, SavedSongs().Length);
+
+        // Changed again: it writes over its own " (2)" file instead of adding " (3)".
+        WriteSong("Other.gp", FourBarTab);
+        var second = await Run(settings, ["Other.gp"], session);
+
+        Assert.True(second.Files.Single().ReplacedFiles);
+        Assert.Equal(before, File.ReadAllBytes(savedPath));
+        Assert.Equal(2, SavedSongs().Length);
     }
 
     [Fact]
