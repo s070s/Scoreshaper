@@ -796,7 +796,7 @@
             <TabItem Header="Keys" Visibility="{Binding HasKeyChoices, Converter={StaticResource ShowWhenTrue}}">
               <DockPanel Margin="4,8,4,4">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
-                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in comes from the file's own key signature: check it first." />
+                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in is one you picked earlier." />
                 <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
                         Command="{Binding MoveChosenSongsCommand}"
                         ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />

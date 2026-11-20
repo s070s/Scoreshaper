@@ -143,7 +143,7 @@ public static class PitchPlanner
 
             if (settings.Retune != RetuneTarget.SameFrets && target.SequenceEqual(Tunings.LowToHigh(staff)))
             {
-                string name = Tunings.NameOf(target, isBass);
+                string name = Tunings.RetuneName(target, isBass);
                 warnings.Add($"Already in {(name == "Standard" ? "standard" : name)} tuning ({track.Name})");
             }
 

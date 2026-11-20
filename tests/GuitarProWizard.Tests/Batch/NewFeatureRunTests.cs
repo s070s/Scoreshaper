@@ -174,8 +174,23 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Equal(FileStatus.Failed, file.Status);
         Assert.Contains("up 1 semitone", file.Reason);
         Assert.Contains("down 11 semitones", file.Reason);
-        Assert.Contains("Nothing was written for this song.", file.Reason);
+        Assert.Contains("Nothing was written for this song. Try another target key or tuning.", file.Reason);
         Assert.DoesNotContain("tied or slid", file.Reason);
+    }
+
+    [Fact]
+    public async Task Retune_NoteCannotBePlayed_SuggestsAnotherTuning()
+    {
+        // The low D of Drop D has no string in standard tuning.
+        AddSong("dropd.gp", "\\title \"D\" . \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Retune = RetuneTarget.Standard;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Failed, file.Status);
+        Assert.Contains("Nothing was written for this song. Try another tuning.", file.Reason);
+        Assert.DoesNotContain("smaller move", file.Reason);
     }
 
     [Fact]

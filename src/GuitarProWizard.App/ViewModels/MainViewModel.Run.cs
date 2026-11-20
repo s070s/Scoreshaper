@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -86,6 +87,9 @@ public sealed partial class MainViewModel
 
     /// <summary>Songs moved by "Move chosen songs" with their picked key; their rows stay on the Keys tab.</summary>
     private readonly List<(string File, string Key)> movedKeyChoices = [];
+
+    /// <summary>Rows of songs still waiting for a key when a second pass starts.</summary>
+    private List<KeyChoiceRow> keptWaitingRows = [];
 
     /// <summary>The tooltip of "Move chosen songs": says why it is greyed when no song has a key yet.</summary>
     public string MoveChosenSongsHint => KeyChoiceRows.Any(IsPicked)
@@ -171,6 +175,8 @@ public sealed partial class MainViewModel
         }
 
         SaveLastSettings();
+        // The second pass only runs some songs; the other songs still waiting for a key keep their rows (PrepareForRun clears them).
+        keptWaitingRows = onlyFiles == null ? [] : KeyChoiceRows.Where(row => !row.IsMoved).ToList();
         PrepareForRun(previewOnly, keepLog: isWatchBatch);
 
         using var runCancellation = new CancellationTokenSource();
@@ -311,6 +317,14 @@ public sealed partial class MainViewModel
             KeyChoiceRows.Add(WaitingKeyRow(file));
         }
 
+        var knownFiles = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var kept in keptWaitingRows.Where(row => !knownFiles.Contains(row.File)))
+        {
+            KeyChoiceRows.Add(kept);
+        }
+
+        keptWaitingRows = [];
+
         foreach (var (movedFile, movedKey) in movedKeyChoices)
         {
             var report = result.Files.FirstOrDefault(file => file.RelativePath == movedFile);
@@ -327,19 +341,20 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// A row for a tied song. A key picked earlier is shown (and forgotten when the song file changed since); else the
-    /// key the file's own signature names is shown as a start, but it is only a suggestion until the buyer presses the button.
+    /// A row for a tied song. A key picked earlier is shown (and forgotten when the song file changed since). The file's
+    /// own key signature is only named in the row text: it never fills in the choice, the buyer picks.
     /// </summary>
     private KeyChoiceRow WaitingKeyRow(FileReport file)
     {
         var candidates = file.Facts?.Key.Candidates.Select(key => key.Text).ToList() ?? [];
         string chosen = EarlierKeyChoice(file, candidates);
-        if (chosen.Length == 0)
+        string fitText = file.Facts?.Key.FitText ?? "";
+        if (file.Facts?.Key.FileSignatureKey is MusicalKey signed)
         {
-            chosen = file.Facts?.Key.FileSignatureKey?.Text ?? "";
+            fitText += $"; the file's key signature says {signed.Text}";
         }
 
-        return new KeyChoiceRow(file.RelativePath, candidates, file.Facts?.Key.FitText ?? "", chosen, OnKeyChosen);
+        return new KeyChoiceRow(file.RelativePath, candidates, fitText, chosen, OnKeyChosen);
     }
 
     private string EarlierKeyChoice(FileReport file, List<string> candidates)

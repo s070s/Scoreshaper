@@ -154,6 +154,13 @@ public sealed partial class SettingsViewModel
         if (key.Length > 0)
         {
             string stamp = KeyChoice.StampOf(Path.Combine(settings.Input.InputFolder, file));
+            if (stamp.Length == 0)
+            {
+                // The song file cannot be read, so there is no version to tie the choice to: it is not saved.
+                OnPropertyChanged(nameof(KeyChoices));
+                return;
+            }
+
             choices.Add(new KeyChoice { File = file, Key = key, Stamp = stamp });
         }
 

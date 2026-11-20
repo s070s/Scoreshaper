@@ -124,8 +124,8 @@ public static class Program
         result.Notices.ForEach(Console.WriteLine);
         foreach (var file in result.SongsNeedingKeyChoice)
         {
-            // Ready to copy: --key "<song>=<one of the keys>" picks the key for the second pass.
-            Console.WriteLine($"  Unclear key: --key \"{file.RelativePath}={file.Facts?.Key.Candidates[0].Text}\"  (fits: {file.Facts?.Key.Text})");
+            // To copy: replace <key> by one of the keys that fit; the app never fills in a guess.
+            Console.WriteLine($"  Unclear key: --key \"{file.RelativePath}=<key>\"  (fits: {file.Facts?.Key.Text})");
         }
 
         if (result.ReportFolder.Length > 0)

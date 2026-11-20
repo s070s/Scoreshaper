@@ -42,7 +42,7 @@ public sealed partial class SongProcessor
     }
 
     /// <summary>Ends the reason of a song that failed because a note cannot be played after the change.</summary>
-    private const string NothingWrittenText = "Nothing was written for this song. Try a smaller move or the other direction.";
+    private const string NothingWrittenText = "Nothing was written for this song.";
 
     public const string CatalogOnlyReason = "Described in the catalog (no song files are written).";
 
@@ -68,7 +68,7 @@ public sealed partial class SongProcessor
         }
         catch (PitchException error)
         {
-            Fail(report, $"{error.Message} {NothingWrittenText}");
+            Fail(report, error.Message);
         }
         catch (InvalidDataException error)
         {
@@ -246,10 +246,15 @@ public sealed partial class SongProcessor
             catch (PitchException secondError)
             {
                 throw new PitchException($"Neither way fits. Moving {MoveText(firstSemitones)}: {firstError.Message} " +
-                    $"Moving {MoveText(plan.Semitones)}: {secondError.Message}");
+                    $"Moving {MoveText(plan.Semitones)}: {secondError.Message} {NothingWrittenText} Try another target key or tuning.");
             }
 
             report.Warnings.Add($"The shorter move did not fit ({firstError.Message.TrimEnd('.')}), so the song moved the other way.");
+        }
+        catch (PitchException error)
+        {
+            string nextStep = plan.Semitones == 0 ? "Try another tuning." : "Try a smaller move or the other direction.";
+            throw new PitchException($"{error.Message} {NothingWrittenText} {nextStep}");
         }
 
         ScoreCopier.ForgetSourceBytes(song.Score);
@@ -551,10 +556,9 @@ public sealed partial class SongProcessor
             partLine.Add(job.Group.Name);
         }
 
-        // After a move the file's signature moved with the key, so only an unmoved song can differ from its signature.
-        bool moved = KeyNames.TryParse(report.KeyAfter, out MusicalKey movedKey);
-        var keyNow = moved ? movedKey : report.Facts?.Key.Key;
-        int signature = moved ? movedKey.Signature : KeyFinder.MainSignature(song.Score);
+        // The song is already the moved score, so its signature has moved with the key.
+        var keyNow = KeyNames.TryParse(report.KeyAfter, out MusicalKey movedKey) ? movedKey : report.Facts?.Key.Key;
+        int signature = KeyFinder.MainSignature(song.Score);
         string details = KeyFinder.SheetKeyText(keyNow, signature);
         return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
     }

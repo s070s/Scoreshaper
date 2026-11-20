@@ -416,6 +416,11 @@ internal sealed class StringPlacer
             return $"{where}: the note {noteName} would be higher than fret {fretLimit}, the highest this track can play.";
         }
 
+        if (chain.Spots.Count == 1)
+        {
+            return $"{where}: the note {noteName} cannot be played after this change (its trill would go above fret {fretLimit}).";
+        }
+
         return $"{where}: the note {noteName} cannot be played after this change " +
             "(it belongs to tied or slid notes that must stay on one string, and no string holds them all).";
     }
