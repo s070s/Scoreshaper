@@ -24,15 +24,23 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <DockPanel Margin="0,0,0,12">
-      <Button DockPanel.Dock="Right" Content="Done" Style="{StaticResource AccentButtonStyle}" MinWidth="88" Command="{Binding CloseSettingsCommand}"
-              AutomationProperties.Name="Done" ToolTip="Back to the three steps." />
-      <Button DockPanel.Dock="Right" Content="Reset to the preset" Margin="0,0,8,0" Command="{Binding ResetToPresetCommand}"
-              AutomationProperties.Name="Reset to the preset" ToolTip="{Binding ResetToPresetHint}" ToolTipService.ShowOnDisabled="True" />
-      <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Margin="0,0,12,0"
+    <!-- Declared from left to right (back arrow, title, Reset, Done), which is the Tab order and the order a screen reader gives them. -->
+    <Grid Margin="0,0,0,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button Style="{StaticResource IconButton}" Content="&#xE72B;" Margin="0,0,12,0"
               AutomationProperties.Name="Back to the three steps" Command="{Binding CloseSettingsCommand}" ToolTip="Back to the three steps." />
-      <TextBlock Text="All settings" Style="{StaticResource AppTitle}" />
-    </DockPanel>
+      <TextBlock Grid.Column="1" Text="All settings" Style="{StaticResource AppTitle}" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button Content="Reset to the preset" Margin="0,0,8,0" Command="{Binding ResetToPresetCommand}"
+                AutomationProperties.Name="Reset to the preset" ToolTip="{Binding ResetToPresetHint}" ToolTipService.ShowOnDisabled="True" />
+        <Button Content="Done" Style="{StaticResource AccentButtonStyle}" MinWidth="88" Command="{Binding CloseSettingsCommand}"
+                AutomationProperties.Name="Done" ToolTip="Back to the three steps." />
+      </StackPanel>
+    </Grid>
 
     <Grid Grid.Row="1" IsEnabled="{Binding IsIdle}">
       <Grid.ColumnDefinitions>
@@ -54,28 +62,28 @@
       <ListBox x:Name="Navigation" Margin="0,0,16,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedSettingsTab}"
                ItemContainerStyle="{StaticResource NavItem}" AutomationProperties.Name="Settings pages">
         <ListBoxItem AutomationProperties.Name="Songs and files">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Songs and files" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Songs and files" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Split">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Split" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Split" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Repeats">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Repeats" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Repeats" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Tracks">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Tracks" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Tracks" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Pitch">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9E9;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Pitch" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE9E9;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Pitch" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Notation">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Notation" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Notation" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Output">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Output" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Output" /></StackPanel>
         </ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Library">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Library" /></StackPanel>
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Library" /></StackPanel>
         </ListBoxItem>
       </ListBox>
 

@@ -126,7 +126,7 @@ public sealed class PresetRenameTests : IDisposable
         Assert.Contains("two guitar tracks", description);
         Assert.Contains("one file per instrument", description);
         Assert.Contains("one file per track", description);
-        Assert.Contains("\"File per family\" or \"File per track\" under \"Files\" on the Tracks tab", description);
+        Assert.Contains("\"File per family\" or \"File per track\" under \"Files\" on the Tracks page", description);
     }
 
     [Fact]
