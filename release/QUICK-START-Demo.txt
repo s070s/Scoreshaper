@@ -57,7 +57,7 @@ START
    - "Practice loops of 2 beats": very short loops.
    - "Whole songs as MIDI files": converts every song to MIDI.
    - "MIDI backing track without guitars": a play-along track.
-   - "Songs moved to C/Am", "Songs retuned to Drop D": pitch changes (Pitch tab).
+   - "Songs moved to C/Am", "Songs retuned to Drop D": pitch changes (Pitch page).
    - "Practice loops of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
    - "Catalog of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
    - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;

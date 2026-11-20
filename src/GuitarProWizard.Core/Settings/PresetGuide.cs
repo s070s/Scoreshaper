@@ -61,7 +61,7 @@ public static class PresetGuide
         ["Whole songs, one file per track"] = (Instruments, "One file for each track."),
         [BuiltInPresets.FilesPerInstrumentPresetName] = (Instruments,
             "Cuts each song into parts of about 16 bars, leaves out music that repeats, and saves a set of files for each kind of instrument (guitars, bass, drums …). "
-            + "For a song with two guitar tracks, one file per instrument gives one guitar file and one file per track gives two; choose \"File per family\" or \"File per track\" under \"Files\" on the Tracks tab."),
+            + "For a song with two guitar tracks, one file per instrument gives one guitar file and one file per track gives two; choose \"File per family\" or \"File per track\" under \"Files\" on the Tracks page."),
         ["Whole songs, guitars only"] = (Instruments, "Keeps only the guitar tracks."),
         ["Whole songs, bass only"] = (Instruments, "Keeps only the bass tracks."),
         ["Whole songs, drums only"] = (Instruments, "Keeps only the drum tracks."),
