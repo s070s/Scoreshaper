@@ -699,7 +699,8 @@ public partial class MainWindow : Window
 
         string summary = $"{viewModel.CardTitle}. {viewModel.DoneLabel} {viewModel.SuccessfulCount}. Failed {viewModel.FailedCount}.";
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-            UIElementAutomationPeer.CreatePeerForElement(CardTitleText)?.RaiseNotificationEvent(
+            // The card title is hidden while All settings is open; the window then carries the announcement.
+            UIElementAutomationPeer.CreatePeerForElement(CardTitleText.IsVisible ? CardTitleText : this)?.RaiseNotificationEvent(
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
     }
 }

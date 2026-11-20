@@ -641,12 +641,20 @@
                     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                       <Setter Property="Padding" Value="8,0" />
                       <Setter Property="VerticalContentAlignment" Value="Center" />
-                      <!-- The chosen row: a soft grey in the theme (the grid's own colour is light grey with black text in dark mode, which hides the white play and stop icons). -->
+                      <!-- The chosen row: a soft grey in the theme (the grid's own colour is light grey with black text in dark mode, which hides the white play and stop icons).
+                           High contrast keeps the grid's own highlight colour; the focused cell keeps a visible border. -->
                       <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
+                        <MultiDataTrigger>
+                          <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="False" />
+                          </MultiDataTrigger.Conditions>
                           <Setter Property="Background" Value="{DynamicResource ControlAltFillColorQuarternaryBrush}" />
                           <Setter Property="BorderBrush" Value="{DynamicResource ControlAltFillColorQuarternaryBrush}" />
                           <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </MultiDataTrigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                          <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                         </Trigger>
                       </Style.Triggers>
                     </Style>
