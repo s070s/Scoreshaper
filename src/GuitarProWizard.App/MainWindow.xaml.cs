@@ -40,6 +40,21 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    /// <summary>Space on the selected row does what the Play button does.</summary>
+    private void OnPartsKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != System.Windows.Input.Key.Space)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        if (viewModel.PlayCommand.CanExecute(null))
+        {
+            viewModel.PlayCommand.Execute(null);
+        }
+    }
+
     /// <summary>Keeps the newest log line in view.</summary>
     private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
     {
