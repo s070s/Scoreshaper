@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -43,7 +44,7 @@ public sealed partial class MainViewModel : IDisposable
 
     private void StartWatching()
     {
-        string diskProblem = DiskSpace.ProblemFor(Settings.OutputFolder);
+        string diskProblem = DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder));
         if (diskProblem.Length > 0)
         {
             Dialogs.ShowProblem(diskProblem);

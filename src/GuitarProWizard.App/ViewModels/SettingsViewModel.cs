@@ -34,8 +34,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Returns a copy, so a running batch is not affected by later edits.</summary>
-    public WizardSettings ToSettings() => settings.Clone();
+    /// <summary>Returns a copy, so a running batch is not affected by later edits. The folders are cleaned (quotes, spaces, %VARIABLES%).</summary>
+    public WizardSettings ToSettings()
+    {
+        WizardSettings copy = settings.Clone();
+        FolderPaths.CleanFolders(copy);
+        return copy;
+    }
 
     /// <summary>Shows each track operation problem next to its row.</summary>
     public void ShowOperationErrors(List<SettingsProblem> problems)
@@ -262,7 +267,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void AddOperation()
     {
         // Starts with an empty Tracks box: the musician must choose tracks, so a new row can never remove everything by itself.
-        Operations.Add(CreateRow(new TrackOperationSettings { Rule = "" }));
+        Operations.Add(CreateRow(new TrackOperationSettings { Rule = "" }, isTouched: false));
     }
 
     [RelayCommand]
@@ -313,13 +318,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         Operations.Clear();
         foreach (TrackOperationSettings model in models)
         {
-            Operations.Add(CreateRow(model));
+            Operations.Add(CreateRow(model, isTouched: true));
         }
     }
 
-    private TrackOperationViewModel CreateRow(TrackOperationSettings model)
+    private TrackOperationViewModel CreateRow(TrackOperationSettings model, bool isTouched)
     {
-        var row = new TrackOperationViewModel(model);
+        var row = new TrackOperationViewModel(model, isTouched);
         row.PropertyChanged += OnOperationRowChanged;
         return row;
     }

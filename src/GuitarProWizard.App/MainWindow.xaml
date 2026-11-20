@@ -117,7 +117,18 @@
                 </ComboBox>
                 <TextBlock Text="{Binding SelectedPresetDescription}" TextWrapping="Wrap" Margin="2,8,0,0" />
                 <Button Content="Save as preset…" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SavePresetCommand}"
-                        ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
+                        ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;. You can also rename or delete saved presets there." />
+                <TextBlock Text="{Binding SavedPresetNote}" TextWrapping="Wrap" Margin="2,6,0,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                      <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
 
                 <TextBlock Text="3. Where to save" Style="{StaticResource SectionTitle}" />
                 <TextBlock Style="{StaticResource Hint}" Text="A folder for the new files. It must not be the songs folder." />
@@ -668,17 +679,17 @@
         <!-- Main actions on the left; folder actions on the right -->
         <DockPanel Margin="0,0,0,12" LastChildFill="False">
           <Button DockPanel.Dock="Left" Content="Preview" MinWidth="100" Margin="0,0,8,0" Command="{Binding PreviewCommand}"
-                  ToolTip="See what would happen. Nothing is written." />
+                  ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Left" Content="Process" MinWidth="110" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}"
-                  Command="{Binding ProcessCommand}" ToolTip="Make the new files." />
+                  Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Left" Content="Cancel" MinWidth="80" Command="{Binding CancelCommand}"
                   ToolTip="Stop after the current song. Finished files stay." />
           <Button DockPanel.Dock="Left" Content="{Binding WatchButtonText}" MinWidth="110" Margin="8,0,0,0" Command="{Binding ToggleWatchCommand}"
                   ToolTip="Process new or changed songs as soon as they are complete in the songs folder (for example downloads). Settings are locked while watching." />
           <Button DockPanel.Dock="Right" Content="Delete results…" Command="{Binding CleanOutputFolderCommand}"
-                  ToolTip="Delete the Guitar Pro and MIDI files and reports this app made in the output folder. Asks first; other files are kept." />
+                  ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
           <Button DockPanel.Dock="Right" Content="Open results" Margin="0,0,8,0" Command="{Binding OpenOutputFolderCommand}"
-                  ToolTip="Open the output folder in Explorer." />
+                  ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True" />
         </DockPanel>
 
         <!-- Progress and counts -->
@@ -732,7 +743,7 @@
         </Border>
 
         <Border Grid.Row="3" Style="{StaticResource ProblemPanel}"
-                Visibility="{Binding HasProblems, Converter={StaticResource ShowWhenTrue}}">
+                Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
           <StackPanel>
             <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"

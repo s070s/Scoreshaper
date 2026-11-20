@@ -21,6 +21,11 @@ public static class SafeFile
             File.WriteAllBytes(temporaryPath, bytes);
             File.Move(temporaryPath, path, overwrite: true);
         }
+        catch (UnauthorizedAccessException error)
+        {
+            TryDelete(temporaryPath);
+            throw Denied(path, error);
+        }
         catch
         {
             // A failed save must not leave the temporary file behind; the caller still gets the original error.
@@ -28,6 +33,10 @@ public static class SafeFile
             throw;
         }
     }
+
+    /// <summary>The same error with a sentence that names the file, for a read-only file or one open in another program.</summary>
+    public static UnauthorizedAccessException Denied(string path, Exception inner) =>
+        new($"Access is denied: \"{path}\" cannot be written (it may be read-only or open in another program).", inner);
 
     private static void TryDelete(string path)
     {

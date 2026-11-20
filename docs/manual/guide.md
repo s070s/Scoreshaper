@@ -201,7 +201,7 @@ songs with the chosen tunings, keys, tempo or level.
 ## Settings reference
 
 Tick **Show all settings** on the Start tab to see every tab. Changing any setting turns the preset into
-**Custom**; **Save as preset…** keeps your own mix under **My presets**.
+**Custom**; **Save as preset…** keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
 **Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep

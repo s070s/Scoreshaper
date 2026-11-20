@@ -200,7 +200,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             }
         }
 
-        File.Move(temporaryPath, finalPath, overwrite: true);
+        try
+        {
+            File.Move(temporaryPath, finalPath, overwrite: true);
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            File.Delete(temporaryPath);
+            throw SafeFile.Denied(finalPath, error);
+        }
+
         return "";
     }
 
