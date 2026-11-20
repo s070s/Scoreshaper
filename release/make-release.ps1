@@ -2,7 +2,8 @@
 # and the free demo (the same code built with -p:Edition=Demo; it saves at most 10 songs per run).
 # Run from the repository folder:  pwsh release/make-release.ps1
 # Output: release/out/ScoreShaper-<version>-win-x64.zip, ScoreShaper-Demo-<version>-win-x64.zip and their SHA-256 checksums.
-# Each zip holds one folder (ScoreShaper-<version>\ or ScoreShaper-Demo-<version>\) with the program and its texts.
+# Each zip holds one folder (ScoreShaper-<version>\ or ScoreShaper-Demo-<version>\) with the program and its texts;
+# .itch.toml sits beside the folder, at the top of the zip, because the itch.io app reads it only there.
 # -Edition Full or Demo packs only that zip (for example a demo for a version whose full zip is already in the stores).
 param([switch]$SkipTests, [ValidateSet('Both', 'Full', 'Demo')][string]$Edition = 'Both')
 
@@ -55,16 +56,21 @@ function New-ReleaseZip([string]$edition, [string]$name, [string]$folderName) {
 
     # Only the program and the texts a buyer needs go into the zip.
     Get-ChildItem $packageFolder -File | Where-Object { $_.Name -ne 'ScoreShaper.exe' } | Remove-Item -Force
-    foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt', '.itch.toml') {
+    foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt') {
         Copy-Item (Join-Path $PSScriptRoot $text) $packageFolder
     }
     # The Demo has its own quick start (the limit and how to get the full version); both are named QUICK-START.txt in the zip.
     $quickStart = if ($edition -eq 'Demo') { 'QUICK-START-Demo.txt' } else { 'QUICK-START.txt' }
     Copy-Item (Join-Path $PSScriptRoot $quickStart) (Join-Path $packageFolder 'QUICK-START.txt')
 
+    # The itch.io app reads .itch.toml at the top of the upload, so it goes beside the folder and its paths point into it.
+    $itchFile = Join-Path $stagingFolder '.itch.toml'
+    $itchText = (Get-Content (Join-Path $PSScriptRoot '.itch.toml') -Raw) -replace 'path = "', "path = `"$folderName/"
+    [IO.File]::WriteAllText($itchFile, $itchText, [Text.UTF8Encoding]::new($false))
+
     $zip = Join-Path $outFolder "$name.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path $packageFolder -DestinationPath $zip
+    Compress-Archive -Path $packageFolder, $itchFile -DestinationPath $zip
     $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
     "$hash  $name.zip" | Set-Content "$zip.sha256.txt"
 
