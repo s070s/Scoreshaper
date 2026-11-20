@@ -129,6 +129,135 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public async Task Build_PartStartingOnTwoBarRepeatMarks_Finishes()
+    {
+        // Bars 3-6 repeat bars 1-2 with two-bar marks. A part from bar 4 gets the voices of bar 2 (it plays bar 2) and then of
+        // bar 1 (bar 5 plays bar 3, which plays bar 1), so the first bar's old link back to bar 1 pointed forward into the part:
+        // the rests made a loop and alphaTab's finish step never ended (seen on a real 16-bar part).
+        var score = TestSongs.FromAlphaTex(":4 r r r r | r r r r | r r r r | r r r r | r r r r | r r r r | 0.6 0.6 0.6 0.6 |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[2].SimileMark = SimileMark.FirstOfDouble;
+        bars[3].SimileMark = SimileMark.SecondOfDouble;
+        bars[4].SimileMark = SimileMark.FirstOfDouble;
+        bars[5].SimileMark = SimileMark.SecondOfDouble;
+        var pool = PoolFor(score);
+
+        var building = Task.Run(() => ScoreBuilder.Build(pool, [3, 4, 5, 6], [0], new KeepSettings()));
+
+        var firstDone = await Task.WhenAny(building, Task.Delay(TimeSpan.FromSeconds(30)));
+        Assert.True(firstDone == building, "building the part did not finish");
+        var part = (await building).Score;
+        Assert.Equal(4, part.MasterBars.Count);
+        Assert.Equal(4, ScoreFacts.CountNotes(part));
+        Assert.All(part.Tracks[0].Staves[0].Bars, bar => Assert.Equal(SimileMark.None, bar.SimileMark));
+    }
+
+    [Fact]
+    public void Build_BeatsLinkOnlyToBeatsOfThePart()
+    {
+        // A bar moved from the song still points to its old neighbours; a finished part must only point inside itself.
+        var pool = PoolForFrets(0, 2, 3, 5);
+
+        var part = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score;
+
+        var beats = ScoreFacts.AllBeats(part).ToList();
+        Assert.All(beats, beat => Assert.True(beat.PreviousBeat == null || beats.Contains(beat.PreviousBeat), "a beat points back outside the part"));
+        Assert.All(beats, beat => Assert.True(beat.NextBeat == null || beats.Contains(beat.NextBeat), "a beat points on outside the part"));
+        Assert.Same(beats[3], beats[4].PreviousBeat);
+        Assert.Same(beats[4], beats[3].NextBeat);
+    }
+
+    [Fact]
+    public void Build_TieAndHammerAcrossABarInsideThePart_Stay()
+    {
+        // Bar 1 ends with a hammer-on into bar 2; bar 2 ends with a note tied into bar 3.
+        var pool = PoolFor(":4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 3.6{h} | 5.6 0.6 0.6 7.6 | -.6 0.6 0.6 0.6 |");
+
+        var hammerBars = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+        var hammerStart = hammerBars[0].Voices[0].Beats[^1].Notes[0];
+        Assert.True(hammerStart.IsHammerPullOrigin);
+        Assert.Same(hammerBars[1].Voices[0].Beats[0].Notes[0], hammerStart.HammerPullDestination);
+
+        var tieBars = ScoreBuilder.Build(pool, [2, 3], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+        var tied = tieBars[1].Voices[0].Beats[0].Notes[0];
+        Assert.True(tied.IsTieDestination);
+        Assert.Same(tieBars[0].Voices[0].Beats[^1].Notes[0], tied.TieOrigin);
+    }
+
+    [Fact]
+    public void Build_WrittenOutRepeat_TieAfterTheRepeatComesFromTheSecondPass()
+    {
+        // Bars 2-4 repeat once; bar 4's last note is tied into bar 5, which follows the second pass.
+        var pool = PoolFor(". :4 0.6 0.6 0.6 0.6 | \\ro 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | \\rc 2 4.6 4.6 4.6 5.6 | -.6 7.6 7.6 7.6 |");
+
+        var bars = ScoreBuilder.Build(pool, [0, 1, 2, 3, 1, 2, 3, 4], [0], new KeepSettings(), removeRepeatSigns: true)
+            .Score.Tracks[0].Staves[0].Bars;
+
+        var tied = bars[7].Voices[0].Beats[0].Notes[0];
+        Assert.True(tied.IsTieDestination);
+        Assert.Same(bars[6].Voices[0].Beats[^1].Notes[0], tied.TieOrigin);
+        Assert.Null(bars[3].Voices[0].Beats[^1].Notes[0].TieDestination);
+    }
+
+    [Fact]
+    public void Build_TieOnALaterBeatAfterAGap_IsDropped()
+    {
+        // Beat 2 of bar 3 is tied to bar 2's note on string 6; bar 2 is left out, and bar 1 has another fret there.
+        var pool = PoolFor(":4 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 |");
+
+        var bars = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+
+        var note = bars[1].Voices[0].Beats[1].Notes[0];
+        Assert.False(note.IsTieDestination);
+        Assert.Equal(7, note.Fret);
+    }
+
+    [Fact]
+    public void Build_WrittenOutRepeatBar_TieWithoutItsNoteInTheBar_IsDropped()
+    {
+        // Bar 3 repeats bar 2, whose beat 2 is tied to bar 1's note. Written out after bar 1, that tie would hold bar 1's
+        // note, which the song does not play there.
+        var score = TestSongs.FromAlphaTex(":4 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 | r r r r |");
+        score.Tracks[0].Staves[0].Bars[2].SimileMark = SimileMark.Simple;
+        var pool = PoolFor(score);
+
+        var bars = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+
+        var note = bars[1].Voices[0].Beats[1].Notes[0];
+        Assert.False(note.IsTieDestination);
+        Assert.Equal(7, note.Fret);
+    }
+
+    /// <summary>
+    /// alphaTab gives a tied note the fret of the note it finds as its origin, so a wrong origin would change a pitch.
+    /// parts: the bar lists built one after another from one pool (";" between parts), so parts share bars.
+    /// </summary>
+    [Theory]
+    [InlineData(":1 0.6 | 3.6 | -.6 | 5.6 |", "1;1,2;0,2;2,3", false)]
+    [InlineData(":4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 3.6{h} | 5.6 0.6 0.6 7.6 | -.6 0.6 0.6 0.6 |", "1,2;2,3;0,3;3", false)]
+    [InlineData(". :4 0.6 0.6 0.6 0.6 | \\ro 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | \\rc 2 4.6 4.6 4.6 5.6 | -.6 7.6 7.6 7.6 |", "0,1,2,3,1,2,3,4", true)]
+    [InlineData(". :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 5.6 | -.6 7.6 7.6 7.6 |", "0,1,2;2,3;3", false)]
+    [InlineData(":4 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 |", "0,2;0,1,2;2", false)]
+    [InlineData(":4 (0.6 2.5) (-.6 -.5) 3.6 -.6 | (-.6 4.5) 0.6 -.6 0.6 |", "0,1;1;0;1,0,1", false)]
+    [InlineData("\\title \"T\" . :4 3.3{b (0 4)} -.3 r r | -.3 r r r |", "0;1;0,1", false)]
+    public void Build_TiedNotes_KeepTheSongsFrets(string alphaTex, string parts, bool removeRepeatSigns)
+    {
+        var song = TestSongs.FromAlphaTex(alphaTex).Tracks[0].Staves[0].Bars;
+        var pool = PoolFor(alphaTex);
+
+        foreach (var bars in parts.Split(';').Select(part => part.Split(',').Select(int.Parse).ToList()))
+        {
+            var built = ScoreBuilder.Build(pool, bars, [0], new KeepSettings(), removeRepeatSigns).Score.Tracks[0].Staves[0].Bars;
+            for (int position = 0; position < bars.Count; position++)
+            {
+                var expected = song[bars[position]].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (note.String, note.Fret));
+                var actual = built[position].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (note.String, note.Fret));
+                Assert.Equal(expected, actual);
+            }
+        }
+    }
+
+    [Fact]
     public void CarryChords_BarFromAnotherLoad_BringsItsChordAlong()
     {
         // Each load of a Guitar Pro 3-5 song names its chords anew, so a bar from a later load uses unknown ids.

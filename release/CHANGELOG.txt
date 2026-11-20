@@ -9,6 +9,47 @@ SCORESHAPER - VERSION HISTORY
   track in its own colour, with a line that follows the sound. Drag the line or click in the strip to move the
   sound there (the Left and Right keys move one beat); it also works while nothing plays. Uses the app's
   light or dark colours. Nothing is written to your save folder.
+- Fix: Process could get stuck forever on a song with a part that starts on "repeat the previous two bars" marks
+  (one processor core stayed busy); such songs are now saved like any other. A part's last note no longer rings on
+  past the end of the part in its MIDI file, and a hammer-on mark that led out of the part is no longer in its
+  Guitar Pro file. A tied note in a part that shares bars with another part, or that follows a written-out repeat,
+  now sounds right in the MIDI file.
+- New front page with three step cards: 1. Your songs, 2. What to do, 3. Where to save, and an action bar with
+  Preview and Process. All other settings are behind the gear at the top right ("All settings"). The save folder is
+  filled in by itself as a new folder next to your songs. The window fits small screens (the page scrolls under 1100
+  px width) and remembers its size and place. Settings pages use one set of colours and one notice style; while the
+  Watch folder runs, a green strip with a Stop button says so.
+- Presets are named by their result: 42 built-in presets became 40, for example "Practice parts of 8 bars" instead
+  of "Every 8 bars". The three "Split ... separately" presets are now one: "Practice parts of about 16 bars, one set
+  of files per instrument". Old preset names in saved settings, saved lists and on the command line still work. The
+  preset list has a search box, and your own presets can be renamed and deleted in the same window.
+- File names: the full-speed file next to other speeds is now named (100%), and files per track without a track
+  folder name the track. Files from earlier versions keep their old names: use Delete... before running into the
+  same save folder again. The Output tab shows an example file name, flags unknown {names}, and says when a name was
+  shortened.
+- report.csv: column Patterns is now Repeats; the command-line summary says Done and Stopped instead of Successful
+  and Cancelled. Results use the same words everywhere (Done, Stopped, Failed, check, unchanged, sheet missing), a
+  failed run shows a red notice, and songs with the same music are reported as skipped.
+- Delete... moves your results to the Recycle Bin in the background, with a count and a Cancel button. A second run
+  into the same folder says what it kept and what it skipped.
+- Library: of exact copies the shortest name is kept, and a question asks before copies go to the Recycle Bin. The
+  catalog and report.csv use plainer column names, and a filter notice says how many songs are shown.
+- Repeats: results say what was left out and in which file the music is kept. "Fit at least 2 bars per line" is now
+  on by default for new settings (your saved choice is kept).
+- Watch folder: a changed song replaces only the files it made itself, the window shows what was done this session,
+  and one report folder is written per watch session. Closing the window while watching asks first.
+- Demo: the 10-song limit counts songs saved; notes before and after the run say what was saved and how to go on,
+  and Preview marks songs over the limit. The Buy button links to the store page.
+- Split: every N bars, equal parts, pickup, notes and marker names cut where their names say; no empty split
+  tracks, tracks with the same name are numbered; beat presets write Guitar Pro only; a number box that cannot be
+  read stops Preview and Process with a message; above 2,000 files a question asks first.
+- Keys: when several keys fit equally well, they are listed and you pick one (never guessed). Pitch notes and
+  failure sentences are in plain words, and a MIDI file that ends early is warned about.
+- Sheets: long titles fit the page (two lines), drum staves get a neutral clef, the Notation tab has plain words.
+- Plainer help menu, messages and tooltips (one sentence each); screen reader names, Tab order, F5 and Ctrl+Enter
+  on the Keys tab; no underlined access keys.
+- Support: a reply within 1 week through the store page. Quick start for the Demo and one folder per zip.
+- (window redesign: settings page and results card - filled in at release)
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it
