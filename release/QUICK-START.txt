@@ -7,7 +7,7 @@ never changed (unless you choose to move exact copies to the Recycle Bin).
 
 NEEDS
 - Windows 10 or 11, 64-bit. Nothing else to install.
-- About 1 GB of free memory (2 GB for "Whole song, repeats written out" on very long songs).
+- About 1 GB of free memory (2 GB for "Whole songs, repeat signs written out" on very long songs).
 - Guitar Pro 7 or 8 to open .gp results (or any program that opens Guitar Pro 7 files); any MIDI
   player for .mid results.
 
@@ -28,17 +28,17 @@ START
 2. "1. Your songs": choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
    MusicXML, Capella, alphaTex). Subfolders are included.
 3. "2. What to do": pick a job from the list; a short sentence under it says what it does. For example:
-   - "Split + match + remove duplicates": parts of about 16 bars, repeated music removed.
-   - "Practice loops: 4 bars, each once": every 4-bar loop once.
-   - "Every 2 beats": very short loops.
-   - "Whole song → MIDI": converts every song to MIDI.
-   - "Backing track without guitars -> MIDI": a play-along track.
-   - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
-   - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
-   - "Library catalog only": a sortable list of every song with key, tuning, tempo and level.
-   - "Printable practice sheets": a Guitar Pro file plus a printable PDF (notes and tab) per section;
-     "... per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
-   - "1-bar riffs, each once in all songs": every 1-bar riff of each instrument once across all your
+   - "Practice parts of about 16 bars, repeats left out": parts of about 16 bars, music that repeats left out.
+   - "Practice loops of 4 bars, repeats left out": every 4-bar loop once.
+   - "Practice loops of 2 beats": very short loops.
+   - "Whole songs as MIDI files": converts every song to MIDI.
+   - "MIDI backing track without guitars": a play-along track.
+   - "Songs moved to C/Am", "Songs retuned to Drop D": pitch changes (Pitch tab).
+   - "Practice loops of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
+   - "Catalog of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
+   - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;
+     "Printable practice sheets, one per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
+   - "1-bar riffs from all songs, repeats left out": every 1-bar riff of each instrument once across all your
      songs (also in another key or octave).
 4. "3. Save folder": choose an empty folder for the new files. It must not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
