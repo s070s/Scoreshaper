@@ -32,7 +32,7 @@ The **Start** tab holds everything a normal run needs:
    Capella and alphaTex are all ticked by default).
 2. **What to do** – pick a preset, for example **Split + match + remove duplicates** (parts of about 16 bars, each
    riff once) or **Printable practice sheets**. The line below the list says what the preset does.
-3. **Where to save** – choose an empty folder for the new files. It must not be the songs folder.
+3. **Save folder** – choose an empty folder for the new files. It must not be the songs folder.
 
 Then press **Preview** to see every part and file name without writing anything, or **Process** to make the files.
 The results appear on the right, one row per part. **Open results** opens the save folder.
@@ -47,7 +47,7 @@ The results appear on the right, one row per part. **Open results** opens the sa
 | Guitar Pro 3 to 6 | `.gp3`, `.gp4`, `.gp5`, `.gpx` | Yes |
 | MIDI | `.mid`, `.midi`, `.rmi` | Yes |
 | MusicXML (compressed or named .musicxml) | `.mxl`, `.musicxml` | Yes |
-| MusicXML saved as plain `.xml` | `.xml` | No: tick `.xml` under **File types** |
+| MusicXML saved as plain `.xml` | `.xml` | No: tick **MusicXML as .xml** under **File types** |
 | Capella | `.capx` | Yes |
 | alphaTex | `.atex`, `.alphatex` | Yes |
 
@@ -67,7 +67,7 @@ ignored.
 
 1. **Your songs**: the folder with all the songs you want to break down (subfolders count).
 2. **What to do**: preset **1-bar riffs, each once in all songs**.
-3. **Where to save**: an empty folder.
+3. **Save folder**: an empty folder.
 4. Press **Preview** first: every bar of every track is listed; rows marked **Skipped** with "Same music as …"
    are repeats that will not be written. Then press **Process**.
 5. You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
@@ -81,14 +81,14 @@ ignored.
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
 riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track
-is silent are left out. The first song in folder order keeps a riff (**Which copies** = Last keeps the last one).
+is silent are left out. The first song in folder order keeps a riff (**Which repeats** = Last keeps the last one).
 
-To change the recipe, tick **Show all settings**: on **Duplicates** choose Compare = Notes and rhythm to ignore
+To change the recipe, tick **Show all settings**: on **Repeats** choose Match by = Notes and rhythm to ignore
 techniques, or untick **Match transposed** to keep the same riff in another key; on **Split** set **Bars per part** to
 2 for 2-bar riffs; on **Tracks** keep only **Guitars**.
 
 A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
-215,530 riff files (1 GB). Try a few songs with **Preview** first. **Cancel** stops cleanly and
+215,530 riff files (1 GB). Try a few songs with **Preview** first. **Stop run** stops cleanly and
 still writes the report and the riff list for the songs already done.
 
 ### Printable practice sheets (PDF)
@@ -186,7 +186,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   is greyed and says the results are from the earlier settings.
 - **Parts** lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
   practice-speed file also shows its tempo, for example "(70%) = 70 BPM" (the song's main tempo at that speed).
-  **Show only failed** hides the rest and shows how many parts failed; **More columns** shows Patterns, removed duplicates, tracks and time taken.
+  **Show only failed** hides the rest and shows how many parts failed; **More columns** shows repeats, what was left out, tracks and time taken.
 - **Play** (above the list) lets you listen to a part without Guitar Pro: click a part, then **Play** (or press the
   Space key). While it sounds the button says **Stop** and the name of the part is shown; click another part and
   **Play** to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
@@ -194,7 +194,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
-- The **preview strip** next to **Play** draws every note of the selected part: time runs from left to right over the
+- The **notes strip** next to **Play** draws every note of the selected part: time runs from left to right over the
   whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
   colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
   the strip counts up (for example `0:12 / 1:45`). **Drag the line** or **click anywhere in the strip** to move the
@@ -208,7 +208,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 - **Delete…** moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
   and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
   files and how many; use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
-  counts the files and **Cancel** stops before the next one. Afterwards the card says "No run yet".
+  counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
   A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
   (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 
@@ -221,21 +221,40 @@ Tick **Show all settings** on the Start tab to see every tab. Changing any setti
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
 repeats whole, allow a shorter last part, trim empty bars at the start and
 end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.
+A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars a
+part is never longer than Bars per part. A part longer than the longest part is cut at the best place inside it.
+Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Move cuts
+is not used any more and stays only so older settings still load. Every N beats counts beats, not bars; parts never
+cross a bar line.
 
-**Duplicates** – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
-similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
-repeated parts, or both) with how many copies to keep. **Also across songs** leaves out a part whose music is
-exactly the same as a part of another song (or another track of the same kind of instrument), in this run or in an
-earlier run into the same save folder.
+**Repeats** – music that comes back inside a song is a repeat (P1, P2 … in the results). **Match by** compares notes
+and rhythm (pitch and timing only) or exact (also playing techniques and dynamics); **Match transposed** and
+**Match octaves** also count the same music moved up or down; **How alike** (50–100 %) is how many of the notes must
+match, and 100 % means exactly the same notes. **Match across tracks** gives the same music on different tracks the
+same ID (for example a bass line that doubles the guitar); only the IDs change, because leaving out repeats always
+compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
+repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **Remove** chooses what is left out:
+repeated bars in the whole song (before cutting), repeated bars inside each part and then whole parts that sound like
+an earlier part (After split), both, or only whole parts that sound like an earlier part (Repeated parts, nothing is cut
+out of a part). **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
+the last stays. **Also across songs** does not write a part whose music is the same as a part of another song (or
+another track of the same kind of instrument); the first one is kept. It works in this run or in an earlier run into
+the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
 **Tracks** – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
 `#1, #2-4`, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
-track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.
+track changes (remove, keep only, copy track, rename, reorder, merge, split by pitch) before or after splitting.
+**Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
+all tracks, or the tracks you type in **These tracks**.
 A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
 or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the "voice"
 synth sound.
 
-**Pitch** – transpose by semitones or to a key, and retune (see the tutorials).
+**Pitch** – **Mode** moves every pitched note (drums stay) by semitones, or each song from its own key to the chosen key;
+**Direction** Nearest takes the shorter way (up to 6 semitones) and the other way when a note does not fit, Up and Down
+always go that way. **New tuning** changes strings and frets, not the sound; with Same frets the strings follow a
+transposed song, so the fret numbers stay. **Retune tracks** says which tracks are retuned (not used with Same frets).
+See also the tutorials.
 
 **Notation** – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the **Printed sheets** settings.
@@ -244,7 +263,10 @@ and the **Printed sheets** settings.
 track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
 `{level}` …; a misspelled name is marked in red and a grey line shows an example), practice speeds, and what to do when a file exists (skip, overwrite, add a number).
 
-**Library** – exact copies, same music, catalog and filters.
+**Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
+one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.
+The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
+out from the speed and variety of the busiest track.
 
 ## Presets
 
@@ -296,7 +318,7 @@ on and nothing is written for the failed song. See [Which song files can I use?]
 per run. Move the finished songs out of the songs folder, then press **Process** again. See [Demo and Full](#demo-and-full).
 
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
-Tick `.xml` under **File types** (Start tab, **Your songs**) to read MusicXML saved with that ending.
+Tick **MusicXML as .xml** under **File types** (Start tab, **Your songs**) to read MusicXML saved with that ending.
 
 **Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
