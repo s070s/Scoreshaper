@@ -22,7 +22,7 @@
         <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" />
       </ToggleButton>
       <TextBox Text="{Binding Text, ElementName=Root, UpdateSourceTrigger=PropertyChanged}"
-               AutomationProperties.Name="{Binding ListName, ElementName=Root}" />
+               AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat={}{0} filter}" />
     </DockPanel>
     <Popup x:Name="ChoicesPopup" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
       <Border Width="300" Margin="0,4,0,8" Padding="8" CornerRadius="8" BorderThickness="1"

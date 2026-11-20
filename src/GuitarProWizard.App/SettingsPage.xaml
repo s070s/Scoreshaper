@@ -9,25 +9,14 @@
         <ResourceDictionary Source="SettingsPageStyles.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <!-- The pages sit in a tab control whose tab strip is hidden: the navigation list picks the page. -->
-      <Style x:Key="PagesOnly" TargetType="TabControl">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="TabControl">
-              <ContentPresenter ContentSource="SelectedContent" />
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
+      <app:ShowWhenPageConverter x:Key="ShowWhenPage" />
 
       <!-- The width of the cards of every page. -->
       <system:Double xmlns:system="clr-namespace:System;assembly=System.Runtime" x:Key="PageWidth">780</system:Double>
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <!-- All settings: a page of its own over the whole window. Back arrow and Done at the top, the navigation list at the left, the cards of the chosen page at the right. -->
+  <!-- All settings: a page of its own over the whole window. Back arrow and Done at the top, the navigation list at the left, the cards of the chosen page at the right (each page is a scroll viewer; a tab control would hide them from screen readers). -->
   <Grid Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" KeyboardNavigation.TabNavigation="Local">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -89,11 +78,15 @@
         </ListBoxItem>
       </ListBox>
 
-      <TabControl Grid.Column="1" Style="{StaticResource PagesOnly}" SelectedIndex="{Binding SelectedSettingsTab}">
+      <Grid Grid.Column="1">
         <!-- ============ Songs and files ============ -->
-        <TabItem Header="Songs and files">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Songs and files settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=0}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSongs, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -142,14 +135,18 @@
                   <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}" />
                 </DockPanel>
               </app:SettingRow>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Split ============ -->
-        <TabItem Header="Split">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Split settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=1}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSplit, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -299,14 +296,18 @@
                   </app:SettingRow>
                 </StackPanel>
               </Expander>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Repeats ============ -->
-        <TabItem Header="Repeats">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Repeats settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=2}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -358,14 +359,18 @@
               <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (the first one is kept).">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AcrossSongs}" />
               </app:SettingRow>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Tracks ============ -->
-        <TabItem Header="Tracks">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Tracks settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=3}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultTracks, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -508,14 +513,18 @@
               </ItemsControl>
               <Button Content="Add track change" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding Settings.AddOperationCommand}"
                       ToolTip="Add a row: remove, keep only, copy, rename, reorder, merge or split tracks by pitch." />
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Pitch ============ -->
-        <TabItem Header="Pitch">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Pitch settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=4}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -563,14 +572,18 @@
               <app:SettingRow Title="Speed-up file" Description="Also one file per part that plays the part once at each speed, slowest first; needs at least two speeds.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SpeedUpFile}" />
               </app:SettingRow>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Notation ============ -->
-        <TabItem Header="Notation">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Notation settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=5}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultNotation, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -658,14 +671,18 @@
                   </app:SettingRow>
                 </StackPanel>
               </Expander>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Output ============ -->
-        <TabItem Header="Output">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Output settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=6}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultOutput, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -706,14 +723,18 @@
               <app:SettingRow Title="Verify files" Description="Re-open and count bars, tracks and notes of each new file; a file that fails the check is deleted and reported.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ValidateOutputs}" />
               </app:SettingRow>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
 
         <!-- ============ Library ============ -->
-        <TabItem Header="Library">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource PageWidth}" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Library settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=7}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
@@ -762,10 +783,10 @@
               <app:SettingRow Title="Highest level" Description="Highest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MaximumLevel]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
-        </TabItem>
-      </TabControl>
+      </Grid>
     </Grid>
   </Grid>
 </UserControl>

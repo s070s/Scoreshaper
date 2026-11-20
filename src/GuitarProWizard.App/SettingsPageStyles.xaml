@@ -132,7 +132,7 @@
               <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+              <Setter TargetName="Row" Property="Background" Value="#18808080" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -143,9 +143,34 @@
     </Setter>
   </Style>
 
-  <!-- A page of the navigation list: an icon and the name. -->
-  <Style x:Key="NavItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-    <Setter Property="Padding" Value="8,8" />
+  <!-- A page of the navigation list: an icon and the name; the chosen page has a grey fill and an accent bar at the left. -->
+  <Style x:Key="NavItem" TargetType="ListBoxItem">
+    <Setter Property="Padding" Value="12,8" />
     <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid>
+            <Border x:Name="Fill" CornerRadius="4" Background="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0" />
+            <Border x:Name="Bar" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Margin="0,0,0,0"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+            <Border x:Name="Focus" CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" Visibility="Collapsed" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Fill" Property="Opacity" Value="0.05" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Fill" Property="Opacity" Value="0.09" />
+              <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 </ResourceDictionary>

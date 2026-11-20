@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Tests.Tracks;
 
@@ -80,6 +81,20 @@ public sealed class FoundValuesTests
 
         Assert.Equal(["C/Am", "G/Em"], found.Keys);
         Assert.Equal(3, lastDone);
+    }
+
+    [Fact]
+    public void Reader_ReadsMidiSongsLikeARunDoes()
+    {
+        using var temp = new TempFolder("found-values");
+        string file = Path.Combine(temp.Path, "c.mid");
+        File.WriteAllBytes(file, MidiWriter.ToBytes(TestSongs.FromAlphaTex(CMajorSong)));
+
+        var found = FoundValuesReader.Read([file], null, CancellationToken.None);
+        var score = FoundValuesReader.OpenSong(file);
+
+        Assert.Equal(["C/Am"], found.Keys);
+        Assert.NotEmpty(score.Tracks);
     }
 
     [Fact]

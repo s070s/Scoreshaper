@@ -27,7 +27,7 @@ public sealed partial class SongLookups : ObservableObject
     private static readonly TimeSpan ProgressStep = TimeSpan.FromMilliseconds(300);
 
     private readonly SettingsViewModel settings;
-    private readonly Dictionary<string, FoundValues> finishedReadings = [];
+    private readonly Dictionary<string, (FoundValues Found, string Text)> finishedReadings = [];
 
     private int shownPage = -1;
     private string foldersKey = "";
@@ -72,6 +72,7 @@ public sealed partial class SongLookups : ObservableObject
     {
         this.settings = settings;
         SongTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasSongTracks));
+        foldersKey = SongsKey();
         settings.PropertyChanged += OnSettingsChanged;
     }
 
@@ -204,7 +205,7 @@ public sealed partial class SongLookups : ObservableObject
 
         try
         {
-            return (files[0], ScoreReader.LoadFile(files[0]));
+            return (files[0], FoundValuesReader.OpenSong(files[0]));
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
@@ -266,11 +267,11 @@ public sealed partial class SongLookups : ObservableObject
     private async Task ReadFoundValuesAsync()
     {
         string key = SongsKey();
-        if (finishedReadings.TryGetValue(key, out FoundValues? kept))
+        if (finishedReadings.TryGetValue(key, out var kept))
         {
             foundKey = key;
-            ShowFoundValues(kept);
-            ReadingSongsText = "";
+            ShowFoundValues(kept.Found);
+            ReadingSongsText = kept.Text;
             return;
         }
 
@@ -296,9 +297,10 @@ public sealed partial class SongLookups : ObservableObject
                 return;
             }
 
-            finishedReadings[key] = found;
+            string doneText = files.Count == MostSongsRead ? $"Read the first {MostSongsRead:N0} songs." : $"Found in {files.Count:N0} songs.";
+            finishedReadings[key] = (found, doneText);
             ShowFoundValues(found);
-            ReadingSongsText = files.Count == MostSongsRead ? $"Read the first {MostSongsRead:N0} songs." : $"Found in {files.Count:N0} songs.";
+            ReadingSongsText = doneText;
             IsReadingSongs = false;
         }
         catch (OperationCanceledException)
@@ -332,7 +334,8 @@ public sealed partial class SongLookups : ObservableObject
 
             dispatcher.BeginInvoke(() =>
             {
-                if (stop.IsCancellationRequested)
+                // A progress line that arrives after the reading ended must not replace the final sentence.
+                if (stop.IsCancellationRequested || !IsReadingSongs)
                 {
                     return;
                 }

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -94,12 +95,15 @@ public static class FoundValuesReader
         return found;
     }
 
+    /// <summary>Opens a song file the way a run does (a MIDI file is converted), so the pages show what Process would see.</summary>
+    public static Score OpenSong(string path) =>
+        SongProcessor.ReadScore(ScoreReader.ReadSongFile(path), [], out _);
+
     private static void AddSong(FoundValues found, string file)
     {
         try
         {
-            Score score = ScoreReader.LoadFile(file);
-            found.Add(score);
+            found.Add(OpenSong(file));
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

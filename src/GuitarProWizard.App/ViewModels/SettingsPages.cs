@@ -24,6 +24,9 @@ public sealed partial class SongTrackTick(int number, string name, string family
     /// <summary>"1  Distortion Guitar (Guitars)".</summary>
     public string Text => $"{number}  {name} ({family})";
 
+    /// <summary>A screen reader reads a list entry by this text, not by the class name.</summary>
+    public override string ToString() => Text;
+
     [ObservableProperty]
     private bool isTicked;
 }
@@ -32,6 +35,9 @@ public sealed partial class SongTrackTick(int number, string name, string family
 public sealed partial class FilterChoice(string text) : ObservableObject
 {
     public string Text => text;
+
+    /// <summary>A screen reader reads a list entry by this text, not by the class name.</summary>
+    public override string ToString() => Text;
 
     [ObservableProperty]
     private bool isTicked;
