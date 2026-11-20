@@ -10,6 +10,9 @@ namespace GuitarProWizard.Tests.Watching;
 public sealed class WatchBatchTests : IDisposable
 {
     private const string FirstTab = "\\title \"Scale\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |";
+    private const string FourBarTab = "\\title \"Scale\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 | 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |";
+    /// <summary>A template without {song}: two songs with the same title get the same file names.</summary>
+    private const string TitleOnlyTemplate = "{title} - {part:00}";
     private const string ChangedTab = "\\title \"Scale\" . :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |";
     private const string OtherTab = "\\title \"Riff\" . :4 0.6 2.6 3.6 5.6 |";
 
@@ -26,8 +29,12 @@ public sealed class WatchBatchTests : IDisposable
 
     public void Dispose() => temp.Dispose();
 
-    private void WriteSong(string name, string alphaTex) =>
-        File.WriteAllBytes(Path.Combine(input, name), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex)));
+    private void WriteSong(string name, string alphaTex)
+    {
+        string path = Path.Combine(input, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex)));
+    }
 
     private WizardSettings Settings()
     {
@@ -56,14 +63,16 @@ public sealed class WatchBatchTests : IDisposable
     {
         WriteSong("Scale.gp", FirstTab);
         WriteSong("Riff.gp", OtherTab);
-        await Run(Settings());
+        var firstRun = await Run(Settings());
         string scalePath = SavedSongs().Single(path => path.Contains("Scale"));
         string riffPath = SavedSongs().Single(path => path.Contains("Riff"));
         byte[] scaleBefore = File.ReadAllBytes(scalePath);
         byte[] riffBefore = File.ReadAllBytes(riffPath);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files);
 
         WriteSong("Scale.gp", ChangedTab);
-        var result = await Run(WatchSettings(), ["Scale.gp"]);
+        var result = await Run(WatchSettings(), ["Scale.gp"], session);
 
         var song = result.Files.Single();
         Assert.Equal(FileStatus.Success, song.Status);
@@ -74,11 +83,98 @@ public sealed class WatchBatchTests : IDisposable
     }
 
     [Fact]
+    public async Task WatchBatch_ChangedSongMadeInAnEarlierAppSession_FollowsTheUsersRule()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        await Run(Settings());
+        byte[] before = File.ReadAllBytes(SavedSongs().Single());
+
+        WriteSong("Scale.gp", ChangedTab);
+        var result = await Run(WatchSettings(), ["Scale.gp"], new WatchSession());
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single().Status);
+        Assert.Equal(before, File.ReadAllBytes(SavedSongs().Single()));
+    }
+
+    [Fact]
+    public async Task WatchBatch_OtherSongWithTheSameOutputName_NeverOverwritesTheFirstSongsFiles()
+    {
+        var settings = Settings();
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = TitleOnlyTemplate;
+        WriteSong("Song.gp", FirstTab);
+        var firstRun = await Run(settings);
+        string savedPath = SavedSongs().Single();
+        byte[] before = File.ReadAllBytes(savedPath);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files);
+
+        WriteSong("Other.gp", ChangedTab);
+        var watchSettings = Settings();
+        watchSettings.Output.FolderPerSong = false;
+        watchSettings.Output.FileNameTemplate = TitleOnlyTemplate;
+        WatchBatch.Apply(watchSettings);
+        var result = await Run(watchSettings, ["Other.gp"], session);
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single().Status);
+        Assert.False(result.Files.Single().ReplacedFiles);
+        Assert.Equal(before, File.ReadAllBytes(savedPath));
+        Assert.Single(SavedSongs());
+    }
+
+    [Fact]
+    public async Task WatchBatch_OtherSongWithTheSameOutputName_WithAddNumberGetsANumber()
+    {
+        var settings = Settings();
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = TitleOnlyTemplate;
+        settings.Output.IfFileExists = ExistingFileMode.AddNumber;
+        WriteSong("Song.gp", FirstTab);
+        var firstRun = await Run(settings);
+        string savedPath = SavedSongs().Single();
+        byte[] before = File.ReadAllBytes(savedPath);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files);
+
+        WriteSong("Other.gp", ChangedTab);
+        WatchBatch.Apply(settings);
+        var result = await Run(settings, ["Other.gp"], session);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+        Assert.Equal(before, File.ReadAllBytes(savedPath));
+        Assert.Equal(2, SavedSongs().Length);
+    }
+
+    [Fact]
+    public async Task WatchBatch_ChangedSongWithFewerParts_KeepsOldFilesAndSaysSo()
+    {
+        var settings = Settings();
+        settings.Split.Method = SplitMethod.EveryNBars;
+        settings.Split.BarsPerPart = 2;
+        WriteSong("Scale.gp", FourBarTab);
+        var session = new WatchSession();
+        var first = await Run(settings, ["Scale.gp"], session);
+        int partsBefore = SavedSongs().Length;
+        Assert.True(partsBefore > 1);
+
+        WriteSong("Scale.gp", ChangedTab);
+        var result = await Run(settings, ["Scale.gp"], session);
+
+        // The new single part has a new name, so both old parts stay beside it: nothing is deleted.
+        Assert.Equal(partsBefore + 1, SavedSongs().Length);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("Old files of Scale.gp kept: 2", StringComparison.Ordinal));
+        Assert.Contains(result.Files.Single().Warnings, warning => warning.StartsWith("Old files kept: ", StringComparison.Ordinal));
+        string log = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.LogFileName));
+        Assert.Contains("Old files of Scale.gp kept: ", log);
+        Assert.NotEqual("", first.ReportFolder);
+    }
+
+    [Fact]
     public async Task WatchBatch_NewSong_IsWrittenAndNotCalledReplaced()
     {
         WriteSong("Scale.gp", FirstTab);
 
-        var result = await Run(WatchSettings());
+        var result = await Run(WatchSettings(), null, new WatchSession());
 
         Assert.Equal(FileStatus.Success, result.Files.Single().Status);
         Assert.False(result.Files.Single().ReplacedFiles);
@@ -142,5 +238,24 @@ public sealed class WatchBatchTests : IDisposable
         string csv = File.ReadAllText(Path.Combine(second.ReportFolder, ReportWriter.ReportFileName));
         Assert.Equal(1, csv.Split("Scale.gp").Length - 1);
         Assert.Single(session.Files);
+    }
+
+    [Fact]
+    public async Task WatchSession_SongChangedTwice_HasOneRowAndTheLogHasTheReplacedLines()
+    {
+        var session = new WatchSession();
+        WriteSong("Scale.gp", FirstTab);
+        await Run(WatchSettings(), ["Scale.gp"], session);
+        WriteSong("Scale.gp", ChangedTab);
+        await Run(WatchSettings(), ["Scale.gp"], session);
+        WriteSong("Scale.gp", OtherTab);
+        var third = await Run(WatchSettings(), ["Scale.gp"], session);
+
+        string csv = File.ReadAllText(Path.Combine(third.ReportFolder, ReportWriter.ReportFileName));
+        Assert.Equal(1, csv.Split("Scale.gp").Length - 1);
+        Assert.Single(session.Files);
+        string log = File.ReadAllText(Path.Combine(third.ReportFolder, ReportWriter.LogFileName));
+        Assert.Equal(2, log.Split("Replaced the files of Scale.gp").Length - 1);
+        Assert.Equal(1, third.Successful);
     }
 }

@@ -77,6 +77,8 @@ public sealed partial class MainViewModel : IDisposable
         }
 
         watchSession = new WatchSession();
+        // The files of the run before watching count as the songs' own, so a song changed later replaces them.
+        watchSession.Seed(lastFiles);
         watchedFolderName = Path.GetFileName(settings.Input.InputFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (watchedFolderName.Length == 0)
         {

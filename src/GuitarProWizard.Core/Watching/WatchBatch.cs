@@ -6,13 +6,12 @@ namespace GuitarProWizard.Core.Watching;
 public static class WatchBatch
 {
     /// <summary>
-    /// Changes the settings copy of a watch batch. A song that changed since its files were made writes them again over
-    /// the old ones (only that song's own file names are touched); a new song finds no file and writes as usual.
+    /// Changes the settings copy of a watch batch. "If file exists" stays as the musician set it; a changed song writes
+    /// over the files it made itself earlier in the session (see WatchSession), never over another song's files.
     /// Nobody may be watching the screen, so exact copies are only skipped, never moved to the Recycle Bin.
     /// </summary>
     public static void Apply(WizardSettings settings)
     {
-        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
         if (settings.Library.ExactCopies == CopyMode.RecycleBin)
         {
             settings.Library.ExactCopies = CopyMode.Skip;
@@ -21,4 +20,7 @@ public static class WatchBatch
 
     /// <summary>The log line for a changed song whose earlier files were written over.</summary>
     public static string ReplacedLine(string song) => $"Replaced the files of {song}";
+
+    /// <summary>The log line for a changed song whose earlier files were not written again (for example fewer parts now).</summary>
+    public static string OldFilesKeptLine(string song, int count) => $"Old files of {song} kept: {count}";
 }

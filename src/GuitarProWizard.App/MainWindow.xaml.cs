@@ -150,7 +150,8 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
-        if (viewModel.IsWatching && !closeWhenStopped)
+        // While a run is going, the run question below also covers watching.
+        if (viewModel.IsWatching && !viewModel.IsRunning && !closeWhenStopped)
         {
             if (!Dialogs.Confirm("Watching is on. Closing stops it. Close?"))
             {
@@ -175,11 +176,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        string watchingText = viewModel.IsWatching ? " Watching stops too." : "";
         bool stop = Dialogs.Confirm("A run is in progress.\n\nStop it and close when the current songs are finished? " +
-            "Finished files and the report are kept.");
+            "Finished files and the report are kept." + watchingText);
         if (!stop)
         {
             return;
+        }
+
+        if (viewModel.IsWatching)
+        {
+            viewModel.ToggleWatchCommand.Execute(null);
         }
 
         closeWhenStopped = true;

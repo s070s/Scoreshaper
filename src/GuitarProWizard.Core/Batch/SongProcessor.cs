@@ -29,10 +29,15 @@ public sealed partial class SongProcessor
     private readonly SongFilter filter;
     private readonly PartRegister? register;
     private readonly int songOrder;
+    private readonly IReadOnlySet<string>? ownedPaths;
 
     /// <param name="register">With "Also across songs": the run's part register; songOrder is the song's place in the run.</param>
-    public SongProcessor(WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0)
+    /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
+    public SongProcessor(
+        WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
+        IReadOnlySet<string>? ownedPaths = null)
     {
+        this.ownedPaths = ownedPaths;
         this.settings = settings;
         this.previewOnly = previewOnly;
         this.usedPaths = usedPaths;
@@ -463,7 +468,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths);
             writer.Write(song.Pool, job.Group, part, variants, partReport, SheetHeadingFor(report, song, job, part, partReport), job.TrackFamilies);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)

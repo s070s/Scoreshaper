@@ -177,16 +177,19 @@ public static partial class FileNamer
     /// in this run always get a number, so one run never overwrites its own outputs; when a number is needed, all
     /// outputs of the part get the same number, so they keep matching names.
     /// </summary>
-    public static List<string?> ResolveConflicts(IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun)
+    /// <param name="ownedPaths">Files the same song made earlier (watch folder): they count as free and are written over.</param>
+    public static List<string?> ResolveConflicts(
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null)
     {
         lock (usedInThisRun)
         {
+            bool IsOtherSongsFile(string path) => File.Exists(path) && ownedPaths?.Contains(path) != true;
             bool usedBefore = paths.Any(usedInThisRun.Contains);
-            bool exists = paths.Any(File.Exists);
+            bool exists = paths.Any(IsOtherSongsFile);
             bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
             var finalPaths = needsNumber
                 ? NextFreePaths(paths, usedInThisRun)
-                : paths.Select(path => File.Exists(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
+                : paths.Select(path => IsOtherSongsFile(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
             foreach (string? finalPath in finalPaths)
             {
                 if (finalPath != null)

@@ -251,7 +251,7 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index);
+            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index, watchSession?.OwnedBy(report.RelativePath));
             var finished = processor.Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
@@ -314,6 +314,7 @@ public sealed class BatchProcessor
                     $"The full version processes every song at once: {ProductInfo.StoreLink}");
             }
 
+            AddWatchLines(result);
             result.Notices.ForEach(log.Write);
             string doneWord = previewOnly ? "ready" : "done";
             log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
@@ -325,6 +326,30 @@ public sealed class BatchProcessor
 
             SaveReport(result, startedAt);
             return result;
+        }
+
+        /// <summary>Watch folder: the songs whose own files were written over, and the old files of a changed song that were not written again.</summary>
+        private void AddWatchLines(BatchResult result)
+        {
+            if (watchSession == null)
+            {
+                return;
+            }
+
+            foreach (FileReport file in result.Files)
+            {
+                if (file.ReplacedFiles)
+                {
+                    log.Write(WatchBatch.ReplacedLine(file.RelativePath));
+                }
+
+                var oldFiles = watchSession.OldFilesNotWritten(file);
+                if (oldFiles.Count > 0)
+                {
+                    result.Notices.Add(WatchBatch.OldFilesKeptLine(file.RelativePath, oldFiles.Count));
+                    file.Warnings.Add($"Old files kept: {string.Join(" | ", oldFiles)}");
+                }
+            }
         }
 
         private void SaveReport(BatchResult result, DateTime startedAt)

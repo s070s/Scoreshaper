@@ -24,7 +24,7 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 }
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
-public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
+public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "Output files already exist.";
@@ -115,7 +115,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         Score? readPart = null;
         bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
-        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
+        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths);
         for (int index = 0; index < plannedPaths.Count; index++)
         {
             string plannedPath = plannedPaths[index];
@@ -126,8 +126,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
                 continue;
             }
 
-            // Only Overwrite gets here with a file that exists: Skip left it out and Add number chose a free name.
-            bool existedBefore = File.Exists(finalPath);
+            // A file that exists here is either written over by Overwrite or one this song made earlier (watch folder).
+            bool existedBefore = File.Exists(finalPath) && ownedPaths?.Contains(finalPath) == true;
             string extension = Path.GetExtension(plannedPath);
             if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {

@@ -45,7 +45,7 @@ public sealed class PartReport
     /// <summary>PDF sheets that were asked for but could not be made for this part (the part's other files are written).</summary>
     public int SheetsMissing { get; set; }
 
-    /// <summary>True when a file of this part was already there and was written over (If file exists = Overwrite, or a changed song while watching).</summary>
+    /// <summary>True when a file of this part was already there and was written over (a changed song while watching).</summary>
     public bool ReplacedFiles { get; set; }
 }
 
