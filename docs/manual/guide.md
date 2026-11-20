@@ -204,8 +204,8 @@ Tick **Show all settings** on the Start tab to see every tab. Changing any setti
 **Custom**; **Save as preset…** keeps your own mix under **My presets**.
 
 **Split** – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
-from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, snap range
-(cuts move to a nearby section), keep repeats whole, allow a shorter last part, trim empty bars at the start and
+from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
+repeats whole, allow a shorter last part, trim empty bars at the start and
 end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.
 
 **Duplicates** – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,

@@ -13,6 +13,14 @@ public class SplitRuleTests
         return settings;
     }
 
+    /// <summary>One part of the whole song, so the minimum and maximum rules can be tested alone.</summary>
+    private static SplitSettings OnePart()
+    {
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 1;
+        return settings;
+    }
+
     [Fact]
     public void Minimum_ShortLastPartStays_WhenAllowed()
     {
@@ -52,7 +60,7 @@ public class SplitRuleTests
         var result = Split(analysis, settings);
 
         Assert.Equal([8, 2], PartSizes(result));
-        Assert.Equal("Intro", result.Parts[0].SectionName);
+        Assert.Equal("Intro + Verse", result.Parts[0].SectionName);
         Assert.Equal(BoundaryReason.SongStart, result.Parts[0].StartReason);
     }
 
@@ -77,7 +85,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_CutsOnFourBarGrid_TakingTheLatest()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
         settings.MinimumBarsPerPart = 2;
 
@@ -92,7 +100,7 @@ public class SplitRuleTests
     {
         var analysis = Analysis(20);
         analysis.RepeatBlocks = [new RepeatBlock(0, 5, 2)];
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
 
         var result = Split(analysis, settings);
@@ -111,7 +119,7 @@ public class SplitRuleTests
             new Section(0, 2, "Intro", BoundaryReason.Marker),
             new Section(3, 19, "Verse", BoundaryReason.Marker),
         ];
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
         settings.KeepRepeatBlocksWhole = false;
 
@@ -125,7 +133,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_NoBoundary_CutsIntoEvenPieces()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MaximumBarsPerPart = 3;
 
         var result = Split(Analysis(7), settings);
@@ -138,7 +146,7 @@ public class SplitRuleTests
     [Fact]
     public void Maximum_NoBoundary_KeepsTheMinimumWhenItCan()
     {
-        var settings = EveryN(20);
+        var settings = OnePart();
         settings.MinimumBarsPerPart = 6;
         settings.MaximumBarsPerPart = 8;
 
@@ -161,17 +169,50 @@ public class SplitRuleTests
     }
 
     [Fact]
-    public void Snap_NeverMakesAPartLongerThanTheMaximum()
+    public void EveryN_BelowTheShortestPart_StillMakesPartsOfN()
     {
-        var analysis = Analysis(64);
-        analysis.Sections = [new Section(0, 33, "A", BoundaryReason.Marker), new Section(34, 63, "B", BoundaryReason.Marker)];
+        var settings = EveryN(2);
+        settings.MinimumBarsPerPart = 4;
+
+        var result = Split(Analysis(40), settings);
+
+        Assert.Equal(Enumerable.Repeat(2, 20), PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryN_PickupPlusN_IsNotCutAtTheLongestPart()
+    {
+        var bars = PlainBars(65);
+        bars[0] = bars[0] with { IsAnacrusis = true };
         var settings = EveryN(32);
         settings.MaximumBarsPerPart = 32;
-        settings.SnapWithinBars = 2;
 
-        var result = Split(analysis, settings);
+        var result = Split(Analysis(bars), settings);
 
-        Assert.Equal([32, 32], PartSizes(result));
+        Assert.Equal([33, 32], PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryN_MoreThanTheLongestPart_IsNotCut()
+    {
+        var settings = EveryN(40);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(80), settings);
+
+        Assert.Equal([40, 40], PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryN_BelowTheShortestPart_StillJoinsOddLeftoversShorterThanN()
+    {
+        var settings = EveryN(3);
+        settings.MinimumBarsPerPart = 4;
+        settings.AllowShorterLastPart = false;
+
+        var result = Split(Analysis(10), settings);
+
+        Assert.Equal([3, 3, 4], PartSizes(result));
     }
 
     [Fact]
@@ -215,7 +256,7 @@ public class SplitRuleTests
     }
 
     [Fact]
-    public void Snap_EveryN_MovesCutToNearbySection()
+    public void EveryN_IgnoresTheOldSnapRange_CutsStayExactlyEveryN()
     {
         var analysis = Analysis(12);
         analysis.Sections =
@@ -228,27 +269,12 @@ public class SplitRuleTests
 
         var result = Split(analysis, settings);
 
-        Assert.Equal([5, 3, 4], PartSizes(result));
-        Assert.Equal([BoundaryReason.SongStart, BoundaryReason.Marker, BoundaryReason.EveryN], StartReasons(result));
-    }
-
-    [Fact]
-    public void Snap_Off_KeepsExactCuts()
-    {
-        var analysis = Analysis(12);
-        analysis.Sections =
-        [
-            new Section(0, 4, "Intro", BoundaryReason.Marker),
-            new Section(5, 11, "Verse", BoundaryReason.Marker),
-        ];
-
-        var result = Split(analysis, EveryN(4));
-
         Assert.Equal([4, 4, 4], PartSizes(result));
+        Assert.Equal([BoundaryReason.SongStart, BoundaryReason.EveryN, BoundaryReason.EveryN], StartReasons(result));
     }
 
     [Fact]
-    public void Snap_EqualParts_MovesCutToNearbyRepeat()
+    public void EqualParts_IgnoresTheOldSnapRange_PartsStayEqual()
     {
         var analysis = Analysis(12);
         analysis.RepeatBlocks = [new RepeatBlock(7, 11, 2)];
@@ -258,7 +284,7 @@ public class SplitRuleTests
 
         var result = Split(analysis, settings);
 
-        Assert.Equal([7, 5], PartSizes(result));
-        Assert.Equal(BoundaryReason.Repeat, result.Parts[1].StartReason);
+        Assert.Equal([6, 6], PartSizes(result));
+        Assert.Equal(BoundaryReason.EqualParts, result.Parts[1].StartReason);
     }
 }

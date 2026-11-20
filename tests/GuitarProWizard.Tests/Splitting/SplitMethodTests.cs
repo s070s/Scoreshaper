@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Core.Validation;
@@ -219,5 +220,268 @@ public class SplitMethodTests
         Assert.Equal(["P1", "P2"], result.Parts[0].PatternIds);
         Assert.Equal(["P1"], result.Parts[1].PatternIds);
         Assert.Equal(["P3", "P2"], result.Parts[2].PatternIds);
+    }
+
+    private static readonly string[] SectionNames =
+        ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Interlude", "Solo", "Outro"];
+
+    /// <summary>80 bars with a marked section every 10 bars, like the demo songs.</summary>
+    private static SongAnalysis EightMarkedSections()
+    {
+        var analysis = Analysis(80);
+        analysis.Sections = SectionNames
+            .Select((name, index) => new Section(index * 10, index * 10 + 9, name, BoundaryReason.Marker))
+            .ToList();
+        return analysis;
+    }
+
+    [Fact]
+    public void EveryFourBarsPreset_OnTenBarSections_GivesPartsOfExactlyFourBars()
+    {
+        var settings = BuiltInPresets.Create("Every 4 bars").Split;
+
+        var result = Split(EightMarkedSections(), settings);
+
+        Assert.Equal(Enumerable.Repeat(4, 20), PartSizes(result));
+        Assert.Equal(80, result.Parts.Sum(part => part.Bars.Count));
+    }
+
+    [Fact]
+    public void EqualParts_NearASectionStart_StaysEqual()
+    {
+        var analysis = Analysis(40);
+        analysis.Sections =
+        [
+            new Section(0, 27, "Verse", BoundaryReason.Marker),
+            new Section(28, 39, "Chorus", BoundaryReason.Marker),
+        ];
+        var settings = BuiltInPresets.Create("Equal parts").Split;
+        settings.NumberOfParts = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([10, 10, 10, 10], PartSizes(result));
+        Assert.Equal(40, result.Parts.Sum(part => part.Bars.Count));
+    }
+
+    [Fact]
+    public void ByRepeats_NoRepeatSigns_SaysItCutByTheLimit()
+    {
+        var settings = Settings(SplitMethod.ByRepeats);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(70), settings);
+
+        Assert.Equal(["No repeat signs found: cut by the 32-bar limit."], result.Warnings);
+        Assert.Equal(70, result.Parts.Sum(part => part.Bars.Count));
+    }
+
+    [Fact]
+    public void ByRepeats_NoRepeatSignsInAShortSong_SaysItStaysInOnePart()
+    {
+        var result = Split(Analysis(10), Settings(SplitMethod.ByRepeats));
+
+        Assert.Equal(["No repeat signs found: the song stays in one part."], result.Warnings);
+    }
+
+    [Fact]
+    public void ByRepeats_WithRepeatSigns_HasNoNote()
+    {
+        var analysis = Analysis(10);
+        analysis.RepeatBlocks = [new RepeatBlock(2, 4, 2)];
+
+        var result = Split(analysis, Settings(SplitMethod.ByRepeats));
+
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void ByEmptyBars_NoEmptyBars_SaysItCutByTheLimit()
+    {
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 3;
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(40), settings);
+
+        Assert.Equal(["No run of 3 empty bars found: cut by the 32-bar limit."], result.Warnings);
+    }
+
+    [Fact]
+    public void BySections_NoSections_SaysItCutByTheLimit()
+    {
+        var settings = Settings(SplitMethod.BySections);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(40), settings);
+
+        Assert.Equal(["No section changes found: cut by the 32-bar limit."], result.Warnings);
+    }
+
+    [Fact]
+    public void EqualParts_SongTooShort_SaysHowManyPartsWereMade()
+    {
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 4;
+        settings.MinimumBarsPerPart = 4;
+
+        var result = Split(Analysis(6), settings);
+
+        Assert.Equal(["This song is too short for 4 parts of at least 4 bars: 2 parts made."], result.Warnings);
+        Assert.Equal(6, result.Parts.Sum(part => part.Bars.Count));
+    }
+
+    [Fact]
+    public void EqualParts_EnoughBars_HasNoNote()
+    {
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 4;
+
+        var result = Split(Analysis(40), settings);
+
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void Parts_AreNamedAfterTheMarkersActiveInThem()
+    {
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 8;
+
+        var result = Split(EightMarkedSections(), settings);
+
+        // Bars 9-16 hold the end of "Intro" and the start of "Verse": the name is never taken from the first bar alone.
+        Assert.Equal(
+            ["Intro", "Intro + Verse", "Verse + Pre-chorus", "Pre-chorus + Chorus"],
+            result.Parts.Take(4).Select(part => part.SectionName));
+        Assert.Equal("Outro", result.Parts[^1].SectionName);
+    }
+
+    [Fact]
+    public void Parts_ThatCrossManySections_ListTheFirstTwoAndCountTheRest()
+    {
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 25;
+
+        var result = Split(EightMarkedSections(), settings);
+
+        Assert.Equal("Intro + Verse + 1 more", result.Parts[0].SectionName);
+    }
+
+    [Fact]
+    public void Parts_WithoutMarkers_GetNoInventedSectionName()
+    {
+        var analysis = Analysis(8);
+        analysis.Sections =
+        [
+            new Section(0, 3, "Section A", BoundaryReason.Music),
+            new Section(4, 7, "Section B", BoundaryReason.Music),
+        ];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(["", ""], result.Parts.Select(part => part.SectionName));
+    }
+
+    private static AlphaTab.Model.Score PickupSong(int fullBars)
+    {
+        string firstBar = "\\ts 1 4 :4 3.6 |";
+        string fullBar = " \\ts 4 4 :4 3.6 3.6 3.6 3.6 |";
+        return TestSongs.FromAlphaTex("\\track \"G\" " + firstBar + string.Concat(Enumerable.Repeat(fullBar, fullBars)));
+    }
+
+    [Fact]
+    public void EveryNBars_ShortFirstBar_IsCountedWithTheNextBar()
+    {
+        var score = PickupSong(16);
+        var analysis = Analysis(BarInfoReader.Read(score));
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 8;
+
+        var result = Split(analysis, settings);
+
+        // Bars 1-9 (pickup + 8) and 10-17.
+        Assert.True(BarInfoReader.Read(score)[0].IsAnacrusis);
+        Assert.Equal([9, 8], PartSizes(result));
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8], result.Parts[0].Bars);
+        Assert.Equal(9, result.Parts[1].Bars[0]);
+        Assert.True(result.Parts[0].StartsWithPickup);
+        Assert.False(result.Parts[1].StartsWithPickup);
+    }
+
+    [Fact]
+    public void EveryFourBarsPreset_OnARepeatedRiff_StillGivesPartsOfExactlyFourBars()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+
+        var result = Split(analysis, BuiltInPresets.Create("Every 4 bars").Split);
+
+        Assert.Equal(Enumerable.Repeat(4, 10), PartSizes(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void EqualPartsPreset_OnARepeatedRiff_StillGivesEqualParts()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 14, 2)];
+        var settings = BuiltInPresets.Create("Equal parts").Split;
+        settings.NumberOfParts = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([10, 10, 10, 10], PartSizes(result));
+    }
+
+    [Fact]
+    public void EveryNBars_KeepRepeatsWholeMovesACut_SaysWhichBarsAndHowLongThePartIs()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+        settings.KeepRepeatBlocksWhole = true;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(8, result.Parts[0].Bars.Count);
+        Assert.Equal(["Bars 1-8 kept together (repeat block), so this part has 8 bars."], result.Warnings);
+    }
+
+    [Fact]
+    public void EveryNBars_RepeatBlockAcrossThreeParts_GetsOneNoteWithTheFinalPartLength()
+    {
+        var analysis = Analysis(40);
+        analysis.RepeatBlocks = [new RepeatBlock(2, 9, 2)];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+        settings.MinimumBarsPerPart = 4;
+        settings.KeepRepeatBlocksWhole = true;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(12, result.Parts[0].Bars.Count);
+        Assert.Equal(["Bars 3-10 kept together (repeat block), so this part has 12 bars."], result.Warnings);
+    }
+
+    [Fact]
+    public void BarInfo_AlternatingTimeSignatures_HaveNoPickup()
+    {
+        string sevenEight = "\\ts 7 8 :8 3.5 3.5 3.5 3.5 3.5 3.5 3.5 | ";
+        string fourFour = "\\ts 4 4 :4 3.5 3.5 3.5 3.5 | ";
+        var score = TestSongs.FromAlphaTex("\\track \"G\" " + sevenEight + fourFour + sevenEight + fourFour);
+
+        Assert.False(BarInfoReader.Read(score)[0].IsAnacrusis);
+    }
+
+    [Fact]
+    public void BarInfo_FirstBarAsLongAsTheNext_IsNoPickup()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 4 4 :4 3.6 3.6 3.6 3.6 | :4 3.6 3.6 3.6 3.6 |");
+
+        Assert.False(BarInfoReader.Read(score)[0].IsAnacrusis);
     }
 }

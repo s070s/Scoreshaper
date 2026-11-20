@@ -70,7 +70,6 @@ public static class SettingsValidator
         CheckRange(problems, "Split.EmptyBarsInRow", "Empty bars", split.EmptyBarsInRow, 1, 999);
         CheckRange(problems, "Split.MinimumBarsPerPart", "Shortest part", split.MinimumBarsPerPart, 1, 999);
         CheckRange(problems, "Split.MaximumBarsPerPart", "Longest part", split.MaximumBarsPerPart, 1, 999);
-        CheckRange(problems, "Split.SnapWithinBars", "Snap range", split.SnapWithinBars, 0, 64);
         if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
         {
             problems.Add(new("Split.MaximumBarsPerPart", "Longest part must be at least the shortest part."));

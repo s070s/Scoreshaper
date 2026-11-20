@@ -151,14 +151,48 @@ public class SectionFinderTests
     }
 
     [Fact]
-    public void Music_MarkersAndMusicTogether_FindsBoundariesInsideMarkerStretch()
+    public void Music_MarkersAndMusicTogether_NeverCutsInsideAMarkedSection()
     {
         var bars = PlainBars(12);
         bars[0] = Bar(0, marker: "Intro");
 
         var sections = FindSections(Analysis(bars), SectionSettings(true, true, 4, 8));
 
-        Assert.Equal(["Intro", "Section A", "Section B"], sections.Select(section => section.Name));
+        Assert.Equal([new Section(0, 11, "Intro", BoundaryReason.Marker)], sections);
+    }
+
+    [Fact]
+    public void Music_MarkersAndMusicTogether_FindsBoundariesBeforeTheFirstMarker()
+    {
+        var bars = PlainBars(12);
+        bars[8] = Bar(8, marker: "Verse");
+
+        var sections = FindSections(Analysis(bars), SectionSettings(true, true, 4, 8));
+
+        Assert.Equal([0, 4, 8], sections.Select(section => section.StartBar));
+        Assert.Equal(["Section A", "Section B", "Verse"], sections.Select(section => section.Name));
+    }
+
+    [Fact]
+    public void Music_EightMarkedSectionsWithARepeatInEach_GiveExactlyTheEightSections()
+    {
+        // 8 markers of 10 bars; bars 9-10 of each section repeat its bars 1-2 (a 2-bar Pattern).
+        var bars = PlainBars(80);
+        string[] names = ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Interlude", "Solo", "Outro"];
+        for (int section = 0; section < names.Length; section++)
+        {
+            bars[section * 10] = Bar(section * 10, marker: names[section]);
+        }
+
+        var analysis = Analysis(bars);
+        analysis.Patterns = Enumerable.Range(0, names.Length)
+            .Select(section => new PatternOccurrence("P" + (section + 1), section * 10 + 8, 2, -1, 0))
+            .ToList();
+
+        var sections = FindSections(analysis, new SplitSettings());
+
+        Assert.Equal(names, sections.Select(section => section.Name));
+        Assert.Equal([0, 10, 20, 30, 40, 50, 60, 70], sections.Select(section => section.StartBar));
     }
 
     [Fact]

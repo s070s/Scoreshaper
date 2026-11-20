@@ -519,7 +519,7 @@ public sealed partial class SongProcessor
         {
             PartNumber = part.PartNumber,
             Group = job.Group.Name,
-            OriginalBars = BarRanges.Format(originalBars) + BeatsLabel(song, part),
+            OriginalBars = BarRanges.Format(originalBars) + PickupLabel(part) + BeatsLabel(song, part),
             Section = part.SectionName,
             BoundaryReason = Analysis.BoundaryReasonNames.Of(part.StartReason),
             Patterns = string.Join(", ", part.PatternIds),
@@ -562,6 +562,9 @@ public sealed partial class SongProcessor
         string details = KeyFinder.SheetKeyText(keyNow, signature);
         return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
     }
+
+    /// <summary>" (pickup + 8)" for a part that counts the song's short first bar together with its next bars, otherwise "".</summary>
+    private static string PickupLabel(PartPlan part) => part.StartsWithPickup ? $" (pickup + {part.Bars.Count - 1})" : "";
 
     /// <summary>" (beats 3-4)" for a part that is a piece of one bar (Every N beats), otherwise "".</summary>
     private static string BeatsLabel(LoadedSong song, PartPlan part)
@@ -618,6 +621,17 @@ public sealed partial class SongProcessor
         return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
     }
 
+    /// <summary>The song's markers in the part; "Part 02" when it has none and the song is written in several parts.</summary>
+    private static string SectionNameForFile(PartPlan part, List<PartPlan> writtenParts)
+    {
+        if (part.SectionName.Length > 0 || writtenParts.Count < 2)
+        {
+            return part.SectionName;
+        }
+
+        return $"Part {writtenParts.IndexOf(part) + 1:00}";
+    }
+
     private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, string nameSuffix, bool includeSheet)
     {
         string songName = SongNameOf(report.SourcePath);
@@ -630,7 +644,7 @@ public sealed partial class SongProcessor
             Title = FileNamer.Shorten(song.Score.Title ?? "", FileNamer.MaxSongNameLength),
             Part = writtenParts.IndexOf(part) + 1,
             Parts = writtenParts.Count,
-            Section = part.SectionName,
+            Section = SectionNameForFile(part, writtenParts),
             Start = originalBars.Count > 0 ? originalBars.Min() + 1 : 0,
             End = originalBars.Count > 0 ? originalBars.Max() + 1 : 0,
             Track = job.Group.Name,

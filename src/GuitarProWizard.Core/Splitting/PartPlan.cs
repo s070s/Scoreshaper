@@ -12,10 +12,13 @@ public sealed class PartPlan
     /// <summary>Source bar indexes (0-based) in output order.</summary>
     public List<int> Bars { get; set; } = [];
 
-    /// <summary>Name of the section where the part starts.</summary>
+    /// <summary>The song's own markers active in the part ("Intro + Verse" across sections); "" when there is none.</summary>
     public string SectionName { get; set; } = "";
 
     public BoundaryReason StartReason { get; set; }
+
+    /// <summary>True when the part starts with the song's short first bar (pickup), counted together with the next bar.</summary>
+    public bool StartsWithPickup { get; set; }
 
     /// <summary>Pattern IDs that start inside this part, first = main Pattern ({pattern}).</summary>
     public List<string> PatternIds { get; set; } = [];

@@ -2,7 +2,7 @@ using GuitarProWizard.Core.Analysis;
 
 namespace GuitarProWizard.Core.Splitting;
 
-/// <summary>Cut every N bars, then snap each cut to a nearby section/repeat boundary.</summary>
+/// <summary>Cut exactly every N bars; a short first bar (pickup) is counted together with the next bar.</summary>
 public sealed class EveryNBarsSplit : ISplitMethod
 {
     public List<PartDraft> FindParts(SplitContext context)
@@ -16,6 +16,6 @@ public sealed class EveryNBarsSplit : ISplitMethod
             cuts.Add(new Cut(position, BoundaryReason.EveryN));
         }
 
-        return SplitRules.PartsFromCuts(bars, SplitRules.Snap(context, bars, cuts));
+        return SplitRules.PartsFromCuts(bars, cuts);
     }
 }

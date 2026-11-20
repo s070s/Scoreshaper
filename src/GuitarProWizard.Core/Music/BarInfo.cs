@@ -55,11 +55,26 @@ public static class BarInfoReader
                 timeChange,
                 tempoChange,
                 tempoAtStart,
-                masterBar.IsAnacrusis));
+                masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar)));
             previous = masterBar;
         }
 
         return bars;
+    }
+
+    /// <summary>
+    /// A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not. A song
+    /// that comes back to the first bar's time signature (7/8 and 4/4 alternating) simply changes meter.
+    /// </summary>
+    private static bool IsShortFirstBar(Score score, MasterBar masterBar)
+    {
+        if (masterBar.Index != 0 || score.MasterBars.Count < 2 || masterBar.CalculateDuration() >= score.MasterBars[1].CalculateDuration())
+        {
+            return false;
+        }
+
+        return !score.MasterBars.Skip(1).Any(other =>
+            other.TimeSignatureNumerator == masterBar.TimeSignatureNumerator && other.TimeSignatureDenominator == masterBar.TimeSignatureDenominator);
     }
 
     /// <summary>The tempo a bar sets right at its start, or null when it starts with the tempo before it.</summary>

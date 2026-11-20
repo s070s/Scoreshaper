@@ -44,7 +44,8 @@ public static class SectionFinder
         {
             starts.Add(markerStart);
             int stretchEnd = NextStartBar(markerStarts, markerStart.Bar, analysis.BarCount);
-            if (split.FindSectionsFromMusic)
+            // A stretch that starts with a marker is the song's own section: only unmarked stretches are searched.
+            if (split.FindSectionsFromMusic && markerStart.Reason != BoundaryReason.Marker)
             {
                 AddMusicStarts(analysis, split, match, markerStart.Bar, stretchEnd, starts);
             }

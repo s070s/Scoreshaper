@@ -142,7 +142,7 @@
           <TabItem Header="Split" Visibility="{Binding Settings.ShowAllSettings, Converter={StaticResource ShowWhenTrue}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="How each song is cut into parts. &quot;Whole song&quot; keeps songs in one piece." />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4" Text="How each song is cut into parts. &quot;Whole song&quot; makes one part per song." />
                 <TextBlock Text="Split method" Style="{StaticResource SectionTitle}" />
                 <RadioButton Content="Whole song" IsChecked="{Binding Settings.IsWholeSong}"
                              ToolTip="One part per song: plain conversion, track changes and duplicate removal." />
@@ -160,6 +160,10 @@
                 <RadioButton Content="By empty bars" IsChecked="{Binding Settings.IsByEmptyBars}"
                              ToolTip="Cut where a few empty bars follow each other. The empty bars themselves are left out." />
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.Method]}" />
+                <TextBlock Style="{StaticResource Hint}" Visibility="{Binding Settings.WholeSongLeavesOutRepeats, Converter={StaticResource ShowWhenTrue}}">
+                  <Run Text="Repeated bars are left out (Duplicates tab)." />
+                  <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" ToolTip="Switch the removal of duplicates off, so the whole song is kept.">Keep every bar?</Hyperlink>
+                </TextBlock>
 
                 <StackPanel Visibility="{Binding Settings.IsEveryNBars, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="How many bars go into each part.">
@@ -167,6 +171,8 @@
                     <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
+                  <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.ShortestPartNote}"
+                             Visibility="{Binding Settings.HasShortestPartNote, Converter={StaticResource ShowWhenTrue}}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding Settings.IsEveryNBeats, Converter={StaticResource ShowWhenTrue}}">
@@ -203,7 +209,7 @@
                 </StackPanel>
 
                 <TextBlock Text="All methods" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="A shorter part joins the part before it (the first part joins the next one).">
+                <DockPanel Style="{StaticResource Field}" ToolTip="A shorter part joins the part before it (the first part joins the next one). With Every N bars it is never longer than Bars per part.">
                   <TextBlock Text="Shortest part (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
@@ -213,8 +219,8 @@
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.MaximumBarsPerPart]}" />
-                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.UsesSnap}" ToolTipService.ShowOnDisabled="True"
-                           ToolTip="Move a cut to a nearby section or repeat start, up to this many bars away. 0 = off. Used by Every N bars and Equal parts.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="False" ToolTipService.ShowOnDisabled="True"
+                           ToolTip="Not used any more: cuts are not moved to nearby sections. Kept so older settings still load.">
                   <TextBlock Text="Snap range (bars)" Style="{StaticResource FieldLabel}" />
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SnapWithinBars, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>

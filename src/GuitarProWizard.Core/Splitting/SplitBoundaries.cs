@@ -37,17 +37,6 @@ public sealed class SplitBoundaries
         return analysis.RepeatBlocks[blockIndex];
     }
 
-    /// <summary>Section or repeat reason for a cut between the bars, or null when nothing starts there.</summary>
-    public BoundaryReason? ReasonBetween(int previousBar, int bar)
-    {
-        if (StartsSection(previousBar, bar))
-        {
-            return SectionReason(bar);
-        }
-
-        return StartsRepeatBoundary(previousBar, bar) ? BoundaryReason.Repeat : null;
-    }
-
     /// <summary>The reason of the section holding the bar; a section at the song start counts as a marker/music start.</summary>
     public BoundaryReason SectionReason(int bar)
     {
@@ -55,10 +44,32 @@ public sealed class SplitBoundaries
         return reason == BoundaryReason.SongStart ? BoundaryReason.Music : reason;
     }
 
-    public string SectionNameOf(int bar)
+    /// <summary>
+    /// The names of the sections the bars pass through, in order, each once. With markersOnly, a section counts only
+    /// when the song's own marker names it (the names found from the music are not the song's).
+    /// </summary>
+    public List<string> SectionNamesIn(IEnumerable<int> bars, bool markersOnly)
     {
-        int sectionIndex = sectionIndexByBar[bar];
-        return sectionIndex == Outside ? "" : analysis.Sections[sectionIndex].Name;
+        var names = new List<string>();
+        int previousSectionIndex = Outside;
+        foreach (int bar in bars)
+        {
+            int sectionIndex = sectionIndexByBar[bar];
+            if (sectionIndex == Outside || sectionIndex == previousSectionIndex)
+            {
+                continue;
+            }
+
+            previousSectionIndex = sectionIndex;
+            var section = analysis.Sections[sectionIndex];
+            bool counts = !markersOnly || section.Reason == BoundaryReason.Marker;
+            if (counts && !names.Contains(section.Name))
+            {
+                names.Add(section.Name);
+            }
+        }
+
+        return names;
     }
 
     /// <summary>result[bar] = index of the range holding the bar, or Outside.</summary>

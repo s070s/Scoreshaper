@@ -7,11 +7,13 @@ namespace GuitarProWizard.Core.Splitting;
 /// Spec 5.1 + 5.2. Entry point for splitting.
 /// bars = source bar indexes left after "Whole song" duplicate removal (increasing order).
 /// Applies "Trim empty bars" (analysis.EmptyInOutputTracks), the chosen method, then the shared rules
-/// (min, max, snap, keep repeat blocks whole, shorter last part). Names each part after the section where
-/// it starts, sets StartReason, PatternIds and PartNumber (1..n).
+/// (min, max, keep repeat blocks whole, shorter last part). Names each part after the markers of the song that
+/// are active in it, sets StartReason, PatternIds and PartNumber (1..n), and adds a note when a method found nothing to cut at.
 /// </summary>
 public static class Splitter
 {
+    private const int NamesShownInPartName = 2;
+
     public static SplitResult Split(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
     {
         CheckBarsAreInSong(analysis, bars);
@@ -33,10 +35,12 @@ public static class Splitter
         }
 
         // "Whole song" is a plain conversion and "Every N beats" parts are already as short as asked, so the part rules
-        // (minimum and maximum length, snapping) never change them.
+        // (minimum and maximum length) never change them.
+        int partsFromMethod = parts.Count;
         if (settings.Method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats))
         {
             parts = ApplyRules(parts, context, result.Warnings);
+            AddNothingFoundNote(context, partsFromMethod, parts.Count, result.Warnings);
         }
 
         for (int index = 0; index < parts.Count; index++)
@@ -100,9 +104,55 @@ public static class Splitter
 
     private static List<PartDraft> ApplyRules(List<PartDraft> parts, SplitContext context, List<string> warnings)
     {
-        SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
+        var movedBlocks = SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
         SplitRules.JoinShortParts(parts, context.Settings);
-        return SplitRules.CutLongParts(parts, context, warnings);
+        var finalParts = SplitRules.CutLongParts(parts, context, warnings);
+        SplitRules.AddMovedCutNotes(movedBlocks, finalParts, context, warnings);
+        return finalParts;
+    }
+
+    /// <summary>
+    /// One note per song when a method found nothing to cut at, so a cut made only by the length limit (or no cut at
+    /// all) is not taken for the song's own structure; "Equal parts" says when the song is too short for its parts.
+    /// </summary>
+    private static void AddNothingFoundNote(SplitContext context, int partsFromMethod, int finalPartCount, List<string> warnings)
+    {
+        var settings = context.Settings;
+        if (settings.Method == SplitMethod.EqualParts)
+        {
+            AddTooShortNote(context, finalPartCount, warnings);
+            return;
+        }
+
+        string? nothingFound = settings.Method switch
+        {
+            SplitMethod.ByRepeats => "No repeat signs found",
+            SplitMethod.ByEmptyBars => $"No run of {settings.EmptyBarsInRow} empty bars found",
+            SplitMethod.BySections => "No section changes found",
+            _ => null,
+        };
+        if (nothingFound == null || partsFromMethod > 1)
+        {
+            return;
+        }
+
+        warnings.Add(finalPartCount > 1
+            ? $"{nothingFound}: cut by the {Math.Max(1, settings.MaximumBarsPerPart)}-bar limit."
+            : $"{nothingFound}: the song stays in one part.");
+    }
+
+    private static void AddTooShortNote(SplitContext context, int finalPartCount, List<string> warnings)
+    {
+        int requestedParts = context.Settings.NumberOfParts;
+        int shortest = SplitRules.ShortestPart(context.Settings);
+        if (finalPartCount >= requestedParts || context.KeptBars.Count >= requestedParts * shortest)
+        {
+            return;
+        }
+
+        string barWord = shortest == 1 ? "bar" : "bars";
+        string partWord = finalPartCount == 1 ? "part" : "parts";
+        warnings.Add($"This song is too short for {requestedParts} parts of at least {shortest} {barWord}: {finalPartCount} {partWord} made.");
     }
 
     private static PartPlan CreatePlan(PartDraft part, int index, SplitContext context)
@@ -111,10 +161,37 @@ public static class Splitter
         {
             PartNumber = index + 1,
             Bars = part.Bars,
-            SectionName = context.Boundaries.SectionNameOf(part.Bars[0]),
+            SectionName = NameOfPart(part.Bars, context),
             StartReason = index == 0 ? BoundaryReason.SongStart : part.StartReason,
+            StartsWithPickup = StartsWithCountedPickup(part.Bars, context),
             PatternIds = FindPatternIds(part.Bars, context.Analysis.Patterns),
         };
+    }
+
+    /// <summary>"Every N bars" counts the song's short first bar together with the next bar.</summary>
+    private static bool StartsWithCountedPickup(List<int> bars, SplitContext context) =>
+        context.Settings.Method == SplitMethod.EveryNBars && bars.Count > 1 && CutRules.PickupOffset(context.Analysis, bars[0]) == 1;
+
+    /// <summary>
+    /// The markers active in the part: "Intro", or "Intro + Verse" when the part crosses sections. "" when the song has
+    /// no marker there (a name is never invented) and for a whole song, which is not one section. "By sections" also
+    /// names the sections it found from the music, because they are its parts.
+    /// </summary>
+    private static string NameOfPart(List<int> bars, SplitContext context)
+    {
+        if (context.Settings.Method == SplitMethod.WholeSong)
+        {
+            return "";
+        }
+
+        bool markersOnly = context.Settings.Method != SplitMethod.BySections;
+        var names = context.Boundaries.SectionNamesIn(bars, markersOnly);
+        if (names.Count <= NamesShownInPartName)
+        {
+            return string.Join(" + ", names);
+        }
+
+        return string.Join(" + ", names.Take(NamesShownInPartName)) + $" + {names.Count - NamesShownInPartName} more";
     }
 
     /// <summary>Pattern IDs that start inside the part, in the order they appear in the part (first = main).</summary>

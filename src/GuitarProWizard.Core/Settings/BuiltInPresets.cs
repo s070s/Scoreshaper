@@ -41,7 +41,11 @@ public static class BuiltInPresets
         },
         ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
         ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
-        ["Equal parts"] = settings => SetMethodOnly(settings, SplitMethod.EqualParts),
+        ["Equal parts"] = settings =>
+        {
+            SetMethodOnly(settings, SplitMethod.EqualParts);
+            settings.Split.KeepRepeatBlocksWhole = false;
+        },
         // A full-band line is spaced by its busiest instrument; one sheet per instrument stays compact, so it comes first.
         [PrintableSheetsPerInstrumentPresetName] = settings =>
         {
@@ -193,7 +197,6 @@ public static class BuiltInPresets
     {
         SetEveryNBars(settings, 1);
         settings.Split.MinimumBarsPerPart = 1;
-        settings.Split.SnapWithinBars = 0;
         settings.Split.KeepRepeatBlocksWhole = false;
         settings.Split.LeaveOutSilentParts = true;
         settings.Match.Compare = CompareMode.Exact;
@@ -223,6 +226,8 @@ public static class BuiltInPresets
     {
         settings.Split.Method = SplitMethod.EveryNBars;
         settings.Split.BarsPerPart = barsPerPart;
+        // Parts of exactly N bars, also in songs with repeat signs.
+        settings.Split.KeepRepeatBlocksWhole = false;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
     }
 
