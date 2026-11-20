@@ -103,8 +103,8 @@ still writes the report and the riff list for the songs already done.
    - **Show**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
      notes). With tab only, the rhythm is drawn under the tab.
    - **Bars per line**: 0 lets the layout choose and is best for most songs; 1 to 8 fixes the number (above 4 the notes get small).
-   - **Fit at least 2 bars per line** (off): with bars per line 0, a busy part that would get only one bar on a
-     line is drawn smaller, so lines hold at least 2 bars. The notes never get smaller than about two thirds of the
+   - **Fit at least 2 bars per line** (on): with bars per line 0, a busy part that would get only one bar on a
+     line is drawn smaller, so lines hold at least 2 bars (busy songs: 2 bars per line instead of 1, fewer pages). The notes never get smaller than about two thirds of the
      chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
    - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
      one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
