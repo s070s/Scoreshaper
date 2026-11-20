@@ -45,7 +45,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <!-- A text label does not grey out by itself; this shows clearly when its field is not used. -->
-        <!-- The secondary text colour is one step darker than the disabled one and reads at 4.5:1 or better. -->
+        <!-- Greyed text uses the secondary colour (about 3:1 in light, 10:1 in dark); disabled text is exempt from WCAG 1.4.3. -->
         <Style.Triggers>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
