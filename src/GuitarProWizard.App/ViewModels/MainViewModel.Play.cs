@@ -6,7 +6,7 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// Play: listen to the selected part of the Parts list with Windows' built-in sound. One part plays at a time; the
-/// same button stops it. Nothing is written to the output folder (a part saved only as Guitar Pro gets a temporary MIDI).
+/// same button stops it. Nothing is written to the output folder (every part plays from a temporary MIDI copy).
 /// </summary>
 public sealed partial class MainViewModel
 {

@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Playback;
 
-/// <summary>The MIDI file to play for one part. A temporary one (made from a Guitar Pro part) is deleted by Dispose.</summary>
+/// <summary>The temporary MIDI copy to play for one part; Dispose deletes it and its folder.</summary>
 public sealed class PlayableMidi : IDisposable
 {
     private readonly string? temporaryFolder;
@@ -18,7 +18,7 @@ public sealed class PlayableMidi : IDisposable
 
     public string Path { get; }
 
-    /// <summary>Removes the temporary MIDI file and its folder; a part that plays from its own .mid file is left alone.</summary>
+    /// <summary>Removes the temporary MIDI file and its folder.</summary>
     public void Dispose()
     {
         if (temporaryFolder == null)
@@ -39,7 +39,8 @@ public sealed class PlayableMidi : IDisposable
 
 /// <summary>
 /// Which file of a written part to play and how to make it playable. Listen-only: nothing is written into the output
-/// folder; a part saved only as Guitar Pro gets a temporary MIDI in the temp folder.
+/// folder; every part plays from a temporary MIDI in the temp folder (a copy of its .mid, or one made from its Guitar
+/// Pro file), so a later run can overwrite the output while it plays.
 /// </summary>
 public static partial class PartPlayback
 {
