@@ -92,6 +92,20 @@ public class ResultWordsTests
         Assert.Equal(expected, ResultWords.PartsFromSongs(parts, finished, total));
 
     [Theory]
+    [InlineData(60, 12, 12, 3, "60 parts from 12 songs, 3 skipped")]
+    [InlineData(48, 12, 12, 2, "48 parts from 12 songs, 2 skipped")]
+    [InlineData(20, 15, 40, 1, "20 parts from 15 of 40 songs, 1 skipped")]
+    [InlineData(60, 12, 12, 0, "60 parts from 12 songs")]
+    public void PartsFromSongs_NamesTheSkippedSongs_OnlyWhenThereAre(int parts, int finished, int total, int skipped, string expected) =>
+        Assert.Equal(expected, ResultWords.PartsFromSongs(parts, finished, total, skipped));
+
+    [Theory]
+    [InlineData(0, "0 parts")]
+    [InlineData(1, "1 part")]
+    [InlineData(5, "5 parts")]
+    public void Parts_UsesSingularForOne(int count, string expected) => Assert.Equal(expected, ResultWords.Parts(count));
+
+    [Theory]
     [InlineData(5, 40, "Song 5 of 40")]
     [InlineData(0, 0, "Starting…")]
     public void SongProgress_SaysWhichSongIsDone(int done, int total, string expected) => Assert.Equal(expected, ResultWords.SongProgress(done, total));

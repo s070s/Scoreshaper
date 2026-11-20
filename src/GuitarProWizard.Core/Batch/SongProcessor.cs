@@ -352,7 +352,7 @@ public sealed partial class SongProcessor
         return $"{(semitones > 0 ? "up" : "down")} {Math.Abs(semitones)} {unit}";
     }
 
-    /// <summary>The key picked for this song on the Keys tab of the results, or "" (also when the song file changed since).</summary>
+    /// <summary>The key picked for this song with Choose keys in the results, or "" (also when the song file changed since).</summary>
     private string KeyChoiceFor(FileReport report)
     {
         var choice = settings.Input.KeyChoices.FirstOrDefault(

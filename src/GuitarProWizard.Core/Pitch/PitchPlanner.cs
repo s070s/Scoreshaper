@@ -21,7 +21,7 @@ public static class PitchPlanner
 {
     private const int HalfOctave = 6;
 
-    /// <param name="chosenKey">The key picked for this song on the Keys tab of the results, or "".</param>
+    /// <param name="chosenKey">The key picked for this song with Choose keys in the results, or "".</param>
     public static PlannedPitch Plan(Score score, KeyResult key, PitchSettings settings, string chosenKey)
     {
         var warnings = new List<string>();
@@ -75,7 +75,7 @@ public static class PitchPlanner
     private static string WaitReason(KeyResult key)
     {
         string signatureNote = key.FileSignatureKey is MusicalKey signed ? $" The file's key signature says {signed.Text}." : "";
-        return $"Key unclear ({key.Text}): the song {key.FitText}.{signatureNote} Pick its key on the Keys tab of the results, then press \"Move chosen songs\".";
+        return $"Key unclear ({key.Text}): the song {key.FitText}.{signatureNote} Pick its key with Choose keys in the results, then press \"Move chosen songs\".";
     }
 
     /// <summary>The certain key, or for an unclear key the picked one when it is one of the keys that fit.</summary>
