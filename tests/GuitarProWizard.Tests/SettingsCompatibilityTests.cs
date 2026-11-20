@@ -56,13 +56,52 @@ public class SettingsCompatibilityTests
 
         var settings = new SettingsStore(temp.Path).LoadLast();
 
-        Assert.Equal("Whole song → MIDI", settings.PresetName);
+        // The file says "Whole song → MIDI"; that preset is now called "Whole songs as MIDI files".
+        Assert.Equal("Whole songs as MIDI files", settings.PresetName);
         Assert.Equal(@"C:\Songs", settings.Input.InputFolder);
         Assert.Equal(5, settings.Input.FileTypes.Count);
         Assert.Equal(OutputFormat.Midi, settings.Output.Format);
         Assert.Equal(@"C:\Songs out", settings.Output.OutputFolder);
         Assert.Equal(TrackOperationKind.Rename, Assert.Single(settings.Tracks.Operations).Kind);
         Assert.Empty(Directory.GetFiles(temp.Path, "*damaged*"));
+    }
+
+    [Theory]
+    [InlineData("Split + match + remove duplicates", "Practice parts of about 16 bars, repeats left out")]
+    [InlineData("Split every track separately", "Practice parts of about 16 bars, one set of files per instrument")]
+    [InlineData("Backing track without drums → MIDI", "MIDI backing track without drums")]
+    public void SettingsFile_WithAnOldPresetName_OpensAsTheRenamedPresetKeepingItsValues(string oldName, string newName)
+    {
+        using var temp = new TempFolder("compat");
+        string json = "{ \"PresetName\": \"" + oldName + "\", \"Tracks\": { \"OutputFiles\": \"OnePerTrack\" } }";
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), json);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(newName, settings.PresetName);
+        Assert.Equal(OutputFilesMode.OnePerTrack, settings.Tracks.OutputFiles);
+        Assert.True(BuiltInPresets.Exists(settings.PresetName));
+    }
+
+    [Fact]
+    public void SettingsFile_GivenToTheCommandLine_AlsoOpensAsTheRenamedPreset()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "mine.json");
+        File.WriteAllText(path, "{ \"PresetName\": \"Every 8 bars\" }");
+
+        Assert.Equal("Practice parts of 8 bars", SettingsStore.LoadFile(path)!.PresetName);
+    }
+
+    [Fact]
+    public void SettingsFile_WithoutAPresetName_IsStillRejectedAsDamaged()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"PresetName\": null }");
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(BuiltInPresets.DefaultPresetName, settings.PresetName);
     }
 
     [Fact]

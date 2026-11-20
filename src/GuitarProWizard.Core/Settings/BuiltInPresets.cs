@@ -3,45 +3,103 @@ namespace GuitarProWizard.Core.Settings;
 /// <summary>Built-in presets (spec section 10). Everything not set here keeps its default. The list order is the menu order.</summary>
 public static class BuiltInPresets
 {
-    public const string DefaultPresetName = "Split + match + remove duplicates";
+    public const string DefaultPresetName = "Practice parts of about 16 bars, repeats left out";
     public const string CustomPresetName = "Custom";
-    public const string PrintableSheetsPresetName = "Printable practice sheets";
-    public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets per instrument";
-    public const string OneBarRiffsPresetName = "1-bar riffs, each once in all songs";
+    public const string PrintableSheetsPresetName = "Printable practice sheets, whole band on one sheet";
+    public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per instrument";
+    public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, one set of files per instrument";
+    public const string OneBarRiffsPresetName = "1-bar riffs from all songs, repeats left out";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
     private const string RiffFileNameTemplate = "{song} - {track} - bar {start:000}";
     private const string StandardFamilyOrder = "Vocals, Guitars, Keys, Bass, Drums";
 
+    /// <summary>
+    /// Names used before 1.2.2 and the preset each one is now called. Saved settings, saved lists and the command line
+    /// still use them, so they keep working: no old name is ever removed from this table.
+    /// </summary>
+    private static readonly Dictionary<string, string> OldNames = new()
+    {
+        ["Split + match + remove duplicates"] = DefaultPresetName,
+        ["Every 4 bars"] = "Practice parts of 4 bars",
+        ["Every 8 bars"] = "Practice parts of 8 bars",
+        ["Every 16 bars"] = "Practice parts of 16 bars",
+        ["Every 32 bars"] = "Practice parts of 32 bars",
+        ["Practice loops: 4 bars, each once"] = "Practice loops of 4 bars, repeats left out",
+        ["Every beat"] = "Practice loops of 1 beat",
+        ["Every 2 beats"] = "Practice loops of 2 beats",
+        ["Every 2 beats, each once"] = "Practice loops of 2 beats, repeats left out",
+        ["By sections"] = "Practice parts by section",
+        ["Each section once"] = "Practice parts by section, repeats left out",
+        ["By repeats"] = "Practice parts between repeat signs",
+        ["By empty bars"] = "Practice parts cut at empty bars",
+        ["Equal parts"] = "Practice parts of equal length, 4 per song",
+        ["Printable practice sheets per instrument"] = PrintableSheetsPerInstrumentPresetName,
+        ["Printable practice sheets"] = PrintableSheetsPresetName,
+        ["1-bar riffs, each once in all songs"] = OneBarRiffsPresetName,
+        ["Remove duplicate Patterns"] = "Whole songs, repeats left out",
+        ["Remove duplicate Patterns in any key"] = "Whole songs, repeats left out in any key",
+        ["Whole song → MIDI"] = "Whole songs as MIDI files",
+        ["Whole song → Guitar Pro"] = "Whole songs as Guitar Pro files",
+        ["Whole song, repeats written out"] = "Whole songs, repeats written out",
+        ["Plain notes only"] = "Whole songs, plain notes only",
+        ["One file per instrument"] = "Whole songs, one file per instrument",
+        ["One file per track"] = "Whole songs, one file per track",
+        ["Split guitar, bass and drums separately"] = FilesPerInstrumentPresetName,
+        ["Split every track separately"] = FilesPerInstrumentPresetName,
+        ["Split every instrument separately"] = FilesPerInstrumentPresetName,
+        ["Guitars only"] = "Whole songs, guitars only",
+        ["Bass only"] = "Whole songs, bass only",
+        ["Drums only"] = "Whole songs, drums only",
+        ["Backing track without guitars → MIDI"] = "MIDI backing track without guitars",
+        ["Backing track without bass → MIDI"] = "MIDI backing track without bass",
+        ["Backing track without drums → MIDI"] = "MIDI backing track without drums",
+        ["Split track by pitch"] = "Tracks split into low and high at middle C",
+        ["Merge tracks"] = "Guitar tracks merged into one track",
+        ["Standard track order"] = "Tracks in standard order",
+        ["Move every song to C/Am"] = "Songs moved to C/Am",
+        ["Retune to standard"] = "Songs retuned to standard tuning",
+        ["Retune to Drop D"] = "Songs retuned to Drop D",
+        ["Practice loops at 70, 85 and 100%"] = "Practice loops of 4 bars at 70, 85 and 100 percent speed",
+        ["Library catalog only"] = "Catalog of all songs, no new song files",
+    };
+
+    /// <summary>The two names that were merged into the preset above also changed a setting; an old name still gives it.</summary>
+    private static readonly Dictionary<string, Action<WizardSettings>> OldNameChanges = new()
+    {
+        ["Split guitar, bass and drums separately"] = settings => settings.Tracks.KeepTracks = GuitarsBassDrums,
+        ["Split every track separately"] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack,
+    };
+
     private static readonly Dictionary<string, Action<WizardSettings>> PresetChanges = new()
     {
         // ----- Cutting songs into parts -----
         [DefaultPresetName] = settings => { },
-        ["Every 4 bars"] = settings => SetEveryNBars(settings, 4),
-        ["Every 8 bars"] = settings => SetEveryNBars(settings, 8),
-        ["Every 16 bars"] = settings => SetEveryNBars(settings, 16),
-        ["Every 32 bars"] = settings => SetEveryNBars(settings, 32),
-        ["Practice loops: 4 bars, each once"] = settings =>
+        ["Practice parts of 4 bars"] = settings => SetEveryNBars(settings, 4),
+        ["Practice parts of 8 bars"] = settings => SetEveryNBars(settings, 8),
+        ["Practice parts of 16 bars"] = settings => SetEveryNBars(settings, 16),
+        ["Practice parts of 32 bars"] = settings => SetEveryNBars(settings, 32),
+        ["Practice loops of 4 bars, repeats left out"] = settings =>
         {
             SetEveryNBars(settings, 4);
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
-        ["Every beat"] = settings => SetEveryNBeatsAsGuitarPro(settings, 1),
-        ["Every 2 beats"] = settings => SetEveryNBeatsAsGuitarPro(settings, 2),
-        ["Every 2 beats, each once"] = settings =>
+        ["Practice loops of 1 beat"] = settings => SetEveryNBeatsAsGuitarPro(settings, 1),
+        ["Practice loops of 2 beats"] = settings => SetEveryNBeatsAsGuitarPro(settings, 2),
+        ["Practice loops of 2 beats, repeats left out"] = settings =>
         {
             SetEveryNBeats(settings, 2);
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
-        ["By sections"] = settings => SetMethodOnly(settings, SplitMethod.BySections),
-        ["Each section once"] = settings =>
+        ["Practice parts by section"] = settings => SetMethodOnly(settings, SplitMethod.BySections),
+        ["Practice parts by section, repeats left out"] = settings =>
         {
             settings.Split.Method = SplitMethod.BySections;
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
-        ["By repeats"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
-        ["By empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
-        ["Equal parts"] = settings =>
+        ["Practice parts between repeat signs"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
+        ["Practice parts cut at empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
+        ["Practice parts of equal length, 4 per song"] = settings =>
         {
             SetMethodOnly(settings, SplitMethod.EqualParts);
             settings.Split.KeepRepeatBlocksWhole = false;
@@ -56,12 +114,12 @@ public static class BuiltInPresets
         [OneBarRiffsPresetName] = SetOneBarRiffs,
 
         // ----- Duplicates -----
-        ["Remove duplicate Patterns"] = settings =>
+        ["Whole songs, repeats left out"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
             settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
         },
-        ["Remove duplicate Patterns in any key"] = settings =>
+        ["Whole songs, repeats left out in any key"] = settings =>
         {
             settings.Split.Method = SplitMethod.WholeSong;
             settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
@@ -70,14 +128,14 @@ public static class BuiltInPresets
         },
 
         // ----- Whole songs (conversion and clean-up) -----
-        ["Whole song → MIDI"] = settings => SetWholeSong(settings, OutputFormat.Midi),
-        ["Whole song → Guitar Pro"] = settings => SetWholeSong(settings, OutputFormat.GuitarPro),
-        ["Whole song, repeats written out"] = settings =>
+        ["Whole songs as MIDI files"] = settings => SetWholeSong(settings, OutputFormat.Midi),
+        ["Whole songs as Guitar Pro files"] = settings => SetWholeSong(settings, OutputFormat.GuitarPro),
+        ["Whole songs, repeats written out"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Split.WriteOutRepeats = true;
         },
-        ["Plain notes only"] = settings =>
+        ["Whole songs, plain notes only"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarPro);
             settings.Keep.Lyrics = false;
@@ -88,36 +146,29 @@ public static class BuiltInPresets
         },
 
         // ----- Instruments in separate files -----
-        ["One file per instrument"] = settings =>
+        ["Whole songs, one file per instrument"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
         },
-        ["One file per track"] = settings =>
+        ["Whole songs, one file per track"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
         },
-        ["Split guitar, bass and drums separately"] = settings =>
-        {
-            // Each family is cut and de-duplicated on its own (default cutting: every 16 bars, duplicates Both).
-            settings.Tracks.KeepTracks = GuitarsBassDrums;
-            settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
-        },
-        // Every track (or instrument) is cut and de-duplicated on its own, with its own Patterns; no track list needed.
-        ["Split every track separately"] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack,
-        ["Split every instrument separately"] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily,
-        ["Guitars only"] = settings => SetOnlyTracks(settings, "Guitars"),
-        ["Bass only"] = settings => SetOnlyTracks(settings, "Bass"),
-        ["Drums only"] = settings => SetOnlyTracks(settings, "Drums"),
+        // Each instrument is cut and de-duplicated on its own (default cutting: every 16 bars, duplicates Both); no track list needed.
+        [FilesPerInstrumentPresetName] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily,
+        ["Whole songs, guitars only"] = settings => SetOnlyTracks(settings, "Guitars"),
+        ["Whole songs, bass only"] = settings => SetOnlyTracks(settings, "Bass"),
+        ["Whole songs, drums only"] = settings => SetOnlyTracks(settings, "Drums"),
 
         // ----- Play-along backing tracks -----
-        ["Backing track without guitars → MIDI"] = settings => SetBackingTrack(settings, "Guitars"),
-        ["Backing track without bass → MIDI"] = settings => SetBackingTrack(settings, "Bass"),
-        ["Backing track without drums → MIDI"] = settings => SetBackingTrack(settings, "Drums"),
+        ["MIDI backing track without guitars"] = settings => SetBackingTrack(settings, "Guitars"),
+        ["MIDI backing track without bass"] = settings => SetBackingTrack(settings, "Bass"),
+        ["MIDI backing track without drums"] = settings => SetBackingTrack(settings, "Drums"),
 
         // ----- Track changes -----
-        ["Split track by pitch"] = settings =>
+        ["Tracks split into low and high at middle C"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings
@@ -127,42 +178,42 @@ public static class BuiltInPresets
                 SplitNote = "C4",
             });
         },
-        ["Merge tracks"] = settings =>
+        ["Guitar tracks merged into one track"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "Guitars" });
         },
-        ["Standard track order"] = settings =>
+        ["Tracks in standard order"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             AddOperation(settings, new TrackOperationSettings { Kind = TrackOperationKind.Reorder, FamilyOrder = StandardFamilyOrder });
         },
 
         // ----- Pitch, practice speeds and library -----
-        ["Move every song to C/Am"] = settings =>
+        ["Songs moved to C/Am"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Pitch.Mode = TransposeMode.ToKey;
             settings.Pitch.TargetKey = "C/Am";
         },
-        ["Retune to standard"] = settings =>
+        ["Songs retuned to standard tuning"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Pitch.Retune = RetuneTarget.Standard;
         },
-        ["Retune to Drop D"] = settings =>
+        ["Songs retuned to Drop D"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Pitch.Retune = RetuneTarget.DropD;
         },
-        ["Practice loops at 70, 85 and 100%"] = settings =>
+        ["Practice loops of 4 bars at 70, 85 and 100 percent speed"] = settings =>
         {
             SetEveryNBars(settings, 4);
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
             settings.Practice.Speeds = "70, 85, 100";
             settings.Practice.SpeedUpFile = true;
         },
-        ["Library catalog only"] = settings =>
+        ["Catalog of all songs, no new song files"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.CatalogOnly);
             settings.Library.WriteCatalog = true;
@@ -173,19 +224,31 @@ public static class BuiltInPresets
 
     public static bool Exists(string name) => PresetChanges.ContainsKey(name);
 
-    /// <summary>Names a saved preset may not use: the built-in presets and "Custom".</summary>
-    public static bool IsReservedName(string name) => name == CustomPresetName || Exists(name);
+    /// <summary>The current name of a preset that was called "name" before 1.2.2; null when "name" is not such an old name.</summary>
+    public static string? RenamedTo(string name) => OldNames.GetValueOrDefault(name);
 
-    /// <summary>Returns fresh default settings with the preset applied. Folders are not touched.</summary>
+    /// <summary>Names a saved preset may not use: the built-in presets (old and new names) and "Custom".</summary>
+    public static bool IsReservedName(string name) => name == CustomPresetName || Exists(name) || OldNames.ContainsKey(name);
+
+    /// <summary>
+    /// Returns fresh default settings with the preset applied. Folders are not touched. An old name gives the renamed
+    /// preset with the settings the old name had.
+    /// </summary>
     public static WizardSettings Create(string name)
     {
-        if (!PresetChanges.TryGetValue(name, out var applyChanges))
+        string presetName = RenamedTo(name) ?? name;
+        if (!PresetChanges.TryGetValue(presetName, out var applyChanges))
         {
             throw new ArgumentException($"Unknown preset \"{name}\".", nameof(name));
         }
 
-        var settings = new WizardSettings { PresetName = name };
+        var settings = new WizardSettings { PresetName = presetName };
         applyChanges(settings);
+        if (OldNameChanges.TryGetValue(name, out var applyOldChanges))
+        {
+            applyOldChanges(settings);
+        }
+
         return settings;
     }
 

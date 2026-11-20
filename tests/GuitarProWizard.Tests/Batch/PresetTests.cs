@@ -130,8 +130,8 @@ public sealed class PresetTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Every beat")]
-    [InlineData("Every 2 beats")]
+    [InlineData("Practice loops of 1 beat")]
+    [InlineData("Practice loops of 2 beats")]
     public void BeatPresets_WriteGuitarProOnlyAndSayTheyMakeManySmallFiles(string preset)
     {
         Assert.Equal(OutputFormat.GuitarPro, BuiltInPresets.Create(preset).Output.Format);
@@ -160,7 +160,7 @@ public sealed class PresetTests : IDisposable
             Assert.DoesNotContain("Pattern", description, StringComparison.Ordinal);
         }
 
-        Assert.Contains("practice each riff once", PresetGuide.Describe(BuiltInPresets.DefaultPresetName).Description);
+        Assert.Contains("leaves out music that repeats, in blocks of 2 bars or more", PresetGuide.Describe(BuiltInPresets.DefaultPresetName).Description);
     }
 
     [Theory]

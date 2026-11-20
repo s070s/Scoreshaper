@@ -172,7 +172,17 @@ public sealed class SettingsStore
     /// Brings settings saved by an older version to the current format. No meaning has changed yet; when one does,
     /// raise WizardSettings.CurrentFormatVersion and add a step here, e.g. "if (settings.FormatVersion &lt; 2) { ... }".
     /// </summary>
-    private static WizardSettings Upgrade(WizardSettings settings) => settings;
+    private static WizardSettings Upgrade(WizardSettings settings)
+    {
+        // A preset renamed in 1.2.2: the saved values are kept, only the name shown in the list is the new one.
+        // A hand-edited file may have no name at all; the file check after reading handles that.
+        if (settings.PresetName is { } presetName && BuiltInPresets.RenamedTo(presetName) is { } newName)
+        {
+            settings.PresetName = newName;
+        }
+
+        return settings;
+    }
 
     /// <summary>Copies every value that can be read into the object, one property at a time; the others keep their defaults.</summary>
     private static void SalvageInto(object target, JsonObject json, int depth)
