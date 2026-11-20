@@ -1,11 +1,11 @@
 SCORESHAPER - VERSION HISTORY
 
 1.2.2 (unreleased)
-- New Play button above the Parts list: select a part and click Play (or press Space) to hear it, without Guitar
+- New play icon on every part row and a Now playing bar: press the icon (or select a part and press Space) to hear it, without Guitar
   Pro or any other program. Click Stop to stop; another part and Play switches. It uses the simple General MIDI
   sound built into Windows, a quick preview that does not sound like Guitar Pro. Nothing is written to your save
   folder. Works in the free Demo too.
-- New preview strip next to Play: shows every note of the selected part, a 1-bar riff or a 300-bar song, each
+- New preview strip in the Now playing bar: shows every note of the selected part, a 1-bar riff or a 300-bar song, each
   track in its own colour, with a line that follows the sound. Drag the line or click in the strip to move the
   sound there (the Left and Right keys move one beat); it also works while nothing plays. Uses the app's
   light or dark colours. Nothing is written to your save folder.
@@ -47,9 +47,10 @@ SCORESHAPER - VERSION HISTORY
   failure sentences are in plain words, and a MIDI file that ends early is warned about.
 - Sheets: long titles fit the page (two lines), drum staves get a neutral clef, the Notation tab has plain words.
 - Plainer help menu, messages and tooltips (one sentence each); screen reader names, Tab order, F5 and Ctrl+Enter
-  on the Keys tab; no underlined access keys.
+  in the results; no underlined access keys.
 - Support: a reply within 1 week through the store page. Quick start for the Demo and one folder per zip.
-- (window redesign: settings page and results card - filled in at release)
+- New results card: one row for each song with its parts under it (press the arrow or the Right and Left keys), failed songs first with their reason, a strip under the table for the other columns, a summary line such as "60 parts from 12 songs, 3 skipped", and Hide skipped. Notices above the results carry their own button: Show the 5, Run again and replace, Process, Buy, Choose keys, Open the catalog (Watch folder: Open last report). The log opens from a Details link on its own page with Copy and Open report folder; the Keys tab became a Choose keys button.
+- (window redesign: settings page and dialogs - filled in at release)
 
 1.2.1 (2026-11)
 - Fix: the Watch folder button turns on again once the settings problems are fixed or a run ends; before, it

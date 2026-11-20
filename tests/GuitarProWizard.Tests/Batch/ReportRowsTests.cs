@@ -116,6 +116,23 @@ public class ReportRowsTests
     }
 
     [Fact]
+    public void FailedFirst_PutsFailedSongsBeforeTheOthers_AndKeepsEachGroupsOrder()
+    {
+        var files = new List<FileReport>
+        {
+            new() { RelativePath = "a.gp", Status = FileStatus.Success },
+            new() { RelativePath = "b.gp", Status = FileStatus.Failed },
+            new() { RelativePath = "c.gp", Status = FileStatus.Skipped },
+            new() { RelativePath = "d.gp", Status = FileStatus.Failed },
+            new() { RelativePath = "e.gp", Status = FileStatus.Success },
+        };
+
+        var ordered = ReportRows.FailedFirst(files);
+
+        Assert.Equal(["b.gp", "d.gp", "a.gp", "c.gp", "e.gp"], ordered.Select(file => file.RelativePath));
+    }
+
+    [Fact]
     public void FailureThatNoPartExplainsGetsASongRow()
     {
         var file = new FileReport { RelativePath = "b.gp", Status = FileStatus.Failed, Reason = "Could not read this file." };

@@ -112,6 +112,9 @@ public sealed class NewFeatureRunTests : IDisposable
         var waiting = Assert.Single(first.SongsNeedingKeyChoice);
         Assert.Equal("riff.gp", waiting.RelativePath);
         Assert.Equal(FileStatus.Skipped, waiting.Status);
+        string keysNotice = Assert.Single(first.Notices, notice => notice.Contains("unclear key", StringComparison.Ordinal));
+        Assert.Equal(NoticeAction.ChooseKeys, first.ActionOf(keysNotice));
+        Assert.DoesNotContain("tab", keysNotice, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(FileStatus.Success, first.Files.Single(file => file.RelativePath == "scale.gp").Status);
 
         settings.Input.KeyChoices.Add(new KeyChoice { File = "riff.gp", Key = "D/Bm" });

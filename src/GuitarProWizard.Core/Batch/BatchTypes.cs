@@ -58,6 +58,9 @@ public sealed class PartReport
 /// <summary>How a part or song that is "Done" really ended; the screen adds it to the word: "Done, check".</summary>
 public enum DoneKind { Plain, Check, Unchanged, SheetMissing }
 
+/// <summary>The one button a notice shows in the window (ShowFailed lists the failed songs, ChooseKeys opens the key choices).</summary>
+public enum NoticeAction { None, ShowFailed, RunAgainAndReplace, Buy, ChooseKeys }
+
 /// <summary>The plain status words shown in the table and the log: "Ready", "Done", "Done, check", "Failed", "Skipped", "Stopped".</summary>
 public static class StatusWords
 {
@@ -199,6 +202,19 @@ public sealed class BatchResult
     public string ReportFolder { get; set; } = "";
     /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>
     public List<string> Notices { get; set; } = [];
+
+    /// <summary>The button a notice gets in the window (the key is the notice text); a notice that is not in here has none.</summary>
+    public Dictionary<string, NoticeAction> NoticeActions { get; } = [];
+
+    /// <summary>The button of a notice of this result, or None.</summary>
+    public NoticeAction ActionOf(string notice) => NoticeActions.GetValueOrDefault(notice);
+
+    /// <summary>Adds a notice together with the button the window shows inside it.</summary>
+    public void AddNotice(string notice, NoticeAction action)
+    {
+        Notices.Add(notice);
+        NoticeActions[notice] = action;
+    }
 
     /// <summary>"5 of 7 songs could not be made. ...", or "" when no song failed; built from the files, so it also fits a merged result.</summary>
     public string FailedNotice()
