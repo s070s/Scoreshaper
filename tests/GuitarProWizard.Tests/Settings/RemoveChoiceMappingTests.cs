@@ -9,9 +9,8 @@ using GuitarProWizard.Tests.Tracks;
 namespace GuitarProWizard.Tests.SettingsChecks;
 
 /// <summary>
-/// The Remove setting offers four choices (Off, Repeated bars, Repeated parts, Both). Settings saved by 1.2.1 and older
-/// hold five values; each must load and give the same music in the same files as before, except "After split", which has no equal and
-/// becomes "Both" (the nearest choice: it leaves out everything After split left out, and the repeats before cutting too).
+/// The Remove setting shows four choices (Off, Repeated bars, Repeated parts, Both). A setting saved by 1.2.1 and older that
+/// holds "After split" keeps working exactly as before (it shows as "After cutting (older setting)"); no saved value is changed.
 /// </summary>
 [Collection(AlphaTabCollection.Name)]
 public sealed class RemoveChoiceMappingTests : IDisposable
@@ -21,18 +20,17 @@ public sealed class RemoveChoiceMappingTests : IDisposable
 
     public RemoveChoiceMappingTests()
     {
-        // A A B C A B, four bars each, so there are repeated bars and repeated parts for every Remove choice to act on.
+        // X Y X Y Z W Z W (one fret per bar): the repeats before cutting move the cut points, so After split and Both differ.
         songs = Path.Combine(temp.Path, "songs");
         Directory.CreateDirectory(songs);
-        File.WriteAllBytes(Path.Combine(songs, "riff.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(
-            0, 2, 3, 5, 0, 2, 3, 5, 7, 8, 10, 12, 1, 4, 6, 9, 0, 2, 3, 5, 7, 8, 10, 12)));
+        File.WriteAllBytes(Path.Combine(songs, "riff.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 0, 2, 3, 5, 3, 5)));
     }
 
     public void Dispose() => temp.Dispose();
 
     /// <summary>A settings.json as 1.2.1 saved it: format version 1 and the old Remove value.</summary>
     private static string SavedByVersion121(string removeValue) =>
-        "{ \"FormatVersion\": 1, \"PresetName\": \"Custom\", \"Split\": { \"Method\": \"EveryNBars\", \"BarsPerPart\": 4, \"MinimumBarsPerPart\": 1 },"
+        "{ \"FormatVersion\": 1, \"PresetName\": \"Custom\", \"Split\": { \"Method\": \"EveryNBars\", \"BarsPerPart\": 4, \"MinimumBarsPerPart\": 2 },"
         + $" \"Match\": {{ \"MinimumPatternBars\": 2, \"MatchAcrossTracks\": true }}, \"Duplicates\": {{ \"Mode\": \"{removeValue}\" }} }}";
 
     private WizardSettings LoadSavedBy121(string removeValue)
@@ -59,10 +57,10 @@ public sealed class RemoveChoiceMappingTests : IDisposable
     [Theory]
     [InlineData("Off", DuplicateRemovalMode.Off)]
     [InlineData("InWholeSong", DuplicateRemovalMode.InWholeSong)]
-    [InlineData("AfterSplitting", DuplicateRemovalMode.Both)]
+    [InlineData("AfterSplitting", DuplicateRemovalMode.AfterSplitting)]
     [InlineData("Both", DuplicateRemovalMode.Both)]
     [InlineData("RepeatedParts", DuplicateRemovalMode.RepeatedParts)]
-    public void SettingsSavedBy121_LoadWithTheNewRemoveChoice(string savedValue, DuplicateRemovalMode expected)
+    public void SettingsSavedBy121_LoadAsSaved(string savedValue, DuplicateRemovalMode expected)
     {
         var settings = LoadSavedBy121(savedValue);
 
@@ -88,15 +86,17 @@ public sealed class RemoveChoiceMappingTests : IDisposable
     }
 
     [Fact]
-    public async Task AfterSplit_GivesTheFilesOfBoth()
+    public async Task AfterSplit_GivesTheFilesItAlwaysDid_NotThoseOfBoth()
     {
-        var loaded = LoadSavedBy121("AfterSplitting");
-        var both = LoadSavedBy121("Both");
+        var afterSplit = await FilesOfRunAsync(LoadSavedBy121("AfterSplitting"), "after-split");
+        var direct = LoadSavedBy121("Off");
+        direct.Duplicates.Mode = DuplicateRemovalMode.AfterSplitting;
+        var directFiles = await FilesOfRunAsync(direct, "after-split-direct");
+        var bothFiles = await FilesOfRunAsync(LoadSavedBy121("Both"), "both");
 
-        var loadedFiles = await FilesOfRunAsync(loaded, "after-split");
-        var bothFiles = await FilesOfRunAsync(both, "both");
-
-        Assert.Equal(bothFiles, loadedFiles);
+        Assert.Equal(directFiles, afterSplit);
+        // Both takes repeats out before cutting, so the cut points move: After split must not be turned into it.
+        Assert.NotEqual(bothFiles.Count, afterSplit.Count);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class RemoveChoiceMappingTests : IDisposable
     }
 
     [Fact]
-    public void SavedPreset_WithAfterSplit_LoadsAsBoth()
+    public void SavedPreset_WithAfterSplit_KeepsAfterSplit()
     {
         string folder = Path.Combine(temp.Path, "presets");
         Directory.CreateDirectory(folder);
@@ -115,7 +115,7 @@ public sealed class RemoveChoiceMappingTests : IDisposable
 
         var presets = new SettingsStore(folder).LoadUserPresets();
 
-        Assert.Equal(DuplicateRemovalMode.Both, presets["Mine"].Duplicates.Mode);
+        Assert.Equal(DuplicateRemovalMode.AfterSplitting, presets["Mine"].Duplicates.Mode);
     }
 
     [Fact]

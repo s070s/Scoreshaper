@@ -41,6 +41,10 @@ public sealed partial class MainViewModel : ObservableObject
         nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool hasProblems;
 
+    /// <summary>A wrong value in the closed "Fine tuning" group of the Split page: the group opens so the red line is seen.</summary>
+    [ObservableProperty]
+    private bool hasFineTuningProblem;
+
     /// <summary>Problems that are in the list in the run area (the red settings notice); false while there is nothing to list.</summary>
     [ObservableProperty]
     private bool hasListedProblems;
@@ -403,6 +407,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (eventArgs.PropertyName == nameof(IsRunning))
         {
+            if (IsRunning)
+            {
+                Settings.Songs.StopReading();
+            }
+
             SaveFolderExists = Directory.Exists(FolderPaths.Clean(Settings.OutputFolder));
         }
 
@@ -450,6 +459,7 @@ public sealed partial class MainViewModel : ObservableObject
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
+        HasFineTuningProblem = shownProblems.Any(problem => problem.Field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart" or "Split.SnapWithinBars");
         Settings.ShowOperationErrors(shownProblems);
         // Each problem is shown once: next to its field, or in the list when its field is not on screen.
         List<SettingsProblem> listedProblems = shownProblems.Where(problem => !IsOnScreen(problem.Field)).ToList();

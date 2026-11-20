@@ -21,6 +21,8 @@ public sealed partial class SongTrackTick(int number, string name, string family
     /// <summary>Track number in the song, from 1.</summary>
     public int Number => number;
 
+    public string Name => name;
+
     /// <summary>"1  Distortion Guitar (Guitars)".</summary>
     public string Text => $"{number}  {name} ({family})";
 

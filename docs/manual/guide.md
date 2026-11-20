@@ -261,14 +261,14 @@ match, and 100 % means exactly the same notes. Leaving out repeats always compar
 repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **Remove** chooses what is left out:
 **Off**, **Repeated bars** (repeated bars in the whole song, before cutting), **Repeated parts** (whole parts that sound like
 an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
-earlier version as "After split" now reads as **Both**. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
+earlier version as "After split" still works as before and shows as a fifth choice, **After cutting (older setting)**, only while it is the saved choice; choosing another choice hides it again. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
 the last stays. **Also across songs** does not write a part whose music is the same as a part of another song (or
 another track of the same kind of instrument); the first one is kept. It works in this run or in an earlier run into
 the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
 **Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,
 Drums, Keys, Vocals, track numbers like `#1, #2-4`, or names in quotes); the boxes and the typed rule always match. Ticking
-writes the rule as track numbers, so it applies to the same track numbers in every song. Without a songs folder the page says
+writes the rule with the track names in quotes, so it applies by name to every song (with track numbers when the names cannot say exactly the ticked tracks). Without a songs folder the page says
 "Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. Also: which tracks decide
 the cuts, one file for all tracks or per track or family, and track changes (remove, keep only, copy track, rename, reorder,
 merge, split by pitch). Each track change reads as a numbered sentence ("1. Remove the tracks Drums"); **When** (before or after

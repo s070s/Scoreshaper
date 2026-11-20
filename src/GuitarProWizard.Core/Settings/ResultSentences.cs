@@ -46,8 +46,9 @@ public static class ResultSentences
     {
         DuplicateRemovalMode.Off => "Nothing is left out.",
         DuplicateRemovalMode.InWholeSong => "Bars that repeat earlier music are left out before the song is cut.",
-        DuplicateRemovalMode.RepeatedParts => "A part that sounds like an earlier part is not written; nothing is cut out of a part.",
-        _ => "Repeated bars are left out before cutting, and a part that sounds like an earlier part is not written.",
+        DuplicateRemovalMode.RepeatedParts => "A part with the same music as another part is written only once; nothing is cut out of a part.",
+        DuplicateRemovalMode.AfterSplitting => "Repeats are left out after the song is cut: inside each part, and a part with the same music as another part is written only once.",
+        _ => "Repeated bars are left out before cutting, and a part with the same music as another part is written only once.",
     };
 
     public static string Duplicates(WizardSettings settings)
@@ -61,7 +62,10 @@ public static class ResultSentences
         string which = duplicates.Keep == KeepWhichCopies.First ? "first" : "last";
         string kept = duplicates.CopiesToKeep == 1 ? $"the {which} one" : $"the {which} {duplicates.CopiesToKeep}";
         string meaning = RemoveMeaning(duplicates.Mode);
-        return $"{meaning[..^1]}. Of each repeat, {kept} stays in. Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats.";
+        string sentence = $"{meaning[..^1]}. Of each repeat, {kept} stays in.";
+        // Parts are compared as a whole by Repeated parts, so the length of a repeated block does not matter there.
+        bool matchesBlocks = duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
+        return matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats." : sentence;
     }
 
     public static string Tracks(TrackSettings tracks)

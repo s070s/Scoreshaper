@@ -5,7 +5,7 @@
   <!-- A filter box that also drops down the values found in the songs; a ticked value is added to the typed text, and typing still works. -->
   <Grid>
     <DockPanel>
-      <ToggleButton x:Name="Opener" DockPanel.Dock="Right" Width="32" Margin="4,0,0,0" Padding="0"
+      <ToggleButton x:Name="Opener" DockPanel.Dock="Right" Width="32" VerticalAlignment="Stretch" Margin="4,0,0,0" Padding="0"
                     IsChecked="{Binding IsOpen, ElementName=ChoicesPopup, Mode=TwoWay}"
                     AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat=Pick from the {0} found in your songs}"
                     ToolTip="Pick from the values found in your songs.">

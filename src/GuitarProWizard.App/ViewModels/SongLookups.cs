@@ -23,6 +23,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class SongLookups : ObservableObject
 {
     private const int MostSongsRead = 5_000;
+    private const string SongsNotReadText = "The songs could not be read.";
     private const string NoFolderText = "Choose a songs folder to see its tracks.";
     private static readonly TimeSpan ProgressStep = TimeSpan.FromMilliseconds(300);
 
@@ -80,7 +81,26 @@ public sealed partial class SongLookups : ObservableObject
     public void ShowPage(int page)
     {
         shownPage = page;
+        if (page == SettingsPages.Library)
+        {
+            // Opening the page again reads the rest after a Stop.
+            stoppedKey = "";
+        }
+
+        if (page < 0)
+        {
+            StopReading();
+            return;
+        }
+
         ReadWhatThePageNeeds();
+    }
+
+    /// <summary>Ends the background reading (All settings closed, or a run starts, which needs the processor); what was found stays.</summary>
+    public void StopReading()
+    {
+        tracksReading?.Cancel();
+        foundReading?.Cancel();
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -137,12 +157,30 @@ public sealed partial class SongLookups : ObservableObject
     {
         if (shownPage == SettingsPages.Tracks && tracksKey != SongsKey())
         {
-            _ = ReadFirstSongAsync();
+            _ = ReadSafelyAsync(ReadFirstSongAsync, () => SongTracksText = SongsNotReadText);
         }
 
         if (shownPage == SettingsPages.Library && foundKey != SongsKey() && stoppedKey != SongsKey())
         {
-            _ = ReadFoundValuesAsync();
+            _ = ReadSafelyAsync(ReadFoundValuesAsync, () =>
+            {
+                ReadingSongsText = SongsNotReadText;
+                IsReadingSongs = false;
+            });
+        }
+    }
+
+    /// <summary>A reading that fails for any other reason than being stopped is written to the problem log and says so, never left as an unobserved task.</summary>
+    private static async Task ReadSafelyAsync(Func<Task> reading, Action showFailure)
+    {
+        try
+        {
+            await reading();
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            CrashLog.Write(error, "All settings page");
+            showFailure();
         }
     }
 
@@ -255,7 +293,7 @@ public sealed partial class SongLookups : ObservableObject
         }
 
         isWritingRule = true;
-        settings.KeepTracks = TrackRuleBuilder.FromTicked(ticked);
+        settings.KeepTracks = TrackRuleBuilder.FromTicked(ticked, SongTracks.Select(tick => tick.Name).ToList()) ?? settings.KeepTracks;
         isWritingRule = false;
     }
 

@@ -53,7 +53,7 @@ public sealed class SongFacts
     public static SongFacts Read(Score score)
     {
         var timing = SongTiming.Read(score);
-        var stringedTracks = score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
+        var stringedTracks = StringedTracks(score);
         double notesPerSecond = SongLevel.NotesPerSecond(score, timing);
         var techniques = SongLevel.Techniques(score);
         return new SongFacts
@@ -76,6 +76,10 @@ public sealed class SongFacts
             MusicFingerprint = Hash(FingerprintText(score)),
         };
     }
+
+    /// <summary>The guitar, bass and other stringed tracks (the ones that have a tuning).</summary>
+    public static List<Track> StringedTracks(Score score) =>
+        score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
 
     public static string TuningName(Track track)
     {

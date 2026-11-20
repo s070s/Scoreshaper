@@ -45,8 +45,7 @@ public sealed class FoundValues
     /// <summary>Adds the tunings of the guitar and bass tracks and the key of one song, without the rest of its facts (the filters need nothing else).</summary>
     public bool Add(Score score)
     {
-        var stringedTracks = score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed));
-        return Add(stringedTracks.Select(SongFacts.TuningName).Distinct().ToList(), KeyFinder.Find(score).Key);
+        return Add(SongFacts.StringedTracks(score).Select(SongFacts.TuningName).Distinct().ToList(), KeyFinder.Find(score).Key);
     }
 
     private bool Add(IReadOnlyList<string> tuningNames, MusicalKey? songKey)

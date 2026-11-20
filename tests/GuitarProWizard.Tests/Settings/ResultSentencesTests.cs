@@ -33,6 +33,7 @@ public class ResultSentencesTests
     [InlineData(DuplicateRemovalMode.InWholeSong)]
     [InlineData(DuplicateRemovalMode.RepeatedParts)]
     [InlineData(DuplicateRemovalMode.Both)]
+    [InlineData(DuplicateRemovalMode.AfterSplitting)]
     public void EveryRemoveChoice_HasAOneLineMeaning(DuplicateRemovalMode mode)
     {
         string meaning = ResultSentences.RemoveMeaning(mode);

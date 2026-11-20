@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
-             xmlns:app="clr-namespace:GuitarProWizard.App">
+             xmlns:app="clr-namespace:GuitarProWizard.App"
+             xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core">
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -267,6 +268,15 @@
 
               <!-- Closed at first: rules that most songs never need. -->
               <Expander Margin="0,16,0,0" AutomationProperties.Name="Fine tuning">
+                <Expander.Style>
+                  <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding HasFineTuningProblem}" Value="True">
+                        <Setter Property="IsExpanded" Value="True" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Expander.Style>
                 <Expander.Header>
                   <StackPanel>
                     <TextBlock Text="Fine tuning" FontWeight="SemiBold" />
@@ -344,8 +354,28 @@
                 <StackPanel>
                   <TextBlock Text="Remove" />
                   <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,6" Text="Which repeats are left out of the new files." />
+                  <!-- Only an ItemsPresenter, so the mouse wheel scrolls the page; the fifth choice (the older After split) shows only while it is the saved one. -->
                   <ListBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" SelectedValuePath="Value" SelectedValue="{Binding Settings.DuplicateMode}"
-                           ItemContainerStyle="{StaticResource RadioRow}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove" />
+                           Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove">
+                    <ListBox.Template>
+                      <ControlTemplate TargetType="ListBox">
+                        <ItemsPresenter />
+                      </ControlTemplate>
+                    </ListBox.Template>
+                    <ListBox.ItemContainerStyle>
+                      <Style TargetType="ListBoxItem" BasedOn="{StaticResource RadioRow}">
+                        <Style.Triggers>
+                          <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                              <Condition Binding="{Binding Value}" Value="{x:Static coreSettings:DuplicateRemovalMode.AfterSplitting}" />
+                              <Condition Binding="{Binding DataContext.Settings.ShowsAfterCutting, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </MultiDataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </ListBox.ItemContainerStyle>
+                  </ListBox>
                 </StackPanel>
               </Border>
               <app:SettingRow Title="Repeats to keep" Description="How many times each repeat stays in."
@@ -392,7 +422,7 @@
                   <TextBlock Margin="0,6,0,0">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                        <Setter Property="Text" Value="Ticking writes the rule below as track numbers, so it applies to the same track numbers in every song." />
+                        <Setter Property="Text" Value="Ticking writes the rule below with the track names, so it applies by name to every song (by track numbers when names cannot say it)." />
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding Settings.Songs.HasSongTracks}" Value="False">
                             <Setter Property="Text" Value="The rule below then applies by track name or number to every song." />

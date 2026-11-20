@@ -25,13 +25,15 @@ public static class Choices
         new(CompareMode.Exact, "Exact"),
     ];
 
-    /// <summary>The four Remove choices (a saved "After split" is read as Both, see SettingsStore.Upgrade).</summary>
+    /// <summary>The four Remove choices, and a fifth for the older "After split" that shows only while it is the saved value.</summary>
     public static IReadOnlyList<DescribedChoice<DuplicateRemovalMode>> DuplicateModes { get; } =
     [
         RemoveChoice(DuplicateRemovalMode.Off, "Off"),
         RemoveChoice(DuplicateRemovalMode.InWholeSong, "Repeated bars"),
         RemoveChoice(DuplicateRemovalMode.RepeatedParts, "Repeated parts"),
         RemoveChoice(DuplicateRemovalMode.Both, "Both"),
+        // Listed only while a setting holds it (see SettingsViewModel.ShowsAfterCutting).
+        RemoveChoice(DuplicateRemovalMode.AfterSplitting, "After cutting (older setting)"),
     ];
 
     private static DescribedChoice<DuplicateRemovalMode> RemoveChoice(DuplicateRemovalMode mode, string label) =>

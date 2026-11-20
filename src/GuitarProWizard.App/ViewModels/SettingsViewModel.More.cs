@@ -66,9 +66,13 @@ public sealed partial class SettingsViewModel
             {
                 OnPropertyChanged(nameof(RemovesDuplicates));
                 OnPropertyChanged(nameof(WholeSongLeavesOutRepeats));
+                OnPropertyChanged(nameof(ShowsAfterCutting));
             }
         }
     }
+
+    /// <summary>True while the saved Remove value is the older "After split": the list then shows it as a fifth choice, so nothing changes by itself.</summary>
+    public bool ShowsAfterCutting => DuplicateMode == DuplicateRemovalMode.AfterSplitting;
 
     public bool RemovesDuplicates => DuplicateMode != DuplicateRemovalMode.Off;
 

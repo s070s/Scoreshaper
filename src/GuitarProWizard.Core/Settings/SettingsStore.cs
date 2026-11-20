@@ -187,17 +187,10 @@ public sealed class SettingsStore
     /// <summary>
     /// Brings settings saved by an older version to the current format. The 1.2.2 preset renames are handled here by
     /// name (no saved value changed its meaning); when a value does get a new meaning, raise
-    /// WizardSettings.CurrentFormatVersion and add a step here, e.g. "if (settings.FormatVersion &lt; 3) { ... }".
-    /// Format 2 (1.2.2): Remove has four choices, so the saved "After split" becomes "Both".
+    /// WizardSettings.CurrentFormatVersion and add a step here, e.g. "if (settings.FormatVersion &lt; 2) { ... }".
     /// </summary>
     private static WizardSettings Upgrade(WizardSettings settings)
     {
-        // Hand-edited files can lack the section; the file check after reading handles that.
-        if (settings.FormatVersion < 2 && settings.Duplicates is { Mode: DuplicateRemovalMode.AfterSplitting })
-        {
-            settings.Duplicates.Mode = DuplicateRemovalMode.Both;
-        }
-
         // A preset renamed in 1.2.2: the saved values are kept, only the name shown in the list is the new one.
         // A hand-edited file may have no name at all; the file check after reading handles that.
         if (settings.PresetName is not { } presetName)
