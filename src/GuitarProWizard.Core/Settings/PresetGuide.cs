@@ -1,7 +1,11 @@
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>A preset as the app's task list shows it: its group heading and one plain sentence about what it does.</summary>
-public sealed record PresetInfo(string Name, string Group, string Description);
+public sealed record PresetInfo(string Name, string Group, string Description)
+{
+    /// <summary>A screen reader reads an entry of the preset list by this text, so it is the name and not "PresetInfo { Name = ... }".</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>Plain-language groups and descriptions for the built-in presets, so a musician knows what each one does.</summary>
 public static class PresetGuide

@@ -63,9 +63,26 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
 
-    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "See what would happen; nothing is written.";
+    private const string RunIsGoingText = "Not ready yet: a run is going.";
 
-    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "Make the new files.";
+    public string PreviewButtonHint => NotReadyReason() ?? "See what would happen; nothing is written (F5).";
+
+    public string ProcessButtonHint => NotReadyReason() ?? "Make the new files (Ctrl+Enter).";
+
+    public string WatchButtonHint => IsWatching
+        ? "Stop processing new songs."
+        : NotReadyReason() ?? "Process new or finished songs as soon as they appear in the songs folder; settings lock, so keep this window open.";
+
+    /// <summary>Why Preview, Process and Watch folder are greyed, or null when they are ready.</summary>
+    private string? NotReadyReason()
+    {
+        if (IsRunning)
+        {
+            return RunIsGoingText;
+        }
+
+        return firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : null;
+    }
 
     public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
 
@@ -427,6 +444,7 @@ public sealed partial class MainViewModel : ObservableObject
         firstProblemMessage = problems.Count > 0 ? problems[0].Message : "";
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
+        OnPropertyChanged(nameof(WatchButtonHint));
         ProblemsAreHidden = !Settings.ShowAllSettings && listedProblems.Any(problem => !StartTabFields.Contains(problem.Field));
         SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
     }

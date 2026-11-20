@@ -2,6 +2,8 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -83,6 +85,28 @@ public partial class MainWindow : Window
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         menu.DataContext = DataContext;
         menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// F5 runs Preview and Ctrl+Enter runs Process, wherever the keyboard focus is. This is checked while the key tunnels down,
+    /// because a focused button or the results table would otherwise take Enter before a key binding saw it.
+    /// </summary>
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        bool isPreviewKey = e.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None;
+        bool isProcessKey = e.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control;
+        if (e.IsRepeat || !(isPreviewKey || isProcessKey))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        System.Windows.Input.ICommand command = isPreviewKey ? viewModel.PreviewCommand : viewModel.ProcessCommand;
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
     }
 
     /// <summary>Space on the selected row does what the Play button does.</summary>
@@ -225,14 +249,58 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.RunNotice))
         {
             ShowRunNotice();
+            AnnounceChangeOf(RunNoticeText);
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.RunSizeNotice))
+        {
+            AnnounceChangeOf(RunSizeNoticeText);
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin)
+        {
+            // A focused control that greys out at the start of a run takes the keyboard focus away; keep it in this window.
+            Focus();
         }
 
         bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
+        if (runEnded)
+        {
+            AnnounceRunEnd();
+        }
+
         if (runEnded && closeWhenStopped)
         {
             // Close after the run has finished updating the window.
             Dispatcher.BeginInvoke(Close);
         }
+    }
+
+    /// <summary>Tells a screen reader that the text of a live region (a notice) has changed; it speaks it at the next pause.</summary>
+    private void AnnounceChangeOf(FrameworkElement notice)
+    {
+        // The text is set by its binding after this event, so the announcement waits until the text has changed.
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (notice.IsVisible)
+            {
+                UIElementAutomationPeer.CreatePeerForElement(notice)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            }
+        });
+    }
+
+    /// <summary>The end of a run is told to a screen reader in one sentence, for example "10 songs. Done 9. Failed 1."</summary>
+    private void AnnounceRunEnd()
+    {
+        if (!viewModel.ShowCounts)
+        {
+            return;
+        }
+
+        string summary = $"{viewModel.CardTitle}. {viewModel.DoneLabel} {viewModel.SuccessfulCount}. Failed {viewModel.FailedCount}.";
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            UIElementAutomationPeer.CreatePeerForElement(CardTitleText)?.RaiseNotificationEvent(
+                AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
     }
 
     /// <summary>The store address in a run notice becomes a link inside its sentence; no other text is turned into a link.</summary>

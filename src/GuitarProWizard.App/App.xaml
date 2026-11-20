@@ -45,16 +45,20 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <!-- A text label does not grey out by itself; this shows clearly when its field is not used. -->
+        <!-- Greyed text uses the secondary colour (about 3:1 in light, 10:1 in dark); disabled text is exempt from WCAG 1.4.3. -->
         <Style.Triggers>
           <Trigger Property="IsEnabled" Value="False">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
           </Trigger>
         </Style.Triggers>
       </Style>
 
+      <!-- A label and its field in one row. The label names the field for screen readers, and a row that is greyed still shows its tooltip, which says why. -->
       <Style x:Key="Field" TargetType="DockPanel">
         <Setter Property="Margin" Value="0,4" />
         <Setter Property="LastChildFill" Value="True" />
+        <Setter Property="app:FieldLabels.NamesItsFields" Value="True" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
       </Style>
 
       <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
@@ -62,15 +66,16 @@
         <Setter Property="HorizontalAlignment" Value="Left" />
       </Style>
 
+      <!-- Hints and captions use the primary text colour (12:1); the secondary colour measured only 3.1:1 (WCAG AA asks 4.5:1). They stay 12 px, so they still look smaller. -->
       <Style x:Key="Hint" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,2,0,6" />
       </Style>
 
       <Style x:Key="Caption" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="12" />
       </Style>
 
