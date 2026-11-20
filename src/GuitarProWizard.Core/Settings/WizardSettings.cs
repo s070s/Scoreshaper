@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Settings;
 public sealed class WizardSettings
 {
     /// <summary>Raise by one whenever the meaning of a saved setting changes, and add the upgrade step to SettingsStore.Upgrade.</summary>
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
 
     /// <summary>The settings format the file was saved in; 0 for files saved by 1.0 and 1.1, before it was written.</summary>
     public int FormatVersion { get; set; }

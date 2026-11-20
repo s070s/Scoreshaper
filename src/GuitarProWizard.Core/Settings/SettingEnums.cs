@@ -4,7 +4,11 @@ public enum SplitMethod { WholeSong, EveryNBars, BySections, ByRepeats, EqualPar
 
 public enum CompareMode { NotesAndRhythm, Exact }
 
-/// <summary>RepeatedParts: only whole parts that sound like an earlier part are dropped; nothing is cut out of a part.</summary>
+/// <summary>
+/// The Remove setting. The window offers four choices: Off, Repeated bars (InWholeSong), Repeated parts and Both.
+/// RepeatedParts: only whole parts that sound like an earlier part are dropped; nothing is cut out of a part.
+/// AfterSplitting is only read from settings saved by 1.2.1 and older; loading turns it into Both (SettingsStore.Upgrade).
+/// </summary>
 public enum DuplicateRemovalMode { Off, InWholeSong, AfterSplitting, Both, RepeatedParts }
 
 public enum KeepWhichCopies { First, Last }
