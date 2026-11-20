@@ -10,6 +10,9 @@ namespace GuitarProWizard.Core.Batch;
 /// </summary>
 public static class LibraryChecks
 {
+    /// <summary>Ends the reason of an exact copy that really went to the Recycle Bin.</summary>
+    public const string MovedToRecycleBinEnding = "; moved to the Recycle Bin.";
+
     /// <summary>
     /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen). Returns the indexes of
     /// the reports that must not be processed.
@@ -57,7 +60,7 @@ public static class LibraryChecks
 
         string problem = RecycleBin.Move(report.SourcePath);
         return problem.Length == 0
-            ? reason + "; moved to the Recycle Bin."
+            ? reason + MovedToRecycleBinEnding
             : $"{reason}; it could not be moved to the Recycle Bin: {problem}";
     }
 

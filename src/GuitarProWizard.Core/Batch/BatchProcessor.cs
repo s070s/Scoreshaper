@@ -135,6 +135,7 @@ public sealed class BatchProcessor
                 ProcessAll(files, sizes);
             }
 
+            var statusesBefore = reports.Select(report => report.Status).ToArray();
             LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
             if (register != null)
             {
@@ -145,6 +146,7 @@ public sealed class BatchProcessor
                 }
             }
 
+            SendSongsSkippedAfterTheRun(statusesBefore);
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
             var result = Summarize(startedAt);
             Send(null, null);
@@ -187,9 +189,15 @@ public sealed class BatchProcessor
         /// Exact copies and songs beyond the Demo limit are never processed, so no song line comes for them later; the window's
         /// log names the first ones here with their reason (log.txt has them all).
         /// </summary>
-        private void SendSongsSkippedBeforeTheRun()
+        private void SendSongsSkippedBeforeTheRun() => SendSkippedLines(notProcessed.Order().ToList());
+
+        /// <summary>Songs that were "Done" and then found to repeat other music (same music, same parts in other songs) are skipped.</summary>
+        private void SendSongsSkippedAfterTheRun(FileStatus[] statusesBefore) =>
+            SendSkippedLines(Enumerable.Range(0, reports.Length)
+                .Where(index => statusesBefore[index] == FileStatus.Success && reports[index].Status == FileStatus.Skipped).ToList());
+
+        private void SendSkippedLines(List<int> skippedIndexes)
         {
-            var skippedIndexes = notProcessed.Order().ToList();
             foreach (int index in skippedIndexes.Take(MostSkippedLinesSent))
             {
                 Send(null, $"Skipped: {reports[index].RelativePath} — {reports[index].Reason}", FileStatus.Skipped);
@@ -253,7 +261,7 @@ public sealed class BatchProcessor
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
             estimator.FinishFile(index, size);
-            string line = $"{StatusWords.Of(finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
+            string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
             lock (gate)
             {
                 filesDone++;
@@ -312,7 +320,8 @@ public sealed class BatchProcessor
             }
 
             result.Notices.ForEach(log.Write);
-            log.Write($"Finished: {result.Successful} done, {result.Failed} failed, {result.Skipped} skipped, " +
+            string doneWord = previewOnly ? "ready" : "done";
+            log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} stopped. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
             if (previewOnly || result.Files.Count == 0)
             {
@@ -403,11 +412,7 @@ public sealed class BatchProcessor
         {
             if (result.Failed > 0)
             {
-                string songs = result.Files.Count == 1 ? "song" : "songs";
-                // An exact copy moved to the Recycle Bin is an original that did change, so the promise is only made for the failed songs then.
-                bool movedCopies = result.Files.Any(file => file.ExactCopyOf.Length > 0 && file.Reason.Contains("moved to the Recycle Bin", StringComparison.Ordinal));
-                string promise = movedCopies ? "The songs that could not be made were not changed." : "Your original songs were not changed.";
-                result.Notices.Add($"{result.Failed} of {result.Files.Count} {songs} could not be made. {promise}");
+                result.Notices.Add(result.FailedNotice());
             }
 
             if (result.WasCancelled && result.Cancelled > 0)

@@ -14,7 +14,7 @@ public sealed record ReportRow(FileReport File, PartReport? Part, string Reason,
                 return DoneKind.Plain;
             }
 
-            return Part?.SheetsMissing > 0 ? DoneKind.SheetMissing : UnchangedNote.KindOf(Warnings, File.Changes.Count > 0);
+            return Part?.SheetsMissing > 0 ? DoneKind.SheetMissing : UnchangedNote.KindOf(Warnings, File.Changes.Count > 0, File.Parts.Count);
         }
     }
 }

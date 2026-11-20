@@ -305,6 +305,114 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal("Done, unchanged", StatusWords.Of(song.Status, song.DoneKind));
     }
 
+    [Fact]
+    public void Cancel_InTheMiddleOfAPreviewSong_SaysPartsAreReadyNotWritten()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var processor = new SongProcessor(SettingsFor("Every 8 bars"), true, new HashSet<string>());
+
+        var report = processor.Process(Path.Combine(input, "song.gp"), "song.gp", fraction =>
+        {
+            if (fraction > 0.5)
+            {
+                cancellation.Cancel();
+            }
+        }, cancellation.Token);
+
+        Assert.Equal(FileStatus.Cancelled, report.Status);
+        Assert.Equal("1 of 3 parts ready before you stopped the run.", report.Reason);
+        Assert.True(report.IsPartlyWritten);
+    }
+
+    [Fact]
+    public async Task Process_ASheetThatCannotBeWritten_IsReportedAsSheetMissingAndTheOtherFilesStay()
+    {
+        string songs = Path.Combine(root, "sheet");
+        Directory.CreateDirectory(songs);
+        File.Copy(Path.Combine(input, "sub", "other.gp"), Path.Combine(songs, "other.gp"));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songs;
+        settings.Sheets.MakeSheets = true;
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        Directory.CreateDirectory(Path.GetDirectoryName(pdfPath)!);
+        // A sheet of an earlier run that is still open in a PDF viewer: the new sheet cannot be written (a sharing violation).
+        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = result.Files.Single();
+        var part = song.Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        Assert.Equal(1, part.SheetsMissing);
+        Assert.Equal(DoneKind.SheetMissing, song.DoneKind);
+        Assert.Equal(1, result.SheetsMissing);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("1 PDF sheet was not made", StringComparison.Ordinal));
+        Assert.Contains(part.Outputs, path => path.EndsWith(".gp", StringComparison.OrdinalIgnoreCase) && File.Exists(path));
+    }
+
+    [Fact]
+    public async Task AcrossSongs_ASongFoundSkippedAfterItsRun_GetsALineInTheWindowLog()
+    {
+        string songs = Path.Combine(root, "across-log");
+        Directory.CreateDirectory(songs);
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        const string SilentBar = ":1 r";
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(
+            TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} | {SilentBar} | {SilentBar} | {SilentBar} |")));
+        var settings = SettingsFor(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Run.ParallelFiles = false;
+        var progress = new ListProgress();
+
+        await new BatchProcessor().RunAsync(settings, false, progress, CancellationToken.None);
+
+        Assert.Contains(progress.LogLines, line => line.StartsWith("Skipped: b.gp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Preview_LogLinesAndSummaryUseTheReadyWord()
+    {
+        var progress = new ListProgress();
+
+        await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), true, progress, CancellationToken.None);
+
+        Assert.Contains(progress.LogLines, line => line.StartsWith("Ready: song.gp", StringComparison.Ordinal));
+        Assert.DoesNotContain(progress.LogLines, line => line.StartsWith("Done:", StringComparison.Ordinal));
+    }
+
+    /// <summary>Collects the log lines at once (Progress&lt;T&gt; would deliver them later).</summary>
+    private sealed class ListProgress : IProgress<BatchProgress>
+    {
+        private readonly object gate = new();
+        private readonly List<string> lines = [];
+
+        public List<string> LogLines
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return [.. lines];
+                }
+            }
+        }
+
+        public void Report(BatchProgress value)
+        {
+            if (value.LogLine is null)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                lines.Add(value.LogLine);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

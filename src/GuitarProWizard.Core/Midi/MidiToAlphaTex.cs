@@ -57,7 +57,9 @@ public static class MidiToAlphaTex
         if (leftOut > 0)
         {
             string where = BarRanges.Describe([.. barsLeftOut]);
-            warnings.Add($"{part.Name}: {leftOut} notes could not be written ({DescribeLimit(part, tuning)}) and were left out of {where}.");
+            string notes = leftOut == 1 ? "1 note could not be written" : $"{leftOut} notes could not be written";
+            string verb = leftOut == 1 ? "was" : "were";
+            warnings.Add($"{part.Name}: {notes} ({DescribeLimit(part, tuning)}) and {verb} left out of {where}.");
         }
 
         text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(part.Name)} ");

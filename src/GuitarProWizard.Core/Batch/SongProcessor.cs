@@ -787,7 +787,9 @@ public sealed partial class SongProcessor
         {
             // The finished parts are valid files, but the song is not complete, so it is "Stopped", not "Done".
             int writtenParts = report.Parts.Count(part => part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
-            report.Reason = $"{writtenParts} of {report.Parts.Count} parts written before you stopped the run.";
+            // Preview writes nothing: its parts are "ready", not "written".
+            string state = previewOnly ? "ready" : "written";
+            report.Reason = $"{writtenParts} of {report.Parts.Count} parts {state} before you stopped the run.";
             return FileStatus.Cancelled;
         }
 

@@ -318,6 +318,8 @@ public sealed partial class MainViewModel
     /// <summary>A run of only some songs (the second pass of "Move to key") replaces just those songs' rows.</summary>
     private void MergeWithLastRun(BatchResult result)
     {
+        // The run's own "songs could not be made" sentence counts only its songs; it is made again from the merged songs below.
+        string runFailedNotice = result.FailedNotice();
         var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
             .Concat(result.Files)
@@ -327,6 +329,16 @@ public sealed partial class MainViewModel
         result.Failed = result.Files.Count(file => file.Status == FileStatus.Failed);
         result.Skipped = result.Files.Count(file => file.Status == FileStatus.Skipped);
         result.Cancelled = result.Files.Count(file => file.Status == FileStatus.Cancelled);
+        if (runFailedNotice.Length > 0)
+        {
+            result.Notices.Remove(runFailedNotice);
+        }
+
+        string mergedFailedNotice = result.FailedNotice();
+        if (mergedFailedNotice.Length > 0)
+        {
+            result.Notices.Insert(0, mergedFailedNotice);
+        }
     }
 
     private void ShowResult(BatchResult result)

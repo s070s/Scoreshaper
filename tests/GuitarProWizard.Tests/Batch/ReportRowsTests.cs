@@ -49,6 +49,29 @@ public class ReportRowsTests
     }
 
     [Fact]
+    public void SongCutIntoSeveralParts_IsNeverDoneUnchanged()
+    {
+        var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Remove: no tracks match \"Drums\", so nothing changed."] };
+        file.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+        file.Parts.Add(new PartReport { PartNumber = 2, Status = FileStatus.Success });
+
+        Assert.Equal(DoneKind.Plain, file.DoneKind);
+        Assert.Equal(DoneKind.Plain, ReportRows.Of(file)[0].DoneKind);
+    }
+
+    [Fact]
+    public void FailedNotice_PromisesTheOriginalsOnlyWhenNoCopyReallyWentToTheRecycleBin()
+    {
+        var moved = new FileReport { RelativePath = "copy.gp", Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = "Exact copy of a.gp" + LibraryChecks.MovedToRecycleBinEnding };
+        var notMoved = new FileReport { RelativePath = "copy.gp", Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = "Exact copy of a.gp; it could not be moved to the Recycle Bin: no." };
+        var failed = new FileReport { RelativePath = "bad.gp", Status = FileStatus.Failed };
+
+        Assert.Equal("", new BatchResult { Files = [moved] }.FailedNotice());
+        Assert.Equal("1 of 2 songs could not be made. Your original songs were not changed.", new BatchResult { Files = [notMoved, failed] }.FailedNotice());
+        Assert.Equal("1 of 2 songs could not be made. The songs that could not be made were not changed.", new BatchResult { Files = [moved, failed] }.FailedNotice());
+    }
+
+    [Fact]
     public void PreviewRowWithAWarning_IsReadyCheck()
     {
         var file = new FileReport { RelativePath = "a.gp", Status = FileStatus.Success, Warnings = ["Drums: 12 notes could not be written."] };

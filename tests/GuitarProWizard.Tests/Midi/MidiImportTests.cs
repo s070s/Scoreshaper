@@ -45,7 +45,7 @@ public class MidiImportTests
         Assert.Equal([40, 40, 43, 45, 45, 47, 52, 64], guitarStarts);
         Assert.Contains(TrackSongs.Notes(score.Tracks[0]), note => note.IsTieDestination && note.RealValue == 43);
         Assert.Equal([36, 38, 42, 42], TrackSongs.SortedPitches(score.Tracks[2]));
-        Assert.Contains(warnings, warning => warning.StartsWith("Drums: 1 notes could not be written", StringComparison.Ordinal));
+        Assert.Contains(warnings, warning => warning.StartsWith("Drums: 1 note could not be written", StringComparison.Ordinal));
         AssertEveryBarIsFull(score);
     }
 
@@ -57,7 +57,7 @@ public class MidiImportTests
         _ = SavedAndReloaded(BandMidi(), warnings);
 
         // The unknown drum sound (27) is played in the middle of the first bar.
-        Assert.Contains("Drums: 1 notes could not be written (drum sounds alphaTab does not know) and were left out of bar 1.", warnings);
+        Assert.Contains("Drums: 1 note could not be written (drum sounds alphaTab does not know) and was left out of bar 1.", warnings);
     }
 
     [Fact]

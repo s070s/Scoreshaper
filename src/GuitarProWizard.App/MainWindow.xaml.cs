@@ -1,6 +1,8 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 
@@ -89,7 +91,28 @@ public partial class MainWindow : Window
             return;
         }
 
-        LogList.ScrollIntoView(viewModel.LogLines[^1]);
+        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
+        FindScrollViewer(LogList)?.ScrollToEnd();
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject parent)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+
+            var found = FindScrollViewer(child);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
