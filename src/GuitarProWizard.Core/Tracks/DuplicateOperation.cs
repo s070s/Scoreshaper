@@ -4,12 +4,14 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
 
-/// <summary>Duplicate: each matching track gets exact copies named "&lt;name&gt; (copy)" right after it.</summary>
+/// <summary>
+/// Duplicate: each matching track gets exact copies named "&lt;name&gt; (copy)" right after it ("(copy 1)", "(copy 2)"
+/// when there are several). Tracks that share a name are numbered first, so every track keeps its own name.
+/// </summary>
 internal sealed class DuplicateOperation : ITrackOperation
 {
     private const int MinimumCopies = 1;
     private const int MaximumCopies = 10;
-    private const string CopySuffix = " (copy)";
 
     public string Validate(TrackOperationSettings settings)
     {
@@ -36,25 +38,27 @@ internal sealed class DuplicateOperation : ITrackOperation
             copiedScores.Add(ScoreCopier.DeepCopy(score));
         }
 
+        var baseNames = TrackListEditor.BaseNames(score, selected);
         var tracks = new List<Track>();
         for (int index = 0; index < score.Tracks.Count; index++)
         {
             tracks.Add(score.Tracks[index]);
             if (selected.Contains(index))
             {
-                tracks.AddRange(CopiesOf(copiedScores, index));
+                score.Tracks[index].Name = baseNames[index];
+                tracks.AddRange(CopiesOf(copiedScores, index, baseNames[index]));
             }
         }
 
         TrackListEditor.SetTracks(score, tracks, settings.Kind);
     }
 
-    private static IEnumerable<Track> CopiesOf(List<Score> copiedScores, int trackIndex)
+    private static IEnumerable<Track> CopiesOf(List<Score> copiedScores, int trackIndex, string baseName)
     {
-        foreach (var copiedScore in copiedScores)
+        for (int copyIndex = 0; copyIndex < copiedScores.Count; copyIndex++)
         {
-            var copy = copiedScore.Tracks[trackIndex];
-            copy.Name = (copy.Name ?? "") + CopySuffix;
+            var copy = copiedScores[copyIndex].Tracks[trackIndex];
+            copy.Name = copiedScores.Count > 1 ? $"{baseName} (copy {copyIndex + 1})" : $"{baseName} (copy)";
             yield return copy;
         }
     }

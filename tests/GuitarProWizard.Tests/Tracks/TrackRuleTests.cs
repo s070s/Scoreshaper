@@ -23,6 +23,9 @@ public class TrackRuleTests
     [Theory]
     [InlineData("Guitars")]
     [InlineData("bass")]
+    [InlineData("guitar")]
+    [InlineData("GUITAR")]
+    [InlineData("Basses")]
     [InlineData("#1")]
     [InlineData("#2-4")]
     [InlineData("\"Lead\"")]
@@ -53,6 +56,28 @@ public class TrackRuleTests
         Assert.False(parsed);
         Assert.False(string.IsNullOrWhiteSpace(error));
         Assert.Throws<FormatException>(() => TrackRule.Parse(text));
+    }
+
+    [Theory]
+    [InlineData("guitar", new[] { 0 })]
+    [InlineData("Guitars", new[] { 0 })]
+    [InlineData("basses", new[] { 1 })]
+    [InlineData("Bass", new[] { 1 })]
+    [InlineData("drum", new[] { 2 })]
+    public void FamilyWordsWorkInSingularAndPluralInAnyCase(string text, int[] expected)
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        Assert.Equal(expected, TrackRule.Parse(text).Select(score));
+    }
+
+    [Fact]
+    public void SoundRemarkNamesAGuitarSoundOnABassName()
+    {
+        var score = TrackSongs.Build("\\track \"Bass Guitar\" \\instrument 25 :4 0.6 r r r |", TrackSongs.BassTrack + " :4 0.4 r r r |");
+
+        Assert.Equal("guitar sound", InstrumentFamilies.SoundRemark(score.Tracks[0]));
+        Assert.Equal("", InstrumentFamilies.SoundRemark(score.Tracks[1]));
     }
 
     [Theory]

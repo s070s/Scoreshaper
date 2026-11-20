@@ -27,6 +27,25 @@ internal static class TrackListEditor
         return selected;
     }
 
+    /// <summary>
+    /// Names to build new track names from. A name used by several selected tracks is numbered in song order
+    /// ("Guitar 1", "Guitar 2") so the new tracks never share a name; other names stay as they are.
+    /// </summary>
+    public static Dictionary<int, string> BaseNames(Score score, HashSet<int> selected)
+    {
+        var useCounts = selected.GroupBy(index => score.Tracks[index].Name ?? "").ToDictionary(group => group.Key, group => group.Count());
+        var seenCounts = new Dictionary<string, int>();
+        var baseNames = new Dictionary<int, string>();
+        foreach (int index in selected.Order())
+        {
+            string name = score.Tracks[index].Name ?? "";
+            seenCounts[name] = seenCounts.GetValueOrDefault(name) + 1;
+            baseNames[index] = useCounts[name] > 1 ? $"{name} {seenCounts[name]}" : name;
+        }
+
+        return baseNames;
+    }
+
     /// <summary>Makes tracks the score's track list (tracks may come from a copied score) and finishes the score.</summary>
     public static void SetTracks(Score score, IReadOnlyList<Track> tracks, TrackOperationKind kind)
     {

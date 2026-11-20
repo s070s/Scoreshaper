@@ -59,7 +59,7 @@ public class TrackOperationTests
 
         Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "Guitars", Copies = 2 });
 
-        Assert.Equal(["Guitar", "Guitar (copy)", "Guitar (copy)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal(["Guitar", "Guitar (copy 1)", "Guitar (copy 2)", "Bass", "Drums"], TrackSongs.Names(score));
         Assert.Equal(3, TrackSongs.NoteCount(score.Tracks[2]));
         Assert.NotSame(score.Tracks[0].Staves[0].Bars[0], score.Tracks[1].Staves[0].Bars[0]);
         var reloaded = TrackSongs.RoundTrip(score);
@@ -250,6 +250,71 @@ public class TrackOperationTests
         var reloaded = TrackSongs.RoundTrip(score);
         Assert.Equal(1, TrackSongs.NoteCount(reloaded.Tracks[0]));
         Assert.Equal(2, TrackSongs.NoteCount(reloaded.Tracks[1]));
+    }
+
+    [Fact]
+    public void SplitByNoteWritesNoEmptyLowTrack()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", SplitNote = "E2" });
+
+        Assert.Equal(["Guitar (High)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal([40, 60, 76], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Contains(warnings, warning => warning.Contains("Guitar") && warning.Contains("Low"));
+        Assert.Equal(3, TrackSongs.RoundTrip(score).Tracks.Count);
+    }
+
+    [Fact]
+    public void SplitByNoteWritesNoEmptyHighTrack()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", SplitNote = "C6" });
+
+        Assert.Equal(["Guitar (Low)", "Bass", "Drums"], TrackSongs.Names(score));
+        Assert.Equal([40, 60, 76], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Contains(warnings, warning => warning.Contains("Guitar") && warning.Contains("High"));
+    }
+
+    [Fact]
+    public void SplitKeepsATrackWithoutNotesAsItIs()
+    {
+        var score = TrackSongs.Build("\\track \"Silent\" :4 r r r r |", "\\track \"Guitar\" :4 0.6 r r r |");
+
+        var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "#1", SplitNote = "C4" });
+
+        Assert.Equal(["Silent", "Guitar"], TrackSongs.Names(score));
+        Assert.Contains(warnings, warning => warning.Contains("Silent") && warning.Contains("no notes"));
+    }
+
+    [Fact]
+    public void SplitNumbersTracksWithTheSameName()
+    {
+        var score = TrackSongs.Build(TrackSongs.GuitarPart, TrackSongs.GuitarPart);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", SplitNote = "C4" });
+
+        Assert.Equal(["Guitar 1 (Low)", "Guitar 1 (High)", "Guitar 2 (Low)", "Guitar 2 (High)"], TrackSongs.Names(score));
+        foreach (int highIndex in new[] { 1, 3 })
+        {
+            Assert.Equal([40], TrackSongs.SortedPitches(score.Tracks[highIndex - 1]));
+            Assert.Equal([60, 76], TrackSongs.SortedPitches(score.Tracks[highIndex]));
+        }
+    }
+
+    [Fact]
+    public void DuplicateGivesEveryTrackItsOwnName()
+    {
+        var score = TrackSongs.Build(TrackSongs.GuitarPart, TrackSongs.GuitarPart);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "Guitars", Copies = 2 });
+
+        string[] names = TrackSongs.Names(score);
+        Assert.Equal(6, names.Length);
+        Assert.Equal(6, names.Distinct().Count());
+        Assert.Equal(["Guitar 1", "Guitar 1 (copy 1)", "Guitar 1 (copy 2)", "Guitar 2", "Guitar 2 (copy 1)", "Guitar 2 (copy 2)"], names);
+        Assert.All(score.Tracks, track => Assert.Equal([40, 60, 76], TrackSongs.SortedPitches(track)));
     }
 
     [Fact]

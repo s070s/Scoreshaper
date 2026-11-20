@@ -106,7 +106,7 @@ public class MusicNamingTests
     }
 
     [Theory]
-    [InlineData("Guitar")]
+    [InlineData("Guitarz")]
     [InlineData("3")]
     [InlineData("")]
     public void UnknownFamilyNamesFail(string text)

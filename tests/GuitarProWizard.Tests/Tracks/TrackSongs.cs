@@ -16,7 +16,7 @@ public sealed class AlphaTabCollection
 /// <summary>Small multi-track songs and note counting helpers for the track tests.</summary>
 public static class TrackSongs
 {
-    private const string GuitarPart = "\\track \"Guitar\" :4 0.6 12.1 5.3 r | r r r r |";
+    public const string GuitarPart = "\\track \"Guitar\" :4 0.6 12.1 5.3 r | r r r r |";
     private const string SecondGuitarPart = "\\track \"Rhythm Guitar\" :4 3.5 r 2.4 r | 0.6 r r r |";
     /// <summary>A 4-string bass track header; the notes follow it.</summary>
     public const string BassTrack = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1";
