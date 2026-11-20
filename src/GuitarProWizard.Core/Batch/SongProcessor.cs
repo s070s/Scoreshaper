@@ -725,10 +725,14 @@ public sealed partial class SongProcessor
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
-        string renderedName = FileNamer.Render(FileTemplateFor(job.Group.Name, instrument), values);
+        string template = FileTemplateFor(job.Group.Name, instrument);
+        string renderedName = FileNamer.Render(template, values);
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
         string fittedName = FileNamer.FitFileName(folder, renderedName, nameSuffix + longestExtension);
-        partReport.NameShortened |= FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(report.SourcePath)) || fittedName.Length < renderedName.Length;
+        bool songNameUsed = settings.Output.FolderPerSong || FileNamer.HasVariable(template, "song");
+        bool titleUsed = FileNamer.HasVariable(template, "title") && FileNamer.NeedsShortening(song.Score.Title ?? "");
+        bool songNameShortened = songNameUsed && FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(report.SourcePath));
+        partReport.NameShortened |= songNameShortened || titleUsed || fittedName.Length < renderedName.Length;
         string baseName = fittedName + nameSuffix;
         return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
     }
@@ -799,7 +803,7 @@ public sealed partial class SongProcessor
             folder = Path.Combine(folder, FileNamer.SafeName(songName));
         }
 
-        // With "Folder per instrument first" a group folder named like the instrument (BassBass) would only repeat it.
+        // With "Instrument folders (Guitars, Bass...)" a group folder named like the instrument (Bass\...\Bass) would only repeat it.
         bool instrumentRepeated = settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true);
         if (UsesGroupFolder(groupName) && !instrumentRepeated)
         {

@@ -249,10 +249,11 @@ public static partial class FileNamer
     /// The template with " - {track}" added when it has no {track}: files per track or family that share a folder would
     /// otherwise be told apart only by numbers.
     /// </summary>
-    public static string TemplateWithTrack(string template) =>
-        VariablePattern().Matches(template).Any(match => match.Groups[1].Value.Equals("track", StringComparison.OrdinalIgnoreCase))
-            ? template
-            : template + " - {track}";
+    public static string TemplateWithTrack(string template) => HasVariable(template, "track") ? template : template + " - {track}";
+
+    /// <summary>True when the template uses the variable, whatever its letter case ({Song}) or padding ({part:00}).</summary>
+    public static bool HasVariable(string template, string name) =>
+        VariablePattern().Matches(template).Any(match => match.Groups[1].Value.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>True when a song name is longer than MaxSongNameLength, so its folder and file names use only the start of it.</summary>
     public static bool NeedsShortening(string songName) => songName.Length > MaxSongNameLength;

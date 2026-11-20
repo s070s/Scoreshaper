@@ -126,6 +126,14 @@ public class FileNamerTests
     }
 
     [Fact]
+    public void HasVariable_IgnoresLetterCaseAndPadding()
+    {
+        Assert.True(FileNamer.HasVariable("{Song} - {part:00}", "song"));
+        Assert.True(FileNamer.HasVariable("{Song} - {part:00}", "part"));
+        Assert.False(FileNamer.HasVariable("{part:00} - {section}", "song"));
+    }
+
+    [Fact]
     public void NeedsShortening_IsTrueForANameLongerThanTheLimit()
     {
         Assert.True(FileNamer.NeedsShortening(new string('a', 177)));

@@ -127,6 +127,7 @@ public sealed partial class SettingsViewModel
             {
                 OnPropertyChanged(nameof(UsesFilePerTrack));
                 OnPropertyChanged(nameof(FolderPerTrack));
+                OnPropertyChanged(nameof(FileNameExample));
             }
         }
     }
@@ -202,7 +203,13 @@ public sealed partial class SettingsViewModel
     {
         // Shown unticked while not used, so the screen never shows a choice that has no effect.
         get => settings.Output.FolderPerTrack && UsesFilePerTrack;
-        set => SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.FolderPerTrack, value, settings.Output, (output, newValue) => output.FolderPerTrack = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public string FileNameTemplate
@@ -218,6 +225,7 @@ public sealed partial class SettingsViewModel
     }
 
     private const string ExampleSongName = "Demo Song";
+    private const int MostFilesLookedAtForExample = 500;
 
     // The first song is looked up again only when the songs folder or the file types change.
     private string exampleSongKey = "";
@@ -235,6 +243,12 @@ public sealed partial class SettingsViewModel
             if (string.IsNullOrWhiteSpace(template) || FileNamer.UnknownNames(template).Count > 0)
             {
                 return "";
+            }
+
+            // Files per track without a track folder name the track in the file (as the run does).
+            if (UsesFilePerTrack && !FolderPerTrack)
+            {
+                template = FileNamer.TemplateWithTrack(template);
             }
 
             return $"Example: {FileNamer.Example(template, FirstSongName())}";
@@ -263,10 +277,12 @@ public sealed partial class SettingsViewModel
             return null;
         }
 
-        var option = settings.Input.IncludeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+        // Only the first files are looked at, so a huge folder (a whole drive) never makes the window wait.
+        var options = new EnumerationOptions { RecurseSubdirectories = settings.Input.IncludeSubfolders, IgnoreInaccessible = true };
         try
         {
-            string? firstSong = Directory.EnumerateFiles(folder, "*", option)
+            string? firstSong = Directory.EnumerateFiles(folder, "*", options)
+                .Take(MostFilesLookedAtForExample)
                 .FirstOrDefault(path => settings.Input.FileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
             return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
         }

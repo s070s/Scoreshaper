@@ -77,7 +77,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IncludeSubfolders
     {
         get => settings.Input.IncludeSubfolders;
-        set => SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue);
+        set
+        {
+            if (SetProperty(settings.Input.IncludeSubfolders, value, settings.Input, (input, newValue) => input.IncludeSubfolders = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public bool IncludeGuitarPro7 { get => HasFileType(InputFileTypes.GuitarPro7); set => SetFileType(InputFileTypes.GuitarPro7, value); }
@@ -425,5 +431,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         OnPropertyChanged(propertyName);
+        OnPropertyChanged(nameof(FileNameExample));
     }
 }

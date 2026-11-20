@@ -86,7 +86,7 @@ public static class PresetGuide
         return new PresetInfo(name, MyPresetsGroup, description);
     }
 
-    private const string TwoFormatsText = " Saves Guitar Pro and MIDI files (two files per part).";
+    private const string TwoFormatsText = " Saves each file as Guitar Pro and MIDI.";
 
     /// <summary>The ending for a preset that saves both formats, which is the default, so the files it makes are no surprise.</summary>
     private static string TwoFormatsSentence(string name) =>

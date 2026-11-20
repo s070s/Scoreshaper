@@ -122,4 +122,32 @@ public sealed class OutputNamesTests : IDisposable
         Assert.True(result.Files.Single(file => file.RelativePath.StartsWith('a')).Parts.Single().NameShortened);
         Assert.False(result.Files.Single(file => file.RelativePath == "short.gp").Parts.Single().NameShortened);
     }
+
+    [Fact]
+    public async Task ALongSongName_IsNotFlagged_WhenNeitherTheFolderNorTheTemplateUsesIt()
+    {
+        string longName = new string('a', 40) + " " + new string('b', 40);
+        File.WriteAllBytes(Path.Combine(input, longName + ".gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 3, 5)));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = "part {part:00}";
+
+        var result = await Run(settings);
+
+        Assert.False(result.Files.Single().Parts.Single().NameShortened);
+    }
+
+    [Fact]
+    public async Task ALongTitle_IsFlagged_OnlyWhenTheTemplateUsesTheTitle()
+    {
+        string longTitle = new string('t', 70);
+        var score = TestSongs.FromAlphaTex($"\\title \"{longTitle}\" . \\track \"Guitar\" :4 0.6 r r r |");
+        File.WriteAllBytes(Path.Combine(input, "song.gp"), TestSongs.ToGuitarProBytes(score));
+        var withTitle = SettingsFor("Every 8 bars");
+        withTitle.Output.FileNameTemplate = "{title} - {part:00}";
+        var withoutTitle = SettingsFor("Every 8 bars");
+
+        Assert.True((await Run(withTitle)).Files.Single().Parts.Single().NameShortened);
+        Assert.False((await Run(withoutTitle)).Files.Single().Parts.Single().NameShortened);
+    }
 }

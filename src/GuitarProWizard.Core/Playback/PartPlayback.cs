@@ -52,7 +52,7 @@ public static partial class PartPlayback
 
     private const string NoMusicFileText = "This part has no MIDI or Guitar Pro file to play.";
 
-    // Files of a practice speed end in " (70%)", the speed-up file in " (speed-up)"; "Add number" may append " (2)".
+    // Files of a practice speed end in " (70%)" (the full-speed file next to other speeds in " (100%)"), the speed-up file in " (speed-up)"; "Add number" may append " (2)".
     [GeneratedRegex(@" \((\d+%|speed-up)\)( \(\d+\))?$")]
     private static partial Regex SpeedEnding();
 
