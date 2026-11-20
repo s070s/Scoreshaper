@@ -52,10 +52,81 @@ public sealed class AcrossSongsTests : IDisposable
         // The silent bar is no part at all; the riff's repeat inside song a is left out there.
         Assert.Equal([FileStatus.Success, FileStatus.Skipped], songA.Parts.Select(part => part.Status));
         Assert.Equal("Part 1", songA.Parts[1].SameAs);
+        Assert.Equal("Same music as Part 1, saved as a - Guitar - bar 001.gp.", songA.Parts[1].Reason);
         // Song b plays the same riff two frets higher: left out, pointing to song a; its new riff stays.
         Assert.Equal([FileStatus.Skipped, FileStatus.Success], songB.Parts.Select(part => part.Status));
         Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
         Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+        // The reason says where the kept riff is saved.
+        Assert.Equal($"Same music as {songB.Parts[0].SameAs}, saved as a - Guitar - bar 001.gp.", songB.Parts[0].Reason);
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_PartLeftOutAsACopyOfAPartThatIsLeftOutToo_PointsToTheSavedFile()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} | {OtherRiff} | {SilentBar} | {RiffTwoFretsUp} |");
+        var result = await Run(input, output);
+
+        // Part 1 of song b is song a's riff; part 3 repeats part 1, so it points to the same saved file.
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal("Part 1", songB.Parts[2].SameAs);
+        Assert.Equal(songB.Parts[0].Reason, songB.Parts[2].Reason);
+        Assert.EndsWith("saved as a - Guitar - bar 001.gp.", songB.Parts[2].Reason);
+    }
+
+    [Fact]
+    public async Task SameMusicSong_WhenTheKeptFileIsRemovedByAcrossSongs_DoesNotNameADeletedFile()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{Riff} |");
+        WriteSong(input, "c.gp", $"{Riff} | {OtherRiff} |");
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Library.SkipSameMusic = true;
+        settings.Duplicates.Keep = KeepWhichCopies.Last;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        // Keep = Last keeps song c's riff; a's file is deleted, so b must not point to it.
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal("Same music as a.gp.", songB.Reason);
+        Assert.DoesNotContain(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories), path => Path.GetFileName(path).StartsWith("a ", StringComparison.Ordinal));
+        string log = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.LogFileName));
+        Assert.Contains("Skipped: b.gp — Same music as a.gp.", log);
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_KeptPartWithASkippedFirstFile_NamesAFileThatWasWritten()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await Run(input, output, OutputFormat.GuitarProAndMidi);
+        // The Guitar Pro file stays (so it is skipped next time); the MIDI file is written again.
+        File.Delete(PartRegister.IndexPath(output));
+        foreach (string midi in Directory.GetFiles(output, "*.mid", SearchOption.AllDirectories))
+        {
+            File.Delete(midi);
+        }
+
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} |");
+        var second = await Run(input, output, OutputFormat.GuitarProAndMidi);
+
+        var songA = second.Files.Single(file => file.RelativePath == "a.gp").Parts.Single();
+        var songB = second.Files.Single(file => file.RelativePath == "b.gp").Parts.Single();
+        Assert.StartsWith("a - Guitar - bar 001.gp", songA.Outputs[0]);
+        Assert.EndsWith("(exists, skipped)", songA.Outputs[0]);
+        Assert.Equal("Same music as a.gp · Guitar Part 1, saved as a - Guitar - bar 001.mid.", songB.Reason);
     }
 
     [Fact]
@@ -78,6 +149,7 @@ public sealed class AcrossSongsTests : IDisposable
         // Song b's first riff was kept by the first run.
         var songB = second.Files.Single(file => file.RelativePath == "b.gp");
         Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
+        Assert.Equal($"Same music as {songB.Parts[0].SameAs}, saved as a - Guitar - bar 001.gp.", songB.Parts[0].Reason);
         Assert.Equal(FileStatus.Success, songB.Parts[1].Status);
         Assert.True(File.Exists(PartRegister.IndexPath(output)));
     }
@@ -96,11 +168,12 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(["a - Guitar - bar 001.gp", "a - Guitar - bar 002.gp"], files.Select(Path.GetFileName).Order());
     }
 
-    private static async Task<BatchResult> Run(string input, string output)
+    private static async Task<BatchResult> Run(string input, string output, OutputFormat format = OutputFormat.GuitarPro)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
         settings.Input.InputFolder = input;
         settings.Output.OutputFolder = output;
+        settings.Output.Format = format;
         return await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
     }
 

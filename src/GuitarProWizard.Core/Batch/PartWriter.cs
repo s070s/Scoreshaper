@@ -188,6 +188,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
 
     private static string JoinDetails(string details, string more) => details.Length > 0 ? $"{details} · {more}" : more;
 
+    /// <summary>True for an Outputs entry that only says a file was left alone ("name.gp (exists, skipped)").</summary>
+    public static bool IsSkippedOutputText(string output) => output.EndsWith(SkippedOutputEnding, StringComparison.Ordinal);
+
     public static string SkippedOutputText(string plannedPath) => Path.GetFileName(plannedPath) + SkippedOutputEnding;
 
     /// <summary>Writes to a temporary file, checks it, then renames: no half-written outputs.</summary>

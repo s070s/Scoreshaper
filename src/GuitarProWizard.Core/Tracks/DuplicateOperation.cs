@@ -10,8 +10,8 @@ namespace GuitarProWizard.Core.Tracks;
 /// </summary>
 internal sealed class DuplicateOperation : ITrackOperation
 {
-    private const int MinimumCopies = 1;
-    private const int MaximumCopies = 10;
+    public const int MinimumCopies = 1;
+    public const int MaximumCopies = 10;
 
     public string Validate(TrackOperationSettings settings)
     {

@@ -7,6 +7,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed class TrackOperationViewModel : ObservableObject
 {
     private string errorText = "";
+    private bool copiesAreUnreadable;
 
     /// <param name="isTouched">False only for a row the buyer has just added; a row loaded from saved settings counts as touched.</param>
     public TrackOperationViewModel(TrackOperationSettings model, bool isTouched)
@@ -57,6 +58,13 @@ public sealed class TrackOperationViewModel : ObservableObject
     {
         get => Model.Copies;
         set => SetProperty(Model.Copies, value, Model, (row, newValue) => row.Copies = newValue);
+    }
+
+    /// <summary>True while the Copies box holds text that is not a whole number (the setting keeps its last good value); see NumberBoxCheck.</summary>
+    public bool CopiesAreUnreadable
+    {
+        get => copiesAreUnreadable;
+        set => SetProperty(ref copiesAreUnreadable, value);
     }
 
     public string ReplaceText

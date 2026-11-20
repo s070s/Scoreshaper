@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -11,12 +12,46 @@ namespace GuitarProWizard.Core.Duplicates;
 /// </summary>
 public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> CopyOf, string PatternId)
 {
-    /// <summary>"bars 9-12 left out: repeat of P1", with each bar index turned into a song bar by toOriginal.</summary>
-    public string Describe(Func<int, int> toOriginal)
+    /// <summary>
+    /// One clause per repeated block, with each bar index turned into a song bar by toOriginal: copies of the same block
+    /// are merged, like "bars 5-24 left out (5 copies of bars 1-4)" (a Pattern ID names the block when there is one).
+    /// </summary>
+    public static List<string> DescribeMerged(IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal)
     {
-        string original = PatternId.Length > 0 ? PatternId : BarRanges.Describe(CopyOf.Select(toOriginal).ToList());
-        return $"{BarRanges.Describe(Bars.Select(toOriginal).ToList())} left out: repeat of {original}";
+        var clauses = new List<string>();
+        foreach (var copies in repeats.GroupBy(repeat => repeat.BlockName(toOriginal)))
+        {
+            string leftOut = BarRanges.Describe(BarsOf(copies, toOriginal));
+            string copyText = copies.Count() == 1 ? "copy" : $"{copies.Count()} copies";
+            clauses.Add($"{leftOut} left out ({copyText} of {copies.Key})");
+        }
+
+        return clauses;
     }
+
+    /// <summary>One short sentence for the Notes column: "20 bars left out: 5 repeats of bars 1-4", or "" when nothing was left out.</summary>
+    public static string Summarize(IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal)
+    {
+        var repeatList = repeats.ToList();
+        if (repeatList.Count == 0)
+        {
+            return "";
+        }
+
+        var blocks = repeatList
+            .GroupBy(repeat => BarRanges.Describe(repeat.CopyOf.Select(toOriginal).ToList()))
+            .Select(copies => $"{Count(copies.Count(), "repeat", "repeats")} of {copies.Key}");
+        int barCount = repeatList.SelectMany(repeat => repeat.Bars).Distinct().Count();
+        return $"{Count(barCount, "bar", "bars")} left out: {string.Join(", ", blocks)}";
+    }
+
+    private string BlockName(Func<int, int> toOriginal) =>
+        PatternId.Length > 0 ? PatternId : BarRanges.Describe(CopyOf.Select(toOriginal).ToList());
+
+    private static List<int> BarsOf(IEnumerable<RemovedRepeat> copies, Func<int, int> toOriginal) =>
+        copies.SelectMany(copy => copy.Bars.Select(toOriginal)).Distinct().Order().ToList();
+
+    private static string Count(int count, string singular, string plural) => $"{count} {(count == 1 ? singular : plural)}";
 }
 
 public sealed class RemovalResult
@@ -28,13 +63,14 @@ public sealed class RemovalResult
     public List<RemovedRepeat> Removed { get; set; } = [];
 
     /// <summary>Plain descriptions with bar numbers as they are (no write-out or beat parts).</summary>
-    public List<string> Descriptions => Removed.Select(removed => removed.Describe(bar => bar)).ToList();
+    public List<string> Descriptions => RemovedRepeat.DescribeMerged(Removed, bar => bar);
 }
 
 /// <summary>OWNER: module B. Spec 6.2. Uses analysis.AnalysisMusic, RepeatBlocks and a PatternMatcher.</summary>
 public static class DuplicateRemover
 {
-    private const string PartNamePrefix = "Part ";
+    /// <summary>How a part is named in "Same music as Part 3".</summary>
+    public const string PartNamePrefix = "Part ";
     private const int MinimumCopiesToKeep = 1;
 
     /// <summary>
@@ -176,6 +212,32 @@ public static class DuplicateRemover
 
         var occurrence = patterns.FirstOrDefault(pattern => pattern.StartBar == firstBar && pattern.BarCount == length);
         return occurrence?.PatternId;
+    }
+
+    /// <summary>
+    /// Numbers only the parts that stay (1, 2, 3 ...), so the numbers match the written files and have no gaps. A part
+    /// left out as a copy gets no number (0) and keeps pointing to the part it repeats, under that part's new number.
+    /// </summary>
+    public static void NumberWrittenParts(IList<PartPlan> parts)
+    {
+        var newNumbers = new Dictionary<int, int>();
+        foreach (var part in parts.Where(part => !part.IsDropped))
+        {
+            newNumbers[part.PartNumber] = newNumbers.Count + 1;
+        }
+
+        foreach (var part in parts)
+        {
+            if (!part.IsDropped)
+            {
+                part.PartNumber = newNumbers[part.PartNumber];
+                continue;
+            }
+
+            int keptNumber = int.Parse(part.SameAs[PartNamePrefix.Length..], CultureInfo.InvariantCulture);
+            part.SameAs = PartNamePrefix + newNumbers[keptNumber];
+            part.PartNumber = 0;
+        }
     }
 
     private static void MarkSameParts(

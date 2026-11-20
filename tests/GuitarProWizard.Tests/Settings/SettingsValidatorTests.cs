@@ -32,6 +32,40 @@ public sealed class SettingsValidatorTests : IDisposable
         SettingsValidator.Validate(settings).Where(problem => problem.Field == field).ToList();
 
     [Fact]
+    public void UnreadableNumber_AsksForAWholeNumberInTheBoxsOwnRange()
+    {
+        Assert.Equal("Please type a whole number from 1 to 999.", SettingsValidator.UnreadableNumberProblem("Split.BarsPerPart")!.Message);
+        Assert.Equal("Please type a whole number from 1 to 64.", SettingsValidator.UnreadableNumberProblem("Split.BeatsPerPart")!.Message);
+        Assert.Equal("Please type a whole number from -24 to 24.", SettingsValidator.UnreadableNumberProblem("Pitch.Semitones")!.Message);
+        Assert.Equal("Split.BarsPerPart", SettingsValidator.UnreadableNumberProblem("Split.BarsPerPart")!.Field);
+        Assert.Null(SettingsValidator.UnreadableNumberProblem("Output.OutputFolder"));
+    }
+
+    [Fact]
+    public void UnreadableCopies_NamesTheRowAndTheCopiesRange()
+    {
+        SettingsProblem problem = SettingsValidator.UnreadableCopiesProblem(2);
+
+        Assert.Equal(SettingsProblem.OperationField(2), problem.Field);
+        Assert.Equal("Please type a whole number from 1 to 10.", problem.Message);
+    }
+
+    [Fact]
+    public void EveryNBeats_DoesNotCheckThePartRulesItDoesNotUse()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Split.Method = SplitMethod.EveryNBeats;
+        settings.Split.MinimumBarsPerPart = 40;
+        settings.Split.MaximumBarsPerPart = 8;
+
+        Assert.Empty(ProblemsOf(settings, "Split.MaximumBarsPerPart"));
+
+        settings.Split.Method = SplitMethod.EveryNBars;
+
+        Assert.NotEmpty(ProblemsOf(settings, "Split.MaximumBarsPerPart"));
+    }
+
+    [Fact]
     public void QuotedPath_IsAccepted()
     {
         var settings = SettingsWith($"\"{songs}\"", Path.Combine(temp.Path, "out"));

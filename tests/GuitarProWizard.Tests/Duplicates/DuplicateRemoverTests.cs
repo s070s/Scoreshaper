@@ -24,9 +24,58 @@ public class DuplicateRemoverTests
 
         Assert.Equal([0, 3, 5], result.KeptBars);
         Assert.Equal(
-            ["bar 2 left out: repeat of P1", "bar 3 left out: repeat of P1", "bar 5 left out: repeat of P2",
-                "bar 7 left out: repeat of P3"],
+            ["bars 2-3 left out (2 copies of P1)", "bar 5 left out (copy of P2)", "bar 7 left out (copy of P3)"],
             result.Descriptions);
+    }
+
+    [Fact]
+    public void RemoveRepeats_FiveCopiesOfOneBlock_GiveOneClause()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(0, 0, 0, 0, 0, 0, 2), match);
+
+        var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6], analysis, match, new DuplicateSettings());
+
+        Assert.Equal([0, 6], result.KeptBars);
+        Assert.Equal(["bars 2-6 left out (5 copies of bar 1)"], result.Descriptions);
+    }
+
+    [Fact]
+    public void Summarize_CountsTheBarsAndTheRepeats()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(0, 0, 0, 0, 0, 0, 2), match);
+        var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6], analysis, match, new DuplicateSettings());
+
+        Assert.Equal("5 bars left out: 5 repeats of bar 1", RemovedRepeat.Summarize(result.Removed, bar => bar));
+        Assert.Equal("1 bar left out: 1 repeat of bar 1", RemovedRepeat.Summarize(result.Removed.Take(1), bar => bar));
+        Assert.Equal("", RemovedRepeat.Summarize([], bar => bar));
+    }
+
+    [Fact]
+    public void Summarize_WriteOutRepeats_CountsEveryPlayedBarLeftOut()
+    {
+        // A block of bars 1-2 played three times: the working bars 3-8 all map back to song bars 1-2.
+        var copies = new[]
+        {
+            new RemovedRepeat([2, 3], [0, 1], ""),
+            new RemovedRepeat([4, 5], [0, 1], ""),
+            new RemovedRepeat([6, 7], [0, 1], ""),
+        };
+
+        Assert.Equal("6 bars left out: 3 repeats of bars 1-2", RemovedRepeat.Summarize(copies, bar => bar % 2));
+    }
+
+    [Fact]
+    public void Summarize_NamesEveryRepeatedBlock()
+    {
+        var match = Settings(1, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(RepeatedFrets), match);
+        var result = DuplicateRemover.RemoveRepeats(AllSevenBars, analysis, match, new DuplicateSettings());
+
+        Assert.Equal(
+            "4 bars left out: 2 repeats of bar 1, 1 repeat of bar 4, 1 repeat of bar 6",
+            RemovedRepeat.Summarize(result.Removed, bar => bar));
     }
 
     [Fact]
@@ -86,7 +135,7 @@ public class DuplicateRemoverTests
         var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
 
         Assert.Equal([0, 1, 2, 3, 8], result.KeptBars);
-        Assert.Equal(["bars 5-8 left out: repeat of P1"], result.Descriptions);
+        Assert.Equal(["bars 5-8 left out (copy of P1)"], result.Descriptions);
     }
 
     [Fact]
@@ -137,6 +186,24 @@ public class DuplicateRemoverTests
         Assert.False(parts[0].IsDropped);
         Assert.False(parts[1].IsDropped);
         Assert.Equal("Part 2", parts[2].SameAs);
+    }
+
+    [Fact]
+    public void NumberWrittenParts_NumbersOnlyThePartsThatStayAndPointsToTheirNewNumbers()
+    {
+        var parts = new List<PartPlan>
+        {
+            new() { PartNumber = 1 },
+            new() { PartNumber = 2, SameAs = "Part 1" },
+            new() { PartNumber = 3 },
+            new() { PartNumber = 4, SameAs = "Part 3" },
+            new() { PartNumber = 5 },
+        };
+
+        DuplicateRemover.NumberWrittenParts(parts);
+
+        Assert.Equal([1, 0, 2, 0, 3], parts.Select(part => part.PartNumber));
+        Assert.Equal(["", "Part 1", "", "Part 2", ""], parts.Select(part => part.SameAs));
     }
 
     [Fact]

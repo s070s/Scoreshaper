@@ -40,8 +40,8 @@
         </Button.ContextMenu>
       </Button>
       <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version"
-              Style="{StaticResource AccentButtonStyle}" Command="{Binding BuyFullVersionCommand}"
-              ToolTip="The demo saves a few songs per run; the full version processes every song at once."
+              Command="{Binding BuyFullVersionCommand}"
+              ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
               Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
@@ -171,6 +171,8 @@
                 <RadioButton Content="By empty bars" IsChecked="{Binding Settings.IsByEmptyBars}"
                              ToolTip="Cut where a few empty bars follow each other. The empty bars themselves are left out." />
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.Method]}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.MethodSwitchNote}"
+                           Visibility="{Binding Settings.HasMethodSwitchNote, Converter={StaticResource ShowWhenTrue}}" />
                 <TextBlock Style="{StaticResource Hint}" Visibility="{Binding Settings.WholeSongLeavesOutRepeats, Converter={StaticResource ShowWhenTrue}}">
                   <Run Text="Repeated bars are left out (Duplicates tab)." />
                   <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" ToolTip="Switch the removal of duplicates off, so the whole song is kept.">Keep every bar?</Hyperlink>
@@ -179,7 +181,7 @@
                 <StackPanel Visibility="{Binding Settings.IsEveryNBars, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="How many bars go into each part.">
                     <TextBlock Text="Bars per part" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.BarsPerPart" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
                   <TextBlock Style="{StaticResource Hint}" Text="{Binding Settings.ShortestPartNote}"
@@ -189,11 +191,11 @@
                 <StackPanel Visibility="{Binding Settings.IsEveryNBeats, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="How many quarter beats go into each part (at least 1).">
                     <TextBlock Text="Beats per part" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.BeatsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.BeatsPerPart" Text="{Binding Settings.BeatsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
                   <TextBlock Style="{StaticResource Hint}"
-                             Text="Parts never cross a bar line, and the rules below are not used. A held note is never cut: that cut is left out, so the part is longer." />
+                             Text="Parts never cross a bar line. The last beats of a bar that are fewer than this number join the part before them, so no part is shorter than asked. Shortest part, Longest part, Keep repeats whole and Short last part are greyed because this method does not use them. A held note is never cut: that cut is left out, so the part is longer (the notice above the results counts them)." />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding Settings.IsBySections, Converter={StaticResource ShowWhenTrue}}">
@@ -206,7 +208,7 @@
                 <StackPanel Visibility="{Binding Settings.IsEqualParts, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="How many parts each song is cut into.">
                     <TextBlock Text="Number of parts" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.NumberOfParts, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.NumberOfParts" Text="{Binding Settings.NumberOfParts, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.NumberOfParts]}" />
                 </StackPanel>
@@ -214,20 +216,20 @@
                 <StackPanel Visibility="{Binding Settings.IsByEmptyBars, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="How many empty bars in a row make a cut.">
                     <TextBlock Text="Empty bars" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.EmptyBarsInRow, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.EmptyBarsInRow" Text="{Binding Settings.EmptyBarsInRow, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.EmptyBarsInRow]}" />
                 </StackPanel>
 
                 <TextBlock Text="All methods" Style="{StaticResource SectionTitle}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="A shorter part joins the part before it (the first part joins the next one). With Every N bars it is never longer than Bars per part.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A shorter part joins the part before it (the first part joins the next one). With Every N bars it is never longer than Bars per part.">
                   <TextBlock Text="Shortest part (bars)" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.MinimumBarsPerPart" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.MinimumBarsPerPart]}" />
-                <DockPanel Style="{StaticResource Field}" ToolTip="A longer part is cut at the best place inside it.">
+                <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.PartRulesAreUsed}" ToolTip="A longer part is cut at the best place inside it.">
                   <TextBlock Text="Longest part (bars)" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Split.MaximumBarsPerPart" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.MaximumBarsPerPart]}" />
                 <DockPanel Style="{StaticResource Field}" IsEnabled="False" ToolTipService.ShowOnDisabled="True"
@@ -236,9 +238,9 @@
                   <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SnapWithinBars, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.SnapWithinBars]}" />
-                <CheckBox Content="Keep repeats whole" IsChecked="{Binding Settings.KeepRepeatBlocksWhole}"
+                <CheckBox Content="Keep repeats whole" IsChecked="{Binding Settings.KeepRepeatBlocksWhole}" IsEnabled="{Binding Settings.PartRulesAreUsed}"
                           ToolTip="Never cut inside a repeat block, unless it is longer than the maximum." />
-                <CheckBox Content="Short last part" IsChecked="{Binding Settings.AllowShorterLastPart}"
+                <CheckBox Content="Short last part" IsChecked="{Binding Settings.AllowShorterLastPart}" IsEnabled="{Binding Settings.PartRulesAreUsed}"
                           ToolTip="Allow a last part shorter than the others. When off, it joins the part before it." />
                 <CheckBox Content="Trim empty bars" IsChecked="{Binding Settings.LeaveOutEmptyBars}"
                           ToolTip="Empty bars before the first note and after the last note are left out. Silent bars in the middle stay, so the timing is kept." />
@@ -277,12 +279,12 @@
                           ToolTip="The same music on different tracks gets the same Pattern ID, for example a bass line that doubles the guitar. Only the Pattern IDs change: removing duplicates always compares all tracks of a part together." />
                 <DockPanel Style="{StaticResource Field}" ToolTip="The shortest repeated block of bars that counts as a Pattern.">
                   <TextBlock Text="Shortest Pattern (bars)" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Match.MinimumPatternBars" Text="{Binding Settings.MinimumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Match.MinimumPatternBars]}" />
                 <DockPanel Style="{StaticResource Field}" ToolTip="The longest repeated block of bars that counts as a Pattern.">
                   <TextBlock Text="Longest Pattern (bars)" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Match.MaximumPatternBars" Text="{Binding Settings.MaximumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Match.MaximumPatternBars]}" />
 
@@ -294,7 +296,7 @@
                 </DockPanel>
                 <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="How many copies of each Pattern stay in.">
                   <TextBlock Text="Copies to keep" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Duplicates.CopiesToKeep" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Duplicates.CopiesToKeep]}" />
                 <DockPanel Style="{StaticResource Field}" IsEnabled="{Binding Settings.RemovesDuplicates}" ToolTip="Keep the first copies or the last copies of each Pattern.">
@@ -385,7 +387,7 @@
                           <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowCopies, Converter={StaticResource ShowWhenTrue}}"
                                      ToolTip="How many copies of each track to add.">
                             <TextBlock Text="Copies" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource NumberBox}" Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Operations.Copies" Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
                           </DockPanel>
                           <StackPanel Visibility="{Binding ShowRename, Converter={StaticResource ShowWhenTrue}}">
                             <DockPanel Style="{StaticResource Field}" ToolTip="Text in the track name to replace.">
@@ -444,7 +446,7 @@
                 <StackPanel Visibility="{Binding Settings.UsesSemitones, Converter={StaticResource ShowWhenTrue}}">
                   <DockPanel Style="{StaticResource Field}" ToolTip="Semitones to move, from -24 to 24 (12 = one octave). Minus moves down.">
                     <TextBlock Text="Semitones" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Pitch.Semitones" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Pitch.Semitones]}" />
                 </StackPanel>
@@ -526,7 +528,7 @@
                   </DockPanel>
                   <DockPanel Style="{StaticResource Field}" ToolTip="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line.">
                     <TextBlock Text="Bars per line" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Sheets.BarsPerLine" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Sheets.BarsPerLine]}" />
                   <TextBlock Style="{StaticResource Hint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
@@ -637,24 +639,24 @@
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.Keys]}" />
                 <DockPanel Style="{StaticResource Field}" ToolTip="In BPM. The song's main tempo counts: the one it plays the longest.">
                   <TextBlock Text="Lowest tempo" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumTempo, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MinimumTempo" Text="{Binding Settings.MinimumTempo, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MinimumTempo]}" />
                 <DockPanel Style="{StaticResource Field}" ToolTip="In BPM. The song's main tempo counts: the one it plays the longest.">
                   <TextBlock Text="Highest tempo" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumTempo, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MaximumTempo" Text="{Binding Settings.MaximumTempo, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MaximumTempo]}" />
                 <DockPanel Style="{StaticResource Field}"
                            ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
                   <TextBlock Text="Lowest level" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MinimumLevel" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MinimumLevel]}" />
                 <DockPanel Style="{StaticResource Field}"
                            ToolTip="1 (easy) to 10 (hard). Level = notes per second ÷ 2 + kinds of playing techniques ÷ 2, counted from the busiest track.">
                   <TextBlock Text="Highest level" Style="{StaticResource FieldLabel}" />
-                  <TextBox Style="{StaticResource NumberBox}" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Style="{StaticResource NumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Library.MaximumLevel]}" />
               </StackPanel>
@@ -758,7 +760,8 @@
         </Border>
 
         <!-- Messages from the last run that need attention -->
-        <Border Grid.Row="2">
+        <StackPanel Grid.Row="2">
+        <Border>
           <Border.Style>
             <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
               <Style.Triggers>
@@ -773,8 +776,23 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <TextBlock Text="{Binding RunNotice}" TextWrapping="Wrap" />
+          <!-- Filled by MainWindow.ShowRunNotice, so a web address in the text is a link. -->
+          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" />
         </Border>
+        <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
+        <Border>
+          <Border.Style>
+            <Style TargetType="Border" BasedOn="{StaticResource NoticePanel}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <TextBlock Text="{Binding RunSizeNotice}" TextWrapping="Wrap" />
+        </Border>
+        </StackPanel>
 
         <Border Grid.Row="3" Style="{StaticResource ProblemPanel}"
                 Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">

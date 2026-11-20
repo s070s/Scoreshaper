@@ -286,10 +286,13 @@ wrongly fails instead.</li>
 </ul>
 <h2 id="demo-and-full">Demo and Full <a class="top" href="#contents">Contents</a></h2>
 <p>The free <strong>Demo</strong> has every feature and every setting of the full version. The only difference: <strong>Preview</strong> shows
-every song, but <strong>Process</strong> saves at most 10 songs per run. With 12 songs, Preview says 12 are ready and Process
-saves 10 and lists the other 2 as skipped with the reason &quot;Demo version: only 10 songs are saved per run&quot;. Use the
-Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you buy the full
-version. The full version has no limit.</p>
+every song, but <strong>Process</strong> saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
+Preview marks the last 2 &quot;Over the Demo limit&quot;, and Process saves 10 and lists the other 2 as skipped with the reason
+&quot;Over the Demo limit&quot;. Songs that are already in the save folder count among the 10, and so do songs found to have the same music as
+another song. Songs that a filter or &quot;nothing to save&quot; left out do not. A second Process on the same
+folder says &quot;0 new songs saved&quot;. To go on, move the finished songs out of the songs folder, then press <strong>Process</strong>
+again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
+buy the full version. The full version has no limit (USD 17 once, free 1.x updates, 14-day refund).</p>
 <h2 id="questions-and-problems">Questions and problems <a class="top" href="#contents">Contents</a></h2>
 <p><strong>Windows says &quot;Windows protected your PC&quot;.</strong> Click <strong>More info</strong>, then <strong>Run anyway</strong>. The program is not signed
 with a paid certificate, so Windows shows &quot;Unknown publisher&quot;; it needs no installer and no administrator rights, and
@@ -304,8 +307,8 @@ whether it starts on your PC before you pay.</p>
 <p><strong>Why does a song say Failed?</strong> The results give the reason in the row: a damaged or unusual file that cannot be
 read, or a song in which a note cannot be played after a change (see the next question). The rest of the run carries
 on and nothing is written for the failed song. See <a href="#which-song-files-can-i-use">Which song files can I use?</a>.</p>
-<p><strong>Preview showed 12 songs, but only 10 were saved.</strong> You are using the Demo, which saves at most 10 songs per run.
-See <a href="#demo-and-full">Demo and Full</a>.</p>
+<p><strong>Process saved only 10 songs, or says &quot;0 new songs saved&quot;.</strong> You are using the Demo, which saves at most 10 songs
+per run. Move the finished songs out of the songs folder, then press <strong>Process</strong> again. See <a href="#demo-and-full">Demo and Full</a>.</p>
 <p><strong>Why are my .xml files ignored?</strong> Plain <code>.xml</code> is off by default because many other programs use that ending too.
 Tick <code>.xml</code> under <strong>File types</strong> (Start tab, <strong>Your songs</strong>) to read MusicXML saved with that ending.</p>
 <p><strong>Why does Retune or Move to C/Am refuse so many songs?</strong> Every note must still be playable after the change: on
@@ -313,7 +316,7 @@ the lowest string, and not above fret 24. A song with a note that cannot be plac
 and nothing is written for it. Songs in low tunings with high solos fail most often. Try <strong>Same frets</strong> under
 <strong>Retune</strong>, or a different key or tuning. See <a href="#move-every-song-to-one-key">Move every song to one key</a>.</p>
 <p><strong>What does &quot;Same music as Part 9&quot; mean?</strong> The part has exactly the same music as Part 9, so it is left out and you
-practise that riff once. The part is shown as skipped, not as an error.</p>
+practise that riff once. The part is shown as skipped, not as an error. The file named after &quot;saved as&quot; holds that music.</p>
 <p><strong>Some files failed.</strong> A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.</p>
 <p><strong>A PDF sheet is missing.</strong> The results show &quot;PDF sheet not made&quot; with the reason; the part's other files are

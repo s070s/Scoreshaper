@@ -130,6 +130,15 @@ public sealed class PresetTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Every beat")]
+    [InlineData("Every 2 beats")]
+    public void BeatPresets_WriteGuitarProOnlyAndSayTheyMakeManySmallFiles(string preset)
+    {
+        Assert.Equal(OutputFormat.GuitarPro, BuiltInPresets.Create(preset).Output.Format);
+        Assert.Contains("many small files", PresetGuide.Describe(preset).Description);
+    }
+
+    [Theory]
     [InlineData("Drums only")]
     [InlineData("Backing track without guitars → MIDI")]
     public async Task SongWithNothingToKeep_IsSkippedNotFailed(string preset)

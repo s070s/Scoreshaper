@@ -29,6 +29,33 @@ public class BeatChunkerTests
     }
 
     [Fact]
+    public void Cut_ThreeBeatsInFourFour_LastBeatJoinsThePartBeforeIt()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" :4 0.6 2.6 3.6 5.6 | 7.6 8.6 10.6 12.6 |");
+        var before = NoteTimes(score);
+
+        var song = BeatChunker.Cut(score, 3, [0]);
+
+        // No 1-beat leftover: every bar stays one 4-beat part.
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.All(score.MasterBars, masterBar => Assert.Equal((4.0, 4.0), (masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator)));
+        Assert.All(song.Chunks, chunk => Assert.True(chunk.IsWholeBar));
+        Assert.Equal(before, NoteTimes(score));
+    }
+
+    [Fact]
+    public void Cut_EightBeatsInThreeBeatParts_CutsOnlyWhereAFullPartRemains()
+    {
+        // 8 beats cut every 3: 3 + 3 + 2 becomes 3 + 5 (the last 2 beats join the second part).
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 8 4 :4 0.6 2.6 3.6 5.6 7.6 8.6 10.6 12.6 |");
+
+        var song = BeatChunker.Cut(score, 3, [0]);
+
+        Assert.Equal([3.0, 5.0], score.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Equal(["beats 1-3", "beats 4-8"], song.Chunks.Select(chunk => chunk.Label));
+    }
+
+    [Fact]
     public void Cut_NeverCutsAHeldNote()
     {
         // The half note on beat 2 sounds across beat 3, so this bar stays whole; the second bar is cut.
@@ -104,11 +131,12 @@ public class BeatChunkerTests
     {
         var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 7 8 :8 0.6 2.6 3.6 5.6 7.6 8.6 10.6 |");
 
-        var song = BeatChunker.Cut(score, 2, [0]);
+        // 7/8 is 3.5 beats: 1 + 1 + 1.5 (the half beat left over joins the last piece).
+        var song = BeatChunker.Cut(score, 1, [0]);
         var reloaded = ScoreReader.Load(GuitarProWriter.ToBytes(score));
 
-        Assert.Equal(["beats 1-2", "beats 3-4"], song.Chunks.Select(chunk => chunk.Label));
-        Assert.Equal([4.0, 3.0], reloaded.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Equal(["beat 1", "beat 2", "beats 3-4"], song.Chunks.Select(chunk => chunk.Label));
+        Assert.Equal([2.0, 2.0, 3.0], reloaded.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
         Assert.Equal(7, reloaded.Tracks[0].Staves[0].Bars.Sum(ScoreFacts.CountNotes));
     }
 

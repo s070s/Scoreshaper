@@ -436,6 +436,8 @@ public sealed partial class SongProcessor
                 reportProgress(LoadShare + AnalyzeShare + WriteShare * partsDone / totalParts);
             }
         }
+
+        LibraryChecks.NameKeptParts(report);
     }
 
     private PartReport WritePart(FileReport report, LoadedSong song, SongJob job, PartPlan part)
@@ -445,17 +447,17 @@ public sealed partial class SongProcessor
         if (part.IsDropped)
         {
             partReport.Status = FileStatus.Skipped;
-            partReport.Reason = $"Same music as {part.SameAs}.";
+            partReport.Reason = LibraryChecks.SameMusicReason(part.SameAs, "");
             return partReport;
         }
 
-        string? samePart = SamePartElsewhere(report, partReport);
+        string? samePart = SamePartElsewhere(report, partReport, out string savedAs);
         if (samePart != null)
         {
             partReport.Status = FileStatus.Skipped;
             partReport.SkippedAcrossSongs = true;
             partReport.SameAs = samePart;
-            partReport.Reason = $"Same music as {samePart}.";
+            partReport.Reason = LibraryChecks.SameMusicReason(samePart, savedAs);
             return partReport;
         }
 
@@ -464,6 +466,12 @@ public sealed partial class SongProcessor
         {
             PreviewOutputs(variants, partReport);
             return partReport;
+        }
+
+        // A very large run pauses here to ask; "No" stops it like Cancel (see RunSizeGuard).
+        if (RunSizeGuard.Current is { } guard && !guard.MayWrite(variants.Sum(variant => variant.Paths.Count)))
+        {
+            return CancelledPart(part);
         }
 
         try
@@ -509,9 +517,11 @@ public sealed partial class SongProcessor
     /// "Also across songs": the part that already has this music (kept by an earlier run into this save folder, or met
     /// earlier in this run), or null when this part is to be written. Decided here only for the usual choice (first
     /// copy, one copy), which saves writing files that would be deleted; the check after the run settles the rest.
+    /// savedAs is the file an earlier run kept ("" when the owner is a part of this run, whose file the check after the run names).
     /// </summary>
-    private string? SamePartElsewhere(FileReport report, PartReport partReport)
+    private string? SamePartElsewhere(FileReport report, PartReport partReport, out string savedAs)
     {
+        savedAs = "";
         bool decidesNow = register != null && partReport.MusicKey.Length > 0
             && settings.Duplicates.Keep == KeepWhichCopies.First && settings.Duplicates.CopiesToKeep == 1;
         if (!decidesNow)
@@ -522,8 +532,14 @@ public sealed partial class SongProcessor
         string description = PartRegister.Describe(report.RelativePath, partReport.Group, partReport.PartNumber);
         // Parts are added to the report one after another, so the part's place is the number of parts before it.
         var order = new PartOrder(songOrder, report.Parts.Count);
-        return register!.EarlierRunOwner(partReport.InstrumentKey, partReport.MusicKey, description)
-            ?? register.Claim(partReport.InstrumentKey, partReport.MusicKey, order, description);
+        string? earlierRunOwner = register!.EarlierRunOwner(partReport.InstrumentKey, partReport.MusicKey, description);
+        if (earlierRunOwner != null)
+        {
+            savedAs = register.EarlierRunFileName(partReport.InstrumentKey, partReport.MusicKey);
+            return earlierRunOwner;
+        }
+
+        return register.Claim(partReport.InstrumentKey, partReport.MusicKey, order, description);
     }
 
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
@@ -547,8 +563,7 @@ public sealed partial class SongProcessor
     private static PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)
     {
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
-        var removed = part.RemovedDuplicates.Concat(WholeSongRemovalsShownOn(job, part))
-            .Select(repeat => repeat.Describe(bar => song.OriginalBars[bar]));
+        var removed = part.RemovedDuplicates.Concat(WholeSongRemovalsShownOn(job, part)).ToList();
         return new PartReport
         {
             PartNumber = part.PartNumber,
@@ -557,7 +572,8 @@ public sealed partial class SongProcessor
             Section = part.SectionName,
             BoundaryReason = Analysis.BoundaryReasonNames.Of(part.StartReason),
             Patterns = string.Join(", ", part.PatternIds),
-            RemovedDuplicates = string.Join("; ", removed),
+            RemovedDuplicates = string.Join("; ", RemovedRepeat.DescribeMerged(removed, bar => song.OriginalBars[bar])),
+            LeftOutSummary = RemovedRepeat.Summarize(removed, bar => song.OriginalBars[bar]),
             SameAs = part.SameAs,
             Tracks = TrackNames(song.Score, job.Group),
             InstrumentKey = part.InstrumentKey,

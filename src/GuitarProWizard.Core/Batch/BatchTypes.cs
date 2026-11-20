@@ -31,6 +31,8 @@ public sealed class PartReport
     public string BoundaryReason { get; set; } = "";
     public string Patterns { get; set; } = "";
     public string RemovedDuplicates { get; set; } = "";
+    /// <summary>One short sentence about the bars left out, like "20 bars left out: 5 repeats of bars 1-4"; "" when none.</summary>
+    public string LeftOutSummary { get; set; } = "";
     public string SameAs { get; set; } = "";
     public string Tracks { get; set; } = "";
     /// <summary>Set when duplicates are removed across songs: the part's instrument families and music.</summary>
