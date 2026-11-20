@@ -3,17 +3,15 @@ SCORESHAPER END-USER LICENSE AGREEMENT
 Copyright (c) 2026 s070s. All rights reserved.
 
 By installing, copying or using ScoreShaper ("the Software") you agree to this agreement. If you
-do not agree, do not use the Software and ask the store you bought it from for a refund under its
-refund policy.
+do not agree, do not use the Software and ask the store you obtained it from for a refund, where one applies.
 
 1. LICENSE
-   When you buy the Software you receive a personal, non-exclusive, non-transferable license to
+   When you obtain the Software you receive a personal, non-exclusive, non-transferable license to
    install and use it on the computers you personally use, for private or commercial work (for
    example to prepare practice material for your own pupils).
 
 2. YOU MAY NOT
-   a. share, sell, rent, lend, give away or publish the Software or your download link or license
-      key;
+   a. share, sell, rent, lend, give away or publish the Software or your download link;
    b. remove or change copyright notices, this agreement or the third-party notices;
    c. reverse engineer, decompile or disassemble the Software, except where the law allows this
       despite this restriction, or where a third-party license listed in THIRD-PARTY-NOTICES.txt
@@ -28,7 +26,7 @@ refund policy.
    the right to use the songs you process. The Software does not collect, send or share any data.
 
 5. UPDATES
-   Updates may be offered through the store you bought the Software from. This agreement also
+   Updates may be offered through the store you obtained the Software from. This agreement also
    applies to them unless they come with a new agreement.
 
 6. NO WARRANTY
@@ -53,4 +51,4 @@ refund policy.
    This agreement is governed by the laws of the country where the author lives, unless the law of
    your country gives you rights that cannot be taken away; those rights stay.
 
-Contact: through the store page you bought the Software from.
+Contact: through the store page you obtained the Software from.

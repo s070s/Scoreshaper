@@ -1,0 +1,88 @@
+SCORESHAPER DEMO - QUICK START
+
+THE FREE DEMO
+- This is the free Demo. It has every feature and every setting of the full version. The only limit:
+  each run saves at most 10 songs. "Preview" still shows every song. If your folder has more than 10
+  songs, "Process" saves 10 and lists the others as skipped, with the reason.
+- Use the Demo to see your own songs come out right and to check that ScoreShaper starts on your PC.
+- To get the full version (no limit), open the ScoreShaper page of the store you downloaded the Demo
+  from (Gumroad or itch.io) and get the full version there. The Demo needs no key and no activation;
+  the full version is a separate download.
+
+ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
+riffs, removes duplicates, changes tracks, transposes and retunes, makes practice-speed versions,
+and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). Your original files are only read,
+never changed (unless you choose to move exact copies to the Recycle Bin).
+
+NEEDS
+- Windows 10 or 11, 64-bit. Nothing else to install.
+- About 1 GB of free memory (2 GB for "Whole song, repeats written out" on very long songs).
+- Guitar Pro 7 or 8 to open .gp results (or any program that opens Guitar Pro 7 files); any MIDI
+  player for .mid results.
+
+START
+1. Put ScoreShaper.exe in any folder and double-click it. There is no installer and it needs no
+   administrator rights.
+   Windows may show "Windows protected your PC" the first time. ScoreShaper is not signed with a
+   paid publisher certificate, so Windows says "Unknown publisher". Click "More info", then "Run
+   anyway". Windows asks once for each downloaded copy; a new version asks again. If you see a grey
+   box "Open File - Security Warning" instead, click "Run".
+   If Windows blocks the program and shows no "Run anyway" button, your PC uses Smart App Control.
+   It blocks every unsigned program and Windows offers no way around it for one program, so
+   ScoreShaper cannot run on that PC, and please do not switch Windows security off for it. To see
+   whether Smart App Control is on: Windows Security > App & browser control > Smart App Control
+   settings. That is what the free Demo is for: you find out before you buy.
+   The Start tab on the left walks you through the three steps every run needs:
+2. "1. Your songs": choose the folder with your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi,
+   MusicXML, Capella, alphaTex). Subfolders are included.
+3. "2. What to do": pick a job from the list; a short sentence under it says what it does. For example:
+   - "Split + match + remove duplicates": parts of about 16 bars, repeated music removed.
+   - "Practice loops: 4 bars, each once": every 4-bar loop once.
+   - "Every 2 beats": very short loops.
+   - "Whole song → MIDI": converts every song to MIDI.
+   - "Backing track without guitars -> MIDI": a play-along track.
+   - "Move every song to C/Am", "Retune to Drop D": pitch changes (Pitch tab).
+   - "Practice loops at 70, 85 and 100%": slow-to-full-speed practice files.
+   - "Library catalog only": a sortable list of every song with key, tuning, tempo and level.
+   - "Printable practice sheets": a Guitar Pro file plus a printable PDF (notes and tab) per section;
+     "... per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
+   - "1-bar riffs, each once in all songs": every 1-bar riff of each instrument once across all your
+     songs (also in another key or octave).
+4. "3. Where to save": choose an empty folder for the new files. It must not be the songs folder.
+5. Press "Preview" to see the plan without writing anything, then "Process".
+6. "Open results" opens the folder with the new files. Each run also writes a report (report.csv and
+   log.txt) in a new folder inside _reports (its name is the date and time).
+
+To change any detail (how songs are cut, duplicates, tracks, key and tuning, file names, the song
+library), tick "Show all settings" at the bottom of the Start tab. Your changes show as "Custom";
+"Save as preset" keeps them for next time.
+
+"Watch folder" (next to Process) processes new or changed songs as soon as they arrive in the songs
+folder, for example from your downloads, until you press "Stop watching".
+
+The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in this folder).
+
+GOOD TO KNOW
+- Every saved file is checked by opening it again. A file that fails the check is deleted and the
+  reason is shown in the table.
+- "Delete results..." deletes only the .gp, .mid and .pdf files and the reports in the save folder,
+  and asks first.
+- PDF sheets are checked note by note against their part; only the sheet is tidied, the .gp and
+  .mid files keep their rests as written.
+- Settings and your own presets are kept in %AppData%\ScoreShaper\.
+- A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
+  run carries on.
+- Keys are found from the notes played and shown major first (C/Am). When several keys fit equally
+  well, the song waits on the "Keys" tab of the results: pick its key and press "Move chosen songs".
+- If the drive of the save folder is nearly full, Process says so before it starts.
+- A transposed or retuned song is checked note by note. If a note cannot be played after the change
+  (for example below the lowest string), that song fails and nothing is written for it.
+
+HELP
+Write through the store page where you downloaded the Demo. Please include the version number
+from the window title and, if possible, the log.txt file of the run (in the newest folder inside
+_reports; its name is the date and time). If the app showed "ScoreShaper hit a problem", also
+attach the newest problem-....txt file from %LocalAppData%\ScoreShaper\logs (type that into the Explorer address bar).
+
+Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made,
+endorsed or supported by Arobas Music.

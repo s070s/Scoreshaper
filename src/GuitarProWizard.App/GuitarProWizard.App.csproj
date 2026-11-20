@@ -24,7 +24,9 @@
 
   <ItemGroup>
     <!-- The Help menu shows the same texts that ship in the zip (one copy of each, built into the program). -->
-    <EmbeddedResource Include="..\..\release\QUICK-START.txt" LogicalName="Help.QuickStart.txt" />
+    <!-- The Demo (-p:Edition=Demo) has its own quick start that states the 10-song limit and how to get the full version. -->
+    <EmbeddedResource Include="..\..\release\QUICK-START.txt" LogicalName="Help.QuickStart.txt" Condition="'$(Edition)' != 'Demo'" />
+    <EmbeddedResource Include="..\..\release\QUICK-START-Demo.txt" LogicalName="Help.QuickStart.txt" Condition="'$(Edition)' == 'Demo'" />
     <EmbeddedResource Include="..\..\release\CHANGELOG.txt" LogicalName="Help.Changelog.txt" />
     <EmbeddedResource Include="..\..\release\EULA.txt" LogicalName="Help.License.txt" />
     <EmbeddedResource Include="..\..\release\THIRD-PARTY-NOTICES.txt" LogicalName="Help.Notices.txt" />
