@@ -27,12 +27,19 @@ public sealed partial class MainViewModel : IDisposable
     private readonly HashSet<string> waitingSongs = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(CardTitle), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand))]
     private bool isWatching;
 
     public string WatchButtonText => IsWatching ? StopWatchingText : WatchFolderText;
+
+    /// <summary>The bold sentence of the green strip that shows while watching: what is watched.</summary>
+    public string WatchingTitle => $"Watching {watchedFolderName}.";
+
+    /// <summary>The short sentence after it.</summary>
+    public const string WatchingDetail = "New or changed songs are processed as soon as they are complete. " +
+        "Settings stay locked until you stop; keep this window open.";
 
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
     public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : FilesText;
@@ -106,12 +113,8 @@ public sealed partial class MainViewModel : IDisposable
         DoneLabel = DoneWord;
         HasRun = true;
         RunNoticeIsError = false;
-        RunNotice = WatchingNotice;
+        RunNotice = "";
     }
-
-    /// <summary>The notice of a run while watching starts with the sentence that says watching is on.</summary>
-    private string WithWatchingNotice(string notice) =>
-        !IsWatching ? notice : notice.Length == 0 ? WatchingNotice : WatchingNotice + Environment.NewLine + notice;
 
     private void StopWatching()
     {
@@ -120,7 +123,6 @@ public sealed partial class MainViewModel : IDisposable
         waitingSongs.Clear();
         watchSession = null;
         IsWatching = false;
-        RunNotice = RunNotice.Replace(WatchingNotice, "").Trim();
         cancellation?.Cancel();
         AddLog("Stopped watching the songs folder.");
     }
