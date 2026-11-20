@@ -32,13 +32,11 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 ## 2. Price
 
-**Recommended: USD 19, one-time purchase, free updates for version 1.x.**
+**USD 17, one-time purchase, free updates for version 1.x, 14-day refund.**
 
 Both stores **USD 17** since 2026-11-08 (Gumroad was EUR 15 from 2026-10-28; itch.io USD 17 minimum since
 2026-11-06).
 
-- **Launch price:** USD 14 for the first two weeks (Gumroad "offer code" or itch.io "sale"). Early
-  reviews matter more than the extra 5 dollars.
 - **Teacher / school license (optional):** USD 49 for use on up to 5 PCs of one teacher or school.
 - **itch.io:** set USD 17 as the minimum price and leave "Let people pay more" on.
 
@@ -222,7 +220,7 @@ title and, if possible, attach the log.txt and report.csv files from the output 
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
 | `release/images/avatar-512.png` | Profile picture on Gumroad and itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
-| `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; the PDF can be a free sample download |
+| `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
 | `release/video/short-retune-drop-d-*.mp4`, `short-practice-loops-*.mp4`, `short-printable-sheets-*.mp4` | One short video per task (16x9 for YouTube, 9x16 for Shorts, TikTok, Reels); texts in section 9c |
@@ -349,8 +347,7 @@ free 1.x updates, 14-day money-back guarantee. Works offline, no account.
 > **How it works:** 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then
 > Process. Your original files are never changed.
 >
-> **Try it free:** the demo below has every feature and saves 10 songs per run. A sample practice sheet (PDF) is a
-> free download too.
+> **Try it free:** the demo below has every feature and saves 10 songs per run.
 >
 > **Demo or Full?**
 >
@@ -392,8 +389,7 @@ Then insert `release/images/demo-loop.gif` as an image right below this block (E
 > USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on this
 > page within 14 days and I refund the purchase. Works offline, no account.
 
-**Uploads:** add `release/images/sample-sheet.pdf`, name it "Sample practice sheet (free)", tick "This file is a demo
-and can be downloaded for free". **Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
+**Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
 ### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
