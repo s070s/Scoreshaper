@@ -1,14 +1,19 @@
 using System.Security.Cryptography;
+using System.Text;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
 
 /// <summary>
 /// The Remove setting offers four choices (Off, Repeated bars, Repeated parts, Both). Settings saved by 1.2.1 and older
-/// hold five values; each must load and give the same files as before, except "After split", which has no equal and
+/// hold five values; each must load and give the same music in the same files as before, except "After split", which has no equal and
 /// becomes "Both" (the nearest choice: it leaves out everything After split left out, and the repeats before cutting too).
 /// </summary>
+[Collection(AlphaTabCollection.Name)]
 public sealed class RemoveChoiceMappingTests : IDisposable
 {
     private readonly TempFolder temp = new("remove-mapping");
@@ -44,10 +49,11 @@ public sealed class RemoveChoiceMappingTests : IDisposable
         settings.Output.OutputFolder = Path.Combine(temp.Path, "out-" + name);
         settings.Output.Format = OutputFormat.GuitarPro;
         await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        // The music of each written file as text (every note, tempo and bar), not its bytes: a Guitar Pro file holds the time it was written.
         return Directory.GetFiles(settings.Output.OutputFolder, "*.gp", SearchOption.AllDirectories)
             .ToDictionary(
                 path => Path.GetRelativePath(settings.Output.OutputFolder, path),
-                path => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))));
+                path => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(SongFacts.FingerprintText(ScoreReader.LoadFile(path))))));
     }
 
     [Theory]
