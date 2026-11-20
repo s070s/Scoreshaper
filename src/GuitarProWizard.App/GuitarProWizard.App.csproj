@@ -12,6 +12,8 @@
     <AssemblyName>ScoreShaper</AssemblyName>
     <RootNamespace>GuitarProWizard.App</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- Declares per-monitor DPI awareness (v2), so the window stays sharp on a second monitor and at 125-200 % scaling. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
