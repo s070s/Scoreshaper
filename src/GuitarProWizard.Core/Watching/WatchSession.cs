@@ -1,0 +1,83 @@
+using GuitarProWizard.Core.Batch;
+
+namespace GuitarProWizard.Core.Watching;
+
+/// <summary>
+/// Everything the songs of one watch session made: one report folder for the whole session, with the newest report of
+/// every song (a changed song replaces its earlier row) and the log of all its batches.
+/// </summary>
+public sealed class WatchSession
+{
+    private readonly Dictionary<string, FileReport> files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> logLines = [];
+    private readonly Dictionary<string, HashSet<string>> ownedPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The session's report folder; "" until the first batch saved a report.</summary>
+    public string ReportFolder { get; private set; } = "";
+
+    public IReadOnlyList<FileReport> Files => [.. files.Values];
+
+    public IReadOnlyList<string> LogLines => logLines;
+
+    /// <summary>The report folder of the session: made by the first batch, the same one for every later batch.</summary>
+    public string EnsureReportFolder(string outputFolder, DateTime startedAt)
+    {
+        if (ReportFolder.Length == 0)
+        {
+            ReportFolder = ReportWriter.CreateReportFolder(outputFolder, startedAt);
+        }
+
+        return ReportFolder;
+    }
+
+    /// <summary>Adds one batch: its songs (a song already in the session is replaced) and its log lines.</summary>
+    public void Add(IEnumerable<FileReport> batchFiles, IEnumerable<string> batchLog)
+    {
+        foreach (FileReport file in batchFiles)
+        {
+            files[file.RelativePath] = file;
+            Remember(file);
+        }
+
+        logLines.AddRange(batchLog);
+    }
+
+    /// <summary>Makes the files of a run before watching started count as the songs' own files (Process, then watch, then edit).</summary>
+    public void Seed(IEnumerable<FileReport> earlierFiles)
+    {
+        foreach (FileReport file in earlierFiles)
+        {
+            Remember(file);
+        }
+    }
+
+    /// <summary>The files this song made earlier in the session (written over when the song changes), or null when it made none.</summary>
+    public IReadOnlySet<string>? OwnedBy(string song) => ownedPaths.GetValueOrDefault(song);
+
+    /// <summary>Files the song made earlier that its newest run did not write again, for example because it has fewer parts now.</summary>
+    public IReadOnlyList<string> OldFilesNotWritten(FileReport file)
+    {
+        if (file.Status != FileStatus.Success || !ownedPaths.TryGetValue(file.RelativePath, out var owned))
+        {
+            return [];
+        }
+
+        var written = RealOutputs(file).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return owned.Where(path => !written.Contains(path) && File.Exists(path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private void Remember(FileReport file)
+    {
+        if (!ownedPaths.TryGetValue(file.RelativePath, out var owned))
+        {
+            owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            ownedPaths[file.RelativePath] = owned;
+        }
+
+        owned.UnionWith(RealOutputs(file));
+    }
+
+    /// <summary>The song's real files: entries like "a.gp (exists, skipped)" are only names of files that were not written.</summary>
+    private static IEnumerable<string> RealOutputs(FileReport file) =>
+        file.Parts.SelectMany(part => part.Outputs).Where(path => Path.IsPathRooted(path) && File.Exists(path));
+}

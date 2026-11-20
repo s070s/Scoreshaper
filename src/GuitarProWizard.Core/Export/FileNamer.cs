@@ -177,16 +177,19 @@ public static partial class FileNamer
     /// in this run always get a number, so one run never overwrites its own outputs; when a number is needed, all
     /// outputs of the part get the same number, so they keep matching names.
     /// </summary>
-    public static List<string?> ResolveConflicts(IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun)
+    /// <param name="ownedPaths">Files the same song made earlier (watch folder): they count as free and are written over.</param>
+    public static List<string?> ResolveConflicts(
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null)
     {
         lock (usedInThisRun)
         {
+            bool IsOtherSongsFile(string path) => File.Exists(path) && ownedPaths?.Contains(path) != true;
             bool usedBefore = paths.Any(usedInThisRun.Contains);
-            bool exists = paths.Any(File.Exists);
+            bool exists = paths.Any(IsOtherSongsFile);
             bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
             var finalPaths = needsNumber
-                ? NextFreePaths(paths, usedInThisRun)
-                : paths.Select(path => File.Exists(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
+                ? NextFreePaths(paths, usedInThisRun, ownedPaths)
+                : paths.Select(path => IsOtherSongsFile(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
             foreach (string? finalPath in finalPaths)
             {
                 if (finalPath != null)
@@ -199,13 +202,19 @@ public static partial class FileNamer
         }
     }
 
-    /// <summary>The lowest " (N)" number that is free for every path.</summary>
-    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun)
+    /// <summary>
+    /// The lowest " (N)" number that is free for every path. A numbered file the same song made earlier (watch folder)
+    /// counts as free, so a changed song writes over its own " (2)" files instead of adding " (3)".
+    /// </summary>
+    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths)
     {
+        bool IsFree(string candidate) =>
+            !usedInThisRun.Contains(candidate) && (!File.Exists(candidate) || ownedPaths?.Contains(candidate) == true);
+
         for (int number = 2; ; number++)
         {
             var candidates = paths.Select(path => WithNumber(path, number)).ToList();
-            if (candidates.All(candidate => !File.Exists(candidate) && !usedInThisRun.Contains(candidate)))
+            if (candidates.All(IsFree))
             {
                 return [.. candidates];
             }

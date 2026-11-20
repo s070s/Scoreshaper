@@ -24,7 +24,7 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 }
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
-public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
+public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "Output files already exist.";
@@ -115,7 +115,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
         Score? readPart = null;
         bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
-        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths);
+        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths);
         for (int index = 0; index < plannedPaths.Count; index++)
         {
             string plannedPath = plannedPaths[index];
@@ -126,12 +126,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
                 continue;
             }
 
+            // A file that exists here is either written over by Overwrite or one this song made earlier (watch folder).
+            bool existedBefore = File.Exists(finalPath) && ownedPaths?.Contains(finalPath) == true;
             string extension = Path.GetExtension(plannedPath);
             if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {
                 // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
                 guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                wrote |= WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                bool sheetWritten = WriteSheet(finalPath, guitarProBytes, heading, report, readPart);
+                report.ReplacedFiles |= sheetWritten && existedBefore;
+                wrote |= sheetWritten;
                 readPart = null;
                 continue;
             }
@@ -146,6 +150,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths)
             }
 
             report.Outputs.Add(finalPath);
+            report.ReplacedFiles |= existedBefore;
             wrote = true;
         }
 

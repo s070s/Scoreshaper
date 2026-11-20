@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -32,9 +33,10 @@ public sealed class BatchProcessor
     /// <param name="onlyFiles">
     /// Paths inside the input folder to process (for "Move chosen songs"); null = every song in the folder.
     /// </param>
+    /// <param name="watchSession">The watch folder's session: its batches share one report folder; null = a report folder of its own.</param>
     public Task<BatchResult> RunAsync(
         WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? onlyFiles = null)
+        IReadOnlyCollection<string>? onlyFiles = null, WatchSession? watchSession = null)
     {
         var problems = SettingsValidator.Validate(settings);
         if (problems.Count > 0)
@@ -43,7 +45,7 @@ public sealed class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -70,13 +72,15 @@ public sealed class BatchProcessor
         private PartRegister? register;
         private readonly int? songLimit;
         private int leftOutByLimit;
+        private readonly WatchSession? watchSession;
         // Shared by the rounds of a Demo run, so two songs never take the same output name.
         private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles, int? songLimit)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession)
         {
+            this.watchSession = watchSession;
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
@@ -309,7 +313,7 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index);
+            var processor = new SongProcessor(settings, previewOnly, usedPaths, register, index, watchSession?.OwnedBy(report.RelativePath));
             var finished = processor.Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             reports[index] = finished;
@@ -370,6 +374,7 @@ public sealed class BatchProcessor
                 result.Notices.Add(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit));
             }
 
+            AddWatchLines(result);
             result.Notices.ForEach(log.Write);
             string doneWord = previewOnly ? "ready" : "done";
             log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
@@ -381,6 +386,30 @@ public sealed class BatchProcessor
 
             SaveReport(result, startedAt);
             return result;
+        }
+
+        /// <summary>Watch folder: the songs whose own files were written over, and the old files of a changed song that were not written again.</summary>
+        private void AddWatchLines(BatchResult result)
+        {
+            if (watchSession == null)
+            {
+                return;
+            }
+
+            foreach (FileReport file in result.Files)
+            {
+                if (file.ReplacedFiles)
+                {
+                    log.Write(WatchBatch.ReplacedLine(file.RelativePath));
+                }
+
+                var oldFiles = watchSession.OldFilesNotWritten(file);
+                if (oldFiles.Count > 0)
+                {
+                    result.Notices.Add(WatchBatch.OldFilesKeptLine(file.RelativePath, oldFiles.Count));
+                    file.Warnings.Add($"Old files kept: {string.Join(" | ", oldFiles)}");
+                }
+            }
         }
 
         private static string FullVersionSentence() =>
@@ -416,12 +445,26 @@ public sealed class BatchProcessor
         {
             try
             {
-                result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
-                ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
+                // A watch session keeps one report folder with the newest row of every song; other runs make their own.
+                IReadOnlyList<FileReport> reportFiles = result.Files;
+                IReadOnlyList<string> reportLog = log.Lines;
+                if (watchSession != null)
+                {
+                    watchSession.Add(result.Files, log.Lines);
+                    reportFiles = watchSession.Files;
+                    reportLog = watchSession.LogLines;
+                    result.ReportFolder = watchSession.EnsureReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+                else
+                {
+                    result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+                }
+
+                ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
                 bool wantsCatalog = settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
                 if (wantsCatalog)
                 {
-                    CatalogWriter.Write(result.ReportFolder, result.Files);
+                    CatalogWriter.Write(result.ReportFolder, reportFiles);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

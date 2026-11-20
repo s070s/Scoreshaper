@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -151,6 +152,18 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
+        // While a run is going, the run question below also covers watching.
+        if (viewModel.IsWatching && !viewModel.IsRunning && !closeWhenStopped)
+        {
+            if (!Dialogs.Confirm("Watching is on. Closing stops it. Close?"))
+            {
+                eventArgs.Cancel = true;
+                return;
+            }
+
+            viewModel.ToggleWatchCommand.Execute(null);
+        }
+
         if (!viewModel.IsRunning)
         {
             viewModel.SaveLastSettings();
@@ -165,11 +178,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        string watchingText = viewModel.IsWatching ? " Watching stops too." : "";
         bool stop = Dialogs.Confirm("A run is in progress.\n\nStop it and close when the current songs are finished? " +
-            "Finished files and the report are kept.");
+            "Finished files and the report are kept." + watchingText);
         if (!stop)
         {
             return;
+        }
+
+        if (viewModel.IsWatching)
+        {
+            viewModel.ToggleWatchCommand.Execute(null);
         }
 
         closeWhenStopped = true;
@@ -181,6 +200,22 @@ public partial class MainWindow : Window
         }
 
         viewModel.CancelCommand.Execute(null);
+    }
+
+    /// <summary>A double-click on the log's "Report saved in ..." line opens that report folder.</summary>
+    private void OnLogDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        if (LogList.SelectedItem is not string line || !line.StartsWith(MainViewModel.ReportSavedPrefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string folder = line[MainViewModel.ReportSavedPrefix.Length..];
+        string problem = Directory.Exists(folder) ? Dialogs.OpenFolder(folder, "the report folder") : "The report folder does not exist any more.";
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowProblem(problem);
+        }
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
