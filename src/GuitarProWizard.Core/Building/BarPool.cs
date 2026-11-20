@@ -171,7 +171,7 @@ public static class ScoreFacts
         score.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(score);
         ClearBeatLinksAtBarEdges(score);
-        ClearTiesToOtherScores(score);
+        ClearTieLinks(score);
         FinishWithinLimit(score, Export.TimeLimit.Limit);
     }
 
@@ -213,24 +213,17 @@ public static class ScoreFacts
     }
 
     /// <summary>
-    /// A tied note whose bar came from another copy of the song than the bar before it still points to the note it is
-    /// tied from in that copy. alphaTab's finish step keeps such a link and marks the other copy's note as tied to this
-    /// one. Cleared first, alphaTab finds the note it is tied from in this score again (the same note of the song).
+    /// A tied note keeps its link to the note it was tied from in the song, which may now sit in another copy of the
+    /// song or elsewhere in this score (the first pass of a written-out repeat), and alphaTab's finish step keeps such
+    /// a link. Cleared first, alphaTab finds every tie's note in this score's own beat order, as when the saved file
+    /// is opened; the tie marks themselves stay.
     /// </summary>
-    private static void ClearTiesToOtherScores(Score score)
+    private static void ClearTieLinks(Score score)
     {
-        var notes = AllBeats(score).SelectMany(beat => beat.Notes).ToHashSet();
-        foreach (var note in notes)
+        foreach (var note in AllBeats(score).SelectMany(beat => beat.Notes))
         {
-            if (note.TieOrigin != null && !notes.Contains(note.TieOrigin))
-            {
-                note.TieOrigin = null;
-            }
-
-            if (note.TieDestination != null && !notes.Contains(note.TieDestination))
-            {
-                note.TieDestination = null;
-            }
+            note.TieOrigin = null;
+            note.TieDestination = null;
         }
     }
 }

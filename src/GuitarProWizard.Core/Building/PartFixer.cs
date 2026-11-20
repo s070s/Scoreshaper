@@ -18,7 +18,7 @@ public static class PartFixer
         for (int position = 0; position < sourceBars.Count; position++)
         {
             var masterBar = part.MasterBars[position];
-            bool startsAfterGap = position == 0 || sourceBars[position] != sourceBars[position - 1] + 1;
+            bool startsAfterGap = StartsAfterGap(sourceBars, position);
             if (startsAfterGap)
             {
                 CarryTempo(masterBar, pool.BarInfos[sourceBars[position]].Tempo, partTempo);
@@ -42,6 +42,7 @@ public static class PartFixer
 
         // A tie out of the last bar would point into the song the bars came from, and the MIDI writer would hold it past the end.
         ClearTiesAcrossGap(part, sourceBars.Count);
+        DropTiesWithoutTheirNote(part, sourceBars);
 
         FixInvalidKeySignatures(part, warnings);
         if (removeRepeatSigns)
@@ -94,22 +95,66 @@ public static class PartFixer
         }
     }
 
+    /// <summary>Drops every tie in the bar whose string had no note earlier in the bar (the bar before it is another).</summary>
     internal static void ClearTieDestinations(Bar bar)
     {
         foreach (var voice in bar.Voices)
         {
-            if (voice.Beats.Count == 0)
-            {
-                continue;
-            }
+            DropTiesWithoutTheirNote(voice, []);
+        }
+    }
 
-            foreach (var note in voice.Beats[0].Notes)
+    private static bool StartsAfterGap(IReadOnlyList<int> sourceBars, int position) =>
+        position == 0 || sourceBars[position] != sourceBars[position - 1] + 1;
+
+    /// <summary>
+    /// alphaTab ties a tied note to the last note before it on the same string, even one before a gap, and gives it
+    /// that note's fret. A tie is kept only when its string had a note in the same voice since the last gap.
+    /// </summary>
+    private static void DropTiesWithoutTheirNote(Score part, IReadOnlyList<int> sourceBars)
+    {
+        foreach (var staff in part.Tracks.SelectMany(track => track.Staves))
+        {
+            var playedLinesPerVoice = new List<HashSet<int>>();
+            for (int position = 0; position < sourceBars.Count; position++)
+            {
+                if (StartsAfterGap(sourceBars, position))
+                {
+                    playedLinesPerVoice.Clear();
+                }
+
+                var voices = staff.Bars[position].Voices;
+                for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
+                {
+                    if (voiceIndex == playedLinesPerVoice.Count)
+                    {
+                        playedLinesPerVoice.Add([]);
+                    }
+
+                    DropTiesWithoutTheirNote(voices[voiceIndex], playedLinesPerVoice[voiceIndex]);
+                }
+            }
+        }
+    }
+
+    /// <summary>Walks the voice's notes in order; a tied note whose line is not in playedLines loses its tie.</summary>
+    private static void DropTiesWithoutTheirNote(Voice voice, HashSet<int> playedLines)
+    {
+        foreach (var note in voice.Beats.SelectMany(beat => beat.Notes))
+        {
+            int line = NoteLine(note);
+            if (note.IsTieDestination && !playedLines.Contains(line))
             {
                 note.IsTieDestination = false;
                 note.TieOrigin = null;
             }
+
+            playedLines.Add(line);
         }
     }
+
+    /// <summary>The string a note is on; a note without a string (drums, keys) goes by its pitch, kept apart by sign.</summary>
+    private static int NoteLine(Note note) => note.IsStringed ? (int)note.String : -1 - (int)note.RealValue;
 
     private static void ClearTieOrigins(Bar bar)
     {

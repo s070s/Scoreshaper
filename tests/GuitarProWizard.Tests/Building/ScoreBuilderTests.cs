@@ -185,6 +185,79 @@ public class ScoreBuilderTests
     }
 
     [Fact]
+    public void Build_WrittenOutRepeat_TieAfterTheRepeatComesFromTheSecondPass()
+    {
+        // Bars 2-4 repeat once; bar 4's last note is tied into bar 5, which follows the second pass.
+        var pool = PoolFor(". :4 0.6 0.6 0.6 0.6 | \\ro 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | \\rc 2 4.6 4.6 4.6 5.6 | -.6 7.6 7.6 7.6 |");
+
+        var bars = ScoreBuilder.Build(pool, [0, 1, 2, 3, 1, 2, 3, 4], [0], new KeepSettings(), removeRepeatSigns: true)
+            .Score.Tracks[0].Staves[0].Bars;
+
+        var tied = bars[7].Voices[0].Beats[0].Notes[0];
+        Assert.True(tied.IsTieDestination);
+        Assert.Same(bars[6].Voices[0].Beats[^1].Notes[0], tied.TieOrigin);
+        Assert.Null(bars[3].Voices[0].Beats[^1].Notes[0].TieDestination);
+    }
+
+    [Fact]
+    public void Build_TieOnALaterBeatAfterAGap_IsDropped()
+    {
+        // Beat 2 of bar 3 is tied to bar 2's note on string 6; bar 2 is left out, and bar 1 has another fret there.
+        var pool = PoolFor(":4 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 |");
+
+        var bars = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+
+        var note = bars[1].Voices[0].Beats[1].Notes[0];
+        Assert.False(note.IsTieDestination);
+        Assert.Equal(7, note.Fret);
+    }
+
+    [Fact]
+    public void Build_WrittenOutRepeatBar_TieWithoutItsNoteInTheBar_IsDropped()
+    {
+        // Bar 3 repeats bar 2, whose beat 2 is tied to bar 1's note. Written out after bar 1, that tie would hold bar 1's
+        // note, which the song does not play there.
+        var score = TestSongs.FromAlphaTex(":4 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 | r r r r |");
+        score.Tracks[0].Staves[0].Bars[2].SimileMark = SimileMark.Simple;
+        var pool = PoolFor(score);
+
+        var bars = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score.Tracks[0].Staves[0].Bars;
+
+        var note = bars[1].Voices[0].Beats[1].Notes[0];
+        Assert.False(note.IsTieDestination);
+        Assert.Equal(7, note.Fret);
+    }
+
+    /// <summary>
+    /// alphaTab gives a tied note the fret of the note it finds as its origin, so a wrong origin would change a pitch.
+    /// parts: the bar lists built one after another from one pool (";" between parts), so parts share bars.
+    /// </summary>
+    [Theory]
+    [InlineData(":1 0.6 | 3.6 | -.6 | 5.6 |", "1;1,2;0,2;2,3", false)]
+    [InlineData(":4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 3.6{h} | 5.6 0.6 0.6 7.6 | -.6 0.6 0.6 0.6 |", "1,2;2,3;0,3;3", false)]
+    [InlineData(". :4 0.6 0.6 0.6 0.6 | \\ro 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | \\rc 2 4.6 4.6 4.6 5.6 | -.6 7.6 7.6 7.6 |", "0,1,2,3,1,2,3,4", true)]
+    [InlineData(". :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 5.6 | -.6 7.6 7.6 7.6 |", "0,1,2;2,3;3", false)]
+    [InlineData(":4 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 | 0.1 -.6 0.1 0.1 |", "0,2;0,1,2;2", false)]
+    [InlineData(":4 (0.6 2.5) (-.6 -.5) 3.6 -.6 | (-.6 4.5) 0.6 -.6 0.6 |", "0,1;1;0;1,0,1", false)]
+    [InlineData("\\title \"T\" . :4 3.3{b (0 4)} -.3 r r | -.3 r r r |", "0;1;0,1", false)]
+    public void Build_TiedNotes_KeepTheSongsFrets(string alphaTex, string parts, bool removeRepeatSigns)
+    {
+        var song = TestSongs.FromAlphaTex(alphaTex).Tracks[0].Staves[0].Bars;
+        var pool = PoolFor(alphaTex);
+
+        foreach (var bars in parts.Split(';').Select(part => part.Split(',').Select(int.Parse).ToList()))
+        {
+            var built = ScoreBuilder.Build(pool, bars, [0], new KeepSettings(), removeRepeatSigns).Score.Tracks[0].Staves[0].Bars;
+            for (int position = 0; position < bars.Count; position++)
+            {
+                var expected = song[bars[position]].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (note.String, note.Fret));
+                var actual = built[position].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (note.String, note.Fret));
+                Assert.Equal(expected, actual);
+            }
+        }
+    }
+
+    [Fact]
     public void CarryChords_BarFromAnotherLoad_BringsItsChordAlong()
     {
         // Each load of a Guitar Pro 3-5 song names its chords anew, so a bar from a later load uses unknown ids.
