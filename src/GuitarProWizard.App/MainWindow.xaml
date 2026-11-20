@@ -18,51 +18,60 @@
     </Grid.RowDefinitions>
 
     <!-- Header: the tile, the name and the tagline; at the right the Buy button (Demo only), Help and All settings -->
-    <DockPanel Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local">
-      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
-              AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
-              ToolTip="All settings: splitting, repeats, tracks, pitch, notation, file names and the library." />
-      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
-              AutomationProperties.Name="Help"
-              ToolTip="Help: user guide (F1), quick start, what's new, license, support and About."
-              Click="OnMenuButtonClick">
-        <Button.ContextMenu>
-          <ContextMenu>
-            <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
-            <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
-            <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
-            <Separator />
-            <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
-            <MenuItem Header="Buy the full version" Command="{Binding BuyFullVersionCommand}"
-                      Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
-            <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
-            <MenuItem Header="License agreement" Command="{Binding ShowLicenseCommand}" />
-            <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
-            <Separator />
-            <MenuItem Header="About ScoreShaper" Command="{Binding ShowAboutCommand}" />
-          </ContextMenu>
-        </Button.ContextMenu>
-      </Button>
-      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version" KeyboardNavigation.TabIndex="0"
-              AutomationProperties.Name="Buy the full version"
-              Command="{Binding BuyFullVersionCommand}"
-              ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
-              Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
+    <!-- The parts are declared in reading order (name first, then the buttons from left to right), which is the order a screen reader gives them. -->
+    <Grid Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="9" Margin="0,0,12,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
-          <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="24" FontWeight="Bold"
-                     Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <app:IconText Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="24" FontWeight="Bold"
+                        Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{x:Static coreSettings:ProductInfo.Name}" Style="{StaticResource AppTitle}" />
           <TextBlock Text="Cut, transpose and convert many Guitar Pro and MIDI songs at once" Style="{StaticResource Caption}" />
         </StackPanel>
       </StackPanel>
-    </DockPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button VerticalAlignment="Center" Margin="0,0,8,0" Content="Buy the full version" KeyboardNavigation.TabIndex="0"
+                AutomationProperties.Name="Buy the full version"
+                Command="{Binding BuyFullVersionCommand}"
+                ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
+                Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
+        <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
+                AutomationProperties.Name="Help"
+                ToolTip="Help: user guide (F1), quick start, what's new, license, support and About."
+                Click="OnMenuButtonClick">
+          <Button.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
+              <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
+              <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
+              <Separator />
+              <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
+              <MenuItem Header="Buy the full version" Command="{Binding BuyFullVersionCommand}"
+                        Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
+              <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
+              <MenuItem Header="License agreement" Command="{Binding ShowLicenseCommand}" />
+              <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
+              <Separator />
+              <MenuItem Header="About ScoreShaper" Command="{Binding ShowAboutCommand}" />
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+        <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
+                AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
+                ToolTip="All settings: splitting, repeats, tracks, pitch, notation, file names and the library." />
+      </StackPanel>
+    </Grid>
 
     <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
-    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Disabled" Focusable="False">
+    <!-- While All settings is open, the page above covers the window; the header and this content are hidden then, so the Tab key and a screen reader do not reach what is covered. -->
+    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Disabled" Focusable="False"
+                  Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
     <Grid x:Name="ContentGrid">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="440" />
@@ -118,7 +127,8 @@
                   <TextBlock Style="{StaticResource Caption}" Tag="CompactCount" Visibility="Collapsed" Text="{Binding SongCountShortText}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
-                  <Button Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
+                  <Button x:Name="ChooseSongsFolderButton" Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
+                          IsVisibleChanged="OnChooseSongsFolderButtonVisibleChanged"
                           AutomationProperties.Name="Choose the songs folder"
                           ToolTip="Choose the folder with your Guitar Pro, MIDI or MusicXML files, or drop it here; the files are only read, never changed."
                           Visibility="{Binding HasNoSongsFolder, Converter={StaticResource ShowWhenTrue}}" />
@@ -127,7 +137,7 @@
                              ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
-                    <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox x:Name="SongsFolderBox" Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
                              KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
                              TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                   </DockPanel>
@@ -209,7 +219,7 @@
                         </Style>
                       </ToggleButton.Style>
                       <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <app:IconText DockPanel.Dock="Right" Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
                         <TextBlock Style="{StaticResource ButtonLabel}" Text="{Binding SelectedPreset}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                       </DockPanel>
                     </ToggleButton>
@@ -359,39 +369,49 @@
           <StackPanel>
             <TextBlock x:Name="ActionBarCaptionText" Text="{Binding ActionBarCaption}" ToolTip="{Binding ActionBarCaption}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="2,0,0,8" />
-            <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
-              <Button DockPanel.Dock="Left" Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
-                      ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
-              <Button DockPanel.Dock="Left" Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
-                      Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
-              <Button DockPanel.Dock="Left" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
-                      Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}"
-                      ToolTip="Stop after the part being written; files already written stay." />
-              <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="4" AutomationProperties.Name="Preset menu"
-                      ToolTip="Preset menu: save the current settings as a preset." Click="OnMenuButtonClick">
-                <Button.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="Save as preset…" Command="{Binding SavePresetCommand}"
-                              ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
-                  </ContextMenu>
-                </Button.ContextMenu>
-              </Button>
-              <Button DockPanel.Dock="Right" Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"
-                      ToolTip="More: watch the songs folder, or delete the results." Click="OnMenuButtonClick">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Style="{StaticResource ButtonLabel}" Text="More" />
-                  <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
-                </StackPanel>
-                <Button.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="{Binding WatchButtonText}" Command="{Binding ToggleWatchCommand}"
-                              ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
-                    <MenuItem Header="Delete results…" Command="{Binding CleanOutputFolderCommand}"
-                              ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
-                  </ContextMenu>
-                </Button.ContextMenu>
-              </Button>
-            </DockPanel>
+            <!-- Declared in reading order (left to right), which is the order a screen reader gives them. -->
+            <Grid KeyboardNavigation.TabNavigation="Local">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
+                        ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
+                <Button Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
+                        Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
+                <Button Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
+                        Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}"
+                        ToolTip="Stop after the part being written; files already written stay." />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"
+                        ToolTip="More: watch the songs folder, or delete the results." Click="OnMenuButtonClick">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource ButtonLabel}" Text="More" />
+                    <app:IconText Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  </StackPanel>
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="{Binding WatchButtonText}" Command="{Binding ToggleWatchCommand}"
+                                ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
+                      <MenuItem Header="Delete results…" Command="{Binding CleanOutputFolderCommand}"
+                                ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="4" AutomationProperties.Name="Preset menu"
+                        ToolTip="Preset menu: save the current settings as a preset." Click="OnMenuButtonClick">
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Save as preset…" Command="{Binding SavePresetCommand}"
+                                ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
+              </StackPanel>
+            </Grid>
           </StackPanel>
         </Border>
       </Grid>
@@ -470,7 +490,7 @@
                 <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
                         ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource ButtonLabel}" Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <app:IconText Style="{StaticResource ButtonLabel}" Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource ButtonLabel}" Text="Open folder" />
                   </StackPanel>
                 </Button>
@@ -497,7 +517,7 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"
+                <app:IconText Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"
                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Grid.Column="1" x:Name="PlanText" Text="{Binding PlanLine}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                 <Button Grid.Column="2" Content="Process" MinWidth="64" Margin="12,0,0,0" Command="{Binding ProcessCommand}" AutomationProperties.Name="Process now"
@@ -621,11 +641,21 @@
                     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                       <Setter Property="Padding" Value="8,0" />
                       <Setter Property="VerticalContentAlignment" Value="Center" />
+                      <!-- The chosen row: a soft grey in the theme (the grid's own colour is light grey with black text in dark mode, which hides the white play and stop icons). -->
+                      <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                          <Setter Property="Background" Value="{DynamicResource ControlAltFillColorQuarternaryBrush}" />
+                          <Setter Property="BorderBrush" Value="{DynamicResource ControlAltFillColorQuarternaryBrush}" />
+                          <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Trigger>
+                      </Style.Triggers>
                     </Style>
                   </DataGrid.CellStyle>
                   <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                       <Setter Property="AutomationProperties.Name" Value="{Binding RowName, Mode=OneWay}" />
+                      <!-- The grid's own row colour is white in dark mode (part rows then show light text on white); the card shows through instead. -->
+                      <Setter Property="Background" Value="Transparent" />
                       <Style.Triggers>
                         <!-- A song row stands out from its parts. -->
                         <DataTrigger Binding="{Binding IsSongRow}" Value="True">
@@ -647,7 +677,7 @@
                                     AutomationProperties.Name="{Binding PartText, StringFormat=Show or hide the parts of {0}}"
                                     ToolTip="Show or hide the parts of this song."
                                     Visibility="{Binding HasParts, Converter={StaticResource ShowWhenTrue}}">
-                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12">
+                              <app:IconText FontFamily="{StaticResource IconFont}" FontSize="12">
                                 <TextBlock.Style>
                                   <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="&#xE76C;" />
@@ -658,13 +688,13 @@
                                     </Style.Triggers>
                                   </Style>
                                 </TextBlock.Style>
-                              </TextBlock>
+                              </app:IconText>
                             </Button>
                             <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
                                     Command="{Binding DataContext.PlayRowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding PlayButtonName}" ToolTip="{Binding PlayButtonName}"
                                     Visibility="{Binding CanPlay, Converter={StaticResource ShowWhenTrue}}">
-                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12" Text="{Binding PlayGlyph}" />
+                              <app:IconText FontFamily="{StaticResource IconFont}" FontSize="12" Text="{Binding PlayGlyph}" />
                             </Button>
                           </Grid>
                         </DataTemplate>
@@ -703,7 +733,7 @@
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="StatusIcon" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" />
+                            <app:IconText x:Name="StatusIcon" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" />
                             <TextBlock x:Name="StatusWord" Text="{Binding Status}" VerticalAlignment="Center" />
                           </StackPanel>
                           <DataTemplate.Triggers>
@@ -749,10 +779,19 @@
                   <RowDefinition Height="36" />
                   <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="1"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                         MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
-                         Text="{Binding EmptyTableText}" />
+                <!-- A text with a blank line (the first run) gets an icon and a headline; a single sentence stays plain. -->
+                <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16">
+                  <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"
+                                Foreground="{DynamicResource SystemFillColorSolidNeutralBrush}"
+                                Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}" />
+                  <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"
+                             FontSize="{StaticResource SubtitleFontSize}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                             Text="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=Headline}"
+                             Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}" />
+                  <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14"
+                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                             Text="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=Body}" />
+                </StackPanel>
               </Grid>
               <!-- The key choices: the Choose keys button of the notice opens them in place of the table. -->
               <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Visibility="{Binding IsKeysViewOpen, Converter={StaticResource ShowWhenTrue}}">
@@ -816,7 +855,7 @@
                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" AutomationProperties.Name="Details of the selected row"
                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource ShowWhenTrue}}">
               <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <ItemsControl ItemsSource="{Binding SelectedDetails}" IsTabStop="False">
+                <ItemsControl ItemsSource="{Binding SelectedDetails}" IsTabStop="False" AutomationProperties.Name="Details list">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <TextBlock TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}">
