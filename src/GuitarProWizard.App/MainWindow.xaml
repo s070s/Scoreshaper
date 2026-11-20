@@ -478,7 +478,7 @@
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetPaper}" />
                   </DockPanel>
-                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show. Keyboards, vocals and drums always show notes.">
+                  <DockPanel Style="{StaticResource Field}" ToolTip="What guitar and bass tracks show; keyboards, vocals and drums always show notes.">
                     <TextBlock Text="Show" Style="{StaticResource FieldLabel}" />
                     <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value"
                               SelectedValue="{Binding Settings.SheetStaves}" />

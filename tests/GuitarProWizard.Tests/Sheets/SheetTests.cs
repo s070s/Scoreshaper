@@ -215,6 +215,71 @@ public class SheetTests
 
     private const float PointsPerMillimetre = 72f / 25.4f;
 
+    /// <summary>No ink in the side margins of a 72 dpi page picture, from the top down to the given row.</summary>
+    private static void AssertSideMarginsWhite(byte[] png, float untilRow)
+    {
+        using var bitmap = SKBitmap.Decode(png);
+        int marginPixels = (int)(15 * PointsPerMillimetre) - 1;
+        for (int y = 0; y < (int)untilRow; y++)
+        {
+            for (int x = 0; x < marginPixels; x++)
+            {
+                Assert.Equal(SKColors.White, bitmap.GetPixel(x, y));
+                Assert.Equal(SKColors.White, bitmap.GetPixel(bitmap.Width - 1 - x, y));
+            }
+        }
+    }
+
+    /// <summary>A sheet of about three pages (a dense band, so the music needs them) with the given heading.</summary>
+    private static byte[] PreviewOfLongSheet(SheetHeading heading, PaperSize paper, int pageIndex)
+    {
+        var sheet = new SheetSettings();
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(DenseBand(3, 12)), sheet);
+        double scale = SheetWriter.DrawingScale(sheet);
+        Assert.True(SheetPdfWriter.Write(drawing, heading, paper, scale).PageCount > pageIndex, "the test sheet needs more pages");
+        return SheetPdfWriter.PreviewPage(drawing, heading, paper, scale, pageIndex, 72);
+    }
+
+    [Fact]
+    public void SheetPdfWriter_LongTitle_OnLaterPages_IsCutInsideThePageMargins()
+    {
+        string title = string.Join(" ", Enumerable.Repeat("a very long song title that goes on and on", 4));
+
+        byte[] png = PreviewOfLongSheet(new SheetHeading(title, "Part 1 of 1 · bars 1-12", ""), PaperSize.A4, 1);
+
+        AssertSideMarginsWhite(png, 12 * PointsPerMillimetre + 12);
+    }
+
+    [Fact]
+    public void SheetPdfWriter_BreakAtAnEmoji_NeverSplitsItsTwoCharacters()
+    {
+        string emoji = char.ConvertFromUtf32(0x1F3B8);
+        // One word wider than the page, with emoji all along it, so a cut falls on or next to one of them.
+        string title = string.Concat(Enumerable.Repeat("ab" + emoji, 120));
+
+        var layout = SheetPdfWriter.LayOutTitle(title, PaperSize.A4);
+
+        Assert.All(layout.Lines, line => Assert.True(IsWellFormed(line), $"'{line}' has half an emoji"));
+    }
+
+    private static bool IsWellFormed(string text)
+    {
+        for (int index = 0; index < text.Length; index++)
+        {
+            if (char.IsHighSurrogate(text[index]) && (index + 1 >= text.Length || !char.IsLowSurrogate(text[index + 1])))
+            {
+                return false;
+            }
+
+            if (char.IsLowSurrogate(text[index]) && (index == 0 || !char.IsHighSurrogate(text[index - 1])))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     [Fact]
     public void SheetPdfWriter_LongTitle_IsDrawnInsideThePageMarginsOnAtMostTwoLines()
     {
@@ -226,18 +291,7 @@ public class SheetTests
 
         byte[] png = SheetPdfWriter.PreviewPage(drawing, new SheetHeading(title, "", ""), PaperSize.A4, SheetWriter.DrawingScale(sheet), 0, 72);
 
-        using var bitmap = SKBitmap.Decode(png);
-        int marginPixels = (int)(15 * PointsPerMillimetre) - 1;
-        int titleRows = (int)(12 * PointsPerMillimetre + 2 * 16 * 1.35f);
-        for (int y = 0; y < titleRows; y++)
-        {
-            for (int x = 0; x < marginPixels; x++)
-            {
-                Assert.Equal(SKColors.White, bitmap.GetPixel(x, y));
-                Assert.Equal(SKColors.White, bitmap.GetPixel(bitmap.Width - 1 - x, y));
-            }
-        }
-
+        AssertSideMarginsWhite(png, 12 * PointsPerMillimetre + 2 * 16 * 1.35f);
         Assert.InRange(SheetPdfWriter.LayOutTitle(title, PaperSize.A4).Lines.Count, 1, 2);
     }
 
@@ -260,6 +314,19 @@ public class SheetTests
         Assert.Equal(2, layout.Lines.Count);
         Assert.EndsWith("…", layout.Lines[1]);
         Assert.Equal(11, layout.Size);
+        AssertSideMarginsWhite(PreviewOfLongSheet(new SheetHeading(title, "", ""), PaperSize.Letter, 0), 12 * PointsPerMillimetre + 2 * 11 * 1.35f);
+    }
+
+    [Fact]
+    public void SheetPdfWriter_TitleWithoutSpaces_IsBrokenCutAndStillFits()
+    {
+        string title = new('W', 300);
+
+        var layout = SheetPdfWriter.LayOutTitle(title, PaperSize.A4);
+
+        Assert.Equal(2, layout.Lines.Count);
+        Assert.EndsWith("…", layout.Lines[1]);
+        AssertSideMarginsWhite(PreviewOfLongSheet(new SheetHeading(title, "", ""), PaperSize.A4, 0), 12 * PointsPerMillimetre + 2 * 11 * 1.35f);
     }
 
     [Fact]

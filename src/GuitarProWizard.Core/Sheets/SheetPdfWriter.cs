@@ -113,6 +113,13 @@ public static class SheetPdfWriter
             count++;
         }
 
+        // Never split a letter that is written as two characters (emoji and rare symbols).
+        bool splitsPair = count < text.Length && char.IsHighSurrogate(text[count - 1]);
+        if (splitsPair)
+        {
+            count = count > 1 ? count - 1 : count + 1;
+        }
+
         return count;
     }
 
@@ -121,6 +128,11 @@ public static class SheetPdfWriter
     {
         string text = textWithEllipsis[..^Ellipsis.Length];
         while (text.Length > 0 && font.MeasureText(text + Ellipsis) > maxWidth)
+        {
+            text = text[..^1];
+        }
+
+        if (text.Length > 0 && char.IsHighSurrogate(text[^1]))
         {
             text = text[..^1];
         }
@@ -232,6 +244,12 @@ public static class SheetPdfWriter
         using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), SmallSize);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         float baseline = TopMargin + SmallSize;
+        float maxWidth = size.Width - 2 * SideMargin;
+        if (font.MeasureText(text) > maxWidth)
+        {
+            text = CutToWidth(text + Ellipsis, maxWidth, font);
+        }
+
         letters.Draw(canvas, text, SideMargin, baseline, SKTextAlign.Left, font, paint);
         using var rule = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.5f, Style = SKPaintStyle.Stroke };
         float ruleY = baseline + 3;
