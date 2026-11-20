@@ -453,8 +453,8 @@ public sealed class PartPreview : FrameworkElement
 
     /// <summary>
     /// Darkens a colour (light theme) or lightens it (dark theme) until it is 3:1 against the strip's background. The
-    /// background is read as if it lay on white (dark line colour) or on black (light line colour), because the theme's
-    /// fill is a see-through white.
+    /// background is the theme's strip fill laid over its card and the window's base colour, because those fills are
+    /// see-through.
     /// </summary>
     private Color WithContrast(Color colour)
     {
@@ -471,15 +471,29 @@ public sealed class PartPreview : FrameworkElement
         return colour;
     }
 
+    /// <summary>The strip's fill laid over the card it sits on (the card's own fill is see-through too, over the window's base colour).</summary>
     private Color BackgroundOnSurface(bool isDarkTheme)
     {
-        var fill = (BackgroundBrush as SolidColorBrush)?.Color ?? (isDarkTheme ? Colors.Black : Colors.White);
-        Color surface = isDarkTheme ? Colors.Black : Colors.White;
-        double alpha = fill.A / 255.0;
+        Color fallbackSurface = isDarkTheme ? Color.FromRgb(0x2C, 0x2C, 0x2C) : Colors.White;
+        Color surface = fallbackSurface;
+        if (TryFindResource("CardBackgroundFillColorDefaultBrush") is SolidColorBrush card
+            && TryFindResource("SolidBackgroundFillColorBaseBrush") is SolidColorBrush windowBase)
+        {
+            surface = Over(card.Color, windowBase.Color);
+        }
+
+        var fill = (BackgroundBrush as SolidColorBrush)?.Color ?? surface;
+        return Over(fill, surface);
+    }
+
+    /// <summary>A see-through colour laid over a see-through-free one.</summary>
+    private static Color Over(Color top, Color bottom)
+    {
+        double alpha = top.A / 255.0;
         return Color.FromRgb(
-            ToByte(((fill.R * alpha) + (surface.R * (1 - alpha))) / 255),
-            ToByte(((fill.G * alpha) + (surface.G * (1 - alpha))) / 255),
-            ToByte(((fill.B * alpha) + (surface.B * (1 - alpha))) / 255));
+            ToByte(((top.R * alpha) + (bottom.R * (1 - alpha))) / 255),
+            ToByte(((top.G * alpha) + (bottom.G * (1 - alpha))) / 255),
+            ToByte(((top.B * alpha) + (bottom.B * (1 - alpha))) / 255));
     }
 
     private static byte Blend(byte from, byte to) => (byte)Math.Round(from + ((to - from) * ContrastStep));

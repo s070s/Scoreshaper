@@ -18,10 +18,13 @@ public sealed partial class MainViewModel
     private const string NoPictureHint = "No picture for this part.";
     private const string JumpHint = "Click to jump";
 
+    /// <summary>Set when a click on another part while one plays asks the sound to switch; the switch waits for the debounce of ShowPreviewAsync, so holding an arrow key through the list prepares only the last part.</summary>
+    private bool switchPending;
+
     /// <summary>The strip's tooltip.</summary>
     public const string PreviewToolTip = "Every note of the selected part, time from left to right and pitch from low to high, " +
         "each track in its own colour. The line shows where the sound is: drag it or click anywhere to move there, " +
-        "or press the Left and Right arrow keys to move one beat. The colours are listed below.";
+        "or press the Left and Right arrow keys to move one beat.";
 
     private const string TimeSeparator = " / ";
 
@@ -67,8 +70,8 @@ public sealed partial class MainViewModel
     {
         PreviewSeconds = 0;
         PlayProblem = "";
-        _ = ShowPreviewAsync(value);
         SwitchSoundToSelection(value);
+        _ = ShowPreviewAsync(value);
     }
 
     partial void OnPreviewSecondsChanged(double value) => PreviewTimeText = PositionText(value);
@@ -118,12 +121,14 @@ public sealed partial class MainViewModel
         MissingFileText = "";
         if (row == null)
         {
+            switchPending = false;
             PreviewHint = NoPartHint;
             return;
         }
 
         if (row.WhyNotPlayable.Length > 0)
         {
+            switchPending = false;
             PreviewHint = NoPictureHint;
             PreviewProblem = row.WhyNotPlayable;
             return;
@@ -135,9 +140,16 @@ public sealed partial class MainViewModel
         previewBuild = build;
         try
         {
-            if (isQuickChange)
+            // A sound that waits to switch also waits out the debounce: the first row of a held key is not the last one.
+            if (isQuickChange || switchPending)
             {
                 await Task.Delay(PreviewDelay, token);
+            }
+
+            if (switchPending && !token.IsCancellationRequested)
+            {
+                switchPending = false;
+                _ = PlayAsync();
             }
 
             IReadOnlyList<string> outputs = row.OutputPaths;
@@ -147,8 +159,8 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            Preview = notes;
             PreviewTracks = tracks;
+            Preview = notes;
             PreviewHint = problem.Length > 0 ? NoPictureHint : "";
             PreviewProblem = problem;
             MissingFileText = isMissing ? problem : "";

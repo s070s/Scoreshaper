@@ -754,7 +754,8 @@
                                      Tracks="{Binding PreviewTracks}"
                                      LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
                                      AutomationProperties.Name="Preview of the selected part"
-                                     AutomationProperties.ItemStatus="{Binding PreviewTimeText}">
+                                     AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
+                                     AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
                       <!-- What the strip does, then one line per track with the colour of its notes. -->
                       <app:PartPreview.ToolTip>
                         <ToolTip DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">

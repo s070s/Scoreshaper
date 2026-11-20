@@ -90,8 +90,9 @@ public sealed partial class MainViewModel
     private bool CanPlay() => StopsSound || (SelectedResult != null && SelectedResult.WhyNotPlayable.Length == 0 && MissingFileText.Length == 0);
 
     /// <summary>
-    /// A click on another part while one plays is a clear request: the sound switches to it at once, or stops when that
-    /// part cannot be played (its reason shows in the message place).
+    /// A click on another part while one plays is a clear request: the old sound stops at once and the sound switches to
+    /// the new part as soon as the selection has settled (a part that cannot be played just leaves the sound off, its
+    /// reason shows in the message place).
     /// </summary>
     private void SwitchSoundToSelection(ResultRow? row)
     {
@@ -100,19 +101,16 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (row.WhyNotPlayable.Length > 0)
-        {
-            StopPlaying("");
-            return;
-        }
-
-        _ = PlayAsync();
+        // The old sound stops now; the new part starts once the selection has settled (see ShowPreviewAsync).
+        StopPlaying("");
+        switchPending = row.WhyNotPlayable.Length == 0;
     }
 
     /// <summary>Plays the selected part, or stops the sound. A part saved only as Guitar Pro is converted off the window's thread.</summary>
     [RelayCommand(CanExecute = nameof(CanPlay), AllowConcurrentExecutions = true)]
     private async Task PlayAsync()
     {
+        switchPending = false;
         if (StopsSound)
         {
             StopPlaying("");
