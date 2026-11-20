@@ -49,8 +49,15 @@ public sealed partial class MainViewModel
 
     /// <summary>The plain sentence that says why the selected part shows no picture ("" when there is no problem); shown in the message place next to Play.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayStatus))]
+    [NotifyPropertyChangedFor(nameof(PlayStatus), nameof(NowPlayingDetail))]
     private string previewProblem = "";
+
+    /// <summary>The other columns of the selected row, for the details strip under the table.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedDetails))]
+    private IReadOnlyList<DetailLine> selectedDetails = [];
+
+    public bool HasSelectedDetails => SelectedDetails.Count > 0;
 
     /// <summary>The tracks of the selected part that have notes, with the colour number the strip draws them in (the legend of the strip's tooltip).</summary>
     [ObservableProperty]
@@ -68,6 +75,7 @@ public sealed partial class MainViewModel
     {
         PreviewSeconds = 0;
         PlayProblem = "";
+        SelectedDetails = value?.Details() ?? [];
         SwitchSoundToSelection(value);
         _ = ShowPreviewAsync(value);
     }

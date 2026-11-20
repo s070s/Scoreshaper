@@ -22,19 +22,73 @@ public sealed partial class MainViewModel
     private int playRequest;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip))]
+    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(NowPlayingTitle), nameof(NowPlayingDetail))]
     [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
     private ResultRow? selectedResult;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(PlayStatus))]
+    [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(PlayStatus), nameof(NowPlayingTitle), nameof(NowPlayingDetail), nameof(IsPlayingSound))]
     [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
     private ResultRow? playingRow;
 
     /// <summary>A plain problem sentence after a part could not be played.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayStatus))]
+    [NotifyPropertyChangedFor(nameof(PlayStatus), nameof(NowPlayingDetail))]
     private string playProblem = "";
+
+    /// <summary>True while the Now playing bar's button stops the sound (its icon is Stop).</summary>
+    public bool IsPlayingSound => StopsSound;
+
+    private const string NothingSelectedText = "Nothing selected";
+
+    /// <summary>The first line of the Now playing bar: the song that plays, else the song of the selected row.</summary>
+    public string NowPlayingTitle => (PlayingRow ?? SelectedResult)?.SongName ?? NothingSelectedText;
+
+    /// <summary>The second line: the problem of the last try, else the part and its section, else what to do first.</summary>
+    public string NowPlayingDetail
+    {
+        get
+        {
+            if (PlayProblem.Length > 0)
+            {
+                return PlayProblem;
+            }
+
+            if (PreviewProblem.Length > 0)
+            {
+                return PreviewProblem;
+            }
+
+            ResultRow? row = PlayingRow ?? SelectedResult;
+            return row?.NowPlayingDetail ?? "Select a part, then press Play.";
+        }
+    }
+
+    /// <summary>The play icon of a row: starts that part, or stops it when it is the one playing; another part that plays is switched to this one.</summary>
+    [RelayCommand]
+    private void PlayRow(ResultRow? row)
+    {
+        if (row == null)
+        {
+            return;
+        }
+
+        if (SelectedResult != row)
+        {
+            bool wasPlaying = PlayingRow != null;
+            SelectedResult = row;
+            if (wasPlaying)
+            {
+                // Choosing another part while one plays already switches the sound (see SwitchSoundToSelection).
+                return;
+            }
+        }
+
+        if (PlayCommand.CanExecute(null))
+        {
+            PlayCommand.Execute(null);
+        }
+    }
 
     /// <summary>Set while the selected part's file is gone from the disk: Play is off and this sentence is its tooltip.</summary>
     [ObservableProperty]
@@ -42,7 +96,20 @@ public sealed partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
     private string missingFileText = "";
 
-    partial void OnPlayingRowChanged(ResultRow? value) => RefreshLineTimer();
+    partial void OnPlayingRowChanged(ResultRow? oldValue, ResultRow? newValue)
+    {
+        if (oldValue != null)
+        {
+            oldValue.IsPlaying = false;
+        }
+
+        if (newValue != null)
+        {
+            newValue.IsPlaying = true;
+        }
+
+        RefreshLineTimer();
+    }
 
     /// <summary>The button stops the sound when the selected part is the one playing (or nothing is selected).</summary>
     private bool StopsSound => PlayingRow != null && (SelectedResult == null || SelectedResult == PlayingRow);

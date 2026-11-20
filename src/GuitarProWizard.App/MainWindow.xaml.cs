@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -35,9 +34,6 @@ public partial class MainWindow : Window
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
 
-    /// <summary>True while a scroll of the Log list waits for the dispatcher, so a burst of lines scrolls once.</summary>
-    private bool logScrollQueued;
-
     public MainWindow()
     {
         InitializeComponent();
@@ -45,9 +41,6 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
-        viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
-        // The Log tab opens at the newest line, not at the top.
-        LogList.IsVisibleChanged += (_, _) => QueueLogScroll();
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
@@ -283,8 +276,40 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Space on the selected row does what the Play button does.</summary>
+    /// <summary>
+    /// In the table: Space on a part does what the Play button does; on a song row it opens or closes the song. Right opens
+    /// a song, Left closes it (on a part it goes back to its song row).
+    /// </summary>
     private void OnPartsKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
+    {
+        ResultRow? row = viewModel.SelectedResult;
+        switch (eventArgs.Key)
+        {
+            case System.Windows.Input.Key.Space when row is { IsSongRow: true }:
+                eventArgs.Handled = true;
+                viewModel.SetSongOpen(row, !row.IsExpanded);
+                break;
+            case System.Windows.Input.Key.Space:
+                OnPlayKeyDown(sender, eventArgs);
+                break;
+            case System.Windows.Input.Key.Right when row is { IsSongRow: true }:
+                eventArgs.Handled = true;
+                viewModel.SetSongOpen(row, true);
+                break;
+            case System.Windows.Input.Key.Left when row != null:
+                eventArgs.Handled = true;
+                if (viewModel.SongRowOf(row) is { } songRow)
+                {
+                    viewModel.SetSongOpen(songRow, false);
+                    viewModel.SelectedResult = songRow;
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>Space plays the selected part, like the Play button.</summary>
+    private void OnPlayKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
     {
         if (eventArgs.Key != System.Windows.Input.Key.Space)
         {
@@ -296,56 +321,6 @@ public partial class MainWindow : Window
         {
             viewModel.PlayCommand.Execute(null);
         }
-    }
-
-    /// <summary>Keeps the newest log line in view.</summary>
-    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => QueueLogScroll();
-
-    /// <summary>
-    /// Scrolling inside the change event lays the list out before the list has taken the change, which ends the program
-    /// with "An ItemsControl is inconsistent with its items source". So the scroll waits until the change is finished.
-    /// </summary>
-    private void QueueLogScroll()
-    {
-        if (logScrollQueued)
-        {
-            return;
-        }
-
-        logScrollQueued = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, ScrollLogToEnd);
-    }
-
-    private void ScrollLogToEnd()
-    {
-        logScrollQueued = false;
-        if (viewModel.LogLines.Count == 0)
-        {
-            return;
-        }
-
-        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
-        FindScrollViewer(LogList)?.ScrollToEnd();
-    }
-
-    private static ScrollViewer? FindScrollViewer(DependencyObject parent)
-    {
-        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is ScrollViewer scrollViewer)
-            {
-                return scrollViewer;
-            }
-
-            var found = FindScrollViewer(child);
-            if (found != null)
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
@@ -402,33 +377,11 @@ public partial class MainWindow : Window
         viewModel.CancelCommand.Execute(null);
     }
 
-    /// <summary>A double-click on the log's "Report saved in ..." line opens that report folder.</summary>
-    private void OnLogDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
-    {
-        if (LogList.SelectedItem is not string line || !line.StartsWith(MainViewModel.ReportSavedPrefix, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        string folder = line[MainViewModel.ReportSavedPrefix.Length..];
-        string problem = Directory.Exists(folder) ? Dialogs.OpenFolder(folder, "the report folder") : "The report folder does not exist any more.";
-        if (problem.Length > 0)
-        {
-            Dialogs.ShowProblem(problem);
-        }
-    }
-
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
             ApplyLayout(ActualWidth);
-        }
-
-        if (eventArgs.PropertyName == nameof(MainViewModel.RunNotice))
-        {
-            ShowRunNotice();
-            AnnounceChangeOf(RunNoticeText);
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.RunSizeNotice))
@@ -490,60 +443,5 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
             UIElementAutomationPeer.CreatePeerForElement(CardTitleText)?.RaiseNotificationEvent(
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, summary, "RunFinished"));
-    }
-
-    /// <summary>The first sentence of a run notice is bold; the store address in it becomes a link inside its sentence; no other text is turned into a link.</summary>
-    private void ShowRunNotice()
-    {
-        string notice = viewModel.RunNotice;
-        RunNoticeText.Inlines.Clear();
-        int headEnd = FirstSentenceEnd(notice);
-        AddNoticeText(notice[..headEnd], isBold: true);
-        AddNoticeText(notice[headEnd..], isBold: false);
-    }
-
-    /// <summary>The end of the first sentence: after its full stop, or at the end of its line, or of the whole text.</summary>
-    private static int FirstSentenceEnd(string notice)
-    {
-        int stop = notice.IndexOf(". ", StringComparison.Ordinal);
-        int lineEnd = notice.IndexOfAny(['\r', '\n']);
-        if (stop >= 0 && (lineEnd < 0 || stop < lineEnd))
-        {
-            return stop + 1;
-        }
-
-        return lineEnd >= 0 ? lineEnd : notice.Length;
-    }
-
-    private void AddNoticeText(string text, bool isBold)
-    {
-        int position = 0;
-        int found;
-        while ((found = text.IndexOf(ProductInfo.StoreLink, position, StringComparison.Ordinal)) >= 0)
-        {
-            AddNoticeRun(new Run(text[position..found]), isBold);
-            var link = new Hyperlink(new Run(ProductInfo.StoreLink)) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = "Opens this page in your web browser." };
-            link.RequestNavigate += OnNoticeLinkClick;
-            RunNoticeText.Inlines.Add(link);
-            position = found + ProductInfo.StoreLink.Length;
-        }
-
-        AddNoticeRun(new Run(text[position..]), isBold);
-    }
-
-    private void AddNoticeRun(Run run, bool isBold)
-    {
-        run.FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal;
-        RunNoticeText.Inlines.Add(run);
-    }
-
-    private static void OnNoticeLinkClick(object sender, System.Windows.Navigation.RequestNavigateEventArgs eventArgs)
-    {
-        eventArgs.Handled = true;
-        string problem = HelpTexts.OpenWithWindows(ProductInfo.StoreLink);
-        if (problem.Length > 0)
-        {
-            Dialogs.ShowProblem(problem);
-        }
     }
 }

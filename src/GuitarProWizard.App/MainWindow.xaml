@@ -941,190 +941,453 @@
         </Border>
       </Grid>
 
-      <!-- ============ Run area ============ -->
+      <!-- ============ Run area: the notices, then one results card (header, table, details strip, Now playing bar, Details link) ============ -->
       <Grid x:Name="RunArea" Grid.Column="2" Grid.RowSpan="3">
         <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Progress and counts -->
-        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
-          <StackPanel>
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
-                      ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                  <TextBlock Text="Open folder" />
-                </StackPanel>
-              </Button>
-              <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-              <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            </DockPanel>
-            <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
-            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
-                         Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}" />
-            <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
-                      ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SuccessfulCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Failed " /><Run Text="{Binding FailedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding FailedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <!-- While the run goes on: all skipped songs. After it, one chip for each reason below. -->
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
-                      Visibility="{Binding ShowSkippedChip, Converter={StaticResource ShowWhenTrue}}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SkippedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <ItemsControl ItemsSource="{Binding SkippedChips}" IsTabStop="False" AutomationProperties.Name="Skipped songs">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+        <!-- Notices: what needs attention, each with its own button. -->
+        <StackPanel Grid.Row="0">
+          <app:InfoBar Kind="Error" Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
+            <StackPanel>
+              <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
+                         Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
+                         Text="Some of them are on the setting tabs: press the gear at the top right (All settings) to see them." />
+              <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
-                      <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                        <TextBlock><Run Text="{Binding Label, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Songs, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Songs, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                      </StackPanel>
-                    </Border>
+                    <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,2,0,0" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                      Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding CheckCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
-                      Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding UnchangedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                      Visibility="{Binding HasSheetsMissing, Converter={StaticResource ShowWhenTrue}}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SheetsMissingCount, Mode=OneWay, Converter={StaticResource CountUnit}, ConverterParameter=sheet}" /></TextBlock>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                      Visibility="{Binding HasStopped, Converter={StaticResource ShowWhenTrue}}">
-                <StackPanel Orientation="Horizontal">
-                  <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
-                  <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                </StackPanel>
-              </Border>
-            </WrapPanel>
-            <app:InfoBar Kind="Info" Margin="0,12,0,0" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
-              <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-            </app:InfoBar>
-          </StackPanel>
-        </Border>
-
-        <!-- Messages from the last run that need attention -->
-        <StackPanel Grid.Row="1">
-        <!-- Shows while the Watch folder runs: what is watched, and the button that stops it. -->
-        <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
-          <app:InfoBar.Action>
-            <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
-                    ToolTip="Stop watching the songs folder." />
-          </app:InfoBar.Action>
-          <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
-            <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{x:Static viewModels:MainViewModel.WatchingDetail}" />
-          </TextBlock>
-        </app:InfoBar>
-        <app:InfoBar Kind="{Binding RunNoticeKind}">
-          <app:InfoBar.Style>
-            <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding RunNotice}" Value="">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </app:InfoBar.Style>
-          <!-- Filled by MainWindow.ShowRunNotice: the first sentence in bold, and a web address in the text is a link. -->
-          <TextBlock x:Name="RunNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </app:InfoBar>
-        <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
-        <app:InfoBar Kind="Warning">
-          <app:InfoBar.Style>
-            <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </app:InfoBar.Style>
-          <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </app:InfoBar>
+            </StackPanel>
+          </app:InfoBar>
+          <!-- Shows while the Watch folder runs: what is watched, and the buttons that open the last report and stop it. -->
+          <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
+            <app:InfoBar.Action>
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Open last report" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open last report"
+                        ToolTip="Open the folder with the newest report and log." ToolTipService.ShowOnDisabled="True" />
+                <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
+                        ToolTip="Stop watching the songs folder." />
+              </StackPanel>
+            </app:InfoBar.Action>
+            <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+              <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{x:Static viewModels:MainViewModel.WatchingDetail}" />
+            </TextBlock>
+          </app:InfoBar>
+          <app:InfoBar Kind="Info" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
+            <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </app:InfoBar>
+          <ItemsControl ItemsSource="{Binding RunNotices}" IsTabStop="False" AutomationProperties.Name="Notices">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <app:InfoBar Kind="{Binding Kind}">
+                  <app:InfoBar.Action>
+                    <Button Content="{Binding ActionText}" MinWidth="64" Command="{Binding Command}" ToolTip="{Binding ActionHint}"
+                            AutomationProperties.Name="{Binding ActionText}"
+                            Visibility="{Binding HasAction, Converter={StaticResource ShowWhenTrue}}" />
+                  </app:InfoBar.Action>
+                  <app:NoticeText Message="{Binding Text}" />
+                </app:InfoBar>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
+          <app:InfoBar Kind="Warning">
+            <app:InfoBar.Style>
+              <Style TargetType="app:InfoBar" BasedOn="{StaticResource {x:Type app:InfoBar}}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding RunSizeNotice}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </app:InfoBar.Style>
+            <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </app:InfoBar>
         </StackPanel>
 
-        <app:InfoBar Grid.Row="2" Kind="Error"
-                     Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
-          <StackPanel>
-            <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
-            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
-                       Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
-                       Text="Some of them are on the setting tabs: press the gear at the top right (All settings) to see them." />
-            <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </app:InfoBar>
+        <!-- The results card -->
+        <Border x:Name="ResultsCard" Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <!-- Results -->
-        <Border x:Name="ResultsCard" Grid.Row="3" Style="{StaticResource Card}" Padding="6">
-          <TabControl Background="Transparent" BorderThickness="0" AutomationProperties.Name="Results tabs">
-            <TabItem Header="Parts">
-              <DockPanel Margin="4,8,4,4">
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                  <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}" Margin="0,0,24,0"
-                            ToolTip="Hide the parts that worked, so problems are easy to find." />
-                  <CheckBox x:Name="MoreColumns" Content="More columns"
-                            ToolTip="Also show where each part was cut, its repeats, what was left out, and the tracks." Margin="0,0,24,0" />
-                  <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
-                  <Button Content="{Binding PlayButtonText}" Command="{Binding PlayCommand}" MinWidth="64"
-                          ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True" />
-                  <!-- One picture of the selected part's notes and a line for the place in it; click or drag to move, Left and Right keys move one beat. -->
-                  <Grid Margin="12,0,0,0" Width="300" Height="40" VerticalAlignment="Center">
-                    <app:PartPreview x:Name="PartStrip" Preview="{Binding Preview}" Position="{Binding PreviewSeconds, Mode=OneWay}"
-                                     BackgroundBrush="{DynamicResource ControlFillColorDefaultBrush}"
-                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                     NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                     Tracks="{Binding PreviewTracks}"
-                                     LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
-                                     AutomationProperties.Name="Notes of the selected part" KeyDown="OnPartsKeyDown"
-                                     AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
-                                     AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
-                      <!-- What the strip does, then one line per track with the colour of its notes. -->
-                      <app:PartPreview.ToolTip>
-                        <ToolTip DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+            <!-- Header: the sentence (while running "Making files… song 15 of 40", after it the summary), the progress bar, the chips and the two filters. -->
+            <StackPanel Grid.Row="0" Margin="16,12,16,8">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
+                        ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Open folder" />
+                  </StackPanel>
+                </Button>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                <TextBlock x:Name="CardTitleText" Text="{Binding CardTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+              <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,10" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="8" AutomationProperties.Name="Progress"
+                           Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}" />
+              <WrapPanel Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
+                        ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SuccessfulCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="Failed " /><Run Text="{Binding FailedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding FailedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <!-- While the run goes on: all skipped songs. After it, one chip for each reason below. -->
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                        Visibility="{Binding ShowSkippedChip, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="Skipped " /><Run Text="{Binding SkippedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SkippedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding SkippedChips}" IsTabStop="False" AutomationProperties.Name="Skipped songs">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
+                        <StackPanel Orientation="Horizontal">
+                          <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
+                          <TextBlock><Run Text="{Binding Label, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Songs, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Songs, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding CheckCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                        Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding UnchangedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        Visibility="{Binding HasSheetsMissing, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SheetsMissingCount, Mode=OneWay, Converter={StaticResource CountUnit}, ConverterParameter=sheet}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        Visibility="{Binding HasStopped, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                    <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+              <WrapPanel Margin="0,4,0,0">
+                <WrapPanel.Style>
+                  <Style TargetType="WrapPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding ShowCounts}" Value="True" />
+                          <Condition Binding="{Binding IsRunning}" Value="False" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible" />
+                      </MultiDataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </WrapPanel.Style>
+                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="0,0,24,0"
+                          ToolTip="Hide the songs that were left out, so the songs that were made are easy to see." />
+                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}"
+                          ToolTip="Hide the songs that worked, so problems are easy to find." />
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- The table: one row for each song (its parts open under it) and a row for each part with a play icon. -->
+            <Grid Grid.Row="1" Margin="8,0,8,0">
+              <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}">
+                  <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
+                  <TextBlock Text="Finished so far" FontWeight="SemiBold" />
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Results table"
+                          SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
+                          PreviewKeyDown="OnPartsKeyDown" Background="Transparent" BorderThickness="0"
+                          HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
+                          MinRowHeight="{StaticResource TableRowHeight}">
+                  <!-- Greyed once a setting changed after these results were made. -->
+                  <DataGrid.Style>
+                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResultsAreStale}" Value="True">
+                          <Setter Property="Opacity" Value="0.45" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </DataGrid.Style>
+                  <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                      <Setter Property="AutomationProperties.Name" Value="{Binding Path=., Mode=OneWay}" />
+                      <Style.Triggers>
+                        <!-- A song row stands out from its parts. -->
+                        <DataTrigger Binding="{Binding IsSongRow}" Value="True">
+                          <Setter Property="FontWeight" Value="SemiBold" />
+                          <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </DataGrid.RowStyle>
+                  <DataGrid.Columns>
+                    <!-- The arrow of a song row, or the play icon of a part row. Neither takes the keyboard: the arrow keys and Space work on the row. -->
+                    <DataGridTemplateColumn Header="" Width="44" IsReadOnly="True">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <Grid>
+                            <Button Width="28" Height="28" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                                    Background="Transparent" BorderThickness="0"
+                                    Command="{Binding DataContext.ToggleSongCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding PartText, StringFormat=Show or hide the parts of {0}}"
+                                    ToolTip="Show or hide the parts of this song."
+                                    Visibility="{Binding HasParts, Converter={StaticResource ShowWhenTrue}}">
+                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12" Text="&#xE76C;">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <Setter Property="Text" Value="&#xE70D;" />
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                            </Button>
+                            <Button Width="28" Height="28" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                                    Command="{Binding DataContext.PlayRowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding PlayButtonName}" ToolTip="{Binding PlayButtonName}"
+                                    Visibility="{Binding CanPlay, Converter={StaticResource ShowWhenTrue}}">
+                              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12" Text="{Binding PlayGlyph}" />
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <!-- A song's name (the whole path, folders included, is in the tooltip), or the number of a part. -->
+                    <DataGridTextColumn Header="Song / part" Binding="{Binding PartText}" Width="230">
+                      <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="ToolTip" Value="{Binding File}" />
+                          <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                        </Style>
+                      </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" Width="Auto" />
+                    <!-- "5 parts" on a song row, the section on a part row; the plain reason on a song that has no parts. Failed reasons show in full. -->
+                    <DataGridTextColumn Header="Section" Binding="{Binding SectionText}" Width="*">
+                      <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="ToolTip" Value="{Binding SectionText}" />
+                          <Setter Property="TextWrapping" Value="Wrap" />
+                          <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                          <Setter Property="MaxHeight" Value="40" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                              <Setter Property="MaxHeight" Value="Infinity" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <!-- The status: an icon and its word. -->
+                    <DataGridTemplateColumn Header="Status" Width="150" IsReadOnly="True">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusIcon" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" />
+                            <TextBlock x:Name="StatusWord" Text="{Binding Status}" VerticalAlignment="Center" />
+                          </StackPanel>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="Good">
+                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE73E;" />
+                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="Neutral">
+                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE73E;" />
+                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="Check">
+                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE7BA;" />
+                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
+                              <Setter TargetName="StatusWord" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="Failed">
+                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xEA39;" />
+                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
+                              <Setter TargetName="StatusWord" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                              <Setter TargetName="StatusWord" Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="Auto" />
+                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="Auto" />
+                  </DataGrid.Columns>
+                </DataGrid>
+              </DockPanel>
+              <TextBlock Text="{x:Static viewModels:MainViewModel.StaleResultsText}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                         Margin="0,32,0,0" Padding="12,6" FontWeight="SemiBold" IsHitTestVisible="False"
+                         Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                         Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
+              <!-- Says what to do before the first run, what happened after a run or a delete, or that no song failed -->
+              <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                         MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
+                         Text="{Binding EmptyTableText}" />
+              <!-- The key choices: the Choose keys button of the notice opens them in place of the table. -->
+              <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Visibility="{Binding IsKeysViewOpen, Converter={StaticResource ShowWhenTrue}}">
+                <DockPanel Margin="8,0,8,0" AutomationProperties.Name="Choose keys">
+                  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Width="32" Height="32" Margin="0,0,8,0"
+                            AutomationProperties.Name="Back to the results" Command="{Binding CloseKeysViewCommand}" ToolTip="Back to the results." />
+                    <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
+                               Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in is one you picked earlier." />
+                  </DockPanel>
+                  <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
+                          Command="{Binding MoveChosenSongsCommand}"
+                          ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />
+                  <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False" AutomationProperties.Name="Songs with an unclear key"
+                            Background="Transparent" BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                      <DataGridTemplateColumn Header="Song" IsReadOnly="True" MaxWidth="360">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <StackPanel>
+                              <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding InfoText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTemplateColumn Header="Key">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <Grid>
+                              <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}" ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="This song was already moved to its key."
+                                        AutomationProperties.Name="Choose the key"
+                                        SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
+                              <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->
+                              <TextBlock Text="Choose the key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"
+                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding ChosenKey}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                            </Grid>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </DockPanel>
+              </Border>
+            </Grid>
+
+            <!-- The details strip: the other columns of the selected row. -->
+            <Border Grid.Row="2" Margin="16,8,16,0" Padding="12,6" MaxHeight="96" CornerRadius="{StaticResource ControlRadius}"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" AutomationProperties.Name="Details of the selected row"
+                    Visibility="{Binding HasSelectedDetails, Converter={StaticResource ShowWhenTrue}}">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding SelectedDetails}" IsTabStop="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}">
+                        <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Value, Mode=OneWay}" />
+                      </TextBlock>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+
+            <!-- The Now playing bar: fixed height and fixed places, so it never wraps or moves with the window width. -->
+            <Border Grid.Row="3" Height="64" Margin="0,8,0,0" Padding="16,0" BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="40" />
+                  <ColumnDefinition Width="200" />
+                  <ColumnDefinition Width="*" MinWidth="120" />
+                  <ColumnDefinition Width="112" />
+                </Grid.ColumnDefinitions>
+                <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
+                <Button Grid.Column="0" Style="{StaticResource IconButton}" Width="40" Height="40" Content="&#xE768;"
+                        Command="{Binding PlayCommand}" AutomationProperties.Name="{Binding PlayButtonText}"
+                        ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True">
+                  <Button.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPlayingSound}" Value="True">
+                          <Setter Property="Content" Value="&#xE71A;" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Resources>
+                </Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                  <TextBlock Text="{Binding NowPlayingTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
+                  <TextBlock Text="{Binding NowPlayingDetail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingDetail}" />
+                </StackPanel>
+                <!-- One picture of the selected part's notes and a line for the place in it; click or drag to move, Left and Right keys move one beat. -->
+                <Grid Grid.Column="2" Margin="12,0" Height="40" VerticalAlignment="Center">
+                  <app:PartPreview x:Name="PartStrip" Preview="{Binding Preview}" Position="{Binding PreviewSeconds, Mode=OneWay}"
+                                   BackgroundBrush="{DynamicResource ControlFillColorDefaultBrush}"
+                                   BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                   NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                   Tracks="{Binding PreviewTracks}"
+                                   LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                                   AutomationProperties.Name="Notes of the selected part" KeyDown="OnPlayKeyDown"
+                                   AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
+                                   AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
+                    <!-- What the strip does, then one line per track with the colour of its notes. -->
+                    <app:PartPreview.ToolTip>
+                      <ToolTip DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
                         <StackPanel MaxWidth="340">
                           <TextBlock Text="{x:Static viewModels:MainViewModel.PreviewToolTip}" TextWrapping="Wrap" />
                           <ItemsControl Margin="0,6,0,0"
@@ -1139,180 +1402,27 @@
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
                         </StackPanel>
-                        </ToolTip>
-                      </app:PartPreview.ToolTip>
-                    </app:PartPreview>
-                    <TextBlock Text="{Binding PreviewHint}" Style="{StaticResource Caption}" IsHitTestVisible="False"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
-                  </Grid>
-                  <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80">
-                    <Run Text="{Binding PreviewTimeText, Mode=OneWay}" />
-                    <Run Text="{Binding PreviewJumpHint, Mode=OneWay}" FontSize="12" />
-                  </TextBlock>
-                  <!-- The one place for Play messages; long text is cut with "..." and shown whole in the tooltip. -->
-                  <TextBlock Text="{Binding PlayStatus}" ToolTip="{Binding PlayStatus}" VerticalAlignment="Center" Margin="12,0,0,0"
-                             MaxWidth="420" TextTrimming="CharacterEllipsis" />
-                </WrapPanel>
-                <Grid>
-                <!-- Status and notes come right after File and Part, so they are visible without scrolling sideways. -->
-                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Results table"
-                          SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
-                          PreviewKeyDown="OnPartsKeyDown"
-                          HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
-                          MinRowHeight="{StaticResource TableRowHeight}">
-                  <!-- Greyed once a setting changed after these results were made. -->
-                  <DataGrid.Style>
-                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding ResultsAreStale}" Value="True">
-                          <Setter Property="Opacity" Value="0.45" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </DataGrid.Style>
-                  <DataGrid.Columns>
-                    <!-- The song's name comes first; the whole path (folders included) is in the tooltip. -->
-                    <DataGridTextColumn Header="Song" Binding="{Binding SongName}" MaxWidth="260">
-                      <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                          <Setter Property="ToolTip" Value="{Binding File}" />
-                          <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                        </Style>
-                      </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="Part" Binding="{Binding PartText}" />
-                    <DataGridTextColumn Header="Status" Binding="{Binding Status}">
-                      <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
-                              <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                              <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
-                              <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                              <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    <!-- Notes wrap to two lines; the reason a song failed is shown in full. -->
-                    <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" MaxWidth="420">
-                      <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                          <Setter Property="ToolTip" Value="{Binding Notes}" />
-                          <Setter Property="TextWrapping" Value="Wrap" />
-                          <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                          <Setter Property="MaxHeight" Value="40" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
-                              <Setter Property="MaxHeight" Value="Infinity" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" />
-                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" />
-                    <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" />
-                    <DataGridTextColumn Header="Section" Binding="{Binding Section}" />
-                    <DataGridTextColumn Header="New files" Binding="{Binding FileNames}" />
-                    <DataGridTextColumn Header="Cut at" Binding="{Binding CutReason}"
-                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
-                    <DataGridTextColumn Header="Repeats" Binding="{Binding Patterns}"
-                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
-                    <DataGridTextColumn Header="Left-out repeats" Binding="{Binding RemovedDuplicates}"
-                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
-                    <DataGridTextColumn Header="Same as" Binding="{Binding SameAs}"
-                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
-                    <DataGridTextColumn Header="Tracks" Binding="{Binding Tracks}"
-                                        Visibility="{Binding Source={x:Reference MoreColumns}, Path=IsChecked, Converter={StaticResource ShowWhenTrue}}" />
-                  </DataGrid.Columns>
-                </DataGrid>
-                <TextBlock Text="{x:Static viewModels:MainViewModel.StaleResultsText}" HorizontalAlignment="Center" VerticalAlignment="Top"
-                           Margin="0,32,0,0" Padding="12,6" FontWeight="SemiBold" IsHitTestVisible="False"
-                           Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                           Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
-                <!-- Says what to do before the first run, what happened after a run or a delete, or that no part failed -->
-                <TextBlock Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                           MaxWidth="420" Margin="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
-                           Text="{Binding EmptyTableText}" />
+                      </ToolTip>
+                    </app:PartPreview.ToolTip>
+                  </app:PartPreview>
+                  <TextBlock Text="{Binding PreviewHint}" Style="{StaticResource Caption}" IsHitTestVisible="False"
+                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
                 </Grid>
-              </DockPanel>
-            </TabItem>
-            <TabItem Header="Keys" Visibility="{Binding HasKeyChoices, Converter={StaticResource ShowWhenTrue}}">
-              <DockPanel Margin="4,8,4,4">
-                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
-                           Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in is one you picked earlier." />
-                <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
-                        Command="{Binding MoveChosenSongsCommand}"
-                        ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />
-                <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False" AutomationProperties.Name="Songs with an unclear key"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
-                  <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Song" IsReadOnly="True" MaxWidth="360">
-                      <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                          <StackPanel>
-                            <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding InfoText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                          </StackPanel>
-                        </DataTemplate>
-                      </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Key">
-                      <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                          <Grid>
-                            <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}" ToolTipService.ShowOnDisabled="True"
-                                      ToolTip="This song was already moved to its key."
-                                      AutomationProperties.Name="Choose the key"
-                                      SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
-                            <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->
-                            <TextBlock Text="Choose the key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-                              <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                  <Setter Property="Visibility" Value="Collapsed" />
-                                  <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ChosenKey}" Value="">
-                                      <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </TextBlock.Style>
-                            </TextBlock>
-                          </Grid>
-                        </DataTemplate>
-                      </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                  </DataGrid.Columns>
-                </DataGrid>
-              </DockPanel>
-            </TabItem>
-            <TabItem Header="Log">
-              <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Margin="4,8,4,4" Background="Transparent" MouseDoubleClick="OnLogDoubleClick" AutomationProperties.Name="Log"
-                       ToolTip="Double-click the &quot;Report saved in&quot; line to open that report folder."
-                       FontFamily="Cascadia Mono, Consolas" FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                  <!-- A long log line wraps instead of running out at the window edge. -->
-                  <DataTemplate>
-                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-                <ListBox.ItemContainerStyle>
-                  <!-- Log lines are compact; the theme's list rows are made for touch and too tall for a log. -->
-                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                    <Setter Property="MinHeight" Value="0" />
-                    <Setter Property="Padding" Value="8,2" />
-                  </Style>
-                </ListBox.ItemContainerStyle>
-              </ListBox>
-            </TabItem>
-          </TabControl>
+                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                  <TextBlock Text="{Binding PreviewTimeText}" TextAlignment="Right" />
+                  <TextBlock Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- The log of the run opens on its own page. -->
+            <Border Grid.Row="4" Padding="16,6,16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+              <TextBlock>
+                <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
+              </TextBlock>
+            </Border>
+          </Grid>
         </Border>
       </Grid>
     </Grid>

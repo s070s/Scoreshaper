@@ -42,7 +42,7 @@ public sealed partial class MainViewModel : IDisposable
         "Settings stay locked until you stop; keep this window open.";
 
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
-    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : FilesText;
+    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : IsRunning && !IsMovingResults && RunningTitle.Length > 0 ? RunningTitle : FilesText;
 
     private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
 
@@ -112,8 +112,9 @@ public sealed partial class MainViewModel : IDisposable
         EmptyResultsText = FirstRunText;
         DoneLabel = DoneWord;
         HasRun = true;
-        RunNoticeIsError = false;
-        RunNotice = "";
+        RunNotices.Clear();
+        IsKeysViewOpen = false;
+        LastReportFolder = "";
     }
 
     private void StopWatching()
