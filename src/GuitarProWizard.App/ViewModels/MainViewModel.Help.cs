@@ -12,7 +12,8 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ShowQuickStart()
     {
-        var extras = new PageExtras { Links = [new PageLink("Open the full user guide", OpenGuide)] };
+        // The link comes after the first paragraph, so it is seen without scrolling.
+        var extras = new PageExtras { Links = [new PageLink("Open the full user guide", OpenGuide)], LinksAfterBlock = 1 };
         Dialogs.ShowText("Quick start", HelpTexts.Read(HelpTexts.QuickStart), extras);
     }
 

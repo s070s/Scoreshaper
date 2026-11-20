@@ -42,7 +42,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Box" Padding="2,4" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+          <Border x:Name="Box" Margin="-1,0,0,0" Padding="0,4" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
             <ContentPresenter x:Name="Label" TextElement.Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
           </Border>
           <ControlTemplate.Triggers>
