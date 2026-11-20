@@ -127,7 +127,7 @@ public sealed class BatchProcessor
             }
 
             var statusesBefore = reports.Select(report => report.Status).ToArray();
-            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log);
+            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log, register != null);
             if (register != null)
             {
                 LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, register, previewOnly, log);

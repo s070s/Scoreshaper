@@ -79,6 +79,57 @@ public sealed class AcrossSongsTests : IDisposable
     }
 
     [Fact]
+    public async Task SameMusicSong_WhenTheKeptFileIsRemovedByAcrossSongs_DoesNotNameADeletedFile()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{Riff} |");
+        WriteSong(input, "c.gp", $"{Riff} | {OtherRiff} |");
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Library.SkipSameMusic = true;
+        settings.Duplicates.Keep = KeepWhichCopies.Last;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        // Keep = Last keeps song c's riff; a's file is deleted, so b must not point to it.
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal("Same music as a.gp.", songB.Reason);
+        Assert.DoesNotContain(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories), path => Path.GetFileName(path).StartsWith("a ", StringComparison.Ordinal));
+        string log = File.ReadAllText(Path.Combine(result.ReportFolder, ReportWriter.LogFileName));
+        Assert.Contains("Skipped: b.gp — Same music as a.gp.", log);
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_KeptPartWithASkippedFirstFile_NamesAFileThatWasWritten()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await Run(input, output, OutputFormat.GuitarProAndMidi);
+        // The Guitar Pro file stays (so it is skipped next time); the MIDI file is written again.
+        File.Delete(PartRegister.IndexPath(output));
+        foreach (string midi in Directory.GetFiles(output, "*.mid", SearchOption.AllDirectories))
+        {
+            File.Delete(midi);
+        }
+
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} |");
+        var second = await Run(input, output, OutputFormat.GuitarProAndMidi);
+
+        var songA = second.Files.Single(file => file.RelativePath == "a.gp").Parts.Single();
+        var songB = second.Files.Single(file => file.RelativePath == "b.gp").Parts.Single();
+        Assert.StartsWith("a - Guitar - bar 001.gp", songA.Outputs[0]);
+        Assert.EndsWith("(exists, skipped)", songA.Outputs[0]);
+        Assert.Equal("Same music as a.gp · Guitar Part 1, saved as a - Guitar - bar 001.mid.", songB.Reason);
+    }
+
+    [Fact]
     public async Task OneBarRiffs_LaterRun_RemembersTheRiffsOfEarlierRuns()
     {
         string input = Path.Combine(temp.Path, "in");
@@ -117,11 +168,12 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(["a - Guitar - bar 001.gp", "a - Guitar - bar 002.gp"], files.Select(Path.GetFileName).Order());
     }
 
-    private static async Task<BatchResult> Run(string input, string output)
+    private static async Task<BatchResult> Run(string input, string output, OutputFormat format = OutputFormat.GuitarPro)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
         settings.Input.InputFolder = input;
         settings.Output.OutputFolder = output;
+        settings.Output.Format = format;
         return await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
     }
 

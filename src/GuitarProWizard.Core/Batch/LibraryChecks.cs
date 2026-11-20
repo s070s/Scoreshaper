@@ -71,7 +71,7 @@ public static class LibraryChecks
     /// such a song counts as skipped and, in Process, the files it wrote in this run are deleted. Preview never deletes:
     /// its file list only names the files Process would write, which may be older files already on disk.
     /// </summary>
-    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log)
+    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log, bool acrossSongsFollows = false)
     {
         var groups = reports
             .Where(report => report.Facts != null && report.Facts.MusicFingerprint.Length > 0)
@@ -92,7 +92,11 @@ public static class LibraryChecks
                 if (skipSameMusic)
                 {
                     SkipAsSameMusic(report, ordered[0], previewOnly);
-                    log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+                    // "Also across songs" may still delete the original's files, so it writes this line when it is done.
+                    if (!acrossSongsFollows)
+                    {
+                        log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+                    }
                 }
             }
         }
@@ -122,14 +126,20 @@ public static class LibraryChecks
     /// <summary>The first file the song's written parts have ("and 2 more parts" when it has several), or "" when it wrote none.</summary>
     private static string SavedAsText(FileReport report)
     {
-        var written = report.Parts.Where(part => IsWritten(part) && part.Outputs.Count > 0).ToList();
+        var written = report.Parts.Where(part => IsWritten(part) && FirstSavedFileName(part).Length > 0).ToList();
         if (written.Count == 0)
         {
             return "";
         }
 
-        string firstFile = Path.GetFileName(written[0].Outputs[0]);
-        return written.Count == 1 ? firstFile : $"{firstFile} and {written.Count - 1} more parts";
+        string firstFile = FirstSavedFileName(written[0]);
+        int others = written.Count - 1;
+        return others switch
+        {
+            0 => firstFile,
+            1 => $"{firstFile} and 1 more part",
+            _ => $"{firstFile} and {others} more parts",
+        };
     }
 
     /// <summary>
@@ -147,7 +157,7 @@ public static class LibraryChecks
             }
 
             // A kept part that itself was left out because another song has the music points to where that music is saved.
-            string savedAs = IsWritten(kept) && kept.Outputs.Count > 0 ? Path.GetFileName(kept.Outputs[0]) : "";
+            string savedAs = IsWritten(kept) ? FirstSavedFileName(kept) : "";
             part.Reason = kept.SkippedAcrossSongs ? kept.Reason : SameMusicReason(part.SameAs, savedAs);
         }
     }
@@ -177,7 +187,7 @@ public static class LibraryChecks
 
             string savedAs = earlierRun != null
                 ? register.EarlierRunFileName(group.Key.InstrumentKey, group.Key.MusicKey)
-                : FirstFileName(kept[0].Part);
+                : FirstSavedFileName(kept[0].Part);
             foreach (var (report, part) in ordered.Where(entry => !kept.Contains(entry)))
             {
                 bool wasWritten = IsWritten(part);
@@ -194,11 +204,27 @@ public static class LibraryChecks
             NameKeptParts(report);
         }
 
+        NameKeptSongs(reports, log);
+
         foreach (var report in reports.Where(HasNoWrittenPartLeft))
         {
             // The song was "Done" when its parts were written; now none is left, so it counts as skipped, as in a run that knew from the start.
             report.Status = FileStatus.Skipped;
             report.Reason = report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
+            log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
+        }
+    }
+
+    /// <summary>
+    /// Songs skipped as the same music as another song say where that music is saved. This is settled only now, because the
+    /// check above may have removed files of the original; the songs' log lines are written here.
+    /// </summary>
+    private static void NameKeptSongs(FileReport[] reports, RunLog log)
+    {
+        foreach (var report in reports.Where(report => report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0))
+        {
+            var original = reports.FirstOrDefault(other => other.RelativePath == report.SameMusicAs);
+            report.Reason = SameMusicReason(report.SameMusicAs, original == null ? "" : SavedAsText(original));
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
         }
     }
@@ -229,7 +255,12 @@ public static class LibraryChecks
         part.Reason = SameMusicReason(original, savedAs);
     }
 
-    private static string FirstFileName(PartReport part) => part.Outputs.Count > 0 ? Path.GetFileName(part.Outputs[0]) : "";
+    /// <summary>The name of the part's first file that was really written (not a "exists, skipped" entry), or "".</summary>
+    private static string FirstSavedFileName(PartReport part)
+    {
+        string? file = part.Outputs.FirstOrDefault(output => !PartWriter.IsSkippedOutputText(output));
+        return file == null ? "" : Path.GetFileName(file);
+    }
 
     private static string? MusicTextOrNull(string path)
     {

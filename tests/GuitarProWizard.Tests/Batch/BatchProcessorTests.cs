@@ -445,6 +445,27 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task SameMusicSong_OriginalWithTwoParts_SaysAndOneMorePart()
+    {
+        string songs = Path.Combine(root, "same-two-parts");
+        Directory.CreateDirectory(songs);
+        foreach (string name in new[] { "a.gp", "b.gp" })
+        {
+            File.WriteAllBytes(Path.Combine(songs, name), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 3, 5, 7, 8, 10, 12)));
+        }
+
+        var settings = SettingsFor("Every 4 bars");
+        settings.Input.InputFolder = songs;
+        settings.Library.SkipSameMusic = true;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.EndsWith(" and 1 more part.", songB.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task DefaultPreset_RemovesDuplicates()
     {
         var result = await new BatchProcessor().RunAsync(SettingsFor(BuiltInPresets.DefaultPresetName), false, null, CancellationToken.None);

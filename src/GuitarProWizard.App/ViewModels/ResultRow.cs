@@ -23,8 +23,8 @@ public sealed class ResultRow
     /// <summary>The instrument (family or track) when each gets its own files, otherwise "".</summary>
     public string Group { get; init; } = "";
 
-    /// <summary>The Part cell: the part's number ("Guitars 3" when the output is per instrument), or "(song)" for a row about the whole song (for example one that failed).</summary>
-    public string PartText => Part.Length == 0 ? SongRowText : Group.Length > 0 ? $"{Group} {Part}" : Part;
+    /// <summary>The Part cell: the part's number ("Guitar · 3" when the output is per instrument), or "(song)" for a row about the whole song (for example one that failed).</summary>
+    public string PartText => Part.Length == 0 ? SongRowText : Group.Length > 0 ? $"{Group} · {Part}" : Part;
 
     public string OriginalBars { get; init; } = "";
     public string Section { get; init; } = "";

@@ -40,7 +40,7 @@ public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> C
         var blocks = repeatList
             .GroupBy(repeat => BarRanges.Describe(repeat.CopyOf.Select(toOriginal).ToList()))
             .Select(copies => $"{Count(copies.Count(), "repeat", "repeats")} of {copies.Key}");
-        int barCount = BarsOf(repeatList, toOriginal).Count;
+        int barCount = repeatList.SelectMany(repeat => repeat.Bars).Distinct().Count();
         return $"{Count(barCount, "bar", "bars")} left out: {string.Join(", ", blocks)}";
     }
 
