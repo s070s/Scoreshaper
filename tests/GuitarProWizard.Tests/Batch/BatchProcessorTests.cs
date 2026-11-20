@@ -79,6 +79,8 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal(["1-4", "9-12"], parts.Select(part => part.OriginalBars));
         Assert.Equal("", parts[0].RemovedDuplicates);
         Assert.StartsWith("bars 5-8 left out", parts[1].RemovedDuplicates);
+        Assert.Equal("", parts[0].LeftOutSummary);
+        Assert.Equal("4 bars left out: 1 repeat of bars 1-4", parts[1].LeftOutSummary);
     }
 
     [Theory]

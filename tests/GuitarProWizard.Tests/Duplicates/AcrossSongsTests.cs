@@ -52,10 +52,30 @@ public sealed class AcrossSongsTests : IDisposable
         // The silent bar is no part at all; the riff's repeat inside song a is left out there.
         Assert.Equal([FileStatus.Success, FileStatus.Skipped], songA.Parts.Select(part => part.Status));
         Assert.Equal("Part 1", songA.Parts[1].SameAs);
+        Assert.Equal("Same music as Part 1, saved as a - Guitar - bar 001.gp.", songA.Parts[1].Reason);
         // Song b plays the same riff two frets higher: left out, pointing to song a; its new riff stays.
         Assert.Equal([FileStatus.Skipped, FileStatus.Success], songB.Parts.Select(part => part.Status));
         Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
         Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+        // The reason says where the kept riff is saved.
+        Assert.Equal($"Same music as {songB.Parts[0].SameAs}, saved as a - Guitar - bar 001.gp.", songB.Parts[0].Reason);
+    }
+
+    [Fact]
+    public async Task OneBarRiffs_PartLeftOutAsACopyOfAPartThatIsLeftOutToo_PointsToTheSavedFile()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} | {OtherRiff} | {SilentBar} | {RiffTwoFretsUp} |");
+        var result = await Run(input, output);
+
+        // Part 1 of song b is song a's riff; part 3 repeats part 1, so it points to the same saved file.
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal("Part 1", songB.Parts[2].SameAs);
+        Assert.Equal(songB.Parts[0].Reason, songB.Parts[2].Reason);
+        Assert.EndsWith("saved as a - Guitar - bar 001.gp.", songB.Parts[2].Reason);
     }
 
     [Fact]
@@ -78,6 +98,7 @@ public sealed class AcrossSongsTests : IDisposable
         // Song b's first riff was kept by the first run.
         var songB = second.Files.Single(file => file.RelativePath == "b.gp");
         Assert.StartsWith("a.gp", songB.Parts[0].SameAs);
+        Assert.Equal($"Same music as {songB.Parts[0].SameAs}, saved as a - Guitar - bar 001.gp.", songB.Parts[0].Reason);
         Assert.Equal(FileStatus.Success, songB.Parts[1].Status);
         Assert.True(File.Exists(PartRegister.IndexPath(output)));
     }

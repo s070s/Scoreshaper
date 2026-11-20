@@ -296,6 +296,8 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Equal(FileStatus.Skipped, files[1].Status);
         Assert.Equal("a.gp", files[2].SameMusicAs);
         Assert.Equal(FileStatus.Skipped, files[2].Status);
+        string keptFile = Path.GetFileName(files[0].Parts.Single().Outputs[0]);
+        Assert.Equal($"Same music as a.gp, saved as {keptFile}.", files[2].Reason);
         Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
     }
 

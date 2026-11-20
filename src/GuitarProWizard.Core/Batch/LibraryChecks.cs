@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -90,14 +91,14 @@ public static class LibraryChecks
                 report.SameMusicAs = ordered[0].RelativePath;
                 if (skipSameMusic)
                 {
-                    SkipAsSameMusic(report, previewOnly);
+                    SkipAsSameMusic(report, ordered[0], previewOnly);
                     log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
                 }
             }
         }
     }
 
-    private static void SkipAsSameMusic(FileReport report, bool previewOnly)
+    private static void SkipAsSameMusic(FileReport report, FileReport original, bool previewOnly)
     {
         if (!previewOnly)
         {
@@ -111,7 +112,44 @@ public static class LibraryChecks
 
         report.Parts.Clear();
         report.Status = FileStatus.Skipped;
-        report.Reason = $"Same music as {report.SameMusicAs}.";
+        report.Reason = SameMusicReason(report.SameMusicAs, SavedAsText(original));
+    }
+
+    /// <summary>"Same music as X." or, when the kept file is known, "Same music as X, saved as Y.".</summary>
+    public static string SameMusicReason(string original, string savedAs) =>
+        savedAs.Length > 0 ? $"Same music as {original}, saved as {savedAs}." : $"Same music as {original}.";
+
+    /// <summary>The first file the song's written parts have ("and 2 more parts" when it has several), or "" when it wrote none.</summary>
+    private static string SavedAsText(FileReport report)
+    {
+        var written = report.Parts.Where(part => IsWritten(part) && part.Outputs.Count > 0).ToList();
+        if (written.Count == 0)
+        {
+            return "";
+        }
+
+        string firstFile = Path.GetFileName(written[0].Outputs[0]);
+        return written.Count == 1 ? firstFile : $"{firstFile} and {written.Count - 1} more parts";
+    }
+
+    /// <summary>
+    /// A part left out because an earlier part of the same song has the same music names the file that part was saved
+    /// as (nothing is named when that part was not written). Safe to call again after the run's other checks.
+    /// </summary>
+    public static void NameKeptParts(FileReport report)
+    {
+        foreach (var part in report.Parts.Where(part => part.Status == FileStatus.Skipped && !part.SkippedAcrossSongs && part.SameAs.Length > 0))
+        {
+            var kept = report.Parts.FirstOrDefault(other => other.Group == part.Group && DuplicateRemover.PartNamePrefix + other.PartNumber == part.SameAs);
+            if (kept == null)
+            {
+                continue;
+            }
+
+            // A kept part that itself was left out because another song has the music points to where that music is saved.
+            string savedAs = IsWritten(kept) && kept.Outputs.Count > 0 ? Path.GetFileName(kept.Outputs[0]) : "";
+            part.Reason = kept.SkippedAcrossSongs ? kept.Reason : SameMusicReason(part.SameAs, savedAs);
+        }
     }
 
     /// <summary>
@@ -137,15 +175,23 @@ public static class LibraryChecks
                 continue;
             }
 
+            string savedAs = earlierRun != null
+                ? register.EarlierRunFileName(group.Key.InstrumentKey, group.Key.MusicKey)
+                : FirstFileName(kept[0].Part);
             foreach (var (report, part) in ordered.Where(entry => !kept.Contains(entry)))
             {
                 bool wasWritten = IsWritten(part);
-                SkipAsSamePart(part, original, previewOnly);
+                SkipAsSamePart(part, original, savedAs, previewOnly);
                 if (wasWritten)
                 {
                     log.Write($"Skipped: {PartRegister.Describe(report.RelativePath, part.Group, part.PartNumber)} — {part.Reason}");
                 }
             }
+        }
+
+        foreach (var report in reports)
+        {
+            NameKeptParts(report);
         }
 
         foreach (var report in reports.Where(HasNoWrittenPartLeft))
@@ -166,7 +212,7 @@ public static class LibraryChecks
     private static string Describe((FileReport Report, PartReport Part) entry) =>
         PartRegister.Describe(entry.Report.RelativePath, entry.Part.Group, entry.Part.PartNumber);
 
-    private static void SkipAsSamePart(PartReport part, string original, bool previewOnly)
+    private static void SkipAsSamePart(PartReport part, string original, string savedAs, bool previewOnly)
     {
         if (!previewOnly)
         {
@@ -180,8 +226,10 @@ public static class LibraryChecks
         part.Status = FileStatus.Skipped;
         part.SkippedAcrossSongs = true;
         part.SameAs = original;
-        part.Reason = $"Same music as {original}.";
+        part.Reason = SameMusicReason(original, savedAs);
     }
+
+    private static string FirstFileName(PartReport part) => part.Outputs.Count > 0 ? Path.GetFileName(part.Outputs[0]) : "";
 
     private static string? MusicTextOrNull(string path)
     {
