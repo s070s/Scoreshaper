@@ -166,7 +166,7 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
 
             lastLineTime = DateTime.Now;
             Console.WriteLine($"{value.FilesDone} / {value.FilesTotal}  {value.Fraction:P0}  elapsed {TimeEstimator.FormatDuration(value.Elapsed)}  " +
-                $"{value.TimeLeftText}  ok {value.Successful} failed {value.Failed} skipped {value.Skipped}");
+                $"{value.TimeLeftText}  done {value.Successful} failed {value.Failed} skipped {value.Skipped}");
         }
     }
 }

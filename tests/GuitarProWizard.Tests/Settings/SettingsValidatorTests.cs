@@ -209,10 +209,12 @@ public sealed class SettingsValidatorTests : IDisposable
         settings.Match.MinimumPatternBars = 8;
         settings.Match.MaximumPatternBars = 4;
         settings.Duplicates.CopiesToKeep = 0;
+        settings.Match.SimilarityPercent = 10;
         var problems = SettingsValidator.Validate(settings);
 
         Assert.Equal("Longest repeat must be at least the shortest repeat.", Assert.Single(problems, problem => problem.Field == "Match.MaximumPatternBars").Message);
         Assert.Equal("Repeats to keep must be between 1 and 99.", Assert.Single(problems, problem => problem.Field == "Duplicates.CopiesToKeep").Message);
+        Assert.Equal("How alike must be between 50 and 100.", Assert.Single(problems, problem => problem.Field == "Match.SimilarityPercent").Message);
     }
 
     [Fact]

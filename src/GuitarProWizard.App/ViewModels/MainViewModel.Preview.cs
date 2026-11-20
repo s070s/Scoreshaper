@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     private bool switchPending;
 
     /// <summary>The strip's tooltip.</summary>
-    public const string PreviewToolTip = "Every note of the selected part, one colour per track. Click or drag to move the line; Left and Right keys move one beat.";
+    public const string PreviewToolTip = "Every note of the selected part, one colour per track; click or drag to move the line, arrow keys move one beat.";
 
     private const string TimeSeparator = " / ";
 

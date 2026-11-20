@@ -213,7 +213,7 @@ public static class SettingsValidator
 
     private static void CheckMatch(MatchSettings match, List<SettingsProblem> problems)
     {
-        CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent,
+        CheckRange(problems, "Match.SimilarityPercent", "How alike", match.SimilarityPercent,
             SettingRules.LowestSimilarityPercent, SettingRules.HighestSimilarityPercent);
         CheckNumber(problems, "Match.MinimumPatternBars", match.MinimumPatternBars);
         CheckNumber(problems, "Match.MaximumPatternBars", match.MaximumPatternBars);

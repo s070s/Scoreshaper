@@ -58,19 +58,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Folder boxes the buyer has typed in or browsed; an empty one is only reported after that.</summary>
     private readonly HashSet<string> touchedFields = [];
 
-    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist. Choose it in step 3; Process makes it when it saves the first file.";
+    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist; choose it in step 3 (Process makes it when it saves).";
 
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
 
-    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet. {firstProblemMessage}" : "See what would happen. Nothing is written.";
+    public string PreviewButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "See what would happen; nothing is written.";
 
-    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet. {firstProblemMessage}" : "Make the new files.";
+    public string ProcessButtonHint => firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : "Make the new files.";
 
     public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
 
     public string DeleteResultsHint => SaveFolderExists
-        ? "Move the Guitar Pro, MIDI and PDF files and the reports this app made in the save folder to the Recycle Bin. Asks first; other files are kept."
+        ? "Move the files and reports this app made in the save folder to the Recycle Bin; asks first, keeps other files."
         : SaveFolderMissingHint;
 
     public MainViewModel()

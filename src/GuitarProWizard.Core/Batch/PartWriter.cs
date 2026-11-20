@@ -30,7 +30,7 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
-    public const string ExistsReason = "Output files already exist.";
+    public const string ExistsReason = "The files already exist.";
     /// <summary>Ending of an output entry that was not written because the file exists (If file exists = Skip).</summary>
     private const string SkippedOutputEnding = " (exists, skipped)";
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
