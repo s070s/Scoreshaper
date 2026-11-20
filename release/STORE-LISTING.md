@@ -285,6 +285,22 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
    including the open drop-down lists.
 4. FFmpeg put the frames on captioned blue backgrounds with a slow zoom, added a title and an end card, cross-faded
    the scenes and wrote 16:9 and 9:16 MP4 files with a silent sound track (add music on YouTube or TikTok).
+
+**Redone for 1.2.2 (how-to videos and the TikTok/Reels set, with sound).** Same steps 1 to 3, with these changes:
+- The window is saved as single frames (the front page, the open preset list, the run, the results) together with the
+  box of every clicked element, which UI Automation reports; FFmpeg then cuts one scene per click: the window picture
+  zoomed to the click, a yellow box on the clicked element, a large caption (top of the picture; in 9:16 nothing in
+  the bottom fifth or the right edge), a soft tick on every click, and a two-second end card ("Free demo, link in
+  description" on YouTube, "link in profile" on TikTok and Instagram). The result is shown in the first seconds.
+- **Sound, no third-party music:** the demo songs' own MIDI files (the files ScoreShaper wrote) are played by
+  FluidSynth 2.6.2 (free, LGPL-2.1+, from github.com/FluidSynth/fluidsynth/releases) with the MuseScore General
+  sound bank (MIT licence, from ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/). Both were put in a
+  temporary folder, nothing installed. FFmpeg's `loudnorm` sets every video to -14 LUFS (two passes, peak -1.5 dB).
+- The sheet picture of the print video is page 1 of a PDF that ScoreShaper wrote, turned into a picture with
+  `pdftoppm` (Poppler).
+- Thumbnails (1280×720) and `.srt` files are made from the same scenes; the drive letter is removed with
+  `subst T: /d` and the app settings are restored byte for byte after the last frame.
+
 ## 7. Other small-creator stores
 
 | Store | Good for | Notes |
@@ -435,6 +451,33 @@ Description footer for every video (paste under the 3 lines):
 | `short-retune-drop-d-*.mp4` | Retune a whole Guitar Pro folder to Drop D in one click | Hundreds of tabs in E standard, you play in Drop D: one preset retunes them all. Every note keeps its pitch, and a note that cannot be played stops that song instead of changing it. Works for Eb standard, Drop C and your own tunings too. | drop d, retune guitar pro, guitar pro tuning, drop d tabs, eb standard, metal guitar, guitar pro |
 | `short-practice-loops-*.mp4` | Every song cut into practice loops at 70, 85 and 100% speed | Each song is cut into its sections or 4-bar loops, each riff only once, saved at 70, 85 and 100 % speed plus a speed-up file. Open the loops in Guitar Pro or any MIDI player and practise slow to fast. | guitar practice, practice loops, slow down tabs, speed trainer, guitar pro, learn riffs |
 | `short-printable-sheets-*.mp4` | Printable tab sheets for every riff, made from your Guitar Pro files | Every practice part becomes a PDF with standard notation and tab, one sheet per instrument, A4 or Letter. Rests are tidied, chords get chord boxes, and every sheet is checked note by note. | printable tabs, guitar tab pdf, sheet music, guitar pro to pdf, guitar teacher, practice sheets |
+
+#### How-to videos for 1.2.2 (30–60 s each; the result shows in the first 5 seconds, then three clicks)
+
+Each title starts with the phrase guitarists type into a search box. The 3-line description is pasted as three lines
+(the `<br>` marks the line breaks), then the footer above. Files per video in `release/video` (not in Git): the two
+formats `howto-<name>-16x9.mp4` and `howto-<name>-9x16.mp4`, the thumbnail `howto-<name>-thumb.png` and the subtitles
+`howto-<name>.srt` (upload the .srt in YouTube Studio → Subtitles; the 9x16 file is the Short, same title).
+The preset names are the 1.2.2 names; if a name changes, change it in the description and re-record that video.
+
+| Name | Title | 3-line description | Tags |
+|---|---|---|---|
+| `howto-transpose` | How to transpose a Guitar Pro file (or a whole folder) | Wrong key for your voice or your band? ScoreShaper moves one song or a whole folder to C/Am, or up and down by any number of semitones.<br>Pick your folder, pick the preset "Songs moved to C/Am", press Process.<br>Every note is checked after the move, and your original files are never changed. | transpose guitar pro, guitar pro transpose, change key guitar tab, transpose tab, guitar pro, guitar tabs, batch transpose |
+| `howto-midi-to-tab` | Convert MIDI to guitar tab (a whole folder at once) | You have MIDI files and want guitar tabs: ScoreShaper turns every MIDI file in a folder into a Guitar Pro file with notes and tab.<br>Pick your folder, pick the preset "Whole songs as Guitar Pro files", press Process.<br>Strings and frets are chosen for you, and your MIDI files are never changed. | midi to guitar tab, midi to guitar pro, convert midi to tab, midi to tablature, guitar pro, guitar tabs |
+| `howto-retune` | Change the tuning of a Guitar Pro tab without changing the notes | Your tab is in E standard but you play in Drop D: ScoreShaper rewrites the frets so every note keeps its pitch.<br>Pick your folder, pick the preset "Songs retuned to Drop D", press Process; Eb standard, Drop C and your own tuning work the same way.<br>A note that cannot be played in the new tuning stops that song instead of being changed. | change tuning guitar pro, retune guitar pro, drop d tab, guitar pro tuning, eb standard, drop c, guitar tabs |
+| `howto-slow-down` | Slow down a Guitar Pro tab for practice (70, 85 and 100% speed) | Learn a hard riff slowly: ScoreShaper cuts every song into 4-bar loops and saves each at 70, 85 and 100 % speed, plus one file that plays the loop at all three speeds.<br>Pick your folder, pick the preset "Practice loops of 4 bars at 70, 85 and 100 percent speed", press Process.<br>Open the files in Guitar Pro or any MIDI player and practise slow to fast. | slow down guitar pro, slow down tab, guitar practice, practice loops, speed trainer, learn riffs, guitar pro |
+| `howto-print-tab` | Print a Guitar Pro tab as a PDF sheet | Print the riff you are stuck on: ScoreShaper makes a PDF with notes and tab for every practice part of your Guitar Pro songs.<br>Pick your folder, pick the preset "Printable practice sheets, one per instrument", press Process.<br>A4 or Letter; rests are tidied, chords get chord boxes, and every sheet is checked note by note. | guitar pro to pdf, print guitar tab, printable tabs, guitar tab pdf, sheet music, practice sheets, guitar teacher |
+
+Thumbnails (1280×720, the result plus three or four words) and the voice-over text the owner may record (two
+sentences, about 15 seconds; every video also works without it, the captions say the same):
+
+| Name | Thumbnail words | Voice-over text (optional) |
+|---|---|---|
+| `howto-transpose` | Whole folder: C/Am | Your tabs are in the wrong key? Pick the folder, pick "Songs moved to C/Am" and press Process: every song is moved and every note is checked. |
+| `howto-midi-to-tab` | MIDI → guitar tab | Got MIDI files and want tabs? Pick the folder, pick "Whole songs as Guitar Pro files" and press Process: you get a Guitar Pro tab for every song. |
+| `howto-retune` | E standard → Drop D | Playing in Drop D but the tab is in E standard? Pick the folder, pick "Songs retuned to Drop D" and press Process: the frets change, the notes stay the same. |
+| `howto-slow-down` | Practice at 70% speed | Want to learn a fast riff? Pick the folder, pick the 70, 85 and 100 percent preset and press Process: every loop comes at three speeds, slow to fast. |
+| `howto-print-tab` | Print the riff as PDF | Need the riff on paper? Pick the folder, pick "Printable practice sheets" and press Process: you get a PDF with notes and tab for every part. |
 
 ### 9d. Promotion posts (owner posts; one group every 2–3 days)
 
