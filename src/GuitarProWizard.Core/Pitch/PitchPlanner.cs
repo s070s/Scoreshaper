@@ -58,10 +58,23 @@ public static class PitchPlanner
         var songKey = SongKey(key, chosenKey, warnings);
         if (songKey == null)
         {
-            return (0, null, null, $"Key unclear ({key.Text}): pick its key on the Keys tab of the results, then press \"Move chosen songs\".");
+            return (0, null, null, WaitReason(key));
         }
 
-        return (Distance(songKey.Value.Class, target.Class, settings.Direction), songKey, target, "");
+        int semitones = Distance(songKey.Value.Class, target.Class, settings.Direction);
+        if (semitones == 0)
+        {
+            warnings.Add($"Already in {target.Text}");
+        }
+
+        return (semitones, songKey, target, "");
+    }
+
+    /// <summary>Why a song with a tied key waits; the file's key signature is named but never used to settle the tie.</summary>
+    private static string WaitReason(KeyResult key)
+    {
+        string signatureNote = key.FileSignatureKey is MusicalKey signed ? $" The file's key signature says {signed.Text}." : "";
+        return $"Key unclear ({key.Text}): the song {key.FitText}.{signatureNote} Pick its key on the Keys tab of the results, then press \"Move chosen songs\".";
     }
 
     /// <summary>The certain key, or for an unclear key the picked one when it is one of the keys that fit.</summary>
@@ -77,6 +90,7 @@ public static class PitchPlanner
             var match = key.Candidates.Where(candidate => candidate.Class == chosen.Class).ToList();
             if (match.Count == 1)
             {
+                warnings.Add($"key chosen earlier: {match[0].Text}");
                 return match[0];
             }
         }
@@ -125,6 +139,12 @@ public static class PitchPlanner
                 string instrument = isBass ? "bass" : "guitar";
                 warnings.Add($"Track \"{track.Name}\" was not retuned: the chosen tuning has no {staff.Tuning.Count}-string {instrument} form.");
                 continue;
+            }
+
+            if (settings.Retune != RetuneTarget.SameFrets && target.SequenceEqual(Tunings.LowToHigh(staff)))
+            {
+                string name = Tunings.NameOf(target, isBass);
+                warnings.Add($"Already in {(name == "Standard" ? "standard" : name)} tuning ({track.Name})");
             }
 
             tunings[trackIndex] = new NewTuning(target, Tunings.NameOf(target, isBass));

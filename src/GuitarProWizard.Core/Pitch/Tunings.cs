@@ -15,6 +15,9 @@ public static class Tunings
     /// <summary>A drop tuning lowers the lowest string a whole step more than the others.</summary>
     private const int DropStep = 2;
     private const int PitchClassE = 4;
+    private const int UsualGuitarStrings = 6;
+    private const int UsualBassStrings = 4;
+    private const string DropPrefix = "Drop ";
 
     private static readonly Dictionary<int, int[]> GuitarStandards = new()
     {
@@ -79,6 +82,27 @@ public static class Tunings
         }
 
         return string.Join(" ", lowToHigh.Select(pitch => KeyNames.PitchClassName(pitch, useFlats: false)));
+    }
+
+    /// <summary>
+    /// The name for a retune report, in the buyer's own wording. A drop tuning keeps the name of the 6-string guitar (or
+    /// 4-string bass) it comes from: "Drop D" on a 7-string guitar is "Drop D (7-string: low A)", not NameOf's "Drop A".
+    /// </summary>
+    public static string RetuneName(IReadOnlyList<int> lowToHigh, bool isBass)
+    {
+        string name = NameOf(lowToHigh, isBass);
+        int usualStringCount = isBass ? UsualBassStrings : UsualGuitarStrings;
+        var standards = isBass ? BassStandards : GuitarStandards;
+        bool isDrop = name.StartsWith(DropPrefix, StringComparison.Ordinal);
+        if (!isDrop || lowToHigh.Count == usualStringCount || !standards.TryGetValue(lowToHigh.Count, out int[]? standard))
+        {
+            return name;
+        }
+
+        int offset = lowToHigh[^1] - standard[^1];
+        string usualName = KeyNames.PitchClassName(PitchClassE + offset - DropStep, useFlats: false);
+        string lowString = name[DropPrefix.Length..];
+        return $"{DropPrefix}{usualName} ({lowToHigh.Count}-string: low {lowString})";
     }
 
     /// <summary>"Standard"/"Eb standard" for a standard tuning moved evenly, "Drop D"/"Drop C#" for its drop form, else null.</summary>

@@ -74,12 +74,23 @@ public sealed class FileReport
     /// <summary>The file this one is an exact copy of, or "".</summary>
     public string ExactCopyOf { get; set; } = "";
 
-    /// <summary>"C/Am", "E/C#m → C/Am" after a move, every fitting key when unclear, or "".</summary>
+    /// <summary>The key the move started from when it is known (the picked key of a tied song), else "".</summary>
+    public string KeyBefore { get; set; } = "";
+
+    /// <summary>True when the song moved by semitones while its key was unclear, so no key can be named after the move.</summary>
+    public bool MovedWithUnclearKey { get; set; }
+
+    /// <summary>"C/Am", "E/C#m → C/Am" after a move, every fitting key when unclear, "(key unclear)" after a move of such a song, or "".</summary>
     public string KeyText
     {
         get
         {
-            string before = Facts?.Key.Text ?? "";
+            string before = KeyBefore.Length > 0 ? KeyBefore : Facts?.Key.Text ?? "";
+            if (MovedWithUnclearKey)
+            {
+                return "(key unclear)";
+            }
+
             return KeyAfter.Length > 0 && KeyAfter != before ? $"{before} → {KeyAfter}" : before;
         }
     }

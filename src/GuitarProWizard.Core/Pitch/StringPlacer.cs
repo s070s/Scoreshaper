@@ -405,10 +405,19 @@ internal sealed class StringPlacer
         }
 
         int lowestOpen = newOpenPitches.Min() - (int)staff.TranspositionPitch;
-        string reason = spot.Target < lowestOpen
-            ? "it is lower than the lowest string"
-            : $"it needs a fret above {fretLimit} or a string its tied or slid notes cannot share";
-        return $"{where}: the note {noteName} cannot be played after this change ({reason}).";
+        if (spot.Target < lowestOpen)
+        {
+            return $"{where}: the note {noteName} cannot be played after this change (it is lower than the lowest string).";
+        }
+
+        int highestPlayable = newOpenPitches.Max() - (int)staff.TranspositionPitch + fretLimit;
+        if (spot.Target > highestPlayable)
+        {
+            return $"{where}: the note {noteName} would be higher than fret {fretLimit}, the highest this track can play.";
+        }
+
+        return $"{where}: the note {noteName} cannot be played after this change " +
+            "(it belongs to tied or slid notes that must stay on one string, and no string holds them all).";
     }
 
     private int FirstFittingString(NoteSpot spot)

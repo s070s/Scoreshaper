@@ -93,11 +93,25 @@ public sealed class InputSettings
     public List<KeyChoice> KeyChoices { get; set; } = [];
 }
 
-/// <summary>The key picked for one song: File is its path inside the input folder, Key is like "G/Em".</summary>
+/// <summary>
+/// The key picked for one song: File is its path inside the input folder, Key is like "G/Em", Stamp says which version
+/// of the song file it was picked for ("" = unknown, for choices saved by older versions or typed on the command line).
+/// </summary>
 public sealed class KeyChoice
 {
     public string File { get; set; } = "";
     public string Key { get; set; } = "";
+    public string Stamp { get; set; } = "";
+
+    /// <summary>The size and the last change of a song file, so a choice can be forgotten when the song changes.</summary>
+    public static string StampOf(string filePath)
+    {
+        var info = new FileInfo(filePath);
+        return info.Exists ? $"{info.Length}-{info.LastWriteTimeUtc.Ticks}" : "";
+    }
+
+    /// <summary>False when the song file changed since the key was picked, so the pick is forgotten.</summary>
+    public bool IsCurrentFor(string filePath) => string.IsNullOrEmpty(Stamp) || Stamp == StampOf(filePath);
 }
 
 public sealed class SplitSettings
