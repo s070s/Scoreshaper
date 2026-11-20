@@ -767,15 +767,42 @@
                                      BackgroundBrush="{DynamicResource ControlFillColorDefaultBrush}"
                                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                      NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                     Tracks="{Binding PreviewTracks}"
                                      LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
                                      AutomationProperties.Name="Preview of the selected part"
                                      AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
-                                     ToolTip="{x:Static viewModels:MainViewModel.PreviewToolTip}" />
+                                     AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
+                      <!-- What the strip does, then one line per track with the colour of its notes. -->
+                      <app:PartPreview.ToolTip>
+                        <ToolTip DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                        <StackPanel MaxWidth="340">
+                          <TextBlock Text="{x:Static viewModels:MainViewModel.PreviewToolTip}" TextWrapping="Wrap" />
+                          <ItemsControl Margin="0,6,0,0"
+                                        ItemsSource="{Binding Legend}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,1">
+                                  <Rectangle Width="12" Height="12" Margin="0,0,6,0" Fill="{Binding Colour}" />
+                                  <TextBlock Text="{Binding Name}" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                        </ToolTip>
+                      </app:PartPreview.ToolTip>
+                    </app:PartPreview>
                     <TextBlock Text="{Binding PreviewHint}" Style="{StaticResource Caption}" IsHitTestVisible="False"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
                   </Grid>
-                  <TextBlock Text="{Binding PreviewTimeText}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80" />
-                  <TextBlock Text="{Binding PlayStatus}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                  <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80">
+                    <Run Text="{Binding PreviewTimeText, Mode=OneWay}" />
+                    <Run Text="{Binding PreviewJumpHint, Mode=OneWay}" FontSize="12" />
+                  </TextBlock>
+                  <!-- The one place for Play messages; long text is cut with "..." and shown whole in the tooltip. -->
+                  <TextBlock Text="{Binding PlayStatus}" ToolTip="{Binding PlayStatus}" VerticalAlignment="Center" Margin="12,0,0,0"
+                             MaxWidth="420" TextTrimming="CharacterEllipsis" />
                 </WrapPanel>
                 <Grid>
                 <!-- Status and notes come right after File and Part, so they are visible without scrolling sideways. -->
@@ -784,7 +811,15 @@
                           PreviewKeyDown="OnPartsKeyDown"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal">
                   <DataGrid.Columns>
-                    <DataGridTextColumn Header="Song" Binding="{Binding File}" MaxWidth="260" />
+                    <!-- The song's name comes first; the whole path (folders included) is in the tooltip. -->
+                    <DataGridTextColumn Header="Song" Binding="{Binding SongName}" MaxWidth="260">
+                      <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="ToolTip" Value="{Binding File}" />
+                          <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                        </Style>
+                      </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="Part" Binding="{Binding Part}" />
                     <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
                     <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" MaxWidth="420">

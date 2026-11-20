@@ -9,6 +9,12 @@ using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.App;
 
+/// <summary>A track that has notes: its place in the song (it fixes the colour) and its name.</summary>
+public sealed record PreviewTrack(int Index, string Name);
+
+/// <summary>One line of the strip's legend: a track's name and the colour its notes have in the picture.</summary>
+public sealed record PreviewLegendEntry(string Name, Brush Colour);
+
 /// <summary>
 /// The preview strip: one picture of every note of a part, fitted to the strip's width, and one line for the place in
 /// it. The picture is a frozen bitmap made off the window's thread, only when the part, the size, the screen scaling
@@ -33,6 +39,14 @@ public sealed class PartPreview : FrameworkElement
     public static readonly DependencyProperty NoteBrushProperty = DependencyProperty.Register(
         nameof(NoteBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnPictureInputChanged));
 
+    /// <summary>The tracks that have notes, for the legend (set with the picture).</summary>
+    public static readonly DependencyProperty TracksProperty = DependencyProperty.Register(
+        nameof(Tracks), typeof(IReadOnlyList<PreviewTrack>), typeof(PartPreview), new PropertyMetadata(null, OnPictureInputChanged));
+
+    /// <summary>The track names with their colours, for the tooltip (made with the picture, one way).</summary>
+    public static readonly DependencyProperty LegendProperty = DependencyProperty.Register(
+        nameof(Legend), typeof(IReadOnlyList<PreviewLegendEntry>), typeof(PartPreview), new PropertyMetadata(null));
+
     public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(
         nameof(LineBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnPictureInputChanged));
 
@@ -41,6 +55,10 @@ public sealed class PartPreview : FrameworkElement
     private const double FullTurn = 360;
     private const double HueSector = 60;
     private const int SeekWhileDraggingMilliseconds = 100;
+
+    // Graphics need 3:1 against their background (WCAG 1.4.11); the colours are darkened or lightened until they have it.
+    private const double MinimumNoteContrast = 3.0;
+    private const double ContrastStep = 0.06;
 
     private readonly DrawingVisual lineVisual = new();
     private readonly TranslateTransform lineShift = new();
@@ -59,6 +77,9 @@ public sealed class PartPreview : FrameworkElement
     {
         Focusable = true;
         SnapsToDevicePixels = true;
+        // The picture has one pixel per bar of notes; smoothing it where the strip sits between two screen pixels would
+        // blur every line into a lighter colour.
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
         lineVisual.Transform = lineShift;
         AddVisualChild(lineVisual);
         SizeChanged += (_, _) => RebuildPicture();
@@ -108,6 +129,18 @@ public sealed class PartPreview : FrameworkElement
     {
         get => (Brush?)GetValue(NoteBrushProperty);
         set => SetValue(NoteBrushProperty, value);
+    }
+
+    public IReadOnlyList<PreviewTrack>? Tracks
+    {
+        get => (IReadOnlyList<PreviewTrack>?)GetValue(TracksProperty);
+        set => SetValue(TracksProperty, value);
+    }
+
+    public IReadOnlyList<PreviewLegendEntry>? Legend
+    {
+        get => (IReadOnlyList<PreviewLegendEntry>?)GetValue(LegendProperty);
+        private set => SetValue(LegendProperty, value);
     }
 
     public Brush? LineBrush
@@ -340,14 +373,18 @@ public sealed class PartPreview : FrameworkElement
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int pixelWidth = (int)Math.Round(ActualWidth * scale);
         int pixelHeight = (int)Math.Round(ActualHeight * scale);
+        // A hand shows that the picture can be clicked; with no picture there is nothing to click.
+        Cursor = notes == null ? null : Cursors.Hand;
         if (notes == null || pixelWidth < 1 || pixelHeight < 1)
         {
             picture = null;
+            Legend = null;
             InvalidateVisual();
             return;
         }
 
         uint[] colours = TrackColours(notes.PartCount);
+        Legend = BuildLegend(colours);
         var source = new CancellationTokenSource();
         build = source;
         double dpi = 96 * scale;
@@ -364,6 +401,20 @@ public sealed class PartPreview : FrameworkElement
                 CancellationToken.None,
                 TaskContinuationOptions.None,
                 TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private List<PreviewLegendEntry> BuildLegend(uint[] colours)
+    {
+        var legend = new List<PreviewLegendEntry>();
+        foreach (var track in Tracks ?? [])
+        {
+            uint colour = colours[track.Index % colours.Length];
+            var brush = new SolidColorBrush(Color.FromRgb((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour));
+            brush.Freeze();
+            legend.Add(new PreviewLegendEntry(track.Name, brush));
+        }
+
+        return legend;
     }
 
     /// <summary>Lights the pixels of every bar in its track's colour; the result is frozen, so any thread may hold it.</summary>
@@ -394,10 +445,74 @@ public sealed class PartPreview : FrameworkElement
         for (int track = 0; track < colours.Length; track++)
         {
             double turn = SystemParameters.HighContrast ? 0 : track * TrackHueStep;
-            colours[track] = Pack(Rotate(baseColour, turn));
+            colours[track] = Pack(WithContrast(Rotate(baseColour, turn)));
         }
 
         return colours;
+    }
+
+    /// <summary>
+    /// Darkens a colour (light theme) or lightens it (dark theme) until it is 3:1 against the strip's background. The
+    /// background is the theme's strip fill laid over its card and the window's base colour, because those fills are
+    /// see-through.
+    /// </summary>
+    private Color WithContrast(Color colour)
+    {
+        var lineColour = (LineBrush as SolidColorBrush)?.Color ?? Colors.Black;
+        bool isDarkTheme = Luminance(lineColour) > 0.5;
+        Color background = BackgroundOnSurface(isDarkTheme);
+        Color target = isDarkTheme ? Colors.White : Colors.Black;
+        for (int step = 0; step < 20 && Contrast(colour, background) < MinimumNoteContrast; step++)
+        {
+            colour = Color.FromRgb(
+                Blend(colour.R, target.R), Blend(colour.G, target.G), Blend(colour.B, target.B));
+        }
+
+        return colour;
+    }
+
+    /// <summary>The strip's fill laid over the card it sits on (the card's own fill is see-through too, over the window's base colour).</summary>
+    private Color BackgroundOnSurface(bool isDarkTheme)
+    {
+        Color fallbackSurface = isDarkTheme ? Color.FromRgb(0x2C, 0x2C, 0x2C) : Colors.White;
+        Color surface = fallbackSurface;
+        if (TryFindResource("CardBackgroundFillColorDefaultBrush") is SolidColorBrush card
+            && TryFindResource("SolidBackgroundFillColorBaseBrush") is SolidColorBrush windowBase)
+        {
+            surface = Over(card.Color, windowBase.Color);
+        }
+
+        var fill = (BackgroundBrush as SolidColorBrush)?.Color ?? surface;
+        return Over(fill, surface);
+    }
+
+    /// <summary>A see-through colour laid over a see-through-free one.</summary>
+    private static Color Over(Color top, Color bottom)
+    {
+        double alpha = top.A / 255.0;
+        return Color.FromRgb(
+            ToByte(((top.R * alpha) + (bottom.R * (1 - alpha))) / 255),
+            ToByte(((top.G * alpha) + (bottom.G * (1 - alpha))) / 255),
+            ToByte(((top.B * alpha) + (bottom.B * (1 - alpha))) / 255));
+    }
+
+    private static byte Blend(byte from, byte to) => (byte)Math.Round(from + ((to - from) * ContrastStep));
+
+    private static double Contrast(Color first, Color second)
+    {
+        double light = Math.Max(Luminance(first), Luminance(second));
+        double dark = Math.Min(Luminance(first), Luminance(second));
+        return (light + 0.05) / (dark + 0.05);
+    }
+
+    /// <summary>WCAG relative luminance.</summary>
+    private static double Luminance(Color colour) =>
+        (0.2126 * Linear(colour.R)) + (0.7152 * Linear(colour.G)) + (0.0722 * Linear(colour.B));
+
+    private static double Linear(byte channel)
+    {
+        double value = channel / 255.0;
+        return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
     }
 
     private static uint Pack(Color colour) => 0xFF000000u | ((uint)colour.R << 16) | ((uint)colour.G << 8) | colour.B;

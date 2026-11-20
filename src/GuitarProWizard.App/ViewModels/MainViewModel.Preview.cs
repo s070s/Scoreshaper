@@ -15,6 +15,11 @@ public sealed partial class MainViewModel
 {
     private const string NoPartHint = "Select a part in the list to see its notes here.";
     private const string LoadingHint = "Reading the notes...";
+    private const string NoPictureHint = "No picture for this part.";
+    private const string JumpHint = "Click to jump";
+
+    /// <summary>Set when a click on another part while one plays asks the sound to switch; the switch waits for the debounce of ShowPreviewAsync, so holding an arrow key through the list prepares only the last part.</summary>
+    private bool switchPending;
 
     /// <summary>The strip's tooltip.</summary>
     public const string PreviewToolTip = "Every note of the selected part, time from left to right and pitch from low to high, " +
@@ -44,6 +49,15 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string previewHint = NoPartHint;
 
+    /// <summary>The plain sentence that says why the selected part shows no picture ("" when there is no problem); shown in the message place next to Play.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayStatus))]
+    private string previewProblem = "";
+
+    /// <summary>The tracks of the selected part that have notes, with the colour number the strip draws them in (the legend of the strip's tooltip).</summary>
+    [ObservableProperty]
+    private IReadOnlyList<PreviewTrack> previewTracks = [];
+
     /// <summary>The place of the line in the selected part, in seconds. Where Play starts when nothing plays.</summary>
     [ObservableProperty]
     private double previewSeconds;
@@ -55,12 +69,21 @@ public sealed partial class MainViewModel
     partial void OnSelectedResultChanged(ResultRow? value)
     {
         PreviewSeconds = 0;
+        PlayProblem = "";
+        SwitchSoundToSelection(value);
         _ = ShowPreviewAsync(value);
     }
 
     partial void OnPreviewSecondsChanged(double value) => PreviewTimeText = PositionText(value);
 
-    partial void OnPreviewChanged(NotePreview? value) => PreviewTimeText = PositionText(PreviewSeconds);
+    partial void OnPreviewChanged(NotePreview? value)
+    {
+        PreviewTimeText = PositionText(PreviewSeconds);
+        OnPropertyChanged(nameof(PreviewJumpHint));
+    }
+
+    /// <summary>"Click to jump" next to the time while the strip shows a picture, so the buyer knows it can be clicked.</summary>
+    public string PreviewJumpHint => Preview == null ? "" : JumpHint;
 
     /// <summary>The musician moved the line (drag, click or arrow key): the sound follows at once while it plays.</summary>
     public void SeekPreview(double seconds)
@@ -93,9 +116,21 @@ public sealed partial class MainViewModel
         bool isQuickChange = now - lastSelectionAt < PreviewDelay.TotalMilliseconds;
         lastSelectionAt = now;
         Preview = null;
-        if (row == null || row.WhyNotPlayable.Length > 0)
+        PreviewTracks = [];
+        PreviewProblem = "";
+        MissingFileText = "";
+        if (row == null)
         {
-            PreviewHint = row == null ? NoPartHint : row.WhyNotPlayable;
+            switchPending = false;
+            PreviewHint = NoPartHint;
+            return;
+        }
+
+        if (row.WhyNotPlayable.Length > 0)
+        {
+            switchPending = false;
+            PreviewHint = NoPictureHint;
+            PreviewProblem = row.WhyNotPlayable;
             return;
         }
 
@@ -105,20 +140,30 @@ public sealed partial class MainViewModel
         previewBuild = build;
         try
         {
-            if (isQuickChange)
+            // A sound that waits to switch also waits out the debounce: the first row of a held key is not the last one.
+            if (isQuickChange || switchPending)
             {
                 await Task.Delay(PreviewDelay, token);
             }
 
+            if (switchPending && !token.IsCancellationRequested)
+            {
+                switchPending = false;
+                _ = PlayAsync();
+            }
+
             IReadOnlyList<string> outputs = row.OutputPaths;
-            var (notes, problem) = await Task.Run(() => ReadPreview(outputs), token);
+            var (notes, tracks, problem, isMissing) = await Task.Run(() => ReadPreview(outputs), token);
             if (token.IsCancellationRequested)
             {
                 return;
             }
 
+            PreviewTracks = tracks;
             Preview = notes;
-            PreviewHint = problem;
+            PreviewHint = problem.Length > 0 ? NoPictureHint : "";
+            PreviewProblem = problem;
+            MissingFileText = isMissing ? problem : "";
         }
         catch (OperationCanceledException)
         {
@@ -126,15 +171,40 @@ public sealed partial class MainViewModel
         }
     }
 
-    private static (NotePreview? Notes, string Problem) ReadPreview(IReadOnlyList<string> outputs)
+    private static (NotePreview? Notes, IReadOnlyList<PreviewTrack> Tracks, string Problem, bool IsMissing) ReadPreview(IReadOnlyList<string> outputs)
     {
         if (!PartPlayback.TryReadSong(outputs, out MidiSong? song, out string problem))
         {
-            return (null, problem);
+            // The row has a music file on its list (WhyNotPlayable was ""), so no chosen file means it is gone from the disk.
+            bool isMissing = PartPlayback.ChooseFile(outputs) == null;
+            return (null, [], problem, isMissing);
         }
 
         var notes = NotePreview.From(song!);
-        return notes.HasNotes ? (notes, "") : (null, "This part has no notes to show.");
+        if (!notes.HasNotes)
+        {
+            return (null, [], "This part has no notes to show.", false);
+        }
+
+        return (notes, TracksWithNotes(song!), "", false);
+    }
+
+    /// <summary>The tracks that have notes, named for the legend; a track without a name is "Track 3" by its place in the song.</summary>
+    private static List<PreviewTrack> TracksWithNotes(MidiSong song)
+    {
+        var tracks = new List<PreviewTrack>();
+        for (int index = 0; index < song.Parts.Count; index++)
+        {
+            if (song.Parts[index].Notes.Count == 0)
+            {
+                continue;
+            }
+
+            string name = song.Parts[index].Name.Trim();
+            tracks.Add(new PreviewTrack(index, name.Length > 0 ? name : $"Track {index + 1}"));
+        }
+
+        return tracks;
     }
 
     /// <summary>Starts the line timer while a part plays and the window is shown; stops it otherwise.</summary>
