@@ -9,6 +9,7 @@ namespace GuitarProWizard.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
+    private readonly Core.Settings.WindowPlacementStore windowStore = new();
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
+        WindowPlacementKeeper.Restore(this, windowStore);
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
@@ -73,6 +75,7 @@ public partial class MainWindow : Window
         if (!viewModel.IsRunning)
         {
             viewModel.SaveLastSettings();
+            WindowPlacementKeeper.Save(this, windowStore);
             return;
         }
 

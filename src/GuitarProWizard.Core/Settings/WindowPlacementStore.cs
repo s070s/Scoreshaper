@@ -1,0 +1,51 @@
+using System.Text;
+using System.Text.Json;
+using GuitarProWizard.Core.Export;
+
+namespace GuitarProWizard.Core.Settings;
+
+/// <summary>
+/// Saves where the main window was as window.json next to settings.json. It is a file of its own so that
+/// presets and settings.json (and every older version reading them) stay as they are.
+/// </summary>
+public sealed class WindowPlacementStore
+{
+    private const string FileName = "window.json";
+
+    private readonly string folder;
+
+    public WindowPlacementStore(string? folder = null)
+    {
+        this.folder = folder ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
+    }
+
+    /// <summary>The saved place, or null when there is none or the file cannot be read (the window then opens in the centre).</summary>
+    public WindowPlacement? Load()
+    {
+        try
+        {
+            string path = Path.Combine(folder, FileName);
+            return File.Exists(path) ? JsonSerializer.Deserialize<WindowPlacement>(File.ReadAllText(path)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Remembering the window is a convenience: a folder that cannot be written must not stop the app from closing.</summary>
+    public void Save(WindowPlacement placement)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            SafeFile.WriteAllText(Path.Combine(folder, FileName), JsonSerializer.Serialize(placement), new UTF8Encoding(false));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The window opens in the centre next time.
+            return;
+        }
+    }
+}
