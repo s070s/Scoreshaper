@@ -67,7 +67,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <!-- A text label does not grey out by itself; this shows clearly when its field is not used. -->
-        <!-- Greyed text uses the secondary colour (about 3:1 in light, 10:1 in dark); disabled text is exempt from WCAG 1.4.3. -->
+        <!-- Disabled labels use the secondary colour (3.1:1); WCAG 1.4.3 exempts inactive controls. -->
         <Style.Triggers>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -88,7 +88,7 @@
         <Setter Property="HorizontalAlignment" Value="Left" />
       </Style>
 
-      <!-- Hints and captions use the primary text colour (12:1); the secondary colour measured only 3.1:1 (WCAG AA asks 4.5:1). They stay 12 px, so they still look smaller. -->
+      <!-- Hints and captions use the primary text colour (12:1); the secondary colour is only 3.1:1, so it is kept for disabled labels. They stay 12 px, so they still look smaller. -->
       <Style x:Key="Hint" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />

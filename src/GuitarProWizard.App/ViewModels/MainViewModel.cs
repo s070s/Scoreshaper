@@ -41,7 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
         nameof(ToggleWatchCommand))]
     private bool hasProblems;
 
-    /// <summary>Problems that are in the list in the run area (the pink panel); false while there is nothing to list.</summary>
+    /// <summary>Problems that are in the list in the run area (the red settings notice); false while there is nothing to list.</summary>
     [ObservableProperty]
     private bool hasListedProblems;
 

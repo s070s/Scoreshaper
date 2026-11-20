@@ -425,6 +425,12 @@ public partial class MainWindow : Window
             AnnounceChangeOf(WatchingNoticeText);
         }
 
+=======
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsStopping) && viewModel.IsStopping)
+        {
+            AnnounceChangeOf(StoppingNoticeText);
+        }
+
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin)
         {
             // A focused control that greys out at the start of a run takes the keyboard focus away; keep it in this window.

@@ -583,7 +583,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                       <Border Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,4">
+                              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" Padding="10" Margin="0,4">
                         <StackPanel>
                           <WrapPanel>
                             <ComboBox Width="150" Margin="0,0,6,6" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
@@ -1036,7 +1036,7 @@
               </Border>
             </WrapPanel>
             <app:InfoBar Kind="Info" Margin="0,12,0,0" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
-              <TextBlock Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             </app:InfoBar>
           </StackPanel>
         </Border>
