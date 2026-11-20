@@ -41,7 +41,7 @@ public static class BuiltInPresets
         ["Remove duplicate Patterns in any key"] = "Whole songs, repeats left out in any key",
         ["Whole song → MIDI"] = "Whole songs as MIDI files",
         ["Whole song → Guitar Pro"] = "Whole songs as Guitar Pro files",
-        ["Whole song, repeats written out"] = "Whole songs, repeats written out",
+        ["Whole song, repeats written out"] = "Whole songs, repeat signs written out",
         ["Plain notes only"] = "Whole songs, plain notes only",
         ["One file per instrument"] = "Whole songs, one file per instrument",
         ["One file per track"] = "Whole songs, one file per track",
@@ -130,7 +130,7 @@ public static class BuiltInPresets
         // ----- Whole songs (conversion and clean-up) -----
         ["Whole songs as MIDI files"] = settings => SetWholeSong(settings, OutputFormat.Midi),
         ["Whole songs as Guitar Pro files"] = settings => SetWholeSong(settings, OutputFormat.GuitarPro),
-        ["Whole songs, repeats written out"] = settings =>
+        ["Whole songs, repeat signs written out"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Split.WriteOutRepeats = true;
@@ -223,6 +223,9 @@ public static class BuiltInPresets
     public static IReadOnlyList<string> Names => [.. PresetChanges.Keys];
 
     public static bool Exists(string name) => PresetChanges.ContainsKey(name);
+
+    /// <summary>True for an old name whose preset had a setting the renamed preset does not have, so saved values under it are not that preset.</summary>
+    public static bool KeepsOldSettings(string name) => OldNameChanges.ContainsKey(name);
 
     /// <summary>The current name of a preset that was called "name" before 1.2.2; null when "name" is not such an old name.</summary>
     public static string? RenamedTo(string name) => OldNames.GetValueOrDefault(name);

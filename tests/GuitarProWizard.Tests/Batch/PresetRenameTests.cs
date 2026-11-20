@@ -40,7 +40,7 @@ public sealed class PresetRenameTests : IDisposable
         { "Remove duplicate Patterns in any key", "Whole songs, repeats left out in any key" },
         { "Whole song → MIDI", "Whole songs as MIDI files" },
         { "Whole song → Guitar Pro", "Whole songs as Guitar Pro files" },
-        { "Whole song, repeats written out", "Whole songs, repeats written out" },
+        { "Whole song, repeats written out", "Whole songs, repeat signs written out" },
         { "Plain notes only", "Whole songs, plain notes only" },
         { "One file per instrument", "Whole songs, one file per instrument" },
         { "One file per track", "Whole songs, one file per track" },
@@ -126,6 +126,7 @@ public sealed class PresetRenameTests : IDisposable
         Assert.Contains("two guitar tracks", description);
         Assert.Contains("one file per instrument", description);
         Assert.Contains("one file per track", description);
+        Assert.Contains("\"File per family\" or \"File per track\" under \"Files\" on the Tracks tab", description);
     }
 
     [Fact]

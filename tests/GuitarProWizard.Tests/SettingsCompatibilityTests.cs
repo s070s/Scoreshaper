@@ -68,7 +68,7 @@ public class SettingsCompatibilityTests
 
     [Theory]
     [InlineData("Split + match + remove duplicates", "Practice parts of about 16 bars, repeats left out")]
-    [InlineData("Split every track separately", "Practice parts of about 16 bars, one set of files per instrument")]
+    [InlineData("Split every instrument separately", "Practice parts of about 16 bars, one set of files per instrument")]
     [InlineData("Backing track without drums → MIDI", "MIDI backing track without drums")]
     public void SettingsFile_WithAnOldPresetName_OpensAsTheRenamedPresetKeepingItsValues(string oldName, string newName)
     {
@@ -81,6 +81,41 @@ public class SettingsCompatibilityTests
         Assert.Equal(newName, settings.PresetName);
         Assert.Equal(OutputFilesMode.OnePerTrack, settings.Tracks.OutputFiles);
         Assert.True(BuiltInPresets.Exists(settings.PresetName));
+    }
+
+    [Theory]
+    [InlineData("Split every track separately")]
+    [InlineData("Split guitar, bass and drums separately")]
+    public void SettingsFile_WithAnOldPresetNameThatChangedASetting_OpensAsCustomKeepingItsValues(string oldName)
+    {
+        // The merged preset does not have this old name's setting, so the saved values must not show as that preset.
+        using var temp = new TempFolder("compat");
+        string json = "{ \"PresetName\": \"" + oldName + "\", \"Tracks\": { \"OutputFiles\": \"OnePerTrack\", \"KeepTracks\": \"Guitars, Bass, Drums\" } }";
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), json);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(BuiltInPresets.CustomPresetName, settings.PresetName);
+        Assert.Equal(OutputFilesMode.OnePerTrack, settings.Tracks.OutputFiles);
+        Assert.Equal("Guitars, Bass, Drums", settings.Tracks.KeepTracks);
+    }
+
+    [Fact]
+    public void SavedPreset_WithTheNameOfANewBuiltInPreset_IsKeptUnderANameWithSaved()
+    {
+        using var temp = new TempFolder("compat");
+        const string taken = "Songs moved to C/Am";
+        File.WriteAllText(Path.Combine(temp.Path, "presets.json"),
+            "{ \"" + taken + "\": { \"PresetName\": \"" + taken + "\", \"Split\": { \"BarsPerPart\": 7 } }, \"" + taken + " (saved)\": { \"PresetName\": \"x\" }, \"Mine\": { \"PresetName\": \"Mine\" } }");
+
+        var presets = new SettingsStore(temp.Path).LoadUserPresets();
+
+        Assert.False(presets.ContainsKey(taken));
+        Assert.Equal(7, presets[taken + " (saved) 2"].Split.BarsPerPart);
+        Assert.Equal(taken + " (saved) 2", presets[taken + " (saved) 2"].PresetName);
+        Assert.True(presets.ContainsKey(taken + " (saved)"));
+        Assert.True(presets.ContainsKey("Mine"));
+        Assert.False(BuiltInPresets.IsReservedName(taken + " (saved) 2"));
     }
 
     [Fact]
