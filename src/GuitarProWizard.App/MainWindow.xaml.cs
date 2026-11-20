@@ -180,7 +180,7 @@ public partial class MainWindow : Window
 
         string watchingText = viewModel.IsWatching ? " Watching stops too." : "";
         string question = viewModel.IsMovingResults
-            ? "Results are being moved to the Recycle Bin.\n\nStop after the current file and close? Files already moved stay in the Recycle Bin."
+            ? "Results are being moved to the Recycle Bin.\n\nStop after the current group of files and close? Files already moved stay in the Recycle Bin."
             : "A run is in progress.\n\nStop it and close when the current songs are finished? Finished files and the report are kept." + watchingText;
         bool stop = Dialogs.Confirm(question);
         if (!stop)

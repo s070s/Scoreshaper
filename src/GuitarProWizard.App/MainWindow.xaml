@@ -772,7 +772,7 @@
                 </StackPanel>
               </Border>
             </WrapPanel>
-            <TextBlock Text="Stopping after the current part…" Margin="0,8,0,0" FontWeight="SemiBold"
+            <TextBlock Text="{Binding StoppingText}" Margin="0,8,0,0" FontWeight="SemiBold"
                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
                        Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}" />
           </StackPanel>
