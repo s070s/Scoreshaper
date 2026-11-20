@@ -1,6 +1,14 @@
 SCORESHAPER - VERSION HISTORY
 
 1.2.2 (unreleased)
+- New All settings page: the gear opens a page with a list of setting groups at the left and the settings as cards, each page
+  starting with a "Result:" sentence that follows your changes. Split shows the number inside each method ("Every 8
+  bars"); rarely used rules are in closed groups (Fine tuning, Advanced). Tracks shows the tracks of the first song as
+  tick boxes that fill the Keep tracks rule, and each track change reads as a numbered sentence. The practice speeds moved
+  from Output to Pitch. PDF sheets is switched on in one place only (Output). The Library tuning and key filters are
+  drop-downs of the values found in your songs (read in the background, with Stop). Remove offers Off, Repeated bars,
+  Repeated parts and Both, and "Match across tracks" is no longer shown (its saved value stays). A saved Remove choice
+  "After split" now reads as "Both" (the nearest choice); every other saved choice gives the same files as before.
 - New play icon on every part row and a Now playing bar: press the icon (or select a part and press Space) to hear it, without Guitar
   Pro or any other program. Click Stop to stop; another part and Play switches. It uses the simple General MIDI
   sound built into Windows, a quick preview that does not sound like Guitar Pro. Nothing is written to your save
