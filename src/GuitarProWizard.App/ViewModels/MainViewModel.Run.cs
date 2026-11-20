@@ -264,14 +264,54 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasKeyChoices));
     }
 
+    /// <summary>
+    /// Moves the files off the window's thread (the Recycle Bin needs tens of milliseconds per file, so a big result set takes
+    /// minutes); the card counts the files, and Cancel stops before the next one.
+    /// </summary>
+    private async Task MoveResultsAsync(CleanPlan plan)
+    {
+        string cardTextBefore = FilesText;
+        double percentBefore = ProgressPercent;
+        using var stopMoving = new CancellationTokenSource();
+        cancellation = stopMoving;
+        IsStopping = false;
+        IsRunning = true;
+        FilesText = $"Moving 0 of {plan.TotalFiles} files…";
+        CurrentFile = plan.Folder;
+        var progress = new Progress<int>(done =>
+        {
+            FilesText = $"Moving {done} of {plan.TotalFiles} files…";
+            ProgressPercent = done * PercentScale / plan.TotalFiles;
+        });
+        try
+        {
+            CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, progress, stopMoving.Token));
+            CurrentFile = "";
+            if (result.Removed == 0)
+            {
+                FilesText = cardTextBefore;
+                ProgressPercent = percentBefore;
+            }
+
+            ShowCleanResult(result);
+        }
+        finally
+        {
+            cancellation = null;
+            IsRunning = false;
+            IsStopping = false;
+        }
+    }
+
     /// <summary>The window's answer to Delete results: the card goes back to "No run yet", and files that could not be moved are named.</summary>
     private void ShowCleanResult(CleanResult result)
     {
         string where = result.DeletedForGood ? "deleted" : "moved to the Recycle Bin";
+        string stopped = result.WasStopped ? " (you stopped it, so some files are still in the save folder)" : "";
         if (result.Removed > 0)
         {
-            ShowNoRunYet($"The results were {where}. Press Preview or Process to make them again.");
-            AddLog($"The results were {where}: {ResultWords.Files(result.Removed)}.");
+            ShowNoRunYet($"The results were {where}{stopped}. Press Preview or Process to make them again.");
+            AddLog($"The results were {where}: {ResultWords.Files(result.Removed)}{stopped}.");
         }
 
         if (result.NotMoved.Count == 0)

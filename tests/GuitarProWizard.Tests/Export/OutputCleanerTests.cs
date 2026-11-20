@@ -75,6 +75,41 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Clean_ReportsHowManyFilesAreDoneAfterEachFile()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        var done = new List<int>();
+
+        OutputCleaner.Clean(plan, RemoveFile, new DirectProgress(count => done.Add(count)));
+
+        Assert.Equal(4, plan.TotalFiles);
+        Assert.Equal([1, 2, 3, 4], done);
+    }
+
+    [Fact]
+    public void Clean_Stopped_KeepsTheRestInTheFolderAndSaysSo()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        using var stop = new CancellationTokenSource();
+
+        var result = OutputCleaner.Clean(plan, path =>
+        {
+            stop.Cancel();
+            return RemoveFile(path);
+        }, cancellationToken: stop.Token);
+
+        Assert.True(result.WasStopped);
+        Assert.Equal(1, result.Removed);
+        Assert.Empty(result.NotMoved);
+        Assert.Equal(3, plan.Files.Concat(plan.ReportFiles).Count(File.Exists));
+    }
+
+    private sealed class DirectProgress(Action<int> onReport) : IProgress<int>
+    {
+        public void Report(int value) => onReport(value);
+    }
+
+    [Fact]
     public void Clean_LockedFile_IsNamedAndTheOtherFilesAreStillMoved()
     {
         string locked = Path.Combine(output, "Song", "Song - 01.mid");

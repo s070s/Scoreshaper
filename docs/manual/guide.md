@@ -205,7 +205,8 @@ songs with the chosen tunings, keys, tempo or level.
 - **Keys** appears when a song's key was unclear; pick a key there for **Move chosen songs**.
 - **Delete…** moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
   and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
-  files and how many; use **Restore** in the Recycle Bin to bring them back. Afterwards the card says "No run yet".
+  files and how many; use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
+  counts the files and **Cancel** stops before the next one. Afterwards the card says "No run yet".
   A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
   (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 

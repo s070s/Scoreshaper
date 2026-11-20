@@ -15,6 +15,9 @@ public sealed class CleanPlan
     public bool HasReports { get; set; }
     public string Problem { get; set; } = "";
 
+    /// <summary>Every file that will be moved: the planned files and the report files.</summary>
+    public int TotalFiles => Files.Count + ReportFiles.Count;
+
     /// <summary>False on a network drive, USB stick or memory card: the files cannot go to the Recycle Bin and would be deleted for good.</summary>
     public bool HasRecycleBin { get; set; } = true;
 
@@ -73,6 +76,9 @@ public sealed class CleanResult
 {
     public int Removed { get; set; }
     public bool DeletedForGood { get; set; }
+
+    /// <summary>True when the musician stopped it: the files not yet reached are still in the save folder.</summary>
+    public bool WasStopped { get; set; }
 
     /// <summary>Files that stayed in the save folder, each with the reason (a file open in another program, for example).</summary>
     public List<(string File, string Reason)> NotMoved { get; } = [];
@@ -141,7 +147,10 @@ public static class OutputCleaner
     /// the question said first), then removes empty folders. A file that cannot be moved stays and is named in the result.
     /// </summary>
     /// <param name="moveToRecycleBin">Returns "" when the file was moved, otherwise why not; null = the real Recycle Bin (tests pass their own).</param>
-    public static CleanResult Clean(CleanPlan plan, Func<string, string>? moveToRecycleBin = null)
+    /// <param name="progress">Told how many files are done after each file: the Recycle Bin needs tens of milliseconds per file.</param>
+    /// <param name="cancellationToken">Stops before the next file; the files not yet reached stay in the folder.</param>
+    public static CleanResult Clean(
+        CleanPlan plan, Func<string, string>? moveToRecycleBin = null, IProgress<int>? progress = null, CancellationToken cancellationToken = default)
     {
         if (plan.Problem.Length > 0)
         {
@@ -150,8 +159,15 @@ public static class OutputCleaner
 
         Func<string, string> remove = plan.HasRecycleBin ? moveToRecycleBin ?? RecycleBin.Move : DeleteForGood;
         var result = new CleanResult { DeletedForGood = !plan.HasRecycleBin };
+        int done = 0;
         foreach (string file in plan.Files.Concat(plan.ReportFiles))
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                result.WasStopped = true;
+                break;
+            }
+
             string problem = remove(file);
             if (problem.Length == 0)
             {
@@ -161,6 +177,9 @@ public static class OutputCleaner
             {
                 result.NotMoved.Add((file, problem));
             }
+
+            done++;
+            progress?.Report(done);
         }
 
         RemoveEmptyFolders(plan.Folder);

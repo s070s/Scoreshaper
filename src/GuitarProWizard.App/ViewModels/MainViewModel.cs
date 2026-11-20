@@ -507,11 +507,11 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanCleanOutputFolder() => IsIdle && SaveFolderExists;
 
     [RelayCommand(CanExecute = nameof(CanCleanOutputFolder))]
-    private void CleanOutputFolder()
+    private async Task CleanOutputFolderAsync()
     {
         try
         {
-            AskAndCleanOutputFolder();
+            await AskAndCleanOutputFolderAsync();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -519,7 +519,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private void AskAndCleanOutputFolder()
+    private async Task AskAndCleanOutputFolderAsync()
     {
         var plan = OutputCleaner.Plan(FolderPaths.Clean(Settings.OutputFolder), FolderPaths.Clean(Settings.InputFolder));
         if (plan.Problem.Length > 0)
@@ -541,8 +541,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         StopPlaying("");
-        CleanResult result = OutputCleaner.Clean(plan);
-        ShowCleanResult(result);
+        await MoveResultsAsync(plan);
     }
 
     // ----- Start-up loading -----
