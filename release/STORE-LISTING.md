@@ -13,7 +13,7 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 >   built-in sound)."
 > - Feature list: "Play any part inside the app (simple built-in Windows sound, a preview)".
 >
-> Also unreleased 1.2.2, to be listed together with Play: the preview strip next to Play. Bullet: "See the whole
+> Also unreleased 1.2.2, to be listed together with Play: the notes strip next to Play. Bullet: "See the whole
 > part at a glance: a small strip next to Play shows every note, each track in its own colour, with a line you can
 > drag or click to move through the part while it plays."
 
@@ -103,7 +103,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > **What it does**
 > - Cuts songs into parts by sections, every N bars, every N beats (down to one beat), by repeats, by
 >   silent bars or into equal parts – or keeps whole songs.
-> - Finds repeated riffs (Patterns) and leaves out duplicates, so you practise each riff once.
+> - Finds repeated riffs and leaves them out, so you practice each riff once.
 > - Changes tracks: keep only guitars, remove drums for a backing track, merge or split tracks,
 >   rename and reorder.
 > - Writes out repeats and alternate endings as plain bars.

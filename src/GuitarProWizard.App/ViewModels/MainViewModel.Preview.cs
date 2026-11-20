@@ -22,9 +22,7 @@ public sealed partial class MainViewModel
     private bool switchPending;
 
     /// <summary>The strip's tooltip.</summary>
-    public const string PreviewToolTip = "Every note of the selected part, time from left to right and pitch from low to high, " +
-        "each track in its own colour. The line shows where the sound is: drag it or click anywhere to move there, " +
-        "or press the Left and Right arrow keys to move one beat.";
+    public const string PreviewToolTip = "Every note of the selected part, one colour per track; click or drag to move the line, arrow keys move one beat.";
 
     private const string TimeSeparator = " / ";
 

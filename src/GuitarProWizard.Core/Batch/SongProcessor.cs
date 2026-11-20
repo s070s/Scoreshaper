@@ -831,7 +831,7 @@ public sealed partial class SongProcessor
     {
         PartNumber = part.PartNumber,
         Status = FileStatus.Cancelled,
-        Reason = "Cancelled before this part was written.",
+        Reason = "Stopped before this part was written.",
     };
 
     private FileStatus OverallStatus(FileReport report)

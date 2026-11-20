@@ -291,7 +291,7 @@ public sealed class BatchProcessor
                 if (token.IsCancellationRequested)
                 {
                     reports[index].Status = FileStatus.Cancelled;
-                    reports[index].Reason = "Cancelled before this file started.";
+                    reports[index].Reason = "Stopped before this song started.";
                     return;
                 }
 
@@ -393,7 +393,7 @@ public sealed class BatchProcessor
             AddWatchLines(result);
             result.Notices.ForEach(log.Write);
             string doneWord = previewOnly ? "ready" : "done";
-            log.Write($"Finished: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
+            log.Write($"Summary: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
                 $"{result.Cancelled} stopped. Total time {TimeEstimator.FormatDuration(result.Elapsed)}.");
             if (previewOnly || result.Files.Count == 0)
             {
@@ -519,7 +519,7 @@ public sealed class BatchProcessor
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                result.Notices.Add($"{songs} skipped because the output files already exist. To make them again, choose \"Overwrite\" in " +
+                result.Notices.Add($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" in " +
                     "Output tab > If file exists (tick \"Show all settings\" on the Start tab to see the Output tab), or press Delete… to move the old results to the Recycle Bin first.");
             }
 

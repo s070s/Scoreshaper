@@ -71,7 +71,7 @@ public static class SettingsValidator
 
         if (output.Length == 0)
         {
-            problems.Add(new("Output.OutputFolder", "Choose where to save the new files (step 3 on the Start tab).", IsMissingInput: true));
+            problems.Add(new("Output.OutputFolder", "Choose the save folder for the new files (step 3 on the Start tab).", IsMissingInput: true));
             return;
         }
 
@@ -213,13 +213,13 @@ public static class SettingsValidator
 
     private static void CheckMatch(MatchSettings match, List<SettingsProblem> problems)
     {
-        CheckRange(problems, "Match.SimilarityPercent", "Similarity", match.SimilarityPercent,
+        CheckRange(problems, "Match.SimilarityPercent", "How alike", match.SimilarityPercent,
             SettingRules.LowestSimilarityPercent, SettingRules.HighestSimilarityPercent);
         CheckNumber(problems, "Match.MinimumPatternBars", match.MinimumPatternBars);
         CheckNumber(problems, "Match.MaximumPatternBars", match.MaximumPatternBars);
         if (match.MinimumPatternBars > match.MaximumPatternBars)
         {
-            problems.Add(new("Match.MaximumPatternBars", "Longest Pattern must be at least the shortest Pattern."));
+            problems.Add(new("Match.MaximumPatternBars", "Longest repeat must be at least the shortest repeat."));
         }
     }
 
@@ -262,9 +262,9 @@ public static class SettingsValidator
         ["Split.EmptyBarsInRow"] = new("Empty bars", 1, 999),
         ["Split.MinimumBarsPerPart"] = new("Shortest part", 1, 999),
         ["Split.MaximumBarsPerPart"] = new("Longest part", 1, 999),
-        ["Match.MinimumPatternBars"] = new("Shortest Pattern", 1, 64),
-        ["Match.MaximumPatternBars"] = new("Longest Pattern", 1, 64),
-        ["Duplicates.CopiesToKeep"] = new("Copies to keep", 1, 99),
+        ["Match.MinimumPatternBars"] = new("Shortest repeat", 1, 64),
+        ["Match.MaximumPatternBars"] = new("Longest repeat", 1, 64),
+        ["Duplicates.CopiesToKeep"] = new("Repeats to keep", 1, 99),
         ["Pitch.Semitones"] = new("Semitones", -MostSemitones, MostSemitones),
         ["Sheets.BarsPerLine"] = new("Bars per line", 0, SheetRules.MostBarsPerLine),
         ["Library.MinimumTempo"] = new("Lowest tempo", 0, FastestTempo),

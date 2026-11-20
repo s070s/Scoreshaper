@@ -32,9 +32,9 @@ public static class Choices
 
     public static IReadOnlyList<Choice<AnalysisTracksMode>> AnalysisModes { get; } =
     [
-        new(AnalysisTracksMode.OutputTracks, "Kept tracks"),
+        new(AnalysisTracksMode.OutputTracks, "The saved tracks"),
         new(AnalysisTracksMode.AllTracks, "All tracks"),
-        new(AnalysisTracksMode.TrackRule, "Custom"),
+        new(AnalysisTracksMode.TrackRule, "These tracks"),
     ];
 
     public static IReadOnlyList<Choice<OutputFilesMode>> OutputFilesModes { get; } =

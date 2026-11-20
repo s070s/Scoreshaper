@@ -176,7 +176,7 @@ public sealed partial class MainViewModel
 
     // ----- The empty table, results from earlier settings, and the table filling during a run -----
 
-    private const string FirstRunText = "Nothing here yet.\n\nOn the Start tab: choose your songs folder, pick what to do and choose where to save.\n" +
+    private const string FirstRunText = "Nothing here yet.\n\nOn the Start tab: choose your songs folder, pick what to do and choose the save folder.\n" +
         "Then press Preview to see the plan, or Process to make the files.";
 
     private const string NoFailedPartsText = "No failed parts.";
@@ -675,7 +675,7 @@ public sealed partial class MainViewModel
     private void AddSummaryToLog(BatchResult result)
     {
         // One summary line, in the words of the screen's chips.
-        string ending = result.WasCancelled ? "Stopped early" : "Finished";
+        string ending = result.WasCancelled ? "Stopped early" : "Summary";
         AddLog($"{ending}: {DoneLabel.ToLowerInvariant()} {result.Successful}, failed {result.Failed}, skipped {result.Skipped}, " +
             $"stopped {result.Cancelled}, in {FormatDuration(result.Elapsed)}.");
         result.Notices.ForEach(AddLog);

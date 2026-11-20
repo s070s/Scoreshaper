@@ -203,6 +203,21 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void RepeatLengthProblems_UseTheWordRepeat_NotPattern()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Match.MinimumPatternBars = 8;
+        settings.Match.MaximumPatternBars = 4;
+        settings.Duplicates.CopiesToKeep = 0;
+        settings.Match.SimilarityPercent = 10;
+        var problems = SettingsValidator.Validate(settings);
+
+        Assert.Equal("Longest repeat must be at least the shortest repeat.", Assert.Single(problems, problem => problem.Field == "Match.MaximumPatternBars").Message);
+        Assert.Equal("Repeats to keep must be between 1 and 99.", Assert.Single(problems, problem => problem.Field == "Duplicates.CopiesToKeep").Message);
+        Assert.Equal("How alike must be between 50 and 100.", Assert.Single(problems, problem => problem.Field == "Match.SimilarityPercent").Message);
+    }
+
+    [Fact]
     public void NetworkSaveFolder_IsNotCheckedOnTheDisk()
     {
         Assert.Empty(ProblemsOf(SettingsWith(songs, @"\\no-such-server\share\out"), OutputField));

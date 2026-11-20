@@ -59,7 +59,7 @@ under <a href="#questions-and-problems">Questions and problems</a>.</p>
 Capella and alphaTex are all ticked by default).</li>
 <li><strong>What to do</strong> – pick a preset, for example <strong>Split + match + remove duplicates</strong> (parts of about 16 bars, each
 riff once) or <strong>Printable practice sheets</strong>. The line below the list says what the preset does.</li>
-<li><strong>Where to save</strong> – choose an empty folder for the new files. It must not be the songs folder.</li>
+<li><strong>Save folder</strong> – choose an empty folder for the new files. It must not be the songs folder.</li>
 </ol>
 <p>Then press <strong>Preview</strong> to see every part and file name without writing anything, or <strong>Process</strong> to make the files.
 The results appear on the right, one row per part. <strong>Open results</strong> opens the save folder.</p>
@@ -99,7 +99,7 @@ The results appear on the right, one row per part. <strong>Open results</strong>
 <tr>
 <td>MusicXML saved as plain <code>.xml</code></td>
 <td><code>.xml</code></td>
-<td>No: tick <code>.xml</code> under <strong>File types</strong></td>
+<td>No: tick <strong>MusicXML as .xml</strong> under <strong>File types</strong></td>
 </tr>
 <tr>
 <td>Capella</td>
@@ -120,14 +120,14 @@ ignored.</p>
 <ol>
 <li>Preset <strong>Practice loops: 4 bars, each once</strong> (or <strong>Split + match + remove duplicates</strong> for longer parts).</li>
 <li>Process. Each song becomes numbered parts (<code>Song - 01 - Intro.gp</code>, <code>Song - 02 - Verse.gp</code> …); a loop that
-sounds like an earlier one is left out, so you practise each riff once.</li>
+sounds like an earlier one is left out, so you practice each riff once.</li>
 <li>The <strong>Bars</strong> column tells you where each part comes from in the original song.</li>
 </ol>
 <h3 id="a-library-of-1-bar-riffs-each-once-in-all-your-songs">A library of 1-bar riffs, each once in all your songs</h3>
 <ol>
 <li><strong>Your songs</strong>: the folder with all the songs you want to break down (subfolders count).</li>
 <li><strong>What to do</strong>: preset <strong>1-bar riffs, each once in all songs</strong>.</li>
-<li><strong>Where to save</strong>: an empty folder.</li>
+<li><strong>Save folder</strong>: an empty folder.</li>
 <li>Press <strong>Preview</strong> first: every bar of every track is listed; rows marked <strong>Skipped</strong> with &quot;Same music as …&quot;
 are repeats that will not be written. Then press <strong>Process</strong>.</li>
 <li>You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
@@ -141,12 +141,12 @@ folder. <strong>Delete…</strong> clears the list too.</li>
 <p>What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
 riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track
-is silent are left out. The first song in folder order keeps a riff (<strong>Which copies</strong> = Last keeps the last one).</p>
-<p>To change the recipe, tick <strong>Show all settings</strong>: on <strong>Duplicates</strong> choose Compare = Notes and rhythm to ignore
+is silent are left out. The first song in folder order keeps a riff (<strong>Which repeats</strong> = Last keeps the last one).</p>
+<p>To change the recipe, tick <strong>Show all settings</strong>: on <strong>Repeats</strong> choose Match by = Notes and rhythm to ignore
 techniques, or untick <strong>Match transposed</strong> to keep the same riff in another key; on <strong>Split</strong> set <strong>Bars per part</strong> to
 2 for 2-bar riffs; on <strong>Tracks</strong> keep only <strong>Guitars</strong>.</p>
 <p>A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
-215,530 riff files (1 GB). Try a few songs with <strong>Preview</strong> first. <strong>Cancel</strong> stops cleanly and
+215,530 riff files (1 GB). Try a few songs with <strong>Preview</strong> first. <strong>Stop run</strong> stops cleanly and
 still writes the report and the riff list for the songs already done.</p>
 <h3 id="printable-practice-sheets-pdf">Printable practice sheets (PDF)</h3>
 <ol>
@@ -233,7 +233,7 @@ exists</strong> (tick <strong>Show all settings</strong> on the Start tab to see
 is greyed and says the results are from the earlier settings.</li>
 <li><strong>Parts</strong> lists every part: song, part number, status, notes, key, level, original bars, section and new files; a
 practice-speed file also shows its tempo, for example &quot;(70%) = 70 BPM&quot; (the song's main tempo at that speed).
-<strong>Show only failed</strong> hides the rest and shows how many parts failed; <strong>More columns</strong> shows Patterns, removed duplicates, tracks and time taken.</li>
+<strong>Show only failed</strong> hides the rest and shows how many parts failed; <strong>More columns</strong> shows repeats, what was left out, tracks and time taken.</li>
 <li><strong>Play</strong> (above the list) lets you listen to a part without Guitar Pro: click a part, then <strong>Play</strong> (or press the
 Space key). While it sounds the button says <strong>Stop</strong> and the name of the part is shown; click another part and
 <strong>Play</strong> to switch. The part at normal speed is played from a temporary copy (of its <code>.mid</code> file or, when you saved only Guitar Pro
@@ -241,7 +241,7 @@ files, made from it) that is deleted when the sound ends and when you close Scor
 to your save folder, and a <strong>Process</strong> or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after <strong>Preview</strong> (no
 files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
 sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.</li>
-<li>The <strong>preview strip</strong> next to <strong>Play</strong> draws every note of the selected part: time runs from left to right over the
+<li>The <strong>notes strip</strong> next to <strong>Play</strong> draws every note of the selected part: time runs from left to right over the
 whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
 colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
 the strip counts up (for example <code>0:12 / 1:45</code>). <strong>Drag the line</strong> or <strong>click anywhere in the strip</strong> to move the
@@ -255,7 +255,7 @@ it never changes a file. Its colours come from the app's theme and were checked 
 <li><strong>Delete…</strong> moves what ScoreShaper wrote into the save folder (<code>.gp</code>, <code>.mid</code>, <code>.pdf</code>, unfinished files
 and <code>_reports</code>) to the Windows Recycle Bin and keeps every other file. It always asks first, naming the kinds of
 files and how many; use <strong>Restore</strong> in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
-counts the files and <strong>Cancel</strong> stops before the next one. Afterwards the card says &quot;No run yet&quot;.
+counts the files and <strong>Stop run</strong> stops before the next one. Afterwards the card says &quot;No run yet&quot;.
 A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
 (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.</li>
 </ul>
@@ -265,25 +265,47 @@ A file that cannot be moved (it is open in another program) stays and is named. 
 <p><strong>Split</strong> – how songs are cut: Whole song, Every N bars, Every N beats, By sections (markers in the file or found
 from the music), By repeats, Equal parts, By empty bars. For all methods: shortest and longest part, keep
 repeats whole, allow a shorter last part, trim empty bars at the start and
-end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.</p>
-<p><strong>Duplicates</strong> – how music is compared (notes and rhythm, or exact), whether transposed or octave copies count,
-similarity (50–100 %), matching across tracks, Pattern length, and what is removed (repeats inside the song, whole
-repeated parts, or both) with how many copies to keep. <strong>Also across songs</strong> leaves out a part whose music is
-exactly the same as a part of another song (or another track of the same kind of instrument), in this run or in an
-earlier run into the same save folder.</p>
+end, leave out silent parts (parts in which the saved tracks play nothing), and write out repeats as plain bars.
+A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars a
+part is never longer than Bars per part. A part longer than the longest part is cut at the best place inside it.
+Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Move cuts
+is not used any more and stays only so older settings still load. Every N beats counts beats, not bars; parts never
+cross a bar line.</p>
+<p><strong>Repeats</strong> – music that comes back inside a song is a repeat (P1, P2 … in the results). <strong>Match by</strong> compares notes
+and rhythm (pitch and timing only) or exact (also playing techniques and dynamics); <strong>Match transposed</strong> and
+<strong>Match octaves</strong> also count the same music moved up or down; <strong>How alike</strong> (50–100 %) is how many of the notes must
+match, and 100 % means exactly the same notes. <strong>Match across tracks</strong> gives the same music on different tracks the
+same ID (for example a bass line that doubles the guitar); only the IDs change, because leaving out repeats always
+compares all tracks of a part together. <strong>Shortest repeat</strong> and <strong>Longest repeat</strong> set how many bars in a row count as a
+repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. <strong>Remove</strong> chooses what is left out:
+repeated bars in the whole song (before cutting), repeated bars inside each part and then whole parts that sound like
+an earlier part (After split), both, or only whole parts that sound like an earlier part (Repeated parts, nothing is cut
+out of a part). <strong>Repeats to keep</strong> and <strong>Which repeats</strong> say how many times each repeat stays and whether the first or
+the last stays. <strong>Also across songs</strong> does not write a part whose music is the same as a part of another song (or
+another track of the same kind of instrument); the first one is kept. It works in this run or in an earlier run into
+the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.</p>
 <p><strong>Tracks</strong> – which tracks are kept (All, families such as Guitars, Bass, Drums, Keys, Vocals, track numbers like
 <code>#1, #2-4</code>, or names in quotes), which tracks decide the cuts, one file for all tracks or per track or family, and
-track changes (remove, keep only, duplicate, rename, reorder, merge, split by pitch) before or after splitting.
+track changes (remove, keep only, copy track, rename, reorder, merge, split by pitch) before or after splitting.
+<strong>Look for repeats in</strong> chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
+all tracks, or the tracks you type in <strong>These tracks</strong>.
 A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
 or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the &quot;voice&quot;
 synth sound.</p>
-<p><strong>Pitch</strong> – transpose by semitones or to a key, and retune (see the tutorials).</p>
+<p><strong>Pitch</strong> – <strong>Mode</strong> moves every pitched note (drums stay) by semitones, or each song from its own key to the chosen key;
+<strong>Direction</strong> Nearest takes the shorter way (up to 6 semitones) and the other way when a note does not fit, Up and Down
+always go that way. <strong>New tuning</strong> changes strings and frets, not the sound; with Same frets the strings follow a
+transposed song, so the fret numbers stay. <strong>Retune tracks</strong> says which tracks are retuned (not used with Same frets).
+See also the tutorials.</p>
 <p><strong>Notation</strong> – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the <strong>Printed sheets</strong> settings.</p>
 <p><strong>Output</strong> – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (<code>{song}</code>, <code>{part}</code>, <code>{section}</code>, <code>{start}</code>, <code>{end}</code>, <code>{key}</code>, <code>{tuning}</code>, <code>{bpm}</code>,
 <code>{level}</code> …; a misspelled name is marked in red and a grey line shows an example), practice speeds, and what to do when a file exists (skip, overwrite, add a number).</p>
-<p><strong>Library</strong> – exact copies, same music, catalog and filters.</p>
+<p><strong>Library</strong> – <strong>Identical files</strong> (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
+one file always stays: the shortest name, then the oldest, then the first by path), <strong>Skip same music</strong>, catalog and filters.
+The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
+out from the speed and variety of the busiest track.</p>
 <h2 id="presets">Presets <a class="top" href="#contents">Contents</a></h2>
 <p>ScoreShaper comes with 42 presets in groups: <strong>Practice parts</strong>, <strong>Leave out repeated music</strong>, <strong>Whole songs</strong>,
 <strong>Instruments</strong>, <strong>Play-along backing tracks</strong>, <strong>Track changes</strong>, <strong>Key, tuning and speed</strong> and <strong>Song library</strong>.
@@ -324,13 +346,13 @@ on and nothing is written for the failed song. See <a href="#which-song-files-ca
 <p><strong>Process saved only 10 songs, or says &quot;0 new songs saved&quot;.</strong> You are using the Demo, which saves at most 10 songs
 per run. Move the finished songs out of the songs folder, then press <strong>Process</strong> again. See <a href="#demo-and-full">Demo and Full</a>.</p>
 <p><strong>Why are my .xml files ignored?</strong> Plain <code>.xml</code> is off by default because many other programs use that ending too.
-Tick <code>.xml</code> under <strong>File types</strong> (Start tab, <strong>Your songs</strong>) to read MusicXML saved with that ending.</p>
+Tick <strong>MusicXML as .xml</strong> under <strong>File types</strong> (Start tab, <strong>Your songs</strong>) to read MusicXML saved with that ending.</p>
 <p><strong>Why does Retune or Move to C/Am refuse so many songs?</strong> Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. Try <strong>Same frets</strong> under
 <strong>Retune</strong>, or a different key or tuning. See <a href="#move-every-song-to-one-key">Move every song to one key</a>.</p>
 <p><strong>What does &quot;Same music as Part 9&quot; mean?</strong> The part has exactly the same music as Part 9, so it is left out and you
-practise that riff once. The part is shown as skipped, not as an error. The file named after &quot;saved as&quot; holds that music.</p>
+practice that riff once. The part is shown as skipped, not as an error. The file named after &quot;saved as&quot; holds that music.</p>
 <p><strong>Some files failed.</strong> A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.</p>
 <p><strong>A PDF sheet is missing.</strong> The results show &quot;PDF sheet not made&quot; with the reason; the part's other files are
