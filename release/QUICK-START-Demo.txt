@@ -1,7 +1,7 @@
 SCORESHAPER DEMO - QUICK START
 
 DEMO OR FULL (what is the same, what is not)
-                                                                | Free Demo            | Full version (USD 17)
+                                                                | Free Demo            | Full version
   --------------------------------------------------------------+----------------------+-----------------------
   Songs saved per Process run                                   | 10                   | No limit
   All 40 presets and every setting                              | Yes                  | Yes
@@ -21,7 +21,7 @@ THE FREE DEMO
 - Use the Demo to see your own songs come out right and to check that ScoreShaper starts on your PC.
 - To get the full version (no limit), open the ScoreShaper page on itch.io
   (https://s070s.itch.io/scoreshaper) and get the full version there. The Demo needs no key and no activation;
-  the full version is a separate download. Price: USD 17 once, free 1.x updates, 14-day refund.
+  the full version is a separate download: one payment, free 1.x updates, 14-day refund.
 
 ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
 riffs, removes duplicates, changes tracks, transposes and retunes, makes practice-speed versions,

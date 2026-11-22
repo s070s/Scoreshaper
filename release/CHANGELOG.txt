@@ -1,5 +1,9 @@
 SCORESHAPER - VERSION HISTORY
 
+1.2.4 (2026-11)
+- The Demo no longer names a price (its notice, the Buy button tooltip and the quick start): the itch.io page shows
+  the current price, also during a sale.
+
 1.2.3 (2026-11)
 - New option "One PDF per song (all parts)" next to PDF sheets (All settings, Output; off by default, greyed while PDF
   sheets is off). Each song also gets "Song name - sheets.pdf" with every part in order, each part on a new page with

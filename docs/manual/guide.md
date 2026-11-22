@@ -392,7 +392,7 @@ Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists t
 another song. Songs that a filter or "nothing to save" left out do not. A second Process on the same
 folder says "0 new songs saved". To go on, move the finished songs out of the songs folder, then press **Process**
 again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
-buy the full version. The full version has no limit (USD 17 once, free 1.x updates, 14-day refund).
+buy the full version. The full version has no limit (one payment, free 1.x updates, 14-day refund).
 
 ## Questions and problems
 
