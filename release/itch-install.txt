@@ -10,5 +10,3 @@ ScoreShaper-1.2.3-win-x64.zip: 20ECE2A323BCC7871B3C45D96F2530CD29ABC45CBB428996F
 ScoreShaper-Demo-1.2.3-win-x64.zip: 6FBB06054CA89FC3797E25CA0F99BAFE9B87C55199D16AC916F69B804B62F29F
 
 Needs Windows 10 or 11 (64-bit). No account, no internet.
-
-USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on this page within 14 days and I refund the purchase. Works offline, no account.

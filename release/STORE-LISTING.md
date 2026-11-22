@@ -336,11 +336,8 @@ For the strangers-only push in the sales plan (kept in the project's handoffs no
 **The whole description, ready to paste, is `release/itch-description.html`** (open it in a browser, Ctrl+A, Ctrl+C,
 paste over the old description). The blocks below are its source; change both together.
 
-**Top of the description:**
+**Top of the description** (no price line: the price and any sale show on the buy button; owner 2026-11-22):
 
-> **USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on
-> this page within 14 days and I refund the purchase. Works offline, no account.**
->
 > **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
 > paid publisher certificate. So Windows shows "Windows protected your PC" and "Unknown publisher" the first time
 > you open each downloaded copy, and again for a new version. That is Windows being careful about an unsigned
@@ -369,7 +366,7 @@ paste over the old description). The blocks below are its source; change both to
 >
 > **Demo or Full?**
 >
-> | | Free Demo | Full version (USD 17) |
+> | | Free Demo | Full version |
 > |---|---|---|
 > | Songs saved per Process run | 10 | No limit |
 > | All 40 presets and every setting | Yes | Yes |
@@ -404,9 +401,6 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > ScoreShaper-Demo-1.2.3-win-x64.zip: 6FBB06054CA89FC3797E25CA0F99BAFE9B87C55199D16AC916F69B804B62F29F
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
->
-> USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on this
-> page within 14 days and I refund the purchase. Works offline, no account.
 
 **Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
