@@ -1,0 +1,14 @@
+1. Download the zip. If your browser says it is not commonly downloaded, choose Keep (Edge: "..." > Keep > Show more > Keep anyway; Firefox: Allow download).
+2. Right-click the zip, Extract All.
+3. Double-click ScoreShaper.exe. No installation, no administrator rights.
+4. Windows shows "Windows protected your PC" the first time: click More info, then Run anyway. This is because the program is not signed with a paid certificate, so Windows shows "Unknown publisher". Windows asks once per downloaded copy and again for a new version. If a grey box "Open File - Security Warning" shows instead, click Run.
+5. If Windows blocks it and shows no "Run anyway" button, your PC uses Smart App Control, which blocks every unsigned program. ScoreShaper cannot run there; write to me within 14 days for a full refund. Please do not turn Windows security off for it. The free demo lets you test your PC before you pay.
+6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
+
+Check the file (optional): in PowerShell run Get-FileHash <zip file> -Algorithm SHA256 and compare the result with the SHA-256 of your zip:
+ScoreShaper-1.2.3-win-x64.zip: 20ECE2A323BCC7871B3C45D96F2530CD29ABC45CBB428996F556C67C203A038A
+ScoreShaper-Demo-1.2.3-win-x64.zip: 6FBB06054CA89FC3797E25CA0F99BAFE9B87C55199D16AC916F69B804B62F29F
+
+Needs Windows 10 or 11 (64-bit). No account, no internet.
+
+USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on this page within 14 days and I refund the purchase. Works offline, no account.

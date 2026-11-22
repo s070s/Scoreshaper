@@ -6,20 +6,20 @@ namespace GuitarProWizard.App;
 public static class SupportPage
 {
     private const string Text =
-        "Write to me through the store page where you got ScoreShaper. I reply within 1 week.\n\n" +
-        "Please send:\n" +
-        "- the support details below (press Copy support details),\n" +
-        "- the log.txt and report.csv files of the run: open the newest folder inside _reports, which is inside your save folder (its name is the date and time),\n" +
-        "- after a \"ScoreShaper hit a problem\" message: the newest file in the problem logs folder (press Open problem logs).\n";
+        "Write a comment on the ScoreShaper page on itch.io. I reply within 1 week.\n\n" +
+        "Please write:\n" +
+        "- what you did and what happened,\n" +
+        "- the support details below (press Copy support details): the version and Windows, nothing personal.\n\n" +
+        "Comments there are public, so please do not paste log files or folder names. If I need the log.txt and report.csv files of the run (in the newest folder inside _reports, inside your save folder) or the newest file in the problem logs folder (press Open problem logs), I reply with how to send them.\n";
 
-    /// <summary>The two store links come after the first paragraph.</summary>
+    /// <summary>The store link comes after the first paragraph.</summary>
     private const int LinksAfterBlock = 1;
 
     public static void Show()
     {
         var extras = new PageExtras
         {
-            Links = [new PageLink("Gumroad", () => Open(HelpTexts.GumroadPage)), new PageLink("itch.io", () => Open(HelpTexts.ItchPage))],
+            Links = [new PageLink("itch.io", () => Open(HelpTexts.ItchPage))],
             LinksAfterBlock = LinksAfterBlock,
             DetailsHeading = "Your support details",
             Details = HelpTexts.SupportDetails(),

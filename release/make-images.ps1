@@ -97,8 +97,8 @@ function New-Cover([int]$width, [int]$height, [string]$file, [bool]$withScreensh
     "made $file ($width x $height)"
 }
 
-New-Cover 1280 720 'cover-1280x720.png' $true $true      # Gumroad cover, Payhip, Ko-fi, Lemon Squeezy
-New-Cover 600 600 'thumbnail-600x600.png' $false $false  # Gumroad thumbnail
+New-Cover 1280 720 'cover-1280x720.png' $true $true      # Payhip, Ko-fi, Lemon Squeezy
+New-Cover 600 600 'thumbnail-600x600.png' $false $false  # square thumbnail (other stores)
 New-Cover 630 500 'itch-cover-630x500.png' $true $false  # itch.io cover image
 New-Cover 1920 1080 'banner-1920x1080.png' $true $true   # itch.io page banner / social posts
 $sheet.Dispose()

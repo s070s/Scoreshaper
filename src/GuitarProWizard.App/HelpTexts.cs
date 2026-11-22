@@ -17,8 +17,7 @@ public static class HelpTexts
     private const string Guide = "Help.Guide.html";
     private const string GuideFileName = "ScoreShaper-Guide.html";
 
-    public const string GumroadPage = ProductInfo.StoreLink;
-    public const string ItchPage = "https://s070s.itch.io/scoreshaper";
+    public const string ItchPage = ProductInfo.StoreLink;
 
     public static string Read(string resourceName)
     {
@@ -73,7 +72,7 @@ public static class HelpTexts
         return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
                $"Windows: {WindowsName()}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}{Environment.NewLine}" +
                $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}{Environment.NewLine}" +
-               $"Problem logs: {Core.Settings.CrashLog.Folder}";
+               $"Problem logs: {Core.Settings.CrashLog.FolderForSupport(Core.Settings.CrashLog.Folder)}";
     }
 
     /// <summary>"Windows 11 (build 26300)": the system reports Windows 11 as "NT 10.0", so the build number tells them apart.</summary>

@@ -1,10 +1,12 @@
 # ScoreShaper – store listing kit
 
-Everything needed to put ScoreShaper on Gumroad, itch.io and similar small-creator stores.
+Everything needed to put ScoreShaper on itch.io and similar small-creator stores. The Gumroad pages (paid and demo)
+were deleted by the owner on 2026-11-22 (Gumroad shows a product in its search only after a first sale); Gumroad
+lines below are history.
 Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/make-images.ps1` (covers).
 
-> **1.2.2 texts.** The Play button, the notes strip, the front page with three steps and the Demo-or-Full table
-> are in the texts below. Check Play and the notes strip once in the built Full and Demo zips before the pages go live;
+> **1.2.3 texts.** The Play button, the notes strip, the front page with three steps, the Demo-or-Full table and One
+> PDF per song are in the texts below; every store link (also the app's buy, Product page and Support links) is itch.io. Check Play and the notes strip once in the built Full and Demo zips before the pages go live;
 > checksums are filled in at release.
 
 ## 1. Before the first sale
@@ -34,8 +36,8 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 **USD 17, one-time purchase, free updates for version 1.x, 14-day refund.**
 
-Both stores **USD 17** since 2026-11-08 (Gumroad was EUR 15 from 2026-10-28; itch.io USD 17 minimum since
-2026-11-06).
+itch.io **USD 17** minimum since 2026-11-06 (Gumroad was USD 17 from 2026-11-08 until its pages were deleted on
+2026-11-22).
 
 - **Teacher / school license (optional):** USD 49 for use on up to 5 PCs of one teacher or school.
 - **itch.io:** set USD 17 as the minimum price and leave "Let people pay more" on.
@@ -103,7 +105,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - Saves Guitar Pro 7 (.gp) files and standard MIDI (.mid) files.
 > - Prints practice sheets: a PDF with notes and tab for every part, engraved cleanly – rests tidied
 >   by the beat, empty bars as multi-bar rests, chord boxes for the chords played – and checked note
->   by note against the part. A4 or Letter, normal or large notes.
+>   by note against the part. A4 or Letter, normal or large notes. New in 1.2.3: one PDF per song with every part in
+>   order, each part on a new page with a bookmark.
 > - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
 > - Listen to any part inside the app: select it and press Play. It uses the simple sound built into Windows, a
 >   quick preview (not Guitar Pro's sound); no extra program needed.
@@ -204,21 +207,22 @@ If ScoreShaper does not work on your PC or with your files, write within 14 days
 refund.
 
 **Support text:**
-Questions or problems? Message me through this page; I reply within 1 week. Please mention the version number from the window
-title and, if possible, attach the log.txt and report.csv files from the output folder's _reports folder. After a
-"ScoreShaper hit a problem" message, please also attach the newest file from %LocalAppData%\ScoreShaper\logs.
+Questions or problems? Write a comment on this page; I reply within 1 week. Please say what you did and what happened,
+and paste the support details (in ScoreShaper: Help > Support > Copy support details). Comments are public, so please do
+not paste log files or folder names: if I need files, I reply with how to send them.
 
 ## 4. Files to upload
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-1.2.2-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.2-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free"; Gumroad as a separate free product "ScoreShaper Demo" (price 0+) that links to the paid one |
-| `release/images/cover-1280x720.png` | Gumroad cover, Payhip, Ko-fi, Lemon Squeezy product image |
-| `release/images/thumbnail-600x600.png` | Gumroad thumbnail (square) |
+| `release/out/ScoreShaper-1.2.3-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-1.2.3-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
+| `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
+| `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
-| `release/images/avatar-512.png` | Profile picture on Gumroad and itch.io |
+| `release/images/avatar-512.png` | Profile picture on itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
@@ -228,7 +232,7 @@ title and, if possible, attach the log.txt and report.csv files from the output 
 
 ## 5. Live stores (set up 2026-10-07)
 
-Both pages went live on 2026-10-07. What was set, so a later update keeps it the same:
+Both pages went live on 2026-10-07; the Gumroad pages were deleted on 2026-11-22 (its column is history). What was set, so a later update keeps it the same:
 
 | Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
 |---|---|---|
@@ -246,7 +250,7 @@ Both pages went live on 2026-10-07. What was set, so a later update keeps it the
 
 **Free demo (live since 2026-10-28):** itch.io: the demo zip is a second upload on the ScoreShaper page, marked "This
 file is a demo and can be downloaded for free" ("Download demo" button). Since 2026-11-08 both itch.io zips are
-pushed with butler (channels `windows` and `windows-demo`), so the download counters carry over to new versions. Gumroad: a separate free product,
+pushed with butler (channels `windows` and `windows-demo`), so the download counters carry over to new versions. Gumroad (deleted 2026-11-22): a separate free product,
 s070s.gumroad.com/l/scoreshaper-demo (old address /l/xtgmtj redirects there; "ScoreShaper-demo (limit 10 songs per run)", pay what you want from 0), with the same
 cover gallery and texts; its description must link to the public page s070s.gumroad.com/l/scoreshaper (never the
 gumroad.com/products/…/edit address, which only the owner can open).
@@ -260,13 +264,12 @@ fraud); keep the AI disclosure honest; one-time test purchases with the 100 % co
 
 ## 6. Updating the stores with a new version
 
-1. Gumroad: product → **Content** → replace the zip; update the checksum line and the version detail.
-2. itch.io: always with **butler** (`C:/Users/GS/butler/butler.exe`, logged in as s070s), never by hand: a push
+1. itch.io: always with **butler** (`C:/Users/GS/butler/butler.exe`, logged in as s070s), never by hand: a push
    updates the same upload, so its download counter and the itch.io app updates carry over:
    `butler push release/out/ScoreShaper-<version>-win-x64.zip s070s/scoreshaper:windows --userversion <version>`
    `butler push release/out/ScoreShaper-Demo-<version>-win-x64.zip s070s/scoreshaper:windows-demo --userversion <version>`
    Then update the SHA-256 in the "Download & install instructions" field.
-3. Gumroad **Emails → New email** to tell buyers about the update; post an itch.io **Devlog**.
+2. Post an itch.io **Devlog** to tell buyers and followers about the update.
 
 ### 6b. Demo video – how it was made (redo after big UI changes)
 
@@ -309,7 +312,7 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
 | **Paddle** | Larger sales volume | Needs a business review; handles all taxes as merchant of record. |
 | **Microsoft Store** | Most trusted for Windows users, no SmartScreen warning, also works on PCs with Smart App Control | On hold. Needs an MSIX package and a developer account; registration is free for individuals (since September 2025); more work, but solves the unsigned-app warning. |
 
-Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **Microsoft Store** later.
+Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add **Lemon Squeezy** or **Microsoft Store** later.
 
 ## 8. Release checklist
 
@@ -325,16 +328,15 @@ Start with **Gumroad + itch.io** (fast, no review), add **Lemon Squeezy** or **M
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.2: 40 presets, the demo saves
-10 songs per run, USD 17 on itch.io and Gumroad. Discount: Gumroad code WELCOME25 (USD 12.75) and an
-itch.io sale of 25 % (USD 12.75), both for 14 days from the first post; replace `<END DATE>` with that day + 14.
+For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3: 40 presets, the demo saves
+10 songs per run, USD 17 on itch.io. Discount: an itch.io sale of 25 % (USD 12.75) for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page
 
-**Gumroad summary field (shown under the title; paid page):** A Windows program (zip, 65 MB). USD 17 one-time,
-free 1.x updates, 14-day money-back guarantee. Works offline, no account.
+**The whole description, ready to paste, is `release/itch-description.html`** (open it in a browser, Ctrl+A, Ctrl+C,
+paste over the old description). The blocks below are its source; change both together.
 
-**Top of the description (paste above "Process Your Entire Guitar & Music Library at Once"; bold as shown):**
+**Top of the description:**
 
 > **USD 17 once, free updates for every 1.x version. 14-day refund: if it does not work for you, message me on
 > this page within 14 days and I refund the purchase. Works offline, no account.**
@@ -377,11 +379,11 @@ free 1.x updates, 14-day money-back guarantee. Works offline, no account.
 > | Exact copies (moved to the Recycle Bin) | Yes | Yes |
 > | One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes |
 
-Then insert `release/images/demo-loop.gif` as an image right below this block (Edit → description → image button).
+After pasting, insert `release/images/demo-loop.gif` as an image right below the "Try it free" paragraph (Edit → description → image button).
 
-**Above "Technical information", add the FAQ heading and the questions from section 3** (the three Windows and browser questions first). Before you paste the 14-day refund lines, check itch.io's own refund rules once (its buyer refund page was not readable on 2026-11-20); the payments documentation says itch.io refunds payments on the seller's behalf and charges them against later payouts.
+**Then the FAQ heading and the questions from section 3** (the three Windows and browser questions first; the HTML file already has them). Before you paste the 14-day refund lines, check itch.io's own refund rules once (its buyer refund page was not readable on 2026-11-20); the payments documentation says itch.io refunds payments on the seller's behalf and charges them against later payouts.
 
-**"Download & install instructions" field (Edit → Uploads, below the files):**
+**"Download & install instructions" field (Edit → Uploads, below the files; plain text to copy: `release/itch-install.txt`):**
 
 > 1. Download the zip. If your browser says it is not commonly downloaded, choose **Keep** (Edge: "..." > Keep >
 >    Show more > Keep anyway; Firefox: Allow download).
@@ -398,8 +400,8 @@ Then insert `release/images/demo-loop.gif` as an image right below this block (E
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-1.2.2-win-x64.zip: A1696E0892D27BCCE3466FE3AFCB36ABCB83AB93D794617E94858852E5CCC7B1
-> ScoreShaper-Demo-1.2.2-win-x64.zip: ADDEB1131AC8C738A750169C7C7FB8F99584CD735A2065BF50D832749EF0BA3C
+> ScoreShaper-1.2.3-win-x64.zip: 20ECE2A323BCC7871B3C45D96F2530CD29ABC45CBB428996F556C67C203A038A
+> ScoreShaper-Demo-1.2.3-win-x64.zip: 6FBB06054CA89FC3797E25CA0F99BAFE9B87C55199D16AC916F69B804B62F29F
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 >
@@ -437,7 +439,6 @@ Description footer for every video (paste under the 3 lines):
 
 > Free demo (10 songs per run) and full version:
 > itch.io: https://s070s.itch.io/scoreshaper
-> Gumroad: https://s070s.gumroad.com/l/scoreshaper
 > Made by one developer (me). Demo songs are original, written for this video.
 > Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 > supported by Arobas Music.
@@ -537,8 +538,7 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 
 **Discount announcement (store pages, end of each post, devlog comment):**
 
-> Launch offer until `<END DATE>`: 25 % off – code **WELCOME25** on Gumroad (USD 12.75), or the itch.io sale
-> (USD 12.75). The free demo stays free.
+> Launch offer until `<END DATE>`: 25 % off with the itch.io sale (USD 12.75). The free demo stays free.
 
 ### 9e. Directory listings (owner submits; use the demo zip where the site wants a free download)
 
@@ -558,20 +558,3 @@ AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
 > Short: Batch split, transpose, retune and print Guitar Pro, MIDI and MusicXML songs.
 > Long: the AlternativeTo text, then "Demo limit: Process saves 10 songs per run; Preview and every setting
 > work fully. No installation, no account, works offline."
-
-### 9f. Gumroad email to demo takers (Emails → New email → audience: customers of "ScoreShaper-demo")
-
-Send on the first post day. Gumroad may only allow emails after USD 100 earned and a first payout (as for the
-review workflow); if the button is greyed out, skip this.
-
-> **Subject:** 25 % off ScoreShaper until `<END DATE>`
->
-> Hi, thanks for trying the ScoreShaper demo.
->
-> If it worked on your songs, the full version processes every song in one run, with every 1.x update free. Until
-> `<END DATE>` it is 25 % off with the code **WELCOME25**: https://s070s.gumroad.com/l/scoreshaper
->
-> If something did not come out right, just reply to this email: I read every reply and fix reported problems
-> first.
->
-> George (s070s)

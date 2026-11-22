@@ -5,8 +5,8 @@ public static class ProductInfo
 {
     public const string Name = "ScoreShaper";
 
-    /// <summary>Where the full version is sold; the demo names it when it leaves songs out.</summary>
-    public const string StoreLink = "https://s070s.gumroad.com/l/scoreshaper";
+    /// <summary>Where the full version is sold (the itch.io page); the demo names it when it leaves songs out.</summary>
+    public const string StoreLink = "https://s070s.itch.io/scoreshaper";
 
     /// <summary>Songs the demo saves per Process run; Preview stays unlimited.</summary>
     public const int DemoSongsPerRun = 10;

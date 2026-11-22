@@ -97,7 +97,7 @@ public static class Dialogs
         string supportDetails = HelpTexts.SupportDetails() + Environment.NewLine + Environment.NewLine + CrashLog.ReadForSupport(logPath);
         Show(
             $"{AppTitle} hit a problem",
-            "Nothing in your songs was changed, and the app is still open. If it happens again, press Copy details and send them with your message to the store page.",
+            "Nothing in your songs was changed, and the app is still open. If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did; I reply with how to send these details.",
             new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
             new DialogButton("Open log folder", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem log folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));

@@ -32,7 +32,7 @@ public partial class AboutWindow : Window
         DemoLine.Visibility = Visibility.Visible;
     }
 
-    private void OnProductPageClick(object sender, RoutedEventArgs eventArgs) => OpenInBrowser(HelpTexts.GumroadPage);
+    private void OnProductPageClick(object sender, RoutedEventArgs eventArgs) => OpenInBrowser(HelpTexts.ItchPage);
 
     private void OnSupportClick(object sender, RoutedEventArgs eventArgs) => SupportPage.Show();
 

@@ -444,14 +444,15 @@ preparing practice material for your pupils. See Help → License agreement.
 
 ## Support
 
-Write to me through the store page where you got ScoreShaper (Help → Support shows both links). I reply within 1 week. Please include the
-support details (the **Copy support details** button on that page copies the version and Windows details), the `log.txt` and `report.csv` files of the run (in the newest folder inside `_reports`; its name is the date and
-time), and after a "ScoreShaper hit a problem" message the newest file from the problem logs folder.
+Write a comment on the ScoreShaper page on itch.io (Help → Support has the link). I reply within 1 week. Please say what you did
+and what happened, and paste the support details (the **Copy support details** button on that page copies the version and Windows
+details, nothing personal). Comments there are public, so please do not paste log files or folder names: if I need the `log.txt` and
+`report.csv` files of the run (in the newest folder inside `_reports`) or the newest file from the problem logs folder, I reply with how to send them.
 
 **Help → About** shows the version, the copyright and two links: the product page and Support. In the Demo it also has one line with a link to buy the full version.
 
 **"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
-**Copy details** copies the version, Windows and the details of the error to paste into your message to the store page, **Open log folder** opens the problem logs folder, and **Close** closes the box.
+**Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open log folder** opens the problem logs folder, and **Close** closes the box.
 
 *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 supported by Arobas Music.*

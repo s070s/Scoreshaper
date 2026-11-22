@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The Product page entry in the Help menu.</summary>
     [RelayCommand]
-    private void OpenProductPage() => ShowIfProblem(HelpTexts.OpenWithWindows(HelpTexts.GumroadPage));
+    private void OpenProductPage() => ShowIfProblem(HelpTexts.OpenWithWindows(HelpTexts.ItchPage));
 
     private static void ShowIfProblem(string problem)
     {

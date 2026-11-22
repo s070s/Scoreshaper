@@ -17,6 +17,21 @@ public sealed class ProblemLogTextTests
     }
 
     [Fact]
+    public void FolderForSupport_LocalAppDataFolder_HidesTheUserName()
+    {
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string folder = Path.Combine(localAppData, "ScoreShaper", "logs");
+
+        Assert.Equal(@"%LocalAppData%\ScoreShaper\logs", CrashLog.FolderForSupport(folder));
+    }
+
+    [Fact]
+    public void FolderForSupport_OtherFolder_StaysTheSame()
+    {
+        Assert.Equal(@"D:\Logs\ScoreShaper", CrashLog.FolderForSupport(@"D:\Logs\ScoreShaper"));
+    }
+
+    [Fact]
     public void ReadForSupport_NoLogSaved_SaysSoInsteadOfThrowing()
     {
         Assert.Equal("The problem log could not be saved.", CrashLog.ReadForSupport(""));
