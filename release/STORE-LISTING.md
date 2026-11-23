@@ -225,9 +225,10 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | `release/images/avatar-512.png` | Profile picture on itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
-| `release/video/ScoreShaper-demo-16x9.mp4` | 59-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
+| `release/video/ScoreShaper-demo-16x9.mp4` | 60-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
-| `release/video/short-retune-drop-d-*.mp4`, `short-practice-loops-*.mp4`, `short-printable-sheets-*.mp4` | One short video per task (16x9 for YouTube, 9x16 for Shorts, TikTok, Reels); texts in section 9c |
+| `release/video/howto-*-16x9.mp4`, `howto-*-9x16.mp4` | One how-to video per task (16x9 for YouTube, 9x16 for Shorts); texts in section 9c |
+| `release/video/tiktok-01.mp4` … `tiktok-10.mp4` | TikTok and Instagram Reels set; texts in handoffs/ScoreShaper/docs/SHORT-VIDEO.md |
 | `release/images/demo-loop.gif`, `release/video/demo-loop.mp4` | 6–10 s loop (folder in → Preview → Process → sheet): itch.io description, Reddit posts |
 
 ## 5. Live stores (set up 2026-10-07)
@@ -301,6 +302,17 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
   `pdftoppm` (Poppler).
 - Thumbnails (1280×720) and `.srt` files are made from the same scenes; the drive letter is removed with
   `subst T: /d` and the app settings are restored byte for byte after the last frame.
+
+**Redone for 1.2.4 (every picture and video, 2026-11-23).** The scripts are kept this time, in the project's
+handoffs notes (`handoffs/ScoreShaper/media-pipeline/`, its README lists the order). Changes from 1.2.2:
+- 12 original demo songs (80 bars, 8 sections, guitar, bass and drums) are written as alphaTex and turned into
+  Guitar Pro files with the app's own code; the MIDI folder is the CLI's "Whole songs as MIDI files" output.
+- The released 1.2.4 program (not a new build) runs on a separate, hidden Windows desktop, so it never takes the
+  keyboard, mouse or screen of the PC it runs on; every story (folder, preset list, Process, result) starts from a
+  fresh app with the owner's settings backed up and restored byte for byte.
+- The sheet pictures (E standard and Drop D) are page 1 of PDFs the CLI wrote; the sound is the demo songs' MIDI
+  (original, retuned, moved to C/Am, backing track, bass only, speed-up loop) played by FluidSynth.
+- The three old `short-*` videos are gone; the how-to videos and `tiktok-01` … `tiktok-10` replace them.
 
 ## 7. Other small-creator stores
 
@@ -440,17 +452,14 @@ Description footer for every video (paste under the 3 lines):
 | Video | Title | 3-line description | Tags |
 |---|---|---|---|
 | `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 40 presets. ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
-| `short-retune-drop-d-*.mp4` | Retune a whole Guitar Pro folder to Drop D in one click | Hundreds of tabs in E standard, you play in Drop D: one preset retunes them all. Every note keeps its pitch, and a note that cannot be played stops that song instead of changing it. Works for Eb standard, Drop C and your own tunings too. | drop d, retune guitar pro, guitar pro tuning, drop d tabs, eb standard, metal guitar, guitar pro |
-| `short-practice-loops-*.mp4` | Every song cut into practice loops at 70, 85 and 100% speed | Each song is cut into its sections or 4-bar loops, each riff only once, saved at 70, 85 and 100 % speed plus a speed-up file. Open the loops in Guitar Pro or any MIDI player and practise slow to fast. | guitar practice, practice loops, slow down tabs, speed trainer, guitar pro, learn riffs |
-| `short-printable-sheets-*.mp4` | Printable tab sheets for every riff, made from your Guitar Pro files | Every practice part becomes a PDF with standard notation and tab, one sheet per instrument, A4 or Letter. Rests are tidied, chords get chord boxes, and every sheet is checked note by note. | printable tabs, guitar tab pdf, sheet music, guitar pro to pdf, guitar teacher, practice sheets |
 
-#### How-to videos for 1.2.2 (30–60 s each; the result shows in the first 5 seconds, then three clicks)
+#### How-to videos for 1.2.4 (30–60 s each; the result shows in the first 5 seconds, then three clicks)
 
 Each title starts with the phrase guitarists type into a search box. The 3-line description is pasted as three lines
 (the `<br>` marks the line breaks), then the footer above. Files per video in `release/video` (not in Git): the two
 formats `howto-<name>-16x9.mp4` and `howto-<name>-9x16.mp4`, the thumbnail `howto-<name>-thumb.png` and the subtitles
 `howto-<name>.srt` (upload the .srt in YouTube Studio → Subtitles; the 9x16 file is the Short, same title).
-The preset names are the 1.2.2 names; if a name changes, change it in the description and re-record that video.
+The preset names are the 1.2.4 names; if a name changes, change it in the description and re-record that video.
 `catalog-16x9.mp4` (preset "Catalog of all songs, no new song files") is made for the website only (`site/media/catalog.mp4`), not for YouTube.
 
 | Name | Title | 3-line description | Tags |
