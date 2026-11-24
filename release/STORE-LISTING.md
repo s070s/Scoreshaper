@@ -306,7 +306,9 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
 **Redone for 1.2.4 (every picture and video, 2026-11-23).** The scripts are kept this time, in the project's
 handoffs notes (`handoffs/ScoreShaper/media-pipeline/`, its README lists the order). Changes from 1.2.2:
 - 12 original demo songs (80 bars, 8 sections, guitar, bass and drums) are written as alphaTex and turned into
-  Guitar Pro files with the app's own code; the MIDI folder is the CLI's "Whole songs as MIDI files" output.
+  Guitar Pro files with the app's own code; the MIDI folder is the CLI's "Whole songs as MIDI files" output. Since
+  2026-11-24 they are named "Test Track 01" … "Test Track 12" (owner: invented titles such as "Blue Furnace" looked
+  like leftovers of an older run), and every picture and video was made again with these names.
 - The released 1.2.4 program (not a new build) runs on a separate, hidden Windows desktop, so it never takes the
   keyboard, mouse or screen of the PC it runs on; every story (folder, preset list, Process, result) starts from a
   fresh app with the owner's settings backed up and restored byte for byte.
@@ -314,16 +316,17 @@ handoffs notes (`handoffs/ScoreShaper/media-pipeline/`, its README lists the ord
   (original, retuned, moved to C/Am, backing track, bass only, speed-up loop) played by FluidSynth.
 - The three old `short-*` videos are gone; the how-to videos and `tiktok-01` … `tiktok-10` replace them.
 
-**Demo video redone on a real run (2026-11-23).** `ScoreShaper-demo-16x9.mp4` and `-9x16.mp4` now show the owner's
-own library: 1,235 Guitar Pro songs (real artists' songs, shown as they are; owner's choice) cut by "Practice parts
-by section" into 17,377 parts in 11 min 34 s (the app's own Total time, on the i5-9600K; this run had the app at below-normal priority, so a normal start is as
-fast or faster; the script now raises it to normal).
+**Demo video redone on a real run (2026-11-24).** `ScoreShaper-demo-16x9.mp4` and `-9x16.mp4` now show the owner's
+own library: 1,234 Guitar Pro songs (real artists' songs, shown as they are; owner's choice) cut by "Practice parts
+by section" into 17,377 parts in 9 min 54 s (the app's own Total time, on the i5-9600K at normal priority, PC
+otherwise idle), 0 failed.
+- The step "Choose one of 40 ready-made jobs" scrolls through the whole preset list.
 - A timer box counts the processing time live for the first 7 s, the video then jumps to the last 4 s of the run
   (the timer keeps counting there) and shows the total on the result.
-- One part (3 Doors Down - Kryptonite, part 1, Intro) is played in the app; its sound is the MIDI the app played,
-  rendered with Windows' own sound bank (`gm.dls`) by FluidSynth, timed to the moving play cursor.
-- Background music: the owner's three MIDI pieces (intro, loop, guitar-solo finale, 165 BPM), rendered with the
-  MuseScore General sound bank; it fades out and in at the jump and under the part's sound.
+- One part (3 Doors Down - Kryptonite, part 1, Intro) is played in the app from start to end; its sound is the MIDI
+  the app played, rendered with Windows' own sound bank (`gm.dls`) by FluidSynth, timed to the moving play cursor.
+- Background music: the owner's loop (`2.Scoreshaper Loop.mid`, 165 BPM), rendered with the MuseScore General
+  sound bank and repeated; it only fades out under the part's sound and comes back after it.
 - Scripts: `capture-real-run.ps1`, `capture-playback.ps1`, `make-run-demo.ps1` in the handoffs media-pipeline folder.
 
 ## 7. Other small-creator stores
@@ -458,14 +461,14 @@ video uses the first, every other video the second.
 
 > Free demo (10 songs per run) and full version:
 > itch.io: https://s070s.itch.io/scoreshaper
-> Made by one developer (me). The run and its timer are real (the video skips the middle), on a library of 1,235 Guitar Pro songs; background music written for this video.
+> Made by one developer (me). The run and its timer are real (the video skips the middle), on a library of 1,234 Guitar Pro songs; background music written for this video.
 > Made by one developer (me). Demo songs are original, written for this video.
 > Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 > supported by Arobas Music.
 
 | Video | Title | 3-line description | Tags |
 |---|---|---|---|
-| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | 1,235 Guitar Pro songs cut into 17,377 practice parts in 11 min 34 s on an ordinary PC, with the timer on screen, then one part played as its cursor moves over the notes. Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 40 presets: ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
+| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | 1,234 Guitar Pro songs cut into 17,377 practice parts in 9 min 54 s on an ordinary PC, with the timer on screen, then one part played from start to end. Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 40 presets: ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
 
 #### How-to videos for 1.2.4 (30–60 s each; the result shows in the first 5 seconds, then three clicks)
 

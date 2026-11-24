@@ -1,6 +1,6 @@
 # Site media: what to copy into `site/media/`
 
-The pages in `site/` already point at these names. After a release whose media were made again, copy the files below into `site/media/` under the new names (sizes are of the current files, made on 1.2.4 on 2026-11-23). Only demo songs, never real artists' music, nothing from `input/`. The free host allows files up to 25 MiB; the whole `site/` folder is what gets uploaded, nothing else.
+The pages in `site/` already point at these names. After a release whose media were made again, copy the files below into `site/media/` under the new names (sizes are of the current files, made on 1.2.4 on 2026-11-24, demo songs named Test Track 01 to 12). Only demo songs, never real artists' music, nothing from `input/`. The free host allows files up to 25 MiB; the whole `site/` folder is what gets uploaded, nothing else.
 
 | Copy this release file | to `site/media/` as | Size now | Pixels | Used on |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ The pages in `site/` already point at these names. After a release whose media w
 | `release/video/howto-transpose-16x9.mp4` (SS-SALE-07) | `transpose.mp4` | 1.8 MB | 1920x1080, 16:9 | transpose page |
 | `release/video/howto-retune-16x9.mp4` (SS-SALE-07) | `retune.mp4` | 1.9 MB | 1920x1080, 16:9 | retune page |
 | `release/video/howto-midi-to-tab-16x9.mp4` (SS-SALE-07) | `midi-to-tab.mp4` | 1.8 MB | 1920x1080, 16:9 | MIDI to tab page |
-| `release/video/howto-slow-down-16x9.mp4` (SS-SALE-07) | `practice-loops.mp4` | 1.9 MB | 1920x1080, 16:9 | practice loops page |
+| `release/video/howto-slow-down-16x9.mp4` (SS-SALE-07) | `practice-loops.mp4` | 1.8 MB | 1920x1080, 16:9 | practice loops page |
 | `release/video/howto-print-tab-16x9.mp4` (SS-SALE-07) | `pdf-sheets.mp4` | 1.8 MB | 1920x1080, 16:9 | PDF sheets page |
 | `release/video/catalog-16x9.mp4` (made with the how-to videos) | `catalog.mp4` | 2.0 MB | 1920x1080, 16:9 | duplicates and catalog page |
 
