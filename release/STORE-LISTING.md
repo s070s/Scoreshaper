@@ -429,7 +429,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
-**Screenshots:** add `screenshot-7-sheet.png` and move it to first place.
+**Screenshots:** `screenshot-1-results.png` … `-6-library.png`; not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
 ### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
