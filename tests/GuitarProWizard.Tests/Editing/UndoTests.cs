@@ -14,6 +14,7 @@ public class UndoTests(ITestOutputHelper output)
     private const string TrackB = "\\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | ";
     private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
+    private const string MidiTracks = Header + "\\track \"M\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string EmptyEnd = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r.1 | r.1 |";
     private const int OverdrivenGuitar = 29;
     private const int LowE = 40;
@@ -76,6 +77,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetTuningCommand(0, DropD, 0, TuningKeep.Sound)),
         OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
         OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
+        OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),
     ];
 
     [Fact]
