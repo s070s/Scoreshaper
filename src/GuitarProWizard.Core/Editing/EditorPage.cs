@@ -24,15 +24,18 @@ public readonly record struct SpotBox(double X, double Y, double Width, double H
 /// <summary>Where a bar (a master bar, all shown tracks) is drawn.</summary>
 public sealed record BarSpot(int Bar, SpotBox Box);
 
+/// <summary>Where one track's bar is drawn on one staff (standard staff or tab): its box covers the staff lines.</summary>
+public sealed record StaffSpot(Bar Bar, StaffKind Kind, SpotBox Box);
+
 /// <summary>Where a beat is drawn, once per staff shown (standard staff and tab).</summary>
-public sealed record BeatSpot(Beat Beat, SpotBox Box);
+public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box);
 
 /// <summary>Where a note head (or tab number) is drawn, once per staff shown.</summary>
-public sealed record NoteSpot(Note Note, SpotBox Box);
+public sealed record NoteSpot(Note Note, StaffKind Kind, SpotBox Box);
 
 /// <summary>One drawn line of music: its picture, where it sits in the drawing, and where everything on it is.</summary>
 public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, double Left, double Top,
-    IReadOnlyList<BarSpot> Bars, IReadOnlyList<BeatSpot> Beats, IReadOnlyList<NoteSpot> Notes)
+    IReadOnlyList<BarSpot> Bars, IReadOnlyList<StaffSpot> Staves, IReadOnlyList<BeatSpot> Beats, IReadOnlyList<NoteSpot> Notes)
 {
     public double Width => Picture.CullRect.Width;
 
@@ -213,17 +216,40 @@ public sealed class EditorPage : IDisposable
 
             double left = own.Min(piece => piece.X);
             double top = own.Min(piece => piece.Y);
-            var beats = masterBars.SelectMany(masterBar => masterBar.Bars).SelectMany(bar => bar.Beats).ToList();
+            var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
+            var kinds = StaffKinds(staffBars);
             lines.Add(new EditorLine(
                 (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, left, top), left, top,
                 masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList(),
-                beats.Select(beat => new BeatSpot(beat.Beat, Box(beat.RealBounds, left, top))).ToList(),
-                beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, Box(note.NoteHeadBounds, left, top))).ToList()));
+                staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top))).ToList(),
+                staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList(),
+                staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList()));
         }
 
         // Pieces that belong to no line (alphaTab's credit line after the music) are not kept.
         pieces.Where(piece => !lines.Any(line => line.Picture == piece.Picture)).ToList().ForEach(piece => piece.Picture.Dispose());
         return lines.OrderBy(line => line.Top).ToList();
+    }
+
+    /// <summary>
+    /// alphaTab gives a staff that shows both its standard notation and its tab two bounds for the same bar and does not
+    /// say which is which; the standard staff is drawn above the tab.
+    /// </summary>
+    private static Dictionary<BarBounds, StaffKind> StaffKinds(List<BarBounds> staffBars)
+    {
+        var kinds = new Dictionary<BarBounds, StaffKind>();
+        foreach (var sameBar in staffBars.GroupBy(bounds => bounds.Bar))
+        {
+            var staff = sameBar.Key.Staff;
+            var fromTop = sameBar.OrderBy(bounds => bounds.RealBounds.Y).ToList();
+            for (int index = 0; index < fromTop.Count; index++)
+            {
+                bool isTab = staff.ShowTablature && (!staff.ShowStandardNotation || index == fromTop.Count - 1);
+                kinds[fromTop[index]] = isTab ? StaffKind.Tab : StaffKind.Standard;
+            }
+        }
+
+        return kinds;
     }
 
     private static SpotBox Box(Bounds bounds, double left, double top) => new(bounds.X - left, bounds.Y - top, bounds.W, bounds.H);

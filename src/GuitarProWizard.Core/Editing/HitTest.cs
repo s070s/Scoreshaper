@@ -1,0 +1,157 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// What a click found: the bar and staff kind, the beat, and for a note head the note. On an empty spot of the tab the
+/// string, on an empty spot of the standard staff the sounding pitch (null on a percussion staff).
+/// </summary>
+public sealed record Hit(int Bar, StaffKind Kind, Beat Beat, Note? Note, int? StringNumber, int? Pitch)
+{
+    /// <summary>Where playback restarts for this click: the beat's time in the whole song (MIDI ticks).</summary>
+    public double PlaybackStart => Beat.Voice.Bar.MasterBar.Start + Beat.PlaybackStart;
+}
+
+/// <summary>Everything in a rectangle, for box selection: every beat it touches and every note whose head centre is inside.</summary>
+public sealed record HitArea(IReadOnlyList<Beat> Beats, IReadOnlyList<Note> Notes);
+
+/// <summary>
+/// ScoreShaper's own click lookup on the positions <see cref="EditorPage"/> recorded: the line by height, the bar by
+/// width, then the closest note head in all staves of that bar. alphaTab's own lookup picks by width only across all
+/// tracks and was wrong for about half of the note heads of a band song. Points are pixels in the picture of a line
+/// drawn at a scale (1 = drawing units).
+/// </summary>
+public static class HitTest
+{
+    private const int StaffLineCount = 5;
+    private const int StepsPerStaffSpace = 2;
+    private const int TabReachInLineSpacings = 2;
+    private const int StandardReachInLineSpacings = 8;
+    private const int DiatonicLetters = 7;
+    private const int SemitonesPerOctave = 12;
+    private const int MidiOctaveOffset = 1;
+
+    // Semitones above C of C D E F G A B, and the order sharps and flats join a key signature (as letters: C = 0 ... B = 6).
+    private static readonly int[] LetterSemitones = [0, 2, 4, 5, 7, 9, 11];
+    private static readonly int[] SharpLetters = [3, 0, 4, 1, 5, 2, 6];
+    private static readonly int[] FlatLetters = [6, 2, 5, 1, 4, 0, 3];
+
+    /// <summary>Finds the line by height among lines drawn one under the other (the point in page pixels), then looks in it.</summary>
+    public static Hit? Find(IReadOnlyList<EditorLine> lines, double x, double y, double scale)
+    {
+        double unitsX = x / scale;
+        double unitsY = y / scale;
+        var line = lines.FirstOrDefault(candidate => unitsY >= candidate.Top && unitsY < candidate.Top + candidate.Height);
+        return line is null ? null : Find(line, (unitsX - line.Left) * scale, (unitsY - line.Top) * scale, scale);
+    }
+
+    /// <summary>The note head under the point, else the string or staff pitch under it; null when the point is off the music.</summary>
+    public static Hit? Find(EditorLine line, double x, double y, double scale)
+    {
+        double unitsX = x / scale;
+        double unitsY = y / scale;
+        var bar = line.Bars.FirstOrDefault(spot => unitsX >= spot.Box.X && unitsX <= spot.Box.X + spot.Box.Width);
+        if (bar is null)
+        {
+            return null;
+        }
+
+        var noteSpot = line.Notes
+            .Where(spot => spot.Note.Beat.Voice.Bar.MasterBar.Index == bar.Bar && spot.Box.Contains(unitsX, unitsY))
+            .MinBy(spot => Math.Abs(CenterX(spot.Box) - unitsX) + Math.Abs(CenterY(spot.Box) - unitsY));
+        if (noteSpot is not null)
+        {
+            var note = noteSpot.Note;
+            return new Hit(bar.Bar, noteSpot.Kind, note.Beat, note, (int)note.String, (int)note.RealValue);
+        }
+
+        var staff = line.Staves
+            .Where(spot => spot.Bar.MasterBar.Index == bar.Bar && DistanceToStaff(spot, unitsY) <= Reach(spot))
+            .MinBy(spot => DistanceToStaff(spot, unitsY));
+        var beat = staff is null ? null : NearestBeat(line, staff, unitsX);
+        return staff is null || beat is null ? null : OnEmptyStaff(bar.Bar, staff, beat, unitsY);
+    }
+
+    /// <summary>Every beat the rectangle touches and every note whose head centre is inside it, on the one line.</summary>
+    public static HitArea Inside(EditorLine line, SpotBox rectangle, double scale)
+    {
+        var area = new SpotBox(rectangle.X / scale, rectangle.Y / scale, rectangle.Width / scale, rectangle.Height / scale);
+        var beats = line.Beats.Where(spot => Touches(spot.Box, area)).Select(spot => spot.Beat).Distinct().ToList();
+        var notes = line.Notes.Where(spot => area.Contains(CenterX(spot.Box), CenterY(spot.Box))).Select(spot => spot.Note).Distinct().ToList();
+        return new HitArea(beats, notes);
+    }
+
+    private static Hit OnEmptyStaff(int bar, StaffSpot staff, BeatSpot beat, double unitsY)
+    {
+        double lineSpacing = LineSpacing(staff);
+        if (staff.Kind == StaffKind.Tab)
+        {
+            int stringCount = staff.Bar.Staff.Tuning.Count;
+            int fromTop = (int)Math.Round((unitsY - staff.Box.Y) / lineSpacing);
+            return new Hit(bar, staff.Kind, beat.Beat, null, Math.Clamp(stringCount - fromTop, 1, stringCount), null);
+        }
+
+        int halfSpaces = (int)Math.Round((unitsY - staff.Box.Y) / (lineSpacing / StepsPerStaffSpace));
+        return new Hit(bar, staff.Kind, beat.Beat, null, null, PitchOnStaff(staff.Bar, halfSpaces));
+    }
+
+    /// <summary>The sounding pitch <paramref name="halfSpaces"/> below the top line: the clef names the top line, the key adds its sharps and flats, the staff's display shift is taken off again.</summary>
+    private static int? PitchOnStaff(Bar bar, int halfSpaces)
+    {
+        int? topLine = bar.Clef switch
+        {
+            Clef.G2 => (5 * DiatonicLetters) + 3,
+            Clef.F4 => (3 * DiatonicLetters) + 5,
+            Clef.C3 => (4 * DiatonicLetters) + 4,
+            Clef.C4 => (4 * DiatonicLetters) + 2,
+            _ => null,
+        };
+        if (topLine is null)
+        {
+            return null;
+        }
+
+        int position = topLine.Value - halfSpaces;
+        int letter = ((position % DiatonicLetters) + DiatonicLetters) % DiatonicLetters;
+        int octave = (position - letter) / DiatonicLetters;
+        int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)bar.KeySignature, letter);
+        return shown + (int)bar.Staff.DisplayTranspositionPitch;
+    }
+
+    /// <summary>+1 when the key signature (sharps positive, flats negative) sharpens the letter, -1 when it flattens it.</summary>
+    private static int KeyShift(int keySignature, int letter)
+    {
+        if (keySignature > 0)
+        {
+            return SharpLetters.Take(keySignature).Contains(letter) ? 1 : 0;
+        }
+
+        return FlatLetters.Take(-keySignature).Contains(letter) ? -1 : 0;
+    }
+
+    private static BeatSpot? NearestBeat(EditorLine line, StaffSpot staff, double unitsX) =>
+        line.Beats
+            .Where(spot => spot.Kind == staff.Kind && spot.Beat.Voice.Bar == staff.Bar && spot.Beat.Voice.Index == 0)
+            .MinBy(spot => Math.Max(0, Math.Max(spot.Box.X - unitsX, unitsX - (spot.Box.X + spot.Box.Width))));
+
+    /// <summary>The distance between two lines (strings, or a line and the next on the standard staff).</summary>
+    private static double LineSpacing(StaffSpot staff)
+    {
+        int lines = staff.Kind == StaffKind.Tab ? staff.Bar.Staff.Tuning.Count : StaffLineCount;
+        return staff.Box.Height / Math.Max(1, lines - 1);
+    }
+
+    /// <summary>How far above or below the lines a click still counts: notes sit on ledger lines far from the standard staff.</summary>
+    private static double Reach(StaffSpot staff) =>
+        LineSpacing(staff) * (staff.Kind == StaffKind.Tab ? TabReachInLineSpacings : StandardReachInLineSpacings);
+
+    private static double DistanceToStaff(StaffSpot staff, double unitsY) =>
+        Math.Max(0, Math.Max(staff.Box.Y - unitsY, unitsY - (staff.Box.Y + staff.Box.Height)));
+
+    private static bool Touches(SpotBox box, SpotBox area) =>
+        box.X <= area.X + area.Width && area.X <= box.X + box.Width && box.Y <= area.Y + area.Height && area.Y <= box.Y + box.Height;
+
+    private static double CenterX(SpotBox box) => box.X + (box.Width / 2);
+
+    private static double CenterY(SpotBox box) => box.Y + (box.Height / 2);
+}
