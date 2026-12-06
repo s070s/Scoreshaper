@@ -199,4 +199,107 @@ public class NoteEntryTests
         Assert.Equal([(1d, 12d)], NotesOfBeat(start.Score, 1, 0));
         Assert.Equal(2, start.History.UndoSteps);
     }
+
+    [Fact]
+    public void Insert_PushesTheRestOfTheBarOnAndAddsABarAtTheEndOfTheSong()
+    {
+        var start = Start(Song("0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |"), bar: 0, beat: 1);
+        start.Entry.IsInsertMode = true;
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("0.6 7.6 2.6 3.6 | 0.6 5.6 5.6 5.6 | 5.6 r.2 r.4 |"));
+        Assert.Equal((0, 2), (start.Cursor.Bar, start.Cursor.Beat));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+        Assert.Equal(2, start.Score.Tracks[0].Staves[0].Bars.Count);
+    }
+
+    [Fact]
+    public void Insert_ALongLengthCutsARestAtTheBarEndAndPushesOnThroughTheBars()
+    {
+        var start = Start(Song("r.1 | 0.6.4 0.6 0.6 0.6 |"));
+        start.Entry.IsInsertMode = true;
+        start.Entry.SetLength(Duration.Half);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        AssertSaved(start.Score, Song("5.6.2 r.2 | r.2 0.6.4 0.6 | 0.6 0.6 r.2 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Insert_SilenceIsNotPushedIntoABarOfItsOwn()
+    {
+        var start = Start(Song("0.6 r r r | r.1 |"));
+        start.Entry.IsInsertMode = true;
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("7.6 0.6 r r | r.1 |"));
+    }
+
+    [Fact]
+    public void Insert_ATiedNoteIsRefusedAndChangesNothing()
+    {
+        var start = Start(Song("0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |"));
+        start.Entry.IsInsertMode = true;
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.TypeFret(7);
+
+        Assert.False(result.Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+        Assert.Equal(0, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void RhythmFirst_LengthsAddRestsAndPitchModeTurnsThemIntoNotesOfTheirOwnLength()
+    {
+        var start = Start(TwoEmptyBars);
+        start.Entry.SetRhythmMode(true);
+        start.Entry.SetLength(Duration.Eighth);
+        start.Entry.SetLength(Duration.Quarter);
+        start.Entry.SetLength(Duration.Eighth);
+        Assert.False(start.Entry.TypeFret(5).Success);
+        Assert.Equal(3, start.History.UndoSteps);
+
+        start.Entry.SetRhythmMode(false);
+        Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
+        foreach (int fret in new[] { 1, 2, 3 })
+        {
+            start.Entry.TypeFret(fret);
+            start.Clock.Pass(TwoDigitPause);
+        }
+
+        AssertSaved(start.Score, Song("1.6.8 2.6.4 3.6.8 r.4{d} r.8 | r.1 |"));
+        Assert.Equal((0, 3), (start.Cursor.Bar, start.Cursor.Beat));
+    }
+
+    [Fact]
+    public void FillBar_FillsAShortBarWithRestsOfTheLengthAndUndoRestoresTheBytes()
+    {
+        var start = Start(Song("0.6 2.6 | 5.6 5.6 5.6 5.6 |"));
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.FillBar().Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 r r | 5.6 5.6 5.6 5.6 |"));
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void FillBar_UsesShorterRestsForTheRemainderAndRefusesAFullBar()
+    {
+        var start = Start(Song("0.6 2.6 r.8 | 5.6.4 5.6 5.6 5.6 |"), beat: 2);
+        start.Entry.SetLength(Duration.Half);
+
+        Assert.True(start.Entry.FillBar().Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 r.8 r.4{d} | 5.6.4 5.6 5.6 5.6 |"));
+        Assert.Equal("This bar is already full.", start.Entry.FillBar().Message);
+    }
 }

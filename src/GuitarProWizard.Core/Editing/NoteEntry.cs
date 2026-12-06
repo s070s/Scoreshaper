@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -41,11 +42,273 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps) : IEditComma
 }
 
 /// <summary>
+/// Puts a rest of the length in front of the beat and pushes the music of the track later (insert mode): what no longer
+/// fits in its bar moves to the start of the next bar and so on, and a bar is added in all tracks when the last bar
+/// overflows. A note moves whole; a rest may be cut at the bar end. Rests that only fill silent bars are dropped, so
+/// silence never adds bars. Tuplets, ties and bars with a second voice are refused. The undo record holds the beats
+/// each voice had; the added bars are the command's own InsertBarsCommand.
+/// </summary>
+public sealed class InsertBeatCommand(BeatPosition position, Duration length) : IEditCommand
+{
+    private const string NotPushable = "Insert mode cannot push tuplets, tied notes or a second voice here: switch it off.";
+
+    private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
+    private List<Bar> bars = [];
+    private InsertBarsCommand? addedBars;
+
+    /// <summary>A beat of the new layout: a beat that stays in the song, or a rest to make.</summary>
+    private sealed record Slot(Beat? Old, Duration Duration, int Dots, int Ticks)
+    {
+        public bool IsRest => Old is null || Old.Notes.Count == 0;
+    }
+
+    public string Description => $"Insert beat 1/{(int)length}";
+
+    public EditResult Apply(Score score)
+    {
+        var beat = Selection.Find(score, position);
+        if (beat is null)
+        {
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        if (length < Duration.Whole || length > Duration.SixtyFourth)
+        {
+            return EditResult.Refused("A length goes from a whole note to a 64th note.");
+        }
+
+        var staffBars = beat.Voice.Bar.Staff.Bars;
+        int first = (int)beat.Voice.Bar.Index;
+        var layout = Flow(beat, staffBars.Skip(first).ToList(), out string problem);
+        if (layout is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        saved.Clear();
+        saved.AddRange(staffBars.Skip(first).Take(layout.Count).Select(bar => (bar.Voices[0], bar.Voices[0].Beats.ToList())));
+        addedBars = layout.Count > staffBars.Count - first ? new InsertBarsCommand(staffBars.Count, layout.Count - (staffBars.Count - first)) : null;
+        var added = addedBars?.Apply(score);
+        if (added is { Success: false })
+        {
+            return added;
+        }
+
+        bars = staffBars.Skip(first).Take(layout.Count).ToList();
+        Write(bars, layout);
+        BarRules.Finish(bars);
+        string barProblem = BarRules.Check(bars);
+        if (barProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(barProblem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (voice, beats) in saved)
+        {
+            Fill(voice, beats);
+        }
+
+        addedBars?.Undo(score);
+        var oldBars = saved.Select(entry => entry.Voice.Bar).ToList();
+        BarRules.Finish(oldBars);
+        NoteCommand.RefreshBars(oldBars);
+    }
+
+    /// <summary>The beats of each bar from the cursor's bar on, or null (with the sentence in <paramref name="problem"/>). Changes nothing.</summary>
+    private List<List<Slot>>? Flow(Beat at, List<Bar> from, out string problem)
+    {
+        problem = NotPushable;
+        var layout = new List<List<Slot>>();
+        var queue = new List<Slot>();
+        if (!AddBar(queue, from[0]))
+        {
+            return null;
+        }
+
+        queue.Insert((int)at.Index, new Slot(null, length, 0, BeatChunker.TicksPerWhole / (int)length));
+        for (int number = 0; queue.Count > 0; number++)
+        {
+            int capacity = (int)from[Math.Min(number, from.Count - 1)].MasterBar.CalculateDuration();
+            var placed = new List<Slot>();
+            int used = Place(queue, placed, capacity);
+            if (used < 0)
+            {
+                problem = "A note is longer than its bar, so it cannot be pushed here.";
+                return null;
+            }
+
+            if (number >= from.Count && used < capacity)
+            {
+                placed.AddRange(RestSlots(capacity - used)); // a bar added at the end is filled up with rests
+            }
+
+            layout.Add(placed);
+            var next = number + 1 < from.Count ? from[number + 1] : null;
+            bool onlyRestsLeft = queue.All(slot => slot.IsRest) && (next is null || next.Voices[0].Beats.All(other => other.Notes.Count == 0));
+            if (onlyRestsLeft)
+            {
+                break;
+            }
+
+            if (next is not null && !AddBar(queue, next))
+            {
+                return null;
+            }
+        }
+
+        return layout;
+    }
+
+    /// <summary>Moves slots from the queue into the bar until it is full; returns the ticks used, or -1 when a note is longer than the whole bar.</summary>
+    private static int Place(List<Slot> queue, List<Slot> placed, int capacity)
+    {
+        int used = 0;
+        while (queue.Count > 0 && used < capacity)
+        {
+            var slot = queue[0];
+            if (used + slot.Ticks <= capacity)
+            {
+                placed.Add(slot);
+                used += slot.Ticks;
+                queue.RemoveAt(0);
+            }
+            else if (slot.IsRest)
+            {
+                // A rest is cut at the bar end; its rest of the time goes on to the next bar.
+                queue.RemoveAt(0);
+                queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)));
+                placed.AddRange(RestSlots(capacity - used));
+                used = capacity;
+            }
+            else if (used == 0)
+            {
+                return -1;
+            }
+            else
+            {
+                placed.AddRange(RestSlots(capacity - used));
+                used = capacity;
+            }
+        }
+
+        return used;
+    }
+
+    /// <summary>Adds the bar's beats to the queue; false when the bar cannot be pushed.</summary>
+    private static bool AddBar(List<Slot> queue, Bar bar)
+    {
+        var beats = bar.Voices[0].Beats;
+        bool isPushable = bar.Voices.Skip(1).All(voice => voice.IsEmpty) && beats.All(IsPushable);
+        queue.AddRange(beats.Select(beat => new Slot(beat, beat.Duration, (int)beat.Dots, (int)beat.DisplayDuration)));
+        return isPushable;
+    }
+
+    private static bool IsPushable(Beat beat)
+    {
+        bool isTuplet = beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
+        bool isTied = beat.Notes.Any(note => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+        return !beat.IsEmpty && !isTuplet && !isTied;
+    }
+
+    private static IEnumerable<Slot> RestSlots(int ticks) =>
+        BeatChunker.RestPieces(ticks).Select(piece => new Slot(null, piece.Duration, piece.Dots, piece.Ticks));
+
+    private static void Write(List<Bar> bars, List<List<Slot>> layout)
+    {
+        double nextId = RhythmCommand.NextBeatId(bars[0].Voices[0]);
+        for (int number = 0; number < layout.Count; number++)
+        {
+            var beats = layout[number].Select(slot => slot.Old ?? new Beat { Duration = slot.Duration, Dots = slot.Dots, Id = nextId++ }).ToList();
+            Fill(bars[number].Voices[0], beats);
+        }
+    }
+
+    private static void Fill(Voice voice, List<Beat> beats)
+    {
+        voice.Beats.Clear();
+        foreach (var beat in beats)
+        {
+            beat.Voice = voice;
+            voice.Beats.Add(beat);
+        }
+
+        RhythmCommand.Renumber(voice, 0);
+    }
+}
+
+/// <summary>Fills the rest of a short bar's first voice with rests of the length (the bar end gets the shorter rests that remain).</summary>
+public sealed class FillBarCommand(BeatPosition position, Duration length) : IEditCommand
+{
+    private Voice? voice;
+    private int added;
+
+    public string Description => $"Fill bar with rests 1/{(int)length}";
+
+    public EditResult Apply(Score score)
+    {
+        var beat = Selection.Find(score, position);
+        if (beat is null)
+        {
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        var place = BeatPosition.Of(beat);
+        var shortBar = BarRules.FindLengthProblems(score).FirstOrDefault(problem =>
+            (problem.TrackIndex, problem.StaffIndex, problem.BarIndex, problem.VoiceIndex) == (place.Track, place.Staff, place.Bar, place.Voice) && !problem.IsTooLong);
+        if (shortBar is null)
+        {
+            return EditResult.Refused("This bar is already full.");
+        }
+
+        voice = beat.Voice;
+        int gap = (int)Math.Round(shortBar.ExpectedTicks - shortBar.ActualTicks);
+        int lengthTicks = BeatChunker.TicksPerWhole / (int)length;
+        var pieces = Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
+            .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
+        foreach (var piece in pieces)
+        {
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+        }
+
+        added = pieces.Count;
+        BarRules.Finish([voice.Bar]);
+        string problem = BarRules.Check([voice.Bar]);
+        if (problem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(problem);
+        }
+
+        NoteCommand.RefreshBars([voice.Bar]);
+        return EditResult.Done([(int)voice.Bar.Index]);
+    }
+
+    public void Undo(Score score)
+    {
+        for (int step = 0; step < added; step++)
+        {
+            voice!.Beats.RemoveAt(voice.Beats.Count - 1);
+        }
+
+        BarRules.Finish([voice!.Bar]);
+        NoteCommand.RefreshBars([voice.Bar]);
+    }
+}
+
+/// <summary>
 /// The typing side of the editor: turns a typed fret, a typed letter, a string number, a length or a rest into commands
 /// at the cursor. Tab and staff are equals, so every action works wherever the cursor is. An entry replaces what the beat
 /// held (overwrite), takes the current length (the rest of the beat's time becomes rests, so a length longer than the
 /// beat needs room after it), and moves the cursor on; at the end of the song the next entry adds a bar in all tracks.
-/// Every entry is one step of the history.
+/// Every entry is one step of the history. Insert mode pushes the music of the track later instead of replacing the beat;
+/// in rhythm mode each length adds a rest that pitch mode later turns into notes, one beat at a time, keeping its length.
 /// </summary>
 public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cursor, TimeProvider? clock = null)
 {
@@ -58,9 +321,16 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private PendingFret? pending;
     private int typedString = StaffPitch.ChooseString;
+    private int rhythmBeats;
 
     /// <summary>The length the next entered note gets (length first); starts as a quarter note.</summary>
     public Duration Length { get; private set; } = Duration.Quarter;
+
+    /// <summary>Insert mode (an entry pushes later music on) or overwrite mode (an entry replaces the beat; a length longer than the beat needs room after it).</summary>
+    public bool IsInsertMode { get; set; }
+
+    /// <summary>Rhythm mode: lengths add rests; switch to pitch mode with <see cref="SetRhythmMode"/> to fill them with notes.</summary>
+    public bool IsRhythmMode { get; private set; }
 
     /// <summary>What the last typed fret did, so a quick second digit can make it a two-digit fret.</summary>
     private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, bool AddedBar, int Bar, int Beat, bool AtEnd, DateTimeOffset At);
@@ -124,6 +394,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     {
         pending = null;
         Length = length;
+        if (IsRhythmMode)
+        {
+            return Enter(null);
+        }
+
         bool hasNote = cursor.CurrentBeat?.Notes.Count > 0;
         return hasNote ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
     }
@@ -133,6 +408,37 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     {
         pending = null;
         return Enter(null);
+    }
+
+    /// <summary>Switches between rhythm and pitch mode. Back in pitch mode the cursor returns to the first rest of the rhythm; each typed note turns one rest into a note and keeps its length.</summary>
+    public EditResult SetRhythmMode(bool isRhythm)
+    {
+        pending = null;
+        if (isRhythm == IsRhythmMode)
+        {
+            return EditResult.Done([]);
+        }
+
+        IsRhythmMode = isRhythm;
+        if (isRhythm)
+        {
+            rhythmBeats = 0;
+            return EditResult.Done([]);
+        }
+
+        for (int back = 0; back < rhythmBeats; back++)
+        {
+            cursor.PreviousBeat();
+        }
+
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Fills the cursor's bar with rests of the current length up to the bar end (a short bar of an opened song).</summary>
+    public EditResult FillBar()
+    {
+        pending = null;
+        return cursor.IsAtEnd ? EditResult.Refused("Place the cursor in a bar first.") : history.Do(new FillBarCommand(cursor.Position!, Length));
     }
 
     private bool CanJoin(PendingFret earlier, int digit)
@@ -164,6 +470,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>One history step: a bar at the end of the song, the rest of the current length (it clears the beat), then the note unless it is a rest.</summary>
     private EditResult Enter(Func<BeatPosition, IEditCommand>? makeNote)
     {
+        if (makeNote is not null && IsRhythmMode)
+        {
+            return EditResult.Refused("In rhythm mode only lengths are typed: switch to pitch mode for the notes.");
+        }
+
         bool addsBar = cursor.IsAtEnd;
         int bar = addsBar ? score.Tracks[cursor.Track].Staves[0].Bars.Count : cursor.Bar;
         var position = new BeatPosition(cursor.Track, 0, bar, 0, cursor.Beat);
@@ -173,7 +484,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.Add(new InsertBarsCommand(bar, 1));
         }
 
-        steps.Add(RestCommand.ToRest([position], Length));
+        bool turnsRest = makeNote is not null && rhythmBeats > 0 && !addsBar && cursor.CurrentBeat?.Notes.Count == 0;
+        if (!turnsRest)
+        {
+            steps.Add(IsInsertMode && !addsBar ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
+        }
+
         if (makeNote is not null)
         {
             steps.Add(makeNote(position));
@@ -182,6 +498,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         var result = history.Do(new EntryCommand(steps));
         if (result.Success)
         {
+            rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
             MoveOn(addsBar);
         }
 

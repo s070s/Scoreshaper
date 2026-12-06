@@ -63,6 +63,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new InsertBarsCommand(1, 1)),
         OnThreeTracks(() => new DeleteBarsCommand(1, 1)),
         OnThreeTracks(() => new EntryCommand([RestCommand.ToRest(At(0), Duration.Eighth), new SetFretCommand(Beat(0, 0), 1, 5)])),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |"), () => new InsertBeatCommand(Beat(0, 1), Duration.Eighth)),
+        On(NoteCommandTests.Song("0.6 2.6 |"), () => new FillBarCommand(Beat(0, 0), Duration.Quarter)),
         new Case(EmptyEnd, score => TrimEmptyEndCommand.For(score)),
         OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
         OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),
