@@ -1,0 +1,239 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The steps the track commands share. A track is found by its index, which is also its place in the list (and the
+/// track index of a BeatPosition), so every change of the list numbers the tracks again. Delete and reorder keep the
+/// same Track objects, so undo puts back exactly what was there.
+/// </summary>
+internal static class TrackLayout
+{
+    private const string NoSuchTrack = "There is no such track in this song.";
+    private const string DrumTrack = "Drum tracks can only be shown for now: they cannot be changed yet.";
+    private const int PercussionChannel = 9;
+    private const int GuitarStrings = 6;
+    private const int BassStrings = 4;
+    private const int LastChannel = 15;
+    private const int OctaveSemitones = MusicLimits.SemitonesPerOctave;
+
+    public static string CheckTrack(Score score, int index) => index >= 0 && index < score.Tracks.Count ? "" : NoSuchTrack;
+
+    /// <summary>Makes these tracks, in this order, the song's track list (alphaTab's AddTrack numbers them).</summary>
+    public static void SetOrder(Score score, IEnumerable<Track> tracks)
+    {
+        var ordered = tracks.ToList();
+        score.Tracks.Clear();
+        ordered.ForEach(score.AddTrack);
+    }
+
+    /// <summary>"" when the sound is a General MIDI program of the family, else why not.</summary>
+    public static string CheckSound(InstrumentFamily family, int program)
+    {
+        if (family == InstrumentFamily.Drums)
+        {
+            return DrumTrack;
+        }
+
+        bool inFamily = program >= MusicLimits.LowestMidiNumber && program <= MusicLimits.HighestMidiNumber
+            && InstrumentFamilies.OfProgram(program) == family;
+        return inFamily ? "" : $"Instrument {program} is not a {family} sound.";
+    }
+
+    /// <summary>The display shift for standard notation: guitar and bass are written an octave above they sound (as Guitar Pro files hold it).</summary>
+    public static double DisplayShift(int program) =>
+        InstrumentFamilies.OfProgram(program) is InstrumentFamily.Guitars or InstrumentFamily.Bass ? -OctaveSemitones : 0;
+
+    /// <summary>The first two MIDI channels no track uses (never the drum channel), or null when fewer are free.</summary>
+    public static (int Primary, int Secondary)? FreeChannels(Score score)
+    {
+        var used = score.Tracks.SelectMany(track => new[] { (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel }).ToHashSet();
+        var free = Enumerable.Range(0, LastChannel + 1).Where(channel => channel != PercussionChannel && !used.Contains(channel)).Take(2).ToList();
+        return free.Count == 2 ? (free[0], free[1]) : null;
+    }
+
+    public static Track NewTrack(Score score, InstrumentFamily family, int program, string name, (int Primary, int Secondary) channels)
+    {
+        var track = new Track { Name = name, ShortName = ShortNameOf(name) };
+        track.PlaybackInfo.Program = program;
+        track.PlaybackInfo.PrimaryChannel = channels.Primary;
+        track.PlaybackInfo.SecondaryChannel = channels.Secondary;
+        var staff = new Staff { DisplayTranspositionPitch = DisplayShift(program) };
+        staff.ShowTablature = false;
+        if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
+        {
+            staff.StringTuning = Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!;
+            staff.ShowTablature = true;
+        }
+
+        track.AddStaff(staff);
+        for (int barIndex = 0; barIndex < score.MasterBars.Count; barIndex++)
+        {
+            staff.AddBar(NewBar(score, barIndex, family));
+        }
+
+        return track;
+    }
+
+    /// <summary>The short name Guitar Pro shows: the name up to 10 letters (as alphaTab makes it when it is empty).</summary>
+    public static string ShortNameOf(string name) => name.Length > 10 ? name[..10] : name;
+
+    /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller); the ids are the next free ones.</summary>
+    private static Bar NewBar(Score score, int barIndex, InstrumentFamily family)
+    {
+        var reference = score.Tracks[0].Staves[0].Bars[barIndex];
+        var allBars = ScoreFacts.AllBars(score).ToList();
+        double nextBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
+        double nextVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
+        var bar = new Bar
+        {
+            Id = nextBarId,
+            Clef = family == InstrumentFamily.Bass ? Clef.F4 : Clef.G2,
+            KeySignature = reference.KeySignature,
+            KeySignatureType = reference.KeySignatureType,
+        };
+        bar.AddVoice(new Voice { Id = nextVoiceId });
+        return bar;
+    }
+}
+
+/// <summary>Adds a track at the end of the song, with whole-bar rests in every bar. Guitar and bass get a standard staff and a tab together; drum tracks are not added yet.</summary>
+public sealed class AddTrackCommand(InstrumentFamily family, int program, string name) : IEditCommand
+{
+    private Track? added;
+
+    public string Description => $"Add track {name}";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckSound(family, program);
+        if (problem.Length == 0 && string.IsNullOrWhiteSpace(name))
+        {
+            problem = "Give the track a name.";
+        }
+
+        var channels = TrackLayout.FreeChannels(score);
+        if (problem.Length == 0 && channels is null)
+        {
+            problem = "All MIDI channels of this song are used: delete a track first.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        added = TrackLayout.NewTrack(score, family, program, name.Trim(), channels!.Value);
+        score.AddTrack(added);
+        var bars = added.Staves[0].Bars;
+        InsertBarsCommand.FillWithRests(bars.ToList());
+        BarRules.Finish(bars);
+        return EditResult.Done(Enumerable.Range(0, bars.Count).ToList());
+    }
+
+    public void Undo(Score score) => TrackLayout.SetOrder(score, score.Tracks.Where(track => track != added));
+}
+
+/// <summary>Deletes a track with its music; the last track of a song cannot be deleted.</summary>
+public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
+{
+    private Track? removed;
+
+    public string Description => "Delete track";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckTrack(score, trackIndex);
+        if (problem.Length == 0 && score.Tracks.Count == 1)
+        {
+            problem = "A song needs at least one track: the last track cannot be deleted.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        removed = score.Tracks[trackIndex];
+        TrackLayout.SetOrder(score, score.Tracks.Where(track => track != removed));
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        var tracks = score.Tracks.ToList();
+        tracks.Insert(trackIndex, removed!);
+        TrackLayout.SetOrder(score, tracks);
+    }
+}
+
+/// <summary>Moves a track up (steps -1) or down (+1) in the track list.</summary>
+public sealed class MoveTrackCommand(int trackIndex, int steps) : IEditCommand
+{
+    public string Description => steps < 0 ? "Move track up" : "Move track down";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckTrack(score, trackIndex);
+        int target = trackIndex + steps;
+        if (problem.Length == 0 && (target < 0 || target >= score.Tracks.Count))
+        {
+            problem = steps < 0 ? "This is the first track already." : "This is the last track already.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        Swap(score);
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score) => Swap(score);
+
+    /// <summary>Swaps the track with its neighbour; the move and its undo are the same swap.</summary>
+    private void Swap(Score score)
+    {
+        var tracks = score.Tracks.ToList();
+        (tracks[trackIndex], tracks[trackIndex + steps]) = (tracks[trackIndex + steps], tracks[trackIndex]);
+        TrackLayout.SetOrder(score, tracks);
+    }
+}
+
+/// <summary>Sets the full and the short name of a track; an empty short name becomes the first 10 letters of the name.</summary>
+public sealed class SetTrackNameCommand(int trackIndex, string name, string shortName) : IEditCommand
+{
+    private string oldName = "";
+    private string oldShortName = "";
+
+    public string Description => "Rename track";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckTrack(score, trackIndex);
+        if (problem.Length == 0 && string.IsNullOrWhiteSpace(name))
+        {
+            problem = "Give the track a name.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        (oldName, oldShortName) = (track.Name, track.ShortName);
+        track.Name = name.Trim();
+        track.ShortName = string.IsNullOrWhiteSpace(shortName) ? TrackLayout.ShortNameOf(track.Name) : shortName.Trim();
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        var track = score.Tracks[trackIndex];
+        (track.Name, track.ShortName) = (oldName, oldShortName);
+    }
+}

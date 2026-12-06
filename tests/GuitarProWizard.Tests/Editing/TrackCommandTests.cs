@@ -1,0 +1,138 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
+using Melanchall.DryWetMidi.Core;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using static GuitarProWizard.Tests.Editing.NoteCommandTests;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class TrackCommandTests
+{
+    private const string Header = "\\title \"T\" . ";
+    private const string TrackA = "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
+    private const string TrackB = "\\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | ";
+    private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | ";
+    private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
+    private const int OverdrivenGuitar = 29;
+    private const int Piano = 0;
+    private const int ElectricBass = 33;
+
+    private static Score Reopened(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+    private static string[] Names(Score score) => score.Tracks.Select(track => track.Name).ToArray();
+
+    /// <summary>The instrument (program) the saved MIDI file sets on each channel.</summary>
+    private static List<(int Channel, int Program)> MidiPrograms(Score score) =>
+        MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks().SelectMany(chunk => chunk.Events)
+            .OfType<ProgramChangeEvent>().Select(change => ((int)(byte)change.Channel, (int)(byte)change.ProgramNumber)).ToList();
+
+    /// <summary>Saved and reopened as expected (notes and track count), MIDI saves, undo gives the same content.</summary>
+    private static void Prove(string song, Func<IEditCommand> command, string expectedSong)
+    {
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), command(), expectedSong);
+        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), command());
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), command());
+    }
+
+    [Fact]
+    public void AddTrack_Guitar_HasStaffAndTabInEveryBarAndItsOwnSoundAndChannels()
+    {
+        Prove(Header + TrackA + TrackB, () => new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead"),
+            Header + TrackA + TrackB + "\\track \"Lead\" r.1 | r.1 |");
+
+        var score = TestSongs.FromAlphaTex(Header + TrackA + TrackB);
+        Assert.True(new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead").Apply(score).Success);
+        var added = Reopened(score).Tracks[2];
+
+        Assert.Equal("Lead", added.Name);
+        Assert.Equal(OverdrivenGuitar, added.PlaybackInfo.Program);
+        Assert.True(added.Staves[0].ShowStandardNotation && added.Staves[0].ShowTablature);
+        Assert.Equal(6, added.Staves[0].Tuning.Count);
+        var imported = TestSongs.FromAlphaTex(Header + "\\track \"G\" \\instrument 29 :4 0.6 |");
+        Assert.Equal(imported.Tracks[0].Staves[0].DisplayTranspositionPitch, added.Staves[0].DisplayTranspositionPitch);
+        Assert.Equal(2, added.Staves[0].Bars.Count);
+
+        var channels = score.Tracks.Select(track => (int)track.PlaybackInfo.PrimaryChannel).ToList();
+        Assert.Equal(3, channels.Distinct().Count());
+        Assert.Contains((channels[2], OverdrivenGuitar), MidiPrograms(score));
+    }
+
+    [Fact]
+    public void AddTrack_BassAndPiano_BassHasTabAndPianoHasOnlyTheStaff()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new AddTrackCommand(InstrumentFamily.Bass, ElectricBass, "Bass").Apply(score).Success);
+        Assert.True(new AddTrackCommand(InstrumentFamily.Keys, Piano, "Piano").Apply(score).Success);
+        var reopened = Reopened(score);
+
+        Assert.Equal(4, reopened.Tracks[1].Staves[0].Tuning.Count);
+        Assert.True(reopened.Tracks[1].Staves[0].ShowTablature);
+        Assert.False(reopened.Tracks[2].Staves[0].IsStringed);
+        Assert.False(reopened.Tracks[2].Staves[0].ShowTablature);
+        Assert.Contains(((int)reopened.Tracks[2].PlaybackInfo.PrimaryChannel, Piano), MidiPrograms(score));
+    }
+
+    [Fact]
+    public void AddTrack_RefusesDrumsAWrongSoundAndABlankName()
+    {
+        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Drums, 0, "Drums"), "Drum tracks can only be shown for now: they cannot be changed yet.");
+        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Bass, OverdrivenGuitar, "Bass"), "Instrument 29 is not a Bass sound.");
+        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, " "), "Give the track a name.");
+    }
+
+    [Fact]
+    public void DeleteTrack_TakesTheTrackWithItsMusicAndTheLastTrackStays()
+    {
+        Prove(ThreeTracks, () => new DeleteTrackCommand(1), Header + TrackA + TrackC);
+        AssertRefused(TwoBars, new DeleteTrackCommand(0), "A song needs at least one track: the last track cannot be deleted.");
+        AssertRefused(ThreeTracks, new DeleteTrackCommand(3), "There is no such track in this song.");
+    }
+
+    [Fact]
+    public void MoveTrack_UpAndDownChangeTheOrderAndTheEndsAreRefused()
+    {
+        Prove(ThreeTracks, () => new MoveTrackCommand(2, -1), Header + TrackA + TrackC + TrackB);
+        Prove(ThreeTracks, () => new MoveTrackCommand(0, 1), Header + TrackB + TrackA + TrackC);
+        AssertRefused(ThreeTracks, new MoveTrackCommand(0, -1), "This is the first track already.");
+        AssertRefused(ThreeTracks, new MoveTrackCommand(2, 1), "This is the last track already.");
+
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        Assert.True(new MoveTrackCommand(2, -1).Apply(score).Success);
+        Assert.Equal(["A", "C", "B"], Names(Reopened(score)));
+        Assert.Equal([0, 1, 2], score.Tracks.Select(track => (int)track.Index));
+    }
+
+    [Fact]
+    public void Selection_StaysValidWhenTracksAreRemovedOrMoved()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        var selection = new Selection();
+        selection.SelectBeat(score.Tracks[2].Staves[0].Bars[0].Voices[0].Beats[0]);
+
+        Assert.True(new MoveTrackCommand(2, -1).Apply(score).Success);
+        selection.Refresh(score);
+        Assert.Equal(2, Assert.Single(selection.Items).Position.Track);
+
+        Assert.True(new DeleteTrackCommand(1).Apply(score).Success);
+        selection.Refresh(score);
+        Assert.True(selection.IsEmpty);
+        Assert.Null(selection.Anchor);
+    }
+
+    [Fact]
+    public void SetTrackName_SetsBothNamesAndAnEmptyShortNameIsMadeFromTheName()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        Assert.True(new SetTrackNameCommand(1, "Rhythm Guitar Left", "RhL").Apply(score).Success);
+        Assert.True(new SetTrackNameCommand(2, "Rhythm Guitar Right", "").Apply(score).Success);
+        var reopened = Reopened(score);
+
+        Assert.Equal(("Rhythm Guitar Left", "RhL"), (reopened.Tracks[1].Name, reopened.Tracks[1].ShortName));
+        Assert.Equal(("Rhythm Guitar Right", "Rhythm Gui"), (reopened.Tracks[2].Name, reopened.Tracks[2].ShortName));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(ThreeTracks), new SetTrackNameCommand(1, "New", "N"));
+        AssertRefused(ThreeTracks, new SetTrackNameCommand(1, " ", "N"), "Give the track a name.");
+    }
+}

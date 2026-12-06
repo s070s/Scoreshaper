@@ -190,7 +190,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     }
 
     /// <summary>The first voice gets rests for the whole bar; the other voices get alphaTab's empty-voice beat, as an opened song has.</summary>
-    private static void FillWithRests(List<Bar> bars)
+    internal static void FillWithRests(List<Bar> bars)
     {
         foreach (var bar in bars)
         {
