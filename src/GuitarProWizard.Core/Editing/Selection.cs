@@ -190,7 +190,7 @@ public sealed class Selection
     }
 
     /// <summary>The beat at the position, or null when the song has no such beat any more.</summary>
-    private static Beat? Find(Score score, BeatPosition position)
+    internal static Beat? Find(Score score, BeatPosition position)
     {
         var track = score.Tracks.ElementAtOrDefault(position.Track);
         var staff = track?.Staves.ElementAtOrDefault(position.Staff);

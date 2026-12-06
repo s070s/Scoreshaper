@@ -1,0 +1,243 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The shared steps of the tab note commands: find the beat, check the change before making it, snapshot, change,
+/// finish and check the bar. Strings are alphaTab's numbers (1 = lowest, as Selection uses them); sentences count them
+/// the way Guitar Pro shows them (1 = highest).
+/// </summary>
+public abstract class NoteCommand(BeatPosition position) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+    private int stringCount;
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public abstract string Description { get; }
+
+    public EditResult Apply(Score score)
+    {
+        var beat = Selection.Find(score, position);
+        if (beat is null)
+        {
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        var staff = beat.Voice.Bar.Staff;
+        if (!staff.IsStringed)
+        {
+            return EditResult.Refused("Notes can only be placed on a track with strings.");
+        }
+
+        stringCount = staff.Tuning.Count;
+        string problem = Check(beat);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        snapshot = BeatSnapshot.Take([beat]);
+        Change(beat);
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            RefreshBars(snapshot.Bars);
+        }
+
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>"" when the change can be made, else the refusal sentence. Changes nothing.</summary>
+    protected abstract string Check(Beat beat);
+
+    protected abstract void Change(Beat beat);
+
+    /// <summary>The string as Guitar Pro numbers it (1 = highest string).</summary>
+    protected int StringLabel(int stringNumber) => stringCount - stringNumber + 1;
+
+    protected string CheckStringExists(int stringNumber) =>
+        stringNumber >= 1 && stringNumber <= stringCount ? "" : "This track has no such string.";
+
+    protected string CheckStringFree(Beat beat, int stringNumber) =>
+        beat.GetNoteOnString(stringNumber) is null ? "" : $"String {StringLabel(stringNumber)} already has a note on this beat.";
+
+    /// <summary>The note to change: it must exist and must not be tied (a tie keeps the pitch of the note before it).</summary>
+    protected string CheckChangeable(Beat beat, int stringNumber)
+    {
+        var note = beat.GetNoteOnString(stringNumber);
+        if (note is null)
+        {
+            return $"String {StringLabel(stringNumber)} has no note on this beat.";
+        }
+
+        bool isTied = note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null;
+        return isTied ? $"The note on string {StringLabel(stringNumber)} is tied, so it cannot be changed here." : "";
+    }
+
+    /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>
+    protected static void AddNote(Beat beat, int stringNumber, int fret)
+    {
+        var note = new Note { String = stringNumber, Fret = fret, Id = NextNoteId(beat) };
+        beat.IsEmpty = false;
+        beat.AddNote(note);
+    }
+
+    /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
+    private static double NextNoteId(Beat beat)
+    {
+        var score = beat.Voice.Bar.Staff.Track.Score;
+        double highest = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(other => other.Notes)
+            .Select(note => note.Id).DefaultIfEmpty(-1).Max();
+        return highest + 1;
+    }
+
+    protected static void NumberNotes(Beat beat)
+    {
+        for (int index = 0; index < beat.Notes.Count; index++)
+        {
+            beat.Notes[index].Index = index;
+        }
+    }
+
+    /// <summary>Voice.Finish (done by BarRules) leaves the bar's own flags (empty, filled voices) as they were; Bar.Finish brings them up to date.</summary>
+    private static void RefreshBars(IEnumerable<Bar> bars)
+    {
+        var settings = ScoreReader.CreateAlphaTabSettings();
+        foreach (var bar in bars)
+        {
+            bar.Finish(settings);
+        }
+    }
+}
+
+/// <summary>Sets the fret of the note on a string, or adds a note there (a click on an empty tab line places fret 0).</summary>
+public sealed class SetFretCommand(BeatPosition position, int stringNumber, int fret) : NoteCommand(position)
+{
+    public override string Description => $"Set fret {fret} on string {StringLabel(stringNumber)}";
+
+    protected override string Check(Beat beat)
+    {
+        string problem = CheckStringExists(stringNumber);
+        if (problem.Length > 0 || beat.GetNoteOnString(stringNumber) is null)
+        {
+            return problem;
+        }
+
+        return CheckChangeable(beat, stringNumber);
+    }
+
+    protected override void Change(Beat beat)
+    {
+        var note = beat.GetNoteOnString(stringNumber);
+        if (note is null)
+        {
+            AddNote(beat, stringNumber, fret);
+            return;
+        }
+
+        note.Fret = fret;
+    }
+}
+
+/// <summary>Changes the fret of a placed note on its string, or moves it to another string with a new fret.</summary>
+public sealed class MoveNoteCommand : NoteCommand
+{
+    private readonly int fromString;
+    private readonly int toString;
+    private readonly Func<int, int> newFret;
+    private readonly string what;
+
+    private MoveNoteCommand(BeatPosition position, int fromString, int toString, Func<int, int> newFret, string what)
+        : base(position)
+    {
+        this.fromString = fromString;
+        this.toString = toString;
+        this.newFret = newFret;
+        this.what = what;
+    }
+
+    public override string Description => $"{what} on string {StringLabel(fromString)}";
+
+    /// <summary>The note keeps its string and gets this fret.</summary>
+    public static MoveNoteCommand ToFret(BeatPosition position, int stringNumber, int fret) =>
+        new(position, stringNumber, stringNumber, _ => fret, $"Move note to fret {fret}");
+
+    /// <summary>The note keeps its string and goes up (positive) or down (negative) by this many frets.</summary>
+    public static MoveNoteCommand ByFrets(BeatPosition position, int stringNumber, int frets) =>
+        new(position, stringNumber, stringNumber, oldFret => oldFret + frets, frets > 0 ? "Raise note" : "Lower note");
+
+    /// <summary>The note goes to another string with the given fret.</summary>
+    public static MoveNoteCommand ToOtherString(BeatPosition position, int fromString, int toString, int fret) =>
+        new(position, fromString, toString, _ => fret, "Move note to another string");
+
+    protected override string Check(Beat beat)
+    {
+        string problem = CheckStringExists(toString);
+        if (problem.Length == 0)
+        {
+            problem = CheckChangeable(beat, fromString);
+        }
+
+        if (problem.Length == 0 && toString != fromString)
+        {
+            problem = CheckStringFree(beat, toString);
+        }
+
+        return problem;
+    }
+
+    protected override void Change(Beat beat)
+    {
+        var note = beat.GetNoteOnString(fromString)!;
+        int fret = newFret((int)note.Fret);
+        if (toString == fromString)
+        {
+            note.Fret = fret;
+            return;
+        }
+
+        // The beat finds notes by string, so take the note out before its string changes and put it back after.
+        beat.RemoveNote(note);
+        note.String = toString;
+        note.Fret = fret;
+        beat.AddNote(note);
+        NumberNotes(beat);
+    }
+}
+
+/// <summary>Removes one note; a beat left without notes is a rest of the same length.</summary>
+public sealed class RemoveNoteCommand(BeatPosition position, int stringNumber) : NoteCommand(position)
+{
+    public override string Description => $"Remove note on string {StringLabel(stringNumber)}";
+
+    protected override string Check(Beat beat) => CheckChangeable(beat, stringNumber);
+
+    protected override void Change(Beat beat)
+    {
+        beat.RemoveNote(beat.GetNoteOnString(stringNumber)!);
+        NumberNotes(beat);
+    }
+}
+
+/// <summary>Adds a note on a free string of the beat (the chord grows); refused when the string has a note.</summary>
+public sealed class AddChordNoteCommand(BeatPosition position, int stringNumber, int fret) : NoteCommand(position)
+{
+    public override string Description => $"Add fret {fret} on string {StringLabel(stringNumber)}";
+
+    protected override string Check(Beat beat)
+    {
+        string problem = CheckStringExists(stringNumber);
+        return problem.Length > 0 ? problem : CheckStringFree(beat, stringNumber);
+    }
+
+    protected override void Change(Beat beat) => AddNote(beat, stringNumber, fret);
+}
