@@ -19,6 +19,7 @@ public class TrackCommandTests
     private const int OverdrivenGuitar = 29;
     private const int Piano = 0;
     private const int ElectricBass = 33;
+    private const int HighestGuitarFret = 24;
 
     private static Score Reopened(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
 
@@ -134,5 +135,67 @@ public class TrackCommandTests
         Assert.Equal(("Rhythm Guitar Right", "Rhythm Gui"), (reopened.Tracks[2].Name, reopened.Tracks[2].ShortName));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(ThreeTracks), new SetTrackNameCommand(1, "New", "N"));
         AssertRefused(ThreeTracks, new SetTrackNameCommand(1, " ", "N"), "Give the track a name.");
+    }
+
+    [Fact]
+    public void SetInstrument_KeepsTheNotesAndTheMidiFileSetsTheNewSound()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var before = EditTestHelper.NoteFacts(score);
+        Assert.True(new SetInstrumentCommand(0, OverdrivenGuitar).Apply(score).Success);
+
+        Assert.Equal(before, EditTestHelper.NoteFacts(Reopened(score)));
+        Assert.Equal(OverdrivenGuitar, Reopened(score).Tracks[0].PlaybackInfo.Program);
+        Assert.Contains((0, OverdrivenGuitar), MidiPrograms(score));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TwoBars), new SetInstrumentCommand(0, OverdrivenGuitar));
+    }
+
+    [Fact]
+    public void SetInstrument_RefusesNotesOutsideTheRangeAndDrumTracks()
+    {
+        string highNote = Song($"{HighestGuitarFret}.1 0.6 |");
+        AssertRefused(highNote, new SetInstrumentCommand(0, ElectricBass), "Bar 1: E6 is outside the range of the new instrument (E1 to G4).");
+        AssertRefused(TwoBars, new SetInstrumentCommand(1, Piano), "There is no such track in this song.");
+
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        score.Tracks[1].Staves[0].IsPercussion = true;
+        var result = new SetInstrumentCommand(1, OverdrivenGuitar).Apply(score);
+        Assert.False(result.Success);
+        Assert.Equal("Drum tracks can only be shown for now: they cannot be changed yet.", result.Message);
+        Assert.False(new SetStaffViewCommand(1, true, false).Apply(score).Success);
+    }
+
+    [Fact]
+    public void SetStaffView_ShowsStaffTabOrBothInTheSavedFileAndUndoGoesBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new SetStaffViewCommand(0, false, true).Apply(score).Success);
+        var tabOnly = Reopened(score).Tracks[0].Staves[0];
+        Assert.False(tabOnly.ShowStandardNotation);
+        Assert.True(tabOnly.ShowTablature);
+
+        Assert.True(new SetStaffViewCommand(0, true, false).Apply(score).Success);
+        var staffOnly = Reopened(score).Tracks[0].Staves[0];
+        Assert.True(staffOnly.ShowStandardNotation);
+        Assert.False(staffOnly.ShowTablature);
+
+        var command = new SetStaffViewCommand(0, true, true);
+        Assert.True(command.Apply(score).Success);
+        Assert.True(Reopened(score).Tracks[0].Staves[0].ShowTablature);
+        command.Undo(score);
+        Assert.False(score.Tracks[0].Staves[0].ShowTablature);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TwoBars), new SetStaffViewCommand(0, false, true));
+    }
+
+    [Fact]
+    public void SetStaffView_RefusesNothingShownAndATabForAnInstrumentWithoutStrings()
+    {
+        AssertRefused(TwoBars, new SetStaffViewCommand(0, false, false), "Show the standard staff, the tab or both.");
+
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new AddTrackCommand(InstrumentFamily.Keys, Piano, "Piano").Apply(score).Success);
+        var result = new SetStaffViewCommand(1, true, true).Apply(score);
+        Assert.False(result.Success);
+        Assert.Equal("This instrument has no strings, so it has no tab.", result.Message);
     }
 }

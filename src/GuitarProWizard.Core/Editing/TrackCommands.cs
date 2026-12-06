@@ -19,7 +19,32 @@ internal static class TrackLayout
     private const int LastChannel = 15;
     private const int OctaveSemitones = MusicLimits.SemitonesPerOctave;
 
+    // The lowest and highest sounding MIDI pitch a player of the family can reach (guitar E2 to E6, bass E1 to G4, ...).
+    private static readonly Dictionary<InstrumentFamily, (int Low, int High)> FamilyRanges = new()
+    {
+        [InstrumentFamily.Guitars] = (40, 88),
+        [InstrumentFamily.Bass] = (28, 67),
+        [InstrumentFamily.Keys] = (21, 108),
+        [InstrumentFamily.Vocals] = (36, 84),
+        [InstrumentFamily.Strings] = (28, 103),
+        [InstrumentFamily.Winds] = (34, 96),
+        [InstrumentFamily.Synth] = (0, 127),
+        [InstrumentFamily.Other] = (0, 127),
+    };
+
     public static string CheckTrack(Score score, int index) => index >= 0 && index < score.Tracks.Count ? "" : NoSuchTrack;
+
+    /// <summary>"" for a track that can be changed; drum tracks are only shown.</summary>
+    public static string CheckPitched(Score score, int index)
+    {
+        string problem = CheckTrack(score, index);
+        if (problem.Length == 0 && score.Tracks[index].Staves.Any(staff => staff.IsPercussion))
+        {
+            return DrumTrack;
+        }
+
+        return problem;
+    }
 
     /// <summary>Makes these tracks, in this order, the song's track list (alphaTab's AddTrack numbers them).</summary>
     public static void SetOrder(Score score, IEnumerable<Track> tracks)
@@ -40,6 +65,22 @@ internal static class TrackLayout
         bool inFamily = program >= MusicLimits.LowestMidiNumber && program <= MusicLimits.HighestMidiNumber
             && InstrumentFamilies.OfProgram(program) == family;
         return inFamily ? "" : $"Instrument {program} is not a {family} sound.";
+    }
+
+    /// <summary>"" when every note of the track is inside the family's range, else the first note that is not.</summary>
+    public static string CheckRange(Track track, InstrumentFamily family)
+    {
+        var (low, high) = FamilyRanges[family];
+        foreach (var note in ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes))
+        {
+            int pitch = (int)note.RealValue;
+            if (pitch < low || pitch > high)
+            {
+                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new instrument ({NoteNames.ToName(low)} to {NoteNames.ToName(high)}).";
+            }
+        }
+
+        return "";
     }
 
     /// <summary>The display shift for standard notation: guitar and bass are written an octave above they sound (as Guitar Pro files hold it).</summary>
@@ -235,5 +276,106 @@ public sealed class SetTrackNameCommand(int trackIndex, string name, string shor
     {
         var track = score.Tracks[trackIndex];
         (track.Name, track.ShortName) = (oldName, oldShortName);
+    }
+}
+
+/// <summary>
+/// Changes the instrument (General MIDI program) of a track and keeps its notes. Refused when a note is outside the range
+/// of the new instrument. A sound set on the first beat of the song (some files store it there) is changed with it; later
+/// changes of sound in the song stay.
+/// </summary>
+public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCommand
+{
+    private double oldProgram;
+    private double oldShift;
+    private List<(Automation Automation, double Value)> oldFirstSounds = [];
+
+    public string Description => "Change instrument";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length == 0)
+        {
+            var family = InstrumentFamilies.OfProgram(program);
+            problem = TrackLayout.CheckSound(family, program);
+            problem = problem.Length > 0 ? problem : TrackLayout.CheckRange(score.Tracks[trackIndex], family);
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
+        oldFirstSounds = FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
+        Set(track, program, TrackLayout.DisplayShift(program));
+        oldFirstSounds.ForEach(old => old.Automation.Value = program);
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        Set(score.Tracks[trackIndex], oldProgram, oldShift);
+        oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
+    }
+
+    private static IEnumerable<Automation> FirstSounds(Track track) =>
+        track.Staves[0].Bars[0].Voices.Select(voice => voice.Beats.FirstOrDefault()).OfType<Beat>()
+            .SelectMany(beat => beat.Automations).Where(automation => automation.Type == AutomationType.Instrument);
+
+    private static void Set(Track track, double newProgram, double shift)
+    {
+        track.PlaybackInfo.Program = newProgram;
+        foreach (var staff in track.Staves)
+        {
+            staff.DisplayTranspositionPitch = shift;
+        }
+    }
+}
+
+/// <summary>
+/// Shows a track as standard staff, tab or both. A guitar's staff and tab are one staff that draws the same notes
+/// twice, so they stay linked; there is no way to unlink them.
+/// </summary>
+public sealed class SetStaffViewCommand(int trackIndex, bool showStandard, bool showTab) : IEditCommand
+{
+    private List<(bool Standard, bool Tab)> before = [];
+
+    public string Description => "Change staff view";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length == 0 && !showStandard && !showTab)
+        {
+            problem = "Show the standard staff, the tab or both.";
+        }
+
+        var staves = problem.Length == 0 ? score.Tracks[trackIndex].Staves : [];
+        if (problem.Length == 0 && showTab && staves.Any(staff => !staff.IsStringed))
+        {
+            problem = "This instrument has no strings, so it has no tab.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        before = staves.Select(staff => (staff.ShowStandardNotation, staff.ShowTablature)).ToList();
+        Set(staves, Enumerable.Repeat((showStandard, showTab), staves.Count).ToList());
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score) => Set(score.Tracks[trackIndex].Staves, before);
+
+    private static void Set(IList<Staff> staves, List<(bool Standard, bool Tab)> views)
+    {
+        for (int index = 0; index < staves.Count; index++)
+        {
+            (staves[index].ShowStandardNotation, staves[index].ShowTablature) = views[index];
+        }
     }
 }
