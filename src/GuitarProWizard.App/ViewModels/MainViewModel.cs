@@ -212,6 +212,8 @@ public sealed partial class MainViewModel : ObservableObject
         presetSettings.Input = Settings.ToSettings().Input;
         presetSettings.Output.OutputFolder = Settings.OutputFolder;
         presetSettings.Run.ShowAllSettings = Settings.ShowAllSettings;
+        // Tips already shown stay shown: they belong to the user, not to the preset.
+        presetSettings.SeenTips = [.. Settings.CurrentSettings.SeenTips];
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
