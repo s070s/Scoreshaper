@@ -2,7 +2,12 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Validation;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -217,5 +222,177 @@ public class BarCommandTests
             bool isSame = beats == 4 && unit == 4;
             Assert.Equal(!isSame, new TimeSignatureCommand(0, beats, unit).Apply(score).Success);
         }
+    }
+
+    private const string FourBars = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 |";
+
+    private static Score Reopened(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+    private static double MidiSeconds(Score score) =>
+        MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetDuration<MetricTimeSpan>().TotalMicroseconds / 1_000_000.0;
+
+    [Fact]
+    public void KeySignature_SetHoldsUntilTheNextKeyAndIsNamedByTheKeyRule()
+    {
+        string song = FourBars.Replace("| 1.6", "| \\ks D 1.6");
+        var score = TestSongs.FromAlphaTex(song);
+        var command = new KeySignatureCommand(1, new MusicalKey(7, 1), isMinor: true);
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal("Set key G/Em", command.Description);
+        Assert.Equal([0, 1, 2, 2], score.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+        Assert.All(score.Tracks[0].Staves[0].Bars.Skip(1).Take(1), bar => Assert.Equal(KeySignatureType.Minor, bar.KeySignatureType));
+
+        var reopened = Reopened(score);
+        Assert.Equal([0, 1, 2, 2], reopened.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+        Assert.Equal(KeySignatureType.Minor, reopened.MasterBars[1].KeySignatureType);
+        Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(song)), EditTestHelper.NoteFacts(reopened));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new KeySignatureCommand(1, new MusicalKey(7, 1), isMinor: true));
+        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), new KeySignatureCommand(1, new MusicalKey(7, 1)));
+    }
+
+    [Fact]
+    public void KeySignature_RemovingTakesTheKeyBeforeAndBadRequestsAreRefused()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new KeySignatureCommand(2, new MusicalKey(2, 2)).Apply(score).Success);
+        var remove = KeySignatureCommand.Remove(2);
+        Assert.True(remove.Apply(score).Success);
+        Assert.Equal([0, 0, 0, 0], score.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+        remove.Undo(score);
+        Assert.Equal([0, 0, 2, 2], score.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+
+        AssertRefused(FourBars, KeySignatureCommand.Remove(0), "The first bar needs a key signature.");
+        AssertRefused(FourBars, KeySignatureCommand.Remove(1), "Bar 2 has this key already.");
+        AssertRefused(FourBars, new KeySignatureCommand(4, new MusicalKey(7, 1)), "There is no such bar in this song.");
+        AssertRefused(FourBars, new KeySignatureCommand(1, new MusicalKey(0, 8)), "A key has 0 to 7 sharps or flats.");
+    }
+
+    [Fact]
+    public void Tempo_ReachesGuitarProAndMidiAndUndoRestoresIt()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new TempoCommand(2, 90.5).Apply(score).Success);
+        Assert.Equal(90.5, Reopened(score).MasterBars[2].TempoAutomations.Last().Value);
+        var tempos = MidiFileReader.Read(MidiWriter.ToBytes(score)).Tempos;
+        Assert.Equal(90.5, tempos.Last().BeatsPerMinute, 2);
+        Assert.Equal(2 * 2.0 + 2 * 4 * 60 / 90.5, MidiSeconds(score), 1);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(FourBars), new TempoCommand(2, 90.5));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(FourBars), new TempoCommand(0, 150));
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(33.33)]
+    [InlineData(120.55)]
+    [InlineData(400)]
+    public void Tempo_EveryAllowedValueSurvivesSaveAndReopen(double tempo)
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new TempoCommand(0, tempo).Apply(score).Success);
+        Assert.Equal(tempo, Reopened(score).MasterBars[0].TempoAutomations.Last().Value);
+        Assert.Equal(tempo, Reopened(score).Tempo);
+    }
+
+    [Fact]
+    public void Tempo_OutsideTheRangeOrWithMoreDecimalsIsRefused()
+    {
+        AssertRefused(FourBars, new TempoCommand(1, 9.99), "A tempo goes from 10 to 400 beats per minute.");
+        AssertRefused(FourBars, new TempoCommand(1, 400.5), "A tempo goes from 10 to 400 beats per minute.");
+        AssertRefused(FourBars, new TempoCommand(1, 100.123), "A tempo has at most 2 decimals.");
+        AssertRefused(FourBars, new TempoCommand(4, 100), "There is no such bar in this song.");
+    }
+
+    private static Score Repeated(Func<Score, IEditCommand[]> commands)
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        foreach (var command in commands(score))
+        {
+            var result = command.Apply(score);
+            Assert.True(result.Success, result.Message);
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void Repeat_SignsAndCountPlayTheBarsThatOften()
+    {
+        double plain = MidiSeconds(TestSongs.FromAlphaTex(FourBars));
+        var score = Repeated(_ => [RepeatCommand.End(2, 3), RepeatCommand.Start(1, true)]);
+        Assert.Equal("", OutputValidator.CheckRepeats(score));
+        Assert.Equal(plain + 8, MidiSeconds(score), 1);
+
+        var reopened = Reopened(score);
+        Assert.True(reopened.MasterBars[1].IsRepeatStart);
+        Assert.Equal(3, reopened.MasterBars[2].RepeatCount);
+        Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(FourBars)), EditTestHelper.NoteFacts(reopened));
+        AssertAligned(score);
+    }
+
+    [Fact]
+    public void Repeat_UndoRestoresTheSongAndTheRepeatGroups()
+    {
+        var score = Repeated(_ => [RepeatCommand.End(2, 2)]);
+        var start = RepeatCommand.Start(1, true);
+        Assert.True(start.Apply(score).Success);
+        Assert.Equal("Set repeat start", start.Description);
+        start.Undo(score);
+        Assert.False(score.MasterBars[1].IsRepeatStart);
+        Assert.True(score.MasterBars[2].IsRepeatEnd);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(FourBars), RepeatCommand.End(1, 2));
+    }
+
+    [Fact]
+    public void Repeat_AStartWithoutEndABadCountOrABadBarIsRefused()
+    {
+        AssertRefused(FourBars, RepeatCommand.Start(1, true), "A repeat start has no end.");
+        AssertRefused(FourBars, RepeatCommand.End(1, 1), "A repeat plays 2 to 99 times.");
+        AssertRefused(FourBars, RepeatCommand.End(1, 100), "A repeat plays 2 to 99 times.");
+        AssertRefused(FourBars, RepeatCommand.End(9, 2), "There is no such bar in this song.");
+
+        var score = Repeated(_ => [RepeatCommand.End(1, 2), RepeatCommand.Start(0, true)]);
+        Assert.True(RepeatCommand.End(1, 99).Apply(score).Success);
+        Assert.Equal(99, score.MasterBars[1].RepeatCount);
+        var remove = RepeatCommand.End(1, 0);
+        Assert.False(remove.Apply(score).Success);
+        Assert.Equal(99, score.MasterBars[1].RepeatCount);
+    }
+
+    [Fact]
+    public void Ending_PlaysOnTheNamedPassesAndMustFitTheRepeatCount()
+    {
+        string song = FourBars;
+        var score = Repeated(_ => [RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1), new EndingCommand(2, 2, 2)]);
+        Assert.Equal("", OutputValidator.CheckRepeats(score));
+        // bars 0, 1 (ending 1), 0, 2 (ending 2), 3: five bars of 2 seconds each
+        Assert.Equal(MidiSeconds(TestSongs.FromAlphaTex(song)) + 2, MidiSeconds(score), 1);
+
+        var reopened = Reopened(score);
+        Assert.Equal([0, 1, 2, 0], reopened.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings));
+        var tooMany = new EndingCommand(3, 3, 4);
+        var result = tooMany.Apply(score);
+        Assert.False(result.Success);
+        Assert.Equal("The ending at bar 4 plays on pass 3, but the repeat plays only 2 times.", result.Message);
+    }
+
+    [Fact]
+    public void Ending_RefusedWithoutARepeatOrForAPassTheRepeatDoesNotPlay()
+    {
+        AssertRefused(FourBars, new EndingCommand(1, 1, 1), "The ending at bar 2 needs a repeat end after it.");
+        AssertRefused(FourBars, new EndingCommand(1, 5, 1), "There is no such bar in this song.");
+        AssertRefused(FourBars, new EndingCommand(1, 1, 256), "An alternate ending plays on passes 1 to 8.");
+
+        var score = Repeated(_ => [RepeatCommand.End(1, 2)]);
+        var third = new EndingCommand(0, 1, 4);
+        Assert.Equal("The ending at bar 1 plays on pass 3, but the repeat plays only 2 times.", third.Apply(score).Message);
+        Assert.Equal(0, score.MasterBars[0].AlternateEndings);
+
+        var ending = new EndingCommand(0, 1, 3);
+        Assert.True(ending.Apply(score).Success);
+        var lowerCount = RepeatCommand.End(1, 0);
+        Assert.Equal("The ending at bar 1 needs a repeat end after it.", lowerCount.Apply(score).Message);
+        ending.Undo(score);
+        Assert.Equal(0, score.MasterBars[1].AlternateEndings);
+        EditTestHelper.AssertUndoRestoresBytes(Repeated(_ => [RepeatCommand.End(1, 2)]), new EndingCommand(0, 1, 3));
     }
 }

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
@@ -470,4 +471,305 @@ public sealed class TimeSignatureCommand : IEditCommand
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
         }
     }
+}
+
+/// <summary>
+/// Sets or removes (the bar takes the key before it) the key signature at a bar, for every track. It holds from that bar
+/// until the next bar with another key. Notes are frets and strings, so no note changes; only the written key does.
+/// </summary>
+public sealed class KeySignatureCommand : IEditCommand
+{
+    private const int MostAccidentals = 7;
+
+    private readonly int barIndex;
+    private readonly MusicalKey key;
+    private readonly bool isMinor;
+    private readonly bool remove;
+    private List<(MasterBar MasterBar, KeySignature Key, KeySignatureType Type)> oldMasterKeys = [];
+    private List<(Bar Bar, KeySignature Key, KeySignatureType Type)> oldBarKeys = [];
+
+    /// <summary>A major key and its relative minor are one key; <paramref name="isMinor"/> only says which one the bar shows.</summary>
+    public KeySignatureCommand(int barIndex, MusicalKey key, bool isMinor = false)
+    {
+        this.barIndex = barIndex;
+        this.key = key;
+        this.isMinor = isMinor;
+    }
+
+    private KeySignatureCommand(int barIndex)
+    {
+        this.barIndex = barIndex;
+        remove = true;
+    }
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => remove ? "Remove key signature" : $"Set key {key.Text}";
+
+    /// <summary>The bar takes the key of the bar before it.</summary>
+    public static KeySignatureCommand Remove(int barIndex) => new(barIndex);
+
+    public EditResult Apply(Score score)
+    {
+        if (barIndex < 0 || barIndex >= score.MasterBars.Count)
+        {
+            return EditResult.Refused("There is no such bar in this song.");
+        }
+
+        if (remove && barIndex == 0)
+        {
+            return EditResult.Refused("The first bar needs a key signature.");
+        }
+
+        if (Math.Abs(key.Signature) > MostAccidentals)
+        {
+            return EditResult.Refused($"A key has 0 to {MostAccidentals} sharps or flats.");
+        }
+
+        var source = remove ? score.MasterBars[barIndex - 1] : null;
+        var newKey = source is null ? (KeySignature)key.Signature : source.KeySignature;
+        var newType = source is null ? (isMinor ? KeySignatureType.Minor : KeySignatureType.Major) : source.KeySignatureType;
+        var run = FindRun(score);
+        if (run.All(masterBar => masterBar.KeySignature == newKey && masterBar.KeySignatureType == newType))
+        {
+            return EditResult.Refused($"Bar {barIndex + 1} has this key already.");
+        }
+
+        var bars = run.SelectMany(masterBar => BarLayout.StavesOf(score).Select(staff => staff.Bars[(int)masterBar.Index])).ToList();
+        oldMasterKeys = run.Select(masterBar => (masterBar, masterBar.KeySignature, masterBar.KeySignatureType)).ToList();
+        oldBarKeys = bars.Select(bar => (bar, bar.KeySignature, bar.KeySignatureType)).ToList();
+        run.ForEach(masterBar => (masterBar.KeySignature, masterBar.KeySignatureType) = (newKey, newType));
+        bars.ForEach(bar => (bar.KeySignature, bar.KeySignatureType) = (newKey, newType));
+        return EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        oldMasterKeys.ForEach(old => (old.MasterBar.KeySignature, old.MasterBar.KeySignatureType) = (old.Key, old.Type));
+        oldBarKeys.ForEach(old => (old.Bar.KeySignature, old.Bar.KeySignatureType) = (old.Key, old.Type));
+    }
+
+    /// <summary>The master bars from the bar to the next bar with another key.</summary>
+    private List<MasterBar> FindRun(Score score)
+    {
+        var first = score.MasterBars[barIndex];
+        return score.MasterBars.Skip(barIndex)
+            .TakeWhile(masterBar => masterBar.KeySignature == first.KeySignature && masterBar.KeySignatureType == first.KeySignatureType).ToList();
+    }
+}
+
+/// <summary>Sets the tempo a bar starts with, in beats per minute (a quarter note), replacing the tempo that bar started with.</summary>
+public sealed class TempoCommand(int barIndex, double beatsPerMinute) : IEditCommand
+{
+    public const double LowestTempo = 10;
+    public const double HighestTempo = 400;
+    private const int Decimals = 2;
+
+    private List<Automation> oldMarks = [];
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => $"Set tempo {beatsPerMinute}";
+
+    public EditResult Apply(Score score)
+    {
+        if (barIndex < 0 || barIndex >= score.MasterBars.Count)
+        {
+            return EditResult.Refused("There is no such bar in this song.");
+        }
+
+        if (beatsPerMinute < LowestTempo || beatsPerMinute > HighestTempo)
+        {
+            return EditResult.Refused($"A tempo goes from {LowestTempo} to {HighestTempo} beats per minute.");
+        }
+
+        if (Math.Round(beatsPerMinute, Decimals) != beatsPerMinute)
+        {
+            return EditResult.Refused($"A tempo has at most {Decimals} decimals.");
+        }
+
+        var masterBar = score.MasterBars[barIndex];
+        oldMarks = masterBar.TempoAutomations.ToList();
+        oldMarks.Where(mark => mark.RatioPosition <= 0).ToList().ForEach(mark => masterBar.TempoAutomations.Remove(mark));
+        masterBar.TempoAutomations.Insert(0, new Automation { Type = AutomationType.Tempo, Value = beatsPerMinute, RatioPosition = 0, IsLinear = false });
+        return EditResult.Done([barIndex]);
+    }
+
+    public void Undo(Score score)
+    {
+        var masterBar = score.MasterBars[barIndex];
+        masterBar.TempoAutomations.Clear();
+        oldMarks.ForEach(mark => masterBar.TempoAutomations.Add(mark));
+    }
+}
+
+/// <summary>The repeat signs and endings of every bar, kept so a refused or undone change puts them back.</summary>
+internal sealed class RepeatSnapshot
+{
+    private const int MostPasses = 8;
+
+    private readonly List<(MasterBar MasterBar, bool IsStart, double Count, double Endings)> saved;
+    private readonly string problemBefore;
+
+    public RepeatSnapshot(Score score)
+    {
+        saved = score.MasterBars.Select(masterBar => (masterBar, masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings)).ToList();
+        problemBefore = Check(score);
+    }
+
+    public static bool IsPassMask(int passes) => passes >= 0 && passes < 1 << MostPasses;
+
+    public void Restore(Score score)
+    {
+        saved.ForEach(old => (old.MasterBar.IsRepeatStart, old.MasterBar.RepeatCount, old.MasterBar.AlternateEndings) = (old.IsStart, old.Count, old.Endings));
+        BarLayout.Relink(score);
+    }
+
+    /// <summary>Links the repeat groups again and checks the repeats; a change that makes a new problem is taken back.</summary>
+    public EditResult Finish(Score score, IReadOnlyList<int> changedBars)
+    {
+        BarLayout.Relink(score);
+        string problem = Check(score);
+        if (problem.Length == 0 || problem == problemBefore)
+        {
+            return EditResult.Done(changedBars);
+        }
+
+        Restore(score);
+        return EditResult.Refused(problem);
+    }
+
+    private static string Check(Score score)
+    {
+        string problem = OutputValidator.CheckRepeats(score);
+        return problem.Length > 0 ? problem : CheckEndings(score.MasterBars);
+    }
+
+    /// <summary>Each run of bars with endings needs a repeat end at or after it, and every pass it names must be played by that repeat.</summary>
+    private static string CheckEndings(IList<MasterBar> bars)
+    {
+        for (int first = 0; first < bars.Count; first++)
+        {
+            bool startsRun = bars[first].AlternateEndings != 0 && (first == 0 || bars[first - 1].AlternateEndings == 0);
+            string problem = startsRun ? CheckEndingRun(bars, first) : "";
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    private static string CheckEndingRun(IList<MasterBar> bars, int first)
+    {
+        var end = bars.Skip(first).FirstOrDefault(masterBar => masterBar.IsRepeatEnd);
+        if (end is null)
+        {
+            return $"The ending at bar {first + 1} needs a repeat end after it.";
+        }
+
+        for (int index = first; index < bars.Count && bars[index].AlternateEndings != 0; index++)
+        {
+            int highestPass = (int)Math.Log2(bars[index].AlternateEndings) + 1;
+            if (highestPass > end.RepeatCount)
+            {
+                return $"The ending at bar {index + 1} plays on pass {highestPass}, but the repeat plays only {end.RepeatCount} times.";
+            }
+        }
+
+        return "";
+    }
+}
+
+/// <summary>Adds or removes a repeat start sign or a repeat end sign (with its play count, 2 to 99) on a bar.</summary>
+public sealed class RepeatCommand : IEditCommand
+{
+    public const int LowestCount = 2;
+    public const int HighestCount = 99;
+
+    private readonly int barIndex;
+    private readonly bool isStartSign;
+    private readonly int playCount;
+    private RepeatSnapshot? snapshot;
+
+    private RepeatCommand(int barIndex, bool isStartSign, int playCount)
+    {
+        this.barIndex = barIndex;
+        this.isStartSign = isStartSign;
+        this.playCount = playCount;
+    }
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => isStartSign
+        ? (playCount > 0 ? "Set repeat start" : "Remove repeat start")
+        : (playCount > 0 ? $"Set repeat end, play {playCount} times" : "Remove repeat end");
+
+    /// <summary>Puts the repeat start sign on the bar or takes it away.</summary>
+    public static RepeatCommand Start(int barIndex, bool isSet) => new(barIndex, true, isSet ? 1 : 0);
+
+    /// <summary>Puts the repeat end sign on the bar with the number of times the repeat plays (2 to 99), or takes it away with 0.</summary>
+    public static RepeatCommand End(int barIndex, int playCount) => new(barIndex, false, playCount);
+
+    public EditResult Apply(Score score)
+    {
+        if (barIndex < 0 || barIndex >= score.MasterBars.Count)
+        {
+            return EditResult.Refused("There is no such bar in this song.");
+        }
+
+        if (!isStartSign && playCount != 0 && (playCount < LowestCount || playCount > HighestCount))
+        {
+            return EditResult.Refused($"A repeat plays {LowestCount} to {HighestCount} times.");
+        }
+
+        snapshot = new RepeatSnapshot(score);
+        var masterBar = score.MasterBars[barIndex];
+        if (isStartSign)
+        {
+            masterBar.IsRepeatStart = playCount > 0;
+        }
+        else
+        {
+            masterBar.RepeatCount = playCount;
+        }
+
+        return snapshot.Finish(score, [barIndex]);
+    }
+
+    public void Undo(Score score) => snapshot!.Restore(score);
+}
+
+/// <summary>
+/// Sets the alternate ending of the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> (0-based, ends
+/// included). <paramref name="passes"/> is the passes that play it, one bit per pass (1 = first time, 2 = second time,
+/// 3 = both, up to 8 passes); 0 takes the ending away. The repeat end sign is set apart (RepeatCommand).
+/// </summary>
+public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEditCommand
+{
+    private RepeatSnapshot? snapshot;
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => passes > 0 ? "Set alternate ending" : "Remove alternate ending";
+
+    public EditResult Apply(Score score)
+    {
+        if (firstBar < 0 || firstBar > lastBar || lastBar >= score.MasterBars.Count)
+        {
+            return EditResult.Refused("There is no such bar in this song.");
+        }
+
+        if (!RepeatSnapshot.IsPassMask(passes))
+        {
+            return EditResult.Refused("An alternate ending plays on passes 1 to 8.");
+        }
+
+        snapshot = new RepeatSnapshot(score);
+        for (int index = firstBar; index <= lastBar; index++)
+        {
+            score.MasterBars[index].AlternateEndings = passes;
+        }
+
+        return snapshot.Finish(score, Enumerable.Range(firstBar, lastBar - firstBar + 1).ToList());
+    }
+
+    public void Undo(Score score) => snapshot!.Restore(score);
 }
