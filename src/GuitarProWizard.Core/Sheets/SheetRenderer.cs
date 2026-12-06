@@ -112,7 +112,8 @@ public static class SheetRenderer
         return pieces.Take(lastLine + 1).Where(piece => piece.Height > 0).ToList();
     }
 
-    private static AlphaTab.Settings PrintSettings(SheetSettings sheet)
+    /// <summary>alphaTab's settings for the sheet's drawing surface; the editor's page starts from the same ones.</summary>
+    internal static AlphaTab.Settings PrintSettings(SheetSettings sheet)
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         settings.Core.Engine = EngineName;
