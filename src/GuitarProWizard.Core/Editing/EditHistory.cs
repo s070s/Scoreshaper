@@ -1,0 +1,82 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The undo and redo list of one song. Do applies a command and records it; Undo and Redo walk the list without a
+/// limit (a command keeps only what it changed). Redo runs Apply again on the same command object, so every command
+/// must be safe to Apply again after its Undo.
+/// </summary>
+public sealed class EditHistory(Score score)
+{
+    private readonly List<IEditCommand> undoList = [];
+    private readonly List<IEditCommand> redoList = [];
+
+    /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
+    public event Action? Changed;
+
+    public int UndoSteps => undoList.Count;
+
+    public int RedoSteps => redoList.Count;
+
+    /// <summary>"Undo Set fret 5" for the next undo, or "" when there is nothing to undo.</summary>
+    public string UndoText => undoList.Count == 0 ? "" : $"Undo {undoList[^1].Description}";
+
+    /// <summary>"Redo Set fret 5" for the next redo, or "" when there is nothing to redo.</summary>
+    public string RedoText => redoList.Count == 0 ? "" : $"Redo {redoList[^1].Description}";
+
+    /// <summary>Applies the command. A change that worked is recorded and ends the redo list; a refused one is not recorded.</summary>
+    public EditResult Do(IEditCommand command)
+    {
+        var result = command.Apply(score);
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        undoList.Add(command);
+        redoList.Clear();
+        Changed?.Invoke();
+        return result;
+    }
+
+    /// <summary>Takes back the last change; refused when there is none.</summary>
+    public EditResult Undo()
+    {
+        if (undoList.Count == 0)
+        {
+            return EditResult.Refused("There is nothing to undo.");
+        }
+
+        var command = undoList[^1];
+        command.Undo(score);
+        undoList.RemoveAt(undoList.Count - 1);
+        redoList.Add(command);
+        Changed?.Invoke();
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Makes the last undone change again; refused when there is none.</summary>
+    public EditResult Redo()
+    {
+        if (redoList.Count == 0)
+        {
+            return EditResult.Refused("There is nothing to redo.");
+        }
+
+        var command = redoList[^1];
+        var result = command.Apply(score);
+        if (!result.Success)
+        {
+            // The song is not as it was when the command was undone, so the rest of the redo list no longer fits it.
+            redoList.Clear();
+            Changed?.Invoke();
+            return result;
+        }
+
+        redoList.RemoveAt(redoList.Count - 1);
+        undoList.Add(command);
+        Changed?.Invoke();
+        return result;
+    }
+}

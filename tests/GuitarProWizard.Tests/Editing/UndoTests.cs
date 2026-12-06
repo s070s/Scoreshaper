@@ -1,0 +1,196 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+using Xunit.Abstractions;
+using static GuitarProWizard.Tests.Editing.NoteCommandTests;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class UndoTests(ITestOutputHelper output)
+{
+    private const string Header = "\\title \"T\" . ";
+    private const string TrackA = "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 0.6 2.6 3.6 0.6 | 2.6 2.6 2.6 2.6 | ";
+    private const string TrackB = "\\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | ";
+    private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
+    private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
+    private const string EmptyEnd = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r.1 | r.1 |";
+    private const int OverdrivenGuitar = 29;
+    private const int LowE = 40;
+    private const int MemoryLimitBytes = 100 * 1024 * 1024;
+    private const int ProbeBars = 300;
+    private const int ProbeEdits = 10_000;
+
+    private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
+
+    /// <summary>One command to sweep: the song, what must be done to the song first, and the command (made for the song).</summary>
+    private sealed record Case(string Song, Func<Score, IEditCommand> Make, Action<Score>? Setup = null);
+
+    private static List<BeatPosition> At(params int[] beats) => beats.Select(beat => Beat(0, beat)).ToList();
+
+    private static Case On(string song, Func<IEditCommand> make, Action<Score>? setup = null) => new(song, _ => make(), setup);
+
+    private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
+
+    private static void SetUpRepeat(Score score)
+    {
+        RepeatCommand.End(1, 2).Apply(score);
+        RepeatCommand.Start(0, true).Apply(score);
+    }
+
+    /// <summary>Every command class of Core/Editing at least once. A new command class must be added here (the test below checks it).</summary>
+    private static List<Case> AllCases() =>
+    [
+        OnThreeTracks(() => new SetFretCommand(Beat(0, 0), 1, 5)),
+        OnThreeTracks(() => MoveNoteCommand.ByFrets(Beat(0, 0), 1, 2)),
+        OnThreeTracks(() => new RemoveNoteCommand(Beat(0, 0), 1)),
+        OnThreeTracks(() => new AddChordNoteCommand(Beat(0, 0), 2, 3)),
+        OnThreeTracks(() => new SetPitchCommand(Beat(0, 0), LowE + 12, 1)),
+        OnThreeTracks(() => new SpellingCommand(Beat(0, 1), 1, NoteAccidentalMode.ForceFlat)),
+        OnThreeTracks(() => new MoveToStringCommand(Beat(1, 0), 1, true)),
+        OnThreeTracks(() => new TransposeSelectionCommand([new SelectedItem(Beat(0, 0), null)], 2)),
+        OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
+        On(NoteCommandTests.Song("0.6.4{d} 2.6.8 3.6.4 0.6.4 |"), () => new DotCommand(At(0), 0)),
+        OnThreeTracks(() => new ScaleLengthsCommand(At(1), false)),
+        OnThreeTracks(() => RestCommand.ToRest(At(1), Duration.Eighth)),
+        On(NoteCommandTests.Song("0.6 2.6 |"), () => RestCommand.Insert(Beat(0, 1), Duration.Eighth)),
+        OnThreeTracks(() => new ClearBarsCommand(At(0))),
+        OnThreeTracks(() => DeleteBeatsCommand.LeaveRests(At(1))),
+        OnThreeTracks(() => DeleteBeatsCommand.CloseGap(At(1))),
+        OnThreeTracks(() => new TieCommand([Beat(1, 1)])),
+        OnThreeTracks(() => new TupletCommand(At(0, 1, 2), 3, 2)),
+        OnThreeTracks(() => new InsertBarsCommand(1, 1)),
+        OnThreeTracks(() => new DeleteBarsCommand(1, 1)),
+        new Case(EmptyEnd, score => TrimEmptyEndCommand.For(score)),
+        OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
+        OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),
+        OnThreeTracks(() => new TempoCommand(1, 90)),
+        OnThreeTracks(() => RepeatCommand.End(1, 2)),
+        OnThreeTracks(() => new EndingCommand(1, 1, 1), SetUpRepeat),
+        OnThreeTracks(() => new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead")),
+        OnThreeTracks(() => new DeleteTrackCommand(2)),
+        OnThreeTracks(() => new MoveTrackCommand(2, -1)),
+        OnThreeTracks(() => new SetTrackNameCommand(1, "Rhythm", "Rh")),
+        OnThreeTracks(() => new SetInstrumentCommand(1, OverdrivenGuitar)),
+        OnThreeTracks(() => new SetStaffViewCommand(0, false, true)),
+        OnThreeTracks(() => new SetTuningCommand(0, DropD, 0, TuningKeep.Sound)),
+        OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
+        OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
+    ];
+
+    [Fact]
+    public void Sweep_ListsEveryCommandClass()
+    {
+        var swept = AllCases().Select(entry => entry.Make(TestSongs.FromAlphaTex(entry.Song)).GetType()).ToHashSet();
+        var all = typeof(IEditCommand).Assembly.GetTypes()
+            .Where(type => typeof(IEditCommand).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface);
+
+        Assert.Empty(all.Where(type => !swept.Contains(type)).Select(type => type.Name));
+    }
+
+    [Fact]
+    public void Sweep_ApplyUndoRedoGiveTheSameSavedContentEveryTime()
+    {
+        foreach (var entry in AllCases())
+        {
+            var score = TestSongs.FromAlphaTex(entry.Song);
+            entry.Setup?.Invoke(score);
+            var command = entry.Make(score);
+            string name = command.GetType().Name;
+            var history = new EditHistory(score);
+            var before = EditTestHelper.SavedContent(score);
+
+            var result = history.Do(command);
+            Assert.True(result.Success, $"{name}: {result.Message}");
+            var after = EditTestHelper.SavedContent(score);
+            Assert.False(before.SequenceEqual(after), $"{name}: the command changed nothing");
+
+            history.Undo();
+            Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(score)), $"{name}: undo");
+
+            Assert.True(history.Redo().Success, $"{name}: redo");
+            Assert.True(after.SequenceEqual(EditTestHelper.SavedContent(score)), $"{name}: redo");
+
+            history.Undo();
+            Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(score)), $"{name}: undo after redo");
+        }
+    }
+
+    [Fact]
+    public void History_CountsStepsDescribesThemAndTellsWhenItChanged()
+    {
+        var history = new EditHistory(TestSongs.FromAlphaTex(TwoBars));
+        int changes = 0;
+        history.Changed += () => changes++;
+        Assert.Equal("", history.UndoText);
+
+        history.Do(new SetFretCommand(Beat(0, 0), 1, 5));
+        history.Do(new SetFretCommand(Beat(0, 1), 1, 7));
+        Assert.Equal(2, history.UndoSteps);
+        Assert.Equal("Undo Set fret 7 on string 6", history.UndoText);
+
+        history.Undo();
+        Assert.Equal("Redo Set fret 7 on string 6", history.RedoText);
+        Assert.Equal(1, history.RedoSteps);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
+    public void History_ANewCommandClearsRedoAndARefusedOneIsNotRecorded()
+    {
+        var history = new EditHistory(TestSongs.FromAlphaTex(TwoBars));
+        history.Do(new SetFretCommand(Beat(0, 0), 1, 5));
+        history.Undo();
+        Assert.Equal(1, history.RedoSteps);
+
+        var refused = history.Do(new SetFretCommand(Beat(9, 0), 1, 5));
+        Assert.False(refused.Success);
+        Assert.Equal(1, history.RedoSteps);
+        Assert.Equal(0, history.UndoSteps);
+
+        history.Do(new SetFretCommand(Beat(0, 1), 1, 7));
+        Assert.Equal(0, history.RedoSteps);
+        Assert.Equal(1, history.UndoSteps);
+        Assert.False(history.Redo().Success);
+    }
+
+    [Fact]
+    public void History_UndoWalksBackAllTheWayAndNeedsNoLimit()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var history = new EditHistory(score);
+        var start = EditTestHelper.SavedContent(score);
+        for (int fret = 1; fret <= 40; fret++)
+        {
+            history.Do(new SetFretCommand(Beat(0, fret % 4), 1, fret % 20));
+        }
+
+        while (history.UndoSteps > 0)
+        {
+            history.Undo();
+        }
+
+        Assert.True(start.SequenceEqual(EditTestHelper.SavedContent(score)));
+        Assert.False(history.Undo().Success);
+    }
+
+    /// <summary>The probe for the memory target: 10,000 one-note edits on a 300-bar song. Reported in the test output.</summary>
+    [Fact]
+    public void History_TenThousandEditsOnALongSongStayUnderTheMemoryLimit()
+    {
+        var bars = Enumerable.Repeat("0.6 2.6 3.6 0.6", ProbeBars);
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song(string.Join(" | ", bars) + " |"));
+        var history = new EditHistory(score);
+        long before = GC.GetTotalMemory(true);
+
+        for (int edit = 0; edit < ProbeEdits; edit++)
+        {
+            Assert.True(history.Do(new SetFretCommand(Beat(edit % ProbeBars, edit % 4), 1, edit % 20)).Success);
+        }
+
+        long used = GC.GetTotalMemory(true) - before;
+        output.WriteLine($"{ProbeEdits} edits on {ProbeBars} bars: history holds {used / 1024 / 1024} MB");
+        Assert.True(used < MemoryLimitBytes, $"history holds {used} bytes");
+        GC.KeepAlive(history);
+    }
+}
