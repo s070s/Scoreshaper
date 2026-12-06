@@ -47,7 +47,7 @@ public static class BeatChunker
 
     /// <summary>alphaTab's ticks per quarter note.</summary>
     public const int TicksPerQuarter = 960;
-    private const int TicksPerWhole = TicksPerQuarter * 4;
+    internal const int TicksPerWhole = TicksPerQuarter * 4;
     // The shortest rest that can be written (a 128th note); every rest piece is made of these.
     private const int ShortestRestTicks = TicksPerWhole / 128;
     private static readonly int[] Denominators = [4, 8, 16, 32, 64];
@@ -470,7 +470,7 @@ public static class BeatChunker
         }
     }
 
-    private static List<(int Ticks, Duration Duration, int Dots)> RestPieces(int ticks)
+    internal static List<(int Ticks, Duration Duration, int Dots)> RestPieces(int ticks)
     {
         var pieces = new List<(int Ticks, Duration Duration, int Dots)>();
         int left = ticks;
