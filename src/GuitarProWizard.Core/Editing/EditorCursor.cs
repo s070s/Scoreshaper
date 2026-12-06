@@ -1,0 +1,213 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Which staff of a track typing goes to: the tab (a string and a fret) or the standard staff (a pitch).</summary>
+public enum StaffKind
+{
+    Tab,
+    Standard,
+}
+
+/// <summary>
+/// Where typing goes, and every keyboard move of it. It points into the first voice of the track's first staff, by
+/// indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
+/// spot that still exists. Strings are alphaTab's: 1 = lowest string, so "up" on the tab is the next number.
+/// </summary>
+public sealed class EditorCursor
+{
+    private const int MiddleC = 60;
+
+    private readonly Score score;
+    private bool isAtEnd;
+
+    /// <summary>Starts at the chosen spot (clamped into the song). The staff kind stays until <see cref="SwitchStaff"/>.</summary>
+    public EditorCursor(Score score, int track, StaffKind kind, int bar, int beat, int stringNumber = 1, int pitch = MiddleC)
+    {
+        this.score = score;
+        Track = Math.Clamp(track, 0, score.Tracks.Count - 1);
+        Kind = kind;
+        isAtEnd = bar >= BarCount();
+        Bar = bar;
+        Beat = beat;
+        StringNumber = stringNumber;
+        Pitch = pitch;
+        Refresh();
+    }
+
+    public int Track { get; private set; }
+
+    public StaffKind Kind { get; private set; }
+
+    /// <summary>The bar index; the number of bars when the cursor is at the end.</summary>
+    public int Bar { get; private set; }
+
+    public int Beat { get; private set; }
+
+    /// <summary>The string for the tab (1 = lowest).</summary>
+    public int StringNumber { get; private set; }
+
+    /// <summary>The MIDI pitch for the standard staff.</summary>
+    public int Pitch { get; private set; }
+
+    /// <summary>The position after the last beat of the last bar: typing there adds a bar.</summary>
+    public bool IsAtEnd => isAtEnd;
+
+    /// <summary>The beat the cursor is on, or null at the end.</summary>
+    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(Track, 0, Bar, 0, Beat);
+
+    /// <summary>The chord or rest under the cursor, or null at the end.</summary>
+    public Beat? CurrentBeat => Position is null ? null : Selection.Find(score, Position);
+
+    /// <summary>The note under the cursor (by string on the tab, by pitch on the staff). It is the same note on the other staff of the track, for the highlight there; null when the spot has none.</summary>
+    public Note? MatchingNote =>
+        CurrentBeat?.Notes.FirstOrDefault(note => Kind == StaffKind.Tab ? note.String == StringNumber : note.RealValue == Pitch);
+
+    public void NextBeat()
+    {
+        if (isAtEnd)
+        {
+            return;
+        }
+
+        if (Beat + 1 < BeatCount(Bar))
+        {
+            Beat++;
+        }
+        else if (Bar + 1 < BarCount())
+        {
+            GoTo(Bar + 1, 0);
+        }
+        else
+        {
+            isAtEnd = true;
+            Refresh();
+        }
+    }
+
+    public void PreviousBeat()
+    {
+        if (isAtEnd)
+        {
+            GoToLastBeat();
+        }
+        else if (Beat > 0)
+        {
+            Beat--;
+        }
+        else if (Bar > 0)
+        {
+            GoTo(Bar - 1, BeatCount(Bar - 1) - 1);
+        }
+    }
+
+    /// <summary>The start of the next bar; stays in the last bar.</summary>
+    public void NextBar()
+    {
+        if (!isAtEnd && Bar + 1 < BarCount())
+        {
+            GoTo(Bar + 1, 0);
+        }
+    }
+
+    /// <summary>The start of the previous bar; from the end, the start of the last bar.</summary>
+    public void PreviousBar()
+    {
+        if (isAtEnd)
+        {
+            GoTo(BarCount() - 1, 0);
+        }
+        else if (Bar > 0)
+        {
+            GoTo(Bar - 1, 0);
+        }
+    }
+
+    /// <summary>The start of the next line; <paramref name="lineFirstBars"/> are the first bar of each line, from the page layout. Stays when there is no next line.</summary>
+    public void NextLine(IReadOnlyList<int> lineFirstBars)
+    {
+        var next = lineFirstBars.Where(firstBar => firstBar > Bar && firstBar < BarCount()).Order().Cast<int?>().FirstOrDefault();
+        if (!isAtEnd && next is not null)
+        {
+            GoTo(next.Value, 0);
+        }
+    }
+
+    /// <summary>The start of the line before the one the cursor is in; stays on the first line.</summary>
+    public void PreviousLine(IReadOnlyList<int> lineFirstBars)
+    {
+        var previous = lineFirstBars.Where(firstBar => firstBar < Bar).Order().Cast<int?>().LastOrDefault();
+        if (previous is not null)
+        {
+            GoTo(previous.Value, 0);
+        }
+    }
+
+    public void FirstItem() => GoTo(0, 0);
+
+    public void LastItem() => GoToLastBeat();
+
+    public void NextTrack() => GoToTrack(Track + 1);
+
+    public void PreviousTrack() => GoToTrack(Track - 1);
+
+    /// <summary>Changes where typing goes between the tab and the standard staff; the spot stays.</summary>
+    public void SwitchStaff() => Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
+
+    public void StringUp() => StringNumber = Math.Min(StringNumber + 1, StringCount());
+
+    public void StringDown() => StringNumber = Math.Max(StringNumber - 1, 1);
+
+    /// <summary>The next note of the bar's key above or below the pitch; stays at the end of the MIDI range.</summary>
+    public void PitchStep(int direction)
+    {
+        int keySignature = (int)score.Tracks[Track].Staves[0].Bars[Math.Min(Bar, BarCount() - 1)].KeySignature;
+        Pitch = PitchInput.StepInKey(Pitch, direction, keySignature) ?? Pitch;
+    }
+
+    /// <summary>The same note an octave higher (direction 1) or lower (direction -1); stays at the end of the MIDI range.</summary>
+    public void PitchOctave(int direction) => Pitch = PitchInput.StepOctave(Pitch, direction) ?? Pitch;
+
+    /// <summary>Moves the cursor to the nearest spot that still exists after a change or an undo. A cursor at the end stays at the (new) end.</summary>
+    public void Refresh()
+    {
+        Track = Math.Clamp(Track, 0, score.Tracks.Count - 1);
+        StringNumber = Math.Clamp(StringNumber, 1, Math.Max(1, StringCount()));
+        if (isAtEnd || BarCount() == 0)
+        {
+            isAtEnd = true;
+            Bar = BarCount();
+            Beat = 0;
+            return;
+        }
+
+        Bar = Math.Clamp(Bar, 0, BarCount() - 1);
+        Beat = Math.Clamp(Beat, 0, Math.Max(0, BeatCount(Bar) - 1));
+    }
+
+    private void GoTo(int bar, int beat)
+    {
+        isAtEnd = false;
+        Bar = bar;
+        Beat = beat;
+        Refresh();
+    }
+
+    private void GoToLastBeat()
+    {
+        int lastBar = BarCount() - 1;
+        GoTo(lastBar, BeatCount(lastBar) - 1);
+    }
+
+    private void GoToTrack(int track)
+    {
+        Track = Math.Clamp(track, 0, score.Tracks.Count - 1);
+        Refresh();
+    }
+
+    private int BarCount() => score.Tracks[Track].Staves[0].Bars.Count;
+
+    private int BeatCount(int bar) => score.Tracks[Track].Staves[0].Bars[bar].Voices[0].Beats.Count;
+
+    private int StringCount() => score.Tracks[Track].Staves[0].Tuning.Count;
+}

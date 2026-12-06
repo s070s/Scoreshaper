@@ -1,0 +1,232 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorCursorTests
+{
+    // Track 0: bar 0 has a two-note chord (alphaTex strings 6 and 5, alphaTab strings 1 and 2), a note, a rest, a note; bars 1 and 2 have four notes. Track 1: three bars of four notes.
+    private const string TwoTracks =
+        "\\track \"A\" :4 (0.6 2.5) 3.4 r 5.3 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 2.6 2.6 2.6 2.6 |";
+
+    private static Score Song() => TestSongs.FromAlphaTex(TwoTracks);
+
+    private static (int Bar, int Beat) Spot(EditorCursor cursor) => (cursor.Bar, cursor.Beat);
+
+    [Fact]
+    public void Start_KeepsTheChosenSpotAndStaffKind()
+    {
+        var cursor = new EditorCursor(Song(), 1, StaffKind.Standard, 2, 3, stringNumber: 4, pitch: 64);
+
+        Assert.Equal((1, StaffKind.Standard, 2, 3, 4, 64), (cursor.Track, cursor.Kind, cursor.Bar, cursor.Beat, cursor.StringNumber, cursor.Pitch));
+        cursor.NextBeat();
+        cursor.NextBar();
+        Assert.Equal(StaffKind.Standard, cursor.Kind);
+        cursor.SwitchStaff();
+        Assert.Equal(StaffKind.Tab, cursor.Kind);
+    }
+
+    [Fact]
+    public void BeatMoves_CrossBarsAndStopAtTheEnd()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 0, 3);
+
+        cursor.NextBeat();
+        Assert.Equal((1, 0), Spot(cursor));
+        cursor.PreviousBeat();
+        Assert.Equal((0, 3), Spot(cursor));
+        cursor.PreviousBeat();
+        Assert.Equal((0, 2), Spot(cursor));
+        Assert.True(cursor.CurrentBeat!.IsRest);
+    }
+
+    [Fact]
+    public void MovingPastTheLastBeat_GivesTheEndPosition_AndBackComesToTheLastBeat()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 2, 3);
+
+        cursor.NextBeat();
+
+        Assert.True(cursor.IsAtEnd);
+        Assert.Equal(3, cursor.Bar);
+        Assert.Null(cursor.Position);
+        Assert.Null(cursor.CurrentBeat);
+        cursor.NextBeat();
+        cursor.NextBar();
+        Assert.True(cursor.IsAtEnd);
+        cursor.PreviousBeat();
+        Assert.False(cursor.IsAtEnd);
+        Assert.Equal((2, 3), Spot(cursor));
+        cursor.NextBeat();
+        cursor.PreviousBar();
+        Assert.Equal((2, 0), Spot(cursor));
+    }
+
+    [Fact]
+    public void BarMoves_GoToTheStartOfTheBar_AndStayAtTheSongEnds()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 1, 2);
+
+        cursor.NextBar();
+        Assert.Equal((2, 0), Spot(cursor));
+        cursor.NextBar();
+        Assert.Equal((2, 0), Spot(cursor));
+        cursor.PreviousBar();
+        cursor.PreviousBar();
+        cursor.PreviousBar();
+        Assert.Equal((0, 0), Spot(cursor));
+    }
+
+    [Fact]
+    public void LineMoves_UseTheGivenLineList()
+    {
+        int[] lines = [0, 2];
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 0, 2);
+
+        cursor.NextLine(lines);
+        Assert.Equal((2, 0), Spot(cursor));
+        cursor.NextLine(lines);
+        Assert.Equal((2, 0), Spot(cursor));
+        cursor.PreviousLine(lines);
+        Assert.Equal((0, 0), Spot(cursor));
+        cursor.PreviousLine(lines);
+        Assert.Equal((0, 0), Spot(cursor));
+    }
+
+    [Fact]
+    public void FirstAndLastItem_GoToTheSongEnds()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 1, 1);
+
+        cursor.LastItem();
+        Assert.Equal((2, 3), Spot(cursor));
+        Assert.False(cursor.IsAtEnd);
+        cursor.FirstItem();
+        Assert.Equal((0, 0), Spot(cursor));
+    }
+
+    [Fact]
+    public void TrackMoves_StayInsideTheSong_AndKeepTheSpot()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Standard, 1, 2);
+
+        cursor.PreviousTrack();
+        Assert.Equal(0, cursor.Track);
+        cursor.NextTrack();
+        cursor.NextTrack();
+        Assert.Equal((1, 1, 2), (cursor.Track, cursor.Bar, cursor.Beat));
+        Assert.Equal(StaffKind.Standard, cursor.Kind);
+    }
+
+    [Fact]
+    public void StringMoves_StayOnTheStrings()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 0, 0);
+
+        cursor.StringDown();
+        Assert.Equal(1, cursor.StringNumber);
+        for (int step = 0; step < 10; step++)
+        {
+            cursor.StringUp();
+        }
+
+        Assert.Equal(6, cursor.StringNumber);
+    }
+
+    [Fact]
+    public void PitchMoves_StepInTheKey_ByOctave_AndStopAtTheMidiLimits()
+    {
+        var cursor = new EditorCursor(Song(), 0, StaffKind.Standard, 0, 0, pitch: 60);
+
+        cursor.PitchStep(1);
+        Assert.Equal(62, cursor.Pitch);
+        cursor.PitchStep(-1);
+        cursor.PitchOctave(1);
+        Assert.Equal(72, cursor.Pitch);
+        for (int step = 0; step < 12; step++)
+        {
+            cursor.PitchOctave(1);
+        }
+
+        Assert.Equal(120, cursor.Pitch);
+        cursor.PitchOctave(1);
+        Assert.Equal(120, cursor.Pitch);
+    }
+
+    [Fact]
+    public void MatchingNote_IsTheNoteOnTheOtherStaff_ByStringOrByPitch()
+    {
+        var score = Song();
+        var onTab = new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 2);
+        var onStaff = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 40);
+
+        Assert.Equal(2, onTab.MatchingNote!.Fret);
+        Assert.Equal(1, onStaff.MatchingNote!.String);
+        onTab.StringUp();
+        Assert.Null(onTab.MatchingNote);
+    }
+
+    [Fact]
+    public void Refresh_AfterDeletingBars_MovesToTheNearestSpotThatExists()
+    {
+        var score = Song();
+        var history = new EditHistory(score);
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 2, 3);
+
+        Assert.True(history.Do(new DeleteBarsCommand(1, 2)).Success);
+        cursor.Refresh();
+        Assert.Equal((0, 3), Spot(cursor));
+
+        history.Undo();
+        cursor.Refresh();
+        Assert.Equal((0, 3), Spot(cursor));
+        Assert.Equal(3, score.Tracks[0].Staves[0].Bars.Count);
+    }
+
+    [Fact]
+    public void Refresh_AtTheEnd_StaysAtTheEndThroughBarChanges()
+    {
+        var score = Song();
+        var history = new EditHistory(score);
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 3, 0);
+
+        Assert.True(history.Do(new DeleteBarsCommand(2, 2)).Success);
+        cursor.Refresh();
+        Assert.True(cursor.IsAtEnd);
+        Assert.Equal(2, cursor.Bar);
+
+        history.Undo();
+        cursor.Refresh();
+        Assert.True(cursor.IsAtEnd);
+        Assert.Equal(3, cursor.Bar);
+    }
+
+    [Fact]
+    public void Refresh_AfterDeletingTheTrack_MovesToTheLastTrack()
+    {
+        var score = Song();
+        var history = new EditHistory(score);
+        var cursor = new EditorCursor(score, 1, StaffKind.Tab, 1, 1);
+
+        Assert.True(history.Do(new DeleteTrackCommand(1)).Success);
+        cursor.Refresh();
+        Assert.Equal((0, 1, 1), (cursor.Track, cursor.Bar, cursor.Beat));
+
+        history.Undo();
+        cursor.Refresh();
+        Assert.NotNull(cursor.CurrentBeat);
+    }
+
+    [Fact]
+    public void Refresh_AfterAShorterBeatList_MovesToTheLastBeatOfTheBar()
+    {
+        var score = Song();
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 1, 3);
+        var voice = score.Tracks[0].Staves[0].Bars[1].Voices[0];
+
+        voice.Beats.RemoveAt(3);
+        cursor.Refresh();
+
+        Assert.Equal((1, 2), Spot(cursor));
+    }
+}
