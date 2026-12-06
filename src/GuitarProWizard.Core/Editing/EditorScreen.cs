@@ -1,0 +1,266 @@
+using AlphaTab.Model;
+using SkiaSharp;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>A drawn line and where its top left corner is in the window's pixels.</summary>
+public sealed record PlacedLine(EditorLine Line, double X, double Y);
+
+/// <summary>
+/// What the Editor area shows of one open song: a window of bars drawn by <see cref="EditorPage"/> (the window starts at
+/// <see cref="FirstBar"/>, scrolling moves it), at a zoom, in one of the two layouts, with all or chosen tracks. The window
+/// is drawn into one bitmap the size of the area. After an edit only the changed lines are drawn again at once
+/// (<see cref="Apply"/> then <see cref="Draw"/>); <see cref="Settle"/> then draws the whole window so line breaks are right.
+/// </summary>
+public sealed class EditorScreen : IDisposable
+{
+    public static readonly IReadOnlyList<double> ZoomSteps = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+    private const int MostLinesRedrawnAtOnce = 2;
+    private const double MarginPixels = 12;
+    private const double BarsPerLineGuess = 4;
+
+    private readonly Score score;
+    private List<int> shownTracks;
+    private EditorPage? page;
+    private bool needsSettle;
+    private int windowStart = -1;
+    private List<PlacedLine> placed = [];
+
+    public EditorScreen(EditorSong song)
+    {
+        score = song.Score;
+        History = new EditHistory(score);
+        shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
+    }
+
+    public EditHistory History { get; }
+
+    public Score Score => score;
+
+    /// <summary>The bar at the top (or left) of the window, 0-based.</summary>
+    public int FirstBar { get; private set; }
+
+    public double Zoom { get; private set; } = 1;
+
+    public EditorLayout Layout { get; private set; } = EditorLayout.Page;
+
+    public bool HideEmptyStaves { get; private set; }
+
+    public EditorColours? Colours { get; private set; }
+
+    /// <summary>The track that edits go to (changed by the drop-down or a click on a staff).</summary>
+    public int ActiveTrack { get; set; }
+
+    public IReadOnlyList<int> ShownTracks => shownTracks;
+
+    /// <summary>"Tracks: all 3" or "Tracks: 2 of 3".</summary>
+    public string TracksText => shownTracks.Count == score.Tracks.Count ? $"Tracks: all {score.Tracks.Count}" : $"Tracks: {shownTracks.Count} of {score.Tracks.Count}";
+
+    public int WidthPixels { get; private set; } = 1000;
+
+    public int HeightPixels { get; private set; } = 600;
+
+    public double PixelScale { get; private set; } = 1;
+
+    /// <summary>The lines in the last drawn bitmap, with their places in it.</summary>
+    public IReadOnlyList<PlacedLine> Placed => placed;
+
+    public void SetViewport(int widthPixels, int heightPixels, double pixelScale)
+    {
+        if (widthPixels == WidthPixels && heightPixels == HeightPixels && pixelScale == PixelScale)
+        {
+            return;
+        }
+
+        WidthPixels = Math.Max(1, widthPixels);
+        HeightPixels = Math.Max(1, heightPixels);
+        PixelScale = pixelScale;
+        Forget();
+    }
+
+    /// <summary>Shows these tracks (at least one; a track that is not in the song is left out).</summary>
+    public void SetTracks(IEnumerable<int> tracks)
+    {
+        var chosen = tracks.Where(track => track >= 0 && track < score.Tracks.Count).Distinct().Order().ToList();
+        shownTracks = chosen.Count > 0 ? chosen : shownTracks;
+        Forget();
+    }
+
+    public void SetLayout(EditorLayout layout)
+    {
+        Layout = layout;
+        Forget();
+    }
+
+    public void SetHideEmptyStaves(bool hide)
+    {
+        HideEmptyStaves = hide;
+        Forget();
+    }
+
+    public void SetColours(EditorColours? colours)
+    {
+        Colours = colours;
+        Forget();
+    }
+
+    /// <summary>The nearest zoom step up (steps &gt; 0) or down (steps &lt; 0); stays at 50 % and 200 %.</summary>
+    public void StepZoom(int steps)
+    {
+        int index = ZoomSteps.ToList().FindIndex(step => Math.Abs(step - Zoom) < 0.001);
+        Zoom = ZoomSteps[Math.Clamp(index + steps, 0, ZoomSteps.Count - 1)];
+        Forget();
+    }
+
+    public void ScrollToBar(int bar) => FirstBar = Math.Clamp(bar, 0, score.MasterBars.Count - 1);
+
+    /// <summary>Scrolls by lines in the page layout (a line is a guess when it is not drawn yet), by 4 bars in the one-line layout.</summary>
+    public void ScrollLines(int lines)
+    {
+        EnsureWindow();
+        var drawn = page!.Lines;
+        if (lines > 0 && drawn.Count > lines)
+        {
+            ScrollToBar(drawn[lines].FirstBar);
+            return;
+        }
+
+        int barsPerLine = drawn.Count > 0 ? drawn[0].LastBar - drawn[0].FirstBar + 1 : (int)BarsPerLineGuess;
+        ScrollToBar(FirstBar + (lines * (Layout == EditorLayout.Page ? barsPerLine : (int)BarsPerLineGuess)));
+    }
+
+    /// <summary>The window as one bitmap the size of the area, on a clear background (the window's own colour shows through).</summary>
+    public SKBitmap Draw()
+    {
+        EnsureWindow();
+        var bitmap = new SKBitmap(WidthPixels, HeightPixels, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
+        double scale = Zoom * PixelScale;
+        double margin = MarginPixels * PixelScale;
+        var lines = page!.Lines;
+        // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
+        double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
+        placed = [];
+        foreach (var line in lines)
+        {
+            double y = margin + ((line.Top - firstTop) * scale);
+            if (y > HeightPixels)
+            {
+                break;
+            }
+
+            canvas.Save();
+            canvas.Translate((float)margin, (float)y);
+            canvas.Scale((float)scale);
+            canvas.DrawPicture(line.Picture);
+            canvas.Restore();
+            placed.Add(new PlacedLine(line, margin, y));
+        }
+
+        return bitmap;
+    }
+
+    /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
+    public EditResult Apply(IEditCommand command)
+    {
+        var result = History.Do(command);
+        if (result.Success)
+        {
+            NoteChanged(result.ChangedBars);
+        }
+
+        return result;
+    }
+
+    /// <summary>Draws the whole window again after an edit (lines may break differently). False when nothing was waiting.</summary>
+    public bool Settle()
+    {
+        if (!needsSettle || page is null)
+        {
+            return false;
+        }
+
+        needsSettle = false;
+        page.DrawWindow(FirstBar, WindowBars());
+        return true;
+    }
+
+    /// <summary>The track whose staff is at the point of the last drawn bitmap, or null when the point is not on a staff.</summary>
+    public int? TrackAt(double x, double y)
+    {
+        double scale = Zoom * PixelScale;
+        foreach (var spot in placed)
+        {
+            double lineX = (x - spot.X) / scale;
+            double lineY = (y - spot.Y) / scale;
+            var staff = spot.Line.Staves.FirstOrDefault(candidate => candidate.Box.Contains(lineX, lineY));
+            if (staff is not null)
+            {
+                return (int)staff.Bar.Staff.Track.Index;
+            }
+        }
+
+        return null;
+    }
+
+    public void Dispose() => Forget();
+
+    private void NoteChanged(IReadOnlyList<int> bars)
+    {
+        if (page is null)
+        {
+            return;
+        }
+
+        bars.ToList().ForEach(page.MarkChanged);
+        if (windowStart != FirstBar)
+        {
+            // The window is drawn again for its new start by the next draw, which also takes the marked lines.
+            return;
+        }
+
+        var changedLines = page.Lines.Where(line => bars.Any(bar => bar >= line.FirstBar && bar <= line.LastBar)).ToList();
+        needsSettle = true;
+        if (changedLines.Count > MostLinesRedrawnAtOnce)
+        {
+            Settle();
+            return;
+        }
+
+        changedLines.ForEach(line => page.RedrawChangedLine(line.FirstBar));
+    }
+
+    private void EnsureWindow()
+    {
+        ScrollToBar(FirstBar);
+        if (page is null)
+        {
+            double scale = Zoom * PixelScale;
+            double widthUnits = (WidthPixels - (2 * MarginPixels * PixelScale)) / scale;
+            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, widthUnits, HideEmptyStaves, Colours);
+            windowStart = -1;
+        }
+
+        if (windowStart != FirstBar)
+        {
+            page.DrawWindow(FirstBar, WindowBars());
+            windowStart = FirstBar;
+            needsSettle = false;
+        }
+    }
+
+    /// <summary>Zoomed out, more bars fit the area, so the window holds more of them.</summary>
+    private int WindowBars() => (int)Math.Ceiling(page!.BarsPerStep / Zoom);
+
+    /// <summary>Drops the drawn lines, so the next draw makes them again with the new settings.</summary>
+    private void Forget()
+    {
+        page?.Dispose();
+        page = null;
+        windowStart = -1;
+        needsSettle = false;
+        placed = [];
+    }
+}

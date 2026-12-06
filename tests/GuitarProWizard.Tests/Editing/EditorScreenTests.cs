@@ -1,0 +1,296 @@
+using System.Diagnostics;
+using System.Runtime.Versioning;
+using System.Text;
+using GuitarProWizard.Core.Editing;
+using SkiaSharp;
+using Xunit.Abstractions;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorScreenTests(ITestOutputHelper output)
+{
+    private const int AreaWidth = 1100;
+    private const int AreaHeight = 700;
+    private const int ProbeEdits = 20;
+    private const int ProbeBars = 300;
+    private const int FourCores = 0xF;
+
+    // Guitar, bass and drums like a small band, barCount bars each, and as many extra guitar tracks as asked.
+    private static string Band(int barCount, int extraGuitars = 0, string firstBars = "")
+    {
+        var text = new StringBuilder("\\title \"Screen\" . \\track \"Guitar\" ");
+        text.Append(firstBars);
+        for (int bar = 0; bar < barCount; bar++)
+        {
+            text.Append(":8 3.6 3.6 2.5 0.4 2.4 3.5 5.3 7.2 | ");
+        }
+
+        for (int guitar = 0; guitar < extraGuitars; guitar++)
+        {
+            text.Append("\\track \"Guitar ").Append(guitar + 2).Append("\" ");
+            for (int bar = 0; bar < barCount; bar++)
+            {
+                text.Append(":8 0.6 2.5 2.4 3.5 5.3 7.2 5.3 3.5 | ");
+            }
+        }
+
+        text.Append("\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 ");
+        for (int bar = 0; bar < barCount; bar++)
+        {
+            text.Append(":4 0.4 3.4 2.3 0.3 | ");
+        }
+
+        return text.ToString();
+    }
+
+    private static EditorScreen OpenScreen(string alphaTex, EditorLayout layout = EditorLayout.Page)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(AreaWidth, AreaHeight, 1);
+        screen.SetLayout(layout);
+        return screen;
+    }
+
+    private static int InkPixels(SKBitmap bitmap)
+    {
+        int ink = 0;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                ink += bitmap.GetPixel(x, y).Alpha > 0 ? 1 : 0;
+            }
+        }
+
+        return ink;
+    }
+
+    [Fact]
+    public void Draw_MakesABitmapTheSizeOfTheAreaWithMusicOnIt()
+    {
+        using var screen = OpenScreen(Band(60));
+
+        using var bitmap = screen.Draw();
+
+        Assert.Equal((AreaWidth, AreaHeight), (bitmap.Width, bitmap.Height));
+        Assert.True(InkPixels(bitmap) > 1000);
+        Assert.NotEmpty(screen.Placed);
+    }
+
+    [Fact]
+    public void Draw_LeavesOutTheGapOfTheTuningHeader()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.ScrollToBar(20);
+
+        using var bitmap = screen.Draw();
+
+        Assert.Equal(12, screen.Placed[0].Y);
+        Assert.True(screen.Placed[0].Line.FirstBar >= 20);
+    }
+
+    [Fact]
+    public void ScrollLines_MovesTheWindowByLinesAndBackWithoutTheCursor()
+    {
+        using var screen = OpenScreen(Band(80));
+        using var first = screen.Draw();
+        int secondLineStart = screen.Placed[1].Line.FirstBar;
+
+        screen.ScrollLines(1);
+        Assert.Equal(secondLineStart, screen.FirstBar);
+        using var scrolled = screen.Draw();
+        Assert.Equal(secondLineStart, screen.Placed[0].Line.FirstBar);
+
+        screen.ScrollLines(-1);
+        Assert.True(screen.FirstBar < secondLineStart);
+        screen.ScrollLines(-50);
+        Assert.Equal(0, screen.FirstBar);
+        screen.ScrollToBar(1000);
+        Assert.Equal(79, screen.FirstBar);
+    }
+
+    [Fact]
+    public void Zoom_StepsFrom50To200PercentAndStopsThere()
+    {
+        using var screen = OpenScreen(Band(8));
+
+        for (int step = 0; step < 10; step++)
+        {
+            screen.StepZoom(1);
+        }
+
+        Assert.Equal(2, screen.Zoom);
+        for (int step = 0; step < 10; step++)
+        {
+            screen.StepZoom(-1);
+        }
+
+        Assert.Equal(0.5, screen.Zoom);
+        screen.StepZoom(2);
+        Assert.Equal(1, screen.Zoom);
+    }
+
+    [Fact]
+    public void Zoom_MakesTheMusicBiggerOnScreen()
+    {
+        using var screen = OpenScreen(Band(40));
+        using var normal = screen.Draw();
+        double barsPerLine = screen.Placed[0].Line.LastBar - screen.Placed[0].Line.FirstBar + 1;
+
+        screen.StepZoom(3);
+        using var big = screen.Draw();
+
+        Assert.Equal(2, screen.Zoom);
+        Assert.True(screen.Placed[0].Line.LastBar - screen.Placed[0].Line.FirstBar + 1 < barsPerLine);
+    }
+
+    [Fact]
+    public void OneLineLayout_DrawsAllBarsInViewOnOneLine()
+    {
+        using var screen = OpenScreen(Band(60), EditorLayout.HorizontalLine);
+
+        using var bitmap = screen.Draw();
+
+        var line = Assert.Single(screen.Placed).Line;
+        Assert.Equal(0, line.FirstBar);
+        Assert.True(line.Width * screen.Zoom > AreaWidth);
+    }
+
+    [Fact]
+    public void Tracks_ShowAllOrTheChosenOnes()
+    {
+        using var screen = OpenScreen(Band(8));
+        Assert.Equal("Tracks: all 2", screen.TracksText);
+        using var both = screen.Draw();
+        double bothHeight = screen.Placed[0].Line.Height;
+
+        screen.SetTracks([1]);
+        using var one = screen.Draw();
+
+        Assert.Equal("Tracks: 1 of 2", screen.TracksText);
+        Assert.True(screen.Placed[0].Line.Height < bothHeight);
+        screen.SetTracks([]);
+        Assert.Equal([1], screen.ShownTracks);
+        screen.SetTracks([0, 1]);
+        Assert.Equal("Tracks: all 2", screen.TracksText);
+    }
+
+    [Fact]
+    public void TrackAt_FindsTheTrackOfTheClickedStaff()
+    {
+        using var screen = OpenScreen(Band(8));
+        using var bitmap = screen.Draw();
+        var line = screen.Placed[0];
+        foreach (var staff in line.Line.Staves.Where(spot => spot.Bar.MasterBar.Index == 0))
+        {
+            double x = line.X + ((staff.Box.X + (staff.Box.Width / 2)) * screen.Zoom);
+            double y = line.Y + ((staff.Box.Y + (staff.Box.Height / 2)) * screen.Zoom);
+            Assert.Equal((int)staff.Bar.Staff.Track.Index, screen.TrackAt(x, y));
+        }
+
+        Assert.Null(screen.TrackAt(2, 2));
+    }
+
+    [Fact]
+    public void Colours_DrawTheNotesAndLinesInTheThemeColours()
+    {
+        var white = new SKColor(255, 255, 255, 255);
+        using var screen = OpenScreen(Band(8));
+        screen.SetColours(new EditorColours(white, new SKColor(255, 0, 0, 255)));
+
+        using var bitmap = screen.Draw();
+
+        var pixels = Enumerable.Range(0, bitmap.Height).SelectMany(y => Enumerable.Range(0, bitmap.Width).Select(x => bitmap.GetPixel(x, y))).ToList();
+        Assert.Contains(pixels, pixel => pixel == white);
+        Assert.Contains(pixels, pixel => pixel.Red > 200 && pixel.Green < 60 && pixel.Alpha == 255);
+        Assert.DoesNotContain(pixels, pixel => pixel.Red < 40 && pixel.Green < 40 && pixel.Blue < 40 && pixel.Alpha == 255);
+    }
+
+    [Fact]
+    public void RepeatCountAndAlternateEndings_AreDrawn()
+    {
+        const string repeats = ":4 1.6 1.6 1.6 1.6 | \\ro 2.6 2.6 2.6 2.6 | \\ae 1 \\rc 3 3.6 3.6 3.6 3.6 | \\ae 2 4.6 4.6 4.6 4.6 | 5.6 5.6 5.6 5.6 |";
+        const string plain = ":4 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 | 5.6 5.6 5.6 5.6 |";
+        using var with = OpenScreen("\\title \"R\" . \\track \"Guitar\" " + repeats);
+        using var without = OpenScreen("\\title \"R\" . \\track \"Guitar\" " + plain);
+
+        using var withBitmap = with.Draw();
+        using var withoutBitmap = without.Draw();
+
+        // The numbers and the bracket of the ending, and "x3", are ink the plain bars do not have above the staff.
+        Assert.True(with.Placed[0].Line.Height > without.Placed[0].Line.Height);
+    }
+
+    [Fact]
+    public void Apply_ShowsTheChangedLineAtOnceAndSettleDrawsTheRest()
+    {
+        using var screen = OpenScreen(Band(60));
+        using var before = screen.Draw();
+        var oldPictures = screen.Placed.Select(spot => spot.Line.Picture).ToList();
+        var note = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+
+        var result = screen.Apply(new TestEditCommand(0, 0, 1, beat => beat.Notes[0].Fret = 9, "Set fret 9"));
+        using var after = screen.Draw();
+
+        Assert.True(result.Success);
+        Assert.Equal(9, note.Fret);
+        Assert.NotSame(oldPictures[0], screen.Placed[0].Line.Picture);
+        Assert.Same(oldPictures[1], screen.Placed[1].Line.Picture);
+        Assert.True(screen.Settle());
+        Assert.False(screen.Settle());
+    }
+
+    /// <summary>The probe for the speed target: an edit applied (changed line drawn again) and the whole area as pixels, 6 tracks, 300 bars, on 4 cores. Numbers go to the test output; no timing is asserted.</summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Probe_EditToChangedPixelsOnFourCores()
+    {
+        var process = Process.GetCurrentProcess();
+        var allCores = process.ProcessorAffinity;
+        process.ProcessorAffinity = (IntPtr)FourCores;
+        try
+        {
+            using var screen = OpenScreen(Band(ProbeBars, extraGuitars: 4));
+            screen.SetTracks(Enumerable.Range(0, screen.Score.Tracks.Count));
+            using var firstFrame = screen.Draw();
+            var random = new Random(1);
+            var times = new List<double>();
+            var settleTimes = new List<double>();
+            for (int edit = 0; edit <= ProbeEdits; edit++)
+            {
+                int bar = screen.Placed[random.Next(screen.Placed.Count)].Line.FirstBar;
+                int fret = (edit * 3 % 12) + 1;
+                var watch = Stopwatch.StartNew();
+                screen.Apply(new TestEditCommand(0, bar, 1, beat => beat.Notes[0].Fret = fret, "Set fret"));
+                using var frame = screen.Draw();
+                double milliseconds = watch.Elapsed.TotalMilliseconds;
+                watch.Restart();
+                screen.Settle();
+                if (edit > 0)
+                {
+                    times.Add(milliseconds);
+                    settleTimes.Add(watch.Elapsed.TotalMilliseconds);
+                }
+            }
+
+            output.WriteLine($"{screen.Score.Tracks.Count} tracks, {screen.Score.MasterBars.Count} bars, {screen.Placed.Count} lines in view, {ProbeEdits} edits, affinity 0x{FourCores:X}");
+            output.WriteLine($"edit applied to changed pixels ms: median {Median(times):F1}, worst {times.Max():F1}");
+            output.WriteLine($"settling the whole window after it ms: median {Median(settleTimes):F1}, worst {settleTimes.Max():F1}");
+        }
+        finally
+        {
+            process.ProcessorAffinity = allCores;
+        }
+    }
+
+    [Fact]
+    public void FretNumbers_AreAtLeast12PixelsAt100Percent()
+    {
+        var settings = GuitarProWizard.Core.Loading.ScoreReader.CreateAlphaTabSettings();
+
+        Assert.True(settings.Display.Resources.TablatureFont.Size >= 12);
+    }
+
+    private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
+}

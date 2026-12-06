@@ -31,6 +31,19 @@ public static class Dialogs
         return chosen == true ? dialog.FolderName : null;
     }
 
+    /// <summary>Returns the chosen song file (any ending the app reads), or null when the musician cancels.</summary>
+    public static string? PickSongFile(string title, string currentFolder)
+    {
+        string endings = string.Join(";", InputFileTypes.All.Select(ending => "*" + ending));
+        var dialog = new OpenFileDialog { Title = title, Filter = $"Songs ({endings})|{endings}|All files (*.*)|*.*" };
+        if (Directory.Exists(currentFolder))
+        {
+            dialog.InitialDirectory = currentFolder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     /// <summary>
     /// Returns the typed preset name (trimmed), or null when the musician cancels. The window also lists the saved presets
     /// with Rename and Delete; "rename" and "delete" do the change and return "" or the problem in plain words.

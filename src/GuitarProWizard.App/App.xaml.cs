@@ -32,6 +32,9 @@ public partial class App : Application
         base.OnStartup(e);
     }
 
+    /// <summary>Raised after the score colours are set again (the Windows light or dark setting changed), so drawn music is drawn again.</summary>
+    public static event Action? ScoreColoursChanged;
+
     /// <summary>
     /// The theme has no amber and no accent at 14 %, so App.xaml holds each fixed score colour for light and for dark. This
     /// copies the pair that matches the Windows light or dark setting (the one the theme follows) to the plain key and
@@ -48,6 +51,7 @@ public partial class App : Application
         Resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
         Resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
         Resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);
+        ScoreColoursChanged?.Invoke();
     }
 
     private static SolidColorBrush FrozenBrush(Color color, double opacity)

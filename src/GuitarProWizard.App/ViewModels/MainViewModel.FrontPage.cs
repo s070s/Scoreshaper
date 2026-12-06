@@ -64,6 +64,9 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>The Editor area: the open song and how it is shown.</summary>
+    public EditorViewModel Editor { get; }
+
     /// <summary>Ctrl+1. Also leaves All settings, which covers the rail.</summary>
     [RelayCommand]
     private void SelectStart() => ShowArea(AppArea.Start);

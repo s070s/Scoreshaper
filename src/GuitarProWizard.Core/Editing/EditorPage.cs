@@ -5,6 +5,7 @@ using AlphaTab.Rendering.Utils;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using SkiaSharp;
+using AlphaTabColor = AlphaTab.Model.Color;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -14,6 +15,9 @@ public enum EditorLayout
     Page,
     HorizontalLine,
 }
+
+/// <summary>The colours the music is drawn in (the score colours of the window's theme); alpha is kept.</summary>
+public readonly record struct EditorColours(SKColor Note, SKColor StaffLine);
 
 /// <summary>A box in the line's own drawing units, measured from the line's top left corner.</summary>
 public readonly record struct SpotBox(double X, double Y, double Width, double Height)
@@ -80,6 +84,7 @@ public sealed class EditorPage : IDisposable
     private readonly EditorLayout layout;
     private readonly double width;
     private readonly bool hideEmptyStaves;
+    private readonly EditorColours? colours;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
     private List<EditorLine> lines = [];
@@ -87,13 +92,15 @@ public sealed class EditorPage : IDisposable
     /// <param name="tracks">Indexes of the tracks shown.</param>
     /// <param name="width">Page width in drawing units (the line's width for the one-line layout is as long as the bars need).</param>
     /// <param name="hideEmptyStaves">alphaTab's own setting: a track whose bars in a line are all empty is left out of that line (TRK-015).</param>
-    public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false)
+    public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
+        EditorColours? colours = null)
     {
         this.score = score;
         trackIndexes = tracks.Select(track => (double)track).ToList();
         this.layout = layout;
         this.width = width;
         this.hideEmptyStaves = hideEmptyStaves;
+        this.colours = colours;
     }
 
     /// <summary>The lines of the last drawn window, top to bottom.</summary>
@@ -137,12 +144,12 @@ public sealed class EditorPage : IDisposable
         return redrawn;
     }
 
-    /// <summary>The line as pixels at the scale (1 = drawing units), on white.</summary>
-    public static SKBitmap ToBitmap(EditorLine line, double scale)
+    /// <summary>The line as pixels at the scale (1 = drawing units), on white or on the given background.</summary>
+    public static SKBitmap ToBitmap(EditorLine line, double scale, SKColor? background = null)
     {
         var bitmap = new SKBitmap((int)Math.Ceiling(line.Width * scale), (int)Math.Ceiling(line.Height * scale));
         using var canvas = new SKCanvas(bitmap);
-        canvas.Clear(SKColors.White);
+        canvas.Clear(background ?? SKColors.White);
         canvas.Scale((float)scale);
         canvas.DrawPicture(line.Picture);
         return bitmap;
@@ -181,6 +188,10 @@ public sealed class EditorPage : IDisposable
         settings.Display.BarCount = barCount;
         settings.Display.BarsPerRow = barsPerRow;
         settings.Display.JustifyLastSystem = true;
+        // The print settings leave out repeat counts and the text of alternate endings; the editor shows both.
+        settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
+        settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);
+        UseColours(settings.Display.Resources);
 
         var pieces = new List<Piece>();
         Exception? failure = null;
@@ -217,6 +228,25 @@ public sealed class EditorPage : IDisposable
             renderer.Destroy();
         }
     }
+
+    private void UseColours(RenderingResources resources)
+    {
+        if (colours is null)
+        {
+            return;
+        }
+
+        var note = ToAlphaTab(colours.Value.Note);
+        var staffLine = ToAlphaTab(colours.Value.StaffLine);
+        resources.StaffLineColor = staffLine;
+        resources.BarSeparatorColor = staffLine;
+        resources.BarNumberColor = note;
+        resources.MainGlyphColor = note;
+        resources.SecondaryGlyphColor = note;
+        resources.ScoreInfoColor = note;
+    }
+
+    private static AlphaTabColor ToAlphaTab(SKColor color) => new(color.Red, color.Green, color.Blue, color.Alpha);
 
     /// <summary>
     /// One line per row of staff systems (alphaTab's one-line layout cuts a long line into several systems at the same

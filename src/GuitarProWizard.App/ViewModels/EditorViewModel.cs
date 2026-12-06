@@ -1,0 +1,298 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
+using SkiaSharp;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The Editor area: the open song, the music as a bitmap (EditorScreen draws it), scrolling, zoom, the layout and the
+/// track choice. Songs open through the plain Open button or New song until the file menu comes (SS-ED-UI-B).
+/// </summary>
+public sealed partial class EditorViewModel : ObservableObject, IDisposable
+{
+    private const string NewSongTitle = "Untitled";
+
+    private readonly Func<(string SongsFolder, string SaveFolder)> folders;
+    private EditorScreen? screen;
+    private WriteableBitmap? bitmap;
+    private bool isUpdatingScroll;
+    private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
+
+    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders)
+    {
+        this.folders = folders;
+        App.ScoreColoursChanged += OnScoreColoursChanged;
+    }
+
+    public void Dispose()
+    {
+        App.ScoreColoursChanged -= OnScoreColoursChanged;
+        screen?.Dispose();
+    }
+
+    public ObservableCollection<TrackChoice> TrackChoices { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSong))]
+    [NotifyPropertyChangedFor(nameof(HasNoSong))]
+    private string songTitle = "";
+
+    /// <summary>The plain sentence when a song could not be opened.</summary>
+    [ObservableProperty]
+    private string message = "";
+
+    [ObservableProperty]
+    private ImageSource? picture;
+
+    [ObservableProperty]
+    private string tracksText = "";
+
+    [ObservableProperty]
+    private string zoomText = "100 %";
+
+    [ObservableProperty]
+    private int activeTrackIndex;
+
+    [ObservableProperty]
+    private int scrollMaximum;
+
+    [ObservableProperty]
+    private int scrollValue;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLineLayout))]
+    private bool isPageLayout = true;
+
+    [ObservableProperty]
+    private bool hideEmptyStaves;
+
+    public bool HasSong => screen is not null;
+
+    public bool HasNoSong => screen is null;
+
+    public bool IsLineLayout => !IsPageLayout;
+
+    /// <summary>Tells the model how big the music area is (in device pixels) and draws the music for that size.</summary>
+    public void SetViewport(double widthPixels, double heightPixels, double pixelScale)
+    {
+        if (widthPixels < 1 || heightPixels < 1)
+        {
+            return;
+        }
+
+        viewport = (widthPixels, heightPixels, pixelScale);
+        screen?.SetViewport((int)widthPixels, (int)heightPixels, pixelScale);
+        Redraw();
+    }
+
+    /// <summary>Scrolls by lines (page layout) or by four bars (one line); the cursor does not move.</summary>
+    public void ScrollLines(int lines)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        screen.ScrollLines(lines);
+        Redraw();
+    }
+
+    public void ChangeZoom(int steps)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        screen.StepZoom(steps);
+        Redraw();
+    }
+
+    /// <summary>A click on the music: the clicked track's staff makes that track the active one.</summary>
+    public void ClickAt(double x, double y)
+    {
+        int? track = screen?.TrackAt(x, y);
+        if (track is not null)
+        {
+            ActiveTrackIndex = track.Value;
+        }
+    }
+
+    /// <summary>Applies an edit and shows the changed lines at once; the rest of the window is drawn again when the window is idle.</summary>
+    public EditResult Apply(IEditCommand command)
+    {
+        if (screen is null)
+        {
+            return EditResult.Refused("Open a song first.");
+        }
+
+        var result = screen.Apply(command);
+        if (result.Success)
+        {
+            ShowFrame();
+            Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, SettleWindow);
+        }
+
+        return result;
+    }
+
+    [RelayCommand]
+    private void OpenSong()
+    {
+        var (songsFolder, saveFolder) = folders();
+        string? path = Dialogs.PickSongFile("Open a song", FolderPaths.Clean(songsFolder));
+        if (path is not null)
+        {
+            Show(EditorSongs.Open(path, songsFolder, saveFolder));
+        }
+    }
+
+    [RelayCommand]
+    private void NewSong() => Show(EditorSongs.CreateEmpty(NewSongTitle));
+
+    [RelayCommand]
+    private void ZoomIn() => ChangeZoom(1);
+
+    [RelayCommand]
+    private void ZoomOut() => ChangeZoom(-1);
+
+    [RelayCommand]
+    private void PageUp() => ScrollLines(-ScreenLines());
+
+    [RelayCommand]
+    private void PageDown() => ScrollLines(ScreenLines());
+
+    partial void OnIsPageLayoutChanged(bool value)
+    {
+        screen?.SetLayout(value ? EditorLayout.Page : EditorLayout.HorizontalLine);
+        Redraw();
+    }
+
+    partial void OnHideEmptyStavesChanged(bool value)
+    {
+        screen?.SetHideEmptyStaves(value);
+        Redraw();
+    }
+
+    partial void OnActiveTrackIndexChanged(int value)
+    {
+        if (screen is not null && value >= 0)
+        {
+            screen.ActiveTrack = value;
+        }
+    }
+
+    partial void OnScrollValueChanged(int value)
+    {
+        if (screen is null || isUpdatingScroll)
+        {
+            return;
+        }
+
+        screen.ScrollToBar(value);
+        Redraw();
+    }
+
+    private void Show(EditorSongResult result)
+    {
+        Message = result.Message;
+        if (result.Song is null)
+        {
+            return;
+        }
+
+        screen?.Dispose();
+        screen = new EditorScreen(result.Song);
+        screen.SetColours(CurrentColours());
+        screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
+        SongTitle = string.IsNullOrWhiteSpace(result.Song.Score.Title) ? NewSongTitle : result.Song.Score.Title;
+        TrackChoices.Clear();
+        foreach (var track in result.Song.Score.Tracks)
+        {
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
+        }
+
+        ActiveTrackIndex = 0;
+        IsPageLayout = true;
+        HideEmptyStaves = false;
+        OnPropertyChanged(nameof(HasSong));
+        OnPropertyChanged(nameof(HasNoSong));
+        Redraw();
+    }
+
+    private void OnTrackShownChanged(TrackChoice changed)
+    {
+        var shown = TrackChoices.Select((choice, index) => (choice, index)).Where(pair => pair.choice.IsShown).Select(pair => pair.index).ToList();
+        if (shown.Count == 0)
+        {
+            // At least one track stays on screen.
+            changed.IsShown = true;
+            return;
+        }
+
+        screen?.SetTracks(shown);
+        Redraw();
+    }
+
+    private void OnScoreColoursChanged()
+    {
+        screen?.SetColours(CurrentColours());
+        Redraw();
+    }
+
+    private void SettleWindow()
+    {
+        if (screen?.Settle() == true)
+        {
+            ShowFrame();
+        }
+    }
+
+    private void Redraw()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        TracksText = screen.TracksText;
+        ZoomText = $"{Math.Round(screen.Zoom * 100)} %";
+        isUpdatingScroll = true;
+        ScrollMaximum = Math.Max(0, screen.Score.MasterBars.Count - 1);
+        ScrollValue = screen.FirstBar;
+        isUpdatingScroll = false;
+        ShowFrame();
+    }
+
+    private void ShowFrame()
+    {
+        using SKBitmap frame = screen!.Draw();
+        double dpi = 96 * screen.PixelScale;
+        if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
+        {
+            bitmap = new WriteableBitmap(frame.Width, frame.Height, dpi, dpi, PixelFormats.Pbgra32, null);
+            Picture = bitmap;
+        }
+
+        bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
+    }
+
+    private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
+
+    /// <summary>The window's score colours (set in App.xaml.cs for the Windows light or dark setting).</summary>
+    private static EditorColours CurrentColours() => new(ColourOf("ScoreNoteBrush"), ColourOf("ScoreStaffLineBrush"));
+
+    private static SKColor ColourOf(string key)
+    {
+        var brush = (SolidColorBrush)Application.Current.Resources[key];
+        Color color = brush.Color;
+        return new SKColor(color.R, color.G, color.B, (byte)Math.Round(color.A * brush.Opacity));
+    }
+}

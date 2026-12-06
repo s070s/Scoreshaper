@@ -99,6 +99,7 @@ public sealed partial class MainViewModel : ObservableObject
         WizardSettings startSettings = LoadStartSettings();
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
+        Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder));
         lastSongsFolder = startSettings.Input.InputFolder;
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
