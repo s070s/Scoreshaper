@@ -1,0 +1,182 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class SelectionTests
+{
+    // Track 0, bar 0: a two-note chord (alphaTex strings 6 and 5, alphaTab strings 1 and 2), a single note, a rest, a single note. Bar 1: four notes. Track 1: two bars of four notes.
+    private const string TwoTracks =
+        "\\track \"A\" :4 (0.6 2.5) 3.4 r 5.3 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 |";
+
+    private static Score Song() => TestSongs.FromAlphaTex(TwoTracks);
+
+    private static Beat BeatAt(Score score, int track, int bar, int beat) => score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    private static int[] Beats(Selection selection) => selection.Items.Select(item => item.Position.Beat).ToArray();
+
+    [Fact]
+    public void SelectNote_AndSelectBeat_ReplaceTheSelection()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectNote(BeatAt(score, 0, 0, 1).Notes[0]);
+        selection.SelectBeat(BeatAt(score, 0, 0, 0));
+
+        var item = Assert.Single(selection.Items);
+        Assert.True(item.IsWholeBeat);
+        Assert.Equal(new BeatPosition(0, 0, 0, 0, 0), item.Position);
+    }
+
+    [Fact]
+    public void StepThroughChord_TakesTheChordThenEachNoteThenTheChordAgain()
+    {
+        var score = Song();
+        var chord = BeatAt(score, 0, 0, 0);
+        var selection = new Selection();
+
+        var steps = new List<int?>();
+        for (int click = 0; click < 4; click++)
+        {
+            selection.StepThroughChord(chord);
+            steps.Add(Assert.Single(selection.Items).NoteKey);
+        }
+
+        Assert.Equal<int?>([null, 1, 2, null], steps);
+    }
+
+    [Fact]
+    public void StepThroughChord_OnARestStaysOnTheWholeRest()
+    {
+        var rest = BeatAt(Song(), 0, 0, 2);
+        var selection = new Selection();
+
+        selection.StepThroughChord(rest);
+        selection.StepThroughChord(rest);
+
+        Assert.True(Assert.Single(selection.Items).IsWholeBeat);
+    }
+
+    [Fact]
+    public void Toggle_AddsAndRemovesSeparateElements()
+    {
+        var score = Song();
+        var selection = new Selection();
+        selection.SelectBeat(BeatAt(score, 0, 0, 1));
+
+        selection.Toggle(BeatAt(score, 0, 1, 2));
+        selection.Toggle(BeatAt(score, 0, 0, 0), BeatAt(score, 0, 0, 0).Notes[0]);
+        Assert.Equal(3, selection.Items.Count);
+
+        selection.Toggle(BeatAt(score, 0, 1, 2));
+        Assert.Equal(2, selection.Items.Count);
+        Assert.DoesNotContain(selection.Items, item => item.Position.Bar == 1);
+    }
+
+    [Fact]
+    public void Rectangle_SelectsTheNotesInsideItsTrackBarBeatAndStringRanges()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectRectangle(score, new SelectionRectangle(0, 0, 0, 0, 0, 1, 1, 2));
+
+        // alphaTab numbers strings from the lowest: beat 0 holds strings 1 and 2; beat 1 is on string 3, outside the range.
+        Assert.Equal<int>([0, 0], Beats(selection));
+        Assert.Equal<int?>([1, 2], selection.Items.Select(item => item.NoteKey).ToArray());
+    }
+
+    [Fact]
+    public void Rectangle_WithAddKeepsTheEarlierSelection_AndSkipsRests()
+    {
+        var score = Song();
+        var selection = new Selection();
+        selection.SelectBeat(BeatAt(score, 1, 1, 3));
+
+        selection.SelectRectangle(score, new SelectionRectangle(0, 0, 0, 0, 2, 3, 1, 6), add: true);
+
+        // The rest (beat 2) has no string; the note on string 4 (beat 3) joins.
+        Assert.Equal(2, selection.Items.Count);
+        Assert.Contains(selection.Items, item => item.Position == new BeatPosition(0, 0, 0, 0, 3) && item.NoteKey == 4);
+    }
+
+    [Fact]
+    public void SelectBars_TakesEveryBeatOfTheBarsInTheTrackRange()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectBars(score, 0, 1, 1, 1);
+
+        Assert.Equal(8, selection.Items.Count);
+        Assert.All(selection.Items, item => Assert.Equal(1, item.Position.Bar));
+        Assert.Equal<int>([0, 1], selection.Items.Select(item => item.Position.Track).Distinct().Order().ToArray());
+    }
+
+    [Fact]
+    public void Range_GrowsAndShrinksWithShift()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectRange(BeatAt(score, 0, 0, 1), BeatAt(score, 0, 0, 3));
+        Assert.Equal<int>([1, 2, 3], Beats(selection));
+
+        selection.ExtendTo(BeatAt(score, 0, 1, 1));
+        Assert.Equal(5, selection.Items.Count);
+
+        selection.ExtendTo(BeatAt(score, 0, 0, 1));
+        Assert.Equal<int>([1], Beats(selection));
+
+        // A target before the anchor grows the range backwards.
+        selection.ExtendTo(BeatAt(score, 0, 0, 0));
+        Assert.Equal<int>([0, 1], Beats(selection));
+    }
+
+    [Fact]
+    public void Range_CanSpanTracks()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectRange(BeatAt(score, 0, 0, 0), BeatAt(score, 1, 0, 1));
+
+        Assert.Equal(4, selection.Items.Count);
+        Assert.Equal<int>([0, 1], selection.Items.Select(item => item.Position.Track).Distinct().Order().ToArray());
+    }
+
+    [Fact]
+    public void SelectTrack_AndSelectSong_TakeEveryBeat()
+    {
+        var score = Song();
+        var selection = new Selection();
+
+        selection.SelectTrack(score.Tracks[1]);
+        Assert.Equal(8, selection.Items.Count);
+        Assert.All(selection.Items, item => Assert.Equal(1, item.Position.Track));
+
+        selection.SelectSong(score);
+        Assert.Equal(16, selection.Items.Count);
+    }
+
+    [Fact]
+    public void Refresh_DropsNotesAndBeatsThatWereRemovedFromTheModel()
+    {
+        var score = Song();
+        var selection = new Selection();
+        selection.SelectBars(score, 0, 0, 0, 0);
+        selection.Toggle(BeatAt(score, 0, 0, 0), BeatAt(score, 0, 0, 0).Notes[1]);
+        Assert.Equal(5, selection.Items.Count);
+
+        var chord = BeatAt(score, 0, 0, 0);
+        chord.Notes.Remove(chord.Notes.Single(note => note.String == 2));
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.RemoveAt(3);
+        selection.Refresh(score);
+
+        // The removed note and the removed last beat are gone; the whole chord and the other beats stay.
+        Assert.Equal(3, selection.Items.Count);
+        Assert.DoesNotContain(selection.Items, item => item.NoteKey is not null);
+        Assert.Equal<int>([0, 1, 2], Beats(selection));
+    }
+}

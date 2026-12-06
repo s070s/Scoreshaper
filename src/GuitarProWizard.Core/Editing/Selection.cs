@@ -1,0 +1,221 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Where a beat is in the song, by 0-based indexes. Indexes (not the beat object) so it survives undo, which puts copies of beats back.</summary>
+public sealed record BeatPosition(int Track, int Staff, int Bar, int Voice, int Beat)
+{
+    public static BeatPosition Of(Beat beat)
+    {
+        var voice = beat.Voice;
+        var bar = voice.Bar;
+        return new BeatPosition((int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)voice.Index, (int)beat.Index);
+    }
+}
+
+/// <summary>One selected element: a whole beat (chord or rest, NoteKey null) or one note of it.</summary>
+public sealed record SelectedItem(BeatPosition Position, int? NoteKey)
+{
+    public bool IsWholeBeat => NoteKey is null;
+}
+
+/// <summary>A selection box: every note in these tracks, bars, beats (index in the bar) and strings (alphaTab numbers them from the lowest: 1 = lowest string). All ends included.</summary>
+public sealed record SelectionRectangle(int FirstTrack, int LastTrack, int FirstBar, int LastBar, int FirstBeat, int LastBeat, int FirstString, int LastString);
+
+/// <summary>The one selection that every editor command and the clipboard use.</summary>
+public sealed class Selection
+{
+    private readonly List<SelectedItem> items = [];
+
+    /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
+    public BeatPosition? Anchor { get; private set; }
+
+    public IReadOnlyList<SelectedItem> Items => items;
+
+    public bool IsEmpty => items.Count == 0;
+
+    public void Clear()
+    {
+        items.Clear();
+        Anchor = null;
+    }
+
+    /// <summary>Selects only this chord or rest.</summary>
+    public void SelectBeat(Beat beat)
+    {
+        Clear();
+        Add(new SelectedItem(BeatPosition.Of(beat), null));
+        Anchor = BeatPosition.Of(beat);
+    }
+
+    /// <summary>Selects only this note.</summary>
+    public void SelectNote(Note note)
+    {
+        Clear();
+        Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
+        Anchor = BeatPosition.Of(note.Beat);
+    }
+
+    /// <summary>
+    /// The click on a spot: the first click takes the whole chord, each click on the same spot after it the next note
+    /// (lowest string number first), then the whole chord again. A rest has only the whole.
+    /// </summary>
+    public void StepThroughChord(Beat beat)
+    {
+        var position = BeatPosition.Of(beat);
+        var steps = new List<int?> { null };
+        steps.AddRange(beat.Notes.Select(NoteKey).Order().Select(key => (int?)key));
+
+        bool sameSpot = items.Count == 1 && items[0].Position == position;
+        int current = sameSpot ? steps.IndexOf(items[0].NoteKey) : -1;
+        int? next = steps[(current + 1) % steps.Count];
+
+        Clear();
+        Add(new SelectedItem(position, next));
+        Anchor = position;
+    }
+
+    /// <summary>Ctrl click: adds the beat (or one note of it) when it is not selected, takes it out when it is.</summary>
+    public void Toggle(Beat beat, Note? note = null)
+    {
+        var item = new SelectedItem(BeatPosition.Of(beat), note is null ? null : NoteKey(note));
+        if (!items.Remove(item))
+        {
+            items.Add(item);
+        }
+
+        Anchor = item.Position;
+    }
+
+    /// <summary>The selection box: replaces the selection, or with <paramref name="add"/> (Ctrl) joins it. Selects notes only, rests have no string.</summary>
+    public void SelectRectangle(Score score, SelectionRectangle box, bool add = false)
+    {
+        if (!add)
+        {
+            Clear();
+        }
+
+        var beats = AllBeats(score).Where(beat => IsInside(beat, box));
+        foreach (var note in beats.SelectMany(beat => beat.Notes).Where(note => IsStringInside(note, box)))
+        {
+            Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
+        }
+    }
+
+    /// <summary>Whole bars (every beat of every voice and staff) in the given tracks; tracks and bars are 0-based, ends included.</summary>
+    public void SelectBars(Score score, int firstTrack, int lastTrack, int firstBar, int lastBar)
+    {
+        var beats = AllBeats(score).Where(beat =>
+            IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween((int)beat.Voice.Bar.Index, firstBar, lastBar));
+        SelectWholeBeats(beats);
+        Anchor = beats.Select(BeatPosition.Of).FirstOrDefault();
+    }
+
+    /// <summary>A range of beats from one beat to another (either order), across all tracks between them.</summary>
+    public void SelectRange(Beat anchor, Beat target)
+    {
+        Anchor = BeatPosition.Of(anchor);
+        ExtendTo(target);
+    }
+
+    /// <summary>Shift click: the range from the anchor to this beat. A target nearer the anchor than before shrinks the range.</summary>
+    public void ExtendTo(Beat target)
+    {
+        var score = target.Voice.Bar.Staff.Track.Score;
+        var anchorBeat = Anchor is null ? null : Find(score, Anchor);
+        var anchor = anchorBeat ?? target;
+
+        double firstTime = Math.Min(TimeOf(anchor), TimeOf(target));
+        double lastTime = Math.Max(TimeOf(anchor), TimeOf(target));
+        var beats = AllBeats(score).Where(beat =>
+            IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
+
+        var keptAnchor = BeatPosition.Of(anchor);
+        SelectWholeBeats(beats);
+        Anchor = keptAnchor;
+    }
+
+    public void SelectTrack(Track track)
+    {
+        SelectWholeBeats(AllBeats(track.Score).Where(beat => TrackOf(beat) == track.Index));
+        Anchor = items.Count == 0 ? null : items[0].Position;
+    }
+
+    public void SelectSong(Score score)
+    {
+        SelectWholeBeats(AllBeats(score));
+        Anchor = items.Count == 0 ? null : items[0].Position;
+    }
+
+    /// <summary>Drops every item whose beat or note is no longer in the song, so the selection shrinks to what is left after a change.</summary>
+    public void Refresh(Score score)
+    {
+        items.RemoveAll(item => !Exists(score, item));
+        if (Anchor is not null && Find(score, Anchor) is null)
+        {
+            Anchor = null;
+        }
+    }
+
+    private void Add(SelectedItem item)
+    {
+        if (!items.Contains(item))
+        {
+            items.Add(item);
+        }
+    }
+
+    private void SelectWholeBeats(IEnumerable<Beat> beats)
+    {
+        Clear();
+        foreach (var beat in beats)
+        {
+            items.Add(new SelectedItem(BeatPosition.Of(beat), null));
+        }
+    }
+
+    /// <summary>Which note of a chord: the string number on a stringed staff, else the pitch (a chord has each only once).</summary>
+    private static int NoteKey(Note note) =>
+        note.Beat.Voice.Bar.Staff.IsStringed ? (int)note.String : (int)note.RealValue;
+
+    private static bool Exists(Score score, SelectedItem item)
+    {
+        var beat = Find(score, item.Position);
+        if (beat is null)
+        {
+            return false;
+        }
+
+        return item.IsWholeBeat || beat.Notes.Any(note => NoteKey(note) == item.NoteKey);
+    }
+
+    /// <summary>The beat at the position, or null when the song has no such beat any more.</summary>
+    private static Beat? Find(Score score, BeatPosition position)
+    {
+        var track = score.Tracks.ElementAtOrDefault(position.Track);
+        var staff = track?.Staves.ElementAtOrDefault(position.Staff);
+        var bar = staff?.Bars.ElementAtOrDefault(position.Bar);
+        var voice = bar?.Voices.ElementAtOrDefault(position.Voice);
+        return voice?.Beats.ElementAtOrDefault(position.Beat);
+    }
+
+    private static IEnumerable<Beat> AllBeats(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+
+    private static int TrackOf(Beat beat) => (int)beat.Voice.Bar.Staff.Track.Index;
+
+    /// <summary>The beat's start in ticks from the song's start (comparable across voices and tracks).</summary>
+    private static double TimeOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.DisplayStart;
+
+    private static bool IsBetween(int value, int end, int otherEnd) =>
+        value >= Math.Min(end, otherEnd) && value <= Math.Max(end, otherEnd);
+
+    private static bool IsInside(Beat beat, SelectionRectangle box) =>
+        IsBetween(TrackOf(beat), box.FirstTrack, box.LastTrack)
+        && IsBetween((int)beat.Voice.Bar.Index, box.FirstBar, box.LastBar)
+        && IsBetween((int)beat.Index, box.FirstBeat, box.LastBeat);
+
+    private static bool IsStringInside(Note note, SelectionRectangle box) =>
+        IsBetween(NoteKey(note), box.FirstString, box.LastString);
+}
