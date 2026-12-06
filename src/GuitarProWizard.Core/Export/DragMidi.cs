@@ -29,7 +29,7 @@ public static class DragMidi
     private const string ProblemStart = "This part cannot be dragged: ";
 
     // Windows paths longer than this fail in many programs; the temporary ".saving" name must fit too.
-    private const int LongestPath = 259;
+    internal const int LongestPath = 259;
 
     /// <summary>Finds or makes the MIDI of one part. Problem is a short plain sentence when the part cannot be dragged.</summary>
     public static bool TryGetFile(IReadOnlyList<string> outputs, string saveFolder, out string? midiPath, out string problem)

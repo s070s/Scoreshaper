@@ -1,0 +1,191 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What a save may do besides writing the song.</summary>
+/// <param name="ConfirmedForGood">The musician agreed that the old file is replaced for good; needed only on a drive without a Recycle Bin.</param>
+/// <param name="LeaveOutHiddenTracks">MIDI only: tracks that are hidden in the editor are not written.</param>
+public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHiddenTracks = false);
+
+/// <summary>
+/// Saves the edited song as Guitar Pro (.gp) or MIDI (.mid): the bytes are written next to the target, reopened and checked, and only then
+/// does the new file take the target's name; an old file there goes to the Recycle Bin. Every problem is one plain sentence, nothing half written.
+/// The save never changes the song or the editor's file, so a copy and a new file are the same call with another path.
+/// </summary>
+/// <param name="moveToRecycleBin">The Recycle Bin move (returns "" or why not); tests pass a fake.</param>
+/// <param name="hasRecycleBin">Whether the target's drive has a Recycle Bin; tests pass a fake.</param>
+/// <param name="makeBytes">The file bytes of a song in a format; tests pass broken ones.</param>
+/// <param name="isDemo">The Demo edition never saves.</param>
+public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Func<string, bool>? hasRecycleBin = null,
+    Func<Score, bool, byte[]>? makeBytes = null, bool? isDemo = null)
+{
+    private const string CheckingEnding = ".checking";
+    private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
+    private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
+    private const string DemoMessage = "The Demo does not save songs. The full version saves them as Guitar Pro or MIDI files.";
+    private const string OnlyTheseTypes = "A song is saved as a Guitar Pro (.gp) or a MIDI (.mid) file. Choose a name that ends in .gp or .mid.";
+
+    private readonly Func<string, string> moveOldFile = moveToRecycleBin ?? RecycleBin.Move;
+    private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
+    private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
+
+    /// <summary>"" when the song is saved as the file, otherwise why not (the target and any old file are then unchanged).</summary>
+    public string Save(Score score, string targetPath, SaveOptions? options = null)
+    {
+        options ??= new SaveOptions();
+        string problem = demo ? DemoMessage : CheckTarget(targetPath);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        bool isMidi = IsMidiPath(targetPath);
+        byte[] bytes;
+        try
+        {
+            bytes = (makeBytes ?? ((song, leaveOut) => BytesFor(song, isMidi, leaveOut))).Invoke(score, options.LeaveOutHiddenTracks);
+        }
+        catch (Exception error)
+        {
+            return $"The song could not be written: {error.Message}";
+        }
+
+        string check = isMidi ? OutputValidator.CheckMidi(bytes) : OutputValidator.CheckGuitarPro(bytes, ExpectedFor(score));
+        if (check.Length > 0)
+        {
+            return $"Nothing was saved. {check}";
+        }
+
+        bool replaces = File.Exists(targetPath);
+        problem = replaces ? CheckOldFile(targetPath, options) : "";
+        return problem.Length > 0 ? problem : WriteAndSwap(bytes, targetPath, replaces);
+    }
+
+    /// <summary>The song as it now is in a file at this path, for a save as: the editor goes on with the new file.</summary>
+    public static EditorSong MovedTo(EditorSong song, string path, string songsFolder, string saveFolder) =>
+        song with { FilePath = path, Place = EditorSongs.PlaceOf(path, songsFolder, saveFolder) };
+
+    private static bool IsMidiPath(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+
+    private static ExpectedContent ExpectedFor(Score score) => new(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
+
+    private static string CheckTarget(string targetPath)
+    {
+        string extension = Path.GetExtension(targetPath);
+        bool isGuitarPro = extension.Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase);
+        if (!isGuitarPro && !IsMidiPath(targetPath))
+        {
+            return OnlyTheseTypes;
+        }
+
+        if ((Path.GetFullPath(targetPath) + CheckingEnding + SafeFile.TemporaryEnding).Length > DragMidi.LongestPath)
+        {
+            return $"The path of the file would be longer than {DragMidi.LongestPath} characters. Choose a shorter folder or name.";
+        }
+
+        string? folder = Path.GetDirectoryName(Path.GetFullPath(targetPath));
+        return folder != null && Directory.Exists(folder) ? "" : "The folder is not there. Choose a folder that exists.";
+    }
+
+    /// <summary>The old file must be free to replace, and a drive without a Recycle Bin needs the musician's "for good".</summary>
+    private string CheckOldFile(string targetPath, SaveOptions options)
+    {
+        if (!driveHasRecycleBin(targetPath) && !options.ConfirmedForGood)
+        {
+            return "This drive has no Recycle Bin, so the old file would be gone for good. Nothing was saved.";
+        }
+
+        try
+        {
+            // Opening it for writing finds a read-only file and a file open in another program before anything is written.
+            using var probe = new FileStream(targetPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return $"The file \"{Path.GetFileName(targetPath)}\" cannot be replaced: it is read-only or open in another program. Nothing was saved.";
+        }
+    }
+
+    private string WriteAndSwap(byte[] bytes, string targetPath, bool replaces)
+    {
+        string checkedPath = targetPath + CheckingEnding;
+        try
+        {
+            SafeFile.WriteAllBytes(checkedPath, bytes);
+            if (replaces)
+            {
+                string moved = driveHasRecycleBin(targetPath) ? moveOldFile(targetPath) : "";
+                if (moved.Length > 0)
+                {
+                    File.Delete(checkedPath);
+                    return $"The old file could not be moved to the Recycle Bin, so nothing was saved: {moved}";
+                }
+            }
+
+            File.Move(checkedPath, targetPath, overwrite: true);
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            RemoveQuietly(checkedPath);
+            return WriteProblem(error, targetPath);
+        }
+    }
+
+    private static string WriteProblem(Exception error, string targetPath)
+    {
+        int code = error.HResult & 0xFFFF;
+        if (code is DiskFullCode or HandleDiskFullCode)
+        {
+            return "The disk is full, so nothing was saved. Free up some space and save again.";
+        }
+
+        string name = Path.GetFileName(targetPath);
+        return error is UnauthorizedAccessException
+            ? $"The file \"{name}\" cannot be written: the folder or the file is read-only or open in another program. Nothing was saved."
+            : $"The file \"{name}\" could not be saved: {error.Message}";
+    }
+
+    private static void RemoveQuietly(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The first problem is the one to tell; a leftover ".checking" file is named by it.
+        }
+    }
+
+    private static byte[] BytesFor(Score score, bool isMidi, bool leaveOutHiddenTracks)
+    {
+        if (!isMidi)
+        {
+            return GuitarProWriter.ToBytes(score);
+        }
+
+        return MidiWriter.ToBytes(leaveOutHiddenTracks ? WithoutHiddenTracks(score) : score);
+    }
+
+    /// <summary>A copy of the song (written and read back, so the editor's song stays as it is) without the tracks hidden in the editor.</summary>
+    private static Score WithoutHiddenTracks(Score score)
+    {
+        var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        var shown = copy.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
+        if (shown.Count == 0)
+        {
+            throw new InvalidOperationException("every track is hidden.");
+        }
+
+        TrackLayout.SetOrder(copy, shown);
+        return copy;
+    }
+}

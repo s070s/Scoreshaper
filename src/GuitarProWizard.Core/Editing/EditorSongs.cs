@@ -102,7 +102,7 @@ public static class EditorSongs
         return history.Do(new AddMidiTracksCommand(midi));
     }
 
-    private static SongPlace PlaceOf(string path, string songsFolder, string saveFolder)
+    internal static SongPlace PlaceOf(string path, string songsFolder, string saveFolder)
     {
         if (IsInside(path, saveFolder))
         {
