@@ -10,6 +10,7 @@ namespace GuitarProWizard.App;
 public partial class App : Application
 {
     private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const double CursorFillOpacity = 0.14;
 
     private bool isShowingProblem;
 
@@ -32,16 +33,28 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// The theme has no amber and no accent at 14 %, so App.xaml holds each score colour for light and for dark. This
-    /// copies the pair that matches the Windows light or dark setting (the one the theme follows) to the plain key.
+    /// The theme has no amber and no accent at 14 %, so App.xaml holds each fixed score colour for light and for dark. This
+    /// copies the pair that matches the Windows light or dark setting (the one the theme follows) to the plain key and
+    /// makes the accent brushes from the Windows accent colour.
     /// </summary>
     private void UseScoreColoursOfWindowsTheme()
     {
-        string suffix = WindowsAppsUseDarkTheme() ? "Dark" : "Light";
+        bool isDark = WindowsAppsUseDarkTheme();
+        string suffix = isDark ? "Dark" : "Light";
+        Color accent = isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
+        Resources["ScoreNoteBrush"] = Resources[$"ScoreNote{suffix}Brush"];
+        Resources["ScoreStaffLineBrush"] = Resources[$"ScoreStaffLine{suffix}Brush"];
         Resources["ScoreUnsureBrush"] = Resources[$"ScoreUnsure{suffix}Brush"];
-        Resources["ScorePlayingBrush"] = Resources[$"ScoreAccent{suffix}Brush"];
-        Resources["ScoreCursorBoxBrush"] = Resources[$"ScoreAccent{suffix}Brush"];
-        Resources["ScoreCursorFillBrush"] = Resources[$"ScoreCursorFill{suffix}Brush"];
+        Resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
+        Resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
+        Resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);
+    }
+
+    private static SolidColorBrush FrozenBrush(Color color, double opacity)
+    {
+        var brush = new SolidColorBrush(color) { Opacity = opacity };
+        brush.Freeze();
+        return brush;
     }
 
     private static bool WindowsAppsUseDarkTheme()

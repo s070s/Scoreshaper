@@ -305,17 +305,16 @@
 
       <!--
         Score colours (the music in the editor). Notes in the text colour, staff lines in the secondary grey. The theme has no
-        amber and no accent at 14 %, so each of those exists once for light and once for dark; App.xaml.cs copies the pair
-        that matches Windows to the plain key (ScoreUnsureBrush, ScorePlayingBrush, ScoreCursorBoxBrush, ScoreCursorFillBrush)
-        at start and whenever the Windows light or dark setting changes. Use the plain keys with DynamicResource.
-        The accent pair is what the theme itself uses for its main accent: Dark1 in light mode, Light2 in dark mode.
+        amber and no accent at 14 %, so App.xaml.cs sets the plain keys (ScoreNoteBrush, ScoreStaffLineBrush, ScoreUnsureBrush,
+        ScorePlayingBrush, ScoreCursorBoxBrush, ScoreCursorFillBrush) at start and whenever the Windows light or dark setting
+        or the accent colour changes. Use the plain keys with DynamicResource. A brush in this file cannot take its colour
+        from a DynamicResource (the app does not start), so the text colours are the theme's own values, once per mode, and
+        the accent comes from SystemColors in code: Dark1 in light mode, Light2 in dark mode, as the theme uses it.
       -->
-      <SolidColorBrush x:Key="ScoreNoteBrush" Color="{DynamicResource TextFillColorPrimary}" />
-      <SolidColorBrush x:Key="ScoreStaffLineBrush" Color="{DynamicResource TextFillColorSecondary}" />
-      <SolidColorBrush x:Key="ScoreAccentLightBrush" Color="{DynamicResource SystemAccentColorDark1}" />
-      <SolidColorBrush x:Key="ScoreAccentDarkBrush" Color="{DynamicResource SystemAccentColorLight2}" />
-      <SolidColorBrush x:Key="ScoreCursorFillLightBrush" Color="{DynamicResource SystemAccentColorDark1}" Opacity="0.14" />
-      <SolidColorBrush x:Key="ScoreCursorFillDarkBrush" Color="{DynamicResource SystemAccentColorLight2}" Opacity="0.14" />
+      <SolidColorBrush x:Key="ScoreNoteLightBrush" Color="#E4000000" />
+      <SolidColorBrush x:Key="ScoreNoteDarkBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="ScoreStaffLineLightBrush" Color="#9E000000" />
+      <SolidColorBrush x:Key="ScoreStaffLineDarkBrush" Color="#C5FFFFFF" />
       <!-- Unsure notes: the two fixed amber values (light 5.9:1 on white, dark 7.5:1 on its tint). -->
       <SolidColorBrush x:Key="ScoreUnsureLightBrush" Color="#9A5100" />
       <SolidColorBrush x:Key="ScoreUnsureDarkBrush" Color="#FFB547" />
