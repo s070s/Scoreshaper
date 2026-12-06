@@ -618,11 +618,20 @@
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
                 </DockPanel>
                 <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" KeyboardNavigation.TabNavigation="Once" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" AutomationProperties.Name="Results table"
-                          SelectionMode="Single" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}"
-                          PreviewKeyDown="OnPartsKeyDown" Background="Transparent" BorderThickness="0"
+                          SelectionMode="Extended" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}" SelectionChanged="OnResultsSelectionChanged"
+                          PreviewKeyDown="OnPartsKeyDown" PreviewMouseLeftButtonDown="OnResultsMouseDown" PreviewMouseLeftButtonUp="OnResultsMouseUp"
+                          PreviewMouseMove="OnResultsMouseMove" PreviewMouseRightButtonDown="OnResultsRightMouseDown" ContextMenuOpening="OnResultsContextMenuOpening" Background="Transparent" BorderThickness="0"
                           HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
                           MinRowHeight="{StaticResource TableRowHeight}">
                   <!-- Greyed once a setting changed after these results were made. -->
+                  <DataGrid.CommandBindings>
+                    <CommandBinding Command="ApplicationCommands.Copy" CanExecute="OnResultsCopyCanExecute" Executed="OnResultsCopyExecuted" />
+                  </DataGrid.CommandBindings>
+                  <DataGrid.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Copy as MIDI" Command="{Binding CopyAsMidiCommand}" />
+                    </ContextMenu>
+                  </DataGrid.ContextMenu>
                   <DataGrid.Style>
                     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
                       <Style.Triggers>

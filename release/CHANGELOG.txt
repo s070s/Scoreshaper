@@ -1,5 +1,12 @@
 SCORESHAPER - VERSION HISTORY
 
+Next version (not released yet)
+- New: drag parts into your music program. Select one or several part rows (Ctrl or Shift for more; a song row takes all
+  its parts) and drag them into a track or a folder: each part arrives as its own MIDI file. A part saved only as Guitar
+  Pro gets a MIDI made in the folder "MIDI for dragging" inside the save folder. Ctrl+C, or right-click and "Copy as
+  MIDI", then paste does the same. Parts that cannot be dragged are left out and a line says why. The results table
+  now lets you select several rows.
+
 1.2.4 (2026-11)
 - The Demo no longer names a price (its notice, the Buy button tooltip and the quick start): the itch.io page shows
   the current price, also during a sale.

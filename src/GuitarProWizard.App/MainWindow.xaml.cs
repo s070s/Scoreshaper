@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -339,7 +340,8 @@ public partial class MainWindow : Window
     /// <summary>A folder (or a song file, which stands for its folder) dragged over the first step is accepted while nothing is running.</summary>
     private void OnSongsFolderDragOver(object sender, DragEventArgs eventArgs)
     {
-        bool canDrop = viewModel.IsIdle && eventArgs.Data.GetDataPresent(DataFormats.FileDrop);
+        // Parts dragged out of the results table are never a new songs folder.
+        bool canDrop = viewModel.IsIdle && eventArgs.Data.GetDataPresent(DataFormats.FileDrop) && !eventArgs.Data.GetDataPresent(OwnDragFormat);
         eventArgs.Effects = canDrop ? DragDropEffects.Link : DragDropEffects.None;
         eventArgs.Handled = true;
     }
@@ -554,6 +556,148 @@ public partial class MainWindow : Window
         {
             viewModel.PlayCommand.Execute(null);
         }
+    }
+
+    // ----- Dragging parts out of the table, Copy as MIDI -----
+
+    /// <summary>Marks a drag that starts in the table, so the songs folder card does not take the parts as a new songs folder.</summary>
+    private const string OwnDragFormat = "ScoreShaper.PartDrag";
+
+    /// <summary>Where the left button went down, and the row it went down on (null for a press that cannot start a drag).</summary>
+    private Point pressPoint;
+    private ResultRow? pressedRow;
+
+    /// <summary>A press on a row of a many-row selection is held back, so the selection stays for a drag; a click without a drag then selects that row alone.</summary>
+    private ResultRow? clickSelectsOnRelease;
+
+    /// <summary>The viewmodel gets the selected rows in table order (the grid lists them in the order they were clicked).</summary>
+    private void OnResultsSelectionChanged(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        List<ResultRow> selected = ResultsGrid.SelectedItems.OfType<ResultRow>().ToList();
+        if (selected.Count > 1)
+        {
+            var selectedSet = selected.ToHashSet();
+            selected = ResultsGrid.Items.OfType<ResultRow>().Where(selectedSet.Contains).ToList();
+        }
+
+        viewModel.SetSelectedRows(selected);
+    }
+
+    private void OnResultsMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        pressedRow = null;
+        clickSelectsOnRelease = null;
+        var source = eventArgs.OriginalSource as DependencyObject;
+        // The arrow and play icons, the column header and the scroll bars keep their own clicks.
+        bool isOwnClick = FindAncestor<System.Windows.Controls.Button>(source) != null || FindAncestor<System.Windows.Controls.Primitives.DataGridColumnHeader>(source) != null
+            || FindAncestor<System.Windows.Controls.Primitives.ScrollBar>(source) != null;
+        if (isOwnClick || FindAncestor<DataGridRow>(source) is not { Item: ResultRow row } gridRow)
+        {
+            return;
+        }
+
+        pressedRow = row;
+        pressPoint = eventArgs.GetPosition(ResultsGrid);
+        bool isAddingToSelection = (System.Windows.Input.Keyboard.Modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) != 0;
+        if (gridRow.IsSelected && ResultsGrid.SelectedItems.Count > 1 && !isAddingToSelection)
+        {
+            eventArgs.Handled = true;
+            clickSelectsOnRelease = row;
+        }
+    }
+
+    /// <summary>A click on a row of a many-row selection that did not turn into a drag: the row is chosen alone, as a normal click does.</summary>
+    private void OnResultsMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        ResultRow? row = clickSelectsOnRelease;
+        pressedRow = null;
+        clickSelectsOnRelease = null;
+        if (row != null)
+        {
+            KeepFocusOn(row);
+        }
+    }
+
+    private void OnResultsMouseMove(object sender, System.Windows.Input.MouseEventArgs eventArgs)
+    {
+        if (pressedRow == null || eventArgs.LeftButton != System.Windows.Input.MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        Point position = eventArgs.GetPosition(ResultsGrid);
+        bool movedFarEnough = Math.Abs(position.X - pressPoint.X) >= SystemParameters.MinimumHorizontalDragDistance
+            || Math.Abs(position.Y - pressPoint.Y) >= SystemParameters.MinimumVerticalDragDistance;
+        if (movedFarEnough)
+        {
+            StartDrag();
+        }
+    }
+
+    /// <summary>Drags the MIDI files of the selected rows; with none to drag the cursor shows "not allowed" and the notice says why.</summary>
+    private void StartDrag()
+    {
+        pressedRow = null;
+        clickSelectsOnRelease = null;
+        DragList list = viewModel.GetDragList();
+        viewModel.ShowDragNotice(list.LeftOutText);
+        if (list.Paths.Count == 0)
+        {
+            DragDrop.DoDragDrop(ResultsGrid, new DataObject(), DragDropEffects.None);
+            return;
+        }
+
+        DataObject data = MainViewModel.FileDataOf(list.Paths);
+        data.SetData(OwnDragFormat, true);
+        DragDrop.DoDragDrop(ResultsGrid, data, DragDropEffects.Copy);
+    }
+
+    /// <summary>A right-click on a row that is not selected chooses it first; inside a many-row selection the selection stays.</summary>
+    private void OnResultsRightMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
+    {
+        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) is { IsSelected: false, Item: ResultRow row })
+        {
+            ResultsGrid.SelectedItem = row;
+        }
+    }
+
+    /// <summary>The menu belongs to the rows: right-click on the header or on empty space opens nothing.</summary>
+    private void OnResultsContextMenuOpening(object sender, ContextMenuEventArgs eventArgs)
+    {
+        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) == null)
+        {
+            eventArgs.Handled = true;
+        }
+    }
+
+    private void OnResultsCopyCanExecute(object sender, System.Windows.Input.CanExecuteRoutedEventArgs eventArgs)
+    {
+        // Handled in every case: the grid's own Ctrl+C would copy the cell texts.
+        eventArgs.CanExecute = viewModel.CopyAsMidiCommand.CanExecute(null);
+        eventArgs.Handled = true;
+    }
+
+    private void OnResultsCopyExecuted(object sender, System.Windows.Input.ExecutedRoutedEventArgs eventArgs)
+    {
+        eventArgs.Handled = true;
+        viewModel.CopyAsMidiCommand.Execute(null);
+    }
+
+    /// <summary>The nearest element of the given kind at or above the start (text runs have no visual parent, so the logical tree is used for them).</summary>
+    private static T? FindAncestor<T>(DependencyObject? start) where T : DependencyObject
+    {
+        DependencyObject? current = start;
+        while (current != null)
+        {
+            if (current is T match)
+            {
+                return match;
+            }
+
+            current = current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)

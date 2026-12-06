@@ -534,6 +534,8 @@ public sealed partial class MainViewModel
         SaveLastSettings();
         // The second pass only runs some songs; the other songs still waiting for a key keep their rows (PrepareForRun clears them).
         keptWaitingRows = onlyFiles == null ? [] : KeyChoiceRows.Where(row => !row.IsMoved).ToList();
+        // The files stay where this run puts them, even when the save folder setting is changed later.
+        resultsSaveFolder = FolderPaths.Clean(Settings.OutputFolder);
         PrepareForRun(previewOnly, keepLog: isWatchBatch);
 
         using var runCancellation = new CancellationTokenSource();

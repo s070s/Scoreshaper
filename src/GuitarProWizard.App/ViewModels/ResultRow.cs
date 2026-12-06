@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -134,6 +135,12 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>The full paths of the files this row wrote (FileNames shows only their names); empty for a song row.</summary>
     public IReadOnlyList<string> OutputPaths { get; init; } = [];
 
+    /// <summary>The status of the song or part as the run left it (the words in Status are made from it); dragging needs it.</summary>
+    public FileStatus FileState { get; init; }
+
+    /// <summary>The row as dragging sees it: its status and the files it wrote.</summary>
+    public DragRow ToDragRow() => new(FileState, OutputPaths);
+
     /// <summary>"" when Play can play this row, otherwise the plain reason (the Play button's tooltip).</summary>
     public string WhyNotPlayable { get; init; } = "";
 
@@ -209,6 +216,7 @@ public sealed partial class ResultRow : ObservableObject
         {
             File = DisplayName(file),
             IsSongRow = true,
+            FileState = file.Status,
             PartCount = partCount,
             Key = file.KeyText,
             Level = file.LevelText,
@@ -230,6 +238,7 @@ public sealed partial class ResultRow : ObservableObject
     {
         File = DisplayName(row.File),
         // A part left out as a repeat has no number: only the parts that are written are numbered.
+        FileState = part.Status,
         Part = part.PartNumber > 0 ? part.PartNumber.ToString(CultureInfo.InvariantCulture) : "",
         Group = part.Group,
         OriginalBars = part.OriginalBars,
