@@ -233,28 +233,25 @@ not paste log files or folder names: if I need files, I reply with how to send t
 
 ## 5. Live stores (set up 2026-10-07)
 
-Both pages went live on 2026-10-07; the Gumroad pages were deleted on 2026-11-22 (its column is history). What was set, so a later update keeps it the same:
+The itch.io page went live on 2026-10-07 (a Gumroad page ran from 2026-10-07 until the owner deleted it on 2026-11-22). What was set, so a later update keeps it the same:
 
-| Setting | Gumroad – s070s.gumroad.com/l/scoreshaper | itch.io – s070s.itch.io/scoreshaper |
-|---|---|---|
-| Name | Full store title (section 3) | `ScoreShaper`; tagline as short description |
-| Price | USD 17 since 2026-11-08 (product recreated that day to drop a stuck "Video link provided after purchase" line; was EUR 15, before that USD 19); the free demo is still in EUR | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
-| Launch price | Code **LAUNCH**, USD 5 off, until 2026-10-21; every code removed 2026-10-28 (a USD code no longer matches the EUR price) | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
-| Owner test | A 100 % code limited to 1 use | A download key (works only when the page is Public; delete it after the test) |
-| License keys | None: removed from the Content tab 2026-11-08, the app does not check keys | – |
-| Refund | 14 days, text from section 3 | 14 days: add the line of section 9a after you have checked itch.io's refund rules (the owner can refund from the itch.io dashboard) |
-| Taxes | Gumroad handles VAT | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
-| Payouts | Bank account, weekly, USD 100 minimum | Chosen when requesting the first payout |
-| Discovery | Discover category Music & Sound Design > Instruments > Guitar; tags (set 2026-10-28, chosen by how many Gumroad products use them): guitar pro, midi, tablature, guitar, guitar tabs, practice, guitar lessons, transpose, midi to tab, musicxml; shown only after the first real sale and Gumroad's review | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
-| Other | Follow-up email workflow "Review request after 3 days" saved as draft: Gumroad allows publishing only after USD 100 earned and a first payout | AI disclosure: **Yes** (Graphics, Text & Dialog, Code; the app was built with Claude). Comments on. Theme: banner image, links and buttons #0067C0 |
-| Profile | Name "George (s070s)", bio, avatar, Inter font, highlight #0067C0, Products page | Display name "George (s070s)", account type "Developing and uploading games" |
+| Setting | itch.io – s070s.itch.io/scoreshaper |
+|---|---|
+| Name | `ScoreShaper`; tagline as short description |
+| Price | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
+| Launch price | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
+| Owner test | A download key (works only when the page is Public; delete it after the test) |
+| License keys | – |
+| Refund | 14 days: add the line of section 9a after you have checked itch.io's refund rules (the owner can refund from the itch.io dashboard) |
+| Taxes | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
+| Payouts | Chosen when requesting the first payout |
+| Discovery | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
+| Other | AI disclosure: **Yes** (Graphics, Text & Dialog, Code; the app was built with Claude). Comments on. Theme: banner image, links and buttons #0067C0 |
+| Profile | Display name "George (s070s)", account type "Developing and uploading games" |
 
 **Free demo (live since 2026-10-28):** itch.io: the demo zip is a second upload on the ScoreShaper page, marked "This
 file is a demo and can be downloaded for free" ("Download demo" button). Since 2026-11-08 both itch.io zips are
-pushed with butler (channels `windows` and `windows-demo`), so the download counters carry over to new versions. Gumroad (deleted 2026-11-22): a separate free product,
-s070s.gumroad.com/l/scoreshaper-demo (old address /l/xtgmtj redirects there; "ScoreShaper-demo (limit 10 songs per run)", pay what you want from 0), with the same
-cover gallery and texts; its description must link to the public page s070s.gumroad.com/l/scoreshaper (never the
-gumroad.com/products/…/edit address, which only the owner can open).
+pushed with butler (channels `windows` and `windows-demo`), so the download counters carry over to new versions.
 
 **Download & install instructions (itch.io field):** the text of section 9a (browser step, unzip, double-click
 ScoreShaper.exe, "More info" → "Run anyway", the Smart App Control case, the SHA-256 compare line);
