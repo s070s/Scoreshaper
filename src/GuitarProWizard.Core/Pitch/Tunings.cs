@@ -33,7 +33,11 @@ public static class Tunings
         [6] = [23, 28, 33, 38, 43, 48],
     };
 
-    /// <summary>Well-known 6-string guitar tunings that are not standard or drop tunings.</summary>
+    /// <summary>
+    /// Well-known tunings that are not standard or drop tunings: 6-string guitar ones, the 4-string ukulele and the
+    /// 5-string banjo (open G). Lowest string first; the ukulele and the banjo have a short high string that is the
+    /// first one, so their lists do not rise evenly.
+    /// </summary>
     private static readonly (string Name, int[] Pitches)[] OpenTunings =
     [
         ("DADGAD", [38, 45, 50, 55, 57, 62]),
@@ -41,6 +45,8 @@ public static class Tunings
         ("Open D", [38, 45, 50, 54, 57, 62]),
         ("Open E", [40, 47, 52, 56, 59, 64]),
         ("Open C", [36, 43, 48, 55, 60, 64]),
+        ("Ukulele", [67, 60, 64, 69]),
+        ("Banjo open G", [67, 50, 55, 59, 62]),
     ];
 
     /// <summary>Other names people use for the same tunings; compared without case.</summary>
@@ -125,6 +131,23 @@ public static class Tunings
 
         bool isDrop = lowestOffset == offset - DropStep;
         return isDrop ? $"Drop {KeyNames.PitchClassName(lowToHigh[0], useFlats: false)}" : null;
+    }
+
+    /// <summary>The named tunings of a track with this many strings (name and pitches, lowest string first), for a tuning choice.</summary>
+    public static IReadOnlyList<(string Name, int[] LowToHigh)> NamedFor(int stringCount, bool isBass)
+    {
+        var named = new List<(string Name, int[] LowToHigh)>();
+        foreach (var target in Enum.GetValues<RetuneTarget>().Where(target => target != RetuneTarget.Custom))
+        {
+            int[]? pitches = TargetFor(target, stringCount, isBass, []);
+            if (pitches != null)
+            {
+                named.Add((NameOf(pitches, isBass), pitches));
+            }
+        }
+
+        named.AddRange(OpenTunings.Where(open => !isBass && open.Pitches.Length == stringCount));
+        return named;
     }
 
     /// <summary>The name to compare in filters: aliases become their main name; case is ignored by callers.</summary>
@@ -213,6 +236,6 @@ public static class Tunings
         return true;
     }
 
-    private const int MinimumStrings = 3;
-    private const int MostStrings = 10;
+    public const int MinimumStrings = 3;
+    public const int MostStrings = 10;
 }

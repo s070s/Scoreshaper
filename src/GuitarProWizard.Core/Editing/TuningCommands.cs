@@ -1,0 +1,241 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What a tuning or capo change keeps: the written frets (the notes sound different) or the sounding notes (frets and strings move).</summary>
+public enum TuningKeep { Frets, Sound }
+
+/// <summary>The pitch of each open string, for the tuning window's "hear" button.</summary>
+public static class TuningPitches
+{
+    /// <summary>The sounding MIDI pitch of each open string with the capo on it, lowest string first (string 1 = index 0).</summary>
+    public static int[] Hear(IReadOnlyList<int> lowToHigh, int capo) => lowToHigh.Select(pitch => pitch + capo).ToArray();
+}
+
+/// <summary>
+/// Sets the number of strings (3 to 10), the tuning (lowest string first, MIDI pitches) and the capo (0 = off, else fret 1 to 12)
+/// of a stringed track together. Keep.Sound moves every note to a string and fret where it sounds exactly the same;
+/// when a note cannot, nothing changes and IsQuestion is true: the window asks whether to keep the frets, then runs the
+/// command again with Keep.Frets. Keep.Frets leaves every string and fret as it is (strings count from the lowest), so
+/// the notes sound different; a note on a string that no longer exists, or beyond the highest fret, refuses the change.
+/// </summary>
+public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep) : IEditCommand
+{
+    private const int HighestCapo = 12;
+
+    private BeatSnapshot? snapshot;
+    private Tuning? oldTuning;
+    private double oldCapo;
+
+    public string Description => keep == TuningKeep.Sound ? "Change tuning and keep the sound" : "Change tuning and keep the frets";
+
+    /// <summary>True when the last Apply was refused only because some notes cannot keep their sound (the message is the question).</summary>
+    public bool IsQuestion { get; private set; }
+
+    public EditResult Apply(Score score)
+    {
+        IsQuestion = false;
+        string problem = Check(score);
+        if (problem.Length == 0)
+        {
+            problem = keep == TuningKeep.Frets ? CheckStrings(score.Tracks[trackIndex].Staves[0]) : "";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        var staff = track.Staves[0];
+        var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
+        var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name) : null;
+        if (keep == TuningKeep.Sound && placements is null)
+        {
+            IsQuestion = true;
+            return EditResult.Refused(QuestionFor(staff));
+        }
+
+        var soundBefore = beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => (int)note.RealValue);
+        snapshot = BeatSnapshot.Take(beats);
+        (oldTuning, oldCapo) = (staff.StringTuning, staff.Capo);
+        if (placements is not null)
+        {
+            Repitcher.ApplyPlacements(staff, placements, 0);
+        }
+
+        SetStaff(staff, NewTuning(track), capo);
+        var wrong = keep == TuningKeep.Sound ? soundBefore.FirstOrDefault(entry => (int)entry.Key.RealValue != entry.Value).Key : null;
+        if (wrong is not null)
+        {
+            Revert(staff);
+            return EditResult.Refused($"A note in bar {wrong.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
+        }
+
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (!result.Success)
+        {
+            Revert(staff);
+            return result;
+        }
+
+        NoteCommand.RefreshBars(snapshot.Bars);
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        Revert(score.Tracks[trackIndex].Staves[0]);
+        NoteCommand.RefreshBars(snapshot!.Bars);
+    }
+
+    private string Check(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var staff = score.Tracks[trackIndex].Staves[0];
+        if (!staff.IsStringed)
+        {
+            return "This instrument has no strings, so it has no tuning.";
+        }
+
+        if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)
+        {
+            return $"A track has {Tunings.MinimumStrings} to {Tunings.MostStrings} strings.";
+        }
+
+        if (lowToHigh.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
+        {
+            return $"Every string must be tuned between {NoteNames.ToName(MusicLimits.LowestMidiNumber)} and {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.";
+        }
+
+        if (capo < 0 || capo > HighestCapo)
+        {
+            return $"The capo goes on fret 1 to {HighestCapo}, or off.";
+        }
+
+        bool unchanged = lowToHigh.SequenceEqual(Tunings.LowToHigh(staff)) && capo == (int)staff.Capo;
+        return unchanged ? "The tuning and the capo are already like this." : "";
+    }
+
+    /// <summary>Keep frets: a note must still have its string (the sentence counts strings as Guitar Pro shows them, 1 = highest).</summary>
+    private string CheckStrings(Staff staff)
+    {
+        var note = AllNotes(staff).FirstOrDefault(note => note.String > lowToHigh.Count);
+        return note is null ? "" : $"Bar {note.Beat.Voice.Bar.Index + 1}: a note is on string {StaffPitch.Label(staff, (int)note.String)}, which the new tuning does not have.";
+    }
+
+    /// <summary>Where every note goes to keep its sound, or null when a note cannot be placed.</summary>
+    private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName)
+    {
+        try
+        {
+            return new StringPlacer(staff, trackName ?? "", 0, Hear(), HighestFret).PlaceAll();
+        }
+        catch (PitchException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The question for the window: counts the notes that fit no string of the new tuning (at least one: a clash of chords counts as one).</summary>
+    private string QuestionFor(Staff staff)
+    {
+        var openPitches = Hear();
+        int transposition = (int)staff.TranspositionPitch;
+        bool Fits(Note note)
+        {
+            int written = (int)MusicReader.TieStart(note).RealValue + transposition;
+            return openPitches.Any(open => written - open >= 0 && written - open <= HighestFret);
+        }
+
+        int count = Math.Max(1, AllNotes(staff).Count(note => !note.IsDead && !Fits(note)));
+        string cannot = count == 1 ? "1 note cannot keep its sound" : $"{count} notes cannot keep their sound";
+        return $"{cannot}. Keep the frets instead?";
+    }
+
+    private int HighestFret => MusicLimits.HighestFret - capo;
+
+    private int[] Hear() => TuningPitches.Hear(lowToHigh, capo);
+
+    private Tuning NewTuning(Track track)
+    {
+        string name = Tunings.NameOf([.. lowToHigh], Tunings.IsBass(track));
+        return new Tuning(name, lowToHigh.Reverse().Select(pitch => (double)pitch).ToList(), name == "Standard");
+    }
+
+    private static IEnumerable<Note> AllNotes(Staff staff) =>
+        staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsStringed);
+
+    private static void SetStaff(Staff staff, Tuning tuning, double newCapo)
+    {
+        staff.StringTuning = tuning;
+        staff.Capo = newCapo;
+    }
+
+    private void Revert(Staff staff)
+    {
+        snapshot!.Restore();
+        SetStaff(staff, oldTuning!, oldCapo);
+        BarRules.Finish(snapshot.Bars);
+    }
+}
+
+/// <summary>Puts the capo on a fret (1 to 12) or takes it off (0), keeping the frets or the sound as <see cref="SetTuningCommand"/> does.</summary>
+public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : IEditCommand
+{
+    private SetTuningCommand? inner;
+
+    public string Description => capo == 0 ? "Take the capo off" : $"Put the capo on fret {capo}";
+
+    /// <summary>True when the last Apply was refused only because some notes cannot keep their sound.</summary>
+    public bool IsQuestion => inner?.IsQuestion ?? false;
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var staff = score.Tracks[trackIndex].Staves[0];
+        inner = new SetTuningCommand(trackIndex, staff.IsStringed ? Tunings.LowToHigh(staff) : [], capo, keep);
+        return inner.Apply(score);
+    }
+
+    public void Undo(Score score) => inner!.Undo(score);
+}
+
+/// <summary>
+/// Song-wide choice for the standard staff of every stringed track: written as played at the capo (the notes shown are
+/// the shapes the hand plays, so the staff is shifted down by the capo fret) or as it sounds. alphaTab's
+/// Staff.DisplayTranspositionPitch shifts only the drawing, so playback and the saved sounding pitches never change.
+/// </summary>
+public sealed class SetNotationAtCapoCommand(bool writtenAtCapo) : IEditCommand
+{
+    private List<(Staff Staff, double Shift)> before = [];
+
+    public string Description => writtenAtCapo ? "Write the staff as played at the capo" : "Write the staff as it sounds";
+
+    public EditResult Apply(Score score)
+    {
+        var staves = score.Tracks.Where(track => !track.IsPercussion).SelectMany(track => track.Staves).Where(staff => staff.IsStringed).ToList();
+        if (writtenAtCapo && staves.All(staff => staff.Capo == 0))
+        {
+            return EditResult.Refused("No track has a capo.");
+        }
+
+        before = staves.Select(staff => (staff, staff.DisplayTranspositionPitch)).ToList();
+        staves.ForEach(staff => staff.DisplayTranspositionPitch = TrackLayout.DisplayShift((int)staff.Track.PlaybackInfo.Program) - (writtenAtCapo ? staff.Capo : 0));
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score) => before.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
+}

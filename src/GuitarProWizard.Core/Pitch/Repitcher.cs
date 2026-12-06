@@ -114,7 +114,7 @@ public static class Repitcher
     }
 
     /// <summary>Notes are taken out and put back per beat, because a beat looks its notes up by string.</summary>
-    private static void ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones)
+    internal static void ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones)
     {
         foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
         {
