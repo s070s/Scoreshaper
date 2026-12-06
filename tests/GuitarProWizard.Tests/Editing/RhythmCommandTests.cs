@@ -1,6 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Validation;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -91,6 +93,140 @@ public class RhythmCommandTests
     {
         AssertProven(Song("0.6 2.6 |"), () => RestCommand.Insert(Beat(0, 1), Duration.Quarter), "0.6 r 2.6 |");
         AssertRefused(Song(FullBar), RestCommand.Insert(Beat(0, 1), Duration.Quarter), FullBarRefused);
+    }
+
+    private const string Triplet = "0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} 0.6.2 0.6.4 |";
+
+    /// <summary>The edited song, saved and reopened, must have the beat times, tuplets and ties of the expected song.</summary>
+    private static void AssertTimed(string song, Func<IEditCommand> command, string expectedBars)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.True(command().Apply(score).Success);
+        var expected = TestSongs.FromAlphaTex(Song(expectedBars));
+        var content = new ExpectedContent(expected.MasterBars.Count, expected.Tracks.Count, ScoreFacts.CountNotes(expected));
+        Assert.Equal("", OutputValidator.CheckGuitarPro(GuitarProWriter.ToBytes(score), content, out var reopened));
+        Assert.Equal(BeatFacts(expected), BeatFacts(reopened!));
+    }
+
+    private static List<(int Bar, double Start, double Length, double Numerator, double Denominator, int TiedNotes)> BeatFacts(Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat =>
+            ((int)beat.Voice.Bar.Index, beat.AbsolutePlaybackStart, beat.PlaybackDuration, beat.TupletNumerator, beat.TupletDenominator,
+                beat.Notes.Count(note => note.IsTieDestination))).ToList();
+
+    [Fact]
+    public void Tie_TiesANoteToTheNoteBeforeAlsoAcrossABarline()
+    {
+        const string inBar = "2.6 2.6 3.6 0.6 |";
+        AssertProven(Song(inBar), () => new TieCommand(At(1)), "2.6 -.6 3.6 0.6 |");
+        AssertTimed(Song(inBar), () => new TieCommand(At(1)), "2.6 -.6 3.6 0.6 |");
+
+        const string twoBars = "0.6 2.6 3.6 5.6 | 5.6 2.6 3.6 0.6 |";
+        AssertProven(Song(twoBars), () => new TieCommand([Beat(1, 0)]), "0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |");
+        AssertTimed(Song(twoBars), () => new TieCommand([Beat(1, 0)]), "0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |");
+    }
+
+    [Fact]
+    public void Tie_ARestTakesOverTheWholeChordBefore()
+    {
+        const string song = "(0.6 3.5) r 3.6 0.6 |";
+        AssertProven(Song(song), () => new TieCommand(At(1)), "(0.6 3.5) (-.6 -.5) 3.6 0.6 |");
+        AssertTimed(Song(song), () => new TieCommand(At(1)), "(0.6 3.5) (-.6 -.5) 3.6 0.6 |");
+    }
+
+    [Fact]
+    public void Tie_ANoteOfAnotherPitchOrNoNoteBeforeIsRefused()
+    {
+        AssertRefused(Song(FullBar), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
+        AssertRefused(Song(FullBar), new TieCommand(At(0)), "There is no note before this one to tie to.");
+        AssertRefused(Song("2.6 2.6 3.6 0.6 |"), new TieCommand(At(1, 2)), "A tied note needs the same string and fret as the note before it.");
+    }
+
+    [Fact]
+    public void Tuplet_MakesATripletAndLeavesTheTimeItNoLongerNeedsAsARest()
+    {
+        const string song = "0.6.8 2.6.8 3.6.8 0.6.8 0.6.4 0.6.4 |";
+        const string expected = "0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.8 0.6.8 0.6.4 0.6.4 |";
+        AssertProven(Song(song), () => new TupletCommand(At(0, 1, 2), 3, 2), expected);
+        AssertTimed(Song(song), () => new TupletCommand(At(0, 1, 2), 3, 2), expected);
+        AssertProven(Song("0.6.8 2.6.8 3.6.8 0.6.8 0.6.8 0.6.8 0.6.4 |"), () => new TupletCommand(At(0, 1, 2, 3, 4, 5), 3, 2),
+            "0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.8 0.6.8 {tu 3} 0.6.8 {tu 3} 0.6.8 {tu 3} r.8 0.6.4 |");
+    }
+
+    [Fact]
+    public void Tuplet_FiveInTheTimeOfFourSavesWithItsTiming()
+    {
+        const string song = "0.6.16 2.6.16 3.6.16 5.6.16 0.6.16 0.6.16 0.6.16 0.6.16 0.6.4 0.6.4 |";
+        const string expected = "0.6.16 {tu 5} 2.6.16 {tu 5} 3.6.16 {tu 5} 5.6.16 {tu 5} 0.6.16 {tu 5} r.16 0.6.16 0.6.16 0.6.16 0.6.4 0.6.4 |";
+        AssertProven(Song(song), () => new TupletCommand(At(0, 1, 2, 3, 4), 5, 4), expected);
+        AssertTimed(Song(song), () => new TupletCommand(At(0, 1, 2, 3, 4), 5, 4), expected);
+    }
+
+    [Fact]
+    public void Tuplet_PartGroupsOtherRatiosAndFullBarsAreRefused()
+    {
+        string wholeGroups = "Select whole groups of 3 notes in a row with the same length for a 3 in 2 tuplet.";
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1), 3, 2), wholeGroups);
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 3), 3, 2), wholeGroups);
+        AssertRefused(Song("0.6.8 2.6.4 3.6.8 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1, 2), 3, 2), wholeGroups);
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 2), 4, 3), "A tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8.");
+        AssertRefused(Song(Triplet), new TupletCommand(At(0, 1, 2), 3, 2), "This beat is part of a tuplet, so its length cannot be changed here.");
+        AssertRefused(Song("0.6.8 2.6.8 3.6.4 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1), 2, 3), FullBarRefused);
+    }
+
+    [Fact]
+    public void ClearBars_TurnsTheBarsIntoWholeBarRests()
+    {
+        const string song = "0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
+        AssertProven(Song(song), () => new ClearBarsCommand([Beat(0, 2)]), "r.1 | 5.6.4 5.6.4 5.6.4 5.6.4 |");
+        AssertProven(Song(song), () => new ClearBarsCommand([Beat(0, 0), Beat(0, 1), Beat(1, 3)]), "r.1 | r.1 |");
+        AssertProven(Song(Triplet), () => new ClearBarsCommand(At(1)), "r.1 |");
+    }
+
+    [Fact]
+    public void ClearBars_ABarWithATieToABarThatStaysIsRefused()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 5.6 | 5.6 2.6 3.6 0.6 |"));
+        Assert.True(new TieCommand([Beat(1, 0)]).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new ClearBarsCommand(At(0)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("This note is tied to a note that stays, so it cannot be removed here.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Delete_LeavesRestsOrClosesTheGap()
+    {
+        AssertProven(Song(FullBar), () => DeleteBeatsCommand.LeaveRests(At(1)), "0.6 r 3.6 0.6 |");
+        AssertProven(Song("(0.6 3.5) 2.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0)), "r 2.6 3.6 0.6 |");
+        AssertProven(Song(FullBar), () => DeleteBeatsCommand.CloseGap(At(1)), "0.6 3.6 0.6 r |");
+        AssertProven(Song(FullBar), () => DeleteBeatsCommand.CloseGap(At(0, 1)), "3.6 0.6 r r |");
+        AssertProven(Song("0.6.8 2.6.8 3.6.4 0.6.4 0.6.4 |"), () => DeleteBeatsCommand.CloseGap(At(0)), "2.6.8 3.6.4 0.6.4 0.6.4 r.8 |");
+    }
+
+    [Fact]
+    public void Delete_ANoteInATupletTurnsIntoARestButTheTimeStaysInThatGroup()
+    {
+        AssertProven(Song(Triplet), () => DeleteBeatsCommand.LeaveRests(At(1)), "0.6.8 {tu 3} r.8 {tu 3} 3.6.8 {tu 3} 0.6.2 0.6.4 |");
+        AssertRefused(Song(Triplet), DeleteBeatsCommand.CloseGap(At(1)), "This beat is part of a tuplet, so its length cannot be changed here.");
+    }
+
+    [Fact]
+    public void Delete_ATiedNoteWhoseTieStaysIsRefusedButBothTogetherGo()
+    {
+        var score = TestSongs.FromAlphaTex(Song("2.6 2.6 3.6 0.6 |"));
+        Assert.True(new TieCommand(At(1)).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = DeleteBeatsCommand.LeaveRests(At(0)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("This note is tied to a note that stays, so it cannot be removed here.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(DeleteBeatsCommand.LeaveRests(At(0, 1)).Apply(score).Success);
+        Assert.Equal(0, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Sum(beat => beat.Notes.Count(note => note.IsTieDestination)));
     }
 
     [Fact]

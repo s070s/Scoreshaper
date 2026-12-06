@@ -91,7 +91,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     }
 
     /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
-    private static double NextNoteId(Beat beat)
+    internal static double NextNoteId(Beat beat)
     {
         var score = beat.Voice.Bar.Staff.Track.Score;
         double highest = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)

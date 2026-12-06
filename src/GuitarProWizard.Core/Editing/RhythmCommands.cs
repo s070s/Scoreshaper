@@ -13,6 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
 {
     private const int MostDots = 2;
+    protected const string EmptyBarProblem = "This bar is empty: place a note first.";
 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
@@ -21,12 +22,15 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
 
+    /// <summary>The beats the command works on, as the caller gave them.</summary>
+    protected IReadOnlyList<BeatPosition> Positions { get; } = positions;
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
     public EditResult Apply(Score score)
     {
-        var beats = positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
+        var beats = Positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
         if (beats.Count == 0 || beats.Contains(null))
         {
             return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
@@ -84,14 +88,15 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         NoteCommand.RefreshBars(bars);
     }
 
-    protected abstract NewLength LengthFor(Beat beat);
+    /// <summary>The length a beat gets; the default keeps it (commands that change beats their own way do not need it).</summary>
+    protected virtual NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, false);
 
     /// <summary>"" when the beat can change, else the refusal sentence. Changes nothing.</summary>
     protected virtual string Check(Beat beat)
     {
         if (beat.IsEmpty)
         {
-            return "This bar is empty: place a note first.";
+            return EmptyBarProblem;
         }
 
         bool isTuplet = beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
@@ -105,6 +110,21 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     }
 
     protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat));
+
+    /// <summary>A tie links two notes: a note may only go when the note it is tied to goes too (the tied beat is not in <paramref name="goes"/> otherwise).</summary>
+    protected static string CheckTies(Beat beat, Func<Beat, bool> goes)
+    {
+        foreach (var note in beat.Notes)
+        {
+            var partners = new[] { note.TieOrigin, note.TieDestination }.OfType<Note>();
+            if (partners.Any(partner => !goes(partner.Beat)))
+            {
+                return "This note is tied to a note that stays, so it cannot be removed here.";
+            }
+        }
+
+        return "";
+    }
 
     protected static string CheckLength(Duration duration, int dots)
     {
@@ -141,14 +161,27 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static void InsertRest(Voice voice, int index, Duration duration, int dots)
     {
-        voice.Beats.Insert(index, new Beat { Voice = voice, Duration = duration, Dots = dots });
-        for (int next = index; next < voice.Beats.Count; next++)
+        voice.Beats.Insert(index, new Beat { Voice = voice, Duration = duration, Dots = dots, Id = NextBeatId(voice) });
+        Renumber(voice, index);
+    }
+
+    /// <summary>alphaTab numbers new beats from one shared counter that opening any song resets; the saved file needs every id once, so take the next free one.</summary>
+    private static double NextBeatId(Voice voice)
+    {
+        var score = voice.Bar.Staff.Track.Score;
+        return score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(other => other.Beats).Select(beat => beat.Id).DefaultIfEmpty(-1).Max() + 1;
+    }
+
+    protected static void Renumber(Voice voice, int fromIndex)
+    {
+        for (int next = fromIndex; next < voice.Beats.Count; next++)
         {
             voice.Beats[next].Index = next;
         }
     }
 
-    private static int Ticks(Duration duration, int dots)
+    protected static int Ticks(Duration duration, int dots)
     {
         int plain = BeatChunker.TicksPerWhole / (int)duration;
         return plain * 2 - plain / (1 << dots);
@@ -246,5 +279,252 @@ public sealed class RestCommand : RhythmCommand
         }
 
         base.Change(beat);
+    }
+}
+
+/// <summary>Turns each bar of the beats into one whole-bar rest (several rests when the time signature needs them).</summary>
+public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
+{
+    public override string Description => "Clear bars";
+
+    protected override string Check(Beat beat)
+    {
+        if (beat.Voice.IsEmpty)
+        {
+            return EmptyBarProblem;
+        }
+
+        // Every beat of the bar goes, so every tie of the bar must stay inside the cleared bars.
+        return beat.Voice.Beats.Select(other => CheckTies(other, IsCleared)).FirstOrDefault(problem => problem.Length > 0) ?? "";
+    }
+
+    protected override void Change(Beat beat)
+    {
+        var voice = beat.Voice;
+        if (voice.Beats.IndexOf(beat) < 0)
+        {
+            return; // an earlier change of this voice has cleared the whole bar already
+        }
+
+        voice.Beats.Clear();
+        foreach (var piece in BeatChunker.RestPieces((int)voice.Bar.MasterBar.CalculateDuration()))
+        {
+            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+        }
+    }
+
+    private bool IsCleared(Beat beat)
+    {
+        var place = BeatPosition.Of(beat);
+        return Positions.Any(position => position with { Beat = place.Beat } == place);
+    }
+}
+
+/// <summary>Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests.</summary>
+public sealed class DeleteBeatsCommand : RhythmCommand
+{
+    private readonly bool closeGap;
+
+    private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool closeGap) : base(positions)
+    {
+        this.closeGap = closeGap;
+    }
+
+    public override string Description => closeGap ? "Delete and close the gap" : "Delete notes";
+
+    /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
+    public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions) => new(positions, false);
+
+    /// <summary>The beats and their time go; later beats move earlier and rests fill the end of the bar.</summary>
+    public static DeleteBeatsCommand CloseGap(IReadOnlyList<BeatPosition> positions) => new(positions, true);
+
+    protected override string Check(Beat beat)
+    {
+        // Taking time out of a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
+        if (closeGap)
+        {
+            string problem = base.Check(beat);
+            return problem.Length > 0 ? problem : CheckTies(beat, Goes);
+        }
+
+        return beat.IsEmpty ? EmptyBarProblem : CheckTies(beat, Goes);
+    }
+
+    protected override NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, true);
+
+    protected override void Change(Beat beat)
+    {
+        if (!closeGap)
+        {
+            base.Change(beat);
+            return;
+        }
+
+        var voice = beat.Voice;
+        int ticks = Ticks(beat.Duration, (int)beat.Dots);
+        int index = voice.Beats.IndexOf(beat);
+        voice.Beats.RemoveAt(index);
+        Renumber(voice, index);
+        foreach (var piece in BeatChunker.RestPieces(ticks))
+        {
+            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+        }
+    }
+
+    private bool Goes(Beat beat) => Positions.Contains(BeatPosition.Of(beat));
+}
+
+/// <summary>
+/// Ties each beat to the beat before it (also across a barline): its notes must match the notes before, or a rest
+/// takes over the notes before as tied notes. alphaTab's finishing links the tie and gives the note its pitch.
+/// </summary>
+public sealed class TieCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => "Tie notes";
+
+    public EditResult Apply(Score score)
+    {
+        var beats = positions.Distinct().OrderBy(position => (position.Track, position.Staff, position.Voice, position.Bar, position.Beat))
+            .Select(position => Selection.Find(score, position)).ToList();
+        if (beats.Count == 0 || beats.Contains(null))
+        {
+            return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
+        }
+
+        var tied = beats.OfType<Beat>().ToList();
+        // The beats before are saved too: tying changes the tie link on their notes.
+        snapshot = BeatSnapshot.Take(tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
+        foreach (var beat in tied)
+        {
+            string problem = Tie(beat);
+            if (problem.Length > 0)
+            {
+                Undo(score);
+                return EditResult.Refused(problem);
+            }
+        }
+
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            NoteCommand.RefreshBars(snapshot.Bars);
+        }
+
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>"" when the beat is tied now, else the refusal sentence.</summary>
+    private static string Tie(Beat beat)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return "Notes can only be tied on a track with strings.";
+        }
+
+        var before = BarRules.BeatBefore(beat);
+        if (before is null || before.Notes.Count == 0)
+        {
+            return "There is no note before this one to tie to.";
+        }
+
+        if (beat.Notes.Count == 0)
+        {
+            TieRestToBefore(beat, before);
+            return "";
+        }
+
+        // The same string and fret on one staff is the same pitch.
+        bool matches = beat.Notes.All(note => before.GetNoteOnString(note.String)?.Fret == note.Fret);
+        if (!matches)
+        {
+            return "A tied note needs the same string and fret as the note before it.";
+        }
+
+        foreach (var note in beat.Notes)
+        {
+            note.IsTieDestination = true;
+        }
+
+        return "";
+    }
+
+    private static void TieRestToBefore(Beat beat, Beat before)
+    {
+        beat.IsEmpty = false;
+        foreach (var origin in before.Notes)
+        {
+            beat.AddNote(new Note { String = origin.String, Fret = origin.Fret, Id = NoteCommand.NextNoteId(beat), IsTieDestination = true });
+        }
+
+        NoteCommand.NumberNotes(beat);
+    }
+}
+
+/// <summary>Makes N notes in the time of M (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8) of the beats: whole groups of N beats of one length in a row.</summary>
+public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int notes, int inTimeOf) : RhythmCommand(positions)
+{
+    private static readonly (int Notes, int InTimeOf)[] Allowed = [(3, 2), (2, 3), (5, 4), (6, 4), (7, 4), (9, 8)];
+
+    public override string Description => notes == 3 && inTimeOf == 2 ? "Make triplet" : $"Make {notes} in {inTimeOf} tuplet";
+
+    protected override string Check(Beat beat)
+    {
+        if (!Allowed.Contains((notes, inTimeOf)))
+        {
+            return "A tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8.";
+        }
+
+        string problem = base.Check(beat);
+        return problem.Length > 0 ? problem : CheckGroups(SelectedIn(beat.Voice));
+    }
+
+    protected override void Change(Beat beat)
+    {
+        var selected = SelectedIn(beat.Voice);
+        int rank = selected.IndexOf(beat);
+        beat.TupletNumerator = notes;
+        beat.TupletDenominator = inTimeOf;
+        if (rank % notes != notes - 1)
+        {
+            return;
+        }
+
+        // The last beat of a group: the time the group no longer needs becomes rests, so later notes keep their time.
+        int gap = Ticks(beat.Duration, (int)beat.Dots) * (notes - inTimeOf);
+        int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
+        foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
+        {
+            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots);
+        }
+    }
+
+    private string CheckGroups(List<Beat> selected)
+    {
+        bool inARow = selected.Select((beat, rank) => beat.Index - selected[0].Index == rank).All(isNext => isNext);
+        bool oneLength = selected.All(beat => beat.Duration == selected[0].Duration && beat.Dots == selected[0].Dots);
+        if (selected.Count % notes != 0 || !inARow || !oneLength)
+        {
+            return $"Select whole groups of {notes} notes in a row with the same length for a {notes} in {inTimeOf} tuplet.";
+        }
+
+        return "";
+    }
+
+    /// <summary>The selected beats of one voice, first to last.</summary>
+    private List<Beat> SelectedIn(Voice voice)
+    {
+        var place = BeatPosition.Of(voice.Beats[0]);
+        return Positions.Distinct().Where(position => position with { Beat = place.Beat } == place)
+            .OrderBy(position => position.Beat).Select(position => voice.Beats[position.Beat]).ToList();
     }
 }

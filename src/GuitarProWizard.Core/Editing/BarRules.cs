@@ -20,9 +20,51 @@ public static class BarRules
     public static void Finish(IEnumerable<Bar> bars)
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
-        foreach (var voice in bars.SelectMany(bar => bar.Voices))
+        var barList = bars.ToList();
+        LinkTies(barList);
+        foreach (var voice in barList.SelectMany(bar => bar.Voices))
         {
             voice.Finish(settings);
+        }
+    }
+
+    /// <summary>The beat before in the same voice, in the bar before when this is the first beat (alphaTab links this only when it finishes).</summary>
+    internal static Beat? BeatBefore(Beat beat)
+    {
+        if (beat.Index > 0)
+        {
+            return beat.Voice.Beats[(int)beat.Index - 1];
+        }
+
+        var barBefore = beat.Voice.Bar.PreviousBar;
+        bool hasVoice = barBefore is not null && beat.Voice.Index < barBefore.Voices.Count;
+        return hasVoice ? barBefore!.Voices[(int)beat.Voice.Index].Beats.LastOrDefault() : null;
+    }
+
+    /// <summary>
+    /// Links every tied note of the bars (and of the bar after each, whose first notes may be tied to them) to the note
+    /// before it, as alphaTab does when it opens a file. Its own finishing does not link without a file's shared data,
+    /// and a copy of a beat (undo) has lost its links. A tie without a note before it is dropped, as alphaTab does.
+    /// </summary>
+    private static void LinkTies(List<Bar> bars)
+    {
+        var linked = bars.Concat(bars.Select(bar => bar.NextBar).OfType<Bar>()).Distinct();
+        var tied = linked.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(note => note.IsTieDestination);
+        foreach (var note in tied)
+        {
+            var origin = BeatBefore(note.Beat)?.GetNoteOnString(note.String);
+            note.IsTieDestination = origin is not null;
+            note.TieOrigin = origin;
+            if (origin is null)
+            {
+                continue;
+            }
+
+            origin.TieDestination = note;
+            note.Fret = origin.Fret;
+            note.Octave = origin.Octave;
+            note.Tone = origin.Tone;
         }
     }
 
