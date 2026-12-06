@@ -175,7 +175,7 @@ public sealed class Selection
     }
 
     /// <summary>Which note of a chord: the string number on a stringed staff, else the pitch (a chord has each only once).</summary>
-    private static int NoteKey(Note note) =>
+    internal static int NoteKey(Note note) =>
         note.Beat.Voice.Bar.Staff.IsStringed ? (int)note.String : (int)note.RealValue;
 
     private static bool Exists(Score score, SelectedItem item)

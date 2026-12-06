@@ -59,7 +59,7 @@ public sealed class BeatSnapshot
         }
     }
 
-    private static Beat Copy(Beat beat) => (Beat)CloneMethod.Invoke(null, [beat])!;
+    internal static Beat Copy(Beat beat) => (Beat)CloneMethod.Invoke(null, [beat])!;
 
     private static MethodInfo FindCloneMethod()
     {

@@ -78,6 +78,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
         OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
         OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),
+        OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
+        OnThreeTracks(() => new CutCommand([new SelectedItem(Beat(0, 0), null)])),
     ];
 
     [Fact]
