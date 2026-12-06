@@ -104,6 +104,15 @@ public static class HitTest
         return new HitArea(beats, notes);
     }
 
+    /// <summary>The square of the faint preview note: one line spacing wide, on the string line (tab) or staff line or space (standard) nearest the point, centred on the beat.</summary>
+    public static SpotBox PreviewBox(StaffSpot staff, BeatSpot beat, double unitsY)
+    {
+        double lineSpacing = LineSpacing(staff);
+        double step = staff.Kind == StaffKind.Tab ? lineSpacing : lineSpacing / StepsPerStaffSpace;
+        double lineY = staff.Box.Y + (Math.Round((unitsY - staff.Box.Y) / step) * step);
+        return new SpotBox(CenterX(beat.Box) - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
+    }
+
     private static Hit OnEmptyStaff(int bar, StaffSpot staff, BeatSpot beat, double unitsY)
     {
         double lineSpacing = LineSpacing(staff);

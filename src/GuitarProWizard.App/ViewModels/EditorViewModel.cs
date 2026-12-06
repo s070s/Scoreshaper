@@ -20,12 +20,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
     private const string NotASong = "That file is not a song ScoreShaper can read.";
+    private static readonly (string Label, string Name)[] LengthWords =
+        [("1", "Whole"), ("1/2", "Half"), ("1/4", "Quarter"), ("1/8", "Eighth"), ("1/16", "16th"), ("1/32", "32nd")];
 
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
     private EditorScreen? screen;
     private EditorMouse? mouse;
+    private EditorToolbar? toolbar;
+    private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
@@ -39,7 +43,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.saveSettings = saveSettings;
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         App.ScoreColoursChanged += OnScoreColoursChanged;
+        LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length.",
+            () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
+        MarkChoices =
+        [
+            new ToolbarChoice("•", "Dot", "Dotted: one and a half times as long.", () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
+            new ToolbarChoice("3", "Triplet", "Triplet: three in the time of two.", () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
+            new ToolbarChoice("⁀", "Tie", "Tie to the note before.", () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
+            new ToolbarChoice("Rest", "Rest", "Put a rest here.", () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+        ];
     }
+
+    /// <summary>The length buttons, whole to 32nd.</summary>
+    public IReadOnlyList<ToolbarChoice> LengthChoices { get; }
+
+    /// <summary>The dot, triplet, tie and rest buttons.</summary>
+    public IReadOnlyList<ToolbarChoice> MarkChoices { get; }
 
     /// <summary>The files panel on the left.</summary>
     public EditorFilesViewModel Files { get; }
@@ -71,6 +90,32 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string tracksText = "";
 
+    /// <summary>Where the open song lives: "Your songs", "Made by ScoreShaper", "Other folder" or "New song".</summary>
+    [ObservableProperty]
+    private string fileLocation = "";
+
+    /// <summary>The blue dot of the file name: the song has changes that are not saved.</summary>
+    [ObservableProperty]
+    private bool hasUnsavedChanges;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    private bool canUndo;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RedoCommand))]
+    private bool canRedo;
+
+    [ObservableProperty]
+    private string undoTip = "Nothing to undo";
+
+    [ObservableProperty]
+    private string redoTip = "Nothing to redo";
+
+    /// <summary>The words of the status line under the music.</summary>
+    [ObservableProperty]
+    private StatusLine status = new("", "", "", "", "", "");
+
     [ObservableProperty]
     private string zoomText = "100 %";
 
@@ -99,6 +144,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public bool HasNoSong => screen is null;
 
     public bool IsLineLayout => !IsPageLayout;
+
+    /// <summary>Where typing goes: 0 = the tab, 1 = the staff (the Tab / Staff switch; a click on a staff note changes it).</summary>
+    public int TypingIndex
+    {
+        get => screen?.Cursor.Kind == StaffKind.Standard ? 1 : 0;
+        set
+        {
+            if (screen is not null && value is 0 or 1 && value != TypingIndex)
+            {
+                screen.Cursor.SwitchStaff();
+                UpdateOverlay();
+            }
+        }
+    }
 
     /// <summary>Tells the model how big the music area is (in device pixels) and draws the music for that size.</summary>
     public void SetViewport(double widthPixels, double heightPixels, double pixelScale)
@@ -145,8 +204,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             ActiveTrackIndex = track.Value;
         }
 
+        pointer = null;
         mouse?.Press(x, y, add, box);
         UpdateOverlay();
+    }
+
+    /// <summary>The pointer moved over the music with no button down: the empty spot under it shows a faint note.</summary>
+    public void HoverAt(double x, double y)
+    {
+        pointer = (x, y);
+        RebuildOverlay();
+    }
+
+    public void HoverEnd()
+    {
+        pointer = null;
+        RebuildOverlay();
     }
 
     /// <summary>The pointer moved with the button down.</summary>
@@ -173,7 +246,60 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return EditResult.Refused("Open a song first.");
         }
 
-        var result = screen.Apply(command);
+        return Finished(screen.Apply(command));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => Run(_ => screen!.Undo(), redrawsAll: true);
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => Run(_ => screen!.Redo(), redrawsAll: true);
+
+    /// <summary>Closes the song; changes that are not saved are lost, so it asks first.</summary>
+    [RelayCommand]
+    private void CloseSong()
+    {
+        if (screen is null || (toolbar!.HasUnsavedChanges && !Dialogs.Ask("This song has changes that are not saved. Close it and lose them?", "Close")))
+        {
+            return;
+        }
+
+        screen.Dispose();
+        screen = null;
+        mouse = null;
+        toolbar = null;
+        bitmap = null;
+        Picture = null;
+        OverlayShapes = [];
+        TrackChoices.Clear();
+        SongTitle = "";
+        TracksText = "";
+        Message = "";
+        OnPropertyChanged(nameof(HasSong));
+        OnPropertyChanged(nameof(HasNoSong));
+    }
+
+    /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>
+    private void Run(Func<EditorToolbar, EditResult> action, bool redrawsAll = false)
+    {
+        if (toolbar is null)
+        {
+            return;
+        }
+
+        var result = action(toolbar);
+        Message = result.Success ? "" : result.Message;
+        if (redrawsAll && result.Success)
+        {
+            Redraw();
+            return;
+        }
+
+        Finished(result);
+    }
+
+    private EditResult Finished(EditResult result)
+    {
         if (result.Success)
         {
             ShowFrame();
@@ -283,6 +409,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen?.Dispose();
         screen = new EditorScreen(result.Song);
         mouse = new EditorMouse(screen);
+        toolbar = new EditorToolbar(screen);
+        FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
         SongTitle = string.IsNullOrWhiteSpace(result.Song.Score.Title) ? NewSongTitle : result.Song.Score.Title;
@@ -361,7 +489,40 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Works the overlay out again from the positions of the last drawn bitmap; the music is not drawn.</summary>
-    private void UpdateOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox);
+    private void UpdateOverlay()
+    {
+        RebuildOverlay();
+        RefreshToolbar();
+    }
+
+    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer);
+
+    /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
+    private void RefreshToolbar()
+    {
+        if (screen is null || toolbar is null)
+        {
+            return;
+        }
+
+        var history = screen.History;
+        Status = toolbar.Status();
+        HasUnsavedChanges = toolbar.HasUnsavedChanges;
+        CanUndo = history.UndoSteps > 0;
+        CanRedo = history.RedoSteps > 0;
+        UndoTip = CanUndo ? history.UndoText : "Nothing to undo";
+        RedoTip = CanRedo ? history.RedoText : "Nothing to redo";
+        LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
+        OnPropertyChanged(nameof(TypingIndex));
+    }
+
+    private static string PlaceName(SongPlace place) => place switch
+    {
+        SongPlace.SongsFolder => "Your songs",
+        SongPlace.SaveFolder => "Made by ScoreShaper",
+        SongPlace.Elsewhere => "Other folder",
+        _ => "New song",
+    };
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 

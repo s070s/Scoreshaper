@@ -32,6 +32,7 @@ public sealed class EditorScreen : IDisposable
         score = song.Score;
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
+        Entry = new NoteEntry(score, History, Cursor);
         LengthProblems = BarRules.FindLengthProblems(score);
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
     }
@@ -44,6 +45,9 @@ public sealed class EditorScreen : IDisposable
     public EditorCursor Cursor { get; }
 
     public Selection Selection { get; } = new();
+
+    /// <summary>Typing at the cursor: lengths, rests, frets. Its results go to <see cref="Finish"/> so the music is drawn again.</summary>
+    public NoteEntry Entry { get; }
 
     /// <summary>The bars whose voices are shorter or longer than the bar (red marks); looked up again after every edit, never changed by opening.</summary>
     public IReadOnlyList<BarLengthProblem> LengthProblems { get; private set; }
@@ -173,9 +177,11 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
-    public EditResult Apply(IEditCommand command)
+    public EditResult Apply(IEditCommand command) => Finish(History.Do(command));
+
+    /// <summary>Takes a result of the history (an edit, or a typed entry) into the window: the changed lines are drawn again, the cursor and selection are kept valid.</summary>
+    public EditResult Finish(EditResult result)
     {
-        var result = History.Do(command);
         if (result.Success)
         {
             NoteChanged(result.ChangedBars);
@@ -186,6 +192,12 @@ public sealed class EditorScreen : IDisposable
 
         return result;
     }
+
+    /// <summary>Takes back the last change. An undo does not name its bars, so the whole window is drawn again.</summary>
+    public EditResult Undo() => FinishWholeSong(History.Undo());
+
+    /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
+    public EditResult Redo() => FinishWholeSong(History.Redo());
 
     /// <summary>Draws the whole window again after an edit (lines may break differently). False when nothing was waiting.</summary>
     public bool Settle()
@@ -227,6 +239,12 @@ public sealed class EditorScreen : IDisposable
     }
 
     public void Dispose() => Forget();
+
+    private EditResult FinishWholeSong(EditResult result)
+    {
+        Forget();
+        return Finish(result);
+    }
 
     private void NoteChanged(IReadOnlyList<int> bars)
     {

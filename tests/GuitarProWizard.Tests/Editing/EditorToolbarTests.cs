@@ -1,0 +1,153 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorToolbarTests
+{
+    // A guitar and a bass; the first guitar bar has only 3 of its 4 quarter notes (room for a dot).
+    private const string Band =
+        "\\title \"Toolbar\" . \\track \"Guitar\" :4 3.6 3.6 3.6 | :4 0.6 2.5 2.4 3.5 | \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 2.3 0.3 | :4 0.4 3.4 2.3 0.3 |";
+
+    private static EditorScreen OpenScreen()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Band), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    [Fact]
+    public void LengthToggle_FollowsTheSelectedNote_AndUndoBringsItBack()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 1));
+        Assert.Equal(Duration.Quarter, toolbar.Length);
+
+        var result = toolbar.SetLength(Duration.Eighth);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Duration.Eighth, toolbar.Length);
+        Assert.Equal(Duration.Eighth, BeatAt(screen, 0, 1).Duration);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(Duration.Quarter, toolbar.Length);
+        Assert.Equal(Duration.Quarter, BeatAt(screen, 0, 1).Duration);
+    }
+
+    [Fact]
+    public void LengthWithNothingSelected_ChangesTheNoteUnderTheCursor()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+
+        Assert.Equal(Duration.Eighth, toolbar.Length);
+    }
+
+    [Fact]
+    public void DotToggle_TurnsTheDotOnAndOff()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 0));
+        Assert.False(toolbar.HasDot);
+
+        Assert.True(toolbar.ToggleDot().Success);
+        Assert.True(toolbar.HasDot);
+
+        Assert.True(toolbar.ToggleDot().Success);
+        Assert.False(toolbar.HasDot);
+    }
+
+    [Fact]
+    public void TieAndTriplet_ShowOnAfterTheClick_AndRefuseASecondClickInPlainWords()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 1));
+        Assert.True(toolbar.Tie().Success);
+        Assert.True(toolbar.IsTied);
+        Assert.False(toolbar.Tie().Success);
+
+        screen.Selection.SelectRange(BeatAt(screen, 1, 0), BeatAt(screen, 1, 2));
+        Assert.True(toolbar.Triplet().Success);
+        Assert.True(toolbar.IsTuplet);
+        Assert.False(toolbar.Triplet().Success);
+    }
+
+    [Fact]
+    public void Rest_TurnsTheNoteUnderTheCursorIntoARest()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        Assert.False(toolbar.IsRest);
+
+        Assert.True(toolbar.Rest().Success);
+
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+    }
+
+    [Fact]
+    public void Status_NamesBarBeatTrackStringFretTypingAndUndoSteps()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+
+        var status = toolbar.Status();
+
+        Assert.Equal(new StatusLine("Bar 1 of 2", "Beat 3", "Guitar", "String 6, fret 3", "Typing goes to the tab", "0 undo steps"), status);
+
+        screen.Cursor.SwitchStaff();
+        screen.Apply(new SetLengthCommand([screen.Cursor.Position!], Duration.Eighth));
+        Assert.Equal(("Typing goes to the staff", "1 undo step"), (toolbar.Status().Typing, toolbar.Status().UndoSteps));
+    }
+
+    [Fact]
+    public void UnsavedChanges_ShowAfterAnEditAndGoAfterUndo()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        Assert.False(toolbar.HasUnsavedChanges);
+
+        toolbar.SetLength(Duration.Eighth);
+        Assert.True(toolbar.HasUnsavedChanges);
+
+        screen.Undo();
+        Assert.False(toolbar.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void Pointer_OverAnEmptyTabSpot_ShowsAFaintNoteOnTheNearestStringLine()
+    {
+        var screen = OpenScreen();
+        var placed = screen.Placed[0];
+        var staff = placed.Line.Staves.First(spot => spot.Kind == StaffKind.Tab && spot.Bar.Index == 0 && spot.Bar.Staff.Track.Index == 0);
+        var beat = placed.Line.Beats.First(spot => spot.Kind == StaffKind.Tab && spot.Beat == BeatAt(screen, 0, 0));
+        double x = placed.X + beat.Box.X + (beat.Box.Width / 2);
+        double topLineY = placed.Y + staff.Box.Y;
+
+        var shapes = EditorOverlay.Build(screen, null, (x, topLineY + 2));
+
+        var preview = Assert.Single(shapes, shape => shape.Kind == OverlayKind.HoverNote);
+        Assert.InRange(preview.Y + (preview.Height / 2), topLineY - 1, topLineY + 1);
+        Assert.DoesNotContain(EditorOverlay.Build(screen, null, null), shape => shape.Kind == OverlayKind.HoverNote);
+    }
+
+    [Fact]
+    public void Pointer_OverANoteHead_ShowsNoPreview()
+    {
+        var screen = OpenScreen();
+        var placed = screen.Placed[0];
+        var note = placed.Line.Notes.First(spot => spot.Kind == StaffKind.Tab);
+
+        var shapes = EditorOverlay.Build(screen, null, (placed.X + note.Box.X + (note.Box.Width / 2), placed.Y + note.Box.Y + (note.Box.Height / 2)));
+
+        Assert.DoesNotContain(shapes, shape => shape.Kind == OverlayKind.HoverNote);
+    }
+}

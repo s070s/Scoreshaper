@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using GuitarProWizard.App.ViewModels;
@@ -81,6 +82,18 @@ public partial class EditorView : UserControl
         }
     }
 
+    private void OnMoreClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
+    private void OnCloseSongClick(object sender, RoutedEventArgs eventArgs) => Model?.CloseSongCommand.Execute(null);
+
     private void OnMusicAreaSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
 
     private void SendSize()
@@ -130,9 +143,12 @@ public partial class EditorView : UserControl
             return;
         }
 
+        Model?.HoverAt(x, y);
         string tip = Model?.TipAt(x, y) ?? "";
         MusicArea.ToolTip = tip.Length == 0 ? null : tip;
     }
+
+    private void OnMusicLeave(object sender, MouseEventArgs eventArgs) => Model?.HoverEnd();
 
     private void OnMusicRelease(object sender, MouseButtonEventArgs eventArgs)
     {

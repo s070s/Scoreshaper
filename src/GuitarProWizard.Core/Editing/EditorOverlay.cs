@@ -13,6 +13,7 @@ public enum OverlayKind
     CursorNote,
     MatchingNote,
     DragBox,
+    HoverNote,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -28,7 +29,8 @@ public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double W
 /// </summary>
 public static class EditorOverlay
 {
-    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null)
+    /// <param name="pointer">The pointer over the music (window pixels) when no button is down: the empty spot under it gets a faint preview note.</param>
+    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null)
     {
         var shapes = new List<OverlayShape>();
         double scale = screen.Zoom * screen.PixelScale;
@@ -49,12 +51,40 @@ public static class EditorOverlay
             shapes.Add(new OverlayShape(OverlayKind.DragBox, box.X, box.Y, box.Width, box.Height));
         }
 
+        if (pointer is { } point && HoverNote(screen, point.X, point.Y, scale) is { } preview)
+        {
+            shapes.Add(preview);
+        }
+
         return shapes;
     }
 
     /// <summary>The tooltip of the first shape under the point, or "" when there is none.</summary>
     public static string TipAt(IEnumerable<OverlayShape> shapes, double x, double y) =>
         shapes.FirstOrDefault(shape => shape.Tip.Length > 0 && shape.Contains(x, y))?.Tip ?? "";
+
+    /// <summary>The faint note under the pointer, snapped to the string line or staff pitch a click would type on; null over a note head, a second voice or off the music.</summary>
+    private static OverlayShape? HoverNote(EditorScreen screen, double x, double y, double scale)
+    {
+        var hit = screen.HitAt(x, y);
+        bool hasPitchLine = hit?.StringNumber is not null || hit?.Pitch is not null;
+        if (hit is null || hit.Note is not null || hit.Beat.Voice.Index != 0 || !hasPitchLine)
+        {
+            return null;
+        }
+
+        foreach (var placed in screen.Placed)
+        {
+            var beatSpot = placed.Line.Beats.FirstOrDefault(spot => spot.Beat == hit.Beat && spot.Kind == hit.Kind);
+            var staff = placed.Line.Staves.FirstOrDefault(spot => spot.Bar == hit.Beat.Voice.Bar && spot.Kind == hit.Kind);
+            if (beatSpot is not null && staff is not null)
+            {
+                return Shape(OverlayKind.HoverNote, placed, HitTest.PreviewBox(staff, beatSpot, (y - placed.Y) / scale), scale);
+            }
+        }
+
+        return null;
+    }
 
     private static OverlayShape Shape(OverlayKind kind, PlacedLine placed, SpotBox box, double scale, string tip = "") =>
         new(kind, placed.X + (box.X * scale), placed.Y + (box.Y * scale), box.Width * scale, box.Height * scale, tip);

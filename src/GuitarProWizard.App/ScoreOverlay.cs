@@ -18,6 +18,7 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double CursorNoteThickness = 2;
     private const double OutlineThickness = 1;
     private const double BarProblemFillOpacity = 0.16;
+    private const double HoverNoteOpacity = 0.45;
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
@@ -53,6 +54,12 @@ public sealed class ScoreOverlay : FrameworkElement
                     break;
                 case OverlayKind.CursorNote:
                     drawingContext.DrawRectangle(fill, new Pen(box, CursorNoteThickness), area);
+                    break;
+                case OverlayKind.HoverNote:
+                    // A faint round note head where a click would put the note.
+                    drawingContext.PushOpacity(HoverNoteOpacity);
+                    drawingContext.DrawEllipse(box, null, area.TopLeft + new Vector(area.Width / 2, area.Height / 2), area.Width / 2, area.Height / 2);
+                    drawingContext.Pop();
                     break;
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);

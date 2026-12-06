@@ -1,0 +1,113 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Sheets;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The words of the status line under the music (VIE-016).</summary>
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string UndoSteps);
+
+/// <summary>
+/// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and
+/// tuplet of the selected note (the cursor's note when nothing is selected), and the clicks on the toggles. A length, dot,
+/// tie or tuplet applies to the selected beats, else to the beat under the cursor. Every change is one step of the history.
+/// </summary>
+public sealed class EditorToolbar(EditorScreen screen)
+{
+    private const int FirstTupletNotes = 3;
+    private const int FirstTupletInTimeOf = 2;
+
+    private const string NoNote = "Place the cursor on a note or rest first.";
+    private const string AlreadyOn = "This is already on; Undo takes it back.";
+
+    /// <summary>The lengths with a toggle button: whole to 32nd (64th is typed with its key or the menu).</summary>
+    public static readonly IReadOnlyList<Duration> Lengths =
+        [Duration.Whole, Duration.Half, Duration.Quarter, Duration.Eighth, Duration.Sixteenth, Duration.ThirtySecond];
+
+    /// <summary>The selected beat, else the beat under the cursor; null at the end of the song.</summary>
+    private Beat? Current
+    {
+        get
+        {
+            var items = screen.Selection.Items;
+            return items.Count == 0 ? screen.Cursor.CurrentBeat : Selection.Find(screen.Score, items[0].Position);
+        }
+    }
+
+    /// <summary>The length shown as on: the beat's, or the length the next typed note gets at the end of the song.</summary>
+    public Duration Length => Current?.Duration ?? screen.Entry.Length;
+
+    public bool HasDot => Current?.Dots > 0;
+
+    public bool IsTied => Current?.Notes.Any(note => note.IsTieDestination) == true;
+
+    public bool IsTuplet => Current is { } beat && (beat.TupletNumerator > 1 || beat.TupletDenominator > 1);
+
+    public bool IsRest => Current is { } beat && beat.Notes.Count == 0;
+
+    /// <summary>Blue dot of the file name: the song has changes since it was opened (saving is not built yet).</summary>
+    public bool HasUnsavedChanges => screen.History.UndoSteps > 0;
+
+    public EditResult SetLength(Duration length)
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            return screen.Finish(screen.Entry.SetLength(length));
+        }
+
+        return screen.Apply(new SetLengthCommand(Targets(), length));
+    }
+
+    public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
+
+    public EditResult Tie() => IsTied ? EditResult.Refused(AlreadyOn) : OnTargets(targets => new TieCommand(targets));
+
+    public EditResult Triplet() => IsTuplet ? EditResult.Refused(AlreadyOn) : OnTargets(targets => new TupletCommand(targets, FirstTupletNotes, FirstTupletInTimeOf));
+
+    public EditResult Rest() => screen.Finish(screen.Entry.EnterRest());
+
+    /// <summary>Bar and beat, track, string and fret, where typing goes, and the number of undo steps.</summary>
+    public StatusLine Status()
+    {
+        var cursor = screen.Cursor;
+        var score = screen.Score;
+        int steps = screen.History.UndoSteps;
+        string typing = cursor.Kind == StaffKind.Tab ? "Typing goes to the tab" : "Typing goes to the staff";
+        string undo = steps == 1 ? "1 undo step" : $"{steps} undo steps";
+        if (cursor.IsAtEnd)
+        {
+            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, undo);
+        }
+
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, undo);
+    }
+
+    /// <summary>The quarter-note beat of the bar the beat starts on (a run of eighth notes gives 1, 1, 2, 2).</summary>
+    private static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.QuarterTicks) + 1;
+
+    /// <summary>"String 3, fret 7" as Guitar Pro numbers strings (1 = highest); the fret only when the cursor is on a note.</summary>
+    private string StringAndFret()
+    {
+        var cursor = screen.Cursor;
+        int stringCount = screen.Score.Tracks[cursor.Track].Staves[0].Tuning.Count;
+        if (stringCount == 0)
+        {
+            return "";
+        }
+
+        string text = $"String {stringCount - cursor.StringNumber + 1}";
+        var note = cursor.MatchingNote;
+        return note is null ? text : $"{text}, fret {note.Fret}";
+    }
+
+    private List<BeatPosition> Targets()
+    {
+        var selected = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
+        return selected.Count > 0 || screen.Cursor.Position is null ? selected : [screen.Cursor.Position];
+    }
+
+    private EditResult OnTargets(Func<List<BeatPosition>, IEditCommand> makeCommand)
+    {
+        var targets = Targets();
+        return targets.Count == 0 ? EditResult.Refused(NoNote) : screen.Apply(makeCommand(targets));
+    }
+}

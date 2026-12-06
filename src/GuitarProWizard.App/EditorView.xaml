@@ -3,7 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:GuitarProWizard.App"
              xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels">
-  <!-- The Editor area: the files panel on the left; open song, zoom, layout and track choice above the music. The music is one picture of the bars in view (EditorViewModel). -->
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="HorizontalPanel">
+      <StackPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+    <!-- A toolbar toggle with a short word or sign (1/8, 3, Rest) instead of an icon. Its on-state is the selected note's (ToolbarChoice). -->
+    <Style x:Key="TextToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolbarToggle}">
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="MinWidth" Value="32" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="ContentTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <TextBlock Text="{Binding}" FontSize="12" />
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="ToolbarChoiceTemplate" DataType="{x:Type vm:ToolbarChoice}">
+      <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line on the right. The music is one picture of the bars in view (EditorViewModel). -->
   <Border Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
     <Grid>
       <Grid.ColumnDefinitions>
@@ -14,10 +35,11 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <!-- Files panel: search, New song, and the tree. Double-click or Enter opens a song; the right-click menu pins it. -->
-      <Grid Grid.RowSpan="3" Margin="0,0,12,0" DataContext="{Binding Files}">
+      <Grid Grid.RowSpan="4" Margin="0,0,12,0" DataContext="{Binding Files}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
@@ -77,40 +99,68 @@
                 Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
       </Grid>
 
-      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8">
-        <Button Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
-        <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,16,0" VerticalAlignment="Center" />
-        <StackPanel Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-          <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl+mouse wheel)." />
-          <TextBlock Text="{Binding ZoomText}" Width="56" TextAlignment="Center" VerticalAlignment="Center" />
-          <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" Margin="0,0,16,0" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
-          <RadioButton GroupName="EditorLayout" Content="Page" IsChecked="{Binding IsPageLayout, Mode=TwoWay}" Margin="0,0,12,0" VerticalAlignment="Center"
-                       AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
-          <RadioButton GroupName="EditorLayout" Content="One line" IsChecked="{Binding IsLineLayout, Mode=OneWay}" Margin="0,0,16,0" VerticalAlignment="Center"
-                       AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
-          <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" VerticalAlignment="Center"
-                    AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
+      <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
+      <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+          <Button Style="{StaticResource IconButton}" Content="&#xE7A7;" Command="{Binding UndoCommand}" ToolTip="{Binding UndoTip}" AutomationProperties.Name="Undo" />
+          <Button Style="{StaticResource IconButton}" Content="&#xE7A6;" Command="{Binding RedoCommand}" ToolTip="{Binding RedoTip}" AutomationProperties.Name="Redo" />
+          <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
+            <Button.ContextMenu>
+              <ContextMenu Style="{StaticResource IconContextMenu}">
+                <MenuItem Icon="&#xE711;" Header="Close" Click="OnCloseSongClick" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
         </StackPanel>
-      </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <Button Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
+          <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+          <TextBlock Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
+                     ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
+          <Border BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                  Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" AutomationProperties.Name="Where the song lives" />
+          </Border>
+        </StackPanel>
+      </DockPanel>
 
-      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-        <TextBlock Text="{Binding TracksText}" VerticalAlignment="Center" Margin="0,0,8,0" />
-        <ItemsControl ItemsSource="{Binding TrackChoices}" VerticalAlignment="Center" Margin="0,0,16,0" KeyboardNavigation.TabNavigation="Local">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" Margin="0,0,12,0" ToolTip="Show or hide this track." />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="Active track" VerticalAlignment="Center" Margin="0,0,8,0" />
-        <ComboBox ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="140"
-                  AutomationProperties.Name="Active track" ToolTip="The track that edits go to. A click on its staff chooses it too." />
-      </StackPanel>
+      <!-- Toolbar, second row: lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks, zoom and layout. -->
+      <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+        <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,8,0" />
+        <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,16,0" />
+        <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,16,0" AutomationProperties.Name="Typing goes to"
+                 ToolTip="Where typing goes. A click on a note on the staff switches to Staff.">
+          <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
+          <ListBoxItem Content="Staff" AutomationProperties.Name="Staff" />
+        </ListBox>
+        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,16,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
+        <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
+          <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                  Background="{DynamicResource FlyoutBackground}">
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding TrackChoices}" KeyboardNavigation.TabNavigation="Local">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" Margin="0,0,0,6" ToolTip="Show or hide this track." />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" Margin="0,0,0,10"
+                        AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
+              <TextBlock Text="Active track" Margin="0,0,0,4" />
+              <ComboBox ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
+                        AutomationProperties.Name="Active track" ToolTip="The track that edits go to. A click on its staff chooses it too." />
+            </StackPanel>
+          </Border>
+        </Popup>
+        <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl+mouse wheel)." />
+        <TextBlock Text="{Binding ZoomText}" Width="56" TextAlignment="Center" VerticalAlignment="Center" />
+        <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" Margin="0,0,16,0" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
+        <RadioButton GroupName="EditorLayout" Content="Page view" IsChecked="{Binding IsPageLayout, Mode=TwoWay}" Margin="0,0,12,0" VerticalAlignment="Center"
+                     AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
+        <RadioButton GroupName="EditorLayout" Content="One line" IsChecked="{Binding IsLineLayout, Mode=OneWay}" VerticalAlignment="Center"
+                     AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
+      </WrapPanel>
 
       <Grid Grid.Row="2" Grid.Column="1">
         <Grid.ColumnDefinitions>
@@ -122,7 +172,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
-                SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove"
+                SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
                 MouseLeftButtonUp="OnMusicRelease" KeyDown="OnMusicKeyDown">
           <Grid>
             <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
@@ -139,6 +189,19 @@
                    SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
                    Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
       </Grid>
+
+      <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
+      <Border Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+              AutomationProperties.Name="Status line" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" />
+        </StackPanel>
+      </Border>
     </Grid>
   </Border>
 </UserControl>
