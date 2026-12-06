@@ -99,7 +99,7 @@ public sealed partial class MainViewModel : ObservableObject
         WizardSettings startSettings = LoadStartSettings();
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
-        Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder));
+        Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings);
         lastSongsFolder = startSettings.Input.InputFolder;
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
@@ -215,6 +215,7 @@ public sealed partial class MainViewModel : ObservableObject
         presetSettings.Run.ShowAllSettings = Settings.ShowAllSettings;
         // Tips already shown stay shown: they belong to the user, not to the preset.
         presetSettings.SeenTips = [.. Settings.CurrentSettings.SeenTips];
+        presetSettings.Editor = Settings.CurrentSettings.Editor;
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;

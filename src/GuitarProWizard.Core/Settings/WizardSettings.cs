@@ -28,6 +28,9 @@ public sealed class WizardSettings
     /// <summary>Names of the teaching tips already shown, so each one appears once. Old settings files have none and load an empty list.</summary>
     public List<string> SeenTips { get; set; } = [];
 
+    /// <summary>The Editor's recent and pinned songs. Old settings files have none and load an empty list.</summary>
+    public EditorSettings Editor { get; set; } = new();
+
     public bool HasSeenTip(string tipName) => SeenTips.Contains(tipName);
 
     /// <summary>Records that a tip was shown (once; a second call changes nothing).</summary>
@@ -45,7 +48,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor];
         if (sections.Any(section => section == null))
         {
             return false;
@@ -55,7 +58,7 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs,
         ];
         return inner.All(part => part != null)
             && Tracks.Operations.All(operation => operation != null)
@@ -307,6 +310,13 @@ public sealed class SheetSettings
 public static class SheetRules
 {
     public const int MostBarsPerLine = 8;
+}
+
+/// <summary>The songs the Editor opened lately (newest first) and the ones pinned to the top of its Recent list (RecentSongs works on them).</summary>
+public sealed class EditorSettings
+{
+    public List<string> RecentSongs { get; set; } = [];
+    public List<string> PinnedSongs { get; set; } = [];
 }
 
 public sealed class RunSettings

@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
@@ -53,6 +54,13 @@ public static class Dialogs
     {
         var window = new PresetNameWindow(savedNames, rename, delete) { Owner = Application.Current.MainWindow };
         return window.ShowDialog() == true ? window.PresetName : null;
+    }
+
+    /// <summary>The New song window: returns the new song, or null when the musician cancels.</summary>
+    public static EditorSongResult? AskNewSong(string defaultTitle)
+    {
+        var window = new NewSongWindow(defaultTitle) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Result : null;
     }
 
     /// <summary>"Replace your settings with ...?" with the buttons "Save mine first", "Replace" and "Cancel" ("Cancel" is the default).</summary>

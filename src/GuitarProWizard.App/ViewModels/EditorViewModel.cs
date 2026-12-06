@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -13,24 +14,35 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// The Editor area: the open song, the music as a bitmap (EditorScreen draws it), scrolling, zoom, the layout and the
-/// track choice. Songs open through the plain Open button or New song until the file menu comes (SS-ED-UI-B).
+/// track choice. Songs open from the files panel, by Ctrl+O, by dropping a file, or as a new song.
 /// </summary>
 public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
+    private const string NotASong = "That file is not a song ScoreShaper can read.";
 
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
+    private readonly Func<EditorSettings> editorSettings;
+    private readonly Action saveSettings;
     private EditorScreen? screen;
     private EditorMouse? mouse;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
 
-    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders)
+    /// <param name="editorSettings">The recent and pinned songs (a function, because choosing a preset replaces the settings object).</param>
+    /// <param name="saveSettings">Saves the settings, so the recent list is there at the next start.</param>
+    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings)
     {
         this.folders = folders;
+        this.editorSettings = editorSettings;
+        this.saveSettings = saveSettings;
+        Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         App.ScoreColoursChanged += OnScoreColoursChanged;
     }
+
+    /// <summary>The files panel on the left.</summary>
+    public EditorFilesViewModel Files { get; }
 
     public void Dispose()
     {
@@ -174,16 +186,41 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenSong()
     {
-        var (songsFolder, saveFolder) = folders();
-        string? path = Dialogs.PickSongFile("Open a song", FolderPaths.Clean(songsFolder));
+        string? path = Dialogs.PickSongFile("Open a song", FolderPaths.Clean(folders().SongsFolder));
         if (path is not null)
         {
-            Show(EditorSongs.Open(path, songsFolder, saveFolder));
+            OpenPath(path);
         }
     }
 
+    /// <summary>Opens a song file in the Editor (the files panel, the file dialog and a dropped file all come here).</summary>
+    public void OpenPath(string path)
+    {
+        var (songsFolder, saveFolder) = folders();
+        Show(EditorSongs.Open(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)));
+    }
+
+    /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
+    public void OpenDropped(string path)
+    {
+        if (InputFileTypes.All.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+        {
+            OpenPath(path);
+            return;
+        }
+
+        Message = NotASong;
+    }
+
     [RelayCommand]
-    private void NewSong() => Show(EditorSongs.CreateEmpty(NewSongTitle));
+    private void NewSong()
+    {
+        var result = Dialogs.AskNewSong(NewSongTitle);
+        if (result is not null)
+        {
+            Show(result);
+        }
+    }
 
     [RelayCommand]
     private void ZoomIn() => ChangeZoom(1);
@@ -234,6 +271,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (result.Song is null)
         {
             return;
+        }
+
+        if (result.Song.FilePath.Length > 0)
+        {
+            RecentSongs.Add(editorSettings(), result.Song.FilePath);
+            saveSettings();
+            Files.ShowRecent();
         }
 
         screen?.Dispose();

@@ -23,7 +23,7 @@ public static class EditorSongs
     private const int AcousticGuitar = 25;
     private const int DefaultBeats = 4;
     private const int DefaultUnit = 4;
-    private const double DefaultTempo = 120;
+    public const double DefaultTempo = 120;
     private const string NotMidi = "This is not a MIDI file. Choose a .mid file.";
 
     // A one-track song with one whole rest; its track is replaced by the one the musician chose.

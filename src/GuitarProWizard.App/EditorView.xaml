@@ -1,19 +1,84 @@
 <UserControl x:Class="GuitarProWizard.App.EditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:GuitarProWizard.App">
-  <!-- The Editor area: open or new song, zoom, layout and track choice above the music. The music is one picture of the bars in view (EditorViewModel). -->
-  <Border Style="{StaticResource Card}" DataContext="{Binding Editor}">
+             xmlns:local="clr-namespace:GuitarProWizard.App"
+             xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels">
+  <!-- The Editor area: the files panel on the left; open song, zoom, layout and track choice above the music. The music is one picture of the bars in view (EditorViewModel). -->
+  <Border Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
     <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="260" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-        <Button Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,8,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it." />
-        <Button Content="New song" Command="{Binding NewSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="New song" ToolTip="Start an empty song." />
+      <!-- Files panel: search, New song, and the tree. Double-click or Enter opens a song; the right-click menu pins it. -->
+      <Grid Grid.RowSpan="3" Margin="0,0,12,0" DataContext="{Binding Files}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,8">
+          <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}"
+                  AutomationProperties.Name="New song" ToolTip="Start a new song." />
+          <Grid>
+            <TextBox x:Name="SongSearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
+            <!-- The text box has no hint of its own: this one shows while it is empty. -->
+            <TextBlock Text="Find a song" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Search hint">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Text.Length, ElementName=SongSearchBox}" Value="0">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Grid>
+        </DockPanel>
+        <TreeView x:Name="SongTree" Grid.Row="1" Style="{StaticResource FileTree}" ItemsSource="{Binding Groups}" AutomationProperties.Name="Songs"
+                  MouseDoubleClick="OnSongTreeDoubleClick" KeyDown="OnSongTreeKeyDown">
+          <TreeView.ItemContainerStyle>
+            <Style TargetType="TreeViewItem" BasedOn="{StaticResource FileTreeItem}">
+              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            </Style>
+          </TreeView.ItemContainerStyle>
+          <TreeView.Resources>
+            <HierarchicalDataTemplate DataType="{x:Type vm:FileGroup}" ItemsSource="{Binding Items}">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            </HierarchicalDataTemplate>
+            <DataTemplate DataType="{x:Type vm:SongEntry}">
+              <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
+                <StackPanel.ContextMenu>
+                  <ContextMenu Style="{StaticResource IconContextMenu}">
+                    <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
+                    <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
+                  </ContextMenu>
+                </StackPanel.ContextMenu>
+                <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
+                              Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
+                <TextBlock Text="{Binding Name}" />
+              </StackPanel>
+            </DataTemplate>
+          </TreeView.Resources>
+        </TreeView>
+        <TextBlock Grid.Row="1" Text="No songs found." Style="{StaticResource Hint}"
+                   Visibility="{Binding HasNoGroups, Converter={StaticResource ShowWhenTrue}}" />
+        <Button Grid.Row="2" Content="Clear recent" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearRecentCommand}"
+                Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
+      </Grid>
+
+      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8">
+        <Button Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
         <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,16,0" VerticalAlignment="Center" />
         <StackPanel Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl+mouse wheel)." />
@@ -28,7 +93,7 @@
         </StackPanel>
       </StackPanel>
 
-      <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <TextBlock Text="{Binding TracksText}" VerticalAlignment="Center" Margin="0,0,8,0" />
         <ItemsControl ItemsSource="{Binding TrackChoices}" VerticalAlignment="Center" Margin="0,0,16,0" KeyboardNavigation.TabNavigation="Local">
           <ItemsControl.ItemsPanel>
@@ -47,7 +112,7 @@
                   AutomationProperties.Name="Active track" ToolTip="The track that edits go to. A click on its staff chooses it too." />
       </StackPanel>
 
-      <Grid Grid.Row="2">
+      <Grid Grid.Row="2" Grid.Column="1">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -66,6 +131,7 @@
         </UserControl>
         <TextBlock Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
+        <TextBlock Text="{Binding Message}" Style="{StaticResource ErrorText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
         <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                    SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
                    Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />

@@ -75,6 +75,14 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void SelectEditor() => ShowArea(AppArea.Editor);
 
+    /// <summary>Ctrl+O: the file dialog of the Editor, from any area.</summary>
+    [RelayCommand]
+    private void OpenSongInEditor()
+    {
+        ShowArea(AppArea.Editor);
+        Editor.OpenSongCommand.Execute(null);
+    }
+
     private void ShowArea(AppArea area)
     {
         IsSettingsOpen = false;

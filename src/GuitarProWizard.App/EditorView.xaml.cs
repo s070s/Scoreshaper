@@ -17,9 +17,69 @@ public partial class EditorView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => SendSize();
+        IsVisibleChanged += OnVisibleChanged;
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
+
+    /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
+    private async void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (IsVisible && Model is { } model)
+        {
+            await model.Files.RefreshAsync();
+        }
+    }
+
+    private void OnSongDragOver(object sender, DragEventArgs eventArgs)
+    {
+        eventArgs.Effects = eventArgs.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        eventArgs.Handled = true;
+    }
+
+    private void OnSongDrop(object sender, DragEventArgs eventArgs)
+    {
+        if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
+        {
+            Model?.OpenDropped(paths[0]);
+        }
+
+        eventArgs.Handled = true;
+    }
+
+    private void OnSongTreeDoubleClick(object sender, MouseButtonEventArgs eventArgs)
+    {
+        if ((eventArgs.OriginalSource as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.Files.Open(song);
+            eventArgs.Handled = true;
+        }
+    }
+
+    private void OnSongTreeKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == Key.Enter && SongTree.SelectedItem is SongEntry song)
+        {
+            Model?.Files.Open(song);
+            eventArgs.Handled = true;
+        }
+    }
+
+    private void OnOpenSongClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.Files.Open(song);
+        }
+    }
+
+    private void OnPinSongClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.Files.TogglePin(song);
+        }
+    }
 
     private void OnMusicAreaSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
 

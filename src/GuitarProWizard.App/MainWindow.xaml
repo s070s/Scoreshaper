@@ -12,6 +12,7 @@
     <KeyBinding Key="F1" Command="{Binding OpenGuideCommand}" />
     <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectStartCommand}" />
     <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectEditorCommand}" />
+    <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
   </Window.InputBindings>
   <Grid Margin="16">
     <Grid.ColumnDefinitions>
