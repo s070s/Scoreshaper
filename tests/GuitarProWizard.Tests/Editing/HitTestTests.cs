@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Sheets;
+using SkiaSharp;
 using Xunit.Abstractions;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -207,5 +210,119 @@ public class HitTestTests(ITestOutputHelper output)
 
         Assert.Equal(score.MasterBars[2].Start + spot.Note.Beat.PlaybackStart, hit?.PlaybackStart);
         Assert.True(hit?.PlaybackStart > score.MasterBars[2].Start);
+    }
+
+    private const string FieldSong =
+        "\\title \"Fields\" . \\tempo 100 \\track \"T\" \\capo 2 \\ts 3 4 \\ks D \\ro :4 3.6 0.5 2.4 | \\rc 2 :4 3.6 0.5 2.4 | \\ts 4 4 \\ks C :4 3.6 0.5 2.4 5.3 | :4 3.6 0.5 2.4 5.3 |";
+
+    // Eb major in 3/4, a new tempo in bar 2, A major in bar 4, 6/8 in bar 6: four short lines.
+    private const string WrappedSong =
+        "\\title \"Fields\" . \\tempo 100 \\track \"T\" \\ts 3 4 \\ks Eb :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 | \\tempo 140 :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 | "
+        + "\\ks A :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 | \\ts 6 8 :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 |";
+
+    /// <summary>
+    /// Dark pixels in the box. For marks on the staff only the four spaces between its lines are looked at (the staff
+    /// lines themselves are dark in every box); the box starts at the top line, and the marks never reach the lines.
+    /// </summary>
+    private static int DarkPixelsIn(SKBitmap bitmap, SpotBox box, double scale, bool onStaff)
+    {
+        const int SpacesInStaff = 4;
+        double spaceHeight = SheetRenderer.StaffHeight / SpacesInStaff;
+        int dark = 0;
+        for (int x = Math.Max(0, (int)(box.X * scale)); x < Math.Min(bitmap.Width, (int)((box.X + box.Width) * scale)); x++)
+        {
+            for (int y = Math.Max(0, (int)(box.Y * scale)); y < Math.Min(bitmap.Height, (int)((box.Y + box.Height) * scale)); y++)
+            {
+                double fromTop = (y / scale) - box.Y;
+                bool inSpace = Math.Abs(((fromTop % spaceHeight) / spaceHeight) - 0.5) < 0.25 && fromTop < SheetRenderer.StaffHeight;
+                dark += (!onStaff || inSpace) && bitmap.GetPixel(x, y).Red < 128 ? 1 : 0;
+            }
+        }
+
+        return dark;
+    }
+
+    /// <summary>Checks every field of the song: a click in the middle of its box gives its kind and bar, and its box holds drawn pixels (the boxes were measured on pictures).</summary>
+    private static List<(FieldKind Kind, int Bar)> CheckFields(string alphaTex, double width)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, width);
+        var lines = page.DrawWindow(0);
+        const double Scale = 2;
+        var found = new List<(FieldKind, int)>();
+        foreach (var line in lines)
+        {
+            using var bitmap = EditorPage.ToBitmap(line, Scale);
+            foreach (var field in line.Fields)
+            {
+                double x = (line.Left + field.Box.X + (field.Box.Width / 2)) * Scale;
+                double y = (line.Top + field.Box.Y + (field.Box.Height / 2)) * Scale;
+
+                Assert.Equal(new FieldHit(field.Kind, field.Bar), HitTest.FindField(lines, x, y, Scale));
+                if (field.Kind != FieldKind.Tuning)
+                {
+                    Assert.True(DarkPixelsIn(bitmap, field.Box, Scale, field.Kind is not (FieldKind.Tempo or FieldKind.Capo)) > 0, $"{field.Kind} in bar {field.Bar} covers no drawn pixel");
+                }
+
+                found.Add((field.Kind, field.Bar));
+            }
+        }
+
+        // Points on plain music (a note head, an empty tab line) are no field.
+        var note = lines[0].Notes[0];
+        Assert.Null(HitTest.FindField(lines, (lines[0].Left + note.Box.X + (note.Box.Width / 2)) * Scale, (lines[0].Top + note.Box.Y + (note.Box.Height / 2)) * Scale, Scale));
+        return found;
+    }
+
+    [Fact]
+    public void FindField_TempoCapoSignaturesRepeatsAndTuningGiveTheirKindAndBar()
+    {
+        var found = CheckFields(FieldSong, 1000);
+
+        var expected = new List<(FieldKind, int)>
+        {
+            (FieldKind.Tempo, 0), (FieldKind.Capo, 0), (FieldKind.TimeSignature, 0), (FieldKind.KeySignature, 0),
+            (FieldKind.RepeatStart, 0), (FieldKind.RepeatEnd, 1), (FieldKind.KeySignature, 2), (FieldKind.TimeSignature, 2),
+            (FieldKind.Tuning, 0),
+        };
+        Assert.Equal(expected.OrderBy(field => field).ToList(), found.OrderBy(field => field).ToList());
+    }
+
+    [Fact]
+    public void FindField_SignaturesAreFoundWhereTheyAreDrawnOnWrappedLines()
+    {
+        var found = CheckFields(WrappedSong, 500);
+
+        // Key at the start of every line, time only on its change, tempo only where it changes.
+        Assert.Equal([0, 2, 4, 6, 8], found.Where(field => field.Kind == FieldKind.KeySignature).Select(field => field.Bar).Order());
+        Assert.Equal([0, 6], found.Where(field => field.Kind == FieldKind.TimeSignature).Select(field => field.Bar).Order());
+        Assert.Equal([0, 2], found.Where(field => field.Kind == FieldKind.Tempo).Select(field => field.Bar).Order());
+        Assert.Single(found, field => field.Kind == FieldKind.Tuning);
+    }
+
+    [Fact]
+    public void Find_TimingProbeOnA400BarSong()
+    {
+        var score = TestSongs.FromAlphaTex(Band(400, threeTracks: false));
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+        var clicks = new List<(IReadOnlyList<EditorLine> Lines, double X, double Y)>();
+        for (int first = 0; first < score.MasterBars.Count; first += page.BarsPerStep)
+        {
+            var lines = page.DrawWindow(first);
+            clicks.AddRange(lines.SelectMany(line => line.Notes.Select(note => (lines, line.Left + note.Box.X + (note.Box.Width / 2), line.Top + note.Box.Y + (note.Box.Height / 2)))));
+        }
+
+        // Only the lookups are timed (target 0.01 ms each); no assert, the number is printed.
+        const int Rounds = 5;
+        clicks.ForEach(click => HitTest.Find(click.Lines, click.X, click.Y, 1));
+        var watch = Stopwatch.StartNew();
+        for (int round = 0; round < Rounds; round++)
+        {
+            clicks.ForEach(click => HitTest.Find(click.Lines, click.X, click.Y, 1));
+        }
+
+        watch.Stop();
+        output.WriteLine($"{score.MasterBars.Count} bars: {clicks.Count * Rounds} lookups in {watch.Elapsed.TotalMilliseconds:0.0} ms = {watch.Elapsed.TotalMilliseconds / (clicks.Count * Rounds):0.0000} ms each");
+        Assert.NotEmpty(clicks);
     }
 }

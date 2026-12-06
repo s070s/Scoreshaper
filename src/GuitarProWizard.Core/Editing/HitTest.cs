@@ -12,6 +12,9 @@ public sealed record Hit(int Bar, StaffKind Kind, Beat Beat, Note? Note, int? St
     public double PlaybackStart => Beat.Voice.Bar.MasterBar.Start + Beat.PlaybackStart;
 }
 
+/// <summary>A mark under a click (tempo, time or key signature, tuning, capo, repeat dots): its kind and its bar.</summary>
+public sealed record FieldHit(FieldKind Kind, int Bar);
+
 /// <summary>Everything in a rectangle, for box selection: every beat it touches and every note whose head centre is inside.</summary>
 public sealed record HitArea(IReadOnlyList<Beat> Beats, IReadOnlyList<Note> Notes);
 
@@ -43,6 +46,26 @@ public static class HitTest
         double unitsY = y / scale;
         var line = lines.FirstOrDefault(candidate => unitsY >= candidate.Top && unitsY < candidate.Top + candidate.Height);
         return line is null ? null : Find(line, (unitsX - line.Left) * scale, (unitsY - line.Top) * scale, scale);
+    }
+
+    /// <summary>
+    /// The mark (tempo, time or key signature, tuning, capo, repeat dots) under the point in page pixels, or null. A note
+    /// head wins over a mark under it. The tuning's box lies above the first line, so every line is asked, not the one under the point.
+    /// </summary>
+    public static FieldHit? FindField(IReadOnlyList<EditorLine> lines, double x, double y, double scale)
+    {
+        foreach (var line in lines)
+        {
+            double lineX = (x / scale) - line.Left;
+            double lineY = (y / scale) - line.Top;
+            var field = line.Fields.FirstOrDefault(spot => spot.Box.Contains(lineX, lineY));
+            if (field is not null && !line.Notes.Any(spot => spot.Box.Contains(lineX, lineY)))
+            {
+                return new FieldHit(field.Kind, field.Bar);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The note head under the point, else the string or staff pitch under it; null when the point is off the music.</summary>

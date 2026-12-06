@@ -33,9 +33,28 @@ public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box);
 /// <summary>Where a note head (or tab number) is drawn, once per staff shown.</summary>
 public sealed record NoteSpot(Note Note, StaffKind Kind, SpotBox Box);
 
+/// <summary>The kinds of mark a field click can be on (tempo, time and key signature, tuning, capo, repeat dots).</summary>
+public enum FieldKind
+{
+    Tempo,
+    Capo,
+    TimeSignature,
+    KeySignature,
+    Tuning,
+    RepeatStart,
+    RepeatEnd,
+}
+
+/// <summary>
+/// Where a mark is drawn, for the field clicks. alphaTab records no box for these marks: the box is worked out from the
+/// bar and beat boxes (measured on drawn pictures, see <see cref="FieldRegions"/>); the tuning's is found in its picture.
+/// </summary>
+public sealed record FieldSpot(FieldKind Kind, int Bar, SpotBox Box);
+
 /// <summary>One drawn line of music: its picture, where it sits in the drawing, and where everything on it is.</summary>
 public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, double Left, double Top,
-    IReadOnlyList<BarSpot> Bars, IReadOnlyList<StaffSpot> Staves, IReadOnlyList<BeatSpot> Beats, IReadOnlyList<NoteSpot> Notes)
+    IReadOnlyList<BarSpot> Bars, IReadOnlyList<StaffSpot> Staves, IReadOnlyList<BeatSpot> Beats, IReadOnlyList<NoteSpot> Notes,
+    IReadOnlyList<FieldSpot> Fields)
 {
     public double Width => Picture.CullRect.Width;
 
@@ -54,6 +73,7 @@ public sealed class EditorPage : IDisposable
     public const int FewestBarsPerStep = 12;
     private const int BarsLostPerExtraTrack = 5;
     private const int AutomaticBarsPerRow = -1;
+    private const int InkBelowRed = 128;
 
     private readonly Score score;
     private readonly List<double> trackIndexes;
@@ -205,6 +225,9 @@ public sealed class EditorPage : IDisposable
     private static List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup)
     {
         var lines = new List<EditorLine>();
+        // The tuning is a piece of its own above the first line (and the chord boxes the same way).
+        double firstLineTop = pieces.Where(piece => piece.FirstBar != SheetRenderer.NoBar).Select(piece => piece.Y).DefaultIfEmpty(0).Min();
+        var header = pieces.FirstOrDefault(piece => piece.FirstBar == SheetRenderer.NoBar && piece.Y < firstLineTop);
         foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)))
         {
             var masterBars = row.SelectMany(system => system.Bars).ToList();
@@ -218,12 +241,15 @@ public sealed class EditorPage : IDisposable
             double top = own.Min(piece => piece.Y);
             var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
             var kinds = StaffKinds(staffBars);
+            var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList();
+            var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top))).ToList();
+            var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList();
+            var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList();
+            bool hasChordBoxes = staffBars.Any(bar => bar.Bar.Staff.Chords?.Keys().Any() == true);
+            var tuning = header is not null && top == firstLineTop && !hasChordBoxes ? InkBox(header, left, top) : null;
             lines.Add(new EditorLine(
                 (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, left, top), left, top,
-                masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList(),
-                staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top))).ToList(),
-                staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList(),
-                staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList()));
+                barSpots, staffSpots, beatSpots, noteSpots, FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning)));
         }
 
         // Pieces that belong to no line (alphaTab's credit line after the music) are not kept.
@@ -254,6 +280,38 @@ public sealed class EditorPage : IDisposable
 
     private static SpotBox Box(Bounds bounds, double left, double top) => new(bounds.X - left, bounds.Y - top, bounds.W, bounds.H);
 
+    /// <summary>The box of the drawn (dark) pixels of a piece, in the line's units; null when nothing is drawn.</summary>
+    private static SpotBox? InkBox(Piece piece, double left, double top)
+    {
+        int pixelWidth = (int)Math.Ceiling(piece.Picture.CullRect.Width);
+        int pixelHeight = (int)Math.Ceiling(piece.Picture.CullRect.Height);
+        if (pixelWidth <= 0 || pixelHeight <= 0)
+        {
+            return null;
+        }
+
+        using var bitmap = new SKBitmap(pixelWidth, pixelHeight);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.White);
+        canvas.DrawPicture(piece.Picture);
+        int minX = pixelWidth, minY = pixelHeight, maxX = -1, maxY = -1;
+        for (int y = 0; y < pixelHeight; y++)
+        {
+            for (int x = 0; x < pixelWidth; x++)
+            {
+                if (bitmap.GetPixel(x, y).Red < InkBelowRed)
+                {
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                    minY = Math.Min(minY, y);
+                    maxY = Math.Max(maxY, y);
+                }
+            }
+        }
+
+        return maxX < 0 ? null : new SpotBox(piece.X + minX - left, piece.Y + minY - top, maxX - minX + 1, maxY - minY + 1);
+    }
+
     private static SKPicture Combine(List<Piece> own, double left, double top)
     {
         if (own.Count == 1)
@@ -275,4 +333,126 @@ public sealed class EditorPage : IDisposable
     }
 
     private sealed record Piece(double X, double Y, SKPicture Picture, int FirstBar);
+}
+
+/// <summary>
+/// Works out where the marks that alphaTab records no box for are, from the bar, staff and beat boxes and the song. The
+/// distances (drawing units, at alphaTab's default size) were measured on drawn pictures: tempo and capo text sit above
+/// the first staff, the capo text directly over the staff and the tempo over it; the time signature ends just before
+/// the first beat and the key signature before it; repeat dots sit at the bar's edges. Text widths are fixed
+/// (a two-digit tempo or capo fret is a little narrower).
+/// </summary>
+internal static class FieldRegions
+{
+    private const double GapAboveStaff = 16.5;
+    private const double CapoHeight = 12;
+    private const double CapoLeft = 6;
+    private const double CapoWidth = 62;
+    private const double TempoHeight = 21;
+    private const double TempoLeft = -1;
+    private const double TempoWidth = 51;
+    private const double TempoAboveCapo = 2.7;
+    private const double TimeLeftOfBeat = 31;
+    private const double TimeWidth = 16.5;
+    private const double KeyRightOfBeatWithTime = 38;
+    private const double KeyRightOfBeatAlone = 19;
+    private const double AccidentalWidth = 9;
+    private const double RepeatWidth = 15;
+
+    public static List<FieldSpot> Of(IReadOnlyList<BarSpot> bars, IReadOnlyList<StaffSpot> staves, IReadOnlyList<BeatSpot> beats, SpotBox? tuning)
+    {
+        var fields = new List<FieldSpot>();
+        double lineTop = staves.Count == 0 ? 0 : staves.Min(staff => staff.Box.Y);
+        foreach (var bar in bars)
+        {
+            var own = staves.Where(staff => staff.Bar.MasterBar.Index == bar.Bar).ToList();
+            var top = own.MinBy(staff => staff.Box.Y);
+            if (top is null)
+            {
+                continue;
+            }
+
+            AddRepeats(fields, bar, own);
+            var firstBeat = FirstBeatOf(beats, top);
+            if (firstBeat is null)
+            {
+                continue;
+            }
+
+            AddSignatures(fields, bar, top, firstBeat.Box.X, isFirstInLine: bar == bars[0]);
+            if (top.Box.Y <= lineTop + 0.5)
+            {
+                AddTempoAndCapo(fields, bar, top, firstBeat.Box.X);
+            }
+        }
+
+        if (tuning is not null && bars.Count > 0)
+        {
+            fields.Add(new FieldSpot(FieldKind.Tuning, bars[0].Bar, tuning.Value));
+        }
+
+        return fields;
+    }
+
+    private static BeatSpot? FirstBeatOf(IReadOnlyList<BeatSpot> beats, StaffSpot staff) =>
+        beats.Where(spot => spot.Kind == staff.Kind && spot.Beat.Voice.Bar == staff.Bar && spot.Beat.Voice.Index == 0).MinBy(spot => spot.Box.X);
+
+    private static void AddRepeats(List<FieldSpot> fields, BarSpot bar, List<StaffSpot> own)
+    {
+        var master = own[0].Bar.MasterBar;
+        double top = own.Min(staff => staff.Box.Y);
+        double height = own.Max(staff => staff.Box.Y + staff.Box.Height) - top;
+        if (master.IsRepeatStart)
+        {
+            fields.Add(new FieldSpot(FieldKind.RepeatStart, bar.Bar, new SpotBox(bar.Box.X, top, RepeatWidth, height)));
+        }
+
+        if (master.RepeatCount > 0)
+        {
+            fields.Add(new FieldSpot(FieldKind.RepeatEnd, bar.Bar, new SpotBox(bar.Box.X + bar.Box.Width - RepeatWidth, top, RepeatWidth, height)));
+        }
+    }
+
+    /// <summary>The time and key signature are drawn on the first bar of the song and where they change; the key also at the start of every line.</summary>
+    private static void AddSignatures(List<FieldSpot> fields, BarSpot bar, StaffSpot top, double firstBeatX, bool isFirstInLine)
+    {
+        var master = top.Bar.MasterBar;
+        var before = master.PreviousMasterBar;
+        bool showsTime = before is null
+            || before.TimeSignatureNumerator != master.TimeSignatureNumerator
+            || before.TimeSignatureDenominator != master.TimeSignatureDenominator;
+        int key = (int)top.Bar.KeySignature;
+        int keyBefore = top.Bar.PreviousBar is null ? 0 : (int)top.Bar.PreviousBar.KeySignature;
+        bool showsKey = key != keyBefore || (isFirstInLine && key != 0);
+        if (showsTime)
+        {
+            fields.Add(new FieldSpot(FieldKind.TimeSignature, bar.Bar, new SpotBox(firstBeatX - TimeLeftOfBeat, top.Box.Y, TimeWidth, top.Box.Height)));
+        }
+
+        if (showsKey)
+        {
+            // A change to C major is drawn as naturals, one for each sharp or flat taken away.
+            double width = AccidentalWidth * Math.Abs(key == 0 ? keyBefore : key);
+            double right = firstBeatX - (showsTime ? KeyRightOfBeatWithTime : KeyRightOfBeatAlone);
+            fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, top.Box.Y, width, top.Box.Height)));
+        }
+    }
+
+    /// <summary>The tempo mark above the first staff of the line (over the capo text of the first bar when there is one).</summary>
+    private static void AddTempoAndCapo(List<FieldSpot> fields, BarSpot bar, StaffSpot top, double firstBeatX)
+    {
+        var master = top.Bar.MasterBar;
+        bool hasCapo = master.Index == 0 && top.Bar.Staff.Capo > 0;
+        double capoTop = top.Box.Y - GapAboveStaff - CapoHeight;
+        if (hasCapo)
+        {
+            fields.Add(new FieldSpot(FieldKind.Capo, bar.Bar, new SpotBox(firstBeatX + CapoLeft, capoTop, CapoWidth, CapoHeight)));
+        }
+
+        if (master.TempoAutomations.Any(automation => automation.IsVisible))
+        {
+            double tempoBottom = hasCapo ? capoTop - TempoAboveCapo : top.Box.Y - GapAboveStaff;
+            fields.Add(new FieldSpot(FieldKind.Tempo, bar.Bar, new SpotBox(firstBeatX + TempoLeft, tempoBottom - TempoHeight, TempoWidth, TempoHeight)));
+        }
+    }
 }
