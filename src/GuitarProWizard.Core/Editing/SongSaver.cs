@@ -29,6 +29,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
     private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
     private const string DemoMessage = "The Demo does not save songs. The full version saves them as Guitar Pro or MIDI files.";
+    internal static readonly string PathTooLongMessage = $"The path of the file would be longer than {DragMidi.LongestPath} characters. Choose a shorter folder or name.";
     private const string OnlyTheseTypes = "A song is saved as a Guitar Pro (.gp) or a MIDI (.mid) file. Choose a name that ends in .gp or .mid.";
 
     private readonly Func<string, string> moveOldFile = moveToRecycleBin ?? RecycleBin.Move;
@@ -86,7 +87,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
         if ((Path.GetFullPath(targetPath) + CheckingEnding + SafeFile.TemporaryEnding).Length > DragMidi.LongestPath)
         {
-            return $"The path of the file would be longer than {DragMidi.LongestPath} characters. Choose a shorter folder or name.";
+            return PathTooLongMessage;
         }
 
         string? folder = Path.GetDirectoryName(Path.GetFullPath(targetPath));
@@ -101,15 +102,22 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
             return "This drive has no Recycle Bin, so the old file would be gone for good. Nothing was saved.";
         }
 
+        return IsFree(targetPath)
+            ? ""
+            : $"The file \"{Path.GetFileName(targetPath)}\" cannot be replaced: it is read-only or open in another program. Nothing was saved.";
+    }
+
+    /// <summary>Whether the file can be changed now: opening it for writing finds a read-only file and a file open in another program before anything is touched.</summary>
+    internal static bool IsFree(string path)
+    {
         try
         {
-            // Opening it for writing finds a read-only file and a file open in another program before anything is written.
-            using var probe = new FileStream(targetPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            return "";
+            using var probe = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"The file \"{Path.GetFileName(targetPath)}\" cannot be replaced: it is read-only or open in another program. Nothing was saved.";
+            return false;
         }
     }
 

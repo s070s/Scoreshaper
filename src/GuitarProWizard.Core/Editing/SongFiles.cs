@@ -1,0 +1,166 @@
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What the musician has agreed to in the confirmation dialog; every answer starts as No.</summary>
+/// <param name="ReplaceExisting">Rename: a song with the new name may be replaced (it goes to the Recycle Bin).</param>
+/// <param name="ConfirmedForGood">A file may be gone for good; needed only on a drive without a Recycle Bin.</param>
+public sealed record FileAnswers(bool ReplaceExisting = false, bool ConfirmedForGood = false);
+
+/// <summary>"" in Problem when it worked, otherwise why not (then nothing was changed); Path is the song's file after the call.</summary>
+public sealed record FileChange(string Problem, string Path);
+
+/// <summary>
+/// Renames and deletes song files for the editor. A file that is replaced or deleted goes to the Recycle Bin, on a drive without one only
+/// after "for good" was confirmed. Every problem is one plain sentence and changes nothing. The caller asks the musician first.
+/// </summary>
+/// <param name="moveToRecycleBin">The Recycle Bin move (returns "" or why not); tests pass a fake.</param>
+/// <param name="hasRecycleBin">Whether the file's drive has a Recycle Bin; tests pass a fake.</param>
+/// <param name="isDemo">The Demo edition never renames or deletes.</param>
+public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Func<string, bool>? hasRecycleBin = null, bool? isDemo = null)
+{
+    private const string DemoMessage = "The Demo does not rename or delete songs. The full version does.";
+    private const string NoRecycleBinMessage = "This drive has no Recycle Bin, so the file would be gone for good. Nothing was changed.";
+
+    private readonly Func<string, string> moveOldFile = moveToRecycleBin ?? RecycleBin.Move;
+    private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
+    private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
+
+    /// <summary>The song's file under a new name in the same folder; the extension stays. Without ReplaceExisting a clash is refused.</summary>
+    public FileChange Rename(string path, string newName, FileAnswers? answers = null)
+    {
+        answers ??= new FileAnswers();
+        string extension = Path.GetExtension(path);
+        string name = newName.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? newName[..^extension.Length] : newName;
+        string newPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? "", name.Trim() + extension);
+        string problem = demo ? DemoMessage : CheckRename(path, name, newPath);
+        if (problem.Length == 0 && !SamePath(path, newPath) && File.Exists(newPath))
+        {
+            problem = CheckReplacing(newPath, answers);
+        }
+
+        if (problem.Length == 0)
+        {
+            problem = Move(path, newPath);
+        }
+
+        return new FileChange(problem, problem.Length == 0 ? newPath : path);
+    }
+
+    /// <summary>Moves the song's file to the Recycle Bin; on a drive without one it is deleted only with ConfirmedForGood.</summary>
+    public string Delete(string path, FileAnswers? answers = null)
+    {
+        if (demo)
+        {
+            return DemoMessage;
+        }
+
+        if (!File.Exists(path))
+        {
+            return "The file is not there any more. Nothing was changed.";
+        }
+
+        bool hasBin = driveHasRecycleBin(path);
+        if (!hasBin && answers?.ConfirmedForGood != true)
+        {
+            return NoRecycleBinMessage;
+        }
+
+        if (!SongSaver.IsFree(path))
+        {
+            return LockedMessage(path, "deleted");
+        }
+
+        string moved = hasBin ? moveOldFile(path) : DeleteForGood(path);
+        return moved.Length == 0 ? "" : $"The file \"{Path.GetFileName(path)}\" could not be deleted: {moved}";
+    }
+
+    /// <summary>The arguments for explorer.exe that open the file's folder with the file selected.</summary>
+    public static string ShowInFolder(string path) => $"/select,\"{Path.GetFullPath(path)}\"";
+
+    private static bool SamePath(string first, string second) =>
+        Path.GetFullPath(first).Equals(Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+
+    private static string LockedMessage(string path, string verb) =>
+        $"The file \"{Path.GetFileName(path)}\" cannot be {verb}: it is read-only or open in another program. Nothing was changed.";
+
+    private static string CheckRename(string path, string name, string newPath)
+    {
+        if (!File.Exists(path))
+        {
+            return "The file is not there any more. Nothing was changed.";
+        }
+
+        if (name.Trim().Length == 0)
+        {
+            return "Type a name for the song.";
+        }
+
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return $"A name cannot have these characters: {SettingsValidator.InvalidCharactersText}, \\ or /.";
+        }
+
+        if (newPath.Length > DragMidi.LongestPath)
+        {
+            return SongSaver.PathTooLongMessage;
+        }
+
+        return SongSaver.IsFree(path) ? "" : LockedMessage(path, "renamed");
+    }
+
+    /// <summary>The song that already has the new name: the musician must have agreed, and it must be free to go to the Recycle Bin.</summary>
+    private string CheckReplacing(string newPath, FileAnswers answers)
+    {
+        if (!answers.ReplaceExisting)
+        {
+            return $"A song named {Path.GetFileNameWithoutExtension(newPath)} already exists.";
+        }
+
+        if (!driveHasRecycleBin(newPath) && !answers.ConfirmedForGood)
+        {
+            return NoRecycleBinMessage;
+        }
+
+        if (!SongSaver.IsFree(newPath))
+        {
+            return LockedMessage(newPath, "replaced");
+        }
+
+        string moved = driveHasRecycleBin(newPath) ? moveOldFile(newPath) : "";
+        return moved.Length == 0 ? "" : $"The old file could not be moved to the Recycle Bin, so nothing was changed: {moved}";
+    }
+
+    private static string Move(string path, string newPath)
+    {
+        if (Path.GetFullPath(path) == newPath)
+        {
+            return "";
+        }
+
+        try
+        {
+            File.Move(path, newPath, overwrite: true);
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return $"The file \"{Path.GetFileName(path)}\" could not be renamed: the folder is read-only or the file is open in another program. Nothing was changed.";
+        }
+    }
+
+    private static string DeleteForGood(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return error.Message;
+        }
+    }
+}

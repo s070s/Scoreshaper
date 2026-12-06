@@ -164,7 +164,7 @@ public static class SettingsValidator
         return FileInsideThePath(fullPath);
     }
 
-    private const string InvalidCharactersText = "< > : \" | ? *";
+    internal const string InvalidCharactersText = "< > : \" | ? *";
 
     /// <summary>A file where a folder is needed ("C:\notes.txt\out"), or "" when the first folder that exists is a folder.</summary>
     private static string FileInsideThePath(string fullPath)
