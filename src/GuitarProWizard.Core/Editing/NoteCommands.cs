@@ -100,7 +100,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         return highest + 1;
     }
 
-    protected static void NumberNotes(Beat beat)
+    internal static void NumberNotes(Beat beat)
     {
         for (int index = 0; index < beat.Notes.Count; index++)
         {
@@ -108,8 +108,29 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
     }
 
+    /// <summary>
+    /// Puts the notes of one beat on new strings with new frets. The beat finds notes by string, so every note is taken
+    /// out before its string changes and put back after (two notes may swap strings).
+    /// </summary>
+    internal static void PlaceNotes(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> moves)
+    {
+        foreach (var move in moves)
+        {
+            beat.RemoveNote(move.Note);
+        }
+
+        foreach (var (note, stringNumber, fret) in moves)
+        {
+            note.String = stringNumber;
+            note.Fret = fret;
+            beat.AddNote(note);
+        }
+
+        NumberNotes(beat);
+    }
+
     /// <summary>Voice.Finish (done by BarRules) leaves the bar's own flags (empty, filled voices) as they were; Bar.Finish brings them up to date.</summary>
-    private static void RefreshBars(IEnumerable<Bar> bars)
+    internal static void RefreshBars(IEnumerable<Bar> bars)
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         foreach (var bar in bars)
@@ -205,12 +226,7 @@ public sealed class MoveNoteCommand : NoteCommand
             return;
         }
 
-        // The beat finds notes by string, so take the note out before its string changes and put it back after.
-        beat.RemoveNote(note);
-        note.String = toString;
-        note.Fret = fret;
-        beat.AddNote(note);
-        NumberNotes(beat);
+        PlaceNotes(beat, [(note, toString, fret)]);
     }
 }
 

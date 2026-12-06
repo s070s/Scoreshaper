@@ -65,6 +65,9 @@ public static class BarRules
         return "";
     }
 
+    /// <summary>The staff's fret count: the song-wide highest fret, less the capo (as Repitcher.FretLimit counts it).</summary>
+    internal static int HighestFret(Staff staff) => MusicLimits.HighestFret - (int)staff.Capo;
+
     /// <summary>Every voice of the song that is shorter or longer than its bar. For opened songs: reports only.</summary>
     public static List<BarLengthProblem> FindLengthProblems(Score score)
     {
@@ -129,8 +132,7 @@ public static class BarRules
             return $"this track has no string {note.String}.";
         }
 
-        // The staff's fret count: the song-wide highest fret, less the capo (as Repitcher.FretLimit counts it).
-        int highestFret = MusicLimits.HighestFret - (int)staff.Capo;
+        int highestFret = HighestFret(staff);
         if (note.Fret < 0 || note.Fret > highestFret)
         {
             return $"fret {note.Fret} cannot be played; frets go from 0 to {highestFret}.";

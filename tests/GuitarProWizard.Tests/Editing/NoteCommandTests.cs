@@ -8,25 +8,25 @@ namespace GuitarProWizard.Tests.Editing;
 public class NoteCommandTests
 {
     // alphaTab numbers strings from the lowest (1); alphaTex writes them from the highest, so "0.6" is string 1 here.
-    private const int LowestString = 1;
-    private const int SecondLowestString = 2;
-    private const int FourthLowestString = 4;
+    internal const int LowestString = 1;
+    internal const int SecondLowestString = 2;
+    internal const int FourthLowestString = 4;
 
-    private const string TwoBars = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
+    internal const string TwoBars = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
 
-    private static BeatPosition Beat(int bar, int beat) => new(0, 0, bar, 0, beat);
+    internal static BeatPosition Beat(int bar, int beat) => new(0, 0, bar, 0, beat);
 
-    private static string Song(string bars) => "\\title \"T\" . :4 " + bars;
+    internal static string Song(string bars) => "\\title \"T\" . :4 " + bars;
 
     /// <summary>Proves one command on a fresh song: saved and reopened as expected, MIDI saves, undo gives the same content.</summary>
-    private static void AssertProven(string song, Func<IEditCommand> command, string expectedBars)
+    internal static void AssertProven(string song, Func<IEditCommand> command, string expectedBars)
     {
         EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), command(), Song(expectedBars));
         EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), command());
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), command());
     }
 
-    private static void AssertRefused(string song, IEditCommand command, string sentence)
+    internal static void AssertRefused(string song, IEditCommand command, string sentence)
     {
         var score = TestSongs.FromAlphaTex(song);
         var before = EditTestHelper.SavedContent(score);
