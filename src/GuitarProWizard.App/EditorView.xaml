@@ -62,10 +62,10 @@
         <TextBlock Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
         <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
-                   SmallChange="1" LargeChange="8" AutomationProperties.Name="Scroll the music"
+                   SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
                    Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />
         <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
-                   SmallChange="1" LargeChange="8" AutomationProperties.Name="Scroll the music sideways"
+                   SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
                    Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
       </Grid>
     </Grid>

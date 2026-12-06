@@ -63,6 +63,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private int scrollMaximum;
 
+    /// <summary>How many bars are in view: the scroll bar's thumb size and its page step.</summary>
+    [ObservableProperty]
+    private int barsInView = 1;
+
     [ObservableProperty]
     private int scrollValue;
 
@@ -269,6 +273,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ScrollValue = screen.FirstBar;
         isUpdatingScroll = false;
         ShowFrame();
+        var placed = screen.Placed;
+        BarsInView = placed.Count == 0 ? 1 : placed[^1].Line.LastBar - placed[0].Line.FirstBar + 1;
     }
 
     private void ShowFrame()
