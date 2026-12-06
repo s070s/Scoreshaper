@@ -341,8 +341,7 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 ## 8. Release checklist
 
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
-- [ ] `pwsh release/make-release.ps1` – all tests pass, zip made (or download the zip from the green
-      GitHub build of that commit: Actions → Build → ScoreShaper-win-x64)
+- [ ] `pwsh release/make-release.ps1` – all tests pass, zip made (there is no GitHub build; every check runs on this PC)
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)
 - [ ] Screenshots and covers up to date (`pwsh release/make-images.ps1` after new screenshots)
 - [ ] Store pages filled in, prices and launch code set

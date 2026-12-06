@@ -312,7 +312,7 @@ out from the speed and variety of the busiest track.
 
 ## Presets
 
-ScoreShaper comes with 40 presets in groups: **Practice parts**, **Leave out repeated music**, **Whole songs**,
+ScoreShaper comes with 40 presets in groups: **Practice parts**, **Print sheets**, **Leave out repeated music**, **Whole songs**,
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does. Presets are named by the result you get.
 
