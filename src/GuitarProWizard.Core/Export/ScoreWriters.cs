@@ -83,7 +83,50 @@ public static class MidiWriter
         var handler = new AlphaSynthMidiFileHandler(midiFile, true);
         var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
         generator.Generate();
-        return MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
+        AddConductorTrack(midiFile);
+        byte[] bytes = MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
+        return MidiTrackNamer.Name(bytes, TrackNamesByChannel(score));
+    }
+
+    /// <summary>
+    /// Moves the song's tempo and time signatures into a first track of their own, the usual layout. alphaTab puts them
+    /// in the first instrument's track, and music programs then show that track's name as the song title instead.
+    /// </summary>
+    private static void AddConductorTrack(MidiFile midiFile)
+    {
+        if (midiFile.Tracks.Count == 0)
+        {
+            return;
+        }
+
+        var firstTrack = midiFile.Tracks[0];
+        var songEvents = firstTrack.Events.Where(midiEvent => midiEvent is TempoChangeEvent or TimeSignatureEvent).ToList();
+        if (songEvents.Count == 0)
+        {
+            return;
+        }
+
+        var conductor = new MidiTrack();
+        foreach (var songEvent in songEvents)
+        {
+            firstTrack.Events.Remove(songEvent);
+            conductor.Events.Add(songEvent);
+        }
+
+        midiFile.Tracks.Insert(0, conductor);
+    }
+
+    /// <summary>Each score track's name under both MIDI channels it plays on (the second one carries its bends).</summary>
+    private static Dictionary<int, string> TrackNamesByChannel(Score score)
+    {
+        var names = new Dictionary<int, string>();
+        foreach (var track in score.Tracks)
+        {
+            names.TryAdd((int)track.PlaybackInfo.PrimaryChannel, track.Name);
+            names.TryAdd((int)track.PlaybackInfo.SecondaryChannel, track.Name);
+        }
+
+        return names;
     }
 
     /// <summary>

@@ -6,6 +6,8 @@ Next version (not released yet)
   Pro gets a MIDI made in the folder "MIDI for dragging" inside the save folder. Ctrl+C, or right-click and "Copy as
   MIDI", then paste does the same. Parts that cannot be dragged are left out and a line says why. The results table
   now lets you select several rows.
+- MIDI files now carry each track's name (as in Guitar Pro), so your music program shows "Lead Guitar" or "Bass"
+  instead of "Track 1"; the tempo and time signature sit in a first track of their own, as music programs expect.
 
 1.2.4 (2026-11)
 - The Demo no longer names a price (its notice, the Buy button tooltip and the quick start): the itch.io page shows

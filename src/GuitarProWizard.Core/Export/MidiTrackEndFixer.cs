@@ -95,7 +95,7 @@ public static class MidiTrackEndFixer
         return output.ToArray();
     }
 
-    private static (long Value, int Next) ReadVariableLength(byte[] bytes, int position)
+    internal static (long Value, int Next) ReadVariableLength(byte[] bytes, int position)
     {
         long value = 0;
         while (position < bytes.Length)
@@ -111,7 +111,7 @@ public static class MidiTrackEndFixer
         return (value, position);
     }
 
-    private static void WriteVariableLength(Stream output, long value)
+    internal static void WriteVariableLength(Stream output, long value)
     {
         var parts = new Stack<byte>();
         parts.Push((byte)(value & 0x7F));
@@ -126,10 +126,10 @@ public static class MidiTrackEndFixer
         }
     }
 
-    private static int ReadBigEndian(byte[] bytes, int position) =>
+    internal static int ReadBigEndian(byte[] bytes, int position) =>
         (bytes[position] << 24) | (bytes[position + 1] << 16) | (bytes[position + 2] << 8) | bytes[position + 3];
 
-    private static void WriteBigEndian(Stream output, int value)
+    internal static void WriteBigEndian(Stream output, int value)
     {
         output.WriteByte((byte)(value >> 24));
         output.WriteByte((byte)(value >> 16));
