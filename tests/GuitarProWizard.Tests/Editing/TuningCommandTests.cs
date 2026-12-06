@@ -161,4 +161,19 @@ public class TuningCommandTests
         Assert.Equal(pitches, Pitches(score));
         AssertRefused(Song, new SetNotationAtCapoCommand(true), "No track has a capo.");
     }
+
+    [Fact]
+    public void NotationAtCapo_FollowsALaterCapoChangeAndUndoGoesBack()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\capo 2 :4 3.6 0.5 0.1 r |");
+        double soundingShift = score.Tracks[0].Staves[0].DisplayTranspositionPitch;
+        Assert.True(new SetNotationAtCapoCommand(true).Apply(score).Success);
+        var moveCapo = new SetCapoCommand(0, 4, TuningKeep.Frets);
+
+        Assert.True(moveCapo.Apply(score).Success);
+        Assert.Equal(soundingShift - 4, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+
+        moveCapo.Undo(score);
+        Assert.Equal(soundingShift - 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+    }
 }

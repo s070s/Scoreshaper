@@ -28,6 +28,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     private BeatSnapshot? snapshot;
     private Tuning? oldTuning;
     private double oldCapo;
+    private double oldShift;
 
     public string Description => keep == TuningKeep.Sound ? "Change tuning and keep the sound" : "Change tuning and keep the frets";
 
@@ -60,7 +61,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 
         var soundBefore = beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => (int)note.RealValue);
         snapshot = BeatSnapshot.Take(beats);
-        (oldTuning, oldCapo) = (staff.StringTuning, staff.Capo);
+        (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);
         if (placements is not null)
         {
             Repitcher.ApplyPlacements(staff, placements, 0);
@@ -175,14 +176,22 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 
     private static void SetStaff(Staff staff, Tuning tuning, double newCapo)
     {
+        // A staff written as played at the capo (SetNotationAtCapoCommand) follows the new capo, so it keeps showing the hand's shapes.
+        double soundingShift = TrackLayout.DisplayShift((int)staff.Track.PlaybackInfo.Program);
+        bool writtenAtCapo = staff.Capo > 0 && staff.DisplayTranspositionPitch == soundingShift - staff.Capo;
         staff.StringTuning = tuning;
         staff.Capo = newCapo;
+        if (writtenAtCapo)
+        {
+            staff.DisplayTranspositionPitch = soundingShift - newCapo;
+        }
     }
 
     private void Revert(Staff staff)
     {
         snapshot!.Restore();
         SetStaff(staff, oldTuning!, oldCapo);
+        staff.DisplayTranspositionPitch = oldShift;
         BarRules.Finish(snapshot.Bars);
     }
 }
