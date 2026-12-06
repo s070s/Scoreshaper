@@ -173,7 +173,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             .SelectMany(bar => bar.Voices).SelectMany(other => other.Beats).Select(beat => beat.Id).DefaultIfEmpty(-1).Max() + 1;
     }
 
-    protected static void Renumber(Voice voice, int fromIndex)
+    protected internal static void Renumber(Voice voice, int fromIndex)
     {
         for (int next = fromIndex; next < voice.Beats.Count; next++)
         {

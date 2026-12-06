@@ -294,3 +294,180 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
     private static bool IsEmpty(Score score, int barIndex) =>
         BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[barIndex].Voices).SelectMany(voice => voice.Beats).All(beat => beat.Notes.Count == 0);
 }
+
+/// <summary>
+/// Sets, replaces or removes (the bar takes the signature before it) the time signature at a bar, for every track. It
+/// holds from that bar until the next bar with another signature. A voice that holds notes and is longer than the new
+/// bar refuses the change; shorter voices get rests at the end; a voice of rests only is made again for the new length.
+/// </summary>
+public sealed class TimeSignatureCommand : IEditCommand
+{
+    private const int MostBeats = 32;
+    private static readonly int[] Units = [1, 2, 4, 8, 16, 32];
+
+    /// <summary>The ready choices of the editor; any other beats and unit (checked in Apply) is the custom choice.</summary>
+    public static readonly IReadOnlyList<(int Beats, int Unit)> Presets = [(2, 4), (3, 4), (4, 4), (6, 8), (12, 8)];
+
+    private readonly int barIndex;
+    private readonly int beats;
+    private readonly int unit;
+    private readonly bool remove;
+    private List<(MasterBar MasterBar, double Beats, double Unit, bool IsCommon)> oldSignatures = [];
+    private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
+
+    public TimeSignatureCommand(int barIndex, int beats, int unit)
+    {
+        this.barIndex = barIndex;
+        this.beats = beats;
+        this.unit = unit;
+    }
+
+    private TimeSignatureCommand(int barIndex)
+    {
+        this.barIndex = barIndex;
+        remove = true;
+    }
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => remove ? "Remove time signature" : $"Set time signature {beats}/{unit}";
+
+    /// <summary>The bar takes the time signature of the bar before it.</summary>
+    public static TimeSignatureCommand Remove(int barIndex) => new(barIndex);
+
+    public EditResult Apply(Score score)
+    {
+        if (barIndex < 0 || barIndex >= score.MasterBars.Count)
+        {
+            return EditResult.Refused("There is no such bar in this song.");
+        }
+
+        if (remove && barIndex == 0)
+        {
+            return EditResult.Refused("The first bar needs a time signature.");
+        }
+
+        var source = remove ? score.MasterBars[barIndex - 1] : null;
+        int newBeats = source is null ? beats : (int)source.TimeSignatureNumerator;
+        int newUnit = source is null ? unit : (int)source.TimeSignatureDenominator;
+        if (newBeats < 1 || newBeats > MostBeats || !Units.Contains(newUnit))
+        {
+            return EditResult.Refused($"A time signature has 1 to {MostBeats} beats of a whole, half, quarter, 8th, 16th or 32nd note.");
+        }
+
+        var run = FindRun(score);
+        if (run.All(masterBar => masterBar.TimeSignatureNumerator == newBeats && masterBar.TimeSignatureDenominator == newUnit))
+        {
+            return EditResult.Refused(remove ? $"Bar {barIndex + 1} has no time signature of its own." : $"Bar {barIndex + 1} has this time signature already.");
+        }
+
+        int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
+        string problem = CheckFit(run, newTicks, newUnit);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
+        oldVoices = VoicesOf(run).Select(voice => (voice, voice.Beats.ToList())).ToList();
+        foreach (var masterBar in run)
+        {
+            masterBar.TimeSignatureNumerator = newBeats;
+            masterBar.TimeSignatureDenominator = newUnit;
+            masterBar.TimeSignatureCommon = false;
+        }
+
+        BarLayout.Relink(score);
+        foreach (var voice in VoicesOf(run))
+        {
+            FitVoice(voice, newTicks);
+        }
+
+        var bars = run.SelectMany(masterBar => BarLayout.StavesOf(score).Select(staff => staff.Bars[(int)masterBar.Index])).ToList();
+        BarLayout.Settle(score, barIndex, run.Count);
+        string barProblem = BarRules.Check(bars);
+        if (barProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(barProblem);
+        }
+
+        return EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (masterBar, oldBeats, oldUnit, isCommon) in oldSignatures)
+        {
+            masterBar.TimeSignatureNumerator = oldBeats;
+            masterBar.TimeSignatureDenominator = oldUnit;
+            masterBar.TimeSignatureCommon = isCommon;
+        }
+
+        foreach (var (voice, oldBeats) in oldVoices)
+        {
+            voice.Beats.Clear();
+            foreach (var beat in oldBeats)
+            {
+                voice.Beats.Add(beat);
+            }
+
+            RhythmCommand.Renumber(voice, 0);
+        }
+
+        BarLayout.Settle(score, barIndex, oldSignatures.Count);
+    }
+
+    /// <summary>The master bars from the bar to the next bar with another time signature.</summary>
+    private List<MasterBar> FindRun(Score score)
+    {
+        var first = score.MasterBars[barIndex];
+        var run = new List<MasterBar> { first };
+        foreach (var masterBar in score.MasterBars.Skip(barIndex + 1))
+        {
+            bool same = masterBar.TimeSignatureNumerator == first.TimeSignatureNumerator && masterBar.TimeSignatureDenominator == first.TimeSignatureDenominator;
+            if (!same)
+            {
+                break;
+            }
+
+            run.Add(masterBar);
+        }
+
+        return run;
+    }
+
+    private static IEnumerable<Voice> VoicesOf(List<MasterBar> run) =>
+        run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty);
+
+    private static string CheckFit(List<MasterBar> run, int newTicks, int newUnit)
+    {
+        foreach (var masterBar in run)
+        {
+            var tooLong = VoicesOf([masterBar]).Where(voice => !IsRestsOnly(voice)).Select(voice => voice.CalculateDuration()).Where(ticks => Math.Round(ticks) > newTicks);
+            if (tooLong.Any())
+            {
+                int heldBeats = (int)Math.Ceiling(tooLong.Max() / (BeatChunker.TicksPerWhole / newUnit));
+                return $"Bar {masterBar.Index + 1} holds {heldBeats} beats: shorten it first.";
+            }
+        }
+
+        return "";
+    }
+
+    private static bool IsRestsOnly(Voice voice) => voice.Beats.All(beat => beat.Notes.Count == 0);
+
+    /// <summary>A voice of rests is made again for the new length; a voice with notes gets rests at its end when the bar is longer now.</summary>
+    private static void FitVoice(Voice voice, int newTicks)
+    {
+        if (IsRestsOnly(voice))
+        {
+            voice.Beats.Clear();
+        }
+
+        int gap = newTicks - (int)Math.Round(voice.Beats.Count == 0 ? 0 : voice.CalculateDuration());
+        foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
+        {
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+        }
+    }
+}
