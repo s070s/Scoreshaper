@@ -1,0 +1,142 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>A voice of an opened song whose length is not the bar's length (shown with a red mark, never changed).</summary>
+public sealed record BarLengthProblem(int TrackIndex, int StaffIndex, int BarIndex, int VoiceIndex, double ActualTicks, double ExpectedTicks)
+{
+    public bool IsTooLong => ActualTicks > ExpectedTicks;
+}
+
+/// <summary>What a bar must be after every edit: not longer than its time signature, every note playable.</summary>
+public static class BarRules
+{
+    // alphaTab counts time in ticks as whole numbers held in doubles; one tick of slack covers rounding in tuplets.
+    private const double TickTolerance = 1;
+
+    /// <summary>Finishes only the given bars again (voice by voice), so beats, durations and links are right after a change.</summary>
+    public static void Finish(IEnumerable<Bar> bars)
+    {
+        var settings = ScoreReader.CreateAlphaTabSettings();
+        foreach (var voice in bars.SelectMany(bar => bar.Voices))
+        {
+            voice.Finish(settings);
+        }
+    }
+
+    /// <summary>
+    /// The last step of every command's Apply: finish and check the changed bars. A failed check puts the beats of the
+    /// snapshot back and returns the refusal sentence.
+    /// </summary>
+    public static EditResult FinishAndCheck(BeatSnapshot snapshot)
+    {
+        var bars = snapshot.Bars;
+        Finish(bars);
+        string problem = Check(bars);
+        if (problem.Length == 0)
+        {
+            return EditResult.Done(snapshot.BarIndexes);
+        }
+
+        snapshot.Restore();
+        Finish(bars);
+        return EditResult.Refused(problem);
+    }
+
+    /// <summary>"" when every bar is fine, else one plain sentence about the first problem.</summary>
+    public static string Check(IEnumerable<Bar> bars)
+    {
+        foreach (var bar in bars)
+        {
+            string problem = CheckLength(bar);
+            if (problem.Length == 0)
+            {
+                problem = CheckNotes(bar);
+            }
+
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>Every voice of the song that is shorter or longer than its bar. For opened songs: reports only.</summary>
+    public static List<BarLengthProblem> FindLengthProblems(Score score)
+    {
+        var problems = new List<BarLengthProblem>();
+        foreach (var track in score.Tracks)
+        {
+            foreach (var staff in track.Staves)
+            {
+                problems.AddRange(staff.Bars.SelectMany(bar => LengthProblems(bar)));
+            }
+        }
+
+        return problems;
+    }
+
+    private static IEnumerable<BarLengthProblem> LengthProblems(Bar bar)
+    {
+        double expected = bar.MasterBar.CalculateDuration();
+        foreach (var voice in bar.Voices.Where(voice => !voice.IsEmpty))
+        {
+            double actual = voice.CalculateDuration();
+            if (Math.Abs(actual - expected) > TickTolerance)
+            {
+                yield return new BarLengthProblem(
+                    (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)voice.Index, actual, expected);
+            }
+        }
+    }
+
+    private static string CheckLength(Bar bar)
+    {
+        bool tooLong = LengthProblems(bar).Any(problem => problem.IsTooLong);
+        return tooLong ? $"Bar {bar.Index + 1} is full: shorten a note first." : "";
+    }
+
+    private static string CheckNotes(Bar bar)
+    {
+        var staff = bar.Staff;
+        var notes = bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion);
+        foreach (var note in notes)
+        {
+            string problem = NoteProblem(note, staff);
+            if (problem.Length > 0)
+            {
+                return $"Bar {bar.Index + 1}: {problem}";
+            }
+        }
+
+        return "";
+    }
+
+    private static string NoteProblem(Note note, Staff staff)
+    {
+        if (!staff.IsStringed)
+        {
+            return "";
+        }
+
+        int stringCount = staff.Tuning.Count;
+        if (note.String < 1 || note.String > stringCount)
+        {
+            return $"this track has no string {note.String}.";
+        }
+
+        // The staff's fret count: the song-wide highest fret, less the capo (as Repitcher.FretLimit counts it).
+        int highestFret = MusicLimits.HighestFret - (int)staff.Capo;
+        if (note.Fret < 0 || note.Fret > highestFret)
+        {
+            return $"fret {note.Fret} cannot be played; frets go from 0 to {highestFret}.";
+        }
+
+        bool inRange = note.RealValue >= MusicLimits.LowestMidiNumber && note.RealValue <= MusicLimits.HighestMidiNumber;
+        return inRange ? "" : $"a note is outside the pitch range {MusicLimits.LowestMidiNumber}-{MusicLimits.HighestMidiNumber}.";
+    }
+}

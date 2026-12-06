@@ -1,0 +1,98 @@
+using System.IO.Compression;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>A command for tests: runs the given change on one beat of the first staff's first voice.</summary>
+public sealed class TestEditCommand(int trackIndex, int barIndex, int beatIndex, Action<Beat> change, string description) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    public string Description => description;
+
+    public EditResult Apply(Score score)
+    {
+        var beat = score.Tracks[trackIndex].Staves[0].Bars[barIndex].Voices[0].Beats[beatIndex];
+        snapshot = BeatSnapshot.Take([beat]);
+        change(beat);
+        return BarRules.FinishAndCheck(snapshot);
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+    }
+}
+
+/// <summary>Save, reopen and compare for edit tests: what the editor shows must be what the saved file holds.</summary>
+public static class EditTestHelper
+{
+    /// <summary>Applies the command, saves as Guitar Pro, reopens, and compares note by note with the expected alphaTex song.</summary>
+    public static void AssertSavedAs(Score score, IEditCommand command, string expectedAlphaTex)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+
+        var expected = TestSongs.FromAlphaTex(expectedAlphaTex);
+        var content = new ExpectedContent(expected.MasterBars.Count, expected.Tracks.Count, ScoreFacts.CountNotes(expected));
+        string problem = OutputValidator.CheckGuitarPro(GuitarProWriter.ToBytes(score), content, out var reopened);
+        Assert.Equal("", problem);
+        Assert.Equal(NoteFacts(expected), NoteFacts(reopened!));
+    }
+
+    /// <summary>Applies the command and checks that the song still saves as a MIDI file that opens.</summary>
+    public static void AssertSavesAsMidi(Score score, IEditCommand command)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", OutputValidator.CheckMidi(MidiWriter.ToBytes(score)));
+    }
+
+    /// <summary>Applies and undoes the command; the saved Guitar Pro content must be the same as before.</summary>
+    public static void AssertUndoRestoresBytes(Score score, IEditCommand command)
+    {
+        var before = SavedContent(score);
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        command.Undo(score);
+        Assert.Equal(before, SavedContent(score));
+    }
+
+    /// <summary>
+    /// The saved Guitar Pro file as its zip entries (name, content). The zip headers hold the save time, so two saves
+    /// of the same song differ in their bytes; the content of the entries is what must stay the same.
+    /// </summary>
+    public static Dictionary<string, string> SavedContent(Score score)
+    {
+        using var zip = new ZipArchive(new MemoryStream(GuitarProWriter.ToBytes(score)));
+        var content = new Dictionary<string, string>();
+        foreach (var entry in zip.Entries)
+        {
+            using var reader = new StreamReader(entry.Open());
+            content[entry.FullName] = reader.ReadToEnd();
+        }
+
+        return content;
+    }
+
+    /// <summary>Every note with its place, string, fret, sounding pitch and length.</summary>
+    public static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score)
+    {
+        var facts = new List<(int, int, int, int, double, double, double, int)>();
+        foreach (var track in score.Tracks)
+        {
+            foreach (var voice in track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices))
+            {
+                facts.AddRange(voice.Beats.SelectMany(beat => beat.Notes.Select(note =>
+                    ((int)track.Index, (int)voice.Bar.Index, (int)voice.Index, (int)beat.Index, note.String, note.Fret, note.RealValue, (int)beat.Duration))));
+            }
+        }
+
+        return facts;
+    }
+}
