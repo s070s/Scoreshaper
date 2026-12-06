@@ -62,6 +62,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new TupletCommand(At(0, 1, 2), 3, 2)),
         OnThreeTracks(() => new InsertBarsCommand(1, 1)),
         OnThreeTracks(() => new DeleteBarsCommand(1, 1)),
+        OnThreeTracks(() => new EntryCommand([RestCommand.ToRest(At(0), Duration.Eighth), new SetFretCommand(Beat(0, 0), 1, 5)])),
         new Case(EmptyEnd, score => TrimEmptyEndCommand.For(score)),
         OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
         OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),
