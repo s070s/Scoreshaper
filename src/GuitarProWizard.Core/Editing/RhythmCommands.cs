@@ -159,14 +159,14 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
     }
 
-    protected static void InsertRest(Voice voice, int index, Duration duration, int dots)
+    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
     {
         voice.Beats.Insert(index, new Beat { Voice = voice, Duration = duration, Dots = dots, Id = NextBeatId(voice) });
         Renumber(voice, index);
     }
 
     /// <summary>alphaTab numbers new beats from one shared counter that opening any song resets; the saved file needs every id once, so take the next free one.</summary>
-    private static double NextBeatId(Voice voice)
+    internal static double NextBeatId(Voice voice)
     {
         var score = voice.Bar.Staff.Track.Score;
         return score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
