@@ -298,6 +298,245 @@
         <Setter Property="Padding" Value="0" />
       </Style>
 
+      <!--
+        Design system growth 1 (UX-PROPOSAL 5). Seven parts, each built once and reused. All are keyed (no implicit style), so nothing
+        that exists changes. Colours come from the theme (DynamicResource), so light and dark mode both work.
+      -->
+
+      <!--
+        Score colours (the music in the editor). Notes in the text colour, staff lines in the secondary grey. The theme has no
+        amber and no accent at 14 %, so each of those exists once for light and once for dark; App.xaml.cs copies the pair
+        that matches Windows to the plain key (ScoreUnsureBrush, ScorePlayingBrush, ScoreCursorBoxBrush, ScoreCursorFillBrush)
+        at start and whenever the Windows light or dark setting changes. Use the plain keys with DynamicResource.
+        The accent pair is what the theme itself uses for its main accent: Dark1 in light mode, Light2 in dark mode.
+      -->
+      <SolidColorBrush x:Key="ScoreNoteBrush" Color="{DynamicResource TextFillColorPrimary}" />
+      <SolidColorBrush x:Key="ScoreStaffLineBrush" Color="{DynamicResource TextFillColorSecondary}" />
+      <SolidColorBrush x:Key="ScoreAccentLightBrush" Color="{DynamicResource SystemAccentColorDark1}" />
+      <SolidColorBrush x:Key="ScoreAccentDarkBrush" Color="{DynamicResource SystemAccentColorLight2}" />
+      <SolidColorBrush x:Key="ScoreCursorFillLightBrush" Color="{DynamicResource SystemAccentColorDark1}" Opacity="0.14" />
+      <SolidColorBrush x:Key="ScoreCursorFillDarkBrush" Color="{DynamicResource SystemAccentColorLight2}" Opacity="0.14" />
+      <!-- Unsure notes: the two fixed amber values (light 5.9:1 on white, dark 7.5:1 on its tint). -->
+      <SolidColorBrush x:Key="ScoreUnsureLightBrush" Color="#9A5100" />
+      <SolidColorBrush x:Key="ScoreUnsureDarkBrush" Color="#FFB547" />
+      <system:Double x:Key="ScoreCursorBoxThickness">1.5</system:Double>
+
+      <!-- Rail item (a RadioButton: one item on, arrow keys move it). Content = the word (12 px), Tag = the icon code (18 px). 64 x 56 in a 76-px rail; the active item has a 3-px accent bar on its left. -->
+      <Style x:Key="RailItem" TargetType="RadioButton">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Grid Background="Transparent">
+                <Border x:Name="Surface" CornerRadius="{StaticResource ControlRadius}" Background="Transparent" />
+                <Rectangle x:Name="Bar" Width="3" Margin="0,18" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Visibility="Collapsed"
+                           Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <app:IconText Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="18" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <ContentPresenter HorizontalAlignment="Center" />
+                </StackPanel>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                  <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Toggle button for the editor toolbar: 32 x 32, Content = the icon code. On = accent tint with a 1-px accent outline. Put the shortcut in the tooltip where it is used. -->
+      <Style x:Key="ToolbarToggle" TargetType="ToggleButton">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <app:IconText Text="{Binding}" FontFamily="{StaticResource IconFont}" FontSize="16" />
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Grid>
+                <Border x:Name="Surface" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" />
+                <Border x:Name="Tint" CornerRadius="{StaticResource ControlRadius}" IsHitTestVisible="False" Opacity="0.14" Visibility="Collapsed"
+                        Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!--
+        Segmented control (Tab / Staff, speed, Look): a ListBox in one row, 28 px high, one choice on. The standard ListBox keys do
+        the work (Left and Right arrow move the choice, no code). Use it with plain ListBoxItem children and a SelectedIndex:
+        <ListBox Style="{StaticResource SegmentedControl}"><ListBoxItem Content="Tab" />...
+      -->
+      <Style x:Key="SegmentedItem" TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+              <!-- The left line is the divider; the first item's one is pushed under the outer outline and cut off. -->
+              <Border x:Name="Surface" Margin="-1,0,0,0" BorderThickness="1,0,0,0" Background="Transparent"
+                      BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                <Grid>
+                  <Border x:Name="Tint" Opacity="0.14" Visibility="Collapsed" IsHitTestVisible="False" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
+                  <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="SegmentedControl" TargetType="ListBox">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SegmentedItem}" />
+        <Setter Property="ItemsPanel">
+          <Setter.Value>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ListBox">
+              <Border CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" SnapsToDevicePixels="True"
+                      BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                <Grid ClipToBounds="True">
+                  <ItemsPresenter />
+                </Grid>
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!--
+        Status pill: 22 px high, a coloured dot and a word (Content). Plain StatusPill = grey, for Working and Skipped; the
+        three coloured ones use the theme's status colours: green Done, red Failed, amber Check.
+      -->
+      <Style x:Key="StatusPill" TargetType="ContentControl">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBackgroundBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ContentControl">
+              <Border CornerRadius="11" Padding="9,0" Background="{TemplateBinding Background}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" />
+                  <ContentPresenter VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="StatusPillDone" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+      </Style>
+
+      <Style x:Key="StatusPillFailed" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+      </Style>
+
+      <Style x:Key="StatusPillCheck" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+      </Style>
+
+      <!-- Key cap (Shortcuts window, buttons): 22 px high, 1-px outline with a 2-px lower border. Content = the key. -->
+      <Style x:Key="KeyCap" TargetType="ContentControl">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ContentControl">
+              <Border CornerRadius="{StaticResource ControlRadius}" BorderThickness="1,1,1,2" Padding="6,0"
+                      BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Large number (Audio result): a 28-px semibold number over a 12-px line. Use LargeNumber on the number and LargeNumberLabel on the line under it. -->
+      <Style x:Key="LargeNumber" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="LineHeight" Value="32" />
+      </Style>
+
+      <Style x:Key="LargeNumberLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Style>
+
       <!-- Small rounded label for the Successful / Failed / Skipped counts. -->
       <Style x:Key="CountChip" TargetType="Border">
         <Setter Property="CornerRadius" Value="12" />

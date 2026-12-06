@@ -3,11 +3,14 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.Core.Settings;
+using Microsoft.Win32;
 
 namespace GuitarProWizard.App;
 
 public partial class App : Application
 {
+    private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
     private bool isShowingProblem;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -23,7 +26,28 @@ public partial class App : Application
             CrashLog.Write(eventArgs.Exception, "background task");
             eventArgs.SetObserved();
         };
+        UseScoreColoursOfWindowsTheme();
+        SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(UseScoreColoursOfWindowsTheme);
         base.OnStartup(e);
+    }
+
+    /// <summary>
+    /// The theme has no amber and no accent at 14 %, so App.xaml holds each score colour for light and for dark. This
+    /// copies the pair that matches the Windows light or dark setting (the one the theme follows) to the plain key.
+    /// </summary>
+    private void UseScoreColoursOfWindowsTheme()
+    {
+        string suffix = WindowsAppsUseDarkTheme() ? "Dark" : "Light";
+        Resources["ScoreUnsureBrush"] = Resources[$"ScoreUnsure{suffix}Brush"];
+        Resources["ScorePlayingBrush"] = Resources[$"ScoreAccent{suffix}Brush"];
+        Resources["ScoreCursorBoxBrush"] = Resources[$"ScoreAccent{suffix}Brush"];
+        Resources["ScoreCursorFillBrush"] = Resources[$"ScoreCursorFill{suffix}Brush"];
+    }
+
+    private static bool WindowsAppsUseDarkTheme()
+    {
+        using RegistryKey? personalizeKey = Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
+        return personalizeKey?.GetValue("AppsUseLightTheme") is 0;
     }
 
     /// <summary>
