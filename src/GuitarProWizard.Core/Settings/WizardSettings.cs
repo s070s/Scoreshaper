@@ -25,13 +25,27 @@ public sealed class WizardSettings
     public SheetSettings Sheets { get; set; } = new();
     public RunSettings Run { get; set; } = new();
 
+    /// <summary>Names of the teaching tips already shown, so each one appears once. Old settings files have none and load an empty list.</summary>
+    public List<string> SeenTips { get; set; } = [];
+
+    public bool HasSeenTip(string tipName) => SeenTips.Contains(tipName);
+
+    /// <summary>Records that a tip was shown (once; a second call changes nothing).</summary>
+    public void MarkTipSeen(string tipName)
+    {
+        if (!HasSeenTip(tipName))
+        {
+            SeenTips.Add(tipName);
+        }
+    }
+
     /// <summary>
     /// False when a hand-edited settings file left out a section, list or text (it reads as null), which the app
     /// cannot use; such a file counts as damaged.
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips];
         if (sections.Any(section => section == null))
         {
             return false;

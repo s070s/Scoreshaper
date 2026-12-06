@@ -537,6 +537,228 @@
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
       </Style>
 
+      <!--
+        Design system growth 2 (UX-PROPOSAL 5): teaching tip, toast, right-click menu, file tree, stage list. Keyed like growth 1, so
+        nothing that exists changes. Text in tips and toasts is held to about 65 characters a line.
+      -->
+      <system:Double x:Key="NoticeTextMaxWidth">460</system:Double>
+      <DropShadowEffect x:Key="FlyoutShadow" BlurRadius="16" ShadowDepth="2" Opacity="0.2" />
+
+      <!-- Teaching tip (class TeachingTip): a 300-px card, an arrow at the top, a bold line (Title), a short text (Content) and Got it. ArrowMargin moves the arrow along the target. -->
+      <Style x:Key="TeachingTipStyle" TargetType="app:TeachingTip">
+        <Setter Property="Width" Value="300" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="app:TeachingTip">
+              <Grid Effect="{StaticResource FlyoutShadow}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="1" Margin="0,6,0,0" Padding="{StaticResource CardPadding}" CornerRadius="{StaticResource CardRadius}" BorderThickness="1"
+                        BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" Background="{DynamicResource FlyoutBackground}">
+                  <StackPanel>
+                    <TextBlock Text="{TemplateBinding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{TemplateBinding Content}" Margin="0,4,0,12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button x:Name="PART_GotIt" Content="Got it" HorizontalAlignment="Right" />
+                  </StackPanel>
+                </Border>
+                <Polyline Grid.Row="0" Grid.RowSpan="2" Points="0,7 6,1 12,7" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="{TemplateBinding ArrowMargin}"
+                          StrokeThickness="1" Stroke="{DynamicResource SurfaceStrokeColorFlyoutBrush}" Fill="{DynamicResource FlyoutBackground}" />
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Right-click menu: use Style="{StaticResource IconContextMenu}" on a ContextMenu. Each MenuItem: Icon = the icon code, Header = the word, InputGestureText = the shortcut at the right. -->
+      <Style x:Key="IconMenuItem" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="MenuItem">
+              <Border x:Name="Surface" MinHeight="32" Margin="4,1" CornerRadius="{StaticResource ControlRadius}" Background="Transparent" SnapsToDevicePixels="True">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="36" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <app:IconText Text="{TemplateBinding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,12,0" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="IconContextMenu" TargetType="ContextMenu">
+        <Setter Property="MinWidth" Value="220" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource IconMenuItem}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ContextMenu">
+              <Border Padding="0,4" CornerRadius="{StaticResource CardRadius}" BorderThickness="1"
+                      BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" Background="{DynamicResource FlyoutBackground}">
+                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!--
+        File tree (editor files panel): Style="{StaticResource FileTree}" on a TreeView. A row with children is a group with a chevron.
+        Rename and Delete show on hover and on keyboard focus; they raise FileTreeCommands.Rename and Delete on the row (add a CommandBinding on the tree).
+      -->
+      <Style x:Key="FileTreeItem" TargetType="TreeViewItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TreeViewItem">
+              <StackPanel>
+                <Border x:Name="Row" Height="30" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="24" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ToggleButton x:Name="Chevron" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" Visibility="Hidden"
+                                  Background="Transparent" BorderThickness="0" Padding="0" ClickMode="Press">
+                      <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                          <Border Background="Transparent">
+                            <app:IconText x:Name="Glyph" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                              <Setter TargetName="Glyph" Property="Text" Value="&#xE70D;" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </ToggleButton.Template>
+                    </ToggleButton>
+                    <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" Margin="4,0" />
+                    <StackPanel x:Name="Actions" Grid.Column="2" Orientation="Horizontal" Visibility="Collapsed">
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" Content="&#xE70F;" ToolTip="Rename" AutomationProperties.Name="Rename"
+                              Command="{x:Static app:FileTreeCommands.Rename}" CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" Content="&#xE74D;" ToolTip="Delete" AutomationProperties.Name="Delete"
+                              Command="{x:Static app:FileTreeCommands.Delete}" CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <ItemsPresenter x:Name="Children" Margin="16,0,0,0" Visibility="Collapsed" />
+              </StackPanel>
+              <ControlTemplate.Triggers>
+                <Trigger Property="HasItems" Value="True">
+                  <Setter TargetName="Chevron" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger Property="IsExpanded" Value="True">
+                  <Setter TargetName="Children" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger SourceName="Row" Property="IsKeyboardFocusWithin" Value="True">
+                  <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="FileTree" TargetType="TreeView">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource FileTreeItem}" />
+      </Style>
+
+      <!-- Stage list (class StageList): the Items are the stage names; CurrentStage (1, 2, ...) is the one now. A stage before it is a green tick, the current one is a filled accent circle. -->
+      <Style x:Key="StageListItem" TargetType="ContentControl">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ContentControl">
+              <StackPanel Orientation="Horizontal" Margin="0,0,24,0">
+                <Grid Width="24" Height="24">
+                  <Ellipse x:Name="Circle" StrokeThickness="1" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Fill="Transparent" />
+                  <TextBlock x:Name="Number" Text="{Binding Path=(app:StageList.Number), RelativeSource={RelativeSource TemplatedParent}}" FontSize="{StaticResource CaptionFontSize}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <app:IconText x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Foreground="{DynamicResource SystemFillColorSuccessBrush}" Visibility="Collapsed" />
+                </Grid>
+                <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+              <ControlTemplate.Triggers>
+                <Trigger Property="app:StageList.State" Value="Current">
+                  <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                  <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </Trigger>
+                <Trigger Property="app:StageList.State" Value="Done">
+                  <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                  <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                  <Setter TargetName="Number" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                  <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="StageListStyle" TargetType="app:StageList">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource StageListItem}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="app:StageList">
+              <ItemsPresenter />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+        <Setter Property="ItemsPanel">
+          <Setter.Value>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- Small rounded label for the Successful / Failed / Skipped counts. -->
       <Style x:Key="CountChip" TargetType="Border">
         <Setter Property="CornerRadius" Value="12" />

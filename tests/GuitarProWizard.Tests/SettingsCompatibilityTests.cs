@@ -63,6 +63,7 @@ public class SettingsCompatibilityTests
         Assert.Equal(OutputFormat.Midi, settings.Output.Format);
         Assert.Equal(@"C:\Songs out", settings.Output.OutputFolder);
         Assert.Equal(TrackOperationKind.Rename, Assert.Single(settings.Tracks.Operations).Kind);
+        Assert.Empty(settings.SeenTips);
         Assert.Empty(Directory.GetFiles(temp.Path, "*damaged*"));
     }
 
@@ -191,6 +192,24 @@ public class SettingsCompatibilityTests
         var settings = new SettingsStore(temp.Path).LoadLast();
 
         Assert.Equal(@"D:\Out", settings.Output.OutputFolder);
+    }
+
+    [Fact]
+    public void SeenTips_SaveAndLoad_AndEachTipIsRecordedOnce()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        var settings = new WizardSettings();
+        Assert.False(settings.HasSeenTip("editor-toolbar"));
+
+        settings.MarkTipSeen("editor-toolbar");
+        settings.MarkTipSeen("editor-toolbar");
+        store.SaveLast(settings);
+
+        WizardSettings loaded = store.LoadLast();
+        Assert.Equal(["editor-toolbar"], loaded.SeenTips);
+        Assert.True(loaded.HasSeenTip("editor-toolbar"));
+        Assert.False(loaded.HasSeenTip("audio-stages"));
     }
 
     [Fact]
