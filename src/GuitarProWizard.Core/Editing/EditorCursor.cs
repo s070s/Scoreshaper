@@ -143,6 +143,16 @@ public sealed class EditorCursor
         }
     }
 
+    /// <summary>Moves to the spot a click found; the string or the pitch only when the click found one.</summary>
+    public void MoveTo(Beat beat, StaffKind kind, int? stringNumber, int? pitch)
+    {
+        Track = (int)beat.Voice.Bar.Staff.Track.Index;
+        Kind = kind;
+        StringNumber = stringNumber is > 0 ? stringNumber.Value : StringNumber;
+        Pitch = pitch ?? Pitch;
+        GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
+    }
+
     public void FirstItem() => GoTo(0, 0);
 
     public void LastItem() => GoToLastBeat();

@@ -31,12 +31,22 @@ public sealed class EditorScreen : IDisposable
     {
         score = song.Score;
         History = new EditHistory(score);
+        Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
+        LengthProblems = BarRules.FindLengthProblems(score);
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
     }
 
     public EditHistory History { get; }
 
     public Score Score => score;
+
+    /// <summary>Where typing goes; drawn on top of the music (<see cref="EditorOverlay"/>), so moving it never draws the music again.</summary>
+    public EditorCursor Cursor { get; }
+
+    public Selection Selection { get; } = new();
+
+    /// <summary>The bars whose voices are shorter or longer than the bar (red marks); looked up again after every edit, never changed by opening.</summary>
+    public IReadOnlyList<BarLengthProblem> LengthProblems { get; private set; }
 
     /// <summary>The bar at the top (or left) of the window, 0-based.</summary>
     public int FirstBar { get; private set; }
@@ -169,6 +179,9 @@ public sealed class EditorScreen : IDisposable
         if (result.Success)
         {
             NoteChanged(result.ChangedBars);
+            Cursor.Refresh();
+            Selection.Refresh(score);
+            LengthProblems = BarRules.FindLengthProblems(score);
         }
 
         return result;
@@ -203,6 +216,14 @@ public sealed class EditorScreen : IDisposable
         }
 
         return null;
+    }
+
+    /// <summary>What is under the point of the last drawn bitmap (a note head, or an empty string or staff pitch), or null.</summary>
+    public Hit? HitAt(double x, double y)
+    {
+        double scale = Zoom * PixelScale;
+        var spot = placed.FirstOrDefault(candidate => y >= candidate.Y && y < candidate.Y + (candidate.Line.Height * scale));
+        return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale);
     }
 
     public void Dispose() => Forget();

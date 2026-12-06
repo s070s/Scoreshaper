@@ -6,7 +6,7 @@ using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
 
-/// <summary>The Editor area of the window (see EditorView.xaml): passes the music area's size, wheel, clicks and page keys to the view model.</summary>
+/// <summary>The Editor area of the window (see EditorView.xaml): passes the music area's size, wheel, clicks, drags and page keys to the view model.</summary>
 public partial class EditorView : UserControl
 {
     private const int WheelNotch = 120;
@@ -52,12 +52,39 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    /// <summary>A click places the cursor; Ctrl adds to the selection; Alt and a drag draws a selection box (a plain drag selects a range).</summary>
     private void OnMusicClick(object sender, MouseButtonEventArgs eventArgs)
     {
         MusicArea.Focus();
+        MusicArea.CaptureMouse();
+        var (x, y) = PixelsOf(eventArgs);
+        Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
+    }
+
+    private void OnMusicMove(object sender, MouseEventArgs eventArgs)
+    {
+        var (x, y) = PixelsOf(eventArgs);
+        if (MusicArea.IsMouseCaptured)
+        {
+            Model?.DragTo(x, y);
+            return;
+        }
+
+        string tip = Model?.TipAt(x, y) ?? "";
+        MusicArea.ToolTip = tip.Length == 0 ? null : tip;
+    }
+
+    private void OnMusicRelease(object sender, MouseButtonEventArgs eventArgs)
+    {
+        MusicArea.ReleaseMouseCapture();
+        Model?.ReleaseClick();
+    }
+
+    private (double X, double Y) PixelsOf(MouseEventArgs eventArgs)
+    {
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         Point point = eventArgs.GetPosition(MusicArea);
-        Model?.ClickAt(point.X * scale, point.Y * scale);
+        return (point.X * scale, point.Y * scale);
     }
 
     private void OnMusicKeyDown(object sender, KeyEventArgs eventArgs)

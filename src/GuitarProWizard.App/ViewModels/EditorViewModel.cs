@@ -21,6 +21,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private EditorScreen? screen;
+    private EditorMouse? mouse;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
@@ -50,6 +51,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private ImageSource? picture;
+
+    /// <summary>The cursor, selection and red bar marks drawn over the picture (ScoreOverlay).</summary>
+    [ObservableProperty]
+    private IReadOnlyList<OverlayShape> overlayShapes = [];
 
     [ObservableProperty]
     private string tracksText = "";
@@ -119,15 +124,34 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
-    /// <summary>A click on the music: the clicked track's staff makes that track the active one.</summary>
-    public void ClickAt(double x, double y)
+    /// <summary>A press on the music: the clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).</summary>
+    public void ClickAt(double x, double y, bool add, bool box)
     {
         int? track = screen?.TrackAt(x, y);
         if (track is not null)
         {
             ActiveTrackIndex = track.Value;
         }
+
+        mouse?.Press(x, y, add, box);
+        UpdateOverlay();
     }
+
+    /// <summary>The pointer moved with the button down.</summary>
+    public void DragTo(double x, double y)
+    {
+        mouse?.Drag(x, y);
+        UpdateOverlay();
+    }
+
+    public void ReleaseClick()
+    {
+        mouse?.Release();
+        UpdateOverlay();
+    }
+
+    /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
+    public string TipAt(double x, double y) => EditorOverlay.TipAt(OverlayShapes, x, y);
 
     /// <summary>Applies an edit and shows the changed lines at once; the rest of the window is drawn again when the window is idle.</summary>
     public EditResult Apply(IEditCommand command)
@@ -214,6 +238,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         screen?.Dispose();
         screen = new EditorScreen(result.Song);
+        mouse = new EditorMouse(screen);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
         SongTitle = string.IsNullOrWhiteSpace(result.Song.Score.Title) ? NewSongTitle : result.Song.Score.Title;
@@ -288,7 +313,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
+        UpdateOverlay();
     }
+
+    /// <summary>Works the overlay out again from the positions of the last drawn bitmap; the music is not drawn.</summary>
+    private void UpdateOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox);
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 

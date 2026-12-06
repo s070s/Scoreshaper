@@ -1,0 +1,68 @@
+using System.Windows;
+using System.Windows.Media;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// The cursor, selection and red bar marks over the music picture (see EditorOverlay). It draws plain rectangles from the
+/// shapes it is given, so a new cursor spot or selection never draws the music again. Colours are the score colours
+/// of App.xaml, looked up at each drawing, so a Windows theme change shows at once.
+/// </summary>
+public sealed class ScoreOverlay : FrameworkElement
+{
+    public static readonly DependencyProperty ShapesProperty = DependencyProperty.Register(
+        nameof(Shapes), typeof(IReadOnlyList<OverlayShape>), typeof(ScoreOverlay),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private const double CursorNoteThickness = 2;
+    private const double OutlineThickness = 1;
+    private const double BarProblemFillOpacity = 0.16;
+
+    /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
+    public IReadOnlyList<OverlayShape>? Shapes
+    {
+        get => (IReadOnlyList<OverlayShape>?)GetValue(ShapesProperty);
+        set => SetValue(ShapesProperty, value);
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        if (Shapes is null)
+        {
+            return;
+        }
+
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        Brush fill = ResourceBrush("ScoreCursorFillBrush", Brushes.Transparent);
+        Brush box = ResourceBrush("ScoreCursorBoxBrush", Brushes.DodgerBlue);
+        Brush critical = ResourceBrush("SystemFillColorCriticalBrush", Brushes.Red);
+        foreach (var shape in Shapes)
+        {
+            var area = new Rect(shape.X / scale, shape.Y / scale, shape.Width / scale, shape.Height / scale);
+            switch (shape.Kind)
+            {
+                case OverlayKind.BarProblem:
+                    drawingContext.PushOpacity(BarProblemFillOpacity);
+                    drawingContext.DrawRectangle(critical, null, area);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, new Pen(critical, OutlineThickness), area);
+                    break;
+                case OverlayKind.CursorColumn:
+                    drawingContext.DrawRectangle(fill, null, area);
+                    break;
+                case OverlayKind.CursorNote:
+                    drawingContext.DrawRectangle(fill, new Pen(box, CursorNoteThickness), area);
+                    break;
+                case OverlayKind.MatchingNote:
+                    drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);
+                    break;
+                default:
+                    drawingContext.DrawRectangle(fill, new Pen(box, OutlineThickness), area);
+                    break;
+            }
+        }
+    }
+
+    private static Brush ResourceBrush(string key, Brush fallback) => Application.Current.TryFindResource(key) as Brush ?? fallback;
+}

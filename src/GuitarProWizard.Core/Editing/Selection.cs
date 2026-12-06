@@ -102,6 +102,20 @@ public sealed class Selection
         }
     }
 
+    /// <summary>These notes only: replaces the selection, or with <paramref name="add"/> (Ctrl) joins it.</summary>
+    public void SelectNotes(IEnumerable<Note> notes, bool add = false)
+    {
+        if (!add)
+        {
+            Clear();
+        }
+
+        foreach (var note in notes)
+        {
+            Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
+        }
+    }
+
     /// <summary>Whole bars (every beat of every voice and staff) in the given tracks; tracks and bars are 0-based, ends included.</summary>
     public void SelectBars(Score score, int firstTrack, int lastTrack, int firstBar, int lastBar)
     {
