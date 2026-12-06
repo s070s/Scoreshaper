@@ -11,6 +11,9 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>How a numbered step circle on the front page looks: not yet, the step to do now, or done (a green check).</summary>
 public enum StepState { Waiting, Active, Done }
 
+/// <summary>The areas of the left rail (Audio is added later).</summary>
+public enum AppArea { Start, Editor }
+
 /// <summary>The front page: the three step cards, the save folder that fills itself in, the preset search, the song count and the "All settings" view.</summary>
 public sealed partial class MainViewModel
 {
@@ -19,9 +22,76 @@ public sealed partial class MainViewModel
     /// <summary>True while the All settings page is shown instead of the three step cards.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSteps))]
+    [NotifyPropertyChangedFor(nameof(ShowStartArea))]
+    [NotifyPropertyChangedFor(nameof(ShowEditorArea))]
+    [NotifyPropertyChangedFor(nameof(ShowEditorTip))]
     private bool isSettingsOpen;
 
     public bool ShowSteps => !IsSettingsOpen;
+
+    // ----- The left rail: the area on show -----
+
+    /// <summary>The area the rail has chosen. Each area keeps its state while another one shows (they are hidden, not rebuilt).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowStartArea))]
+    [NotifyPropertyChangedFor(nameof(ShowEditorArea))]
+    [NotifyPropertyChangedFor(nameof(IsStartSelected))]
+    [NotifyPropertyChangedFor(nameof(IsEditorSelected))]
+    private AppArea selectedArea = AppArea.Start;
+
+    public bool ShowStartArea => ShowSteps && SelectedArea == AppArea.Start;
+
+    public bool ShowEditorArea => ShowSteps && SelectedArea == AppArea.Editor;
+
+    /// <summary>The rail items are radio buttons: only a check selects the area, the uncheck of the other item changes nothing.</summary>
+    public bool IsStartSelected
+    {
+        get => SelectedArea == AppArea.Start;
+        set => SelectAreaIfChecked(value, AppArea.Start);
+    }
+
+    public bool IsEditorSelected
+    {
+        get => SelectedArea == AppArea.Editor;
+        set => SelectAreaIfChecked(value, AppArea.Editor);
+    }
+
+    private void SelectAreaIfChecked(bool isChecked, AppArea area)
+    {
+        if (isChecked)
+        {
+            SelectedArea = area;
+        }
+    }
+
+    /// <summary>Ctrl+1. Also leaves All settings, which covers the rail.</summary>
+    [RelayCommand]
+    private void SelectStart() => ShowArea(AppArea.Start);
+
+    /// <summary>Ctrl+2.</summary>
+    [RelayCommand]
+    private void SelectEditor() => ShowArea(AppArea.Editor);
+
+    private void ShowArea(AppArea area)
+    {
+        IsSettingsOpen = false;
+        SelectedArea = area;
+    }
+
+    // ----- The teaching tip at the Editor rail item -----
+
+    private const string EditorRailTip = "editor-rail";
+
+    /// <summary>The tip shows until Got it; it is saved with the settings, so it never comes back.</summary>
+    public bool ShowEditorTip => ShowSteps && !Settings.CurrentSettings.HasSeenTip(EditorRailTip);
+
+    [RelayCommand]
+    private void DismissEditorTip()
+    {
+        Settings.CurrentSettings.MarkTipSeen(EditorRailTip);
+        OnPropertyChanged(nameof(ShowEditorTip));
+        SaveLastSettings();
+    }
 
     [RelayCommand]
     private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
