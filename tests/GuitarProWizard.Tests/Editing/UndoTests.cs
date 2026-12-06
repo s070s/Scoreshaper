@@ -80,6 +80,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),
         OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
         OnThreeTracks(() => new CutCommand([new SelectedItem(Beat(0, 0), null)])),
+        new Case(ThreeTracks, score => new PasteCommand(ClipboardContent.Copy(score, [new SelectedItem(Beat(0, 0), null)], out _)!, Beat(3, 0))),
     ];
 
     [Fact]

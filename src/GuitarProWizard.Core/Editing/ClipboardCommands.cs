@@ -1,4 +1,6 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -119,6 +121,259 @@ public sealed class ClipboardContent
         }
 
         return groups;
+    }
+}
+
+/// <summary>
+/// Writes the copied music over the music from the cursor: tracks in their order, each copied bar over the next bar
+/// (the first copied bar starts at the cursor, later bars at their bar's start). Bars are added at the end when the
+/// song is too short. The beats it covers are replaced; time the copy does not fill becomes rests. A track with other
+/// strings gets every note on a playable string at the same pitch, or the paste is refused and nothing changes.
+/// </summary>
+public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) : IEditCommand
+{
+    private const double TickTolerance = 1;
+
+    private sealed record Target(ClipGroup Group, Voice Voice, int Start);
+
+    private InsertBarsCommand? addedBars;
+    private BeatSnapshot? snapshot;
+    private List<(Voice Voice, int BeatCount)> voiceSizes = [];
+    private List<Bar> bars = [];
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => "Paste";
+
+    public EditResult Apply(Score score)
+    {
+        addedBars = null;
+        snapshot = null;
+        var cursorBeat = Selection.Find(score, cursor);
+        if (cursorBeat is null)
+        {
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        string problem = CheckTracks(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        int missingBars = cursor.Bar + content.BarCount - score.MasterBars.Count;
+        if (missingBars > 0)
+        {
+            var inserted = new InsertBarsCommand(score.MasterBars.Count, missingBars);
+            var inserting = inserted.Apply(score);
+            if (!inserting.Success)
+            {
+                return inserting;
+            }
+
+            addedBars = inserted;
+        }
+
+        var targets = new List<Target>();
+        problem = FindTargets(score, cursorBeat, targets);
+        if (problem.Length > 0)
+        {
+            return Fail(score, problem);
+        }
+
+        var voices = targets.Select(target => target.Voice).ToList();
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
+        bars = voices.Select(voice => voice.Bar).Distinct().ToList();
+
+        var pasted = new List<(Beat Beat, int[] Pitches)>();
+        foreach (var target in targets)
+        {
+            problem = Write(target, pasted);
+            if (problem.Length > 0)
+            {
+                return Fail(score, problem);
+            }
+        }
+
+        BarRules.Finish(bars);
+        problem = CheckPitches(pasted);
+        problem = problem.Length > 0 ? problem : BarRules.Check(bars);
+        if (problem.Length > 0)
+        {
+            return Fail(score, problem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        if (snapshot is not null)
+        {
+            foreach (var (voice, beatCount) in voiceSizes)
+            {
+                while (voice.Beats.Count > beatCount)
+                {
+                    voice.Beats.RemoveAt(voice.Beats.Count - 1);
+                }
+
+                while (voice.Beats.Count < beatCount)
+                {
+                    voice.Beats.Add(new Beat());
+                }
+            }
+
+            snapshot.Restore();
+        }
+
+        if (addedBars is not null)
+        {
+            addedBars.Undo(score);
+            return;
+        }
+
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
+    }
+
+    private EditResult Fail(Score score, string problem)
+    {
+        Undo(score);
+        return EditResult.Refused(problem);
+    }
+
+    /// <summary>"" when every copied track and staff has a track and staff of the same kind to go into.</summary>
+    private string CheckTracks(Score score)
+    {
+        foreach (var group in content.Groups)
+        {
+            int trackIndex = cursor.Track + group.TrackOffset;
+            var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(group.Staff);
+            if (staff is null)
+            {
+                return $"The copied music covers {content.TrackCount} track(s), but the song has no track {trackIndex + 1} to paste into.";
+            }
+
+            if (staff.IsStringed != group.Source.IsStringed || staff.IsPercussion != group.Source.IsPercussion)
+            {
+                return $"Track {trackIndex + 1} is another kind of track than the copied music, so it cannot be pasted there.";
+            }
+        }
+
+        return "";
+    }
+
+    private string FindTargets(Score score, Beat cursorBeat, List<Target> targets)
+    {
+        foreach (var group in content.Groups)
+        {
+            int barIndex = cursor.Bar + group.BarOffset;
+            var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[barIndex];
+            var voice = bar.Voices.ElementAtOrDefault(group.Voice);
+            if (voice is null || voice.IsEmpty)
+            {
+                return $"Bar {barIndex + 1} has no voice {group.Voice + 1} to paste into.";
+            }
+
+            double startTick = cursorBeat.DisplayStart + group.LeadTicks;
+            int start = group.BarOffset == 0 ? voice.Beats.ToList().FindIndex(beat => Math.Abs(beat.DisplayStart - startTick) < TickTolerance) : 0;
+            if (start < 0)
+            {
+                return $"Bar {barIndex + 1} has no note that starts where the paste begins.";
+            }
+
+            targets.Add(new Target(group, voice, start));
+        }
+
+        return "";
+    }
+
+    /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted)
+    {
+        var (group, voice, start) = target;
+        int barNumber = (int)voice.Bar.Index + 1;
+        double covered = 0;
+        while (voice.Beats.Count > start && covered < group.Ticks - TickTolerance)
+        {
+            var old = voice.Beats[start];
+            bool isTied = old.Notes.Any(note => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+            if (isTied)
+            {
+                return $"Bar {barNumber} has a tied note that the paste would cover: remove the tie first.";
+            }
+
+            covered += old.DisplayDuration;
+            voice.Beats.RemoveAt(start);
+        }
+
+        int at = start;
+        var written = new List<(Beat Beat, int[] Pitches)>();
+        foreach (var clip in group.Beats)
+        {
+            var beat = BeatSnapshot.Copy(clip.Copy);
+            beat.Voice = voice;
+            beat.Id = -1;
+            SetNoteIds(beat, _ => -1);
+            voice.Beats.Insert(at, beat);
+            RhythmCommand.Renumber(voice, at);
+            beat.Id = RhythmCommand.NextBeatId(voice);
+            SetNoteIds(beat, NoteCommand.NextNoteId);
+            NoteCommand.NumberNotes(beat);
+            written.Add((beat, clip.Pitches));
+            at++;
+        }
+
+        // Time the copy does not fill becomes rests, so the beats after it keep their time.
+        foreach (var piece in BeatChunker.RestPieces(Math.Max((int)Math.Round(covered - group.Ticks), 0)))
+        {
+            RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots);
+        }
+
+        pasted.AddRange(written);
+        return group.Source.SameStringsAs(ClipStaff.Of(voice.Bar.Staff)) ? "" : PlaceOnStrings(written, barNumber);
+    }
+
+    private static void SetNoteIds(Beat beat, Func<Beat, double> idFor)
+    {
+        foreach (var note in beat.Notes)
+        {
+            note.Id = idFor(beat);
+        }
+    }
+
+    /// <summary>Another tuning, capo or string count: every note goes on a free string that plays its pitch.</summary>
+    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber)
+    {
+        foreach (var (beat, pitches) in written.Where(entry => entry.Beat.Notes.Count > 0))
+        {
+            if (beat.Notes.Any(note => !StaffPitch.IsPlain(note)))
+            {
+                return $"Bar {barNumber} has a harmonic, which cannot go to a track with other strings.";
+            }
+
+            var staff = beat.Voice.Bar.Staff;
+            var strings = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int>(), StaffPitch.HandPositionBefore(beat));
+            for (int index = 0; index < pitches.Length; index++)
+            {
+                if (strings[index] is null)
+                {
+                    return $"Bar {barNumber}: the note {NoteNames.ToName(pitches[index])} cannot be played on the strings of this track.";
+                }
+            }
+
+            NoteCommand.PlaceNotes(beat, beat.Notes.Select((note, index) => (note, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList());
+        }
+
+        return "";
+    }
+
+    /// <summary>Every pasted note must sound exactly like the note it was copied from (the song is finished again).</summary>
+    private static string CheckPitches(List<(Beat Beat, int[] Pitches)> pasted)
+    {
+        var wrong = pasted.FirstOrDefault(entry => entry.Beat.Notes.Where((note, index) => (int)note.RealValue != entry.Pitches[index]).Any());
+        return wrong.Beat is null ? "" : $"A note in bar {wrong.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was pasted.";
     }
 }
 
