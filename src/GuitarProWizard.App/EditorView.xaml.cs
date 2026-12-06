@@ -7,7 +7,7 @@ using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
 
-/// <summary>The Editor area of the window (see EditorView.xaml): passes the music area's size, wheel, clicks, drags and page keys to the view model.</summary>
+/// <summary>The Editor area of the window (see EditorView.xaml): passes the music area's size, wheel, clicks, drags and keys to the view model.</summary>
 public partial class EditorView : UserControl
 {
     private const int WheelNotch = 120;
@@ -19,6 +19,7 @@ public partial class EditorView : UserControl
         InitializeComponent();
         Loaded += (_, _) => SendSize();
         IsVisibleChanged += OnVisibleChanged;
+        PreviewKeyDown += OnEditorKeyDown;
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
@@ -163,21 +164,33 @@ public partial class EditorView : UserControl
         return (point.X * scale, point.Y * scale);
     }
 
+    /// <summary>The keys of the Editor (EditorKeys is the list). A key with Alt is left to the menus of Windows.</summary>
     private void OnMusicKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.PageDown)
-        {
-            Model?.PageDownCommand.Execute(null);
-        }
-        else if (eventArgs.Key == Key.PageUp)
-        {
-            Model?.PageUpCommand.Execute(null);
-        }
-        else
+        var modifiers = Keyboard.Modifiers;
+        if (modifiers.HasFlag(ModifierKeys.Alt))
         {
             return;
         }
 
+        if (Model?.PressKey(eventArgs.Key.ToString(), modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift)) == true)
+        {
+            eventArgs.Handled = true;
+        }
+    }
+
+    /// <summary>F6 and Shift+F6 move between the files panel, the toolbar and the music, so the keyboard reaches every part (Tab inside the music switches tab and staff).</summary>
+    private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != Key.F6)
+        {
+            return;
+        }
+
+        (UIElement[] Inside, Control Target)[] areas = [([FilesPanel], SongSearchBox), ([ToolbarFile, ToolbarOptions], OpenSongButton), ([MusicArea], MusicArea)];
+        int current = Array.FindIndex(areas, area => area.Inside.Any(part => part.IsKeyboardFocusWithin));
+        int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
+        areas[(current + step + areas.Length) % areas.Length].Target.Focus();
         eventArgs.Handled = true;
     }
 }

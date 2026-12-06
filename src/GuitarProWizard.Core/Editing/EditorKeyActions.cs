@@ -1,0 +1,175 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Runs the rows of <see cref="EditorKeys"/> on one open song: moves the cursor, grows the selection, types, and calls the
+/// toolbar's and the history's commands. It holds the copied music (ScoreShaper's own clipboard). Every result goes to the
+/// window as it is: a refusal says in plain words why nothing happened.
+/// </summary>
+public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
+{
+    private const string NothingHere = "Place the cursor on a note or rest first.";
+    private const string NothingCopied = "Copy or cut some music first.";
+    private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
+
+    /// <summary>The copied music; the window keeps it from one song to the next.</summary>
+    public ClipboardContent? Clipboard { get; set; }
+
+    /// <summary>Does what the key's row says. <paramref name="keyName"/> is the pressed key (a digit or letter row needs to know which).</summary>
+    public EditResult Do(EditorKey key, string keyName)
+    {
+        var cursor = screen.Cursor;
+        char typed = EditorKeys.Normalize(keyName)[0];
+        return key.Action switch
+        {
+            EditorAction.Fret => screen.Finish(screen.Entry.TypeFret(typed - '0')),
+            EditorAction.Letter => screen.Finish(screen.Entry.TypeLetter(typed)),
+            EditorAction.ShorterNote => ChangeLength(shorter: true),
+            EditorAction.LongerNote => ChangeLength(shorter: false),
+            EditorAction.Rest => toolbar.Rest(),
+            EditorAction.Dot => toolbar.ToggleDot(),
+            EditorAction.Triplet => toolbar.Triplet(),
+            EditorAction.Tie => toolbar.Tie(),
+            EditorAction.InsertMode => ToggleInsertMode(),
+            EditorAction.PreviousBeat => MoveCursor(cursor.PreviousBeat),
+            EditorAction.NextBeat => MoveCursor(cursor.NextBeat),
+            EditorAction.Up => MoveCursor(cursor.Kind == StaffKind.Tab ? cursor.StringUp : () => cursor.PitchStep(1)),
+            EditorAction.Down => MoveCursor(cursor.Kind == StaffKind.Tab ? cursor.StringDown : () => cursor.PitchStep(-1)),
+            EditorAction.OctaveUp => MoveCursor(() => cursor.PitchOctave(1)),
+            EditorAction.OctaveDown => MoveCursor(() => cursor.PitchOctave(-1)),
+            EditorAction.SwitchStaff => MoveCursor(cursor.SwitchStaff),
+            EditorAction.BarStart => MoveCursor(cursor.BarStart),
+            EditorAction.BarEnd => MoveCursor(cursor.BarEnd),
+            EditorAction.SongStart => MoveCursor(cursor.FirstItem),
+            EditorAction.SongEnd => MoveCursor(cursor.LastItem),
+            EditorAction.PageUp => Scroll(-1),
+            EditorAction.PageDown => Scroll(1),
+            EditorAction.ExtendLeft => Extend(cursor.PreviousBeat),
+            EditorAction.ExtendRight => Extend(cursor.NextBeat),
+            EditorAction.SelectAll => SelectAll(),
+            EditorAction.Undo => screen.Undo(),
+            EditorAction.Redo => screen.Redo(),
+            EditorAction.Copy => Copy(),
+            EditorAction.Cut => Cut(),
+            EditorAction.Paste => Paste(),
+            EditorAction.Delete => Delete(),
+            EditorAction.OpenSong => EditResult.Refused(OpenedByTheWindow),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key.Action, "This key has no command."),
+        };
+    }
+
+    /// <summary>One step shorter (a half becomes a quarter) or longer; the toolbar's length command does the change.</summary>
+    private EditResult ChangeLength(bool shorter)
+    {
+        int number = (int)toolbar.Length;
+        var length = (Duration)(shorter ? number * 2 : number / 2);
+        if (length >= Duration.Whole && length <= Duration.SixtyFourth)
+        {
+            return toolbar.SetLength(length);
+        }
+
+        return EditResult.Refused(shorter ? "This is already a 64th note, the shortest length." : "This is already a whole note, the longest length.");
+    }
+
+    private EditResult ToggleInsertMode()
+    {
+        screen.Entry.IsInsertMode = !screen.Entry.IsInsertMode;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>A plain move ends the selection, so the next change goes to the beat under the cursor.</summary>
+    private EditResult MoveCursor(Action move)
+    {
+        screen.Selection.Clear();
+        move();
+        return EditResult.Done([]);
+    }
+
+    private EditResult Scroll(int direction)
+    {
+        screen.ScrollLines(direction * Math.Max(1, screen.Placed.Count - 1));
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Shift and an arrow: the selection grows from the beat the cursor started on (or shrinks back toward it).</summary>
+    private EditResult Extend(Action move)
+    {
+        var start = screen.Cursor.CurrentBeat;
+        if (start is null)
+        {
+            return EditResult.Refused(NothingHere);
+        }
+
+        if (screen.Selection.IsEmpty)
+        {
+            screen.Selection.SelectBeat(start);
+        }
+
+        move();
+        var target = screen.Cursor.CurrentBeat;
+        if (target is not null)
+        {
+            screen.Selection.ExtendTo(target);
+        }
+
+        return EditResult.Done([]);
+    }
+
+    private EditResult SelectAll()
+    {
+        screen.Selection.SelectSong(screen.Score);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The selection, else the note under the cursor (on a chord the cursor's string), else the beat.</summary>
+    private List<SelectedItem> Targets()
+    {
+        if (!screen.Selection.IsEmpty)
+        {
+            return screen.Selection.Items.ToList();
+        }
+
+        var position = screen.Cursor.Position;
+        var note = screen.Cursor.MatchingNote;
+        return position is null ? [] : [new SelectedItem(position, note is null ? null : Selection.NoteKey(note))];
+    }
+
+    private EditResult Copy()
+    {
+        var copied = ClipboardContent.Copy(screen.Score, Targets(), out string problem);
+        Clipboard = copied ?? Clipboard;
+        return copied is null ? EditResult.Refused(problem.Length > 0 ? problem : NothingHere) : EditResult.Done([]);
+    }
+
+    private EditResult Cut()
+    {
+        var targets = Targets();
+        var copied = ClipboardContent.Copy(screen.Score, targets, out string problem);
+        if (copied is null)
+        {
+            return EditResult.Refused(problem.Length > 0 ? problem : NothingHere);
+        }
+
+        var result = screen.Apply(new CutCommand(targets));
+        Clipboard = result.Success ? copied : Clipboard;
+        return result;
+    }
+
+    private EditResult Paste()
+    {
+        var position = screen.Cursor.Position;
+        if (Clipboard is null || position is null)
+        {
+            return EditResult.Refused(Clipboard is null ? NothingCopied : NothingHere);
+        }
+
+        return screen.Apply(new PasteCommand(Clipboard, position));
+    }
+
+    private EditResult Delete()
+    {
+        var targets = Targets();
+        return targets.Count == 0 ? EditResult.Refused(NothingHere) : screen.Apply(new DeleteSelectionCommand(targets));
+    }
+}

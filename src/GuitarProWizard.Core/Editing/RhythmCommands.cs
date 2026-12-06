@@ -30,7 +30,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public EditResult Apply(Score score)
     {
-        var beats = Positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
+        var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))
         {
             return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
@@ -87,6 +87,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
     }
+
+    /// <summary>The beats to change (null for a place with no beat): the ones named; a command may widen it.</summary>
+    protected virtual List<Beat?> TargetBeats(Score score) => Positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
 
     /// <summary>The length a beat gets; the default keeps it (commands that change beats their own way do not need it).</summary>
     protected virtual NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, false);
@@ -526,5 +529,134 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
         var place = BeatPosition.Of(voice.Beats[0]);
         return Positions.Distinct().Where(position => position with { Beat = place.Beat } == place)
             .OrderBy(position => position.Beat).Select(position => voice.Beats[position.Beat]).ToList();
+    }
+}
+
+/// <summary>Takes the tie off each beat's notes (their link to the note before); the notes stay as they are.</summary>
+public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
+    public string Description => "Remove tie";
+
+    public EditResult Apply(Score score)
+    {
+        var beats = positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
+        if (beats.Count == 0 || beats.Contains(null))
+        {
+            return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
+        }
+
+        var untied = beats.OfType<Beat>().Where(beat => beat.Notes.Any(note => note.IsTieDestination)).ToList();
+        if (untied.Count == 0)
+        {
+            return EditResult.Refused("There is no tie here to remove.");
+        }
+
+        // The beats before are saved too: the tie link is also on their notes.
+        snapshot = BeatSnapshot.Take(untied.Concat(untied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
+        foreach (var note in untied.SelectMany(beat => beat.Notes))
+        {
+            if (note.TieOrigin is not null)
+            {
+                note.TieOrigin.TieDestination = null;
+            }
+
+            note.TieOrigin = null;
+            note.IsTieDestination = false;
+        }
+
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            NoteCommand.RefreshBars(snapshot.Bars);
+        }
+
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+}
+
+/// <summary>
+/// Takes the tuplet off the whole group of each beat (groups are counted from the start of the run of tuplet beats). The
+/// group takes its plain time again from the rests that followed it, so later notes keep their time; without those rests
+/// the bar would be too long and the change is refused.
+/// </summary>
+public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
+{
+    private const int NoTuplet = -1; // alphaTab's value for a beat that is not in a tuplet
+
+    private readonly HashSet<Beat> groupEnds = [];
+
+    public override string Description => "Remove tuplet";
+
+    protected override List<Beat?> TargetBeats(Score score)
+    {
+        groupEnds.Clear();
+        var named = base.TargetBeats(score);
+        if (named.Contains(null))
+        {
+            return named;
+        }
+
+        var groups = named.OfType<Beat>().Select(Group).DistinctBy(group => group[0]).ToList();
+        groups.ForEach(group => groupEnds.Add(group[^1]));
+        return groups.SelectMany(group => group).Distinct().Cast<Beat?>().ToList();
+    }
+
+    protected override string Check(Beat beat) => IsTuplet(beat) ? "" : "This beat is not part of a tuplet.";
+
+    protected override void Change(Beat beat)
+    {
+        int growth = groupEnds.Contains(beat) ? Ticks(beat.Duration, (int)beat.Dots) * ((int)beat.TupletNumerator - (int)beat.TupletDenominator) : 0;
+        beat.TupletNumerator = NoTuplet;
+        beat.TupletDenominator = NoTuplet;
+        var voice = beat.Voice;
+        int next = voice.Beats.IndexOf(beat) + 1;
+        while (growth > 0 && next < voice.Beats.Count && voice.Beats[next].Notes.Count == 0)
+        {
+            // A rest that follows gives its time to the group; what is left of it stays a rest.
+            var rest = voice.Beats[next];
+            int ticks = Ticks(rest.Duration, (int)rest.Dots);
+            voice.Beats.RemoveAt(next);
+            Renumber(voice, next);
+            int taken = Math.Min(ticks, growth);
+            growth -= taken;
+            foreach (var piece in BeatChunker.RestPieces(ticks - taken))
+            {
+                InsertRest(voice, next++, piece.Duration, piece.Dots);
+            }
+        }
+    }
+
+    private static bool IsTuplet(Beat beat) => beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
+
+    /// <summary>The beats of the group the beat is in: the run of beats with the same tuplet around it, cut into groups of the tuplet's size.</summary>
+    private static List<Beat> Group(Beat beat)
+    {
+        var beats = beat.Voice.Beats;
+        bool SameTuplet(Beat other) => IsTuplet(other) && other.TupletNumerator == beat.TupletNumerator && other.TupletDenominator == beat.TupletDenominator;
+        int first = beats.IndexOf(beat);
+        int last = first;
+        while (IsTuplet(beat) && first > 0 && SameTuplet(beats[first - 1]))
+        {
+            first--;
+        }
+
+        while (IsTuplet(beat) && last + 1 < beats.Count && SameTuplet(beats[last + 1]))
+        {
+            last++;
+        }
+
+        int size = Math.Max((int)beat.TupletNumerator, 1);
+        int start = first + ((beats.IndexOf(beat) - first) / size * size);
+        return beats.Skip(start).Take(Math.Min(size, last - start + 1)).ToList();
     }
 }

@@ -17,7 +17,6 @@ public sealed class EditorToolbar(EditorScreen screen)
     private const int FirstTupletInTimeOf = 2;
 
     private const string NoNote = "Place the cursor on a note or rest first.";
-    private const string AlreadyOn = "This is already on; Undo takes it back.";
 
     /// <summary>The lengths with a toggle button: whole to 32nd (64th is typed with its key or the menu).</summary>
     public static readonly IReadOnlyList<Duration> Lengths =
@@ -59,9 +58,12 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
 
-    public EditResult Tie() => IsTied ? EditResult.Refused(AlreadyOn) : OnTargets(targets => new TieCommand(targets));
+    /// <summary>A toggle: ties the beat to the note before, or takes the tie off.</summary>
+    public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets));
 
-    public EditResult Triplet() => IsTuplet ? EditResult.Refused(AlreadyOn) : OnTargets(targets => new TupletCommand(targets, FirstTupletNotes, FirstTupletInTimeOf));
+    /// <summary>A toggle: makes a triplet, or takes the tuplet off. With nothing selected a triplet is the beat under the cursor and the two after it.</summary>
+    public EditResult Triplet() =>
+        OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOfThree(targets), FirstTupletNotes, FirstTupletInTimeOf));
 
     public EditResult Rest() => screen.Finish(screen.Entry.EnterRest());
 
@@ -103,6 +105,17 @@ public sealed class EditorToolbar(EditorScreen screen)
     {
         var selected = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
         return selected.Count > 0 || screen.Cursor.Position is null ? selected : [screen.Cursor.Position];
+    }
+
+    private List<BeatPosition> GroupOfThree(List<BeatPosition> targets)
+    {
+        if (!screen.Selection.IsEmpty)
+        {
+            return targets;
+        }
+
+        return Enumerable.Range(0, FirstTupletNotes).Select(offset => targets[0] with { Beat = targets[0].Beat + offset })
+            .Where(position => Selection.Find(screen.Score, position) is not null).ToList();
     }
 
     private EditResult OnTargets(Func<List<BeatPosition>, IEditCommand> makeCommand)

@@ -1,0 +1,237 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorKeysTests
+{
+    // One guitar: a bar of three quarter notes (room for a fourth) and a full bar.
+    private const string OneGuitar =
+        "\\title \"Keys\" . \\track \"Guitar\" :4 3.6 3.6 3.6 | :4 0.6 2.5 2.4 3.5 | :4 0.6 2.5 2.4 3.5 |";
+
+    private static (EditorScreen Screen, EditorKeyActions Keys) Open()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(OneGuitar), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return (screen, new EditorKeyActions(screen, new EditorToolbar(screen)));
+    }
+
+    private static EditResult Press(EditorKeyActions keys, string key, bool ctrl = false, bool shift = false)
+    {
+        var row = EditorKeys.Find(key, ctrl, shift);
+        Assert.NotNull(row);
+        return keys.Do(row, key);
+    }
+
+    private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    [Fact]
+    public void KeyList_UsesNoKeyTwice()
+    {
+        var used = EditorKeys.All.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+
+        Assert.Equal(used.Count, used.Distinct().Count());
+    }
+
+    [Fact]
+    public void KeyList_HasAKeyForEveryAction_AndFindGivesItsRowBack()
+    {
+        Assert.All(Enum.GetValues<EditorAction>(), action => Assert.Contains(EditorKeys.All, row => row.Action == action));
+        foreach (var row in EditorKeys.All)
+        {
+            Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift)));
+        }
+    }
+
+    [Fact]
+    public void EveryKey_RunsItsCommandWithoutFailing()
+    {
+        foreach (var row in EditorKeys.All.Where(row => row.Action != EditorAction.OpenSong))
+        {
+            var (_, keys) = Open();
+            var result = keys.Do(row, EditorKeys.KeysOf(row).First());
+            Assert.True(result.Success || result.Message.Length > 0, $"{row.Action} gave no answer");
+        }
+    }
+
+    [Fact]
+    public void HelpText_ListsEveryKeyFromTheTable()
+    {
+        string help = EditorKeys.HelpText();
+
+        Assert.All(EditorKeys.All, row => Assert.Contains(row.Words, help));
+        Assert.Contains("Ctrl+Z  Undo", help);
+        Assert.Equal("Ctrl+Z", EditorKeys.ShortcutOf(EditorAction.Undo));
+        Assert.Equal("0-9", EditorKeys.ShortcutOf(EditorAction.Fret));
+    }
+
+    [Fact]
+    public void Find_TreatsNumberPadAndMainKeysAlike_AndLeavesShiftTabAndAltKeysToWindows()
+    {
+        Assert.Equal(EditorAction.Fret, EditorKeys.Find("NumPad5", false, false)?.Action);
+        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("Add", false, false)?.Action);
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("OemMinus", false, false)?.Action);
+        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemPlus", false, true)?.Action);
+        Assert.Equal(EditorAction.Dot, EditorKeys.Find("OemPeriod", false, false)?.Action);
+        Assert.Equal(EditorAction.OctaveUp, EditorKeys.Find("Up", true, false)?.Action);
+        Assert.Null(EditorKeys.Find("Tab", false, true));
+        Assert.Null(EditorKeys.Find("Left", true, false));
+        Assert.Null(EditorKeys.Find("H", false, false));
+    }
+
+    [Fact]
+    public void Digits_TypeTheFretOnTheCursorsStringAndMoveOn()
+    {
+        var (screen, keys) = Open();
+
+        Assert.True(Press(keys, "D7").Success);
+
+        Assert.Equal(7, BeatAt(screen, 0, 0).Notes[0].Fret);
+        Assert.Equal(1, screen.Cursor.Beat);
+    }
+
+    [Fact]
+    public void Arrows_MoveByBeatAndString_AndTabSwitchesToTheStaffWhereTheyStepThePitch()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Right");
+        Press(keys, "Up");
+        Assert.Equal((1, 2), (screen.Cursor.Beat, screen.Cursor.StringNumber));
+        Press(keys, "Left");
+        Press(keys, "Down");
+        Assert.Equal((0, 1), (screen.Cursor.Beat, screen.Cursor.StringNumber));
+
+        Press(keys, "Tab");
+        int pitch = screen.Cursor.Pitch;
+        Press(keys, "Up");
+        Press(keys, "Up", ctrl: true);
+        Assert.Equal(StaffKind.Standard, screen.Cursor.Kind);
+        Assert.True(screen.Cursor.Pitch > pitch + 12);
+    }
+
+    [Fact]
+    public void HomeEndAndPages_MoveToTheBarAndSongEnds()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "End");
+        Assert.Equal((0, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Press(keys, "End", ctrl: true);
+        Assert.Equal((2, 3), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Press(keys, "Home");
+        Assert.Equal((2, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Press(keys, "Home", ctrl: true);
+        Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.True(Press(keys, "PageDown").Success);
+        Assert.True(Press(keys, "PageUp").Success);
+    }
+
+    [Fact]
+    public void ShiftArrowsGrowTheSelection_AndAPlainArrowEndsIt()
+    {
+        var (screen, keys) = Open();
+
+        Press(keys, "Right", shift: true);
+        Press(keys, "Right", shift: true);
+        Assert.Equal(3, screen.Selection.Items.Count);
+        Press(keys, "Left", shift: true);
+        Assert.Equal(2, screen.Selection.Items.Count);
+        Press(keys, "Right");
+        Assert.True(screen.Selection.IsEmpty);
+
+        Press(keys, "A", ctrl: true);
+        Assert.Equal(11, screen.Selection.Items.Count);
+    }
+
+    [Fact]
+    public void LengthDotRestTripletAndTie_WorkFromTheKeyboard_AndTheirKeysToggle()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Add");
+        Assert.Equal(Duration.Half, BeatAt(screen, 0, 0).Duration);
+
+        (screen, keys) = Open();
+        Press(keys, "OemMinus");
+        Assert.Equal(Duration.Eighth, BeatAt(screen, 0, 0).Duration);
+
+        (screen, keys) = Open();
+        Press(keys, "OemPeriod");
+        Assert.True(BeatAt(screen, 0, 0).Dots > 0);
+        Press(keys, "OemPeriod");
+        Assert.Equal(0, (int)BeatAt(screen, 0, 0).Dots);
+
+        (screen, keys) = Open();
+        Press(keys, "R");
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+
+        (screen, keys) = Open();
+        Press(keys, "Right");
+        Press(keys, "L");
+        Assert.True(BeatAt(screen, 0, 1).Notes[0].IsTieDestination);
+        Press(keys, "L");
+        Assert.False(BeatAt(screen, 0, 1).Notes[0].IsTieDestination);
+
+        (screen, keys) = Open();
+        screen.Cursor.NextBar();
+        Press(keys, "T");
+        Assert.Equal(3, (int)BeatAt(screen, 1, 0).TupletNumerator);
+        Press(keys, "T");
+        Assert.False(BeatAt(screen, 1, 0).HasTuplet);
+    }
+
+    [Fact]
+    public void CopyCutPasteDeleteUndoRedo_WorkFromTheKeyboard()
+    {
+        var (screen, keys) = Open();
+        var start = EditTestHelper.SavedContent(screen.Score);
+
+        Press(keys, "Right", shift: true);
+        Assert.True(Press(keys, "C", ctrl: true).Success);
+        Press(keys, "Delete");
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+        Press(keys, "Home", ctrl: true);
+        Assert.True(Press(keys, "V", ctrl: true).Success);
+        Assert.NotEmpty(BeatAt(screen, 0, 0).Notes);
+
+        Assert.True(Press(keys, "Z", ctrl: true).Success);
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+        Assert.True(Press(keys, "Y", ctrl: true).Success);
+        Assert.NotEmpty(BeatAt(screen, 0, 0).Notes);
+
+        Press(keys, "Home", ctrl: true);
+        Press(keys, "Right", shift: true);
+        Assert.True(Press(keys, "X", ctrl: true).Success);
+        Assert.NotNull(keys.Clipboard);
+        while (screen.History.UndoSteps > 0)
+        {
+            screen.Undo();
+        }
+
+        Assert.True(start.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void InsertKey_SwitchesInsertMode_AndAPasteWithNothingCopiedSaysSo()
+    {
+        var (screen, keys) = Open();
+
+        Press(keys, "Insert");
+        Assert.True(screen.Entry.IsInsertMode);
+        Press(keys, "Insert");
+        Assert.False(screen.Entry.IsInsertMode);
+
+        Assert.Equal("Copy or cut some music first.", Press(keys, "V", ctrl: true).Message);
+    }
+
+    [Fact]
+    public void LettersTypeNotesOnTheStaff()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Tab");
+
+        var result = Press(keys, "C");
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotEmpty(BeatAt(screen, 0, 0).Notes);
+    }
+}

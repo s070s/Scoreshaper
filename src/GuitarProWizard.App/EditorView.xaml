@@ -39,7 +39,7 @@
       </Grid.RowDefinitions>
 
       <!-- Files panel: search, New song, and the tree. Double-click or Enter opens a song; the right-click menu pins it. -->
-      <Grid Grid.RowSpan="4" Margin="0,0,12,0" DataContext="{Binding Files}">
+      <Grid x:Name="FilesPanel" Grid.RowSpan="4" Margin="0,0,12,0" DataContext="{Binding Files}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
@@ -100,7 +100,7 @@
       </Grid>
 
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
-      <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+      <DockPanel x:Name="ToolbarFile" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <Button Style="{StaticResource IconButton}" Content="&#xE7A7;" Command="{Binding UndoCommand}" ToolTip="{Binding UndoTip}" AutomationProperties.Name="Undo" />
           <Button Style="{StaticResource IconButton}" Content="&#xE7A6;" Command="{Binding RedoCommand}" ToolTip="{Binding RedoTip}" AutomationProperties.Name="Redo" />
@@ -113,7 +113,7 @@
           </Button>
         </StackPanel>
         <StackPanel Orientation="Horizontal">
-          <Button Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
+          <Button x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
           <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
           <TextBlock Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
@@ -125,11 +125,11 @@
       </DockPanel>
 
       <!-- Toolbar, second row: lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks, zoom and layout. -->
-      <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+      <WrapPanel x:Name="ToolbarOptions" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,8,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,16,0" />
         <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,16,0" AutomationProperties.Name="Typing goes to"
-                 ToolTip="Where typing goes. A click on a note on the staff switches to Staff.">
+                 ToolTip="Where typing goes (Tab). A click on a note on the staff switches to Staff.">
           <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
           <ListBoxItem Content="Staff" AutomationProperties.Name="Staff" />
         </ListBox>
@@ -173,7 +173,7 @@
         </Grid.RowDefinitions>
         <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
                 SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
-                MouseLeftButtonUp="OnMusicRelease" KeyDown="OnMusicKeyDown">
+                MouseLeftButtonUp="OnMusicRelease" PreviewKeyDown="OnMusicKeyDown">
           <Grid>
             <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
             <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />

@@ -153,6 +153,27 @@ public sealed class EditorCursor
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
     }
 
+    /// <summary>The first beat of the bar the cursor is in; from the end, of the last bar.</summary>
+    public void BarStart()
+    {
+        if (isAtEnd)
+        {
+            PreviousBar();
+            return;
+        }
+
+        GoTo(Bar, 0);
+    }
+
+    /// <summary>The last beat of the bar the cursor is in; stays at the end of the song.</summary>
+    public void BarEnd()
+    {
+        if (!isAtEnd)
+        {
+            GoTo(Bar, BeatCount(Bar) - 1);
+        }
+    }
+
     public void FirstItem() => GoTo(0, 0);
 
     public void LastItem() => GoToLastBeat();

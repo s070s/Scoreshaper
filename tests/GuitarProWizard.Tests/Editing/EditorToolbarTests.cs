@@ -64,19 +64,35 @@ public class EditorToolbarTests
     }
 
     [Fact]
-    public void TieAndTriplet_ShowOnAfterTheClick_AndRefuseASecondClickInPlainWords()
+    public void TieAndTriplet_ShowOnAfterTheClick_AndASecondClickTakesThemOff()
     {
         var screen = OpenScreen();
         var toolbar = new EditorToolbar(screen);
+        var plain = EditTestHelper.SavedContent(screen.Score);
         screen.Selection.SelectBeat(BeatAt(screen, 0, 1));
         Assert.True(toolbar.Tie().Success);
         Assert.True(toolbar.IsTied);
-        Assert.False(toolbar.Tie().Success);
+        Assert.True(toolbar.Tie().Success);
+        Assert.False(toolbar.IsTied);
 
         screen.Selection.SelectRange(BeatAt(screen, 1, 0), BeatAt(screen, 1, 2));
         Assert.True(toolbar.Triplet().Success);
         Assert.True(toolbar.IsTuplet);
-        Assert.False(toolbar.Triplet().Success);
+        Assert.True(toolbar.Triplet().Success);
+        Assert.False(toolbar.IsTuplet);
+        Assert.True(plain.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void Triplet_WithNothingSelected_TakesTheBeatUnderTheCursorAndTheTwoAfterIt()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.NextBar();
+
+        Assert.True(toolbar.Triplet().Success);
+
+        Assert.All(Enumerable.Range(0, 3), beat => Assert.True(BeatAt(screen, 1, beat).TupletNumerator == 3));
     }
 
     [Fact]

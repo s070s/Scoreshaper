@@ -29,6 +29,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorScreen? screen;
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
+    private EditorKeyActions? keys;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
@@ -47,10 +48,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
         MarkChoices =
         [
-            new ToolbarChoice("•", "Dot", "Dotted: one and a half times as long.", () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
-            new ToolbarChoice("3", "Triplet", "Triplet: three in the time of two.", () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
-            new ToolbarChoice("⁀", "Tie", "Tie to the note before.", () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
-            new ToolbarChoice("Rest", "Rest", "Put a rest here.", () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("•", "Dot", WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
+            new ToolbarChoice("3", "Triplet", WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
+            new ToolbarChoice("⁀", "Tie", WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
+            new ToolbarChoice("Rest", "Rest", WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
         ];
     }
 
@@ -235,6 +236,34 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
+    /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
+    public bool PressKey(string keyName, bool ctrl, bool shift)
+    {
+        var key = EditorKeys.Find(keyName, ctrl, shift);
+        if (key is null || key.Action == EditorAction.OpenSong || screen is null || keys is null)
+        {
+            return false;
+        }
+
+        var result = keys.Do(key, keyName);
+        Message = result.Success ? "" : result.Message;
+        bool isPaging = key.Action is EditorAction.PageUp or EditorAction.PageDown;
+        if (result.Success && (isPaging || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
+        {
+            Redraw();
+            return true;
+        }
+
+        if (result.Success)
+        {
+            Finished(result);
+            return true;
+        }
+
+        UpdateOverlay();
+        return true;
+    }
+
     /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
     public string TipAt(double x, double y) => EditorOverlay.TipAt(OverlayShapes, x, y);
 
@@ -268,6 +297,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen = null;
         mouse = null;
         toolbar = null;
+        keys = null;
         bitmap = null;
         Picture = null;
         OverlayShapes = [];
@@ -410,6 +440,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen = new EditorScreen(result.Song);
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
+        keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
@@ -510,11 +541,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
-        UndoTip = CanUndo ? history.UndoText : "Nothing to undo";
-        RedoTip = CanRedo ? history.RedoText : "Nothing to redo";
+        UndoTip = CanUndo ? $"{history.UndoText} ({EditorKeys.ShortcutOf(EditorAction.Undo)})" : "Nothing to undo";
+        RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : "Nothing to redo";
         LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
     }
+
+    private static string WithKey(string words, EditorAction action) => $"{words} ({EditorKeys.ShortcutOf(action)}).";
 
     private static string PlaceName(SongPlace place) => place switch
     {

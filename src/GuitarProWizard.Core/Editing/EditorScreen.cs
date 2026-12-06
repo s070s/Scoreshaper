@@ -144,6 +144,20 @@ public sealed class EditorScreen : IDisposable
         ScrollToBar(FirstBar + (lines * (Layout == EditorLayout.Page ? barsPerLine : (int)BarsPerLineGuess)));
     }
 
+    /// <summary>Scrolls so the cursor's bar is in the window (a key can move the cursor out of it); true when the window moved.</summary>
+    public bool ShowCursor()
+    {
+        int bar = Math.Min(Cursor.Bar, score.MasterBars.Count - 1);
+        bool isShown = placed.Count > 0 && bar >= placed[0].Line.FirstBar && bar <= placed[^1].Line.LastBar;
+        if (isShown)
+        {
+            return false;
+        }
+
+        ScrollToBar(bar);
+        return true;
+    }
+
     /// <summary>The window as one bitmap the size of the area, on a clear background (the window's own colour shows through).</summary>
     public SKBitmap Draw()
     {
