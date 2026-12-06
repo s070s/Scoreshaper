@@ -62,6 +62,22 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Clean_AlsoMovesTheMidiMadeForDragging_AndRemovesItsEmptyFolders()
+    {
+        string dragFolder = Path.Combine(output, DragMidi.FolderName, "Song");
+        Directory.CreateDirectory(dragFolder);
+        File.WriteAllText(Path.Combine(dragFolder, "Song - 03.mid"), "x");
+
+        var plan = OutputCleaner.Plan(output, input);
+        var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
+
+        Assert.Equal(2, plan.MidiCount);
+        Assert.Equal(5, result.Removed);
+        Assert.False(Directory.Exists(Path.Combine(output, DragMidi.FolderName)));
+        Assert.True(File.Exists(Path.Combine(output, "notes.txt")));
+    }
+
+    [Fact]
     public void Clean_GivesEveryFileToTheRecycleBinMover_ReportsIncluded()
     {
         var plan = OutputCleaner.Plan(output, input);

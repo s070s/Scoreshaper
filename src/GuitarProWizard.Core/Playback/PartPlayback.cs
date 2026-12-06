@@ -230,8 +230,8 @@ public static partial class PartPlayback
         return label == $"{PracticeSpeeds.FullSpeed}%" ? 0 : 1;
     }
 
-    private static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+    internal static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsMusicFile(string path) =>
+    internal static bool IsMusicFile(string path) =>
         IsMidi(path) || Path.GetExtension(path).Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase);
 }
