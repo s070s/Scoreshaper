@@ -35,6 +35,13 @@ public static class LookChoices
     public static readonly Rgb BlueOnLight = new(0x00, 0x67, 0xC0);
     public static readonly Rgb BlueOnDark = new(0x4C, 0xC2, 0xFF);
 
+    /// <summary>
+    /// How strong the main colour stays on a hovered and on a pressed accent button (the theme uses 0.9 and 0.8; white text on
+    /// ScoreShaper blue falls under 4.5:1 at 0.8, so these stay higher).
+    /// </summary>
+    public const double HoverStrength = 0.94;
+    public const double PressedStrength = 0.88;
+
     public static string FluentDictionary(LookTheme theme) => theme switch
     {
         LookTheme.Light => FluentLight,

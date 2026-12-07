@@ -19,18 +19,20 @@ internal static class AppLook
     /// <summary>
     /// The accent brushes of the Fluent dictionaries that carry the main colour, with the strength each one has there. A brush
     /// in App.xaml cannot take its colour from a DynamicResource (the app does not start), so these are made here from a colour.
+    /// The hovered and pressed fills are set for the Windows colour too, so their strength (and the white or black text on them
+    /// staying readable) is the same for both choices.
     /// </summary>
-    private static readonly (string Key, double Opacity)[] AccentBrushes =
+    private static readonly (string Key, double Opacity, bool AlsoForWindowsColour)[] AccentBrushes =
     [
-        ("AccentFillColorDefaultBrush", 1),
-        ("AccentFillColorSecondaryBrush", 0.9),
-        ("AccentFillColorTertiaryBrush", 0.8),
-        ("AccentButtonBackground", 1),
-        ("AccentButtonBackgroundPointerOver", 0.9),
-        ("AccentButtonBackgroundPressed", 0.8),
-        ("AccentTextFillColorPrimaryBrush", 1),
-        ("AccentTextFillColorSecondaryBrush", 1),
-        ("AccentTextFillColorTertiaryBrush", 1),
+        ("AccentFillColorDefaultBrush", 1, false),
+        ("AccentFillColorSecondaryBrush", LookChoices.HoverStrength, true),
+        ("AccentFillColorTertiaryBrush", LookChoices.PressedStrength, true),
+        ("AccentButtonBackground", 1, false),
+        ("AccentButtonBackgroundPointerOver", LookChoices.HoverStrength, true),
+        ("AccentButtonBackgroundPressed", LookChoices.PressedStrength, true),
+        ("AccentTextFillColorPrimaryBrush", 1, false),
+        ("AccentTextFillColorSecondaryBrush", 1, false),
+        ("AccentTextFillColorTertiaryBrush", 1, false),
     ];
 
     private static LookSettings current = new();
@@ -68,10 +70,9 @@ internal static class AppLook
         UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme));
 
         Rgb? mainColour = LookChoices.MainColourFor(current.MainColour, isDark);
-        UseAccentBrushes(resources, mainColour);
-        Color accent = mainColour is { } rgb
-            ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue)
-            : isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
+        Color windowsAccent = isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
+        UseAccentBrushes(resources, mainColour, windowsAccent);
+        Color accent = mainColour is { } rgb ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue) : windowsAccent;
         UseScoreColours(resources, isDark, accent);
         ScoreColoursChanged?.Invoke();
     }
@@ -90,14 +91,18 @@ internal static class AppLook
         merged[index] = new ResourceDictionary { Source = source };
     }
 
-    /// <summary>With a colour the accent brushes of the app are set to it; without one they are removed, so the Windows accent colour in the Fluent dictionary shows.</summary>
-    private static void UseAccentBrushes(ResourceDictionary resources, Rgb? mainColour)
+    /// <summary>With a colour the accent brushes of the app are set to it; without one the hovered and pressed fills are set from the Windows accent colour and the others are removed, so the Windows accent colour in the Fluent dictionary shows.</summary>
+    private static void UseAccentBrushes(ResourceDictionary resources, Rgb? mainColour, Color windowsAccent)
     {
-        foreach ((string key, double opacity) in AccentBrushes)
+        foreach ((string key, double opacity, bool alsoForWindowsColour) in AccentBrushes)
         {
             if (mainColour is { } rgb)
             {
                 resources[key] = FrozenBrush(Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue), opacity);
+            }
+            else if (alsoForWindowsColour)
+            {
+                resources[key] = FrozenBrush(windowsAccent, opacity);
             }
             else
             {
