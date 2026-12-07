@@ -423,6 +423,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
     public bool PressKey(string keyName, bool ctrl, bool shift)
     {
+        EditTiming.Begin($"key:{keyName}");
         var key = EditorKeys.Find(keyName, ctrl, shift);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
@@ -670,6 +671,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>
     private void Run(Func<EditorToolbar, EditResult> action, bool redrawsAll = false)
     {
+        EditTiming.Begin("click");
         if (toolbar is null)
         {
             return;
