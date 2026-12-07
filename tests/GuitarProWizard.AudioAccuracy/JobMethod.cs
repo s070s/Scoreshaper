@@ -14,12 +14,16 @@ public sealed class JobMethod : IAccuracyMethod
 
     public string Name => "job";
 
+    /// <summary>What the last run found, for a method that goes on from it (the song method).</summary>
+    public AudioJobResult? LastResult { get; private set; }
+
     public Prediction Run(AccuracyCase accuracyCase)
     {
         var steps = new List<AudioStep>();
         Stopwatch stopwatch = Stopwatch.StartNew();
         AudioJobResult result = new AudioAddonJob().Transcribe(accuracyCase.AudioPath, accuracyCase.Kind, new SyncProgress(steps), CancellationToken.None);
         stopwatch.Stop();
+        LastResult = result;
 
         double peakMegabytes = Process.GetCurrentProcess().PeakWorkingSet64 / BytesPerMegabyte;
         string perStep = string.Join(", ", steps.Where(step => step.Done).Select(step => $"{step.Name} {step.Elapsed.TotalSeconds:F2} s ({step.Result})"));

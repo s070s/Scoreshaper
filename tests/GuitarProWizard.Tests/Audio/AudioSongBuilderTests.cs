@@ -109,12 +109,41 @@ public sealed class AudioSongBuilderTests
         Assert.Equal(61, merged.HeardAsPitch);
     }
 
-    [Fact]
-    public void Build_NoteBeyondTheStringsRefusesTheSongWithAPlainSentence()
+    [Theory]
+    [InlineData(AudioKind.Guitar, "1 note outside the guitar's range was left out.")]
+    [InlineData(AudioKind.Bass, "1 note outside the bass's range was left out.")]
+    public void Build_NoteBeyondTheStringsIsLeftOutAndToldNotRefused(AudioKind kind, string sentence)
     {
-        var error = Assert.Throws<InvalidDataException>(() => AudioSongBuilder.Build(Result([Note(52, 0), Note(110, 0.5)]), AudioKind.Guitar));
+        var song = AudioSongBuilder.Build(Result([Note(52, 0), Note(110, 0.5), Note(55, 1.0)]), kind);
 
-        Assert.Equal("1 of the 2 notes found cannot be played on this instrument (they lie outside its strings and frets), so no song was made.", error.Message);
+        Assert.Equal([52, 55], SongPitches(song));
+        Assert.Equal(2, song.Marks.Count);
+        Assert.Equal(sentence, song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_SeveralNotesBeyondTheStringsAreCounted()
+    {
+        var song = AudioSongBuilder.Build(Result([Note(52, 0), Note(110, 0.5), Note(112, 1.0), Note(115, 1.5)]), AudioKind.Guitar);
+
+        Assert.Equal("3 notes outside the guitar's range were left out.", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_UnknownDrumSoundIsLeftOutAndToldNotRefused()
+    {
+        var song = AudioSongBuilder.Build(Result([Note(36, 0), Note(100, 0.5), Note(38, 1.0)]), AudioKind.Drums);
+
+        Assert.Equal("1 note is not a drum sound ScoreShaper can write and was left out.", song.LeftOutNotice);
+        Assert.Equal(2, ScoreFacts.AllNotes(song.Score).Count());
+    }
+
+    [Fact]
+    public void Build_EveryNoteInRangeLeavesNoNotice()
+    {
+        var song = AudioSongBuilder.Build(Result([Note(52, 0), Note(55, 0.5)]), AudioKind.Guitar);
+
+        Assert.Equal("", song.LeftOutNotice);
     }
 
     [Fact]

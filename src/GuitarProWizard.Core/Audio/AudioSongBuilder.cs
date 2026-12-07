@@ -25,8 +25,11 @@ public sealed record NoteMark(int Track, int Bar, int TickInBar, int Pitch, int 
     public double Beat => (double)TickInBar / TicksPerQuarter + 1;
 }
 
-/// <summary>The song made from a job, the marks of its notes, and the key suggestion (shown for the user to confirm, never written into the song).</summary>
-public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyResult KeySuggestion)
+/// <summary>
+/// The song made from a job, the marks of its notes, and the key suggestion (shown for the user to confirm, never written into the song).
+/// LeftOutNotice is a sentence about found notes that have no place on the instrument and were left out, or "" when none were.
+/// </summary>
+public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyResult KeySuggestion, string LeftOutNotice = "")
 {
     public IEnumerable<NoteMark> UnsureMarks => Marks.Where(mark => !mark.Sure);
 }
@@ -34,7 +37,7 @@ public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyRe
 /// <summary>
 /// Makes a song from what a job found: MIDI (<see cref="AudioMidiWriter"/>), the normal MIDI import (which also chooses strings
 /// and frets for guitar and bass), the marks put on the notes, and a key suggestion. Pitch must be 100 % right: the song is saved as
-/// Guitar Pro and reopened, and a note that cannot be played, or a bar with too much in it, refuses the whole song.
+/// Guitar Pro and reopened. A note with no place on the instrument is left out and told; a bar with too much in it refuses the whole song.
 /// </summary>
 public static class AudioSongBuilder
 {
@@ -56,9 +59,8 @@ public static class AudioSongBuilder
         var score = MidiImporter.ToScore(midi, []);
         var songNotes = SongNotes(score);
         var marks = MarkNotes(result, timeline, songNotes);
-        RefuseUnplayable(result, kind, marks.Unmatched);
         Prove(score);
-        return new AudioSong(score, marks.Marks, KeyFinder.Find(score));
+        return new AudioSong(score, marks.Marks, KeyFinder.Find(score), LeftOutSentence(kind, marks.Unmatched));
     }
 
     /// <summary>A note of the built song with its place; the first note of a tie only (a tied note is the same sound).</summary>
@@ -134,17 +136,22 @@ public static class AudioSongBuilder
         return new NoteMark(0, songNote.Bar, songNote.TickInBar, songNote.Pitch, songString, firstUnsure is null, heardAs, found.Any(note => note.AfterBend));
     }
 
-    private static void RefuseUnplayable(AudioJobResult result, AudioKind kind, int unmatched)
+    private static string LeftOutSentence(AudioKind kind, int unmatched)
     {
         if (unmatched == 0)
         {
-            return;
+            return "";
         }
 
-        string reason = kind == AudioKind.Drums
-            ? "are not drum sounds ScoreShaper can write"
-            : "cannot be played on this instrument (they lie outside its strings and frets)";
-        throw new InvalidDataException($"{unmatched} of the {result.Notes.Count} notes found {reason}, so no song was made.");
+        string notes = unmatched == 1 ? "1 note" : $"{unmatched} notes";
+        string was = unmatched == 1 ? "was" : "were";
+        if (kind == AudioKind.Drums)
+        {
+            return $"{notes} {(unmatched == 1 ? "is" : "are")} not a drum sound ScoreShaper can write and {was} left out.";
+        }
+
+        string instrument = kind == AudioKind.Guitar ? "guitar" : kind == AudioKind.Bass ? "bass" : "instrument";
+        return $"{notes} outside the {instrument}'s range {was} left out.";
     }
 
     /// <summary>Saves the song as Guitar Pro, reopens it and compares every note; refuses an overfull bar.</summary>

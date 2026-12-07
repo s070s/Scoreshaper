@@ -1,7 +1,9 @@
+using GuitarProWizard.Core.Audio;
+
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>Why a song was skipped; each reason gets its own chip on the results card.</summary>
-public enum SkipKind { None, DemoLimit, ExactCopy, SameMusic, AlreadyThere, WaitingForKey, NothingToSave }
+public enum SkipKind { None, DemoLimit, ExactCopy, SameMusic, AlreadyThere, WaitingForKey, NothingToSave, NeedsChecking }
 
 /// <summary>Tells the reasons for a skipped song apart, from what the run recorded on the song.</summary>
 public static class SkipKinds
@@ -16,6 +18,11 @@ public static class SkipKinds
         if (file.Reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal))
         {
             return SkipKind.DemoLimit;
+        }
+
+        if (file.Reason.StartsWith(AudioCheckFile.NeedsCheckingStart, StringComparison.Ordinal))
+        {
+            return SkipKind.NeedsChecking;
         }
 
         if (file.ExactCopyOf.Length > 0)
@@ -46,6 +53,7 @@ public static class SkipKinds
         SkipKind.AlreadyThere => "Already there",
         SkipKind.WaitingForKey => "Key unclear",
         SkipKind.NothingToSave => "Nothing to save",
+        SkipKind.NeedsChecking => "Needs checking",
         _ => "",
     };
 

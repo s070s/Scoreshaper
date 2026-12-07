@@ -4,7 +4,7 @@ using GuitarProWizard.AudioAccuracy;
 using GuitarProWizard.AudioAddon;
 
 // Runs a method on the rendered cases of the generated test set and writes its scores as JSON next to the research baseline.
-// Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method]   (default method: truth)
+// Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method] [case]   (default method: truth, default: all cases)
 const string BaselineFileName = "baseline.json";
 const double FlacLengthToleranceSeconds = 0.15;
 var writeOptions = new JsonSerializerOptions
@@ -16,22 +16,23 @@ var writeOptions = new JsonSerializerOptions
 
 if (args.Length < 2)
 {
-    Console.Error.WriteLine("Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method]");
+    Console.Error.WriteLine("Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method] [case]");
     return 1;
 }
 
 string casesFolder = args[0];
 string outputFolder = args[1];
 string methodName = args.Length > 2 ? args[2] : "truth";
-IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new JobMethod() }.FirstOrDefault(known => known.Name == methodName);
+string? onlyCase = args.Length > 3 ? args[3] : null;
+IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
-    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend, job.");
+    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend, job, song.");
     return 1;
 }
 
 var cases = new List<AccuracyCase>();
-foreach (string name in AccuracyCase.Stage1Names)
+foreach (string name in AccuracyCase.Stage1Names.Where(name => onlyCase == null || name == onlyCase))
 {
     string audioPath = Path.Combine(casesFolder, name, AccuracyCase.AudioFileName);
     if (!File.Exists(audioPath))
