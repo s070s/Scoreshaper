@@ -216,7 +216,7 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | File | Use |
 |---|---|
 | `release/out/ScoreShaper-1.2.4-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.4-win-x64.zip` | The free demo (every feature; Process saves 10 songs per run): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-Demo-1.2.4-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -389,7 +389,7 @@ paste over the old description). The blocks below are its source; change both to
 > **How it works:** 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then
 > Process. Your original files are never changed.
 >
-> **Try it free:** the demo below has every feature and saves 10 songs per run.
+> **Try it free:** the demo below has every setting and saves 10 songs per run; its Editor never saves, renames or deletes.
 >
 > **Demo or Full?**
 >
@@ -444,8 +444,8 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.
 >
-> Buyers get it free (every 1.x update is free). Not sure yet? The free demo has every feature and saves 10 songs
-> per run. I made ScoreShaper myself and answer every comment here.
+> Buyers get it free (every 1.x update is free). Not sure yet? The free demo has every setting and saves 10 songs
+> per run; its Editor never saves, renames or deletes. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 2 – title:** Free demo: try ScoreShaper on your own songs
 

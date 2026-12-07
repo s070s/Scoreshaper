@@ -14,7 +14,7 @@ DEMO OR FULL (what is the same, what is not)
   One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes
 
 THE FREE DEMO
-- This is the free Demo. It has every setting and every feature of the full version, with two limits: the Editor never
+- This is the free Demo. It has every setting of the full version, with two limits: the Editor never
   saves, renames or deletes a song (see EDITOR below), and each run saves at most 10 songs (damaged songs and songs left out by a filter do not use them up;
   songs already in the save folder, and songs with the same music as another song, do). "Preview" still shows every song
   and marks the ones past the limit. If your folder has more than 10 songs, "Process" saves 10 and

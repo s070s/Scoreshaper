@@ -675,7 +675,7 @@ as **Custom**, because its values differ from the new preset.
 
 ## Demo and Full
 
-The free **Demo** has every setting and every feature of the full version, with two differences. The Editor never saves,
+The free **Demo** has every setting of the full version, with two differences. The Editor never saves,
 renames or deletes a song (see below). And **Preview** shows
 every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
 Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
