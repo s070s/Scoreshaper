@@ -443,7 +443,7 @@ into a run. It works offline and sends nothing anywhere.
 The result is a draft to correct, not a finished score. Read **What it cannot do** below before you rely on it. **F1** in the
 Audio area opens this chapter.
 
-> **Accuracy.** In our tests with generated music, 94-100 % of the notes marked sure on a single line were right; on guitar
+> **Accuracy.** In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar
 > and bass many notes are left for you to check. These tests used generated music only, not recordings of real players.
 > Real recordings score lower.
 

@@ -93,7 +93,7 @@ protected your PC: click "More info", then "Run anyway". It works offline and se
   choice. While notes are unchecked, a bar cannot be inserted or deleted and the song stays out of runs (Preview says
   "needs checking"). The 5-minute copies keep the list of notes to check.
 - The song is saved in "Your songsFrom audio". Ctrl+S in the Editor saves your checks.
-- In our tests with generated music, 94-100 % of the notes marked sure on a single line were right; on guitar and bass
+- In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass
   many notes are left for you to check. Real recordings score lower.
 - It cannot do full band mixes or chords; bends and slides become extra notes; playing marks, strings, frets and tuning
   are ScoreShaper's choice; drums give only kick, snare and hi-hat; the tempo can come out half or double (use
