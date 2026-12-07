@@ -254,7 +254,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// A press on the music: a tempo, signature, tuning, capo or repeat mark opens its field in the side panel; otherwise the
+    /// A press on the music: a tempo, signature, capo or repeat mark opens its field in the side panel and the tuning mark the tuning window; otherwise the
     /// clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).
     /// </summary>
     public void ClickAt(double x, double y, bool add, bool box)
@@ -272,6 +272,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             var field = sidePanel.Open(mark, track);
             IsSidePanelShown = true;
             UpdateOverlay();
+            if (EditorSidePanel.IsChangedInWindow(field))
+            {
+                SidePanel.ChangeTuningCommand.Execute(null);
+                return;
+            }
+
             SidePanel.Focus(field);
             return;
         }
@@ -519,7 +525,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             IsSidePanelShown = true;
             UpdateOverlay();
-            if (field == PanelField.Tuning)
+            if (EditorSidePanel.IsChangedInWindow(field))
             {
                 SidePanel.ChangeTuningCommand.Execute(null);
                 return;

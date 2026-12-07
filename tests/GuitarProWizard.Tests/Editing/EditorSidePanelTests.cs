@@ -218,6 +218,13 @@ public class EditorSidePanelTests
     }
 
     [Theory]
+    [InlineData(PanelField.Tuning, true)]
+    [InlineData(PanelField.Capo, false)]
+    [InlineData(PanelField.Tempo, false)]
+    public void IsChangedInWindow_IsOnlyTheTuningRow(PanelField field, bool expected) =>
+        Assert.Equal(expected, EditorSidePanel.IsChangedInWindow(field));
+
+    [Theory]
     [InlineData(FieldKind.Tempo, PanelField.Tempo)]
     [InlineData(FieldKind.Capo, PanelField.Capo)]
     [InlineData(FieldKind.TimeSignature, PanelField.TimeSignature)]
