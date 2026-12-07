@@ -1,0 +1,171 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>SS-AU-REVIEW-B: the check bar's words, the amber marks, opening and saving a song with notes to check, and the bar rule.</summary>
+public sealed class AudioReviewBarTests : IDisposable
+{
+    private const string Song = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
+    private const int MarkCount = 2;
+    private const int D3 = 50;
+    private const int E3 = 52;
+
+    private readonly TempFolder temp = new("audio-review-bar");
+
+    public void Dispose() => temp.Dispose();
+
+    private static NoteMark Mark(Score score, int bar, int beatIndex, int heardAs)
+    {
+        var beat = score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beatIndex];
+        var note = beat.Notes[0];
+        return new NoteMark(0, bar, (int)beat.PlaybackStart, (int)note.RealValue, (int)note.String, Sure: false, heardAs, AfterBend: false);
+    }
+
+    private static AudioCheck TwoMarks(Score score) => new(Checked: false, [Mark(score, 0, 2, 60), Mark(score, 1, 1, 62)]);
+
+    private static EditorScreen DrawnScreen(Score score, AudioCheck? check)
+    {
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], [], check));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    /// <summary>A song file with the check entry, opened as the editor opens it.</summary>
+    private EditorSong OpenedFile(AudioCheck check)
+    {
+        string path = Path.Combine(temp.Path, "riff.gp");
+        AudioCheckFile.Write(path, GuitarProWriter.ToBytes(TestSongs.FromAlphaTex(Song)), check);
+        return EditorSongs.Open(path, "", "").Song!;
+    }
+
+    [Fact]
+    public void BarText_SaysTheCountAndWhoseChoiceItIs()
+    {
+        Assert.Equal("12 notes to check.", AudioReviewText.CountLine(12));
+        Assert.Equal("1 note to check.", AudioReviewText.CountLine(1));
+        Assert.Equal("", AudioReviewText.CountLine(0));
+        Assert.Contains("ScoreShaper's choice", AudioReviewText.BarExplanation, StringComparison.Ordinal);
+        Assert.Contains("stays out of runs", AudioReviewText.BarExplanation, StringComparison.Ordinal);
+        Assert.Equal("12 to check", AudioReviewText.FilesLabel(12));
+        Assert.Equal("", AudioReviewText.FilesLabel(0));
+    }
+
+    [Fact]
+    public void SideText_SaysWhatTheTwoChecksHeard()
+    {
+        var other = new NoteMark(0, 0, 0, D3, 3, Sure: false, E3, AfterBend: false);
+        var bend = other with { HeardAsPitch = D3, AfterBend = true };
+        var alone = other with { HeardAsPitch = D3 };
+        var drum = other with { String = 0 };
+
+        Assert.StartsWith("Heard as D3, but the second check heard E3.", AudioReviewText.HeardLine(other), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as D3 after a bend or slide", AudioReviewText.HeardLine(bend), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as D3, but the second check did not hear it.", AudioReviewText.HeardLine(alone), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as one drum sound, but the second check heard another.", AudioReviewText.HeardLine(drum), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Overlay_MarksEachUnsureNoteOnTheStaffAndInTheTab_AndDropsItOnceChecked()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var check = TwoMarks(score);
+        var screen = DrawnScreen(score, check);
+        var review = screen.Review!;
+
+        var shapes = EditorOverlay.Build(screen, unsure: review.UnsureNotes);
+
+        Assert.Equal(MarkCount, shapes.Count(shape => shape.Kind == OverlayKind.UnsureStaffNote));
+        Assert.Equal(MarkCount, shapes.Count(shape => shape.Kind == OverlayKind.UnsureTabNote));
+        var tabSpots = screen.Placed.SelectMany(placed => placed.Line.Notes.Where(spot => spot.Kind == StaffKind.Tab).Select(spot => (placed, spot)));
+        var marked = tabSpots.Where(item => item.spot.Note.Beat.Voice.Bar.Index == 1 && item.spot.Note.Beat.Index == 1).Single();
+        Assert.Contains(shapes, shape => shape.Kind == OverlayKind.UnsureTabNote
+            && Math.Abs(shape.X - (marked.placed.X + marked.spot.Box.X)) < 1 && Math.Abs(shape.Y - (marked.placed.Y + marked.spot.Box.Y)) < 1);
+
+        screen.Finish(review.Keep(review.UnsureNotes[0]));
+
+        shapes = EditorOverlay.Build(screen, unsure: review.UnsureNotes);
+        Assert.Equal(1, shapes.Count(shape => shape.Kind == OverlayKind.UnsureTabNote));
+        Assert.DoesNotContain(EditorOverlay.Build(screen), shape => shape.Kind is OverlayKind.UnsureStaffNote or OverlayKind.UnsureTabNote);
+    }
+
+    [Fact]
+    public void GoToMark_PutsTheCursorOnTheNote()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var screen = DrawnScreen(score, TwoMarks(score));
+
+        screen.GoToMark(screen.Review!.UnsureNotes[1]);
+
+        Assert.Equal((0, 1, 1), (screen.Cursor.Track, screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Equal(5, screen.Cursor.CurrentBeat!.Notes[0].Fret);
+    }
+
+    [Fact]
+    public void NextToCheck_IsF8()
+    {
+        Assert.Equal(EditorAction.NextToCheck, EditorKeys.Find("F8", false, false)?.Action);
+        Assert.Equal("F8", EditorKeys.ShortcutOf(EditorAction.NextToCheck));
+    }
+
+    [Fact]
+    public void OpeningAFileWithAnUncheckedEntry_StartsTheReview_ACheckedOneDoesNot()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+
+        var unchecked_ = new EditorScreen(OpenedFile(TwoMarks(score)));
+        Assert.Equal(MarkCount, unchecked_.Review!.Left);
+
+        string checkedPath = Path.Combine(temp.Path, "done.gp");
+        AudioCheckFile.Write(checkedPath, GuitarProWriter.ToBytes(score), new AudioCheck(Checked: true, []));
+        var checkedSong = EditorSongs.Open(checkedPath, "", "").Song!;
+        Assert.Null(new EditorScreen(checkedSong).Review);
+    }
+
+    [Fact]
+    public void SaveFromTheEditor_KeepsTheEntry_AndAcceptAllLetsRunsTakeTheSong()
+    {
+        var song = OpenedFile(TwoMarks(TestSongs.FromAlphaTex(Song)));
+        var screen = new EditorScreen(song);
+        string path = Path.Combine(temp.Path, "saved.gp");
+
+        // The editor's save passes the review's check, as EditorViewModel does.
+        Assert.Equal("", new SongSaver().Save(screen.Score, path, new SaveOptions(AudioCheck: screen.Review!.Check)));
+        Assert.Equal($"{AudioCheckFile.NeedsCheckingStart}{MarkCount} notes", AudioCheckFile.SkipReason(path));
+        Assert.Equal(MarkCount, AudioCheckFile.CountToCheck(path));
+
+        screen.Finish(screen.Review.AcceptAll());
+        Assert.Equal("", new SongSaver().Save(screen.Score, path, new SaveOptions(AudioCheck: screen.Review.Check)));
+        Assert.Equal("", AudioCheckFile.SkipReason(path));
+        Assert.Equal(0, AudioCheckFile.CountToCheck(path));
+    }
+
+    [Fact]
+    public void InsertBarAndDeleteBar_AreRefusedWhileNotesAreToCheck_AndWorkAfterwards()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var screen = DrawnScreen(score, TwoMarks(score));
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        menu.Select(new Hit(0, StaffKind.Tab, beat, null, 3, null), 0);
+        var items = menu.Items(MenuTarget.Bar);
+
+        var refused = items.Single(item => item.Label == "Insert bar").Run!();
+        var refusedDelete = items.Single(item => item.Label == "Delete bar").Run!();
+
+        Assert.False(refused.Success);
+        Assert.Equal(AudioReviewText.BarsRefusal, refused.Message);
+        Assert.False(refusedDelete.Success);
+        Assert.Equal(2, score.MasterBars.Count);
+
+        screen.Finish(screen.Review!.AcceptAll());
+        var done = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Insert bar").Run!();
+
+        Assert.True(done.Success);
+        Assert.Equal(3, score.MasterBars.Count);
+    }
+}

@@ -73,11 +73,24 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
         currentIndex = unsure.Count == 0 ? 0 : Math.Min(currentIndex, unsure.Count - 1);
     }
 
+    /// <summary>
+    /// Why a bar may not be added or deleted now, or "" when it may. Marks are found by bar and tick, so a bar put in or taken out in
+    /// front of an unchecked note would move it away from its mark: the bar change waits until the notes are checked.
+    /// </summary>
+    public string BarChangeRefusal => unsure.Count == 0 ? "" : AudioReviewText.BarsRefusal;
+
     internal static Beat? FindBeat(Score score, NoteMark mark)
     {
         var bar = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0)?.Bars.ElementAtOrDefault(mark.Bar);
         return bar?.Voices.ElementAtOrDefault(0)?.Beats.FirstOrDefault(beat => (int)beat.PlaybackStart == mark.TickInBar);
     }
+
+    /// <summary>The note of the mark in the song, or null when it is not there any more.</summary>
+    public static Note? FindNote(Score score, NoteMark mark) =>
+        FindBeat(score, mark)?.Notes.FirstOrDefault(candidate => IsMarkedNote(candidate, mark));
+
+    internal static bool IsMarkedNote(Note note, NoteMark mark) =>
+        mark.String == 0 ? !note.IsStringed : note.IsStringed && (int)note.String == mark.String;
 
     private NoteMark? MoveBy(int step)
     {
@@ -180,7 +193,7 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
         }
 
         var beat = AudioReview.FindBeat(score, mark);
-        var note = beat?.Notes.FirstOrDefault(candidate => IsMarkedNote(candidate, mark));
+        var note = beat?.Notes.FirstOrDefault(candidate => AudioReview.IsMarkedNote(candidate, mark));
         if (beat is null || note is null)
         {
             return EditResult.Refused("This note is not in the song any more.");
@@ -210,9 +223,6 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
     }
-
-    private static bool IsMarkedNote(Note note, NoteMark mark) =>
-        mark.String == 0 ? !note.IsStringed : note.IsStringed && (int)note.String == mark.String;
 }
 
 /// <summary>Runs a change of an unsure note (a fret, pitch or length command); once it worked the note is sure.</summary>

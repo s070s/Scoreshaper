@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Loading;
@@ -12,7 +13,8 @@ namespace GuitarProWizard.Core.Editing;
 public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
 
 /// <summary>A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).</summary>
-public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems);
+public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
+    AudioCheck? AudioCheck = null);
 
 /// <summary>The opened or new song, or the plain sentence of why there is none.</summary>
 public sealed record EditorSongResult(EditorSong? Song, string Message);
@@ -77,7 +79,21 @@ public static class EditorSongs
         }
 
         var place = IsInside(path, saveFolder) ? SongPlace.SaveFolder : IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
-        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score)), "");
+        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), ReadAudioCheck(path, warnings)), "");
+    }
+
+    /// <summary>The song file's list of notes to check; a list that cannot be read opens the song as an ordinary one, and the warning says so.</summary>
+    private static AudioCheck? ReadAudioCheck(string path, List<string> warnings)
+    {
+        try
+        {
+            return AudioCheckFile.Read(path);
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException)
+        {
+            warnings.Add("The list of notes to check in this file cannot be read, so the song opens as an ordinary song.");
+            return null;
+        }
     }
 
     /// <summary>Adds the tracks of a MIDI file after the tracks of the song, as one undo step.</summary>

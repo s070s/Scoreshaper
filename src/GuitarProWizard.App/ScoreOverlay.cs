@@ -21,6 +21,9 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double HoverNoteOpacity = 0.45;
     private const double PlayingNoteOpacity = 0.55;
     private const double PlayBarOpacity = 0.14;
+    private const double UnsureFillOpacity = 0.22;
+    private const double UnsureThickness = 1.5;
+    private const double UnsureRingGrowth = 3;
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
@@ -41,6 +44,8 @@ public sealed class ScoreOverlay : FrameworkElement
         Brush box = ResourceBrush("ScoreCursorBoxBrush", Brushes.DodgerBlue);
         Brush playing = ResourceBrush("ScorePlayingBrush", Brushes.DodgerBlue);
         Brush critical = ResourceBrush("SystemFillColorCriticalBrush", Brushes.Red);
+        var amber = ResourceBrush("SystemFillColorCautionBrush", Brushes.DarkOrange);
+        var dotted = new Pen(amber, UnsureThickness) { DashStyle = DashStyles.Dot };
         foreach (var shape in Shapes)
         {
             var area = new Rect(shape.X / scale, shape.Y / scale, shape.Width / scale, shape.Height / scale);
@@ -77,6 +82,20 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(playing, null, area);
                     drawingContext.Pop();
                     drawingContext.DrawRectangle(null, new Pen(playing, OutlineThickness), area);
+                    break;
+                case OverlayKind.UnsureStaffNote:
+                    var ring = area;
+                    ring.Inflate(UnsureRingGrowth, UnsureRingGrowth);
+                    drawingContext.PushOpacity(UnsureFillOpacity);
+                    drawingContext.DrawEllipse(amber, null, ring.TopLeft + new Vector(ring.Width / 2, ring.Height / 2), ring.Width / 2, ring.Height / 2);
+                    drawingContext.Pop();
+                    drawingContext.DrawEllipse(null, dotted, ring.TopLeft + new Vector(ring.Width / 2, ring.Height / 2), ring.Width / 2, ring.Height / 2);
+                    break;
+                case OverlayKind.UnsureTabNote:
+                    drawingContext.PushOpacity(UnsureFillOpacity);
+                    drawingContext.DrawRectangle(amber, null, area);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, dotted, area);
                     break;
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);

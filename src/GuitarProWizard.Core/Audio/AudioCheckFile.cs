@@ -80,6 +80,20 @@ public static class AudioCheckFile
         }
     }
 
+    /// <summary>How many notes of the song file are still to check; 0 for a song without an entry, a checked one or an entry that cannot be read.</summary>
+    public static int CountToCheck(string path)
+    {
+        try
+        {
+            var check = Read(path);
+            return check is null || check.Checked ? 0 : check.UnsureNotes.Count;
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>
     /// "" when the song may enter a run; otherwise the skip reason ("needs checking: 12 notes"). A file without an entry is normal input.
     /// A damaged entry skips the song: the file says it came from audio, so its unsure notes cannot be ruled out.

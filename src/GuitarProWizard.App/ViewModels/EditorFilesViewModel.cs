@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -76,11 +77,11 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         var recent = new FileGroup("Recent");
         foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(File.Exists), SearchText))
         {
-            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path)));
+            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), AudioCheckFile.CountToCheck(path)));
         }
 
         var yourSongs = Group("Your songs", lists.YourSongs);
-        var fromAudio = Group("From audio", lists.FromAudio);
+        var fromAudio = Group("From audio", lists.FromAudio, countsNotesToCheck: true);
         if (fromAudio.Items.Count > 0)
         {
             yourSongs.Items.Add(fromAudio);
@@ -96,13 +97,15 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         HasRecent = editor.RecentSongs.Count > 0;
     }
 
-    private FileGroup Group(string name, IEnumerable<string> paths)
+    /// <param name="countsNotesToCheck">Reads each song's check entry for the "N to check" label (only the songs made from audio have one).</param>
+    private FileGroup Group(string name, IEnumerable<string> paths, bool countsNotesToCheck = false)
     {
         var editor = editorSettings();
         var group = new FileGroup(name);
         foreach (string path in EditorFiles.Filter(paths, SearchText))
         {
-            group.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path)));
+            int toCheck = countsNotesToCheck ? AudioCheckFile.CountToCheck(path) : 0;
+            group.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), toCheck));
         }
 
         return group;

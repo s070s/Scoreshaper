@@ -435,6 +435,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return true;
         }
 
+        if (key.Action == EditorAction.NextToCheck)
+        {
+            NextToCheck();
+            return true;
+        }
+
         var before = screen.Cursor.Position;
         var result = keys.Do(key, keyName);
         Message = result.Success ? "" : result.Message;
@@ -608,6 +614,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
         OnPropertyChanged(nameof(ShowsSidePanel));
+        RefreshReview();
         RefreshSaveState();
     }
 
@@ -825,6 +832,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ActiveTrackIndex = 0;
         IsPageLayout = true;
         HideEmptyStaves = false;
+        ShowFirstUnsureNote();
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
         OnPropertyChanged(nameof(ShowsSidePanel));
@@ -903,7 +911,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OverviewVersion++;
     }
 
-    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight);
+    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes);
 
     /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
     private void RefreshToolbar()
@@ -923,6 +931,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
         SidePanel.Show(sidePanel);
+        RefreshReview();
         RefreshTrackChoices();
     }
 
@@ -1106,7 +1115,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private bool Write(string path, bool isCopy)
     {
         // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
-        var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path));
+        var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path), AudioCheck: screen!.Review?.Check);
         string problem = new SongSaver().Save(screen!.Score, path, options);
         if (problem.Length > 0)
         {

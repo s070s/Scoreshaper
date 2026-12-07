@@ -43,6 +43,7 @@ public enum EditorAction
     PreviousBar,
     NextBar,
     RenameSong,
+    NextToCheck,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -101,6 +102,7 @@ public static class EditorKeys
         new("Space", false, true, EditorAction.StopPlay, PlayGroup, "Stop playing"),
         new("PageUp", true, false, EditorAction.PreviousBar, PlayGroup, "Back one bar"),
         new("PageDown", true, false, EditorAction.NextBar, PlayGroup, "Forward one bar"),
+        new("F8", false, false, EditorAction.NextToCheck, MoveGroup, "Next unsure note of a song made from audio"),
         new("F2", false, false, EditorAction.RenameSong, EditGroup, "Rename the open song, or the song picked in the files panel"),
         new("Apps", false, false, EditorAction.ContextMenu, EditGroup, "Menu of the selected item (the menu key)"),
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),

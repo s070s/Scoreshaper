@@ -119,8 +119,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         [
             Key("Paste", EditorAction.Paste),
             new("Select bar", Run: () => SelectBar(track, bar)),
-            new("Insert bar", Run: () => screen.Apply(new InsertBarsCommand(bar, 1))),
-            new("Delete bar", Run: () => screen.Apply(new DeleteBarsCommand(bar, bar))),
+            new("Insert bar", Run: () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
+            new("Delete bar", Run: () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
             new("Add", Children:
             [
                 new("Time", Opens: PanelField.TimeSignature),
@@ -130,6 +130,13 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
                 new("Ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 1))),
             ]),
         ];
+    }
+
+    /// <summary>A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar).</summary>
+    private EditResult ApplyBarChange(IEditCommand command)
+    {
+        string refusal = screen.Review?.BarChangeRefusal ?? "";
+        return refusal.Length > 0 ? EditResult.Refused(refusal) : screen.Apply(command);
     }
 
     private List<MenuEntry> TrackItems()

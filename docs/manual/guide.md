@@ -396,6 +396,7 @@ program uses.
 | `PageUp` | Page up |
 | `PageDown` | Page down |
 | `Ctrl+G` | Go to a bar or page |
+| `F8` | Next unsure note of a song made from audio |
 
 **Select**
 

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing;
@@ -34,10 +35,14 @@ public sealed class EditorScreen : IDisposable
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         Entry = new NoteEntry(score, History, Cursor);
         LengthProblems = BarRules.FindLengthProblems(score);
+        Review = StartReview(song.AudioCheck);
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
     }
 
     public EditHistory History { get; }
+
+    /// <summary>Checking the unsure notes of a song made from audio; null for any other song, and for one whose notes are all checked.</summary>
+    public AudioReview? Review { get; }
 
     public Score Score => score;
 
@@ -189,6 +194,22 @@ public sealed class EditorScreen : IDisposable
 
         return bitmap;
     }
+
+    /// <summary>Puts the cursor on the unsure note of the mark (the string or pitch too), so the music and the side panel show it. Nothing moves when the note is not in the song.</summary>
+    public void GoToMark(NoteMark mark)
+    {
+        var note = AudioReview.FindNote(score, mark);
+        if (note is null)
+        {
+            return;
+        }
+
+        Selection.Clear();
+        Cursor.MoveTo(note.Beat, Cursor.Kind, note.IsStringed ? (int)note.String : null, (int)note.RealValue);
+    }
+
+    private AudioReview? StartReview(AudioCheck? check) =>
+        check is null || check.Checked || check.UnsureNotes.Count == 0 ? null : new AudioReview(score, History, check.UnsureNotes);
 
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
     public EditResult Apply(IEditCommand command) => Finish(History.Do(command));

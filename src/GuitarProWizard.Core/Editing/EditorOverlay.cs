@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
@@ -17,6 +18,8 @@ public enum OverlayKind
     PlayingNote,
     PlayLine,
     PlayBar,
+    UnsureStaffNote,
+    UnsureTabNote,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -34,9 +37,11 @@ public static class EditorOverlay
 {
     private const double PlayLinePixels = 3;
 
+    /// <param name="unsure">The notes of a song made from audio still to check: amber, with a dotted ring on the staff and a dotted box in the tab.</param>
     /// <param name="playing">The beats that sound while playing: their notes light up and the play line or bar is drawn.</param>
     /// <param name="pointer">The pointer over the music (window pixels) when no button is down: the empty spot under it gets a faint preview note.</param>
-    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null, PlayHighlight? playing = null)
+    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null, PlayHighlight? playing = null,
+        IReadOnlyList<NoteMark>? unsure = null)
     {
         var shapes = new List<OverlayShape>();
         double scale = screen.Zoom * screen.PixelScale;
@@ -50,6 +55,7 @@ public static class EditorOverlay
             shapes.AddRange(BarProblems(screen, placed, scale));
             shapes.AddRange(Selected(placed, scale, wholeBeats, notes));
             shapes.AddRange(Cursor(screen.Cursor, cursorBeat, cursorNote, placed, scale));
+            shapes.AddRange(Unsure(screen.Score, unsure, placed, scale));
             shapes.AddRange(Playing(playing, placed, scale));
         }
 
@@ -91,6 +97,22 @@ public static class EditorOverlay
         }
 
         return null;
+    }
+
+    /// <summary>The unsure notes in view: a ring round the note head on the staff, a box round the fret in the tab.</summary>
+    private static IEnumerable<OverlayShape> Unsure(Score score, IReadOnlyList<NoteMark>? unsure, PlacedLine placed, double scale)
+    {
+        if (unsure is null || unsure.Count == 0)
+        {
+            yield break;
+        }
+
+        var marked = unsure.Select(mark => AudioReview.FindNote(score, mark)).OfType<Note>().Select(note => (BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToHashSet();
+        foreach (var spot in placed.Line.Notes.Where(spot => marked.Contains((BeatPosition.Of(spot.Note.Beat), Selection.NoteKey(spot.Note)))))
+        {
+            var kind = spot.Kind == StaffKind.Tab ? OverlayKind.UnsureTabNote : OverlayKind.UnsureStaffNote;
+            yield return Shape(kind, placed, spot.Box, scale);
+        }
     }
 
     /// <summary>The playing notes, and the play line (a thin line through the sounding beat across the staves of its bar) or the sounding bar.</summary>

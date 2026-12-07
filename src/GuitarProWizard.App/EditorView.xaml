@@ -44,7 +44,7 @@
     </DataTemplate>
   </UserControl.Resources>
   <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line in the middle; the side panel (this note, track, bar) on the right. The music is one picture of the bars in view (EditorViewModel). -->
-  <Border Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
+  <Border x:Name="EditorRoot" Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -124,6 +124,8 @@
                 <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
                               Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
                 <TextBlock Text="{Binding Name}" />
+                <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                           Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
               </StackPanel>
             </DataTemplate>
           </TreeView.Resources>
@@ -249,6 +251,27 @@
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
       <StackPanel Grid.Row="2" Grid.Column="1">
+        <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check (F8) and Accept all unsure notes. -->
+        <local:InfoBar Kind="Warning" Margin="0,0,0,8" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
+          <local:InfoBar.Action>
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Previous" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous to check" ToolTip="Go to the unsure note before." />
+              <Button Style="{StaticResource AccentButtonStyle}" Command="{Binding NextToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Next to check"
+                      ToolTip="{Binding NextToCheckToolTip}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Next to check" />
+                  <TextBlock Text="F8" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Content="Accept all unsure notes" Command="{Binding AcceptAllUnsureCommand}" AutomationProperties.Name="Accept all unsure notes"
+                      ToolTip="Make every unsure note sure without checking it. Your choice." />
+            </StackPanel>
+          </local:InfoBar.Action>
+          <TextBlock TextWrapping="Wrap">
+            <Run Text="{Binding ReviewCountText, Mode=OneWay}" FontWeight="SemiBold" />
+            <Run Text="{Binding ReviewExplanation, Mode=OneWay}" />
+          </TextBlock>
+        </local:InfoBar>
         <local:InfoBar Kind="Info" Margin="0,0,0,8" Visibility="{Binding ShowsDemoLine, Converter={StaticResource ShowWhenTrue}}">
           <local:InfoBar.Action>
             <Button Content="Buy the full version" Command="{Binding DataContext.BuyFullVersionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -318,8 +341,22 @@
               Visibility="{Binding DataContext.ShowsSidePanel, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel Margin="0,0,8,0">
-            <TextBlock Text="This note" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+            <DockPanel Margin="0,0,0,6">
+              <Border DockPanel.Dock="Right" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                      Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Unsure note">
+                <TextBlock Text="● Unsure" Style="{StaticResource Caption}" />
+              </Border>
+              <TextBlock Text="This note" Style="{StaticResource SectionTitle}" />
+            </DockPanel>
+            <TextBlock Text="{Binding DataContext.HeardText, ElementName=EditorRoot}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                       Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}" />
             <ItemsControl ItemsSource="{Binding NoteFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
+              <Button Content="Keep" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
+                      AutomationProperties.Name="Keep" ToolTip="This note is right as it is." />
+              <Button Content="Delete" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete unsure note"
+                      ToolTip="This note is wrong: take it out of the song." />
+            </StackPanel>
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />
             <ItemsControl ItemsSource="{Binding TrackFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <DockPanel>

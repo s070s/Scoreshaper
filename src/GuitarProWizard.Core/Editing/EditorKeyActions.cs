@@ -60,6 +60,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Save => EditResult.Refused(SavedByTheWindow),
             EditorAction.RenameSong => EditResult.Done([]), // the window asks the new name (EditorFileActions)
             EditorAction.ContextMenu => EditResult.Done([]), // the window opens the menu (EditorMenu says what is in it)
+            EditorAction.NextToCheck => EditResult.Done([]), // the window goes to the next note to check (AudioReview)
             EditorAction.PlayPause or EditorAction.StopPlay => EditResult.Done([]), // the window plays (EditorTransport)
             EditorAction.PreviousBar => MoveCursor(cursor.PreviousBar),
             EditorAction.NextBar => MoveCursor(cursor.NextBar),
