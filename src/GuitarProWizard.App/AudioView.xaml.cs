@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Layout;
 
 namespace GuitarProWizard.App;
 
@@ -12,6 +13,9 @@ public partial class AudioView : UserControl
         InitializeComponent();
         IsVisibleChanged += OnVisibleChanged;
     }
+
+    /// <summary>A smaller window gives the list of stages a narrower column (WindowLayout has the widths).</summary>
+    public void ApplyLayout(LayoutMode mode) => StagesColumn.Width = new GridLength(WindowLayout.StagesWidth(mode));
 
     private void OnSoundDragOver(object sender, DragEventArgs eventArgs)
     {

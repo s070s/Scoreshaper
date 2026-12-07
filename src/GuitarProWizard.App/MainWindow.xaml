@@ -4,8 +4,9 @@
         xmlns:viewModels="clr-namespace:GuitarProWizard.App.ViewModels"
         xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
+        xmlns:layout="clr-namespace:GuitarProWizard.Core.Layout;assembly=GuitarProWizard.Core"
         Title="ScoreShaper"
-        Width="1280" Height="860" MinWidth="1000" MinHeight="660"
+        Width="1280" Height="860" MinWidth="{x:Static layout:WindowLayout.MinimumWidth}" MinHeight="{x:Static layout:WindowLayout.MinimumHeight}"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
@@ -88,15 +89,15 @@
                    IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="{app:KeyText Text='Audio', App=AudioArea}" />
     </StackPanel>
 
-    <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
+    <!-- Wide window: the left column (440 px, 400 px under 1400 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line (WindowLayout has the sizes). -->
     <!-- While All settings is open, the page above covers the window; the header and this content are hidden then, so the Tab key and a screen reader do not reach what is covered. -->
     <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Disabled" Focusable="False"
                   Visibility="{Binding ShowStartArea, Converter={StaticResource ShowWhenTrue}}">
     <Grid x:Name="ContentGrid">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="440" />
-        <ColumnDefinition Width="16" />
-        <ColumnDefinition Width="*" MinWidth="480" />
+        <ColumnDefinition x:Name="StartColumn" />
+        <ColumnDefinition x:Name="StartGapColumn" />
+        <ColumnDefinition x:Name="ResultsColumn" Width="*" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition x:Name="ContentTopRow" Height="*" />
@@ -894,7 +895,7 @@
                          Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                          Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
               <!-- Says what to do before the first run, what happened after a run or a delete, or that no song failed -->
-              <Grid Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
+              <Grid x:Name="GettingStartedPanel" Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
                 <Grid.RowDefinitions>
                   <RowDefinition Height="72" />
                   <RowDefinition Height="*" />
@@ -921,7 +922,7 @@
                   <TextBlock Grid.Column="5" Text="C/Am" VerticalAlignment="Center" />
                 </Grid>
                 <!-- A text with a blank line (the first run) gets an icon and a headline; a single sentence stays plain. -->
-                <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16">
+                <StackPanel x:Name="GettingStartedBody" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16">
                   <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"
                                 IsHitTestVisible="False" Foreground="{DynamicResource SystemFillColorSolidNeutralBrush}"
                                 Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}" />
@@ -1168,10 +1169,10 @@
     </ScrollViewer>
 
     <!-- The Editor area (its own file, EditorView.xaml); the Start area above and this one stay built while the other shows. -->
-    <app:EditorView Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowEditorArea, Converter={StaticResource ShowWhenTrue}}" />
+    <app:EditorView x:Name="EditorArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowEditorArea, Converter={StaticResource ShowWhenTrue}}" />
 
     <!-- The Audio area (its own file, AudioView.xaml). -->
-    <app:AudioView Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowAudioArea, Converter={StaticResource ShowWhenTrue}}" />
+    <app:AudioView x:Name="AudioArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowAudioArea, Converter={StaticResource ShowWhenTrue}}" />
 
     <!-- All settings: a page over the whole window, opened by the gear (its own file, SettingsPage.xaml). -->
     <app:SettingsPage Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource ShowWhenTrue}}" />

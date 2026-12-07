@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Layout;
 
 namespace GuitarProWizard.App;
 
@@ -14,7 +15,19 @@ public partial class EditorView : UserControl
 {
     private const int WheelNotch = 120;
 
+    private const int FloatingPanelLayer = 10;
+    // The toolbar rows (file row, play row) stay in view; a floating panel covers the notices and the music only.
+    private const int ToolbarRows = 2;
+    private const int RowsUnderToolbar = 3;
+    private const int AllRows = 5;
+    private const int SidePanelColumn = 2;
+
     private int wheelRemainder;
+    private LayoutMode? waitingMode;
+    private bool filesFloat;
+    private bool filesWereShown = true;
+    private bool sideFloat;
+    private bool sideWasShown = true;
 
     public EditorView()
     {
@@ -31,9 +44,94 @@ public partial class EditorView : UserControl
         SendSize();
         if (Model is { } model)
         {
-            // Loaded can come again (the Editor is shown after another area), so the handler is never added twice.
+            // Loaded can come again (the Editor is shown after another area), so the handlers are never added twice.
             model.SidePanel.FocusRequested -= OnFieldFocusRequested;
             model.SidePanel.FocusRequested += OnFieldFocusRequested;
+            model.PropertyChanged -= OnEditorPropertyChanged;
+            model.PropertyChanged += OnEditorPropertyChanged;
+        }
+
+        if (waitingMode is { } mode)
+        {
+            ApplyLayout(mode);
+        }
+    }
+
+    /// <summary>
+    /// The window size decides where the panels live (WindowLayout has the sizes). In a narrow window the files panel is behind the folder
+    /// button, and in the smallest window the side panel is behind its Details button too: such a panel floats over the music while it is
+    /// open, and the music keeps the whole width otherwise. Back in a wider window the panels return to their columns as they were.
+    /// </summary>
+    public void ApplyLayout(LayoutMode mode)
+    {
+        if (Model is not { } model)
+        {
+            waitingMode = mode;
+            return;
+        }
+
+        waitingMode = null;
+        SidePanel.Width = WindowLayout.SidePanelWidth(mode);
+        bool filesBehindButton = WindowLayout.FilesBehindButton(mode);
+        FilesFolderToggle.Visibility = filesBehindButton ? Visibility.Visible : Visibility.Collapsed;
+        FilesTextToggle.Visibility = filesBehindButton ? Visibility.Collapsed : Visibility.Visible;
+
+        if (filesBehindButton != filesFloat)
+        {
+            filesFloat = filesBehindButton;
+            FloatPanel(FilesHost, filesFloat, HorizontalAlignment.Left, 0, new Thickness(0, 0, 12, 0));
+            FilesHost.BorderThickness = new Thickness(0, 0, filesFloat ? 1 : 0, 0);
+            FilesHost.Padding = new Thickness(0, 0, filesFloat ? 12 : 0, 0);
+            filesWereShown = KeepOrRestoreShown(filesFloat, filesWereShown, model.IsFilesPanelShown, shown => model.IsFilesPanelShown = shown);
+        }
+
+        bool sideBehindButton = WindowLayout.SidePanelBehindButton(mode);
+        if (sideBehindButton != sideFloat)
+        {
+            sideFloat = sideBehindButton;
+            FloatPanel(SidePanel, sideFloat, HorizontalAlignment.Right, SidePanelColumn, new Thickness(12, 0, 0, 0));
+            sideWasShown = KeepOrRestoreShown(sideFloat, sideWasShown, model.IsSidePanelShown, shown => model.IsSidePanelShown = shown);
+        }
+    }
+
+    /// <summary>A panel that floats over the music starts hidden (the music has the room); one that goes back to its column is shown as it was before.</summary>
+    private static bool KeepOrRestoreShown(bool floats, bool wasShown, bool isShown, Action<bool> setShown)
+    {
+        if (floats)
+        {
+            setShown(false);
+            return isShown;
+        }
+
+        setShown(wasShown);
+        return wasShown;
+    }
+
+    /// <summary>Floating: the panel sits over the music (under the toolbar rows) with a solid background; otherwise it has its own column.</summary>
+    private static void FloatPanel(Border panel, bool floats, HorizontalAlignment side, int column, Thickness columnMargin)
+    {
+        Grid.SetColumn(panel, floats ? 1 : column);
+        Grid.SetRow(panel, floats ? ToolbarRows : 0);
+        Grid.SetRowSpan(panel, floats ? RowsUnderToolbar : AllRows);
+        Panel.SetZIndex(panel, floats ? FloatingPanelLayer : 0);
+        panel.HorizontalAlignment = floats ? side : HorizontalAlignment.Stretch;
+        panel.Margin = floats ? new Thickness(0) : columnMargin;
+        if (floats)
+        {
+            panel.SetResourceReference(Border.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
+        }
+        else
+        {
+            panel.ClearValue(Border.BackgroundProperty);
+        }
+    }
+
+    /// <summary>Opening a song from the floating files panel closes it, so the music shows.</summary>
+    private void OnEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+    {
+        if (filesFloat && eventArgs.PropertyName == nameof(EditorViewModel.SongTitle) && Model is { } model)
+        {
+            model.IsFilesPanelShown = false;
         }
     }
 

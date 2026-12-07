@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:GuitarProWizard.App"
              xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels"
              xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
+             xmlns:layout="clr-namespace:GuitarProWizard.Core.Layout;assembly=GuitarProWizard.Core"
              xmlns:edit="clr-namespace:GuitarProWizard.Core.Editing;assembly=GuitarProWizard.Core">
   <UserControl.Resources>
     <ItemsPanelTemplate x:Key="HorizontalPanel">
@@ -64,77 +65,79 @@
         The panel spans Auto rows, so the grid first measures it with no height limit and the tree would build every row; MaxHeight (the grid's own height, 0 until it
         is arranged) keeps the first measure finite, so the tree builds only the rows in view (a folder of 3000 songs opened in 8 s before, in 0.3 s now).
       -->
-      <Grid x:Name="FilesPanel" Grid.RowSpan="5" Width="260" Margin="0,0,12,0" DataContext="{Binding Files}"
-            MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"
-            Visibility="{Binding DataContext.IsFilesPanelShown, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,8">
-          <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}"
-                  AutomationProperties.Name="New song" ToolTip="Start a new song." />
-          <Grid>
-            <TextBox x:Name="SongSearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
-                     AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
-            <!-- The text box has no hint of its own: this one shows while it is empty. -->
-            <TextBlock Text="Find a song" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Search hint">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding Text.Length, ElementName=SongSearchBox}" Value="0">
-                      <Setter Property="Visibility" Value="Visible" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-          </Grid>
-        </DockPanel>
-        <TreeView x:Name="SongTree" Grid.Row="1" Style="{StaticResource FileTree}" ItemsSource="{Binding Groups}" AutomationProperties.Name="Songs"
-                  MouseDoubleClick="OnSongTreeDoubleClick" KeyDown="OnSongTreeKeyDown">
-          <!-- The Rename and Delete icons of a row (FileTreeCommands); the Demo has neither. -->
-          <TreeView.CommandBindings>
-            <CommandBinding Command="{x:Static local:FileTreeCommands.Rename}" Executed="OnTreeRenameExecuted" CanExecute="OnTreeCanChangeFiles" />
-            <CommandBinding Command="{x:Static local:FileTreeCommands.Delete}" Executed="OnTreeDeleteExecuted" CanExecute="OnTreeCanChangeFiles" />
-          </TreeView.CommandBindings>
-          <TreeView.ItemContainerStyle>
-            <Style TargetType="TreeViewItem" BasedOn="{StaticResource FileTreeItem}">
-              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-            </Style>
-          </TreeView.ItemContainerStyle>
-          <TreeView.Resources>
-            <HierarchicalDataTemplate DataType="{x:Type vm:FileGroup}" ItemsSource="{Binding Items}">
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-            </HierarchicalDataTemplate>
-            <DataTemplate DataType="{x:Type vm:SongEntry}">
-              <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
-                <StackPanel.ContextMenu>
-                  <ContextMenu Style="{StaticResource IconContextMenu}">
-                    <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
-                    <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
-                    <MenuItem Icon="&#xE70F;" Header="Rename…" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
-                    <MenuItem Icon="&#xE74D;" Header="Delete…" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
-                    <MenuItem Icon="&#xE838;" Header="Show in folder" Click="OnShowSongInFolderClick" />
-                  </ContextMenu>
-                </StackPanel.ContextMenu>
-                <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
-                              Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
-                <TextBlock Text="{Binding Name}" />
-                <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                           Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
-              </StackPanel>
-            </DataTemplate>
-          </TreeView.Resources>
-        </TreeView>
-        <TextBlock Grid.Row="1" Text="No songs found." Style="{StaticResource Hint}"
-                   Visibility="{Binding HasNoGroups, Converter={StaticResource ShowWhenTrue}}" />
-        <Button Grid.Row="2" Content="Clear recent" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearRecentCommand}"
-                Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
-      </Grid>
+      <!-- Behind the folder button (narrow window) the host floats over the music instead of taking a column; EditorView.xaml.cs arranges it. -->
+      <Border x:Name="FilesHost" Grid.RowSpan="5" Margin="0,0,12,0" Visibility="{Binding IsFilesPanelShown, Converter={StaticResource ShowWhenTrue}}">
+        <Grid x:Name="FilesPanel" Width="260" DataContext="{Binding Files}"
+              MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <DockPanel Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}"
+                    AutomationProperties.Name="New song" ToolTip="Start a new song." />
+            <Grid>
+              <TextBox x:Name="SongSearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
+                       AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
+              <!-- The text box has no hint of its own: this one shows while it is empty. -->
+              <TextBlock Text="Find a song" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Search hint">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Text.Length, ElementName=SongSearchBox}" Value="0">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+          </DockPanel>
+          <TreeView x:Name="SongTree" Grid.Row="1" Style="{StaticResource FileTree}" ItemsSource="{Binding Groups}" AutomationProperties.Name="Songs"
+                    MouseDoubleClick="OnSongTreeDoubleClick" KeyDown="OnSongTreeKeyDown">
+            <!-- The Rename and Delete icons of a row (FileTreeCommands); the Demo has neither. -->
+            <TreeView.CommandBindings>
+              <CommandBinding Command="{x:Static local:FileTreeCommands.Rename}" Executed="OnTreeRenameExecuted" CanExecute="OnTreeCanChangeFiles" />
+              <CommandBinding Command="{x:Static local:FileTreeCommands.Delete}" Executed="OnTreeDeleteExecuted" CanExecute="OnTreeCanChangeFiles" />
+            </TreeView.CommandBindings>
+            <TreeView.ItemContainerStyle>
+              <Style TargetType="TreeViewItem" BasedOn="{StaticResource FileTreeItem}">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+              </Style>
+            </TreeView.ItemContainerStyle>
+            <TreeView.Resources>
+              <HierarchicalDataTemplate DataType="{x:Type vm:FileGroup}" ItemsSource="{Binding Items}">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+              </HierarchicalDataTemplate>
+              <DataTemplate DataType="{x:Type vm:SongEntry}">
+                <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
+                  <StackPanel.ContextMenu>
+                    <ContextMenu Style="{StaticResource IconContextMenu}">
+                      <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
+                      <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
+                      <MenuItem Icon="&#xE70F;" Header="Rename…" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
+                      <MenuItem Icon="&#xE74D;" Header="Delete…" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
+                      <MenuItem Icon="&#xE838;" Header="Show in folder" Click="OnShowSongInFolderClick" />
+                    </ContextMenu>
+                  </StackPanel.ContextMenu>
+                  <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
+                                Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                             Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
+                </StackPanel>
+              </DataTemplate>
+            </TreeView.Resources>
+          </TreeView>
+          <TextBlock Grid.Row="1" Text="No songs found." Style="{StaticResource Hint}"
+                     Visibility="{Binding HasNoGroups, Converter={StaticResource ShowWhenTrue}}" />
+          <Button Grid.Row="2" Content="Clear recent" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearRecentCommand}"
+                  Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
+        </Grid>
+      </Border>
 
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
       <DockPanel x:Name="ToolbarFile" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
@@ -179,7 +182,7 @@
         </StackPanel>
         <!-- Hide or show the two side panels, to give the music more room. -->
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
+          <ToggleButton x:Name="FilesTextToggle" Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
                         ToolTip="Show or hide the files panel." />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="Show or hide the panel with this note, the track and the bar." />
@@ -192,6 +195,9 @@
         </ListBox>
         <!-- A DockPanel, so that the place pill gets what is left and its text is cut short (not hidden under the buttons) when the window is narrow. -->
         <DockPanel>
+          <!-- Narrow window: the files panel is behind this folder button (the text toggle on the right is for the wide window). -->
+          <ToggleButton x:Name="FilesFolderToggle" DockPanel.Dock="Left" Style="{StaticResource ToolbarToggle}" Content="&#xE8B7;" IsChecked="{Binding IsFilesPanelShown}"
+                        Visibility="Collapsed" Margin="0,0,8,0" AutomationProperties.Name="Files folder" ToolTip="Show or hide the files panel." />
           <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
           <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
           <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
@@ -252,7 +258,7 @@
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
       <StackPanel Grid.Row="2" Grid.Column="1">
         <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check and Accept all unsure notes. -->
-        <local:InfoBar Kind="Warning" Margin="0,0,0,8" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
+        <local:InfoBar Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">
               <Button Content="Previous" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous to check" ToolTip="Go to the unsure note before." />

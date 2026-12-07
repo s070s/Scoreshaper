@@ -138,6 +138,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
                   <app:IconText x:Name="Icon" Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="18" VerticalAlignment="Center"
                              Margin="0,0,12,0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                   <ContentPresenter Grid.Column="1" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -147,6 +151,13 @@
               <ControlTemplate.Triggers>
                 <Trigger Property="Action" Value="{x:Null}">
                   <Setter TargetName="ActionSlot" Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <!-- A narrow notice: the button goes under the text (it keeps the width). -->
+                <Trigger Property="IsStacked" Value="True">
+                  <Setter TargetName="ActionSlot" Property="Grid.Row" Value="1" />
+                  <Setter TargetName="ActionSlot" Property="Grid.Column" Value="1" />
+                  <Setter TargetName="ActionSlot" Property="HorizontalAlignment" Value="Left" />
+                  <Setter TargetName="ActionSlot" Property="Margin" Value="0,8,0,0" />
                 </Trigger>
                 <Trigger Property="Kind" Value="Success">
                   <Setter TargetName="Tint" Property="Visibility" Value="Collapsed" />
@@ -774,16 +785,21 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ContentControl">
-              <StackPanel Orientation="Horizontal" Margin="0,0,24,0">
-                <Grid Width="24" Height="24">
+              <!-- A grid, not a horizontal stack: in a narrow column the text under a stage name wraps instead of running out of sight. -->
+              <Grid Margin="0,0,24,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="24" Height="24" VerticalAlignment="Top">
                   <Ellipse x:Name="Circle" StrokeThickness="1" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Fill="Transparent" />
                   <TextBlock x:Name="Number" Text="{Binding Path=(app:StageList.Number), RelativeSource={RelativeSource TemplatedParent}}" FontSize="{StaticResource CaptionFontSize}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                   <app:IconText x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Foreground="{DynamicResource SystemFillColorSuccessBrush}" Visibility="Collapsed" />
                 </Grid>
-                <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+                <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="app:StageList.State" Value="Current">
                   <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />

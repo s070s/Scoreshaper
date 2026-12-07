@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Layout;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -19,9 +20,6 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
     private readonly Core.Settings.WindowPlacementStore windowStore = new();
-
-    /// <summary>Narrower than this, the results go under the steps and each step card is one line.</summary>
-    private const double CompactWidth = 1100;
 
     private const string TitlePart = "Title";
     private const string HintPart = "Hint";
@@ -35,6 +33,8 @@ public partial class MainWindow : Window
     private const int CompactMinimumRows = 3;
     private const double TableHeaderHeight = 30;
     private const double TableRowHeight = 28;
+    /// <summary>The faint example row above the first-run text (MainWindow.xaml); the text and the Get started list sit under it.</summary>
+    private const double FirstRunExampleHeight = 72;
     private const double BarHeight = 64;
     private const double CompactBarHeight = 52;
     private const double DetailsHeight = 96;
@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         ResultsArea.SizeChanged += (_, _) => PlaceDragTip();
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
+        GettingStartedBody.SizeChanged += (_, _) => QueueFitCompactPage();
         Closing += OnClosing;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
@@ -86,18 +87,28 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         WindowPlacementKeeper.Restore(this, windowStore);
-        ApplyLayout(Width);
-        SizeChanged += (_, sizeEvent) => ApplyLayout(sizeEvent.NewSize.Width);
+        ApplyLayout(Width, Height);
+        SizeChanged += (_, sizeEvent) => ApplyLayout(sizeEvent.NewSize.Width, sizeEvent.NewSize.Height);
     }
 
     /// <summary>
-    /// A wide window has the steps in a column of 440 px next to the results. Under 1100 px the results go below the steps, each
-    /// step is one line (the hints and quick choices are left out) and, while All settings is open, the settings take the whole window.
+    /// A wide window has the steps in a column of 440 px next to the results (400 px under 1400 px). Under 1100 px the results go below the
+    /// steps, each step is one line (the hints and quick choices are left out) and, while All settings is open, the settings take the whole
+    /// window. Under 800 px high the step cards drop their descriptions. The sizes are in WindowLayout; the other areas follow the same mode.
     /// </summary>
-    private void ApplyLayout(double windowWidth)
+    private void ApplyLayout(double windowWidth, double windowHeight)
     {
-        bool isCompact = windowWidth < CompactWidth;
+        LayoutMode mode = WindowLayout.ModeForWidth(windowWidth);
+        bool isCompact = mode == LayoutMode.Compact;
+        bool hideDescriptions = WindowLayout.HidesStepDescriptions(mode, windowHeight);
         bool settingsFillWindow = isCompact && viewModel.IsSettingsOpen;
+
+        // The stacked (compact) page spans all three columns, so they take no width of their own there: the page is as wide as the window.
+        StartColumn.Width = new GridLength(isCompact ? 0 : WindowLayout.StartColumnWidth(mode));
+        StartGapColumn.Width = new GridLength(isCompact ? 0 : WindowLayout.StartGapWidth);
+        ResultsColumn.MinWidth = isCompact ? 0 : WindowLayout.ResultsMinimumWidth;
+        EditorArea.ApplyLayout(mode);
+        AudioArea.ApplyLayout(mode);
 
         Grid.SetColumn(LeftPanel, 0);
         Grid.SetColumnSpan(LeftPanel, isCompact ? 3 : 1);
@@ -121,7 +132,7 @@ public partial class MainWindow : Window
 
         foreach (Border card in StepsPanel.Children.OfType<Border>())
         {
-            ArrangeStepCard(card, isCompact);
+            ArrangeStepCard(card, isCompact, hideDescriptions);
         }
 
         // The last card has no space under it, so the steps need no scroll bar when they fit.
@@ -200,15 +211,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The card at its smallest: its header, the table header with 3 rows, the details strip when it shows, and the Now playing bar, which is never
-    /// cut off (the page scrolls instead).
+    /// The card at its smallest: its header, the table header with 3 rows (or the first-run text and Get started list, when they show), the details
+    /// strip when it shows, and the Now playing bar, which is never cut off (the page scrolls instead).
     /// </summary>
     private double CompactCardMinHeight()
     {
         double header = ResultsHeader.ActualHeight + ResultsHeader.Margin.Top + ResultsHeader.Margin.Bottom;
         double details = DetailsStrip.IsVisible ? DetailsStrip.ActualHeight + DetailsStrip.Margin.Top : 0;
         double footer = DetailsFooter.IsVisible ? DetailsFooter.ActualHeight : 0;
-        return header + TableHeaderHeight + CompactMinimumRows * TableRowHeight + details + NowPlayingBar.Height + NowPlayingBar.Margin.Top + footer;
+        double rows = CompactMinimumRows * TableRowHeight;
+        if (GettingStartedPanel.IsVisible)
+        {
+            double marginAround = GettingStartedBody.Margin.Top + GettingStartedBody.Margin.Bottom;
+            rows = Math.Max(rows, FirstRunExampleHeight + GettingStartedBody.ActualHeight + marginAround);
+        }
+
+        return header + TableHeaderHeight + rows + details + NowPlayingBar.Height + NowPlayingBar.Margin.Top + footer;
     }
 
     private void FitCompactPage()
@@ -248,7 +266,7 @@ public partial class MainWindow : Window
         });
     }
 
-    private static void ArrangeStepCard(Border card, bool isCompact)
+    private static void ArrangeStepCard(Border card, bool isCompact, bool hideDescription)
     {
         var grid = (Grid)card.Child;
         card.Padding = isCompact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 12, 16, 12);
@@ -268,7 +286,7 @@ public partial class MainWindow : Window
                     Grid.SetColumnSpan(part, isCompact ? 1 : 2);
                     part.VerticalAlignment = isCompact ? VerticalAlignment.Top : VerticalAlignment.Center;
                     part.Margin = new Thickness(0, isCompact ? 8 : 0, 0, 0);
-                    SetVisible(part, HintPart, !isCompact);
+                    SetVisible(part, HintPart, !hideDescription);
                     SetVisible(part, CompactCountPart, isCompact);
                     break;
                 case BodyPart:
@@ -880,7 +898,7 @@ public partial class MainWindow : Window
 
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
-            ApplyLayout(ActualWidth);
+            ApplyLayout(ActualWidth, ActualHeight);
             ReturnKeyboardToSettingsButton();
         }
 

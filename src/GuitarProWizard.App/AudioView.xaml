@@ -82,7 +82,7 @@
   <!-- The Audio area: the four stages on the left, screen 07 (the add-on is missing or damaged) in the middle. The later stages fill the middle. -->
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="260" />
+      <ColumnDefinition x:Name="StagesColumn" />
       <ColumnDefinition Width="16" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
@@ -97,7 +97,7 @@
               <DataTemplate>
                 <StackPanel>
                   <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding Hint}" FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
               </DataTemplate>
             </app:StageList.ItemTemplate>
