@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -477,6 +478,7 @@ public sealed class PartPreview : FrameworkElement
         }
 
         litNotes = sounding;
+        Brush? litBrush = ReadableLitBrush();
         using var context = litVisual.RenderOpen();
         foreach (var note in sounding)
         {
@@ -484,9 +486,35 @@ public sealed class PartPreview : FrameworkElement
             double top = note.TopRow / litScale;
             double width = (note.LastColumn - note.FirstColumn + 1) / litScale;
             double height = (note.BottomRow - note.TopRow + 1) / litScale;
-            context.DrawRectangle(LitBrush, null, new Rect(left, top, width, height));
+            context.DrawRectangle(litBrush, null, new Rect(left, top, width, height));
         }
     }
+
+    /// <summary>
+    /// The lit notes' brush: the main colour, moved toward the other side of the theme until it stands out from the note colour it
+    /// lights and from the strip (3:1 each; the main colour alone is only 2:1 against white notes in the dark theme). High
+    /// contrast and brushes that are not one plain colour are used as they are.
+    /// </summary>
+    private Brush? ReadableLitBrush()
+    {
+        if (SystemParameters.HighContrast || LitBrush is not SolidColorBrush main || NoteBrush is not SolidColorBrush note)
+        {
+            return LitBrush;
+        }
+
+        bool isDarkTheme = IsDarkTheme();
+        Color background = BackgroundOnSurface(isDarkTheme);
+        Color noteOnStrip = Over(note.Color, background);
+        Rgb lit = ContrastColours.LitNote(ToRgb(main.Color), ToRgb(noteOnStrip), ToRgb(background), isDarkTheme);
+        var brush = new SolidColorBrush(Color.FromRgb(lit.Red, lit.Green, lit.Blue));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Rgb ToRgb(Color colour) => new(colour.R, colour.G, colour.B);
+
+    /// <summary>The theme is dark when its staff-line colour is light.</summary>
+    private bool IsDarkTheme() => Luminance((LineBrush as SolidColorBrush)?.Color ?? Colors.Black) > 0.5;
 
     private void DrawLine()
     {
@@ -601,8 +629,7 @@ public sealed class PartPreview : FrameworkElement
     /// </summary>
     private Color WithContrast(Color colour)
     {
-        var lineColour = (LineBrush as SolidColorBrush)?.Color ?? Colors.Black;
-        bool isDarkTheme = Luminance(lineColour) > 0.5;
+        bool isDarkTheme = IsDarkTheme();
         Color background = BackgroundOnSurface(isDarkTheme);
         Color target = isDarkTheme ? Colors.White : Colors.Black;
         for (int step = 0; step < 20 && Contrast(colour, background) < MinimumNoteContrast; step++)
