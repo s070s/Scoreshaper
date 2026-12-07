@@ -20,13 +20,18 @@
           <ControlTemplate TargetType="RadioButton">
             <Border x:Name="Frame" BorderThickness="1" CornerRadius="4" Padding="16,14" Background="Transparent"
                     BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
-              <StackPanel Orientation="Horizontal">
+              <!-- A grid, not a horizontal stack, so a narrow card makes the text wrap instead of running out of the frame. -->
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <Grid Width="20" Height="20" VerticalAlignment="Top" Margin="0,1,12,0">
                   <Ellipse x:Name="Ring" StrokeThickness="1.5" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
                   <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
                 </Grid>
-                <ContentPresenter />
-              </StackPanel>
+                <ContentPresenter Grid.Column="1" HorizontalAlignment="Left" />
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
