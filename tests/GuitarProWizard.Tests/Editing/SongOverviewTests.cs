@@ -1,0 +1,179 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using GuitarProWizard.Core.Editing;
+using Xunit.Abstractions;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class SongOverviewTests(ITestOutputHelper output)
+{
+    // Two tracks, five bars. Track A has notes in bars 1, 3 and 5 (1-based), track B in bars 3 and 5. Bar 2 has a new tempo,
+    // bar 3 a new key, bar 4 a new time signature (3/4, which bar 5 keeps).
+    private const string TwoTracks =
+        "\\title \"Overview\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | \\tempo 140 r r r r | \\ks D 2.6 2.6 2.6 2.6 | \\ts 3 4 :4 r r r | 3.6 3.6 3.6 | " +
+        "\\track \"B\" :4 r r r r | r r r r | 5.5 5.5 5.5 5.5 | r r r | 1.5 1.5 1.5 |";
+
+    private const double StripWidth = 500;
+
+    private static (EditorScreen Screen, SongOverview Overview) Open(string song)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var overview = new SongOverview(screen);
+        overview.Rebuild();
+        return (screen, overview);
+    }
+
+    /// <summary>The point in the middle of a cell of a strip <see cref="StripWidth"/> wide.</summary>
+    private static (double X, double Y) Centre(SongOverview overview, int track, int bar) =>
+        ((bar + 0.5) * StripWidth / overview.BarCount, overview.RowTop(track) + (overview.RowHeight / 2));
+
+    [Fact]
+    public void Rebuild_HasOneRowPerTrackAndOneCellPerBar_FilledWhereTheBarHasNotes()
+    {
+        var (_, overview) = Open(TwoTracks);
+
+        Assert.Equal((2, 5), (overview.TrackCount, overview.BarCount));
+        Assert.Equal([true, false, true, false, true], Enumerable.Range(0, 5).Select(bar => overview.IsFilled(0, bar)));
+        Assert.Equal([false, false, true, false, true], Enumerable.Range(0, 5).Select(bar => overview.IsFilled(1, bar)));
+        Assert.Equal([new BarRun(0, 0), new BarRun(2, 2), new BarRun(4, 4)], overview.FilledRuns(0));
+        Assert.Equal([new BarRun(2, 2), new BarRun(4, 4)], overview.FilledRuns(1));
+    }
+
+    [Fact]
+    public void Marks_ShowWhereTheTempoTheKeyAndTheTimeSignatureChange()
+    {
+        var (_, overview) = Open(TwoTracks);
+
+        Assert.Equal([OverviewMarks.None, OverviewMarks.Tempo, OverviewMarks.Key, OverviewMarks.Time, OverviewMarks.None], Enumerable.Range(0, 5).Select(overview.MarksAt));
+        Assert.Equal([2], overview.BarsWith(OverviewMarks.Key));
+    }
+
+    [Fact]
+    public void Rebuild_ShowsAnEditAtOnce()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Cursor.GoToBar(1);
+        Assert.True(screen.Entry.TypeFret(3).Success);
+
+        overview.Rebuild();
+
+        Assert.True(overview.IsFilled(0, 1));
+    }
+
+    [Fact]
+    public void CellAt_FindsTheTrackRowAndTheBarColumn_AndClampsOutsidePoints()
+    {
+        var (_, overview) = Open(TwoTracks);
+        var (x, y) = Centre(overview, 1, 3);
+
+        Assert.Equal(new OverviewCell(1, 3), overview.CellAt(x, y, StripWidth));
+        Assert.Equal(new OverviewCell(0, 0), overview.CellAt(10, 2, StripWidth));
+        Assert.Equal(new OverviewCell(1, 4), overview.CellAt(StripWidth + 50, overview.Height + 50, StripWidth));
+        Assert.Equal(new OverviewCell(0, 0), overview.CellAt(-5, -5, StripWidth));
+    }
+
+    [Fact]
+    public void Tip_NamesTheTrackTheBarAndItsChanges()
+    {
+        var (_, overview) = Open(TwoTracks);
+        var (x, y) = Centre(overview, 1, 2);
+
+        Assert.Equal("B, bar 3 (key change)", overview.TipAt(x, y, StripWidth));
+        Assert.Equal("A, bar 1", overview.TipAt(1, overview.RowTop(0) + 1, StripWidth));
+    }
+
+    [Fact]
+    public void Press_PutsTheCursorAtTheBarInThatTrack_AndEndsTheSelection()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Selection.SelectSong(screen.Score);
+        var (x, y) = Centre(overview, 1, 2);
+
+        Assert.True(overview.Press(x, y, StripWidth));
+
+        Assert.Equal((1, 2, 0), (screen.Cursor.Track, screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.Equal((1, 2), (overview.CursorTrack, overview.CursorBar));
+    }
+
+    [Fact]
+    public void Drag_SelectsTheBarsFromThePressToHereAcrossTheTracks_InEitherDirection()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        var (startX, startY) = Centre(overview, 0, 1);
+        var (endX, endY) = Centre(overview, 1, 2);
+        overview.Press(startX, startY, StripWidth);
+
+        overview.Drag(endX, endY, StripWidth);
+
+        var bars = screen.Selection.Items.Select(item => (item.Position.Track, item.Position.Bar)).Distinct().Order().ToList();
+        Assert.Equal([(0, 1), (0, 2), (1, 1), (1, 2)], bars);
+        Assert.Equal([new BarRun(1, 2)], overview.SelectedRuns(1));
+        Assert.Equal(4, overview.SelectedCells);
+        Assert.Equal(1, screen.Cursor.Bar);
+
+        overview.Drag(startX, startY, StripWidth);
+        Assert.True(screen.Selection.IsEmpty);
+        overview.Drag(endX / 5, endY, StripWidth);
+        Assert.Equal([new BarRun(0, 1)], overview.SelectedRuns(0));
+    }
+
+    [Fact]
+    public void Drag_WithoutAPress_DoesNothing()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        var (x, y) = Centre(overview, 1, 3);
+        overview.Press(x, y, StripWidth);
+        overview.Release();
+
+        overview.Drag(5, 5, StripWidth);
+
+        Assert.True(screen.Selection.IsEmpty);
+    }
+
+    [Fact]
+    public void RightClickOnATrackRow_GivesThatTracksMenu()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+        var cell = overview.CellAt(Centre(overview, 1, 3).X, Centre(overview, 1, 3).Y, StripWidth)!.Value;
+
+        var target = menu.Select(null, cell.Track);
+
+        Assert.Equal(MenuTarget.Track, target);
+        Assert.Equal(1, screen.Cursor.Track);
+        Assert.Contains(menu.Items(MenuTarget.Track), item => item.Label == "Tuning");
+    }
+
+    [Fact]
+    public void LongSong_WithManyTracks_IsBuiltAndHitQuickly()
+    {
+        const int Tracks = 12;
+        const int Bars = 400;
+        var text = new StringBuilder("\\title \"Long\" . ");
+        for (int track = 0; track < Tracks; track++)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"\\track \"T{track}\" :4 ");
+            text.Append(string.Join(" | ", Enumerable.Range(0, Bars).Select(bar => (bar + track) % 3 == 0 ? "r r r r" : "0.6 2.6 3.6 0.6")));
+            text.Append(" | ");
+        }
+
+        var (screen, overview) = Open(text.ToString());
+        var timer = Stopwatch.StartNew();
+        overview.Rebuild();
+        long rebuildMilliseconds = timer.ElapsedMilliseconds;
+        output.WriteLine($"Rebuild of {Tracks} tracks x {Bars} bars: {rebuildMilliseconds} ms");
+
+        Assert.Equal((Tracks, Bars), (overview.TrackCount, overview.BarCount));
+        Assert.True(overview.IsFilled(0, 1));
+        Assert.False(overview.IsFilled(0, 0));
+        Assert.True(overview.Height <= 140);
+        Assert.Equal(new OverviewCell(Tracks - 1, Bars - 1), overview.CellAt(StripWidth, overview.Height, StripWidth));
+        Assert.True(rebuildMilliseconds < 2000, $"Rebuild took {rebuildMilliseconds} ms");
+        Assert.Equal(Bars, screen.Score.MasterBars.Count);
+    }
+}

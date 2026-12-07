@@ -10,7 +10,17 @@
   <StackPanel Margin="20" Width="360">
     <TextBlock x:Name="TrackText" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
     <ComboBox x:Name="NamedBox" AutomationProperties.Name="Named tuning" ToolTip="Choose a known tuning, or set each string below." SelectionChanged="OnNamedChanged" />
-    <TextBlock Text="Strings" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+    <!-- The number of strings, and which end of the neck a string is added at or taken from. -->
+    <DockPanel Margin="0,12,0,6">
+      <ComboBox x:Name="EndBox" DockPanel.Dock="Right" Width="100" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Add or remove strings at"
+                ToolTip="Which end gets a new string, or loses one, when you change the number of strings. A new string is tuned a fourth beyond the end string.">
+        <ComboBoxItem Content="Low end" />
+        <ComboBoxItem Content="High end" />
+      </ComboBox>
+      <ComboBox x:Name="CountBox" DockPanel.Dock="Right" Width="64" AutomationProperties.Name="Number of strings" ToolTip="How many strings the track has (3 to 10)."
+                SelectionChanged="OnCountChanged" />
+      <TextBlock Text="Strings" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+    </DockPanel>
     <StackPanel x:Name="StringRows" />
     <TextBlock x:Name="TuningNameText" Style="{StaticResource Caption}" Margin="0,2,0,0" AutomationProperties.Name="Tuning name" />
     <TextBlock Text="Notes" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />

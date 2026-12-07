@@ -64,6 +64,67 @@ public class TuningWindowStateTests
     }
 
     [Fact]
+    public void SetStringCount_AddsAStringAFourthBeyondTheLowEnd_OrTheHighEnd()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.True(state.SetStringCount(7, atLowEnd: true).Success);
+        Assert.Equal((7, "B1", "E4"), (state.StringCount, state.NoteName(0), state.NoteName(6)));
+
+        Assert.True(state.SetStringCount(8, atLowEnd: false).Success);
+        Assert.Equal((8, "B1", "A4"), (state.StringCount, state.NoteName(0), state.NoteName(7)));
+        Assert.Equal(8, state.StringNumber(0));
+    }
+
+    [Fact]
+    public void SetStringCount_TakesStringsFromTheChosenEnd()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.True(state.SetStringCount(5, atLowEnd: true).Success);
+        Assert.Equal((5, "A2", "E4"), (state.StringCount, state.NoteName(0), state.NoteName(4)));
+
+        Assert.True(state.SetStringCount(3, atLowEnd: false).Success);
+        Assert.Equal((3, "A2", "G3"), (state.StringCount, state.NoteName(0), state.NoteName(2)));
+    }
+
+    [Fact]
+    public void SetStringCount_RefusesACountOutsideThreeToTen_AndAnEndThatWouldLeaveTheMidiRange_ChangingNothing()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.Equal("A track has 3 to 10 strings.", state.SetStringCount(2, true).Message);
+        Assert.Equal("A track has 3 to 10 strings.", state.SetStringCount(11, false).Message);
+        Assert.True(state.SetString(5, "G9").Success);
+        var refused = state.SetStringCount(7, atLowEnd: false);
+
+        Assert.False(refused.Success);
+        Assert.Equal("A string added at the high end would be out of range. Add it at the other end.", refused.Message);
+        Assert.Equal(6, state.StringCount);
+        Assert.True(state.SetStringCount(7, atLowEnd: true).Success);
+    }
+
+    [Fact]
+    public void SetStringCount_ThenApply_AddsTheStringKeepingTheSound_AndUndoGivesTheOldTuningBack()
+    {
+        var screen = Open(Song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var sounds = Pitches(screen.Score);
+        var state = new TuningWindowState(screen.Score, 0);
+        Assert.True(state.SetStringCount(7, atLowEnd: true).Success);
+
+        var result = state.Apply(screen, null);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(7, screen.Score.Tracks[0].Staves[0].Tuning.Count);
+        Assert.Equal(sounds, Pitches(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(6, screen.Score.Tracks[0].Staves[0].Tuning.Count);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void Hear_IsOneNoteOfTheStringWithTheCapoOnTheTracksInstrument()
     {
         var state = new TuningWindowState(Open(Song).Score, 0);

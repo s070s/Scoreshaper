@@ -11,6 +11,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class TuningWindowState
 {
+    private const int NewStringStep = 5;
+
     private readonly Track track;
     private readonly int trackIndex;
     private readonly bool isBass;
@@ -56,6 +58,45 @@ public sealed class TuningWindowState
         }
 
         pitches[index] = pitch;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>
+    /// Makes the track have this many strings (3 to 10) by adding strings at, or taking them from, the low end or the high
+    /// end. A string added is tuned a fourth (5 semitones) beyond the end string, as a 7-string guitar adds its low B.
+    /// Refused with a plain sentence, and nothing changed, when the count is out of range or a new string would be out of the MIDI range.
+    /// </summary>
+    public EditResult SetStringCount(int count, bool atLowEnd)
+    {
+        if (pitches.Count == 0)
+        {
+            return EditResult.Refused("This instrument has no strings.");
+        }
+
+        if (count < Tunings.MinimumStrings || count > Tunings.MostStrings)
+        {
+            return EditResult.Refused($"A track has {Tunings.MinimumStrings} to {Tunings.MostStrings} strings.");
+        }
+
+        var changed = new List<int>(pitches);
+        while (changed.Count < count)
+        {
+            int newPitch = atLowEnd ? changed[0] - NewStringStep : changed[^1] + NewStringStep;
+            if (newPitch < MusicLimits.LowestMidiNumber || newPitch > MusicLimits.HighestMidiNumber)
+            {
+                return EditResult.Refused($"A string added at the {(atLowEnd ? "low" : "high")} end would be out of range. Add it at the other end.");
+            }
+
+            changed.Insert(atLowEnd ? 0 : changed.Count, newPitch);
+        }
+
+        while (changed.Count > count)
+        {
+            changed.RemoveAt(atLowEnd ? 0 : changed.Count - 1);
+        }
+
+        pitches.Clear();
+        pitches.AddRange(changed);
         return EditResult.Done([]);
     }
 

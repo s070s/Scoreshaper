@@ -121,6 +121,23 @@
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
       <DockPanel x:Name="ToolbarFile" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+          <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
+                        ToolTip="Go to a bar or a page (Ctrl+G)." />
+          <!-- Go to box: a bar number in the one-line view, a page number in the page view. A number that does not fit gets a sentence under the box. -->
+          <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False"
+                 Opened="OnGoToOpened" Closed="OnGoToClosed">
+            <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                    Background="{DynamicResource FlyoutBackground}">
+              <StackPanel Width="220">
+                <TextBlock Text="{Binding GoToPrompt}" Margin="0,0,0,4" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Go" Margin="8,0,0,0" MinWidth="56" Command="{Binding GoToBarCommand}" AutomationProperties.Name="Go" ToolTip="Move the cursor there." />
+                  <TextBox x:Name="GoToBox" Text="{Binding GoToText, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnGoToKeyDown" AutomationProperties.Name="Go to number" />
+                </DockPanel>
+                <TextBlock Text="{Binding GoToMessage}" Style="{StaticResource ErrorText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </Popup>
           <Button Style="{StaticResource IconButton}" Content="&#xE7A7;" Command="{Binding UndoCommand}" ToolTip="{Binding UndoTip}" AutomationProperties.Name="Undo" />
           <Button Style="{StaticResource IconButton}" Content="&#xE7A6;" Command="{Binding RedoCommand}" ToolTip="{Binding RedoTip}" AutomationProperties.Name="Redo" />
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
@@ -196,10 +213,16 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
+        <!-- Overview strip: one row per track and one cell per bar for the whole song; a click jumps there, a drag selects bars, a right-click or the menu key opens the track menu. -->
+        <local:EditorOverview x:Name="Overview" Grid.ColumnSpan="2" Margin="0,0,0,8" Focusable="True" Model="{Binding Overview}" Version="{Binding OverviewVersion}"
+                              AutomationProperties.Name="Song overview" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}"
+                              MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
+                              MouseRightButtonUp="OnOverviewRightClick" PreviewKeyDown="OnOverviewKeyDown" ToolTipService.InitialShowDelay="400" />
+        <UserControl x:Name="MusicArea" Grid.Row="1" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
                 SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
                 MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" PreviewKeyDown="OnMusicKeyDown">
           <Grid>
@@ -207,13 +230,13 @@
             <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />
           </Grid>
         </UserControl>
-        <TextBlock Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
+        <TextBlock Grid.Row="1" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
-        <TextBlock Text="{Binding Message}" Style="{StaticResource ErrorText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
-        <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
+        <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource ErrorText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
+        <ScrollBar Grid.Row="1" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                    SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
                    Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />
-        <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
+        <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                    SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
                    Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
       </Grid>

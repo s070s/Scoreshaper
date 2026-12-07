@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
@@ -23,12 +24,8 @@ public partial class TuningWindow : Window, IDisposable
         this.state = state;
         InitializeComponent();
         TrackText.Text = state.TrackName;
-        NamedBox.ItemsSource = state.NamedTunings;
-        for (int index = state.StringCount - 1; index >= 0; index--)
-        {
-            StringRows.Children.Add(MakeRow(index));
-        }
-
+        CountBox.ItemsSource = Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).ToList();
+        BuildRows();
         ShowTuning();
         player.Finished += _ => player.Stop();
         Closed += (sender, eventArgs) => Dispose();
@@ -39,6 +36,32 @@ public partial class TuningWindow : Window, IDisposable
     {
         player.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Makes one row per string, the highest on top (again after the number of strings changed).</summary>
+    private void BuildRows()
+    {
+        StringRows.Children.Clear();
+        boxes.Clear();
+        NamedBox.ItemsSource = state.NamedTunings;
+        for (int index = state.StringCount - 1; index >= 0; index--)
+        {
+            StringRows.Children.Add(MakeRow(index));
+        }
+    }
+
+    /// <summary>A new number of strings: the typed notes are kept, strings are added or taken at the chosen end, and the rows are made again.</summary>
+    private void OnCountChanged(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (isRefreshing || CountBox.SelectedItem is not int count || count == state.StringCount)
+        {
+            return;
+        }
+
+        var result = CommitAll() ? state.SetStringCount(count, EndBox.SelectedIndex == 0) : EditResult.Refused(ProblemText.Text);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        BuildRows();
+        ShowTuning();
     }
 
     /// <summary>One row: the string's number, its note name (typed), and the Hear button. The highest string (1) is the top row.</summary>
@@ -79,6 +102,7 @@ public partial class TuningWindow : Window, IDisposable
             BoxOf(index).Text = state.NoteName(index);
         }
 
+        CountBox.SelectedItem = state.StringCount;
         NamedBox.SelectedItem = state.NamedTunings.Contains(state.TuningName) ? state.TuningName : null;
         TuningNameText.Text = state.TuningName;
         isRefreshing = false;

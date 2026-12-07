@@ -32,6 +32,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorKeyActions? keys;
     private EditorSidePanel? sidePanel;
     private EditorMenu? menu;
+    private SongOverview? songOverview;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
@@ -101,6 +102,23 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImageSource? picture;
 
+    /// <summary>The whole-song strip above the music (EditorOverview): its model, and a counter that says it must be drawn again.</summary>
+    [ObservableProperty]
+    private SongOverview? overview;
+
+    [ObservableProperty]
+    private int overviewVersion;
+
+    /// <summary>The Go to box (Ctrl+G or its button): open or not, what is typed, and the sentence when the number does not fit.</summary>
+    [ObservableProperty]
+    private bool isGoToOpen;
+
+    [ObservableProperty]
+    private string goToText = "";
+
+    [ObservableProperty]
+    private string goToMessage = "";
+
     /// <summary>The cursor, selection and red bar marks drawn over the picture (ScoreOverlay).</summary>
     [ObservableProperty]
     private IReadOnlyList<OverlayShape> overlayShapes = [];
@@ -152,6 +170,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLineLayout))]
+    [NotifyPropertyChangedFor(nameof(GoToPrompt))]
     private bool isPageLayout = true;
 
     [ObservableProperty]
@@ -266,6 +285,111 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
+    /// <summary>A press on the overview strip (<paramref name="width"/> is its width): the cursor goes to that bar and track, and the window scrolls to it.</summary>
+    public void OverviewPress(double x, double y, double width)
+    {
+        if (screen is null || songOverview is null || !songOverview.Press(x, y, width))
+        {
+            return;
+        }
+
+        ActiveTrackIndex = songOverview.CursorTrack;
+        pointer = null;
+        ShowCursorMove();
+    }
+
+    /// <summary>The overview strip with the button down: the bars from the press to here are selected.</summary>
+    public void OverviewDrag(double x, double y, double width)
+    {
+        songOverview?.Drag(x, y, width);
+        UpdateOverlay();
+    }
+
+    public void OverviewRelease() => songOverview?.Release();
+
+    /// <summary>The tooltip of the strip cell under the pointer.</summary>
+    public string OverviewTipAt(double x, double y, double width) => songOverview?.TipAt(x, y, width) ?? "";
+
+    /// <summary>A right-click on a track row of the strip: that track becomes the active one and its menu opens (the same lines as a right-click left of a bar).</summary>
+    public IReadOnlyList<MenuEntry> OverviewMenuAt(double x, double y, double width)
+    {
+        if (songOverview?.CellAt(x, y, width) is not { } cell)
+        {
+            return [];
+        }
+
+        return TrackMenu(cell.Track);
+    }
+
+    /// <summary>The menu key on the strip: the menu of the cursor's track, and where its row is (units of the strip).</summary>
+    public (IReadOnlyList<MenuEntry> Items, double Top) OverviewMenuAtCursor()
+    {
+        if (screen is null || songOverview is null)
+        {
+            return ([], 0);
+        }
+
+        int track = screen.Cursor.Track;
+        return (TrackMenu(track), songOverview.RowTop(track));
+    }
+
+    private IReadOnlyList<MenuEntry> TrackMenu(int track)
+    {
+        if (menu is null)
+        {
+            return [];
+        }
+
+        ActiveTrackIndex = track;
+        pointer = null;
+        menu.Select(null, track);
+        UpdateOverlay();
+        return menu.Items(MenuTarget.Track);
+    }
+
+    /// <summary>The Go to button or Ctrl+G: opens the box with an empty entry.</summary>
+    public void OpenGoTo()
+    {
+        GoToText = "";
+        GoToMessage = "";
+        IsGoToOpen = true;
+    }
+
+    /// <summary>The Go to box's button or Enter: moves the cursor to the bar or page typed and scrolls to it; a number that does not fit gets a plain sentence.</summary>
+    [RelayCommand]
+    private void GoToBar()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        var result = EditorGoTo.Run(screen, GoToText);
+        GoToMessage = result.Success ? "" : result.Message;
+        if (!result.Success)
+        {
+            return;
+        }
+
+        IsGoToOpen = false;
+        ShowCursorMove();
+    }
+
+    /// <summary>After the cursor moved on its own (not by a key): scrolls to it when it is out of view.</summary>
+    private void ShowCursorMove()
+    {
+        if (screen!.ShowCursor())
+        {
+            Redraw();
+            return;
+        }
+
+        UpdateOverlay();
+    }
+
+    /// <summary>"Page number" or "Bar number", by the layout.</summary>
+    public string GoToPrompt => EditorGoTo.Prompt(IsPageLayout ? EditorLayout.Page : EditorLayout.HorizontalLine);
+
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
     public bool PressKey(string keyName, bool ctrl, bool shift)
     {
@@ -273,6 +397,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (key is null || key.Action == EditorAction.OpenSong || screen is null || keys is null)
         {
             return false;
+        }
+
+        if (key.Action == EditorAction.GoToBar)
+        {
+            OpenGoTo();
+            return true;
         }
 
         var result = keys.Do(key, keyName);
@@ -403,6 +533,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         keys = null;
         sidePanel = null;
         menu = null;
+        songOverview = null;
+        Overview = null;
+        IsGoToOpen = false;
         bitmap = null;
         Picture = null;
         OverlayShapes = [];
@@ -592,6 +725,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         sidePanel = new EditorSidePanel(screen, toolbar);
         menu = new EditorMenu(screen, toolbar, keys);
+        songOverview = new SongOverview(screen);
+        Overview = songOverview;
+        IsGoToOpen = false;
         FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
@@ -668,6 +804,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
+        songOverview?.Rebuild();
         UpdateOverlay();
     }
 
@@ -676,6 +813,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         RebuildOverlay();
         RefreshToolbar();
+        songOverview?.RefreshSelection();
+        OverviewVersion++;
     }
 
     private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer);

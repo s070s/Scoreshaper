@@ -45,6 +45,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.SongEnd => MoveCursor(cursor.LastItem),
             EditorAction.PageUp => Scroll(-1),
             EditorAction.PageDown => Scroll(1),
+            EditorAction.GoToBar => EditResult.Done([]), // the window opens the Go to box, which runs EditorGoTo
             EditorAction.ExtendLeft => Extend(cursor.PreviousBeat),
             EditorAction.ExtendRight => Extend(cursor.NextBeat),
             EditorAction.SelectAll => SelectAll(),

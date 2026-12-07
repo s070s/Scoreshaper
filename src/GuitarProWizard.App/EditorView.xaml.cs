@@ -212,12 +212,88 @@ public partial class EditorView : UserControl
         Model?.ReleaseClick();
     }
 
+    /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars.</summary>
+    private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
+    {
+        Overview.Focus();
+        Overview.CaptureMouse();
+        Point point = eventArgs.GetPosition(Overview);
+        Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
+    }
+
+    private void OnOverviewMove(object sender, MouseEventArgs eventArgs)
+    {
+        Point point = eventArgs.GetPosition(Overview);
+        if (Overview.IsMouseCaptured)
+        {
+            Model?.OverviewDrag(point.X, point.Y, Overview.ActualWidth);
+            return;
+        }
+
+        string tip = Model?.OverviewTipAt(point.X, point.Y, Overview.ActualWidth) ?? "";
+        Overview.ToolTip = tip.Length == 0 ? null : tip;
+    }
+
+    private void OnOverviewRelease(object sender, MouseButtonEventArgs eventArgs)
+    {
+        Overview.ReleaseMouseCapture();
+        Model?.OverviewRelease();
+    }
+
+    /// <summary>A right-click on a track row of the strip opens that track's menu.</summary>
+    private void OnOverviewRightClick(object sender, MouseButtonEventArgs eventArgs)
+    {
+        Overview.Focus();
+        Point point = eventArgs.GetPosition(Overview);
+        ShowMenu(Model?.OverviewMenuAt(point.X, point.Y, Overview.ActualWidth) ?? [], null, Overview);
+        eventArgs.Handled = true;
+    }
+
+    /// <summary>The menu key or Shift+F10 on the strip opens the menu of the cursor's track, at its row.</summary>
+    private void OnOverviewKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        var action = EditorKeys.Find(keyName, ctrl, shift)?.Action;
+        if (action == EditorAction.GoToBar)
+        {
+            Model?.OpenGoTo();
+            eventArgs.Handled = true;
+        }
+        else if (action == EditorAction.ContextMenu && Model?.OverviewMenuAtCursor() is { } opened)
+        {
+            ShowMenu(opened.Items, new Point(0, opened.Top), Overview);
+            eventArgs.Handled = true;
+        }
+    }
+
+    /// <summary>The Go to box opened: the keyboard goes into it.</summary>
+    private void OnGoToOpened(object sender, EventArgs eventArgs) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            GoToBox.Focus();
+            GoToBox.SelectAll();
+        });
+
+    /// <summary>The Go to box closed: the keyboard goes back to the music.</summary>
+    private void OnGoToClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+
+    private void OnGoToKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == Key.Enter)
+        {
+            Model?.GoToBarCommand.Execute(null);
+            eventArgs.Handled = true;
+        }
+    }
+
     /// <summary>A right-click opens the menu of the note, bar or track under the pointer.</summary>
     private void OnMusicRightClick(object sender, MouseButtonEventArgs eventArgs)
     {
         MusicArea.Focus();
         var (x, y) = PixelsOf(eventArgs);
-        ShowMenu(Model?.MenuAt(x, y) ?? [], null);
+        ShowMenu(Model?.MenuAt(x, y) ?? [], null, MusicArea);
         eventArgs.Handled = true;
     }
 
@@ -230,18 +306,18 @@ public partial class EditorView : UserControl
         }
 
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        ShowMenu(opened.Items, new Point(opened.X / scale, opened.Y / scale));
+        ShowMenu(opened.Items, new Point(opened.X / scale, opened.Y / scale), MusicArea);
     }
 
-    /// <summary>Shows the lines as a menu at the pointer, or at the point (in the music area's units) when one is given.</summary>
-    private void ShowMenu(IReadOnlyList<MenuEntry> entries, Point? at)
+    /// <summary>Shows the lines as a menu at the pointer, or at the point (in the units of <paramref name="target"/>) when one is given.</summary>
+    private void ShowMenu(IReadOnlyList<MenuEntry> entries, Point? at, FrameworkElement target)
     {
         if (entries.Count == 0)
         {
             return;
         }
 
-        var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = MusicArea };
+        var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = target };
         entries.ToList().ForEach(entry => menu.Items.Add(MenuItemOf(entry)));
         if (at is { } point)
         {
@@ -319,6 +395,7 @@ public partial class EditorView : UserControl
             ([FilesPanel], SongSearchBox.Focus),
             ([ToolbarFile, ToolbarOptions], OpenSongButton.Focus),
             ([MusicArea], MusicArea.Focus),
+            ([Overview], Overview.Focus),
             ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
         ];
         var areas = allAreas.Where(area => area.Inside[0].IsVisible).ToArray();
