@@ -23,10 +23,10 @@ if (args.Length < 2)
 string casesFolder = args[0];
 string outputFolder = args[1];
 string methodName = args.Length > 2 ? args[2] : "truth";
-IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod() }.FirstOrDefault(known => known.Name == methodName);
+IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false) }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
-    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats.");
+    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend.");
     return 1;
 }
 
@@ -48,7 +48,7 @@ foreach (AccuracyCase accuracyCase in cases)
 {
     Evaluation evaluation = Evaluator.Evaluate(accuracyCase.TruthNotes, accuracyCase.TruthBpm, method.Run(accuracyCase));
     scores[accuracyCase.Name] = evaluation;
-    Console.WriteLine($"{accuracyCase.Name,-16} pitched {Describe(evaluation.Pitched)}  drums {Describe(evaluation.Drums)}  tempo {(evaluation.Tempo?.IsRight == true ? "right" : "-")}");
+    Console.WriteLine($"{accuracyCase.Name,-16} pitched {Describe(evaluation.Pitched)}  drums {Describe(evaluation.Drums)}  tempo {(evaluation.Tempo?.IsRight == true ? "right" : "-")}{DescribeCross(evaluation.Cross)}");
 }
 
 // A FLAC case from the render set must read back through the add-on at the length of its WAV twin.
@@ -76,3 +76,6 @@ File.Copy(Path.Combine(AppContext.BaseDirectory, BaselineFileName), Path.Combine
 return 0;
 
 static string Describe(NoteScore? score) => score == null ? "-" : $"{score.Precision:F0} / {score.Recall:F0}";
+
+static string DescribeCross(CrossScore? cross) =>
+    cross == null ? "" : $"  cross sure right / unsure / covered {cross.SurePrecision:F0} / {cross.UnsureShare:F0} / {cross.RightCoveredBySure:F0}";

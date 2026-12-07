@@ -1,7 +1,8 @@
 namespace GuitarProWizard.AudioAccuracy;
 
 /// <summary>One note or drum hit for scoring: a MIDI pitch (a General MIDI drum number for a hit) and its start in seconds.</summary>
-public sealed record ScoredNote(int Pitch, double StartSeconds, bool IsDrum);
+/// <param name="IsSure">Only the cross-check marks notes unsure; every other method's notes stay sure.</param>
+public sealed record ScoredNote(int Pitch, double StartSeconds, bool IsDrum, bool IsSure = true);
 
 /// <summary>
 /// How well one list of found notes matches the right ones. Precision and recall are percentages (0 to 100).
@@ -11,11 +12,17 @@ public sealed record NoteScore(int Right, int Found, int Matched, double Precisi
 /// <summary>Tempo right or wrong, and whether it is the half or double of the right tempo (a common mistake).</summary>
 public sealed record TempoScore(double Found, bool IsRight, bool IsHalfOrDouble);
 
+/// <summary>
+/// The cross-check numbers (percentages): how many sure notes are right, how many found notes stay unsure, and how many
+/// of the right notes a sure note covers.
+/// </summary>
+public sealed record CrossScore(int Found, int Sure, double SurePrecision, double UnsureShare, double RightCoveredBySure);
+
 /// <summary>The scores of one transcription. Each part is null when the method gave nothing for it.</summary>
-public sealed record Evaluation(NoteScore? Pitched, NoteScore? Drums, TempoScore? Tempo);
+public sealed record Evaluation(NoteScore? Pitched, NoteScore? Drums, TempoScore? Tempo, CrossScore? Cross = null);
 
 /// <summary>What a method found: its notes, its tempo (0 = none), and which kinds of notes it was asked for.</summary>
-public sealed record Prediction(IReadOnlyList<ScoredNote> Notes, double Bpm, bool ExpectPitched, bool ExpectDrums);
+public sealed record Prediction(IReadOnlyList<ScoredNote> Notes, double Bpm, bool ExpectPitched, bool ExpectDrums, bool ExpectCrossCheck = false);
 
 /// <summary>
 /// Scores found notes against the right answers of the generated test set. This is a port of the research's
@@ -69,7 +76,19 @@ public static class Evaluator
             : null;
         TempoScore? tempo = prediction.Bpm > 0 ? ScoreTempo(truthBpm, prediction.Bpm) : null;
 
-        return new Evaluation(pitched, drums, tempo);
+        CrossScore? cross = prediction.ExpectCrossCheck ? ScoreCrossCheck(truthNotes.Where(note => !note.IsDrum).ToList(), foundPitched) : null;
+
+        return new Evaluation(pitched, drums, tempo, cross);
+    }
+
+    private static CrossScore ScoreCrossCheck(List<ScoredNote> rightNotes, List<ScoredNote> foundNotes)
+    {
+        List<ScoredNote> sureNotes = foundNotes.Where(note => note.IsSure).ToList();
+        int sureRight = CountMatches(rightNotes, sureNotes, (right, found) => right.Pitch == found.Pitch);
+        double surePrecision = sureNotes.Count == 0 ? 0 : PercentFactor * sureRight / sureNotes.Count;
+        double unsureShare = foundNotes.Count == 0 ? 0 : PercentFactor * (foundNotes.Count - sureNotes.Count) / foundNotes.Count;
+        double covered = rightNotes.Count == 0 ? 0 : PercentFactor * sureRight / rightNotes.Count;
+        return new CrossScore(foundNotes.Count, sureNotes.Count, surePrecision, unsureShare, covered);
     }
 
     /// <summary>
