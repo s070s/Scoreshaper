@@ -1059,6 +1059,7 @@
                   <ColumnDefinition Width="40" />
                   <ColumnDefinition Width="200" />
                   <ColumnDefinition Width="*" MinWidth="120" />
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="112" />
                 </Grid.ColumnDefinitions>
                 <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
@@ -1089,6 +1090,7 @@
                                    Tracks="{Binding PreviewTracks}"
                                    LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
                                    LitBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                   MarkBrush="{DynamicResource AccentFillColorDefaultBrush}" MarkedBars="{Binding MarkedBars, Mode=TwoWay}"
                                    AutomationProperties.Name="Notes of the selected part" KeyDown="OnPlayKeyDown"
                                    AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
                                    AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
@@ -1116,7 +1118,34 @@
                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
                 </Grid>
-                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <!-- Practice: loop the marked bars, speed and a count-in bar (speed and count-in apply from the next Play). -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                  <StackPanel.Resources>
+                    <Style x:Key="CountInToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolbarToggle}">
+                      <Setter Property="Width" Value="NaN" />
+                      <Setter Property="MinWidth" Value="32" />
+                      <Setter Property="ContentTemplate">
+                        <Setter.Value>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding}" Margin="8,0" FontSize="{StaticResource CaptionFontSize}" />
+                          </DataTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </StackPanel.Resources>
+                  <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" Margin="0,0,8,0" IsChecked="{Binding IsLooping}"
+                                IsEnabled="{Binding HasMarkedBars}" AutomationProperties.Name="Loop"
+                                ToolTip="Repeat the marked bars. Drag across the picture to mark bars, click it to clear them." ToolTipService.ShowOnDisabled="True" />
+                  <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding PracticeSpeedIndex}" Margin="0,0,8,0"
+                           AutomationProperties.Name="Speed" ToolTip="Playing speed, from the next Play.">
+                    <ListBoxItem Content="70%" />
+                    <ListBoxItem Content="85%" />
+                    <ListBoxItem Content="100%" />
+                  </ListBox>
+                  <ToggleButton Style="{StaticResource CountInToggle}" Content="Count-in" IsChecked="{Binding IsCountIn}" AutomationProperties.Name="Count-in"
+                                ToolTip="One bar of clicks before the music, from the next Play." />
+                </StackPanel>
+                <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right">
                   <TextBlock x:Name="BarCounterText" Text="{Binding PreviewBarText}" FontWeight="SemiBold" TextAlignment="Right" />
                   <TextBlock Text="{Binding PreviewTimeText}" TextAlignment="Right" />
                   <TextBlock x:Name="JumpHintText" Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />

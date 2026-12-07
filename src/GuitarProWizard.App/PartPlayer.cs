@@ -9,19 +9,24 @@ namespace GuitarProWizard.App;
 /// </summary>
 public sealed class PartPlayer : IDisposable
 {
-    private readonly MediaPlayer player = new();
+    private MediaPlayer player = new();
     private PlayableMidi? current;
 
     /// <summary>Where the sound starts once Windows has opened the file (it opens asynchronously).</summary>
     private TimeSpan startAt;
     private bool isOpened;
 
+    /// <summary>
+    /// A second player that has the same file open and waits, silent, at the loop's start: opening a file takes Windows
+    /// about half a second, so the loop swaps to this player instead of opening the file again at its end.
+    /// </summary>
+    private MediaPlayer? spare;
+    private TimeSpan? loopStart;
+    private bool spareIsReady;
+
     public PartPlayer()
     {
-        player.MediaOpened += (_, _) => OnOpened();
-        player.MediaEnded += (_, _) => Finished?.Invoke("");
-        player.MediaFailed += (_, eventArgs) =>
-            Finished?.Invoke($"This part cannot be played: {eventArgs.ErrorException?.Message ?? "Windows could not open the sound."}");
+        Wire(player);
     }
 
     /// <summary>Raised when the sound ended by itself ("") or could not be played (a plain sentence).</summary>
@@ -33,10 +38,11 @@ public sealed class PartPlayer : IDisposable
     /// <summary>Where the sound is now; the place it was moved to while Windows is still opening the file.</summary>
     public TimeSpan Position => isOpened ? player.Position : startAt;
 
-    /// <summary>Starts the file at the given place; the previous one must have been stopped. The player owns the file until Stop.</summary>
-    public void Play(PlayableMidi midi, TimeSpan start)
+    /// <summary>Starts the file at the given place (and, for a loop, goes back to its start with GoBackToLoopStart); the previous one must have been stopped. The player owns the file until Stop.</summary>
+    public void Play(PlayableMidi midi, TimeSpan start, TimeSpan? loopStart = null)
     {
         current = midi;
+        this.loopStart = loopStart;
         Start(start);
     }
 
@@ -56,11 +62,54 @@ public sealed class PartPlayer : IDisposable
         Start(position);
     }
 
+    /// <summary>Opens the second player at the loop's start, so GoBackToLoopStart has no waiting to do.</summary>
+    private void PrepareLoopStart()
+    {
+        if (current == null || loopStart == null)
+        {
+            return;
+        }
+
+        CloseSpare();
+        spare = new MediaPlayer();
+        Wire(spare);
+        spare.Open(new Uri(current.Path));
+    }
+
+    /// <summary>
+    /// The loop went round: the ready second player takes over at the loop's start with no gap for opening. When it is
+    /// not ready yet (a very short loop), the file is opened again at the start like Seek does.
+    /// </summary>
+    public void GoBackToLoopStart()
+    {
+        if (current == null || loopStart == null)
+        {
+            return;
+        }
+
+        if (spare == null || !spareIsReady)
+        {
+            Seek(loopStart.Value);
+            return;
+        }
+
+        MediaPlayer finished = player;
+        player = spare;
+        spare = null;
+        spareIsReady = false;
+        isOpened = true;
+        player.Play();
+        finished.Stop();
+        finished.Close();
+        PrepareLoopStart();
+    }
+
     /// <summary>Stops the sound, lets go of the file and deletes it when it was a temporary one.</summary>
     public void Stop()
     {
         player.Stop();
         player.Close();
+        CloseSpare();
         current?.Dispose();
         current = null;
         startAt = TimeSpan.Zero;
@@ -69,6 +118,31 @@ public sealed class PartPlayer : IDisposable
 
     public void Dispose() => Stop();
 
+    private void Wire(MediaPlayer wired)
+    {
+        wired.MediaOpened += (_, _) => OnOpened(wired);
+        wired.MediaEnded += (_, _) => RaiseFinished(wired, "");
+        wired.MediaFailed += (_, eventArgs) =>
+            RaiseFinished(wired, $"This part cannot be played: {eventArgs.ErrorException?.Message ?? "Windows could not open the sound."}");
+    }
+
+    /// <summary>Only the player that sounds reports an end or a failure; a spare that fails just stays unready (the loop then seeks).</summary>
+    private void RaiseFinished(MediaPlayer source, string problem)
+    {
+        if (source == player)
+        {
+            Finished?.Invoke(problem);
+        }
+    }
+
+    private void CloseSpare()
+    {
+        spare?.Stop();
+        spare?.Close();
+        spare = null;
+        spareIsReady = false;
+    }
+
     private void Start(TimeSpan start)
     {
         startAt = start;
@@ -76,8 +150,20 @@ public sealed class PartPlayer : IDisposable
         player.Open(new Uri(current!.Path));
     }
 
-    private void OnOpened()
+    private void OnOpened(MediaPlayer opened)
     {
+        if (opened == spare)
+        {
+            opened.Position = loopStart ?? TimeSpan.Zero;
+            spareIsReady = true;
+            return;
+        }
+
+        if (opened != player)
+        {
+            return;
+        }
+
         if (startAt > TimeSpan.Zero)
         {
             player.Position = startAt;
@@ -85,5 +171,9 @@ public sealed class PartPlayer : IDisposable
 
         isOpened = true;
         player.Play();
+        if (spare == null)
+        {
+            PrepareLoopStart();
+        }
     }
 }

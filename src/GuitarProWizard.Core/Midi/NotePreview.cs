@@ -212,6 +212,15 @@ public sealed class NotePreview
         return clock.BarBeatAtTick(Math.Min(tick, Math.Max(0, endTick - 1)));
     }
 
+    /// <summary>How many bars the part has, counted like BarBeatAt (the last bar is the one that holds the last note).</summary>
+    public int BarCount => clock.BarBeatAtTick(Math.Max(0, endTick - 1)).Bar;
+
+    /// <summary>Where a bar starts, in seconds (bars counted from 1).</summary>
+    public double BarStartSeconds(int bar) => Math.Min(clock.SecondsAt(clock.TickAtBar(bar)), DurationSeconds);
+
+    /// <summary>Where a bar ends, in seconds: the start of the next bar, or the end of the part for the last bar.</summary>
+    public double BarEndSeconds(int bar) => BarStartSeconds(bar + 1);
+
     /// <summary>
     /// The notes that sound at a place in seconds, placed in a picture of width x height pixels exactly as Reduce draws
     /// them. A note sounds from its start up to, not including, its end.

@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     private bool switchPending;
 
     /// <summary>The strip's tooltip.</summary>
-    public const string PreviewToolTip = "Every note of the selected part, one colour per track; click or drag to move the line, arrow keys move one beat.";
+    public const string PreviewToolTip = "Every note of the selected part, one colour per track; click to jump, drag to mark bars to practise, arrow keys move one beat, Shift and an arrow key mark bars.";
 
     private const string TimeSeparator = " / ";
 
@@ -77,6 +77,7 @@ public sealed partial class MainViewModel
 
     partial void OnSelectedResultChanged(ResultRow? value)
     {
+        MarkedBars = null;
         PreviewSeconds = 0;
         PlayProblem = "";
         SelectedDetails = value?.Details() ?? [];
@@ -112,7 +113,7 @@ public sealed partial class MainViewModel
         PreviewSeconds = Math.Clamp(seconds, 0, Preview.DurationSeconds);
         if (PlayingRow != null && PlayingRow == SelectedResult)
         {
-            player.Seek(TimeSpan.FromSeconds(PreviewSeconds));
+            player.Seek(activeTimeMap.ToPractice(PreviewSeconds));
         }
     }
 
@@ -258,7 +259,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        PreviewSeconds = Math.Min(player.Position.TotalSeconds, Preview.DurationSeconds);
+        LoopBackWhenDue();
+        PreviewSeconds = Math.Min(activeTimeMap.ToStripSeconds(player.Position), Preview.DurationSeconds);
     }
 
     /// <summary>The sound ended by itself: the line goes back to the start, so the next Play starts from the beginning.</summary>

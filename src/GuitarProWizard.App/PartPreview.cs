@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
@@ -54,6 +55,16 @@ public sealed class PartPreview : FrameworkElement
     public static readonly DependencyProperty LitBrushProperty = DependencyProperty.Register(
         nameof(LitBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnLitBrushChanged));
 
+    /// <summary>The bars marked to practise (two ways: a drag or Shift+arrow sets it, the window clears it); null when nothing is marked.</summary>
+    public static readonly DependencyProperty MarkedBarsProperty = DependencyProperty.Register(
+        nameof(MarkedBars), typeof(BarRange), typeof(PartPreview),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnMarkedBarsChanged));
+
+    public static readonly DependencyProperty MarkBrushProperty = DependencyProperty.Register(
+        nameof(MarkBrush), typeof(Brush), typeof(PartPreview), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private const double MarkOpacity = 0.25;
+    private const double DragStartDistance = 4;
     private const double LineWidth = 2;
     private const double TrackHueStep = 47;
     private const double FullTurn = 360;
@@ -76,6 +87,11 @@ public sealed class PartPreview : FrameworkElement
     private CancellationTokenSource? build;
     private double shownSeconds;
     private bool isDragging;
+    // A press that moved far enough marks bars; one that did not is a click that jumps.
+    private bool isMarking;
+    private double pressX;
+    private int pressBar;
+    private readonly BarMarker marker = new();
     // A held arrow key moves the line on its own, like a drag, until the key comes up.
     private bool isKeyHeld;
     // A place that Send held back (too soon after the last seek) and that has not reached the sound yet.
@@ -122,6 +138,18 @@ public sealed class PartPreview : FrameworkElement
     {
         get => (double)GetValue(PositionProperty);
         set => SetValue(PositionProperty, value);
+    }
+
+    public BarRange? MarkedBars
+    {
+        get => (BarRange?)GetValue(MarkedBarsProperty);
+        set => SetValue(MarkedBarsProperty, value);
+    }
+
+    public Brush? MarkBrush
+    {
+        get => (Brush?)GetValue(MarkBrushProperty);
+        set => SetValue(MarkBrushProperty, value);
     }
 
     public Brush? BackgroundBrush
@@ -206,6 +234,14 @@ public sealed class PartPreview : FrameworkElement
             drawingContext.DrawImage(picture, size);
         }
 
+        if (MarkedBars != null && Preview != null && MarkBrush != null)
+        {
+            BandEdges band = StripBars.EdgesOf(Preview, MarkedBars, ActualWidth);
+            drawingContext.PushOpacity(MarkOpacity);
+            drawingContext.DrawRectangle(MarkBrush, null, new Rect(band.Left, 0, Math.Max(1, band.Right - band.Left), ActualHeight));
+            drawingContext.Pop();
+        }
+
         if (BorderBrush != null)
         {
             drawingContext.DrawRectangle(null, new Pen(BorderBrush, 1), new Rect(0.5, 0.5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
@@ -223,15 +259,24 @@ public sealed class PartPreview : FrameworkElement
         Focus();
         lastSentSeconds = -1;
         isDragging = CaptureMouse();
-        DragTo(e.GetPosition(this).X, force: true);
+        isMarking = false;
+        pressX = e.GetPosition(this).X;
+        pressBar = StripBars.BarAtX(Preview, pressX, ActualWidth);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (isDragging && e.LeftButton == MouseButtonState.Pressed)
+        if (!isDragging || Preview == null || e.LeftButton != MouseButtonState.Pressed)
         {
-            DragTo(e.GetPosition(this).X, force: false);
+            return;
+        }
+
+        double x = e.GetPosition(this).X;
+        isMarking = isMarking || Math.Abs(x - pressX) >= DragStartDistance;
+        if (isMarking)
+        {
+            ShowMark(pressBar, StripBars.BarAtX(Preview, x, ActualWidth));
         }
     }
 
@@ -245,19 +290,47 @@ public sealed class PartPreview : FrameworkElement
 
         isDragging = false;
         ReleaseMouseCapture();
-        // The last place always reaches the sound, even when the throttle held it back.
+        if (isMarking)
+        {
+            isMarking = false;
+            return;
+        }
+
+        // A click without a drag jumps there and clears the mark.
+        ClearMark();
         DragTo(e.GetPosition(this).X, force: true);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (Preview == null || e.Key is not (Key.Left or Key.Right))
+        if (Preview == null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Escape && MarkedBars != null)
+        {
+            e.Handled = true;
+            ClearMark();
+            return;
+        }
+
+        if (e.Key is not (Key.Left or Key.Right))
         {
             return;
         }
 
         e.Handled = true;
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+        {
+            // Shift+arrow marks bars from the play position; the line stays where it is.
+            int direction = e.Key == Key.Right ? 1 : -1;
+            int positionBar = Preview.BarBeatAt(shownSeconds).Bar;
+            MarkedBars = marker.Extend(direction, positionBar, Preview.BarCount);
+            return;
+        }
+
         if (e.IsRepeat)
         {
             isKeyHeld = true;
@@ -287,11 +360,9 @@ public sealed class PartPreview : FrameworkElement
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
-        if (isDragging)
-        {
-            isDragging = false;
-            Send(shownSeconds, force: true);
-        }
+        // A mark made so far stays; a jump that was not finished does not happen.
+        isDragging = false;
+        isMarking = false;
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -302,6 +373,29 @@ public sealed class PartPreview : FrameworkElement
 
     private static void OnPictureInputChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs) =>
         ((PartPreview)owner).RebuildPicture();
+
+    private static void OnMarkedBarsChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        var strip = (PartPreview)owner;
+        if (eventArgs.NewValue == null)
+        {
+            strip.marker.Clear();
+        }
+
+        strip.InvalidateVisual();
+    }
+
+    private void ShowMark(int fromBar, int toBar)
+    {
+        marker.Set(fromBar, toBar);
+        MarkedBars = marker.Range;
+    }
+
+    private void ClearMark()
+    {
+        marker.Clear();
+        MarkedBars = null;
+    }
 
     private static void OnLitBrushChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs) =>
         ((PartPreview)owner).ShowLitNotes(force: true);

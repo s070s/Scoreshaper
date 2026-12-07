@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -180,13 +181,20 @@ public sealed partial class MainViewModel
         }
 
         StopPlaying("");
+        await StartPlayAsync(row);
+    }
+
+    /// <summary>Makes the practice file of the row (speed, count-in and loop as chosen now) and starts it; the previous sound must have been stopped.</summary>
+    private async Task StartPlayAsync(ResultRow row)
+    {
         int request = playRequest;
         PlayingRow = row;
         IReadOnlyList<string> outputs = row.OutputPaths;
-        var (prepared, midi, problem) = await Task.Run(() =>
+        PracticeRequest practice = CurrentPracticeRequest();
+        var (prepared, midi, result, problem) = await Task.Run(() =>
         {
-            bool ok = PartPlayback.TryPrepare(outputs, out PlayableMidi? playable, out string reason);
-            return (ok, playable, reason);
+            bool ok = PracticePlayback.TryPrepare(outputs, practice, out PlayableMidi? playable, out PracticeResult? made, out string reason);
+            return (ok, playable, made, reason);
         });
 
         if (request != playRequest)
@@ -204,7 +212,9 @@ public sealed partial class MainViewModel
 
         // The line may have been moved while nothing played: the sound starts from there.
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
-        player.Play(midi!, TimeSpan.FromSeconds(startSeconds));
+        activeTimeMap = new PracticeTimeMap(practice.SpeedPercent, result!.CountInLength);
+        activeLoop = result.Loop;
+        player.Play(midi!, PracticeStart(result, startSeconds), result.Loop?.Start);
         MarkStarted(GetStartedStep.PlayPart);
     }
 
@@ -212,6 +222,8 @@ public sealed partial class MainViewModel
     {
         playRequest++;
         player.Stop();
+        activeLoop = null;
+        activeTimeMap = new PracticeTimeMap(PracticeSpeeds.FullSpeed, TimeSpan.Zero);
         PlayingRow = null;
         PlayProblem = problem;
     }
