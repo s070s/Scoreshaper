@@ -1,0 +1,147 @@
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>Screen 08 and 09 rules: the file types, the length text, the kind, the step rows and the time left.</summary>
+public sealed class AudioChoiceTests
+{
+    private static AudioStep Started(string name, double? left) =>
+        new(name, Done: false, TimeSpan.Zero, "", left is null ? null : TimeSpan.FromSeconds(left.Value));
+
+    private static AudioStep Finished(string name, double elapsed, string result, double left) =>
+        new(name, Done: true, TimeSpan.FromSeconds(elapsed), result, TimeSpan.FromSeconds(left));
+
+    [Theory]
+    [InlineData(@"C:\music\riff.wav", true)]
+    [InlineData(@"C:\music\riff.MP3", true)]
+    [InlineData(@"C:\music\riff.flac", true)]
+    [InlineData(@"C:\music\riff.m4a", true)]
+    [InlineData(@"C:\music\riff.gp", false)]
+    [InlineData(@"C:\music\riff", false)]
+    public void IsSoundFile_AcceptsOnlyTheFourTypes(string path, bool expected)
+    {
+        Assert.Equal(expected, AudioChoice.IsSoundFile(path));
+    }
+
+    [Theory]
+    [InlineData(38, "0:38")]
+    [InlineData(38.6, "0:39")]
+    [InlineData(245, "4:05")]
+    [InlineData(3723, "1:02:03")]
+    public void LengthText_ReadsLikeAClock(double seconds, string expected)
+    {
+        Assert.Equal(expected, AudioChoice.LengthText(TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Fact]
+    public void KindFor_DrumsCardWinsOverTheInstrumentBox()
+    {
+        Assert.Equal(AudioKind.Drums, AudioChoice.KindFor(true, "Bass"));
+        Assert.Equal(AudioKind.Bass, AudioChoice.KindFor(false, "Bass"));
+        Assert.Equal(AudioKind.Voice, AudioChoice.KindFor(false, "Voice"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(false, "Drums"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(false, "nonsense"));
+    }
+
+    [Fact]
+    public void Texts_SayWhereTheSongIsSavedAndThatCheckingComesFirst()
+    {
+        Assert.Equal(@"Your songs \ From audio", AudioChoice.SavePlace);
+        Assert.Contains("check the notes in the editor before the song can go into a run", AudioChoice.CheckLine);
+        Assert.Equal(ProductInfo.IsDemo, AudioChoice.CheckLine.Contains($"up to {ProductInfo.DemoSongsPerRun} songs per run"));
+    }
+
+    [Fact]
+    public void Texts_HaveNoAccessKeyUnderscores()
+    {
+        string all = string.Concat(AudioChoice.OneInstrumentTitle, AudioChoice.OneInstrumentText, AudioChoice.DrumsTitle, AudioChoice.DrumsText, AudioChoice.DropText, AudioChoice.CheckLine);
+
+        Assert.DoesNotContain('_', all);
+    }
+
+    [Fact]
+    public void StepNames_FollowTheKind()
+    {
+        Assert.Equal(
+            [AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.Notes, AudioStepNames.CrossCheck],
+            AudioProgress.StepNamesFor(AudioKind.Guitar));
+        Assert.Equal([AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.DrumHits], AudioProgress.StepNamesFor(AudioKind.Drums));
+    }
+
+    [Fact]
+    public void Rows_StartWaiting_ThenWorking_ThenDoneWithTimeAndResult()
+    {
+        var progress = new AudioProgress(AudioKind.Guitar);
+        Assert.All(progress.Rows, row => Assert.Equal(AudioStepState.Waiting, row.State));
+
+        progress.Apply(Started(AudioStepNames.Reading, 4), TimeSpan.Zero);
+        Assert.Equal(AudioStepState.Working, progress.Rows[0].State);
+        Assert.Equal("working", progress.Rows[0].TimeText);
+
+        progress.Apply(Finished(AudioStepNames.Reading, 1.2, "38 s of sound", 3), TimeSpan.FromSeconds(1.2));
+        Assert.Equal(new StepRow(AudioStepNames.Reading, AudioStepState.Done, "1 s", "38 s of sound"), progress.Rows[0]);
+        Assert.Equal(AudioStepState.Waiting, progress.Rows[1].State);
+    }
+
+    [Fact]
+    public void FastStep_ShowsUnderOneSecond()
+    {
+        var progress = new AudioProgress(AudioKind.Drums);
+
+        progress.Apply(Finished(AudioStepNames.Reading, 0.3, "x", 1), TimeSpan.FromSeconds(0.3));
+
+        Assert.Equal("under 1 s", progress.Rows[0].TimeText);
+    }
+
+    [Fact]
+    public void TimeLeft_CountsDownFromTheLastReport_AndNeverGoesBelowZero()
+    {
+        var progress = new AudioProgress(AudioKind.Guitar);
+        Assert.Null(progress.TimeLeft(TimeSpan.Zero));
+        Assert.Equal("", progress.TimeLeftText(TimeSpan.Zero));
+
+        progress.Apply(Started(AudioStepNames.Reading, 20), TimeSpan.FromSeconds(2));
+
+        Assert.Equal(TimeSpan.FromSeconds(15), progress.TimeLeft(TimeSpan.FromSeconds(7)));
+        Assert.Equal(TimeSpan.Zero, progress.TimeLeft(TimeSpan.FromSeconds(60)));
+    }
+
+    [Theory]
+    [InlineData(12, "About 12 seconds left")]
+    [InlineData(3, "A few seconds left")]
+    [InlineData(150, "About 3 minutes left")]
+    public void TimeLeftText_IsPlainWords(double left, string expected)
+    {
+        var progress = new AudioProgress(AudioKind.Guitar);
+        progress.Apply(Started(AudioStepNames.Reading, left), TimeSpan.Zero);
+
+        Assert.Equal(expected, progress.TimeLeftText(TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void Percent_IsTimeGoneAgainstTotal_AndHundredOnlyWhenEveryStepIsDone()
+    {
+        var progress = new AudioProgress(AudioKind.Drums);
+        Assert.Equal(0, progress.Percent(TimeSpan.Zero));
+
+        progress.Apply(Finished(AudioStepNames.Reading, 3, "", 9), TimeSpan.FromSeconds(3));
+        Assert.Equal(25, progress.Percent(TimeSpan.FromSeconds(3)));
+        Assert.Equal(99, progress.Percent(TimeSpan.FromSeconds(600)));
+
+        progress.Apply(Finished(AudioStepNames.Beats, 3, "", 1), TimeSpan.FromSeconds(6));
+        progress.Apply(Finished(AudioStepNames.DrumHits, 1, "", 0), TimeSpan.FromSeconds(7));
+        Assert.True(progress.IsFinished);
+        Assert.Equal(100, progress.Percent(TimeSpan.FromSeconds(7)));
+        Assert.Equal(TimeSpan.Zero, progress.TimeLeft(TimeSpan.FromSeconds(7)));
+    }
+
+    [Fact]
+    public void Stages_CarryTheGreyLinesOfPicture07()
+    {
+        Assert.Equal(4, AudioAddonScreen.Stages.Count);
+        Assert.Equal("WAV, MP3, FLAC or M4A", AudioAddonScreen.Stages[0].Hint);
+        Assert.Equal("In the editor", AudioAddonScreen.Stages[3].Hint);
+        Assert.Equal("Find the notes", AudioAddonScreen.Stages[2].ToString());
+    }
+}

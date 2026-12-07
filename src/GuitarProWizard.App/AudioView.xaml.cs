@@ -13,6 +13,22 @@ public partial class AudioView : UserControl
         IsVisibleChanged += OnVisibleChanged;
     }
 
+    private void OnSoundDragOver(object sender, DragEventArgs eventArgs)
+    {
+        eventArgs.Effects = eventArgs.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        eventArgs.Handled = true;
+    }
+
+    private void OnSoundDrop(object sender, DragEventArgs eventArgs)
+    {
+        if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && DataContext is MainViewModel model)
+        {
+            model.Audio.DropFile(paths[0]);
+        }
+
+        eventArgs.Handled = true;
+    }
+
     private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
         if (IsVisible && DataContext is MainViewModel model)

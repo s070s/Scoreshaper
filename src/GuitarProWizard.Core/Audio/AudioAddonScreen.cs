@@ -10,6 +10,12 @@ public enum AudioScreen
     Stages,
 }
 
+/// <summary>One stage of the list: its name and the grey line under it. ToString is the name (a screen reader reads it).</summary>
+public sealed record AudioStage(string Name, string Hint)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>
 /// Decides which screen the Audio area shows and holds its fixed texts. "Check again" looks for the add-on once more
 /// (no restart). The window only shows what this class says.
@@ -24,8 +30,16 @@ public sealed class AudioAddonScreen
     public const string Privacy = "Works offline and sends nothing anywhere. Full band recordings are not supported yet.";
     public const string AreaTitle = "Bring in audio";
 
-    /// <summary>The four stages of bringing in a sound file, in order.</summary>
-    public static IReadOnlyList<string> StageNames { get; } = ["Sound file", "What is in it", "Find the notes", "Check the notes"];
+    /// <summary>The four stages of bringing in a sound file, in order, each with its grey line.</summary>
+    public static IReadOnlyList<AudioStage> Stages { get; } =
+    [
+        new("Sound file", "WAV, MP3, FLAC or M4A"),
+        new("What is in it", "One instrument, or drums"),
+        new("Find the notes", "About 30 seconds a minute"),
+        new("Check the notes", "In the editor"),
+    ];
+
+    public static IReadOnlyList<string> StageNames { get; } = Stages.Select(stage => stage.Name).ToList();
 
     /// <summary>The add-on is on the same itch.io page as the app (channel windows-audio-addon), so the page has no address of its own.</summary>
     public static string DownloadUrl => ProductInfo.StoreLink;

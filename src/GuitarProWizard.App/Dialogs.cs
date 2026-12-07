@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
@@ -40,6 +41,18 @@ public static class Dialogs
     {
         string endings = string.Join(";", InputFileTypes.All.Select(ending => "*" + ending));
         var dialog = new OpenFileDialog { Title = title, Filter = $"Songs ({endings})|{endings}|All files (*.*)|*.*" };
+        if (Directory.Exists(currentFolder))
+        {
+            dialog.InitialDirectory = currentFolder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Returns the chosen sound file (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
+    public static string? PickSoundFile(string currentFolder)
+    {
+        var dialog = new OpenFileDialog { Title = "Choose a sound file", Filter = AudioChoice.FileFilter };
         if (Directory.Exists(currentFolder))
         {
             dialog.InitialDirectory = currentFolder;

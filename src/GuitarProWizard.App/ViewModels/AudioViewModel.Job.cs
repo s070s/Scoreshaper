@@ -1,0 +1,202 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Audio;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>Screens 08 and 09: the chosen sound file and what is in it, then the job that runs off the window's thread and can be stopped.</summary>
+public sealed partial class AudioViewModel
+{
+    private static readonly TimeSpan ProgressTick = TimeSpan.FromMilliseconds(500);
+
+    private readonly DispatcherTimer progressTimer = new() { Interval = ProgressTick };
+    private readonly Stopwatch jobClock = new();
+    private CancellationTokenSource? cancellation;
+    private AudioProgress progress = new(AudioKind.Guitar);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowChoose), nameof(ShowWorking), nameof(ShowFinished), nameof(CurrentStage))]
+    private AudioPage page = AudioPage.Choose;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFile), nameof(ShowDropText), nameof(FileName), nameof(CurrentStage), nameof(ChooseButtonText))]
+    [NotifyCanExecuteChangedFor(nameof(FindNotesCommand), nameof(BackCommand))]
+    private string soundFilePath = "";
+
+    [ObservableProperty]
+    private string lengthText = "";
+
+    /// <summary>One plain sentence on screen 08 when the file is not a sound file or the last job failed; "" otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChoiceProblem))]
+    private string choiceProblem = "";
+
+    [ObservableProperty]
+    private string selectedInstrument = AudioChoice.InstrumentNames[0];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOneInstrument))]
+    private bool isDrums;
+
+    [ObservableProperty]
+    private IReadOnlyList<StepRow> stepRows = [];
+
+    [ObservableProperty]
+    private int percent;
+
+    [ObservableProperty]
+    private string timeLeftText = "";
+
+    /// <summary>The finished job's notes and beats, kept for the result screen.</summary>
+    [ObservableProperty]
+    private AudioJobResult? result;
+
+    public IReadOnlyList<string> InstrumentNames => AudioChoice.InstrumentNames;
+
+    public bool HasFile => SoundFilePath.Length > 0;
+
+    public bool ShowDropText => !HasFile;
+
+    public bool HasChoiceProblem => ChoiceProblem.Length > 0;
+
+    public string FileName => Path.GetFileName(SoundFilePath);
+
+    public string ChooseButtonText => HasFile ? "Change" : "Choose";
+
+    public string WorkingTitle => $"Finding the notes in {FileName}";
+
+    public string FinishedText => Result is null ? "" : $"{Result.Notes.Count} found in {FileName}. Checking them comes next.";
+
+    /// <summary>The One instrument card; choosing it is the same as not choosing Drums.</summary>
+    public bool IsOneInstrument
+    {
+        get => !IsDrums;
+        set => IsDrums = !value;
+    }
+
+    [RelayCommand]
+    private void Choose()
+    {
+        string? path = Dialogs.PickSoundFile(HasFile ? Path.GetDirectoryName(SoundFilePath) ?? "" : "");
+        if (path is not null)
+        {
+            _ = SetFileAsync(path);
+        }
+    }
+
+    /// <summary>A sound file dropped on the screen.</summary>
+    public void DropFile(string path) => _ = SetFileAsync(path);
+
+    [RelayCommand(CanExecute = nameof(HasFile))]
+    private void Back()
+    {
+        SoundFilePath = "";
+        LengthText = "";
+        ChoiceProblem = "";
+    }
+
+    [RelayCommand(CanExecute = nameof(HasFile))]
+    private async Task FindNotesAsync()
+    {
+        if (screen.Addon is not { } addon || Page != AudioPage.Choose)
+        {
+            return;
+        }
+
+        string path = SoundFilePath;
+        AudioKind kind = AudioChoice.KindFor(IsDrums, SelectedInstrument);
+        using var jobCancellation = new CancellationTokenSource();
+        cancellation = jobCancellation;
+        CancellationToken stop = jobCancellation.Token;
+        progress = new AudioProgress(kind);
+        jobClock.Restart();
+        ChoiceProblem = "";
+        Result = null;
+        ShowProgress();
+        Page = AudioPage.Working;
+        progressTimer.Start();
+
+        // Progress<T> is made here, on the window's thread, so each report arrives on it; the job itself runs on another thread.
+        AudioProgress running = progress;
+        var reporter = new Progress<AudioStep>(step =>
+        {
+            if (running == progress && Page == AudioPage.Working)
+            {
+                running.Apply(step, jobClock.Elapsed);
+                ShowProgress();
+            }
+        });
+
+        try
+        {
+            Result = await Task.Run(() => addon.Transcribe(path, kind, reporter, stop), stop);
+            ShowProgress();
+            Page = AudioPage.Finished;
+            OnPropertyChanged(nameof(FinishedText));
+        }
+        catch (OperationCanceledException)
+        {
+            Page = AudioPage.Choose;
+        }
+        catch (InvalidDataException error)
+        {
+            ChoiceProblem = error.Message;
+            Page = AudioPage.Choose;
+        }
+        finally
+        {
+            progressTimer.Stop();
+            cancellation = null;
+        }
+    }
+
+    [RelayCommand]
+    private void Stop() => cancellation?.Cancel();
+
+    /// <summary>From the finished job back to screen 08 with no file chosen.</summary>
+    [RelayCommand]
+    private void StartOver()
+    {
+        Result = null;
+        Back();
+        Page = AudioPage.Choose;
+    }
+
+    private async Task SetFileAsync(string path)
+    {
+        if (!AudioChoice.IsSoundFile(path))
+        {
+            ChoiceProblem = AudioFailures.UnknownFormat;
+            return;
+        }
+
+        if (!File.Exists(path))
+        {
+            ChoiceProblem = AudioChoice.NotFound;
+            return;
+        }
+
+        ChoiceProblem = "";
+        SoundFilePath = path;
+        LengthText = "";
+        TimeSpan? length = await SoundLength.ReadAsync(path);
+
+        // The musician may have chosen another file while Windows read this one.
+        if (SoundFilePath == path && length is TimeSpan known)
+        {
+            LengthText = AudioChoice.LengthText(known);
+        }
+    }
+
+    private void ShowProgress()
+    {
+        TimeSpan now = jobClock.Elapsed;
+        StepRows = progress.Rows.ToList();
+        Percent = progress.Percent(now);
+        TimeLeftText = progress.TimeLeftText(now);
+        OnPropertyChanged(nameof(WorkingTitle));
+    }
+}

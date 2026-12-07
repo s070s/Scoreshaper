@@ -5,7 +5,13 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
-/// <summary>The Audio area: the stage list, and screen 07 while the Audio Add-on is missing or damaged. AudioAddonScreen (Core) decides which.</summary>
+/// <summary>Which screen of the Audio area is shown while the add-on is ready: 08 choose, 09 working, or the finished job (the result screen comes next).</summary>
+public enum AudioPage { Choose, Working, Finished }
+
+/// <summary>
+/// The Audio area: the stage list, screen 07 while the Audio Add-on is missing or damaged (AudioAddonScreen in Core decides),
+/// then screen 08 (choose the sound file and what is in it) and screen 09 (the job at work, with Stop). The job part is in AudioViewModel.Job.cs.
+/// </summary>
 public sealed partial class AudioViewModel : ObservableObject
 {
     private readonly AudioAddonScreen screen;
@@ -13,15 +19,30 @@ public sealed partial class AudioViewModel : ObservableObject
     public AudioViewModel(Func<WizardSettings> currentSettings, Action saveSettings)
     {
         screen = new AudioAddonScreen(AddonLocator.ForApp().Find, currentSettings, saveSettings);
+        progressTimer.Tick += (_, _) => ShowProgress();
     }
 
-    public IReadOnlyList<string> StageNames => AudioAddonScreen.StageNames;
+    public IReadOnlyList<AudioStage> Stages => AudioAddonScreen.Stages;
 
     public bool ShowAddonMissing => screen.Screen != AudioScreen.Stages;
+
+    public bool ShowChoose => !ShowAddonMissing && Page == AudioPage.Choose;
+
+    public bool ShowWorking => !ShowAddonMissing && Page == AudioPage.Working;
+
+    public bool ShowFinished => !ShowAddonMissing && Page == AudioPage.Finished;
 
     public string ProblemText => screen.ProblemText;
 
     public bool HasProblem => ProblemText.Length > 0;
+
+    /// <summary>The stage the list shows as now: 1 without a file, 2 with one, 3 while the job runs, 4 when it is done.</summary>
+    public int CurrentStage => ShowAddonMissing ? 1 : Page switch
+    {
+        AudioPage.Working => 3,
+        AudioPage.Finished => 4,
+        _ => HasFile ? 2 : 1,
+    };
 
     /// <summary>Looks for the add-on the first time the area is shown.</summary>
     public void Shown()
@@ -53,6 +74,10 @@ public sealed partial class AudioViewModel : ObservableObject
     private void ShowScreen()
     {
         OnPropertyChanged(nameof(ShowAddonMissing));
+        OnPropertyChanged(nameof(ShowChoose));
+        OnPropertyChanged(nameof(ShowWorking));
+        OnPropertyChanged(nameof(ShowFinished));
+        OnPropertyChanged(nameof(CurrentStage));
         OnPropertyChanged(nameof(ProblemText));
         OnPropertyChanged(nameof(HasProblem));
     }

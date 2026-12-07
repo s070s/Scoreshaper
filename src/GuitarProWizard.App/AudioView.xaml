@@ -8,6 +8,76 @@
     <Style x:Key="StageColumnItem" TargetType="ContentControl" BasedOn="{StaticResource StageListItem}">
       <Setter Property="Margin" Value="0,0,0,18" />
     </Style>
+
+    <!-- A choice card: a RadioButton whose Content is the card text; the chosen card has an accent frame. -->
+    <Style x:Key="ChoiceCard" TargetType="RadioButton">
+      <Setter Property="Margin" Value="0,0,12,0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Frame" BorderThickness="1" CornerRadius="4" Padding="16,14" Background="Transparent"
+                    BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+              <StackPanel Orientation="Horizontal">
+                <Grid Width="20" Height="20" VerticalAlignment="Top" Margin="0,1,12,0">
+                  <Ellipse x:Name="Ring" StrokeThickness="1.5" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                  <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                </Grid>
+                <ContentPresenter />
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Frame" Property="BorderThickness" Value="2" />
+                <Setter TargetName="Frame" Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A line of the working screen: the mark (a tick, a clock or a dot), the step and its result, the time. -->
+    <DataTemplate x:Key="StepRowTemplate">
+      <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="0,12" AutomationProperties.Name="{Binding Spoken}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="32" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Ellipse x:Name="Waiting" Width="10" Height="10" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+          <app:IconText x:Name="Mark" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed" />
+          <StackPanel Grid.Column="1">
+            <TextBlock x:Name="StepName" Text="{Binding Name}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock x:Name="StepResult" Text="{Binding Result}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+          <TextBlock Grid.Column="2" Text="{Binding TimeText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Result}" Value="">
+          <Setter TargetName="StepResult" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="Working">
+          <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+          <Setter TargetName="Mark" Property="Text" Value="&#xE916;" />
+          <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+          <Setter TargetName="StepName" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="Done">
+          <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+          <Setter TargetName="Mark" Property="Text" Value="&#xE73E;" />
+          <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+          <Setter TargetName="StepName" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
   </UserControl.Resources>
   <!-- The Audio area: the four stages on the left, screen 07 (the add-on is missing or damaged) in the middle. The later stages fill the middle. -->
   <Grid>
@@ -22,7 +92,15 @@
         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,16,0,0" Text="{x:Static audio:AudioAddonScreen.Privacy}" />
         <StackPanel>
           <TextBlock Text="{x:Static audio:AudioAddonScreen.AreaTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" Margin="0,0,0,20" />
-          <app:StageList ItemsSource="{Binding Audio.StageNames}" CurrentStage="1" ItemContainerStyle="{StaticResource StageColumnItem}" AutomationProperties.Name="Stages">
+          <app:StageList ItemsSource="{Binding Audio.Stages}" CurrentStage="{Binding Audio.CurrentStage}" ItemContainerStyle="{StaticResource StageColumnItem}" AutomationProperties.Name="Stages">
+            <app:StageList.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding Hint}" FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+              </DataTemplate>
+            </app:StageList.ItemTemplate>
             <app:StageList.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Orientation="Vertical" />
@@ -34,6 +112,7 @@
     </Border>
 
     <Border Grid.Column="2" Style="{StaticResource Card}">
+     <Grid>
       <StackPanel Visibility="{Binding Audio.ShowAddonMissing, Converter={StaticResource ShowWhenTrue}}" MaxWidth="520" VerticalAlignment="Center" HorizontalAlignment="Center">
         <app:IconText Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,10" />
@@ -46,6 +125,99 @@
         </StackPanel>
         <TextBlock Style="{StaticResource Caption}" Text="{x:Static audio:AudioAddonScreen.WindowsWarning}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,0" />
       </StackPanel>
+
+      <!-- Screen 08: choose the sound file and what is in it. A sound file can be dropped anywhere on it. -->
+      <DockPanel Visibility="{Binding Audio.ShowChoose, Converter={StaticResource ShowWhenTrue}}" AllowDrop="True" Background="Transparent" DragOver="OnSoundDragOver" Drop="OnSoundDrop">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Back" Command="{Binding Audio.BackCommand}" Margin="0,0,8,0" />
+          <Button Style="{StaticResource AccentButtonStyle}" Content="Find the notes" Command="{Binding Audio.FindNotesCommand}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Style="{StaticResource Caption}" Text="Sound file" Margin="0,0,0,6" />
+          <Border BorderThickness="1" CornerRadius="4" Padding="12,6" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="{Binding Audio.ChooseButtonText}" Command="{Binding Audio.ChooseCommand}" AutomationProperties.Name="Choose a sound file" />
+              <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+              <TextBlock Text="{x:Static audio:AudioChoice.DropText}" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                         Visibility="{Binding Audio.ShowDropText, Converter={StaticResource ShowWhenTrue}}" />
+              <TextBlock Text="{Binding Audio.FileName}" VerticalAlignment="Center"
+                         Visibility="{Binding Audio.HasFile, Converter={StaticResource ShowWhenTrue}}" />
+              <TextBlock Text="{Binding Audio.LengthText}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+          </Border>
+
+          <TextBlock Style="{StaticResource Caption}" Text="What is in it?" Margin="0,18,0,6" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <RadioButton Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="One instrument">
+              <StackPanel>
+                <TextBlock Text="{x:Static audio:AudioChoice.OneInstrumentTitle}" FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static audio:AudioChoice.OneInstrumentText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Grid.Column="1" Style="{StaticResource ChoiceCard}" Margin="0" GroupName="AudioKind" IsChecked="{Binding Audio.IsDrums}" AutomationProperties.Name="Drums">
+              <StackPanel>
+                <TextBlock Text="{x:Static audio:AudioChoice.DrumsTitle}" FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static audio:AudioChoice.DrumsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
+              </StackPanel>
+            </RadioButton>
+          </Grid>
+
+          <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock Style="{StaticResource Caption}" Text="Instrument" Margin="0,0,0,6" />
+              <ComboBox ItemsSource="{Binding Audio.InstrumentNames}" SelectedItem="{Binding Audio.SelectedInstrument}" IsEnabled="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="Instrument" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Style="{StaticResource Caption}" Text="Save the song in" Margin="0,0,0,6" />
+              <Border BorderThickness="1" CornerRadius="4" Padding="10,5" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal">
+                  <app:IconText Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Text="{x:Static audio:AudioChoice.SavePlace}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+
+          <Border CornerRadius="4" Padding="14,10" Margin="0,18,0,0" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
+            <TextBlock Text="{x:Static audio:AudioChoice.CheckLine}" TextWrapping="Wrap" />
+          </Border>
+          <TextBlock Text="{Binding Audio.ChoiceProblem}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+                     Visibility="{Binding Audio.HasChoiceProblem, Converter={StaticResource ShowWhenTrue}}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Screen 09: the job at work. -->
+      <DockPanel Visibility="{Binding Audio.ShowWorking, Converter={StaticResource ShowWhenTrue}}">
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
+        <Grid DockPanel.Dock="Top">
+          <TextBlock Text="{Binding Audio.WorkingTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Grid>
+        <Grid DockPanel.Dock="Top" Margin="0,14,0,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="48" />
+          </Grid.ColumnDefinitions>
+          <ProgressBar Maximum="100" Value="{Binding Audio.Percent, Mode=OneWay}" VerticalAlignment="Center" AutomationProperties.Name="Progress" />
+          <TextBlock Grid.Column="1" Text="{Binding Audio.Percent, StringFormat={}{0}%}" HorizontalAlignment="Right" Style="{StaticResource Caption}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Audio.StepRows}" ItemTemplate="{StaticResource StepRowTemplate}" AutomationProperties.Name="Steps" />
+      </DockPanel>
+
+      <!-- The finished job: the result screen follows in the next task, so this only says what was found. -->
+      <StackPanel Visibility="{Binding Audio.ShowFinished, Converter={StaticResource ShowWhenTrue}}" MaxWidth="520" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="{Binding Audio.FinishedText}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
+        <Button Content="Start over" Command="{Binding Audio.StartOverCommand}" HorizontalAlignment="Center" Margin="0,18,0,0" />
+      </StackPanel>
+     </Grid>
     </Border>
   </Grid>
 </UserControl>
