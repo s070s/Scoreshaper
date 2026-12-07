@@ -62,7 +62,15 @@ public sealed partial class MainViewModel
         GetStartedList.Reopen(Settings.CurrentSettings);
         OnPropertyChanged(nameof(ShowGetStarted));
         SaveLastSettings();
+
+        // With results on screen the list has no room; say where it went so the menu item never seems to do nothing.
+        if (Results.Count > 0)
+        {
+            RunNotices.Add(new NoticeItem(GetStartedBackText, NoticeKind.Info));
+        }
     }
+
+    private const string GetStartedBackText = "The Get started list is back. It shows when the results table is empty.";
 
     /// <summary>A finished Preview or Process ticks its step; the first finished Process run that made parts gets the green notice, once.</summary>
     private void RecordFinishedRun(BatchResult result, bool isCatalogRun)
