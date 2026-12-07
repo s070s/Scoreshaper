@@ -1150,7 +1150,8 @@
                   <TextBlock x:Name="JumpHintText" Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
                   <!-- In the one-line layout the Details link of the card moves here, under the time. -->
                   <TextBlock x:Name="BarDetailsLink" TextAlignment="Right" Visibility="Collapsed">
-                    <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
+                    <!-- A link in a collapsed TextBlock still takes Tab; MainWindow.xaml.cs makes it focusable only in the one-line layout. -->
+                    <Hyperlink x:Name="BarDetailsHyperlink" Focusable="False" Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
                   </TextBlock>
                 </StackPanel>
               </Grid>

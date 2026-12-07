@@ -155,6 +155,7 @@ public partial class MainWindow : Window
             ChipsRow.Margin = new Thickness(0, 4, 0, 0);
             DetailsFooter.Visibility = Visibility.Collapsed;
             BarDetailsLink.Visibility = Visibility.Visible;
+            BarDetailsHyperlink.Focusable = true;
             CardTitleText.FontSize = (double)FindResource("BodyFontSize");
             NowPlayingBar.Height = CompactBarHeight;
             DetailsStrip.MaxHeight = CompactDetailsHeight;
@@ -172,6 +173,7 @@ public partial class MainWindow : Window
             ChipsRow.Margin = new Thickness(0, 12, 0, 0);
             DetailsFooter.Visibility = Visibility.Visible;
             BarDetailsLink.Visibility = Visibility.Collapsed;
+            BarDetailsHyperlink.Focusable = false;
             CardTitleText.FontSize = (double)FindResource("SubtitleFontSize");
             NowPlayingBar.Height = BarHeight;
             DetailsStrip.MaxHeight = DetailsHeight;
