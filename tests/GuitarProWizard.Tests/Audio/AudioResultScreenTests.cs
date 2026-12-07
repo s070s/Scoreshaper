@@ -101,6 +101,40 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal(KeyNames.KeyCount, screen.KeyChoices.Count);
     }
 
+    /// <summary>C D E G A: every note is in C, F and G major, so no key is the best one.</summary>
+    private AudioResultScreen TiedKeyScreen()
+    {
+        int[] pentatonic = [48, 50, 52, 55, 57];
+        var notes = pentatonic.Select((pitch, index) =>
+            new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
+        var job = new AudioJobResult(notes, Beats(16, FoundBeat), 120,
+            new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    [Fact]
+    public void Key_Tied_IsNotClearAndNoKeyIsWrittenUntilTheUserChooses()
+    {
+        var screen = TiedKeyScreen();
+
+        Assert.Equal("Key: not clear", screen.KeyText);
+        Assert.Null(screen.Key);
+        Assert.Equal("The song fits C/Am, F/Dm and G/Em equally. Choose one, or leave it to the editor.", screen.KeyHint);
+        Assert.Equal(KeyNames.KeyCount, screen.KeyChoices.Count);
+        Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
+    }
+
+    [Fact]
+    public void Key_Tied_ChosenByTheUserIsShownAndWritten()
+    {
+        var screen = TiedKeyScreen();
+
+        Assert.True(screen.ChooseKey("G/Em"));
+
+        Assert.Equal("Key: G/Em", screen.KeyText);
+        Assert.Equal(Gmajor, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
+    }
+
     [Fact]
     public void Leave_SecondTimeDoesNotWriteAgain()
     {

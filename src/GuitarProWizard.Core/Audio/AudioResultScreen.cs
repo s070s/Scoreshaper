@@ -86,7 +86,7 @@ public sealed class AudioResultScreen
 
     public string KeyHint => Key is not null
         ? "From the notes found. You can change it here or in the editor."
-        : Suggestion.HasNotes ? $"The notes {Suggestion.FitText}. Choose one, or leave it to the editor." : "Choose a key, or leave it to the editor.";
+        : Suggestion.HasNotes ? $"The song {Suggestion.FitText}. Choose one, or leave it to the editor." : "Choose a key, or leave it to the editor.";
 
     /// <summary>The twelve keys to choose from; the suggestion's own spelling (Gb/Ebm) is used where it names the same key.</summary>
     public IReadOnlyList<string> KeyChoices =>
