@@ -46,6 +46,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         [("Whole", Duration.Whole), ("Half", Duration.Half), ("Quarter", Duration.Quarter), ("Eighth", Duration.Eighth),
          ("16th", Duration.Sixteenth), ("32nd", Duration.ThirtySecond), ("64th", Duration.SixtyFourth)];
 
+    /// <summary>The fields of the "This note" group: a change there is heard like a typed note when that switch is on.</summary>
+    public static bool IsNoteField(PanelField field) => field is PanelField.String or PanelField.Fret or PanelField.Length;
+
     /// <summary>The field a click on this mark opens: a repeat start and a repeat end are one field.</summary>
     public static PanelField FieldOf(FieldKind kind) => kind switch
     {

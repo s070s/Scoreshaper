@@ -43,8 +43,8 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public bool IsRest => Current is { } beat && beat.Notes.Count == 0;
 
-    /// <summary>Blue dot of the file name: the song has changes since it was opened (saving is not built yet).</summary>
-    public bool HasUnsavedChanges => screen.History.UndoSteps > 0;
+    /// <summary>Blue dot of the file name: the song has changes since it was opened or last saved (undo back to that point is clean).</summary>
+    public bool HasUnsavedChanges => screen.History.IsModified;
 
     public EditResult SetLength(Duration length)
     {

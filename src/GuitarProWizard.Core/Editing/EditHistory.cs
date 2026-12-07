@@ -11,6 +11,8 @@ public sealed class EditHistory(Score score)
 {
     private readonly List<IEditCommand> undoList = [];
     private readonly List<IEditCommand> redoList = [];
+    private int savedSteps;
+    private IEditCommand? savedLastCommand;
 
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
@@ -18,6 +20,20 @@ public sealed class EditHistory(Score score)
     public int UndoSteps => undoList.Count;
 
     public int RedoSteps => redoList.Count;
+
+    /// <summary>
+    /// True when the song is not as it was when it was opened or last saved. Undo back to that point is clean again; a new change after
+    /// an undo past it is not, even when the number of steps is the same (the last step is a different one).
+    /// </summary>
+    public bool IsModified => undoList.Count != savedSteps || (savedSteps > 0 && !ReferenceEquals(undoList[^1], savedLastCommand));
+
+    /// <summary>The song as it is now is the saved one.</summary>
+    public void MarkSaved()
+    {
+        savedSteps = undoList.Count;
+        savedLastCommand = undoList.Count == 0 ? null : undoList[^1];
+        Changed?.Invoke();
+    }
 
     /// <summary>"Undo Set fret 5" for the next undo, or "" when there is nothing to undo.</summary>
     public string UndoText => undoList.Count == 0 ? "" : $"Undo {undoList[^1].Description}";

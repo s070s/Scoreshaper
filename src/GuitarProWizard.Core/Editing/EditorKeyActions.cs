@@ -12,6 +12,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     private const string NothingHere = "Place the cursor on a note or rest first.";
     private const string NothingCopied = "Copy or cut some music first.";
     private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
+    private const string SavedByTheWindow = "Ctrl+S saves from the window.";
 
     /// <summary>The copied music; the window keeps it from one song to the next.</summary>
     public ClipboardContent? Clipboard { get; set; }
@@ -56,6 +57,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Paste => Paste(),
             EditorAction.Delete => Delete(),
             EditorAction.OpenSong => EditResult.Refused(OpenedByTheWindow),
+            EditorAction.Save => EditResult.Refused(SavedByTheWindow),
             EditorAction.ContextMenu => EditResult.Done([]), // the window opens the menu (EditorMenu says what is in it)
             EditorAction.PlayPause or EditorAction.StopPlay => EditResult.Done([]), // the window plays (EditorTransport)
             EditorAction.PreviousBar => MoveCursor(cursor.PreviousBar),

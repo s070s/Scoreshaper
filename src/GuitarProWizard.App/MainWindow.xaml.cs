@@ -704,6 +704,13 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
+        // Unsaved changes in the Editor are asked about first; Cancel keeps the window open.
+        if (!closeWhenStopped && !viewModel.Editor.ConfirmLeave())
+        {
+            eventArgs.Cancel = true;
+            return;
+        }
+
         // While a run is going, the run question below also covers watching.
         if (viewModel.IsWatching && !viewModel.IsRunning && !closeWhenStopped)
         {

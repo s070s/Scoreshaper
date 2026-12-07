@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:GuitarProWizard.App"
              xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels"
+             xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
              xmlns:edit="clr-namespace:GuitarProWizard.Core.Editing;assembly=GuitarProWizard.Core">
   <UserControl.Resources>
     <ItemsPanelTemplate x:Key="HorizontalPanel">
@@ -53,12 +54,13 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <!-- Files panel: search, New song, and the tree. Double-click or Enter opens a song; the right-click menu pins it. -->
-      <Grid x:Name="FilesPanel" Grid.RowSpan="4" Width="260" Margin="0,0,12,0" DataContext="{Binding Files}"
+      <Grid x:Name="FilesPanel" Grid.RowSpan="5" Width="260" Margin="0,0,12,0" DataContext="{Binding Files}"
             Visibility="{Binding DataContext.IsFilesPanelShown, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -141,9 +143,14 @@
           </Popup>
           <Button Style="{StaticResource IconButton}" Content="&#xE7A7;" Command="{Binding UndoCommand}" ToolTip="{Binding UndoTip}" AutomationProperties.Name="Undo" />
           <Button Style="{StaticResource IconButton}" Content="&#xE7A6;" Command="{Binding RedoCommand}" ToolTip="{Binding RedoTip}" AutomationProperties.Name="Redo" />
+          <!-- The page's one accent button. In the Demo it is off, as are Save as and Save a copy. -->
+          <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Command="{Binding SaveCommand}" Margin="4,0" AutomationProperties.Name="Save"
+                  ToolTip="{x:Static vm:EditorViewModel.SaveToolTip}" />
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
+                <MenuItem Icon="&#xE792;" Header="Save as…" Command="{Binding SaveAsCommand}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
+                <MenuItem Icon="&#xE8C8;" Header="Save a copy…" Command="{Binding SaveCopyCommand}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
                 <MenuItem Header="Play line as a bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
                 <MenuItem Header="Hear notes as I enter them" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
                 <MenuItem Header="Mute tracks I hide" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
@@ -165,16 +172,17 @@
           <ListBoxItem Content="Page" IsSelected="{Binding IsPageLayout, Mode=TwoWay}" AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
           <ListBoxItem Content="Line" IsSelected="{Binding IsLineLayout, Mode=OneWay}" AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
         </ListBox>
-        <StackPanel Orientation="Horizontal">
-          <Button x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
-          <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
-          <TextBlock Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
+        <!-- A DockPanel, so that the place pill gets what is left and its text is cut short (not hidden under the buttons) when the window is narrow. -->
+        <DockPanel>
+          <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
+          <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+          <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
-          <Border BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+          <Border HorizontalAlignment="Left" BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                   Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" AutomationProperties.Name="Where the song lives" />
+            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLocation}" AutomationProperties.Name="Where the song lives" />
           </Border>
-        </StackPanel>
+        </DockPanel>
       </DockPanel>
 
       <!-- Toolbar, second row: play from the cursor (play or pause, stop, steps), lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks and zoom. -->
@@ -223,7 +231,24 @@
         <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
       </WrapPanel>
 
-      <Grid Grid.Row="2" Grid.Column="1">
+      <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
+      <StackPanel Grid.Row="2" Grid.Column="1">
+        <local:InfoBar Kind="Info" Margin="0,0,0,8" Visibility="{Binding ShowsDemoLine, Converter={StaticResource ShowWhenTrue}}">
+          <local:InfoBar.Action>
+            <Button Content="Buy the full version" Command="{Binding DataContext.BuyFullVersionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}" AutomationProperties.Name="Buy the full version" />
+          </local:InfoBar.Action>
+          <TextBlock Text="{x:Static vm:EditorViewModel.DemoLine}" TextWrapping="Wrap" />
+        </local:InfoBar>
+        <local:InfoBar Kind="{Binding SaveNoticeKind}" Margin="0,0,0,8" Visibility="{Binding HasSaveNotice, Converter={StaticResource ShowWhenTrue}}">
+          <local:InfoBar.Action>
+            <Button Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
+          </local:InfoBar.Action>
+          <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </local:InfoBar>
+      </StackPanel>
+
+      <Grid Grid.Row="3" Grid.Column="1">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -258,7 +283,7 @@
       </Grid>
 
       <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
-      <Border Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+      <Border Grid.Row="4" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
               AutomationProperties.Name="Status line" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
@@ -272,7 +297,7 @@
       </Border>
 
       <!-- Side panel: this note (string, fret, length), the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo) under the cursor. A changed value runs its command, so Undo restores it. -->
-      <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="4" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"
+      <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="5" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"
               BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" DataContext="{Binding SidePanel}" AutomationProperties.Name="Note, track and bar"
               Visibility="{Binding DataContext.ShowsSidePanel, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

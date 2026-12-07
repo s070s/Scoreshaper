@@ -14,6 +14,9 @@ namespace GuitarProWizard.App;
 /// <summary>What the buyer chose when asked whether a preset may replace their own settings.</summary>
 public enum ReplaceChoice { Cancel, SaveFirst, Replace }
 
+/// <summary>What the musician chose when asked a question with two answers: the first button, the second, or Cancel.</summary>
+public enum ThreeWayChoice { Cancel, First, Second }
+
 /// <summary>Small windows and Explorer calls used by the view model. Every question and message uses the one DialogWindow.</summary>
 public static class Dialogs
 {
@@ -98,6 +101,48 @@ public static class Dialogs
         var action = new DialogButton(actionText, removesFiles ? DialogButtonKind.Danger : DialogButtonKind.Main);
         DialogButton? clicked = Show(title, body, action, new DialogButton("Cancel", IsCancel: true));
         return clicked == action;
+    }
+
+    /// <summary>
+    /// A question with two answers and "Cancel" (the default): the first button is the main one ("Save over it", "Save"), the second a plain one
+    /// ("Save as a new song", "Don't save"). The message's first paragraph is the title.
+    /// </summary>
+    public static ThreeWayChoice AskThreeWay(string message, string firstText, string secondText)
+    {
+        (string title, string body) = DialogText.Split(message);
+        var first = new DialogButton(firstText, DialogButtonKind.Main);
+        var second = new DialogButton(secondText);
+        DialogButton? clicked = Show(title, body, first, second, new DialogButton("Cancel", IsCancel: true));
+        if (clicked == first)
+        {
+            return ThreeWayChoice.First;
+        }
+
+        return clicked == second ? ThreeWayChoice.Second : ThreeWayChoice.Cancel;
+    }
+
+    /// <summary>
+    /// The Save as window of the file dialog: returns the path with the ending of the chosen file type (Guitar Pro or MIDI), or null when the musician
+    /// cancels. Replacing a file is asked by the Editor's own question, so the dialog's one is off.
+    /// </summary>
+    public static string? PickSavePath(string title, string suggestedName, string folder)
+    {
+        string guitarPro = EditorSaving.SaveEndings[0];
+        string midi = EditorSaving.SaveEndings[1];
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            FileName = suggestedName,
+            Filter = $"Guitar Pro (*{guitarPro})|*{guitarPro}|MIDI (*{midi})|*{midi}",
+            FilterIndex = suggestedName.EndsWith(midi, StringComparison.OrdinalIgnoreCase) ? 2 : 1,
+            OverwritePrompt = false,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? EditorSaving.TargetPath(dialog.FileName, dialog.FilterIndex) : null;
     }
 
     public static void ShowText(string title, string text, PageExtras? extras = null)

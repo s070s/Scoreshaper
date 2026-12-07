@@ -13,6 +13,7 @@
     <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectStartCommand}" />
     <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectEditorCommand}" />
     <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
+    <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveInEditorCommand}" />
   </Window.InputBindings>
   <Grid Margin="16">
     <Grid.ColumnDefinitions>

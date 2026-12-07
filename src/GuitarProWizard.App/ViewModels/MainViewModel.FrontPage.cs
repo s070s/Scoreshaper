@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
@@ -58,11 +59,27 @@ public sealed partial class MainViewModel
 
     private void SelectAreaIfChecked(bool isChecked, AppArea area)
     {
-        if (isChecked)
+        if (!isChecked)
         {
-            SelectedArea = area;
+            return;
         }
+
+        if (!CanLeaveEditorFor(area))
+        {
+            // The radio button already shows the new item as checked: put the rail back once this click is done.
+            Application.Current.Dispatcher.BeginInvoke(() =>
+            {
+                OnPropertyChanged(nameof(IsStartSelected));
+                OnPropertyChanged(nameof(IsEditorSelected));
+            });
+            return;
+        }
+
+        SelectedArea = area;
     }
+
+    /// <summary>Leaving the Editor with unsaved changes asks first (Save, Don't save, Cancel); Cancel keeps the Editor on show.</summary>
+    private bool CanLeaveEditorFor(AppArea area) => area == AppArea.Editor || SelectedArea != AppArea.Editor || Editor.ConfirmLeave();
 
     /// <summary>The Editor area: the open song and how it is shown.</summary>
     public EditorViewModel Editor { get; }
@@ -83,8 +100,23 @@ public sealed partial class MainViewModel
         Editor.OpenSongCommand.Execute(null);
     }
 
+    /// <summary>Ctrl+S: saves the open song when the Editor is the area on show.</summary>
+    [RelayCommand]
+    private void SaveInEditor()
+    {
+        if (ShowEditorArea)
+        {
+            Editor.SaveCommand.Execute(null);
+        }
+    }
+
     private void ShowArea(AppArea area)
     {
+        if (!CanLeaveEditorFor(area))
+        {
+            return;
+        }
+
         IsSettingsOpen = false;
         SelectedArea = area;
     }

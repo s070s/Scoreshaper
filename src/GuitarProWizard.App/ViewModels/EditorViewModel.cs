@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
@@ -52,7 +53,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
-        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning);
+        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
+            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position));
         App.ScoreColoursChanged += OnScoreColoursChanged;
         playTimer.Tick += (_, _) => OnPlayTick();
         player.Finished += OnSoundFinished;
@@ -411,7 +413,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public bool PressKey(string keyName, bool ctrl, bool shift)
     {
         var key = EditorKeys.Find(keyName, ctrl, shift);
-        if (key is null || key.Action == EditorAction.OpenSong || screen is null || keys is null)
+        if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
             return false;
         }
@@ -555,11 +557,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private void Redo() => Run(_ => screen!.Redo(), redrawsAll: true);
 
-    /// <summary>Closes the song; changes that are not saved are lost, so it asks first.</summary>
+    /// <summary>Closes the song; changes that are not saved are asked about first.</summary>
     [RelayCommand]
     private void CloseSong()
     {
-        if (screen is null || (toolbar!.HasUnsavedChanges && !Dialogs.Ask("This song has changes that are not saved. Close it and lose them?", "Close")))
+        if (screen is null || !ConfirmLeave())
         {
             return;
         }
@@ -584,9 +586,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SongTitle = "";
         TracksText = "";
         Message = "";
+        SaveNoticeText = "";
+        openSong = null;
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
         OnPropertyChanged(nameof(ShowsSidePanel));
+        RefreshSaveState();
     }
 
     /// <summary>A change made in the side panel: runs it, shows it, and says in plain words when it was refused.</summary>
@@ -675,6 +680,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Opens a song file in the Editor (the files panel, the file dialog and a dropped file all come here).</summary>
     public void OpenPath(string path)
     {
+        if (!ConfirmLeave())
+        {
+            return;
+        }
+
         var (songsFolder, saveFolder) = folders();
         Show(EditorSongs.Open(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)));
     }
@@ -695,7 +705,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void NewSong()
     {
         var result = Dialogs.AskNewSong(NewSongTitle);
-        if (result is not null)
+        if (result is not null && ConfirmLeave())
         {
             Show(result);
         }
@@ -763,6 +773,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         StopSound();
         transport?.Dispose();
         screen?.Dispose();
+        openSong = result.Song;
+        SaveNoticeText = "";
         screen = new EditorScreen(result.Song);
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
@@ -791,6 +803,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
         OnPropertyChanged(nameof(ShowsSidePanel));
+        RefreshSaveState();
         Redraw();
     }
 
@@ -929,6 +942,173 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SongPlace.Elsewhere => "Other folder",
         _ => "New song",
     };
+
+    // ----- Saving (EditorSaving has the questions and the decisions; SongSaver writes the file) -----
+
+    private const string SaveCopyTitle = "Save a copy";
+    private const string SaveAsTitle = "Save as";
+
+    /// <summary>The song as opened or last saved: its file and where it lives. Null when no song is open.</summary>
+    private EditorSong? openSong;
+
+    /// <summary>Save, Save as and Save a copy work when a song is open, and never in the Demo (BR-003).</summary>
+    public bool CanSave => screen is not null && !ProductInfo.IsDemo;
+
+    /// <summary>The Demo editor's line and its Buy button show while a song is open.</summary>
+    public bool ShowsDemoLine => screen is not null && ProductInfo.IsDemo;
+
+    public static string DemoLine => EditorSaving.DemoLine;
+
+    public static string SaveToolTip => WithKey("Save the song", EditorAction.Save);
+
+    /// <summary>What the last save said, in an InfoBar: "Saved Song.gp." or the plain sentence of SongSaver; "" when there is nothing to say.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSaveNotice))]
+    private string saveNoticeText = "";
+
+    [ObservableProperty]
+    private NoticeKind saveNoticeKind = NoticeKind.Success;
+
+    public bool HasSaveNotice => SaveNoticeText.Length > 0;
+
+    partial void OnHasUnsavedChangesChanged(bool value)
+    {
+        if (value)
+        {
+            SaveNoticeText = "";
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSaveNotice() => SaveNoticeText = "";
+
+    /// <summary>Save (Ctrl+S): over the song's own file after the question; a new song or another file type asks for a file first.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void Save() => SaveTo(openSong?.FilePath ?? "", isCopy: false);
+
+    /// <summary>Save as: a new file (Guitar Pro or MIDI); the Editor goes on with it.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void SaveAs() => ChooseFileAndSave(isCopy: false);
+
+    /// <summary>Save a copy: a new file, while the Editor stays on the song it has.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void SaveCopy() => ChooseFileAndSave(isCopy: true);
+
+    /// <summary>
+    /// Before the song is left (another song, the rail, closing): true when it may go on. Changes that are not saved are asked about:
+    /// Save (goes on only when the save worked), Don't save, Cancel. The Demo cannot save, so it only asks whether to lose them.
+    /// </summary>
+    public bool ConfirmLeave()
+    {
+        if (screen is null || openSong is null || toolbar?.HasUnsavedChanges != true)
+        {
+            return true;
+        }
+
+        string question = EditorSaving.LeaveQuestion(EditorSaving.NameOf(openSong.FilePath, SongTitle), ProductInfo.IsDemo);
+        if (ProductInfo.IsDemo)
+        {
+            return Dialogs.Ask(question, "Don't save");
+        }
+
+        return Dialogs.AskThreeWay(question, "Save", "Don't save") switch
+        {
+            ThreeWayChoice.First => SaveTo(openSong.FilePath, isCopy: false),
+            ThreeWayChoice.Second => true,
+            _ => false,
+        };
+    }
+
+    private void RefreshSaveState()
+    {
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(ShowsDemoLine));
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAsCommand.NotifyCanExecuteChanged();
+        SaveCopyCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
+    private bool SaveTo(string path, bool isCopy)
+    {
+        if (screen is null || openSong is null)
+        {
+            return false;
+        }
+
+        switch (EditorSaving.StepFor(path, ProductInfo.IsDemo))
+        {
+            case SaveStep.Blocked:
+                return false;
+            case SaveStep.ChooseFile:
+                return ChooseFileAndSave(isCopy);
+            case SaveStep.AskSaveOver:
+                var (songsFolder, saveFolder) = folders();
+                string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), RecycleBin.HasRecycleBin(path));
+                var answer = Dialogs.AskThreeWay(question, "Save over it", "Save as a new song");
+                if (answer == ThreeWayChoice.Cancel)
+                {
+                    return false;
+                }
+
+                if (answer == ThreeWayChoice.Second)
+                {
+                    return ChooseFileAndSave(isCopy);
+                }
+
+                break;
+        }
+
+        return Write(path, isCopy);
+    }
+
+    private bool ChooseFileAndSave(bool isCopy)
+    {
+        if (screen is null || openSong is null || !CanSave)
+        {
+            return false;
+        }
+
+        string suggestedName = EditorSaving.SuggestedName(openSong.FilePath, SongTitle, isCopy);
+        string folder = openSong.FilePath.Length > 0 ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
+        string? path = Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, folder);
+        return path is not null && SaveTo(path, isCopy);
+    }
+
+    /// <summary>Writes the song (SongSaver checks the file it wrote and moves an old file to the Recycle Bin) and says so in the InfoBar.</summary>
+    private bool Write(string path, bool isCopy)
+    {
+        // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
+        var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path));
+        string problem = new SongSaver().Save(screen!.Score, path, options);
+        if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
+            return false;
+        }
+
+        if (!isCopy)
+        {
+            var (songsFolder, saveFolder) = folders();
+            openSong = SongSaver.MovedTo(openSong!, path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+            FileLocation = PlaceName(openSong.Place);
+            screen.History.MarkSaved();
+            RecentSongs.Add(editorSettings(), path);
+            saveSettings();
+            Files.ShowRecent();
+            _ = Files.RefreshAsync();
+            RefreshToolbar();
+        }
+
+        ShowSaveNotice(EditorSaving.SavedLine(path, isCopy), NoticeKind.Success);
+        return true;
+    }
+
+    private void ShowSaveNotice(string text, NoticeKind kind)
+    {
+        SaveNoticeKind = kind;
+        SaveNoticeText = text;
+    }
 
     // ----- Play from the cursor (EditorTransport has the logic; the sound is PartPlayer, the same player as the results table) -----
 
