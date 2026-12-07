@@ -215,8 +215,8 @@ not paste log files or folder names: if I need files, I reply with how to send t
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-1.2.4-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-1.2.4-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-2.0.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-2.0.0-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -424,8 +424,8 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-1.2.4-win-x64.zip: D1AB33B689959B1E901FD160EAD74CBDD90FC0E5B34C6E0BFB5FF5431E0E4C9D
-> ScoreShaper-Demo-1.2.4-win-x64.zip: 8D914EEBDF327A37CCACC3A5B5BE668CD676E0998639BC5CE4C181534D4949B3
+> ScoreShaper-2.0.0-win-x64.zip: 22C4E676C749B7FD48537EBC878500FAE831F53A1EA8EBEB580ADB192C9D86C2
+> ScoreShaper-Demo-2.0.0-win-x64.zip: 0B3BA2F3EC227E62883B72E3757711950E42A09AFCFA79376264666A3E91FF7C
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
