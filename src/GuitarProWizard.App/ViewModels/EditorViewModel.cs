@@ -822,7 +822,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
-        SongTitle = string.IsNullOrWhiteSpace(result.Song.Score.Title) ? NewSongTitle : result.Song.Score.Title;
+        SongTitle = TitleOf(result.Song);
         TrackChoices.Clear();
         foreach (var track in result.Song.Score.Tracks)
         {
@@ -966,6 +966,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ActiveTrackIndex = Math.Min(screen.ActiveTrack, tracks.Count - 1);
         screen.SetTracks(Enumerable.Range(0, tracks.Count));
         Redraw();
+    }
+
+    /// <summary>The song's own title; a song without one (a song made from audio has none) shows its file name, a new song "Untitled".</summary>
+    private static string TitleOf(EditorSong song)
+    {
+        if (!string.IsNullOrWhiteSpace(song.Score.Title))
+        {
+            return song.Score.Title;
+        }
+
+        return song.FilePath.Length > 0 ? Path.GetFileNameWithoutExtension(song.FilePath) : NewSongTitle;
     }
 
     private static string PlaceName(SongPlace place) => place switch
