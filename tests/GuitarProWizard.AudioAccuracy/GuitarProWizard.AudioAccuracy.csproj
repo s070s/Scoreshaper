@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Not shipped: runs the Audio Add-on's methods on the generated test set (tests/audio-set) and scores them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The research numbers the scores are compared with; copied beside the program so the runner can put it next to its output. -->
+    <Content Include="baseline.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
+    <ProjectReference Include="..\..\src\GuitarProWizard.AudioAddon\GuitarProWizard.AudioAddon.csproj" />
+  </ItemGroup>
+
+</Project>

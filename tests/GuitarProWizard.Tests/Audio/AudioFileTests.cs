@@ -1,6 +1,5 @@
 using GuitarProWizard.AudioAddon;
 using GuitarProWizard.Core.Audio;
-using NAudio.MediaFoundation;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -19,7 +18,8 @@ public sealed class AudioFileTests : IDisposable
     private const double LengthToleranceSeconds = 0.15;
     private const double PitchToleranceHertz = 5;
 
-    private static readonly Guid FlacFormat = new("0000F1AC-0000-0010-8000-00AA00389B71");
+    private const int FlacBlockSamples = 4096;
+    private const int FlacBitsPerSample = 16;
 
     private readonly string folder = Path.Combine(Path.GetTempPath(), "claude", "audio-file-tests-" + Guid.NewGuid().ToString("N"));
 
@@ -65,28 +65,11 @@ public sealed class AudioFileTests : IDisposable
     }
 
     [Fact]
-    public void Flac_IsReadBack_WhenThisWindowsCanEncodeIt()
+    public void Flac_ReadsBack()
     {
-        MediaFoundationApi.Startup();
-        var pcm = ToneAsPcm16();
-        var type = MediaFoundationEncoder.SelectMediaType(FlacFormat, pcm.WaveFormat, 0);
-        if (type == null)
-        {
-            // Windows has no usable FLAC encoder here: the live check with a real FLAC file covers this case.
-            return;
-        }
-
+        // Windows cannot encode FLAC here, so the test writes a tiny FLAC file itself (see WriteFlac).
         string path = Path.Combine(folder, "tone.flac");
-        using var encoder = new MediaFoundationEncoder(type);
-        try
-        {
-            encoder.Encode(path, pcm);
-        }
-        catch (MediaFoundationException)
-        {
-            // The FLAC encoder is listed but Windows has no FLAC file writer for it (measured here): the live check covers this case.
-            return;
-        }
+        WriteFlac(path, ToneAsMonoPcm16());
 
         AssertToneLengthAndPitch(AudioFile.Read(path));
     }
@@ -122,6 +105,79 @@ public sealed class AudioFileTests : IDisposable
             .Take(TimeSpan.FromSeconds(ToneSeconds));
 
     private static SampleToWaveProvider16 ToneAsPcm16() => new SampleToWaveProvider16(Tone());
+
+    private static short[] ToneAsMonoPcm16() =>
+        [.. Enumerable.Range(0, SourceRate * (int)ToneSeconds)
+            .Select(index => (short)(0.5 * short.MaxValue * Math.Sin(2 * Math.PI * ToneHertz * index / SourceRate)))];
+
+    /// <summary>
+    /// Writes a mono 16-bit FLAC file with "verbatim" subframes (the samples stored as they are, no compression),
+    /// the simplest valid FLAC. The MD5 of the samples is left as zeros, which FLAC allows ("not known").
+    /// </summary>
+    private static void WriteFlac(string path, short[] samples)
+    {
+        var bytes = new List<byte>("fLaC"u8.ToArray());
+
+        // STREAMINFO block (the last metadata block, 34 bytes long).
+        bytes.AddRange([0x80, 0, 0, 34]);
+        AddBigEndian(bytes, FlacBlockSamples, 2);
+        AddBigEndian(bytes, FlacBlockSamples, 2);
+        AddBigEndian(bytes, 0, 3); // smallest frame size: unknown
+        AddBigEndian(bytes, 0, 3); // largest frame size: unknown
+        // 20 bits sample rate, 3 bits channels - 1, 5 bits bits per sample - 1, 36 bits total samples.
+        AddBigEndian(bytes, ((ulong)SourceRate << 44) | ((ulong)(FlacBitsPerSample - 1) << 36) | (uint)samples.Length, 8);
+        bytes.AddRange(new byte[16]);
+
+        int frameNumber = 0;
+        for (int start = 0; start < samples.Length; start += FlacBlockSamples)
+        {
+            int count = Math.Min(FlacBlockSamples, samples.Length - start);
+            // Frame header: sync code, block size stored after the frame number, 44.1 kHz, mono, 16 bits.
+            var frame = new List<byte> { 0xFF, 0xF8, 0x79, 0x08, (byte)frameNumber };
+            AddBigEndian(frame, (ulong)(count - 1), 2);
+            frame.Add((byte)Crc(frame, polynomial: 0x07, bits: 8));
+            frame.Add(0x02); // subframe header: verbatim
+            foreach (short sample in samples.AsSpan(start, count))
+            {
+                AddBigEndian(frame, (ushort)sample, 2);
+            }
+
+            ushort checksum = Crc(frame, polynomial: 0x8005, bits: 16);
+            AddBigEndian(frame, checksum, 2);
+            bytes.AddRange(frame);
+            frameNumber++;
+        }
+
+        File.WriteAllBytes(path, [.. bytes]);
+    }
+
+    private static void AddBigEndian(List<byte> bytes, ulong value, int byteCount)
+    {
+        for (int index = byteCount - 1; index >= 0; index--)
+        {
+            bytes.Add((byte)(value >> (8 * index)));
+        }
+    }
+
+    /// <summary>The CRC FLAC uses (CRC-8 for a frame header, CRC-16 for a whole frame): MSB first, start value 0.</summary>
+    private static ushort Crc(List<byte> data, int polynomial, int bits)
+    {
+        int topBit = 1 << (bits - 1);
+        int mask = (1 << bits) - 1;
+        int crc = 0;
+        foreach (byte value in data)
+        {
+            crc ^= value << (bits - 8);
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & topBit) != 0 ? (crc << 1) ^ polynomial : crc << 1;
+            }
+
+            crc &= mask;
+        }
+
+        return (ushort)crc;
+    }
 
     private string MakeWav()
     {

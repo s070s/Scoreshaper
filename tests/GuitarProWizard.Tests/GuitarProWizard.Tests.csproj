@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
     <ProjectReference Include="..\..\src\GuitarProWizard.AudioAddon\GuitarProWizard.AudioAddon.csproj" />
+    <ProjectReference Include="..\GuitarProWizard.AudioAccuracy\GuitarProWizard.AudioAccuracy.csproj" />
   </ItemGroup>
 
 </Project>

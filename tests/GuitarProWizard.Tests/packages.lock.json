@@ -128,6 +128,13 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "guitarprowizard.audioaccuracy": {
+        "type": "Project",
+        "dependencies": {
+          "GuitarProWizard.AudioAddon": "[1.2.4, )",
+          "GuitarProWizard.Core": "[1.2.4, )"
+        }
+      },
       "guitarprowizard.audioaddon": {
         "type": "Project",
         "dependencies": {
