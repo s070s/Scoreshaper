@@ -267,6 +267,8 @@ Nothing changes in a song file until you save.
 
 ### The screen
 
+![The Editor with a song open: the files button, the toolbar, the overview strip, the music and the Details panel](images/guide-2.0.0-editor.png)
+
 - The music is drawn as a page (**Page**) or as one long line (**Line**). Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar or,
   in the page view, to a page.
@@ -469,6 +471,8 @@ ScoreShaper says so too: download the matching one.
 
 The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
 
+![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.0.0-audio.png)
+
 1. **Sound file.** Press **Choose a sound file** or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
 2. **What is in it.** Choose one of two:
@@ -487,6 +491,8 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
 
    The song is saved in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
+
+   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.0.0-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
    **Start over** goes back to the first stage.
 
@@ -495,6 +501,8 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
 A song made from audio opens in the Editor with a **check bar** at the top. It says how many notes are left to check, for
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
+
+![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.0.0-audio-check.png)
 
 - **Next to check** (**F8**) jumps to the next note to check; **Previous** goes back.
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
