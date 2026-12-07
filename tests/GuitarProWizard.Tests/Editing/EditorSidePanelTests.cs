@@ -1,0 +1,265 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorSidePanelTests
+{
+    // Capo 2 on a guitar; 3/4 in D major with a repeat start in bar 1 and its end in bar 2; 4/4 in C from bar 3. The first note is fret 3 on the lowest string.
+    private const string Song =
+        "\\title \"Panel\" . \\tempo 100 \\track \"Guitar\" \\instrument 25 \\capo 2 \\ts 3 4 \\ks D \\ro :4 3.6 0.5 2.4 | \\rc 2 :4 3.6 0.5 2.4 | \\ts 4 4 \\ks C :4 3.6 0.5 2.4 5.3 | :4 3.6 0.5 2.4 5.3 |";
+
+    private static (EditorScreen Screen, EditorSidePanel Panel) Open(string alphaTex = Song)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return (screen, new EditorSidePanel(screen, new EditorToolbar(screen)));
+    }
+
+    [Fact]
+    public void Values_ShowTheNoteTheTrackAndTheBarUnderTheCursor()
+    {
+        var (_, panel) = Open();
+
+        var shown = Enum.GetValues<PanelField>().ToDictionary(field => field, panel.Value);
+
+        Assert.Equal(("6", "3", "Quarter"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Length]));
+        Assert.Equal(("Guitar", "Acoustic guitar", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
+        Assert.Equal(("3/4", "D/Bm", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.Repeat], shown[PanelField.Tempo]));
+        Assert.Equal("Bar 1 of 4", panel.BarText);
+    }
+
+    [Fact]
+    public void Key_IsShownMajorFirstWithItsRelativeMinor()
+    {
+        var (_, panel) = Open();
+
+        panel.StepBar(2);
+
+        Assert.Equal("C/Am", panel.Value(PanelField.Key));
+        Assert.Contains("G/Em", panel.Choices(PanelField.Key));
+    }
+
+    [Theory]
+    [InlineData(PanelField.Fret, "5")]
+    [InlineData(PanelField.Length, "Eighth")]
+    [InlineData(PanelField.TrackName, "Lead")]
+    [InlineData(PanelField.Instrument, "Bass")]
+    [InlineData(PanelField.Capo, "None")]
+    [InlineData(PanelField.TimeSignature, "4/4")]
+    [InlineData(PanelField.Key, "G/Em")]
+    [InlineData(PanelField.Repeat, "None")]
+    [InlineData(PanelField.Tempo, "140")]
+    public void ChangedValue_RunsItsCommand_AndUndoRestoresIt(PanelField field, string text)
+    {
+        var (screen, panel) = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        string oldValue = panel.Value(field);
+
+        var result = panel.Set(field, text);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(text, panel.Value(field));
+        Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(oldValue, panel.Value(field));
+    }
+
+    [Fact]
+    public void String_MovesTheNoteToTheOtherStringAndKeepsItsSound()
+    {
+        var (screen, panel) = Open();
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1];
+        screen.Cursor.MoveTo(beat, StaffKind.Tab, 2, null);
+        int soundBefore = (int)screen.Cursor.MatchingNote!.RealValue;
+        Assert.Equal(("5", "0"), (panel.Value(PanelField.String), panel.Value(PanelField.Fret)));
+
+        Assert.True(panel.Set(PanelField.String, "6").Success);
+
+        Assert.Equal(soundBefore, (int)screen.Cursor.MatchingNote!.RealValue);
+        Assert.Equal(("6", "5"), (panel.Value(PanelField.String), panel.Value(PanelField.Fret)));
+        Assert.True(screen.Undo().Success);
+        var undone = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+        Assert.Equal((2, 0), ((int)undone.String, (int)undone.Fret));
+    }
+
+    [Fact]
+    public void SameValue_ChangesNothing()
+    {
+        var (screen, panel) = Open();
+
+        Assert.True(panel.Set(PanelField.Tempo, "100").Success);
+
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData(PanelField.Tempo, "fast", "Type a whole number.")]
+    [InlineData(PanelField.TimeSignature, "three four", "Write a time signature like 3/4 or 6/8.")]
+    [InlineData(PanelField.Capo, "13", "The capo goes on fret 1 to 12, or off.")]
+    [InlineData(PanelField.Capo, "high", "The capo goes on fret 1 to 12, or None.")]
+    [InlineData(PanelField.Fret, "99", "A fret goes from 0 to 22.")]
+    [InlineData(PanelField.String, "9", "This track has strings 1 to 6.")]
+    [InlineData(PanelField.Key, "H/Gm", "Choose a key from the list, like G/Em.")]
+    [InlineData(PanelField.TrackName, "  ", "Give the track a name.")]
+    [InlineData(PanelField.Tuning, "Drop D", "The tuning is changed in the tuning window.")]
+    public void BadText_IsRefusedInWords_AndTheSongStays(PanelField field, string text, string sentence)
+    {
+        var (screen, panel) = Open();
+
+        var result = panel.Set(field, text);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Capo_WhenTheSoundCannotBeKept_AsksAndKeepsTheFretsOnYes()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 0.6 0.6 2.5 5.5 |");
+        string? asked = null;
+
+        var result = panel.Set(PanelField.Capo, "5", question =>
+        {
+            asked = question;
+            return true;
+        });
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("2 notes cannot keep their sound. Keep the frets instead?", asked);
+        Assert.Equal("5", panel.Value(PanelField.Capo));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Capo_WhenTheQuestionIsAnsweredNo_ChangesNothing()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 0.6 0.6 2.5 5.5 |");
+
+        var result = panel.Set(PanelField.Capo, "5", _ => false);
+
+        Assert.False(result.Success);
+        Assert.Equal("None", panel.Value(PanelField.Capo));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Repeat_StartWithNoEndAfterIt_AddsTheEndInTheSameStep()
+    {
+        var (screen, panel) = Open();
+        panel.StepBar(2);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = panel.Set(PanelField.Repeat, EditorSidePanel.RepeatStart);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(EditorSidePanel.RepeatBoth, panel.Value(PanelField.Repeat));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(EditorSidePanel.RepeatNone, panel.Value(PanelField.Repeat));
+    }
+
+    [Fact]
+    public void Repeat_StartBeforeAnExistingEnd_AddsOnlyTheStart()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 3.6 0.5 2.4 | :4 3.6 0.5 2.4 | \\rc 2 :4 3.6 0.5 2.4 |");
+
+        Assert.True(panel.Set(PanelField.Repeat, EditorSidePanel.RepeatStart).Success);
+
+        Assert.Equal(EditorSidePanel.RepeatStart, panel.Value(PanelField.Repeat));
+        Assert.False(screen.Score.MasterBars[0].IsRepeatEnd);
+    }
+
+    [Fact]
+    public void Tempo_InABarWithoutItsOwnMark_ShowsTheTempoBeforeAndSetsAMarkThere()
+    {
+        var (screen, panel) = Open();
+        panel.StepBar(1);
+        Assert.Equal("100", panel.Value(PanelField.Tempo));
+
+        Assert.True(panel.Set(PanelField.Tempo, "90.5").Success);
+
+        Assert.Equal("90.5", panel.Value(PanelField.Tempo));
+        Assert.Equal(90.5, screen.Score.MasterBars[1].TempoAutomations[0].Value);
+    }
+
+    [Fact]
+    public void StepBar_MovesTheCursorAndStopsAtTheFirstAndLastBar()
+    {
+        var (screen, panel) = Open();
+        Assert.False(panel.HasPreviousBar);
+
+        panel.StepBar(-1);
+        Assert.Equal(0, screen.Cursor.Bar);
+
+        panel.StepBar(1);
+        panel.StepBar(1);
+        panel.StepBar(1);
+        panel.StepBar(1);
+
+        Assert.Equal(3, screen.Cursor.Bar);
+        Assert.Equal("Bar 4 of 4", panel.BarText);
+        Assert.False(panel.HasNextBar);
+    }
+
+    [Fact]
+    public void Bar_AtTheEndOfTheSong_IsTheLastBar()
+    {
+        var (screen, panel) = Open();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.Equal(3, panel.Bar);
+    }
+
+    [Theory]
+    [InlineData(FieldKind.Tempo, PanelField.Tempo)]
+    [InlineData(FieldKind.Capo, PanelField.Capo)]
+    [InlineData(FieldKind.TimeSignature, PanelField.TimeSignature)]
+    [InlineData(FieldKind.KeySignature, PanelField.Key)]
+    [InlineData(FieldKind.Tuning, PanelField.Tuning)]
+    [InlineData(FieldKind.RepeatStart, PanelField.Repeat)]
+    [InlineData(FieldKind.RepeatEnd, PanelField.Repeat)]
+    public void Open_NamesTheFieldOfTheMark_AndMovesTheCursorToItsBar(FieldKind kind, PanelField expected)
+    {
+        var (screen, panel) = Open();
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+
+        var field = panel.Open(new FieldHit(kind, 2), null);
+
+        Assert.Equal(expected, field);
+        Assert.Equal(2, screen.Cursor.Bar);
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.Equal("C/Am", panel.Value(PanelField.Key));
+    }
+
+    [Fact]
+    public void FieldAt_FindsEveryMarkOnTheDrawnMusic_AndNoNoteHead()
+    {
+        var (screen, _) = Open();
+        double scale = screen.Zoom * screen.PixelScale;
+        var spot = screen.Placed[0];
+        var found = new List<FieldKind>();
+
+        foreach (var field in spot.Line.Fields)
+        {
+            double x = spot.X + ((field.Box.X + (field.Box.Width / 2)) * scale);
+            double y = spot.Y + ((field.Box.Y + (field.Box.Height / 2)) * scale);
+            Assert.Equal(new FieldHit(field.Kind, field.Bar), screen.FieldAt(x, y));
+            found.Add(field.Kind);
+        }
+
+        Assert.Contains(FieldKind.Tempo, found);
+        Assert.Contains(FieldKind.TimeSignature, found);
+        Assert.Contains(FieldKind.KeySignature, found);
+        Assert.Contains(FieldKind.Capo, found);
+        Assert.Contains(FieldKind.RepeatStart, found);
+        var note = spot.Line.Notes[0].Box;
+        Assert.Null(screen.FieldAt(spot.X + ((note.X + (note.Width / 2)) * scale), spot.Y + ((note.Y + (note.Height / 2)) * scale)));
+    }
+}

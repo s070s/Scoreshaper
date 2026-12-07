@@ -153,6 +153,13 @@ public sealed class EditorCursor
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
     }
 
+    /// <summary>Moves to the first beat of the bar (clamped into the song), and to the track when one is given.</summary>
+    public void GoToBar(int bar, int? track = null)
+    {
+        Track = track is null ? Track : Math.Clamp(track.Value, 0, score.Tracks.Count - 1);
+        GoTo(Math.Clamp(bar, 0, BarCount() - 1), 0);
+    }
+
     /// <summary>The first beat of the bar the cursor is in; from the end, of the last bar.</summary>
     public void BarStart()
     {

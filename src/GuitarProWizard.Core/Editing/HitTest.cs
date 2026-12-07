@@ -56,16 +56,22 @@ public static class HitTest
     {
         foreach (var line in lines)
         {
-            double lineX = (x / scale) - line.Left;
-            double lineY = (y / scale) - line.Top;
-            var field = line.Fields.FirstOrDefault(spot => spot.Box.Contains(lineX, lineY));
-            if (field is not null && !line.Notes.Any(spot => spot.Box.Contains(lineX, lineY)))
+            var found = FindField(line, (x / scale) - line.Left, (y / scale) - line.Top);
+            if (found is not null)
             {
-                return new FieldHit(field.Kind, field.Bar);
+                return found;
             }
         }
 
         return null;
+    }
+
+    /// <summary>The mark under a point given in the line's own drawing units (from its top left corner), or null; a note head wins over a mark under it.</summary>
+    public static FieldHit? FindField(EditorLine line, double lineX, double lineY)
+    {
+        var field = line.Fields.FirstOrDefault(spot => spot.Box.Contains(lineX, lineY));
+        bool isOnNote = line.Notes.Any(spot => spot.Box.Contains(lineX, lineY));
+        return field is null || isOnNote ? null : new FieldHit(field.Kind, field.Bar);
     }
 
     /// <summary>The note head under the point, else the string or staff pitch under it; null when the point is off the music.</summary>

@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
 
@@ -17,12 +19,65 @@ public partial class EditorView : UserControl
     public EditorView()
     {
         InitializeComponent();
-        Loaded += (_, _) => SendSize();
+        Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
+
+    private void OnLoaded(object sender, RoutedEventArgs eventArgs)
+    {
+        SendSize();
+        if (Model is { } model)
+        {
+            // Loaded can come again (the Editor is shown after another area), so the handler is never added twice.
+            model.SidePanel.FocusRequested -= OnFieldFocusRequested;
+            model.SidePanel.FocusRequested += OnFieldFocusRequested;
+        }
+    }
+
+    /// <summary>A click on a mark in the music opened its field: the keyboard goes into its box (after the panel has been shown, when it was hidden).</summary>
+    private void OnFieldFocusRequested(PanelField field) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            var box = FindFieldControl(SidePanel, field);
+            box?.Focus();
+            (box as TextBox)?.SelectAll();
+        });
+
+    private static Control? FindFieldControl(DependencyObject parent, PanelField field)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is Control { IsVisible: true, Tag: PanelField tagged } control && tagged == field)
+            {
+                return control;
+            }
+
+            var found = FindFieldControl(child, field);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Enter in a typed box hands its text over (a box does so when it loses the keyboard too).</summary>
+    private void OnPanelTextKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == Key.Enter && sender is TextBox box)
+        {
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            box.SelectAll();
+            eventArgs.Handled = true;
+        }
+    }
+
+    private void OnChangeTuningClick(object sender, RoutedEventArgs eventArgs) => Model?.SidePanel.ChangeTuningCommand.Execute(null);
 
     /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
     private async void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
@@ -179,7 +234,10 @@ public partial class EditorView : UserControl
         }
     }
 
-    /// <summary>F6 and Shift+F6 move between the files panel, the toolbar and the music, so the keyboard reaches every part (Tab inside the music switches tab and staff).</summary>
+    /// <summary>
+    /// F6 and Shift+F6 move between the files panel, the toolbar, the music and the side panel, so the keyboard reaches every
+    /// part (Tab inside the music switches tab and staff). A panel that is hidden is left out.
+    /// </summary>
     private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
     {
         if (eventArgs.Key != Key.F6)
@@ -187,10 +245,17 @@ public partial class EditorView : UserControl
             return;
         }
 
-        (UIElement[] Inside, Control Target)[] areas = [([FilesPanel], SongSearchBox), ([ToolbarFile, ToolbarOptions], OpenSongButton), ([MusicArea], MusicArea)];
+        (UIElement[] Inside, Func<bool> Focus)[] allAreas =
+        [
+            ([FilesPanel], SongSearchBox.Focus),
+            ([ToolbarFile, ToolbarOptions], OpenSongButton.Focus),
+            ([MusicArea], MusicArea.Focus),
+            ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
+        ];
+        var areas = allAreas.Where(area => area.Inside[0].IsVisible).ToArray();
         int current = Array.FindIndex(areas, area => area.Inside.Any(part => part.IsKeyboardFocusWithin));
         int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
-        areas[(current + step + areas.Length) % areas.Length].Target.Focus();
+        areas[(current + step + areas.Length) % areas.Length].Focus();
         eventArgs.Handled = true;
     }
 }

@@ -23,13 +23,31 @@
     <DataTemplate x:Key="ToolbarChoiceTemplate" DataType="{x:Type vm:ToolbarChoice}">
       <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}" />
     </DataTemplate>
+    <!-- One field of the side panel: its label, and a typed box, a drop-down or (the tuning) the shown name with a button. The Tag names the field, so a click on a mark can put the keyboard in its box. -->
+    <DataTemplate x:Key="PanelFieldTemplate" DataType="{x:Type vm:PanelFieldViewModel}">
+      <DockPanel Margin="0,4">
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Width="92" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Grid>
+          <TextBox Tag="{Binding Field}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextKeyDown" AutomationProperties.Name="{Binding Label}"
+                   Visibility="{Binding ShowsText, Converter={StaticResource ShowWhenTrue}}" />
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text}" AutomationProperties.Name="{Binding Label}"
+                    Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
+          <DockPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
+            <Button DockPanel.Dock="Right" Tag="{Binding Field}" Content="Change" Margin="8,0,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
+                    ToolTip="Change the tuning of this track." />
+            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding Label}" />
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+    </DataTemplate>
   </UserControl.Resources>
-  <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line on the right. The music is one picture of the bars in view (EditorViewModel). -->
+  <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line in the middle; the side panel (this note, track, bar) on the right. The music is one picture of the bars in view (EditorViewModel). -->
   <Border Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="260" />
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -39,7 +57,8 @@
       </Grid.RowDefinitions>
 
       <!-- Files panel: search, New song, and the tree. Double-click or Enter opens a song; the right-click menu pins it. -->
-      <Grid x:Name="FilesPanel" Grid.RowSpan="4" Margin="0,0,12,0" DataContext="{Binding Files}">
+      <Grid x:Name="FilesPanel" Grid.RowSpan="4" Width="260" Margin="0,0,12,0" DataContext="{Binding Files}"
+            Visibility="{Binding DataContext.IsFilesPanelShown, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
@@ -111,6 +130,13 @@
               </ContextMenu>
             </Button.ContextMenu>
           </Button>
+        </StackPanel>
+        <!-- Hide or show the two side panels, to give the music more room. -->
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
+                        ToolTip="Show or hide the files panel." />
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
+                        Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="Show or hide the panel with this note, the track and the bar." />
         </StackPanel>
         <StackPanel Orientation="Horizontal">
           <Button x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
@@ -199,8 +225,32 @@
           <TextBlock Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
           <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
           <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
           <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" />
         </StackPanel>
+      </Border>
+
+      <!-- Side panel: this note (string, fret, length), the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo) under the cursor. A changed value runs its command, so Undo restores it. -->
+      <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="4" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" DataContext="{Binding SidePanel}" AutomationProperties.Name="Note, track and bar"
+              Visibility="{Binding DataContext.ShowsSidePanel, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="This note" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+            <ItemsControl ItemsSource="{Binding NoteFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />
+            <ItemsControl ItemsSource="{Binding TrackFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding BarText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" AutomationProperties.Name="Bar number" />
+              <TextBlock Text="Bar" Style="{StaticResource SectionTitle}" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding BarFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button Content="Previous bar" Command="{Binding PreviousBarCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous bar" ToolTip="Go to the bar before." />
+              <Button Content="Next bar" Command="{Binding NextBarCommand}" AutomationProperties.Name="Next bar" ToolTip="Go to the bar after." />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
       </Border>
     </Grid>
   </Border>

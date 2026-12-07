@@ -252,6 +252,13 @@ public sealed class EditorScreen : IDisposable
         return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale);
     }
 
+    /// <summary>The mark (tempo, time or key signature, tuning, capo, repeat dots) at the point of the last drawn bitmap, or null.</summary>
+    public FieldHit? FieldAt(double x, double y)
+    {
+        double scale = Zoom * PixelScale;
+        return placed.Select(spot => HitTest.FindField(spot.Line, (x - spot.X) / scale, (y - spot.Y) / scale)).FirstOrDefault(found => found is not null);
+    }
+
     public void Dispose() => Forget();
 
     private EditResult FinishWholeSong(EditResult result)

@@ -117,11 +117,43 @@ public class EditorToolbarTests
 
         var status = toolbar.Status();
 
-        Assert.Equal(new StatusLine("Bar 1 of 2", "Beat 3", "Guitar", "String 6, fret 3", "Typing goes to the tab", "0 undo steps"), status);
+        Assert.Equal(new StatusLine("Bar 1 of 2", "Beat 3", "Guitar", "String 6, fret 3", "Typing goes to the tab", "Overwrite mode", "0 undo steps"), status);
 
         screen.Cursor.SwitchStaff();
         screen.Apply(new SetLengthCommand([screen.Cursor.Position!], Duration.Eighth));
         Assert.Equal(("Typing goes to the staff", "1 undo step"), (toolbar.Status().Typing, toolbar.Status().UndoSteps));
+    }
+
+    [Fact]
+    public void Status_ShowsInsertMode()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+
+        screen.Entry.IsInsertMode = true;
+
+        Assert.Equal("Insert mode", toolbar.Status().Mode);
+    }
+
+    [Fact]
+    public void Triplet_AtTheEndOfTheSong_EntersThreeNewBeatsAsATriplet()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Cursor.IsAtEnd);
+        int barsBefore = screen.Score.MasterBars.Count;
+
+        var result = toolbar.Triplet();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(barsBefore + 1, screen.Score.MasterBars.Count);
+        var newBeats = screen.Score.Tracks[0].Staves[0].Bars[barsBefore].Voices[0].Beats;
+        Assert.All(newBeats.Take(3), beat => Assert.Equal(3, (int)beat.TupletNumerator));
+        Assert.Equal(4, screen.History.UndoSteps);
+        Enumerable.Range(0, 4).ToList().ForEach(_ => Assert.True(screen.Undo().Success));
+        Assert.Equal(barsBefore, screen.Score.MasterBars.Count);
     }
 
     [Fact]

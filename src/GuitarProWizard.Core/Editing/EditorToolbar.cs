@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Sheets;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The words of the status line under the music (VIE-016).</summary>
-public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string UndoSteps);
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps);
 
 /// <summary>
 /// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and
@@ -61,9 +61,19 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// <summary>A toggle: ties the beat to the note before, or takes the tie off.</summary>
     public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets));
 
-    /// <summary>A toggle: makes a triplet, or takes the tuplet off. With nothing selected a triplet is the beat under the cursor and the two after it.</summary>
-    public EditResult Triplet() =>
-        OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOfThree(targets), FirstTupletNotes, FirstTupletInTimeOf));
+    /// <summary>
+    /// A toggle: makes a triplet, or takes the tuplet off. With nothing selected a triplet is the beat under the cursor and
+    /// the two after it; at the end of the song, where there is no beat yet, it is three new beats of the current length.
+    /// </summary>
+    public EditResult Triplet()
+    {
+        if (screen.Selection.IsEmpty && screen.Cursor.IsAtEnd)
+        {
+            return NewTriplet();
+        }
+
+        return OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOfThree(targets), FirstTupletNotes, FirstTupletInTimeOf));
+    }
 
     public EditResult Rest() => screen.Finish(screen.Entry.EnterRest());
 
@@ -75,12 +85,47 @@ public sealed class EditorToolbar(EditorScreen screen)
         int steps = screen.History.UndoSteps;
         string typing = cursor.Kind == StaffKind.Tab ? "Typing goes to the tab" : "Typing goes to the staff";
         string undo = steps == 1 ? "1 undo step" : $"{steps} undo steps";
+        string mode = screen.Entry.IsInsertMode ? "Insert mode" : "Overwrite mode";
         if (cursor.IsAtEnd)
         {
-            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, undo);
+            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo);
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, undo);
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo);
+    }
+
+    /// <summary>Enters three rests of the current length at the end of the song and makes them a triplet; when that is refused the rests are taken back.</summary>
+    private EditResult NewTriplet()
+    {
+        var cursor = screen.Cursor;
+        var positions = new List<BeatPosition>();
+        for (int entered = 0; entered < FirstTupletNotes; entered++)
+        {
+            // A bar is added at the end of the song first, so the first new beat is the first beat of the bar after the last one.
+            positions.Add(cursor.Position ?? new BeatPosition(cursor.Track, 0, screen.Score.Tracks[cursor.Track].Staves[0].Bars.Count, 0, 0));
+            var result = screen.Finish(screen.Entry.EnterRest());
+            if (!result.Success)
+            {
+                TakeBack(entered);
+                return result;
+            }
+        }
+
+        var triplet = screen.Apply(new TupletCommand(positions, FirstTupletNotes, FirstTupletInTimeOf));
+        if (!triplet.Success)
+        {
+            TakeBack(FirstTupletNotes);
+        }
+
+        return triplet;
+    }
+
+    private void TakeBack(int steps)
+    {
+        for (int undone = 0; undone < steps; undone++)
+        {
+            screen.Undo();
+        }
     }
 
     /// <summary>The quarter-note beat of the bar the beat starts on (a run of eighth notes gives 1, 1, 2, 2).</summary>

@@ -1,0 +1,341 @@
+using System.Globalization;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The fields of the Editor's side panel: this note, the track and the bar under the cursor.</summary>
+public enum PanelField
+{
+    String,
+    Fret,
+    Length,
+    TrackName,
+    Instrument,
+    Tuning,
+    Capo,
+    TimeSignature,
+    Key,
+    Repeat,
+    Tempo,
+}
+
+/// <summary>
+/// What the Editor's side panel shows and does, on one <see cref="EditorScreen"/>: the value of each field for the note,
+/// track and bar under the cursor, which field a click on a mark opens, and the command a changed value runs (through the
+/// history, so Undo restores it). Values are plain text, as the panel's boxes hold them; a refused change says why in words.
+/// </summary>
+public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
+{
+    public const string NoCapo = "None";
+    public const string RepeatNone = "None";
+    public const string RepeatStart = "Starts here";
+    public const string RepeatEnd = "Ends here";
+    public const string RepeatBoth = "Starts and ends here";
+
+    private const int HighestCapo = 12;
+    private const int NewRepeatPlays = 2;
+    private const string TempoFormat = "0.##";
+    private const string NoNote = "Place the cursor on a note first.";
+    private const string NoNumber = "Type a whole number.";
+
+    public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
+
+    private static readonly (string Name, Duration Length)[] Lengths =
+        [("Whole", Duration.Whole), ("Half", Duration.Half), ("Quarter", Duration.Quarter), ("Eighth", Duration.Eighth),
+         ("16th", Duration.Sixteenth), ("32nd", Duration.ThirtySecond), ("64th", Duration.SixtyFourth)];
+
+    /// <summary>The field a click on this mark opens: a repeat start and a repeat end are one field.</summary>
+    public static PanelField FieldOf(FieldKind kind) => kind switch
+    {
+        FieldKind.Tempo => PanelField.Tempo,
+        FieldKind.Capo => PanelField.Capo,
+        FieldKind.TimeSignature => PanelField.TimeSignature,
+        FieldKind.KeySignature => PanelField.Key,
+        FieldKind.Tuning => PanelField.Tuning,
+        _ => PanelField.Repeat,
+    };
+
+    /// <summary>The bar the Bar group shows: the cursor's bar (the last bar when the cursor is at the end of the song).</summary>
+    public int Bar => Math.Min(screen.Cursor.Bar, screen.Score.MasterBars.Count - 1);
+
+    public string BarText => $"Bar {Bar + 1} of {screen.Score.MasterBars.Count}";
+
+    public bool HasPreviousBar => Bar > 0;
+
+    public bool HasNextBar => Bar < screen.Score.MasterBars.Count - 1;
+
+    private Track CurrentTrack => screen.Score.Tracks[screen.Cursor.Track];
+
+    private Staff CurrentStaff => CurrentTrack.Staves[0];
+
+    private MasterBar CurrentMasterBar => screen.Score.MasterBars[Bar];
+
+    private Note? CurrentNote => screen.Cursor.MatchingNote;
+
+    /// <summary>Puts the cursor on the start of the bar a click on a mark found (and on the track of the staff it was on, when known); returns the field to open.</summary>
+    public PanelField Open(FieldHit hit, int? track)
+    {
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(hit.Bar, track);
+        return FieldOf(hit.Kind);
+    }
+
+    /// <summary>Moves the cursor to the start of the bar before (steps -1) or after (+1); stays at the first and the last bar.</summary>
+    public void StepBar(int steps)
+    {
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(Math.Clamp(Bar + steps, 0, screen.Score.MasterBars.Count - 1));
+    }
+
+    /// <summary>The text of the field for the cursor's note, track and bar; "" when there is none (no note under the cursor, a track without strings).</summary>
+    public string Value(PanelField field) => field switch
+    {
+        PanelField.String => CurrentNote is { } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
+        PanelField.Fret => CurrentNote is { } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
+        PanelField.Length => Array.Find(Lengths, entry => entry.Length == toolbar.Length).Name ?? "",
+        PanelField.TrackName => CurrentTrack.Name,
+        PanelField.Instrument => InstrumentName(),
+        PanelField.Tuning => CurrentStaff.IsStringed ? Tunings.NameOf(Tunings.LowToHigh(CurrentStaff), Tunings.IsBass(CurrentTrack)) : "",
+        PanelField.Capo => CurrentStaff.Capo > 0 ? ((int)CurrentStaff.Capo).ToString(CultureInfo.InvariantCulture) : NoCapo,
+        PanelField.TimeSignature => $"{CurrentMasterBar.TimeSignatureNumerator}/{CurrentMasterBar.TimeSignatureDenominator}",
+        PanelField.Key => KeyText(CurrentMasterBar),
+        PanelField.Repeat => RepeatText(CurrentMasterBar),
+        _ => TempoInEffect().ToString(TempoFormat, CultureInfo.InvariantCulture),
+    };
+
+    /// <summary>The words a box offers for the field (a drop-down), or an empty list when the field is typed.</summary>
+    public IReadOnlyList<string> Choices(PanelField field)
+    {
+        switch (field)
+        {
+            case PanelField.Length:
+                return Lengths.Select(entry => entry.Name).ToList();
+            case PanelField.Instrument:
+                var names = NewSongChoices.Instruments.Select(choice => choice.Name).ToList();
+                return names.Contains(InstrumentName()) ? names : [.. names, InstrumentName()];
+            case PanelField.Key:
+                return NewSongChoices.Keys.Select(key => key.Text).ToList();
+            case PanelField.Repeat:
+                return RepeatChoices;
+            default:
+                return [];
+        }
+    }
+
+    /// <summary>
+    /// Runs the command a new value of the field needs. A capo that cannot keep the sound of every note comes back as a
+    /// question: <paramref name="askKeepFrets"/> gets it, and on yes the capo is set again keeping the frets.
+    /// </summary>
+    public EditResult Set(PanelField field, string text, Func<string, bool>? askKeepFrets = null)
+    {
+        text = text.Trim();
+        if (text == Value(field))
+        {
+            return EditResult.Done([]);
+        }
+
+        return field switch
+        {
+            PanelField.String => SetString(text),
+            PanelField.Fret => SetFret(text),
+            PanelField.Length => SetLength(text),
+            PanelField.TrackName => screen.Apply(new SetTrackNameCommand(screen.Cursor.Track, text, "")),
+            PanelField.Instrument => SetInstrument(text),
+            PanelField.Tuning => EditResult.Refused("The tuning is changed in the tuning window."),
+            PanelField.Capo => SetCapo(text, askKeepFrets),
+            PanelField.TimeSignature => SetTimeSignature(text),
+            PanelField.Key => SetKey(text),
+            PanelField.Repeat => SetRepeat(text),
+            _ => SetTempo(text),
+        };
+    }
+
+    private EditResult SetString(string text)
+    {
+        var note = CurrentNote;
+        if (note is null)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        var staff = CurrentStaff;
+        if (!int.TryParse(text, CultureInfo.InvariantCulture, out int label) || label < 1 || label > staff.Tuning.Count)
+        {
+            return EditResult.Refused($"This track has strings 1 to {staff.Tuning.Count}.");
+        }
+
+        // The note keeps its sound: it moves to the new string with the fret that gives the same pitch.
+        int target = staff.Tuning.Count - label + 1;
+        int fret = StaffPitch.FretFor(staff, target, (int)note.RealValue);
+        if (!StaffPitch.IsPlain(note) || !StaffPitch.FretFits(staff, fret))
+        {
+            return EditResult.Refused($"String {label} cannot play this note.");
+        }
+
+        var position = BeatPosition.Of(note.Beat);
+        var result = screen.Apply(MoveNoteCommand.ToOtherString(position, (int)note.String, target, fret));
+        if (result.Success)
+        {
+            screen.Cursor.MoveTo(Selection.Find(screen.Score, position)!, screen.Cursor.Kind, target, null);
+        }
+
+        return result;
+    }
+
+    private EditResult SetFret(string text)
+    {
+        var note = CurrentNote;
+        if (note is null)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        int highest = BarRules.HighestFret(CurrentStaff);
+        if (!int.TryParse(text, CultureInfo.InvariantCulture, out int fret) || fret < 0 || fret > highest)
+        {
+            return EditResult.Refused($"A fret goes from 0 to {highest}.");
+        }
+
+        return screen.Apply(MoveNoteCommand.ToFret(BeatPosition.Of(note.Beat), (int)note.String, fret));
+    }
+
+    private EditResult SetLength(string text)
+    {
+        var entry = Array.Find(Lengths, candidate => candidate.Name == text);
+        return entry.Name is null ? EditResult.Refused("Choose a length from the list.") : toolbar.SetLength(entry.Length);
+    }
+
+    private EditResult SetInstrument(string text)
+    {
+        var choice = NewSongChoices.Instruments.FirstOrDefault(candidate => candidate.Name == text);
+        return choice is null ? EditResult.Refused("Choose an instrument from the list.") : screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, choice.Program));
+    }
+
+    private EditResult SetCapo(string text, Func<string, bool>? askKeepFrets)
+    {
+        bool isOff = text.Equals(NoCapo, StringComparison.OrdinalIgnoreCase) || text.Length == 0;
+        if (!isOff && !int.TryParse(text, CultureInfo.InvariantCulture, out _))
+        {
+            return EditResult.Refused($"The capo goes on fret 1 to {HighestCapo}, or None.");
+        }
+
+        int capo = isOff ? 0 : int.Parse(text, CultureInfo.InvariantCulture);
+        int track = screen.Cursor.Track;
+        var command = new SetCapoCommand(track, capo, TuningKeep.Sound);
+        var result = screen.Apply(command);
+        if (!command.IsQuestion)
+        {
+            return result;
+        }
+
+        if (askKeepFrets is null || !askKeepFrets(result.Message))
+        {
+            return EditResult.Refused("The capo was not changed.");
+        }
+
+        return screen.Apply(new SetCapoCommand(track, capo, TuningKeep.Frets));
+    }
+
+    private EditResult SetTimeSignature(string text)
+    {
+        string[] parts = text.Split('/');
+        bool isRead = parts.Length == 2 && int.TryParse(parts[0], CultureInfo.InvariantCulture, out _) && int.TryParse(parts[1], CultureInfo.InvariantCulture, out _);
+        if (!isRead)
+        {
+            return EditResult.Refused("Write a time signature like 3/4 or 6/8.");
+        }
+
+        return screen.Apply(new TimeSignatureCommand(Bar, int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture)));
+    }
+
+    private EditResult SetKey(string text)
+    {
+        if (!KeyNames.TryParse(text, out var key))
+        {
+            return EditResult.Refused("Choose a key from the list, like G/Em.");
+        }
+
+        return screen.Apply(new KeySignatureCommand(Bar, key, CurrentMasterBar.KeySignatureType == KeySignatureType.Minor));
+    }
+
+    private EditResult SetTempo(string text)
+    {
+        if (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double tempo))
+        {
+            return EditResult.Refused(NoNumber);
+        }
+
+        return screen.Apply(new TempoCommand(Bar, tempo));
+    }
+
+    /// <summary>
+    /// Sets the repeat signs of the bar in one undo step. A repeat start needs a repeat end at or after its bar, so when
+    /// there is none the bar gets the end too (a repeat of this one bar; "Ends here" on a later bar moves it on).
+    /// </summary>
+    private EditResult SetRepeat(string text)
+    {
+        if (!RepeatChoices.Contains(text))
+        {
+            return EditResult.Refused("Choose a repeat from the list.");
+        }
+
+        var masterBar = CurrentMasterBar;
+        bool wantsStart = text is RepeatStart or RepeatBoth;
+        bool wantsEnd = text is RepeatEnd or RepeatBoth;
+        bool hasLaterEnd = screen.Score.MasterBars.Skip(Bar + 1).Any(other => other.IsRepeatEnd);
+        wantsEnd = wantsEnd || (wantsStart && !masterBar.IsRepeatStart && !masterBar.IsRepeatEnd && !hasLaterEnd);
+
+        // Signs are taken away before others are put on, and the end goes on before the start, so no step leaves a start without an end.
+        var steps = new List<IEditCommand>();
+        if (!wantsStart && masterBar.IsRepeatStart)
+        {
+            steps.Add(RepeatCommand.Start(Bar, false));
+        }
+
+        if (!wantsEnd && masterBar.IsRepeatEnd)
+        {
+            steps.Add(RepeatCommand.End(Bar, 0));
+        }
+
+        if (wantsEnd && !masterBar.IsRepeatEnd)
+        {
+            steps.Add(RepeatCommand.End(Bar, NewRepeatPlays));
+        }
+
+        if (wantsStart && !masterBar.IsRepeatStart)
+        {
+            steps.Add(RepeatCommand.Start(Bar, true));
+        }
+
+        return steps.Count == 0 ? EditResult.Done([]) : screen.Apply(new EntryCommand(steps));
+    }
+
+    private string InstrumentName()
+    {
+        int program = (int)CurrentTrack.PlaybackInfo.Program;
+        return NewSongChoices.Instruments.FirstOrDefault(choice => choice.Program == program)?.Name ?? $"Sound {program}";
+    }
+
+    private static string KeyText(MasterBar masterBar)
+    {
+        int signature = (int)masterBar.KeySignature;
+        return new MusicalKey(KeyNames.ClassOfSignature(signature), signature).Text;
+    }
+
+    private static string RepeatText(MasterBar masterBar) => (masterBar.IsRepeatStart, masterBar.IsRepeatEnd) switch
+    {
+        (true, true) => RepeatBoth,
+        (true, false) => RepeatStart,
+        (false, true) => RepeatEnd,
+        _ => RepeatNone,
+    };
+
+    /// <summary>The tempo that plays at the start of the bar: the last tempo mark at or before it, else the song's.</summary>
+    private double TempoInEffect()
+    {
+        var marks = screen.Score.MasterBars.Take(Bar + 1).SelectMany(masterBar => masterBar.TempoAutomations).Where(mark => mark.RatioPosition <= 0);
+        return marks.Select(mark => mark.Value).DefaultIfEmpty(screen.Score.Tempo).Last();
+    }
+}

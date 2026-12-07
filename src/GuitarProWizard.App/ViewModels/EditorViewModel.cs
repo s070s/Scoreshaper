@@ -30,6 +30,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
+    private EditorSidePanel? sidePanel;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
@@ -43,6 +44,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
+        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"));
         App.ScoreColoursChanged += OnScoreColoursChanged;
         LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length.",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
@@ -63,6 +65,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>The files panel on the left.</summary>
     public EditorFilesViewModel Files { get; }
+
+    /// <summary>The side panel on the right: this note, the track and the bar.</summary>
+    public EditorSidePanelViewModel SidePanel { get; }
+
+    /// <summary>The files panel and the side panel can each be hidden to give the music more room.</summary>
+    [ObservableProperty]
+    private bool isFilesPanelShown = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsSidePanel))]
+    private bool isSidePanelShown = true;
+
+    /// <summary>The side panel is on screen: it is not hidden and a song is open.</summary>
+    public bool ShowsSidePanel => HasSong && IsSidePanelShown;
 
     public void Dispose()
     {
@@ -115,7 +131,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>The words of the status line under the music.</summary>
     [ObservableProperty]
-    private StatusLine status = new("", "", "", "", "", "");
+    private StatusLine status = new("", "", "", "", "", "", "");
 
     [ObservableProperty]
     private string zoomText = "100 %";
@@ -196,7 +212,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
-    /// <summary>A press on the music: the clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).</summary>
+    /// <summary>
+    /// A press on the music: a tempo, signature, tuning, capo or repeat mark opens its field in the side panel; otherwise the
+    /// clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).
+    /// </summary>
     public void ClickAt(double x, double y, bool add, bool box)
     {
         int? track = screen?.TrackAt(x, y);
@@ -206,6 +225,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         pointer = null;
+        var mark = screen?.FieldAt(x, y);
+        if (mark is not null && sidePanel is not null)
+        {
+            var field = sidePanel.Open(mark, track);
+            IsSidePanelShown = true;
+            UpdateOverlay();
+            SidePanel.Focus(field);
+            return;
+        }
+
         mouse?.Press(x, y, add, box);
         UpdateOverlay();
     }
@@ -298,6 +327,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         mouse = null;
         toolbar = null;
         keys = null;
+        sidePanel = null;
         bitmap = null;
         Picture = null;
         OverlayShapes = [];
@@ -307,6 +337,50 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Message = "";
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
+        OnPropertyChanged(nameof(ShowsSidePanel));
+    }
+
+    /// <summary>A change made in the side panel: runs it, shows it, and says in plain words when it was refused.</summary>
+    private void RunPanel(Func<EditorSidePanel, EditResult> action)
+    {
+        if (sidePanel is null || screen is null)
+        {
+            return;
+        }
+
+        var result = action(sidePanel);
+        Message = result.Success ? "" : result.Message;
+        if (result.Success && result.ChangedBars.Count == 0)
+        {
+            // A change that names no bar (a track's name or instrument) can show anywhere: all lines are drawn again.
+            screen.SetTracks(screen.ShownTracks.ToList());
+            Redraw();
+        }
+        else
+        {
+            Finished(result);
+        }
+
+        // A box takes the song's value back once it has handed over its text: a refused or tidied entry is put right.
+        Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, RefreshToolbar);
+    }
+
+    /// <summary>The side panel's Previous bar and Next bar buttons: the cursor goes to the start of that bar, which scrolls into view.</summary>
+    private void StepBar(int steps)
+    {
+        if (sidePanel is null || screen is null)
+        {
+            return;
+        }
+
+        sidePanel.StepBar(steps);
+        if (screen.ShowCursor())
+        {
+            Redraw();
+            return;
+        }
+
+        UpdateOverlay();
     }
 
     /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>
@@ -441,6 +515,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
+        sidePanel = new EditorSidePanel(screen, toolbar);
         FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
@@ -456,6 +531,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         HideEmptyStaves = false;
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
+        OnPropertyChanged(nameof(ShowsSidePanel));
         Redraw();
     }
 
@@ -545,6 +621,41 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : "Nothing to redo";
         LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
+        SidePanel.Show(sidePanel);
+        RefreshTrackChoices();
+    }
+
+    /// <summary>
+    /// Keeps the track check boxes as the song's track list is: a track added, deleted or renamed (by a command, or by its
+    /// undo) shows at once. A changed number of tracks shows all tracks again, as the track numbers have moved.
+    /// </summary>
+    private void RefreshTrackChoices()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        var tracks = screen.Score.Tracks;
+        if (TrackChoices.Count == tracks.Count)
+        {
+            for (int index = 0; index < tracks.Count; index++)
+            {
+                TrackChoices[index].Rename(tracks[index].Name);
+            }
+
+            return;
+        }
+
+        TrackChoices.Clear();
+        foreach (var track in tracks)
+        {
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
+        }
+
+        ActiveTrackIndex = Math.Min(screen.ActiveTrack, tracks.Count - 1);
+        screen.SetTracks(Enumerable.Range(0, tracks.Count));
+        Redraw();
     }
 
     private static string WithKey(string words, EditorAction action) => $"{words} ({EditorKeys.ShortcutOf(action)}).";
