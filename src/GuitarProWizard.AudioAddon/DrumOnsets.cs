@@ -1,0 +1,92 @@
+// Follows the research's band_drum_hits in research/audio/transcribe.py (method "drums-bands-whole") with librosa 1.0.1 (ISC
+// licence, see the librosa notice shipped with the add-on): core.stft (centred, zero padded, Hann window, n_fft 2048),
+// core.fft_frequencies, core.amplitude_to_db(ref=max, top_db=80), onset.onset_strength(S=...) and onset.onset_detect(
+// onset_envelope=..., delta=0.2) with util.peak_pick (see OnsetDetector.cs).
+using GuitarProWizard.Core.Audio;
+
+namespace GuitarProWizard.AudioAddon;
+
+/// <summary>
+/// Finds drum hits with no trained model: the onsets of three frequency bands, one per drum piece (kick, snare, hi-hat).
+/// Toms and cymbals are not found.
+/// </summary>
+public static class DrumOnsets
+{
+    public const int HopLength = 256;
+    public const double HitSeconds = 0.1;
+
+    private const double Delta = 0.2; // onset_detect's own default is 0.07; the research found 0.2 better for drum bands
+    private const double AmplitudeFloor = 1e-5; // amplitude_to_db's amin
+    private const double TopDecibels = 80;
+
+    // General MIDI pitches; a bin belongs to a band when low <= its frequency < high, in Hz.
+    private static readonly DrumBand[] Bands =
+    [
+        new(Pitch: 36, LowHertz: 30, HighHertz: 150), // kick (bass drum 1)
+        new(Pitch: 38, LowHertz: 150, HighHertz: 2500), // snare (acoustic snare)
+        new(Pitch: 42, LowHertz: 6000, HighHertz: 11000), // hi-hat (closed)
+    ];
+
+    private sealed record DrumBand(int Pitch, double LowHertz, double HighHertz);
+
+    /// <summary>The drum hits of a mono signal, by start time.</summary>
+    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate)
+    {
+        double[][][] bandMagnitudes = BandMagnitudes(samples, sampleRate); // [band][frame][bin]
+        var hits = new List<FoundNote>();
+        for (int band = 0; band < Bands.Length; band++)
+        {
+            double[] strength = OnsetDetector.SpectralFlux(ToDecibels(bandMagnitudes[band]), HopLength);
+            foreach (int frame in OnsetDetector.PickOnsetFrames(strength, sampleRate, HopLength, Delta))
+            {
+                double start = (double)(frame * HopLength) / sampleRate;
+                hits.Add(new FoundNote(Bands[band].Pitch, start, start + HitSeconds, Sure: true, HeardAsPitch: Bands[band].Pitch, AfterBend: false));
+            }
+        }
+
+        return hits.OrderBy(hit => hit.StartSeconds).ToList();
+    }
+
+    // The stft magnitudes of the bins of each band, frame by frame, so the whole spectrogram is never kept.
+    private static double[][][] BandMagnitudes(float[] samples, int sampleRate)
+    {
+        int[][] binsOfBand = Bands.Select(band => BinsBetween(band, sampleRate)).ToArray();
+        int frameCount = OnsetDetector.FrameCount(samples.Length, HopLength);
+        double[][][] magnitudes = binsOfBand.Select(bins => new double[frameCount][]).ToArray();
+        double[] power = new double[(OnsetDetector.FrameLength / 2) + 1];
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            OnsetDetector.FillPowerSpectrum(samples, frame, HopLength, power);
+            for (int band = 0; band < Bands.Length; band++)
+            {
+                magnitudes[band][frame] = binsOfBand[band].Select(bin => Math.Sqrt(power[bin])).ToArray();
+            }
+        }
+
+        return magnitudes;
+    }
+
+    private static int[] BinsBetween(DrumBand band, int sampleRate)
+    {
+        int binCount = (OnsetDetector.FrameLength / 2) + 1;
+        double hertzPerBin = (double)sampleRate / OnsetDetector.FrameLength;
+        return Enumerable.Range(0, binCount).Where(bin => bin * hertzPerBin >= band.LowHertz && bin * hertzPerBin < band.HighHertz).ToArray();
+    }
+
+    // amplitude_to_db(ref=np.max): decibels below the loudest value of the band, nothing lower than 80 below it.
+    private static double[][] ToDecibels(double[][] magnitudes)
+    {
+        double reference = Math.Max(AmplitudeFloor, magnitudes.Max(frame => frame.Max()));
+        double[][] decibels = magnitudes.Select(frame => frame.Select(value => 20 * Math.Log10(Math.Max(AmplitudeFloor, value) / reference)).ToArray()).ToArray();
+        double highest = decibels.Max(frame => frame.Max());
+        foreach (double[] frame in decibels)
+        {
+            for (int bin = 0; bin < frame.Length; bin++)
+            {
+                frame[bin] = Math.Max(frame[bin], highest - TopDecibels);
+            }
+        }
+
+        return decibels;
+    }
+}

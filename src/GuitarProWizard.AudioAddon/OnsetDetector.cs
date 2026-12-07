@@ -14,14 +14,17 @@ public static class OnsetDetector
     private const double TopDecibels = 80;
     private const double Tiny = 2.2250738585072014e-308;
 
-    // onset_detect's peak_pick settings in frames at 22,050 Hz with a hop of 512: pre_max 0.03 s, post_max 0 s (+1 frame),
-    // pre_avg 0.10 s, post_avg 0.10 s (+1 frame), wait 0.03 s, all rounded up as valid_int does.
-    private const int PreMax = 1;
-    private const int PostMax = 1;
-    private const int PreAverage = 4;
-    private const int PostAverage = 5;
-    private const int Wait = 1;
+    // onset_detect's peak_pick settings: pre_max 0.03 s, post_max 0 s (+1 frame), pre_avg 0.10 s, post_avg 0.10 s (+1 frame),
+    // wait 0.03 s, in frames (1, 1, 4, 5, 1 at 22,050 Hz with a hop of 512), all rounded up as valid_int does.
     private const double Delta = 0.07;
+
+    // The same settings as seconds, for a hop other than 512 (the drum onsets use 256): librosa's floor division of
+    // seconds * sample rate by the hop.
+    private const double PreMaxSeconds = 0.03;
+    private const double PostMaxSeconds = 0;
+    private const double PreAverageSeconds = 0.10;
+    private const double PostAverageSeconds = 0.10;
+    private const double WaitSeconds = 0.03;
 
     // Slaney's mel scale: linear below 1000 Hz, logarithmic above.
     private const double LinearHertzPerMel = 200.0 / 3;
@@ -31,7 +34,15 @@ public static class OnsetDetector
     /// <summary>The frames (of hop <see cref="HopLength"/>) where a note starts.</summary>
     public static List<int> FindOnsetFrames(float[] samples, int sampleRate)
     {
-        double[] strength = OnsetStrength(samples, sampleRate);
+        return PickOnsetFrames(OnsetStrength(samples, sampleRate), sampleRate, HopLength, Delta);
+    }
+
+    /// <summary>
+    /// onset_detect(onset_envelope=...): normalises an onset strength curve of frames of <paramref name="hopLength"/> samples
+    /// to 0..1 and picks its peaks that stand <paramref name="delta"/> above their neighbourhood.
+    /// </summary>
+    public static List<int> PickOnsetFrames(double[] strength, int sampleRate, int hopLength, double delta)
+    {
         double lowest = strength.Min();
         double highest = strength.Max() - lowest;
         if (highest == 0)
@@ -40,25 +51,28 @@ public static class OnsetDetector
         }
 
         double[] normalised = strength.Select(value => (value - lowest) / (highest + Tiny)).ToArray();
-        return PickPeaks(normalised);
+        return PickPeaks(normalised, new PeakSettings(sampleRate, hopLength, delta));
     }
 
-    // The positive change of the log mel spectrum from one frame to the next, averaged over the bands; librosa shifts it
-    // by lag + frame / (2 hop) = 3 frames to undo the centring of the frames.
-    private static double[] OnsetStrength(float[] samples, int sampleRate)
+    private static double[] OnsetStrength(float[] samples, int sampleRate) => SpectralFlux(MelDecibels(samples, sampleRate), HopLength);
+
+    /// <summary>
+    /// onset_strength(S=...): the positive change of a log spectrogram (indexed [frame][band]) from one frame to the next,
+    /// averaged over the bands; librosa shifts it by lag + frame / (2 hop) frames to undo the centring of the frames.
+    /// </summary>
+    public static double[] SpectralFlux(double[][] decibels, int hopLength)
     {
-        double[][] decibels = MelDecibels(samples, sampleRate);
-        const int shift = 1 + (FrameLength / (2 * HopLength));
+        int shift = 1 + (FrameLength / (2 * hopLength));
         double[] strength = new double[decibels.Length];
         for (int frame = shift; frame < strength.Length; frame++)
         {
             double sum = 0;
-            for (int band = 0; band < MelBandCount; band++)
+            for (int band = 0; band < decibels[frame].Length; band++)
             {
                 sum += Math.Max(0, decibels[frame - shift + 1][band] - decibels[frame - shift][band]);
             }
 
-            strength[frame] = sum / MelBandCount;
+            strength[frame] = sum / decibels[frame].Length;
         }
 
         return strength;
@@ -68,13 +82,13 @@ public static class OnsetDetector
     private static double[][] MelDecibels(float[] samples, int sampleRate)
     {
         double[][] filters = MelFilters(sampleRate);
-        int frameCount = 1 + (samples.Length / HopLength);
+        int frameCount = FrameCount(samples.Length, HopLength);
         double[][] decibels = new double[frameCount][];
         double[] power = new double[(FrameLength / 2) + 1];
         double loudest = double.NegativeInfinity;
         for (int frame = 0; frame < frameCount; frame++)
         {
-            FillPowerSpectrum(samples, frame, power);
+            FillPowerSpectrum(samples, frame, HopLength, power);
             decibels[frame] = new double[MelBandCount];
             for (int band = 0; band < MelBandCount; band++)
             {
@@ -100,12 +114,18 @@ public static class OnsetDetector
         return decibels;
     }
 
-    // One centred, Hann-windowed frame (zeros outside the signal) transformed to its power spectrum.
-    private static void FillPowerSpectrum(float[] samples, int frame, double[] power)
+    /// <summary>The frames of stft(n_fft=2048, hop_length=<paramref name="hopLength"/>) of a signal.</summary>
+    public static int FrameCount(int sampleCount, int hopLength) => 1 + (sampleCount / hopLength);
+
+    /// <summary>
+    /// One centred, Hann-windowed frame (zeros outside the signal) transformed to its power spectrum
+    /// (<see cref="FrameLength"/> / 2 + 1 bins); the square root of a bin is its stft magnitude.
+    /// </summary>
+    public static void FillPowerSpectrum(float[] samples, int frame, int hopLength, double[] power)
     {
         double[] real = new double[FrameLength];
         double[] imaginary = new double[FrameLength];
-        int start = (frame * HopLength) - (FrameLength / 2);
+        int start = (frame * hopLength) - (FrameLength / 2);
         for (int position = 0; position < FrameLength; position++)
         {
             int index = start + position;
@@ -160,22 +180,39 @@ public static class OnsetDetector
         return mel < LogStartMel ? mel * LinearHertzPerMel : LogStartHertz * Math.Exp(logStep * (mel - LogStartMel));
     }
 
+    // The peak_pick window sizes in frames: onset_detect's seconds divided by the hop with a floor division.
+    private readonly record struct PeakSettings(int PreMax, int PostMax, int PreAverage, int PostAverage, int Wait, double Delta)
+    {
+        public PeakSettings(int sampleRate, int hopLength, double delta)
+            : this(
+                Frames(PreMaxSeconds, sampleRate, hopLength),
+                Frames(PostMaxSeconds, sampleRate, hopLength) + 1,
+                Frames(PreAverageSeconds, sampleRate, hopLength),
+                Frames(PostAverageSeconds, sampleRate, hopLength) + 1,
+                Frames(WaitSeconds, sampleRate, hopLength),
+                delta)
+        {
+        }
+
+        private static int Frames(double seconds, int sampleRate, int hopLength) => (int)Math.Floor(seconds * sampleRate / hopLength);
+    }
+
     // util.peak_pick: a peak is the maximum of its neighbourhood, at least Delta above the neighbourhood's mean, and more
     // than Wait frames after the last peak.
-    private static List<int> PickPeaks(double[] values)
+    private static List<int> PickPeaks(double[] values, PeakSettings settings)
     {
         var peaks = new List<int>();
         int next = 1;
-        if (values[0] >= Maximum(values, 0, PostMax) && values[0] >= Mean(values, 0, PostAverage) + Delta)
+        if (values[0] >= Maximum(values, 0, settings.PostMax) && values[0] >= Mean(values, 0, settings.PostAverage) + settings.Delta)
         {
             peaks.Add(0);
-            next = Wait + 1;
+            next = settings.Wait + 1;
         }
 
         for (int frame = next; frame < values.Length;)
         {
-            bool isPeak = values[frame] == Maximum(values, frame - PreMax, frame + PostMax)
-                && values[frame] >= Mean(values, frame - PreAverage, frame + PostAverage) + Delta;
+            bool isPeak = values[frame] == Maximum(values, frame - settings.PreMax, frame + settings.PostMax)
+                && values[frame] >= Mean(values, frame - settings.PreAverage, frame + settings.PostAverage) + settings.Delta;
             if (!isPeak)
             {
                 frame++;
@@ -183,7 +220,7 @@ public static class OnsetDetector
             }
 
             peaks.Add(frame);
-            frame += Wait + 1;
+            frame += settings.Wait + 1;
         }
 
         return peaks;

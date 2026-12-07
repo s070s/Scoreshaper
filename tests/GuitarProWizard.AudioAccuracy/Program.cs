@@ -23,10 +23,10 @@ if (args.Length < 2)
 string casesFolder = args[0];
 string outputFolder = args[1];
 string methodName = args.Length > 2 ? args[2] : "truth";
-IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod() }.FirstOrDefault(known => known.Name == methodName);
+IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod() }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
-    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum.");
+    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums.");
     return 1;
 }
 

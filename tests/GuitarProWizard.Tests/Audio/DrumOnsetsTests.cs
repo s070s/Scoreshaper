@@ -1,0 +1,96 @@
+using GuitarProWizard.AudioAddon;
+using GuitarProWizard.Core.Audio;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>SS-AU-DRUMS: the band onset drum finder, on bursts made in code (a thump, a mid noise burst, a high noise burst).</summary>
+public sealed class DrumOnsetsTests
+{
+    private const int SampleRate = AudioFile.SampleRate;
+    private const int KickPitch = 36;
+    private const int SnarePitch = 38;
+    private const int HihatPitch = 42;
+    private const double LeadSeconds = 0.5;
+    private const double TailSeconds = 0.7;
+    private const double AttackSeconds = 0.003; // a soft start, so the burst is not a broadband click of its own
+
+    // One hop plus two hops for the 2048-sample (93 ms) window, which sees a burst a little before and after its start.
+    private const double StartToleranceSeconds = 3.0 * DrumOnsets.HopLength / SampleRate;
+
+    // A decaying burst of sine waves with random phases: one wave for the thump, a comb of waves (a noise-like sound that
+    // stays inside the band by construction) for the snare and the hi-hat.
+    private static float[] Burst(double lowHertz, double highHertz, double stepHertz, double decaySeconds)
+    {
+        var random = new Random(7);
+        double[] hertz = [.. Enumerable.Range(0, (int)((highHertz - lowHertz) / stepHertz) + 1).Select(step => lowHertz + (step * stepHertz))];
+        double[] phases = [.. hertz.Select(_ => random.NextDouble() * 2 * Math.PI)];
+        float[] samples = new float[(int)(6 * decaySeconds * SampleRate)];
+        for (int index = 0; index < samples.Length; index++)
+        {
+            double seconds = (double)index / SampleRate;
+            double sum = 0;
+            for (int wave = 0; wave < hertz.Length; wave++)
+            {
+                sum += Math.Sin((2 * Math.PI * hertz[wave] * seconds) + phases[wave]);
+            }
+
+            double attack = Math.Min(1, seconds / AttackSeconds);
+            samples[index] = (float)(0.8 * attack * Math.Exp(-seconds / decaySeconds) * sum / hertz.Length);
+        }
+
+        return samples;
+    }
+
+    private static float[] Kick() => Burst(60, 60, 1, 0.08);
+
+    private static float[] Snare() => Burst(200, 2000, 50, 0.05);
+
+    private static float[] Hihat() => Burst(6500, 10500, 100, 0.03);
+
+    private static float[] InSilence(float[] burst) => [.. new float[(int)(LeadSeconds * SampleRate)], .. burst, .. new float[(int)(TailSeconds * SampleRate)]];
+
+    [Theory]
+    [InlineData(KickPitch)]
+    [InlineData(SnarePitch)]
+    [InlineData(HihatPitch)]
+    public void Transcribe_EachBurstIsFoundAsItsOwnPieceAtItsStart(int pitch)
+    {
+        float[] burst = pitch switch
+        {
+            KickPitch => Kick(),
+            SnarePitch => Snare(),
+            _ => Hihat(),
+        };
+
+        IReadOnlyList<FoundNote> hits = DrumOnsets.Transcribe(InSilence(burst), SampleRate);
+
+        Assert.True(HasHit(hits, pitch, LeadSeconds), $"No hit of pitch {pitch} near {LeadSeconds} s: {string.Join(", ", hits.Select(hit => $"{hit.Pitch}@{hit.StartSeconds:F3}"))}");
+    }
+
+    // Each band is scaled to its own loudest point (80 dB range), so a band with no real sound still reports the leakage of a
+    // burst in another band as a faint hit. The test therefore looks for the right piece, not for the absence of the others.
+    private static bool HasHit(IReadOnlyList<FoundNote> hits, int pitch, double seconds) =>
+        hits.Any(hit => hit.Pitch == pitch && Math.Abs(hit.StartSeconds - seconds) <= StartToleranceSeconds);
+
+    [Fact]
+    public void Transcribe_ThreePiecesInARowAreFoundInOrder()
+    {
+        const double gapSeconds = 0.3;
+        float[] gap = new float[(int)(gapSeconds * SampleRate)];
+        float[] samples = [.. new float[(int)(LeadSeconds * SampleRate)], .. Kick(), .. gap, .. Snare(), .. gap, .. Hihat(), .. gap];
+
+        IReadOnlyList<FoundNote> hits = DrumOnsets.Transcribe(samples, SampleRate);
+
+        double snareStart = LeadSeconds + (Kick().Length / (double)SampleRate) + gapSeconds;
+        double hihatStart = snareStart + (Snare().Length / (double)SampleRate) + gapSeconds;
+        Assert.True(HasHit(hits, KickPitch, LeadSeconds));
+        Assert.True(HasHit(hits, SnarePitch, snareStart));
+        Assert.True(HasHit(hits, HihatPitch, hihatStart));
+    }
+
+    [Fact]
+    public void Transcribe_SilenceGivesNoHits()
+    {
+        Assert.Empty(DrumOnsets.Transcribe(new float[2 * SampleRate], SampleRate));
+    }
+}
