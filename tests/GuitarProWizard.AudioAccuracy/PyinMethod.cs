@@ -25,13 +25,15 @@ public sealed class PyinMethod : IAccuracyMethod
             return new Prediction([], 0, ExpectPitched: false, ExpectDrums: true);
         }
 
-        AudioSamples audio = AudioFile.Read(accuracyCase.AudioPath);
         Stopwatch stopwatch = Stopwatch.StartNew();
+        AudioSamples audio = AudioFile.Read(accuracyCase.AudioPath);
+        double readSeconds = stopwatch.Elapsed.TotalSeconds;
+        stopwatch.Restart();
         IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(audio.Samples, audio.SampleRate, ResearchRange);
         stopwatch.Stop();
 
         double peakMegabytes = Process.GetCurrentProcess().PeakWorkingSet64 / BytesPerMegabyte;
-        Console.WriteLine($"  {accuracyCase.Name}: {found.Count} notes of {accuracyCase.TruthNotes.Count}, {stopwatch.Elapsed.TotalSeconds:F2} s, peak {peakMegabytes:F0} MB so far");
+        Console.WriteLine($"  {accuracyCase.Name}: {found.Count} notes of {accuracyCase.TruthNotes.Count}, {stopwatch.Elapsed.TotalSeconds:F2} s (read {readSeconds:F2} s), peak {peakMegabytes:F0} MB so far");
 
         var notes = found.Select(note => new ScoredNote(note.Pitch, note.StartSeconds, IsDrum: false)).ToList();
         return new Prediction(notes, 0, ExpectPitched: true, ExpectDrums: false);

@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using GuitarProWizard.Core.Audio;
 using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
 
 namespace GuitarProWizard.AudioAddon;
 
@@ -81,13 +80,13 @@ public static class AudioFile
 
     private static float[] DecodeToMono(MediaFoundationReader reader)
     {
-        var resampler = new WdlResamplingSampleProvider(reader.ToSampleProvider(), SampleRate);
-        int channels = resampler.WaveFormat.Channels;
+        ISampleProvider source = reader.ToSampleProvider();
+        int channels = source.WaveFormat.Channels;
         var mono = new List<float>();
         var buffer = new float[SamplesPerReadPerChannel * channels];
 
         int count;
-        while ((count = resampler.Read(buffer)) > 0)
+        while ((count = source.Read(buffer)) > 0)
         {
             for (int frame = 0; frame + channels <= count; frame += channels)
             {
@@ -101,6 +100,6 @@ public static class AudioFile
             }
         }
 
-        return [.. mono];
+        return Resampler.Resample([.. mono], source.WaveFormat.SampleRate, SampleRate);
     }
 }
