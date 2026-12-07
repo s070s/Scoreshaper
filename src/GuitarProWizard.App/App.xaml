@@ -389,7 +389,7 @@
                 <Border x:Name="Surface" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" />
                 <Border x:Name="Tint" CornerRadius="{StaticResource ControlRadius}" IsHitTestVisible="False" Opacity="0.14" Visibility="Collapsed"
                         Background="{DynamicResource AccentFillColorDefaultBrush}" />
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
