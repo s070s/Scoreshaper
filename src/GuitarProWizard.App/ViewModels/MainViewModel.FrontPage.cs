@@ -375,6 +375,32 @@ public sealed partial class MainViewModel
         _ = CountSongsAsync(current.Input, current.Output.OutputFolder, songCounting.Token);
     }
 
+    /// <summary>
+    /// The Start page is on show again: songs may have come into the songs folder meanwhile (a song made from audio, a new song, a copy),
+    /// so they are counted again. The count on show stays until the new one is ready.
+    /// </summary>
+    partial void OnSelectedAreaChanged(AppArea value)
+    {
+        if (value == AppArea.Start && !IsRunning)
+        {
+            CountSongsAgain();
+        }
+    }
+
+    private void CountSongsAgain()
+    {
+        WizardSettings current = Settings.ToSettings();
+        FolderPaths.CleanFolders(current);
+        if (songCountKey.Length == 0 || !Directory.Exists(current.Input.InputFolder))
+        {
+            return;
+        }
+
+        songCounting?.Cancel();
+        songCounting = new CancellationTokenSource();
+        _ = CountSongsAsync(current.Input, current.Output.OutputFolder, songCounting.Token);
+    }
+
     private async Task CountSongsAsync(InputSettings input, string saveFolder, CancellationToken stop)
     {
         try
