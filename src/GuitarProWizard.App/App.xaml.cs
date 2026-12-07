@@ -1,4 +1,8 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -9,6 +13,17 @@ namespace GuitarProWizard.App;
 
 public partial class App : Application
 {
+    // The page and large-step buttons of scroll bars and sliders are parts of the framework's templates without a name.
+    private static readonly Dictionary<ICommand, string> PartButtonNames = new()
+    {
+        [ScrollBar.PageUpCommand] = "Page up",
+        [ScrollBar.PageDownCommand] = "Page down",
+        [ScrollBar.PageLeftCommand] = "Page left",
+        [ScrollBar.PageRightCommand] = "Page right",
+        [Slider.DecreaseLarge] = "Less",
+        [Slider.IncreaseLarge] = "More",
+    };
+
     private bool isShowingProblem;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -26,8 +41,20 @@ public partial class App : Application
         };
         // The saved look is applied when the window's settings are loaded; until then the defaults show.
         AppLook.Refresh();
+        // The size change, not Loaded: a class handler for Loaded is never called (measured), and a part button is sized when it is drawn.
+        EventManager.RegisterClassHandler(typeof(RepeatButton), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(NamePartButton));
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);
         base.OnStartup(e);
+    }
+
+    /// <summary>A screen reader says the name of a button; a scroll bar's or slider's own page buttons get one here, so none is read as just "button".</summary>
+    private static void NamePartButton(object sender, RoutedEventArgs eventArgs)
+    {
+        var button = (RepeatButton)sender;
+        if (AutomationProperties.GetName(button).Length == 0 && button.Command is { } command && PartButtonNames.TryGetValue(command, out string? name))
+        {
+            AutomationProperties.SetName(button, name);
+        }
     }
 
     /// <summary>
