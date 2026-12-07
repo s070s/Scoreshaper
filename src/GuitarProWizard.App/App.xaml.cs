@@ -9,9 +9,6 @@ namespace GuitarProWizard.App;
 
 public partial class App : Application
 {
-    private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    private const double CursorFillOpacity = 0.14;
-
     private bool isShowingProblem;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -27,44 +24,10 @@ public partial class App : Application
             CrashLog.Write(eventArgs.Exception, "background task");
             eventArgs.SetObserved();
         };
-        UseScoreColoursOfWindowsTheme();
-        SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(UseScoreColoursOfWindowsTheme);
+        // The saved look is applied when the window's settings are loaded; until then the defaults show.
+        AppLook.Refresh();
+        SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);
         base.OnStartup(e);
-    }
-
-    /// <summary>Raised after the score colours are set again (the Windows light or dark setting changed), so drawn music is drawn again.</summary>
-    public static event Action? ScoreColoursChanged;
-
-    /// <summary>
-    /// The theme has no amber and no accent at 14 %, so App.xaml holds each fixed score colour for light and for dark. This
-    /// copies the pair that matches the Windows light or dark setting (the one the theme follows) to the plain key and
-    /// makes the accent brushes from the Windows accent colour.
-    /// </summary>
-    private void UseScoreColoursOfWindowsTheme()
-    {
-        bool isDark = WindowsAppsUseDarkTheme();
-        string suffix = isDark ? "Dark" : "Light";
-        Color accent = isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
-        Resources["ScoreNoteBrush"] = Resources[$"ScoreNote{suffix}Brush"];
-        Resources["ScoreStaffLineBrush"] = Resources[$"ScoreStaffLine{suffix}Brush"];
-        Resources["ScoreUnsureBrush"] = Resources[$"ScoreUnsure{suffix}Brush"];
-        Resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
-        Resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
-        Resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);
-        ScoreColoursChanged?.Invoke();
-    }
-
-    private static SolidColorBrush FrozenBrush(Color color, double opacity)
-    {
-        var brush = new SolidColorBrush(color) { Opacity = opacity };
-        brush.Freeze();
-        return brush;
-    }
-
-    private static bool WindowsAppsUseDarkTheme()
-    {
-        using RegistryKey? personalizeKey = Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
-        return personalizeKey?.GetValue("AppsUseLightTheme") is 0;
     }
 
     /// <summary>

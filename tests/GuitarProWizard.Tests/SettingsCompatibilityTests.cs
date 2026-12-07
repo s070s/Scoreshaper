@@ -292,4 +292,34 @@ public class SettingsCompatibilityTests
         File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Output\": { \"BackupMinutes\": 12 } }");
         Assert.Equal(12, new SettingsStore(temp.Path).LoadLast().Output.BackupMinutes);
     }
+
+    [Fact]
+    public void SettingsSavedByVersion11_GetTheDefaultLook()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), SavedByVersion11);
+
+        LookSettings look = new SettingsStore(temp.Path).LoadLast().Look;
+
+        Assert.Equal(LookTheme.Windows, look.Theme);
+        Assert.Equal(LookColour.ScoreShaperBlue, look.MainColour);
+        Assert.Equal(LookMotion.FollowWindows, look.Motion);
+        Assert.Empty(Directory.GetFiles(temp.Path, "*damaged*"));
+    }
+
+    [Fact]
+    public void Look_SavesAndLoadsEveryChoice_AndAFileWithOnlyOneChoiceKeepsTheOtherDefaults()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        var settings = new WizardSettings { Look = { Theme = LookTheme.Dark, MainColour = LookColour.Windows, Motion = LookMotion.Off } };
+
+        store.SaveLast(settings);
+        LookSettings saved = store.LoadLast().Look;
+        Assert.Equal((LookTheme.Dark, LookColour.Windows, LookMotion.Off), (saved.Theme, saved.MainColour, saved.Motion));
+
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Look\": { \"Theme\": \"Light\" } }");
+        LookSettings partial = new SettingsStore(temp.Path).LoadLast().Look;
+        Assert.Equal((LookTheme.Light, LookColour.ScoreShaperBlue, LookMotion.FollowWindows), (partial.Theme, partial.MainColour, partial.Motion));
+    }
 }

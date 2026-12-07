@@ -59,7 +59,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position));
-        App.ScoreColoursChanged += OnScoreColoursChanged;
+        AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         playTimer.Tick += (_, _) => OnPlayTick();
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
@@ -99,7 +99,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        App.ScoreColoursChanged -= OnScoreColoursChanged;
+        AppLook.ScoreColoursChanged -= OnScoreColoursChanged;
         ForgetBackups();
         playTimer.Stop();
         player.Dispose();
@@ -1363,7 +1363,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 
-    /// <summary>The window's score colours (set in App.xaml.cs for the Windows light or dark setting).</summary>
+    /// <summary>The window's score colours (set in AppLook.cs for the chosen theme and main colour).</summary>
     private static EditorColours CurrentColours() => new(ColourOf("ScoreNoteBrush"), ColourOf("ScoreStaffLineBrush"));
 
     private static SKColor ColourOf(string key)

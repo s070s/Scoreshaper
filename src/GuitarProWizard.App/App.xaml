@@ -7,7 +7,7 @@
              StartupUri="MainWindow.xaml">
   <Application.Resources>
     <ResourceDictionary>
-      <!-- WPF's built-in Windows 11 (Fluent) look; it follows the Windows light or dark setting. No extra package. -->
+      <!-- WPF's built-in Windows 11 (Fluent) look; it follows the Windows light or dark setting until the Look page picks Light or Dark (AppLook.cs swaps this dictionary). No extra package. -->
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
       </ResourceDictionary.MergedDictionaries>
@@ -305,9 +305,9 @@
 
       <!--
         Score colours (the music in the editor). Notes in the text colour, staff lines in the secondary grey. The theme has no
-        amber and no accent at 14 %, so App.xaml.cs sets the plain keys (ScoreNoteBrush, ScoreStaffLineBrush, ScoreUnsureBrush,
-        ScorePlayingBrush, ScoreCursorBoxBrush, ScoreCursorFillBrush) at start and whenever the Windows light or dark setting
-        or the accent colour changes. Use the plain keys with DynamicResource. A brush in this file cannot take its colour
+        amber and no accent at 14 %, so AppLook.cs sets the plain keys (ScoreNoteBrush, ScoreStaffLineBrush, ScoreUnsureBrush,
+        ScorePlayingBrush, ScoreCursorBoxBrush, ScoreCursorFillBrush) at start and whenever the theme, the main colour, the Windows
+        light or dark setting or the accent colour changes. Use the plain keys with DynamicResource. A brush in this file cannot take its colour
         from a DynamicResource (the app does not start), so the text colours are the theme's own values, once per mode, and
         the accent comes from SystemColors in code: Dark1 in light mode, Light2 in dark mode, as the theme uses it.
       -->

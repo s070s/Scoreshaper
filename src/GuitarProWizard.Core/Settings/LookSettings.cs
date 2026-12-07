@@ -1,0 +1,59 @@
+namespace GuitarProWizard.Core.Settings;
+
+/// <summary>Windows follows the Windows light or dark setting; Light and Dark stay as chosen.</summary>
+public enum LookTheme { Windows, Light, Dark }
+
+/// <summary>ScoreShaperBlue is the app's own blue; Windows uses the accent colour of Windows.</summary>
+public enum LookColour { ScoreShaperBlue, Windows }
+
+/// <summary>FollowWindows moves things when Windows' animations are on; Off never moves anything.</summary>
+public enum LookMotion { FollowWindows, Off }
+
+/// <summary>
+/// How the window looks (page Look of All settings). It belongs to the person, not to a preset, so choosing a preset keeps it.
+/// Settings files saved before this page existed have no such section and load the defaults.
+/// </summary>
+public sealed class LookSettings
+{
+    public LookTheme Theme { get; set; } = LookTheme.Windows;
+    public LookColour MainColour { get; set; } = LookColour.ScoreShaperBlue;
+    public LookMotion Motion { get; set; } = LookMotion.FollowWindows;
+}
+
+/// <summary>A colour as three bytes, so the Core needs no drawing library.</summary>
+public readonly record struct Rgb(byte Red, byte Green, byte Blue);
+
+/// <summary>What each Look choice means: which theme file, which colour, whether things move. The window only applies these answers.</summary>
+public static class LookChoices
+{
+    /// <summary>The Windows 11 (Fluent) dictionaries of WPF, in PresentationFramework.Fluent under Themes/.</summary>
+    public const string FluentFollowingWindows = "Fluent.xaml";
+    public const string FluentLight = "Fluent.Light.xaml";
+    public const string FluentDark = "Fluent.Dark.xaml";
+
+    /// <summary>ScoreShaper blue: the one blue of the logo, in the two strengths that read well on white and on dark grey.</summary>
+    public static readonly Rgb BlueOnLight = new(0x00, 0x67, 0xC0);
+    public static readonly Rgb BlueOnDark = new(0x4C, 0xC2, 0xFF);
+
+    public static string FluentDictionary(LookTheme theme) => theme switch
+    {
+        LookTheme.Light => FluentLight,
+        LookTheme.Dark => FluentDark,
+        _ => FluentFollowingWindows,
+    };
+
+    /// <summary>True when the window is dark now: Dark always, Light never, Windows when Windows is.</summary>
+    public static bool IsDark(LookTheme theme, bool windowsIsDark) => theme switch
+    {
+        LookTheme.Light => false,
+        LookTheme.Dark => true,
+        _ => windowsIsDark,
+    };
+
+    /// <summary>The main colour for a light or dark window; null means "use the Windows accent colour".</summary>
+    public static Rgb? MainColourFor(LookColour colour, bool isDark) =>
+        colour == LookColour.ScoreShaperBlue ? (isDark ? BlueOnDark : BlueOnLight) : null;
+
+    /// <summary>True when the app's own animations (a tip or a toast fading in) run.</summary>
+    public static bool AnimationsAreOn(LookMotion motion, bool windowsAnimates) => motion == LookMotion.FollowWindows && windowsAnimates;
+}

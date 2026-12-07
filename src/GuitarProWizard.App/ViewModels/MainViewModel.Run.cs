@@ -399,7 +399,7 @@ public sealed partial class MainViewModel
     private void MarkResultsStale(string? propertyName)
     {
         bool isAboutTheResults = propertyName is not (nameof(SettingsViewModel.ShowAllSettings) or nameof(SettingsViewModel.KeyChoices)
-            or nameof(SettingsViewModel.PresetName));
+            or nameof(SettingsViewModel.PresetName)) && !SettingsViewModel.IsLookProperty(propertyName);
         if (isAboutTheResults && !IsRunning && Results.Count > 0)
         {
             ResultsAreStale = true;

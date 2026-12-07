@@ -13,6 +13,7 @@ public static class SettingsPages
     public const int Notation = 5;
     public const int Output = 6;
     public const int Library = 7;
+    public const int Look = 8;
 }
 
 /// <summary>One track of the first song, as a tick box of the Tracks page. Ticking it changes the Keep tracks rule.</summary>

@@ -103,6 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
             () => Settings.CurrentSettings.Output.BackupMinutes);
         Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea);
         lastSongsFolder = startSettings.Input.InputFolder;
+        AppLook.Apply(startSettings.Look);
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
         {
@@ -219,6 +220,8 @@ public sealed partial class MainViewModel : ObservableObject
         // Tips already shown stay shown: they belong to the user, not to the preset.
         presetSettings.SeenTips = [.. Settings.CurrentSettings.SeenTips];
         presetSettings.Editor = Settings.CurrentSettings.Editor;
+        // The look is the person's own, like the tips: a preset never changes it.
+        presetSettings.Look = Settings.CurrentSettings.Look;
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
@@ -376,6 +379,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (SettingsViewModel.IsLookProperty(eventArgs.PropertyName))
+        {
+            AppLook.Apply(Settings.CurrentSettings.Look);
+            // Saved at once, so a look the person chose is not lost if the app ends unexpectedly.
+            SaveLastSettings();
+        }
+
         // Also for a preset that replaces the settings quietly: the results on screen are from the earlier ones.
         MarkResultsStale(eventArgs.PropertyName);
         if (isChangingQuietly)
@@ -442,7 +452,7 @@ public sealed partial class MainViewModel : ObservableObject
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
         || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings)
-        || propertyName == nameof(SettingsViewModel.FileNameExample);
+        || propertyName == nameof(SettingsViewModel.FileNameExample) || SettingsViewModel.IsLookProperty(propertyName);
 
     private void MarkAsCustom()
     {

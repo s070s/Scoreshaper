@@ -85,6 +85,9 @@
         <ListBoxItem AutomationProperties.Name="Library">
           <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Library" /></StackPanel>
         </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Look">
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE706;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Look" /></StackPanel>
+        </ListBoxItem>
       </ListBox>
 
       <Grid Grid.Column="1">
@@ -830,6 +833,40 @@
               </app:SettingRow>
               <app:SettingRow Title="Highest level" Description="Highest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MaximumLevel]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+
+        <!-- ============ Look ============ -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Look settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=8}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
+              <app:InfoBar Kind="Info" Margin="0,0,0,4">
+                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLook, Mode=OneWay}" /></TextBlock>
+              </app:InfoBar>
+              <app:SettingRow Title="Theme" Description="Light or dark window. Windows follows the Windows setting.">
+                <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Settings.ThemeIndex}" AutomationProperties.Name="Theme">
+                  <ListBoxItem Content="Windows" />
+                  <ListBoxItem Content="Light" />
+                  <ListBoxItem Content="Dark" />
+                </ListBox>
+              </app:SettingRow>
+              <app:SettingRow Title="Main colour" Description="Colour of Process, the play line and selected notes.">
+                <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Settings.MainColourIndex}" AutomationProperties.Name="Main colour">
+                  <ListBoxItem Content="ScoreShaper blue" />
+                  <ListBoxItem Content="Windows colour" />
+                </ListBox>
+              </app:SettingRow>
+              <app:SettingRow Title="Motion" Description="Notices fade in. Windows follows the Windows animation setting.">
+                <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Settings.MotionIndex}" AutomationProperties.Name="Motion">
+                  <ListBoxItem Content="Windows" />
+                  <ListBoxItem Content="Off" />
+                </ListBox>
               </app:SettingRow>
               </StackPanel>
             </Grid>

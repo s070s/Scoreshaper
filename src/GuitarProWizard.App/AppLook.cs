@@ -1,0 +1,130 @@
+using System.Windows;
+using System.Windows.Media;
+using GuitarProWizard.Core.Settings;
+using Microsoft.Win32;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// Puts the Look settings on screen: the theme (by swapping the Fluent dictionary of WPF), the main colour (by overriding the
+/// accent brushes the Fluent dictionaries use) and the score colours of the Editor. What each choice means is in
+/// LookChoices (Core); this class only applies the answers. Call it on the window's thread.
+/// </summary>
+internal static class AppLook
+{
+    private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string FluentPackFolder = "pack://application:,,,/PresentationFramework.Fluent;component/Themes/";
+    private const double CursorFillOpacity = 0.14;
+
+    /// <summary>
+    /// The accent brushes of the Fluent dictionaries that carry the main colour, with the strength each one has there. A brush
+    /// in App.xaml cannot take its colour from a DynamicResource (the app does not start), so these are made here from a colour.
+    /// </summary>
+    private static readonly (string Key, double Opacity)[] AccentBrushes =
+    [
+        ("AccentFillColorDefaultBrush", 1),
+        ("AccentFillColorSecondaryBrush", 0.9),
+        ("AccentFillColorTertiaryBrush", 0.8),
+        ("AccentButtonBackground", 1),
+        ("AccentButtonBackgroundPointerOver", 0.9),
+        ("AccentButtonBackgroundPressed", 0.8),
+        ("AccentTextFillColorPrimaryBrush", 1),
+        ("AccentTextFillColorSecondaryBrush", 1),
+        ("AccentTextFillColorTertiaryBrush", 1),
+    ];
+
+    private static LookSettings current = new();
+
+    /// <summary>Raised after the score colours are set again (the theme, the main colour or the Windows setting changed), so drawn music is drawn again.</summary>
+    public static event Action? ScoreColoursChanged;
+
+    /// <summary>True when the app's own animations (a tip or a toast fading in) run.</summary>
+    public static bool AnimationsAreOn => LookChoices.AnimationsAreOn(current.Motion, SystemParameters.ClientAreaAnimation);
+
+    /// <summary>True when Windows' apps are set to the dark theme.</summary>
+    public static bool WindowsIsDark
+    {
+        get
+        {
+            using RegistryKey? personalizeKey = Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
+            return personalizeKey?.GetValue("AppsUseLightTheme") is 0;
+        }
+    }
+
+    public static bool WindowsAnimates => SystemParameters.ClientAreaAnimation;
+
+    /// <summary>Takes the chosen look and shows it at once in every window.</summary>
+    public static void Apply(LookSettings look)
+    {
+        current = new LookSettings { Theme = look.Theme, MainColour = look.MainColour, Motion = look.Motion };
+        Refresh();
+    }
+
+    /// <summary>Sets everything again for the look now chosen; also done when the Windows light or dark setting or accent colour changes.</summary>
+    public static void Refresh()
+    {
+        ResourceDictionary resources = Application.Current.Resources;
+        bool isDark = LookChoices.IsDark(current.Theme, WindowsIsDark);
+        UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme));
+
+        Rgb? mainColour = LookChoices.MainColourFor(current.MainColour, isDark);
+        UseAccentBrushes(resources, mainColour);
+        Color accent = mainColour is { } rgb
+            ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue)
+            : isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
+        UseScoreColours(resources, isDark, accent);
+        ScoreColoursChanged?.Invoke();
+    }
+
+    /// <summary>Replaces the merged Fluent dictionary (Fluent.xaml follows Windows, Fluent.Light.xaml and Fluent.Dark.xaml force one) when another one is needed.</summary>
+    private static void UseFluentDictionary(ResourceDictionary resources, string dictionaryName)
+    {
+        var source = new Uri(FluentPackFolder + dictionaryName);
+        var merged = resources.MergedDictionaries;
+        int index = merged.ToList().FindIndex(dictionary => dictionary.Source?.OriginalString.StartsWith(FluentPackFolder, StringComparison.Ordinal) == true);
+        if (index < 0 || merged[index].Source == source)
+        {
+            return;
+        }
+
+        merged[index] = new ResourceDictionary { Source = source };
+    }
+
+    /// <summary>With a colour the accent brushes of the app are set to it; without one they are removed, so the Windows accent colour in the Fluent dictionary shows.</summary>
+    private static void UseAccentBrushes(ResourceDictionary resources, Rgb? mainColour)
+    {
+        foreach ((string key, double opacity) in AccentBrushes)
+        {
+            if (mainColour is { } rgb)
+            {
+                resources[key] = FrozenBrush(Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue), opacity);
+            }
+            else
+            {
+                resources.Remove(key);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The theme has no amber and no accent at 14 %, so App.xaml holds each fixed score colour for light and for dark. This
+    /// copies the pair that matches the window's light or dark to the plain key and makes the accent brushes from the main colour.
+    /// </summary>
+    private static void UseScoreColours(ResourceDictionary resources, bool isDark, Color accent)
+    {
+        string suffix = isDark ? "Dark" : "Light";
+        resources["ScoreNoteBrush"] = resources[$"ScoreNote{suffix}Brush"];
+        resources["ScoreStaffLineBrush"] = resources[$"ScoreStaffLine{suffix}Brush"];
+        resources["ScoreUnsureBrush"] = resources[$"ScoreUnsure{suffix}Brush"];
+        resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
+        resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
+        resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);
+    }
+
+    private static SolidColorBrush FrozenBrush(Color color, double opacity)
+    {
+        var brush = new SolidColorBrush(color) { Opacity = opacity };
+        brush.Freeze();
+        return brush;
+    }
+}

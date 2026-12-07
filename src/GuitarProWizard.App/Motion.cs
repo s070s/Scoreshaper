@@ -3,7 +3,7 @@ using System.Windows.Media.Animation;
 
 namespace GuitarProWizard.App;
 
-/// <summary>Windows' short motion times, and no motion at all when Windows turns animations off (Settings, Accessibility, Visual effects).</summary>
+/// <summary>Windows' short motion times, and no motion at all when Windows turns animations off (Settings, Accessibility, Visual effects) or the Look page says Off.</summary>
 internal static class Motion
 {
     /// <summary>A fade.</summary>
@@ -14,7 +14,7 @@ internal static class Motion
 
     public static void FadeIn(UIElement element, TimeSpan time)
     {
-        if (!SystemParameters.ClientAreaAnimation)
+        if (!AppLook.AnimationsAreOn)
         {
             element.BeginAnimation(UIElement.OpacityProperty, null);
             element.Opacity = 1;

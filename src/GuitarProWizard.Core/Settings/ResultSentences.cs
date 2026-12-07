@@ -155,6 +155,24 @@ public static class ResultSentences
         return copies.Length == 0 ? songs : $"{songs} {copies}";
     }
 
+    /// <summary>What the Look page does now; Windows' own dark or light setting and animation setting are given, so the sentence can say what "follows Windows" means today.</summary>
+    public static string Look(LookSettings look, bool windowsIsDark, bool windowsAnimates)
+    {
+        string theme = look.Theme switch
+        {
+            LookTheme.Light => "the window is always light.",
+            LookTheme.Dark => "the window is always dark.",
+            _ => $"the window follows Windows: {(windowsIsDark ? "dark" : "light")} now, {(windowsIsDark ? "light" : "dark")} when Windows switches.",
+        };
+        string colour = look.MainColour == LookColour.Windows
+            ? "Buttons, the play line and selected notes use your Windows colour."
+            : "Buttons, the play line and selected notes are ScoreShaper blue.";
+        string motion = LookChoices.AnimationsAreOn(look.Motion, windowsAnimates)
+            ? "Notices fade in."
+            : look.Motion == LookMotion.Off ? "Nothing moves." : "Nothing moves, because Windows has animations off.";
+        return $"{theme} {colour} {motion} Changes show at once.";
+    }
+
     private static string IfExists(ExistingFileMode mode) => mode switch
     {
         ExistingFileMode.Overwrite => "it is replaced",

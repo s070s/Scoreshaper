@@ -102,4 +102,30 @@ public class ResultSentencesTests
         Assert.Contains("every 1 minute;", ResultSentences.Backups(new OutputSettings { BackupMinutes = 1 }, isDemo: false));
         Assert.Equal("The Demo editor does not save, so it keeps no backup copies.", ResultSentences.Backups(output, isDemo: true));
     }
+
+    [Fact]
+    public void Look_Defaults_SayTheyFollowWindowsAndUseScoreShaperBlue()
+    {
+        Assert.Equal(
+            "the window follows Windows: dark now, light when Windows switches. Buttons, the play line and selected notes are ScoreShaper blue. Notices fade in. Changes show at once.",
+            ResultSentences.Look(new LookSettings(), windowsIsDark: true, windowsAnimates: true));
+        Assert.StartsWith("the window follows Windows: light now, dark when Windows switches.", ResultSentences.Look(new LookSettings(), windowsIsDark: false, windowsAnimates: true));
+    }
+
+    [Theory]
+    [InlineData(LookTheme.Light, "the window is always light.")]
+    [InlineData(LookTheme.Dark, "the window is always dark.")]
+    public void Look_FixedTheme_IgnoresWhatWindowsDoes(LookTheme theme, string expected) =>
+        Assert.StartsWith(expected, ResultSentences.Look(new LookSettings { Theme = theme }, windowsIsDark: true, windowsAnimates: true));
+
+    [Fact]
+    public void Look_WindowsColour_AndMotion_AreNamed()
+    {
+        var look = new LookSettings { MainColour = LookColour.Windows, Motion = LookMotion.Off };
+
+        Assert.Equal(
+            "the window follows Windows: light now, dark when Windows switches. Buttons, the play line and selected notes use your Windows colour. Nothing moves. Changes show at once.",
+            ResultSentences.Look(look, windowsIsDark: false, windowsAnimates: true));
+        Assert.Contains("Nothing moves, because Windows has animations off.", ResultSentences.Look(new LookSettings(), windowsIsDark: false, windowsAnimates: false));
+    }
 }

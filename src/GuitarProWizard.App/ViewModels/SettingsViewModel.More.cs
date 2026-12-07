@@ -330,4 +330,28 @@ public sealed partial class SettingsViewModel
         get => settings.Run.ValidateOutputs;
         set => SetProperty(settings.Run.ValidateOutputs, value, settings.Run, (run, newValue) => run.ValidateOutputs = newValue);
     }
+
+    // ----- Look (the position of the choice in its row of buttons is the value of the enum) -----
+
+    public int ThemeIndex
+    {
+        get => (int)settings.Look.Theme;
+        set => SetProperty((int)settings.Look.Theme, value, settings.Look, (look, newValue) => look.Theme = (LookTheme)newValue);
+    }
+
+    public int MainColourIndex
+    {
+        get => (int)settings.Look.MainColour;
+        set => SetProperty((int)settings.Look.MainColour, value, settings.Look, (look, newValue) => look.MainColour = (LookColour)newValue);
+    }
+
+    public int MotionIndex
+    {
+        get => (int)settings.Look.Motion;
+        set => SetProperty((int)settings.Look.Motion, value, settings.Look, (look, newValue) => look.Motion = (LookMotion)newValue);
+    }
+
+    /// <summary>True for a change of the look: it is the person's own, so it is not a change of the preset and not a change of the results.</summary>
+    public static bool IsLookProperty(string? propertyName) =>
+        propertyName is nameof(ThemeIndex) or nameof(MainColourIndex) or nameof(MotionIndex);
 }

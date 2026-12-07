@@ -41,6 +41,8 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultLibrary => ResultSentences.Library(Current.Library);
 
+    public string ResultLook => ResultSentences.Look(Current.Look, AppLook.WindowsIsDark, AppLook.WindowsAnimates);
+
     // ----- Why a setting is greyed ("" when it is not) -----
 
     public string PartRulesReason => owner.PartRulesAreUsed ? "" : "Not used by Every N beats: its parts are as short as asked.";
