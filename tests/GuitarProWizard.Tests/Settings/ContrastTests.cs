@@ -137,6 +137,11 @@ public class ContrastTests
         yield return ("primary text on a chip", Flat(theme.TextPrimary, control), control, text);
         yield return ("accent text on the drop zone", accent, Over(accent, 0.08, card), text);
 
+        // The red button of a question that removes files: the "on accent" text on the critical fill, in every state (it sits on the window).
+        yield return ("danger button text", onAccent, theme.Critical.Colour, text);
+        yield return ("danger button text, hovered", onAccent, Over(theme.Critical, LookChoices.HoverStrength, window), text);
+        yield return ("danger button text, pressed", onAccent, Over(theme.Critical, LookChoices.PressedStrength, window), text);
+
         // Status pills (12 px text).
         yield return ("Done pill", theme.Success.Colour, Flat(theme.SuccessBackground, card), text);
         yield return ("Check pill", theme.Caution.Colour, Flat(theme.CautionBackground, card), text);
