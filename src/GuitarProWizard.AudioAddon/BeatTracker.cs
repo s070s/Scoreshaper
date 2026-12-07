@@ -4,10 +4,9 @@
 // aggregate) with feature.tempogram (windowed autocorrelation of the onset strength, normalised by its maximum),
 // core.autocorrelate, util.localmax, util.normalize and convert.tempo_frequencies; onset.onset_strength comes from
 // OnsetDetector (with the median over the bands, as beat_track asks for).
-namespace GuitarProWizard.AudioAddon;
+using GuitarProWizard.Core.Audio;
 
-/// <summary>One way to count the beats: its tempo and the beat times in seconds.</summary>
-public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> BeatSeconds);
+namespace GuitarProWizard.AudioAddon;
 
 /// <summary>
 /// The beats found, the tempo read from them (60 / the median gap, as the research did), and the half and double tempo
@@ -41,17 +40,17 @@ public static class BeatTracker
     private static readonly double[] TrimWindow = [0, 0.5, 1, 0.5, 0];
 
     /// <summary>Finds the beats of a mono signal.</summary>
-    public static BeatResult Track(float[] samples, int sampleRate)
+    public static BeatResult Track(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        double[] strength = OnsetDetector.OnsetStrength(samples, sampleRate, useMedian: true);
+        double[] strength = OnsetDetector.OnsetStrength(samples, sampleRate, useMedian: true, cancellation);
         if (!strength.Any(value => value != 0))
         {
             return BeatResult.None;
         }
 
         double frameRate = (double)sampleRate / HopLength;
-        double estimate = EstimateTempo(strength, sampleRate);
-        int[] frames = BeatFrames(strength, estimate, frameRate);
+        double estimate = EstimateTempo(strength, sampleRate, cancellation);
+        int[] frames = BeatFrames(strength, estimate, frameRate, cancellation);
         double[] beatSeconds = [.. frames.Select(frame => (double)frame * HopLength / sampleRate)];
         return Describe(beatSeconds, estimate);
     }
@@ -83,10 +82,10 @@ public static class BeatTracker
     }
 
     // feature.tempo: the mean tempogram weighted by a log-normal prior around 120 bpm, below 320 bpm.
-    private static double EstimateTempo(double[] strength, int sampleRate)
+    private static double EstimateTempo(double[] strength, int sampleRate, CancellationToken cancellation)
     {
         int windowLength = (int)Math.Floor(AutocorrelationSeconds * sampleRate / HopLength);
-        double[] meanCorrelation = MeanTempogram(strength, windowLength);
+        double[] meanCorrelation = MeanTempogram(strength, windowLength, cancellation);
         int firstAllowedLag = 1;
         while (BeatsPerMinute(firstAllowedLag, sampleRate) >= MaxBpm)
         {
@@ -114,7 +113,7 @@ public static class BeatTracker
 
     // feature.tempogram averaged over time: each frame is the onset strength in a Hann window (centred, with the ends
     // ramped down to 0), its autocorrelation divided by its maximum.
-    private static double[] MeanTempogram(double[] strength, int windowLength)
+    private static double[] MeanTempogram(double[] strength, int windowLength, CancellationToken cancellation)
     {
         int edge = windowLength / 2;
         double[] padded = RampPad(strength, edge);
@@ -123,6 +122,7 @@ public static class BeatTracker
         double[] mean = new double[windowLength];
         for (int frame = 0; frame < strength.Length; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             double[] correlation = Autocorrelate(padded, frame, window, fftSize);
             double largest = correlation.Max(Math.Abs);
             double divisor = largest < Tiny ? 1 : largest;
@@ -172,11 +172,11 @@ public static class BeatTracker
     }
 
     // __beat_tracker: the beat frames for a tempo.
-    private static int[] BeatFrames(double[] strength, double bpm, double frameRate)
+    private static int[] BeatFrames(double[] strength, double bpm, double frameRate, CancellationToken cancellation)
     {
         int framesPerBeat = (int)Math.Round(frameRate * SecondsPerMinute / bpm);
         double[] localScore = LocalScore(Normalise(strength), framesPerBeat);
-        (int[] backlink, double[] cumulative) = FollowBeats(localScore, framesPerBeat);
+        (int[] backlink, double[] cumulative) = FollowBeats(localScore, framesPerBeat, cancellation);
 
         bool[] isBeat = new bool[strength.Length];
         for (int frame = LastBeat(cumulative); frame >= 0; frame = backlink[frame])
@@ -217,7 +217,7 @@ public static class BeatTracker
     }
 
     // __beat_track_dp: the best earlier beat for every frame, penalising gaps that differ from one beat (in log scale).
-    private static (int[] Backlink, double[] Cumulative) FollowBeats(double[] localScore, int framesPerBeat)
+    private static (int[] Backlink, double[] Cumulative) FollowBeats(double[] localScore, int framesPerBeat, CancellationToken cancellation)
     {
         double firstBeatThreshold = FirstBeatShare * localScore.Max();
         int[] backlink = new int[localScore.Length];
@@ -229,6 +229,7 @@ public static class BeatTracker
         int farthest = (2 * framesPerBeat) + 1;
         for (int frame = 0; frame < localScore.Length; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             double bestScore = double.NegativeInfinity;
             int bestLocation = -1;
             for (int location = frame - nearest; location > frame - farthest && location >= 0; location--)

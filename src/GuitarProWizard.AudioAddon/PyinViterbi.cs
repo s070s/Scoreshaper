@@ -36,10 +36,16 @@ public static class PyinViterbi
     }
 
     /// <summary>The pitch track of the candidates, as librosa.pyin returns it.</summary>
-    public static PitchTrack Track(PyinCandidates candidates)
+    public static PitchTrack Track(PyinCandidates candidates, CancellationToken cancellation = default)
     {
-        double[][] logObservations = candidates.Frames.Select(frame => LogObservation(frame, candidates.BinCount)).ToArray();
-        int[] states = Decode(logObservations, candidates.BinCount, BandHalfWidth(candidates), SwitchProbability, MinTransitionProbability);
+        double[][] logObservations = new double[candidates.Frames.Length][];
+        for (int frame = 0; frame < logObservations.Length; frame++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            logObservations[frame] = LogObservation(candidates.Frames[frame], candidates.BinCount);
+        }
+
+        int[] states = Decode(logObservations, candidates.BinCount, BandHalfWidth(candidates), SwitchProbability, MinTransitionProbability, cancellation);
 
         double[] hertz = new double[states.Length];
         bool[] voiced = new bool[states.Length];
@@ -73,7 +79,7 @@ public static class PyinViterbi
     /// 1 - <paramref name="switchProbability"/>. Moves with a chance below <paramref name="minTransitionProbability"/> are not
     /// considered (outside the band the chance is 0).
     /// </summary>
-    public static int[] Decode(double[][] logObservations, int binCount, int halfWidth, double switchProbability, double minTransitionProbability)
+    public static int[] Decode(double[][] logObservations, int binCount, int halfWidth, double switchProbability, double minTransitionProbability, CancellationToken cancellation = default)
     {
         int stateCount = StateKinds * binCount;
         int frameCount = logObservations.Length;
@@ -95,6 +101,7 @@ public static class PyinViterbi
         ushort[][] pointers = new ushort[frameCount][];
         for (int frame = 1; frame < frameCount; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             pointers[frame] = new ushort[stateCount];
             for (int kind = 0; kind < StateKinds; kind++)
             {

@@ -16,8 +16,29 @@ public enum AudioKind
 /// <param name="AfterBend">True for a note that follows a bend or slide, which may be an extra note.</param>
 public sealed record FoundNote(int Pitch, double StartSeconds, double EndSeconds, bool Sure, int HeardAsPitch, bool AfterBend);
 
-/// <summary>What a finished job returns: the notes (drum hits use General MIDI drum numbers), the beat times and the tempo.</summary>
-public sealed record AudioJobResult(IReadOnlyList<FoundNote> Notes, IReadOnlyList<double> BeatSeconds, double TempoBeatsPerMinute);
+/// <summary>One way to count the beats: its tempo and the beat times in seconds.</summary>
+public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> BeatSeconds);
+
+/// <summary>
+/// What a finished job returns: the notes (drum hits use General MIDI drum numbers), the beat times and the tempo, and the
+/// half and double tempo with their beats as ready alternatives for the Half / Double fix.
+/// </summary>
+public sealed record AudioJobResult(
+    IReadOnlyList<FoundNote> Notes,
+    IReadOnlyList<double> BeatSeconds,
+    double TempoBeatsPerMinute,
+    TempoChoice HalfTempo,
+    TempoChoice DoubleTempo);
+
+/// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
+public static class AudioStepNames
+{
+    public const string Reading = "Reading the file";
+    public const string Beats = "Finding the beat and tempo";
+    public const string Notes = "Finding the notes";
+    public const string CrossCheck = "Checking the notes a second way";
+    public const string DrumHits = "Finding the drum hits";
+}
 
 /// <summary>One line of the job's progress: a step, whether it is done, how long it took, a short result and the time left overall.</summary>
 /// <param name="Result">A short result such as "96 bpm, 4/4", or "" while the step runs.</param>
@@ -30,7 +51,7 @@ public sealed record AudioStep(string Name, bool Done, TimeSpan Elapsed, string 
 /// </summary>
 public interface IAudioAddon
 {
-    /// <summary>The version of this contract the add-on was built for, so the app can refuse an add-on it does not understand.</summary>
+    /// <summary>The version of this contract the add-on was built for (<see cref="AudioContract.Version"/>), so the app can refuse an add-on it does not understand.</summary>
     int ContractVersion { get; }
 
     /// <summary>
@@ -38,6 +59,12 @@ public interface IAudioAddon
     /// whose message is one plain sentence; a cancelled token ends the job with an <see cref="OperationCanceledException"/>.
     /// </summary>
     AudioJobResult Transcribe(string path, AudioKind kind, IProgress<AudioStep> progress, CancellationToken cancellation);
+}
+
+/// <summary>The contract's version: 1 is the first (the job result carries the half and double tempo); raise it with every change.</summary>
+public static class AudioContract
+{
+    public const int Version = 1;
 }
 
 /// <summary>The plain sentences a musician reads when a sound file cannot be read.</summary>
@@ -49,4 +76,6 @@ public static class AudioFailures
     public const string Damaged = "This sound file is damaged or empty and cannot be read. Export or download it again.";
 
     public const string UnknownFormat = "ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file.";
+
+    public const string Unexpected = "Something went wrong while listening to this sound file. Try again, or export the file again.";
 }

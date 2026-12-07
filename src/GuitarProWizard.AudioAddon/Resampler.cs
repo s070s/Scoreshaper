@@ -14,8 +14,14 @@ public static class Resampler
     private const double CutoffShare = 1 - (TransitionShare / 2); // the middle of that fall
     private const double BesselConvergence = 1e-12;
 
+    // An odd rate pair (44,101 -> 22,050) needs one filter per phase, up to 22,050 of them. Above this many phases the
+    // filters are built for this many evenly spaced positions only and the two nearest are blended (linear interpolation:
+    // the error is about 4e-6 of the signal, 108 dB down), so the table stays a few MB for any pair.
+    private const int MaxExactPhases = 1024;
+    private const int CancellationCheckSamples = 4096;
+
     /// <summary>The samples at <paramref name="outputRate"/>; the same array content when the rates are equal.</summary>
-    public static float[] Resample(float[] input, int inputRate, int outputRate)
+    public static float[] Resample(float[] input, int inputRate, int outputRate, CancellationToken cancellation = default)
     {
         if (inputRate <= 0 || outputRate <= 0)
         {
@@ -31,17 +37,36 @@ public static class Resampler
         // outputRate / gcd outputs, so the filter is worked out once per fraction ("phase") and reused.
         int divisor = (int)GreatestCommonDivisor(inputRate, outputRate);
         int phaseCount = outputRate / divisor;
+        bool interpolate = phaseCount > MaxExactPhases;
+        int tablePhases = interpolate ? MaxExactPhases : phaseCount;
         double cutoff = CutoffShare * 0.5 * Math.Min(inputRate, outputRate) / inputRate; // cycles per input sample
         int halfLength = HalfLength(inputRate, outputRate);
-        double[][] filters = Enumerable.Range(0, phaseCount).Select(phase => BuildFilter(cutoff, halfLength, (double)phase / phaseCount)).ToArray();
+
+        // When interpolating, one more filter (for the position one input sample on) closes the last gap.
+        int filterCount = interpolate ? tablePhases + 1 : tablePhases;
+        double[][] filters = Enumerable.Range(0, filterCount).Select(phase => BuildFilter(cutoff, halfLength, (double)phase / tablePhases)).ToArray();
 
         float[] output = new float[(int)((long)input.Length * outputRate / inputRate)];
         for (int index = 0; index < output.Length; index++)
         {
+            if (index % CancellationCheckSamples == 0)
+            {
+                cancellation.ThrowIfCancellationRequested();
+            }
+
             long numerator = (long)index * inputRate;
             int centre = (int)(numerator / outputRate);
-            int phase = (int)(numerator % outputRate / divisor);
-            output[index] = ApplyFilter(input, centre, halfLength, filters[phase]);
+            long remainder = numerator % outputRate;
+            if (!interpolate)
+            {
+                double[] exact = filters[(int)(remainder / divisor)];
+                output[index] = ApplyFilter(input, centre, halfLength, exact, exact, 0);
+                continue;
+            }
+
+            double position = (double)remainder / outputRate * tablePhases;
+            int lower = (int)position;
+            output[index] = ApplyFilter(input, centre, halfLength, filters[lower], filters[lower + 1], position - lower);
         }
 
         return output;
@@ -76,8 +101,9 @@ public static class Resampler
         return weights;
     }
 
+    // The weights are those of <paramref name="weights"/> plus <paramref name="mix"/> (0 to 1) of the way to <paramref name="nextWeights"/>.
     // Outside the signal the input counts as silence.
-    private static float ApplyFilter(float[] input, int centre, int halfLength, double[] weights)
+    private static float ApplyFilter(float[] input, int centre, int halfLength, double[] weights, double[] nextWeights, double mix)
     {
         double sum = 0;
         int first = centre - halfLength + 1;
@@ -86,7 +112,7 @@ public static class Resampler
             int position = first + tap;
             if (position >= 0 && position < input.Length)
             {
-                sum += weights[tap] * input[position];
+                sum += (weights[tap] + (mix * (nextWeights[tap] - weights[tap]))) * input[position];
             }
         }
 

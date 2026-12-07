@@ -32,9 +32,9 @@ public static class OnsetDetector
     private const double LogStartMel = LogStartHertz / LinearHertzPerMel;
 
     /// <summary>The frames (of hop <see cref="HopLength"/>) where a note starts.</summary>
-    public static List<int> FindOnsetFrames(float[] samples, int sampleRate)
+    public static List<int> FindOnsetFrames(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        return PickOnsetFrames(OnsetStrength(samples, sampleRate), sampleRate, HopLength, Delta);
+        return PickOnsetFrames(OnsetStrength(samples, sampleRate, cancellation: cancellation), sampleRate, HopLength, Delta);
     }
 
     /// <summary>
@@ -58,8 +58,8 @@ public static class OnsetDetector
     /// onset_strength(y=...) with a hop of <see cref="HopLength"/>: the mean over the bands, or the median (what beat_track asks for)
     /// when <paramref name="useMedian"/> is true.
     /// </summary>
-    public static double[] OnsetStrength(float[] samples, int sampleRate, bool useMedian = false) =>
-        SpectralFlux(MelDecibels(samples, sampleRate), HopLength, useMedian);
+    public static double[] OnsetStrength(float[] samples, int sampleRate, bool useMedian = false, CancellationToken cancellation = default) =>
+        SpectralFlux(MelDecibels(samples, sampleRate, cancellation), HopLength, useMedian);
 
     /// <summary>
     /// onset_strength(S=...): the positive change of a log spectrogram (indexed [frame][band]) from one frame to the next,
@@ -94,7 +94,7 @@ public static class OnsetDetector
     }
 
     // librosa.feature.melspectrogram (power 2) then power_to_db(ref=1, amin=1e-10, top_db=80); indexed [frame][band].
-    private static double[][] MelDecibels(float[] samples, int sampleRate)
+    private static double[][] MelDecibels(float[] samples, int sampleRate, CancellationToken cancellation)
     {
         double[][] filters = MelFilters(sampleRate);
         int frameCount = FrameCount(samples.Length, HopLength);
@@ -103,6 +103,7 @@ public static class OnsetDetector
         double loudest = double.NegativeInfinity;
         for (int frame = 0; frame < frameCount; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             FillPowerSpectrum(samples, frame, HopLength, power);
             decibels[frame] = new double[MelBandCount];
             for (int band = 0; band < MelBandCount; band++)

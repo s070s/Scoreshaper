@@ -30,9 +30,9 @@ public static class DrumOnsets
     private sealed record DrumBand(int Pitch, double LowHertz, double HighHertz);
 
     /// <summary>The drum hits of a mono signal, by start time.</summary>
-    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate)
+    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        double[][][] bandMagnitudes = BandMagnitudes(samples, sampleRate); // [band][frame][bin]
+        double[][][] bandMagnitudes = BandMagnitudes(samples, sampleRate, cancellation); // [band][frame][bin]
         var hits = new List<FoundNote>();
         for (int band = 0; band < Bands.Length; band++)
         {
@@ -48,7 +48,7 @@ public static class DrumOnsets
     }
 
     // The stft magnitudes of the bins of each band, frame by frame, so the whole spectrogram is never kept.
-    private static double[][][] BandMagnitudes(float[] samples, int sampleRate)
+    private static double[][][] BandMagnitudes(float[] samples, int sampleRate, CancellationToken cancellation)
     {
         int[][] binsOfBand = Bands.Select(band => BinsBetween(band, sampleRate)).ToArray();
         int frameCount = OnsetDetector.FrameCount(samples.Length, HopLength);
@@ -56,6 +56,7 @@ public static class DrumOnsets
         double[] power = new double[(OnsetDetector.FrameLength / 2) + 1];
         for (int frame = 0; frame < frameCount; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             OnsetDetector.FillPowerSpectrum(samples, frame, HopLength, power);
             for (int band = 0; band < Bands.Length; band++)
             {

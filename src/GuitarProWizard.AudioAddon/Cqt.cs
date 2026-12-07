@@ -16,7 +16,7 @@ public static class Cqt
     /// The magnitude of the constant-Q transform, indexed [bin][frame]. Bin 0 is <paramref name="lowestHertz"/>, each bin is
     /// 1 / <paramref name="binsPerOctave"/> octave higher; frame f is centred on sample f * <paramref name="hopLength"/>.
     /// </summary>
-    public static double[][] Magnitudes(float[] samples, int sampleRate, int hopLength, double lowestHertz, int binCount, int binsPerOctave)
+    public static double[][] Magnitudes(float[] samples, int sampleRate, int hopLength, double lowestHertz, int binCount, int binsPerOctave, CancellationToken cancellation = default)
     {
         double[] frequencies = Enumerable.Range(0, binCount).Select(bin => lowestHertz * Math.Pow(2, (double)bin / binsPerOctave)).ToArray();
         double quality = 1 / RelativeBandwidth(binsPerOctave);
@@ -43,14 +43,15 @@ public static class Cqt
             int firstBin = Math.Max(0, endBin - binsPerOctave);
             double[] octaveFrequencies = frequencies[firstBin..endBin];
             SparseFilter[] filters = BuildFilters(octaveFrequencies, octaveRate, quality, Math.Sqrt(sampleRate / octaveRate), out int fftSize);
-            octaves.Add((firstBin, Respond(octaveSamples, fftSize, octaveHop, filters)));
+            cancellation.ThrowIfCancellationRequested();
+            octaves.Add((firstBin, Respond(octaveSamples, fftSize, octaveHop, filters, cancellation)));
 
             bool isLastOctave = octave == octaveCount - 1;
             if (!isLastOctave && octaveHop % 2 == 0 && frequencies[firstBin - 1] <= octaveRate / DownsampleRatio)
             {
                 octaveHop /= 2;
                 octaveRate /= 2;
-                octaveSamples = HalveRate(octaveSamples);
+                octaveSamples = HalveRate(octaveSamples, cancellation);
             }
         }
 
@@ -98,10 +99,10 @@ public static class Cqt
     }
 
     // audio.resample(y, orig_sr=2, target_sr=1, scale=True): ceil(n / 2) samples, louder by sqrt(2).
-    private static float[] HalveRate(float[] samples)
+    private static float[] HalveRate(float[] samples, CancellationToken cancellation)
     {
         float[] padded = samples.Length % 2 == 0 ? samples : [.. samples, 0f];
-        float[] halved = Resampler.Resample(padded, 2, 1);
+        float[] halved = Resampler.Resample(padded, 2, 1, cancellation);
         for (int index = 0; index < halved.Length; index++)
         {
             halved[index] *= (float)ResampleGain;
@@ -165,7 +166,7 @@ public static class Cqt
     }
 
     // __cqt_response: an unwindowed, zero-padded, centred STFT, each frame multiplied with every filter; returns [filter][frame].
-    private static double[][] Respond(float[] samples, int fftSize, int hopLength, SparseFilter[] filters)
+    private static double[][] Respond(float[] samples, int fftSize, int hopLength, SparseFilter[] filters, CancellationToken cancellation)
     {
         int frameCount = 1 + (samples.Length / hopLength);
         double[][] rows = filters.Select(_ => new double[frameCount]).ToArray();
@@ -173,6 +174,7 @@ public static class Cqt
         double[] imaginary = new double[fftSize];
         for (int frame = 0; frame < frameCount; frame++)
         {
+            cancellation.ThrowIfCancellationRequested();
             int start = (frame * hopLength) - (fftSize / 2);
             for (int position = 0; position < fftSize; position++)
             {

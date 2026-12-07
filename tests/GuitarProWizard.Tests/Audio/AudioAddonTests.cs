@@ -1,0 +1,234 @@
+using System.Diagnostics;
+using GuitarProWizard.AudioAddon;
+using GuitarProWizard.Core.Audio;
+using NAudio.Wave;
+using Xunit.Abstractions;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>The add-on's job: its steps and progress, Stop, the plain error sentence and the resampler at an odd rate. Sounds are made in the test.</summary>
+public sealed class AudioAddonTests : IDisposable
+{
+    private const int FileRate = 22050;
+    private const int LongFileRate = 44100;
+    private const double ShortSeconds = 8;
+    private const double MidSeconds = 20;
+    private const double LongSeconds = 300; // five minutes
+    private const double NoteSeconds = 0.5;
+    private const double HitSeconds = 0.25;
+    private const double Amplitude = 0.5;
+
+    // Stop must end the job this fast after the token is cancelled (FR-003).
+    private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(1);
+
+    private const int OddRate = 44101;
+    private const double OddRateSeconds = 1;
+    private const double MaxSampleError = 1e-3;
+    private const long MaxOddRateTableBytes = 8_000_000; // one exact filter per phase would need about 50 MB
+
+    private readonly string folder = Path.Combine(Path.GetTempPath(), "claude", "audio-addon-tests-" + Guid.NewGuid().ToString("N"));
+
+    private readonly ITestOutputHelper output;
+
+    public AudioAddonTests(ITestOutputHelper output)
+    {
+        this.output = output;
+        Directory.CreateDirectory(folder);
+    }
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    [Fact]
+    public void SingleNotes_RunsTheStepsInOrderWithProgress()
+    {
+        var steps = new List<AudioStep>();
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None);
+
+        string[] expected = [AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.Notes, AudioStepNames.CrossCheck];
+        AssertStepsInOrder(steps, expected);
+        Assert.NotEmpty(result.Notes);
+        Assert.NotEmpty(result.BeatSeconds);
+        Assert.Equal(result.TempoBeatsPerMinute / 2, result.HalfTempo.BeatsPerMinute, precision: 6);
+        Assert.Equal(result.TempoBeatsPerMinute * 2, result.DoubleTempo.BeatsPerMinute, precision: 6);
+        Assert.EndsWith(" bpm", steps.First(step => step.Done && step.Name == AudioStepNames.Beats).Result);
+        Assert.EndsWith(" so far", steps.First(step => step.Done && step.Name == AudioStepNames.Notes).Result);
+    }
+
+    [Fact]
+    public void Drums_RunsTheStepsInOrderWithProgress()
+    {
+        var steps = new List<AudioStep>();
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(MakeClicks(ShortSeconds), AudioKind.Drums, new RecordingProgress(steps), CancellationToken.None);
+
+        AssertStepsInOrder(steps, [AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.DrumHits]);
+        Assert.NotEmpty(result.Notes);
+        Assert.EndsWith(" drum hits", steps.First(step => step.Done && step.Name == AudioStepNames.DrumHits).Result);
+    }
+
+    [Fact]
+    public void ContractVersion_IsTheContractsVersion() =>
+        Assert.Equal(AudioContract.Version, new AudioAddonJob().ContractVersion);
+
+    [Fact]
+    public void DamagedFile_GivesOnePlainSentence()
+    {
+        string path = Path.Combine(folder, "damaged.wav");
+        File.WriteAllBytes(path, [.. Enumerable.Range(0, 200).Select(value => (byte)(value * 7))]);
+
+        var error = Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat });
+    }
+
+    [Fact]
+    public void MissingFile_GivesOnePlainSentence()
+    {
+        string path = Path.Combine(folder, "missing.wav");
+
+        var error = Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Bass, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Contains("missing.wav", error.Message);
+    }
+
+    [Fact]
+    public void Stop_WhileReadingALongFile_EndsWithinASecond()
+    {
+        string path = MakeTones(LongSeconds, LongFileRate);
+
+        AssertStopsQuickly(path, AudioKind.Guitar, stopAtStep: AudioStepNames.Reading, delay: TimeSpan.FromMilliseconds(300));
+    }
+
+    [Theory]
+    [InlineData(AudioStepNames.Beats, AudioKind.Guitar)]
+    [InlineData(AudioStepNames.Notes, AudioKind.Bass)]
+    [InlineData(AudioStepNames.CrossCheck, AudioKind.Voice)]
+    [InlineData(AudioStepNames.DrumHits, AudioKind.Drums)]
+    public void Stop_InEachStep_EndsWithinASecond(string stopAtStep, AudioKind kind)
+    {
+        string path = kind == AudioKind.Drums ? MakeClicks(MidSeconds) : MakeTones(MidSeconds, FileRate);
+
+        AssertStopsQuickly(path, kind, stopAtStep, delay: TimeSpan.FromMilliseconds(200));
+    }
+
+    [Fact]
+    public void OddSampleRate_ResamplesCorrectlyWithABoundedTable()
+    {
+        float[] input = Sine(1000, OddRate, OddRateSeconds);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        float[] output = Resampler.Resample(input, OddRate, AudioFile.SampleRate);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        float[] expected = Sine(1000, AudioFile.SampleRate, OddRateSeconds);
+        Assert.Equal((int)((long)input.Length * AudioFile.SampleRate / OddRate), output.Length);
+        int edge = AudioFile.SampleRate / 10;
+        for (int index = edge; index < output.Length - edge; index++)
+        {
+            Assert.InRange(Math.Abs(output[index] - expected[index]), 0, MaxSampleError);
+        }
+
+        Assert.InRange(allocated, 0, MaxOddRateTableBytes);
+    }
+
+    // Cancels when the step starts plus the delay, then measures how long the job takes to end.
+    private void AssertStopsQuickly(string path, AudioKind kind, string stopAtStep, TimeSpan delay)
+    {
+        string[] filesBefore = Directory.GetFileSystemEntries(folder);
+        using var cancellation = new CancellationTokenSource();
+        long cancelledAt = 0;
+        using CancellationTokenRegistration registration = cancellation.Token.Register(() => cancelledAt = Stopwatch.GetTimestamp());
+        var progress = new RecordingProgress([], step =>
+        {
+            if (step.Name == stopAtStep && !step.Done)
+            {
+                cancellation.CancelAfter(delay);
+            }
+        });
+
+        Assert.Throws<OperationCanceledException>(() => new AudioAddonJob().Transcribe(path, kind, progress, cancellation.Token));
+        TimeSpan latency = Stopwatch.GetElapsedTime(cancelledAt);
+
+        output.WriteLine($"Stop in '{stopAtStep}': ended {latency.TotalMilliseconds:F0} ms after the cancel.");
+        Assert.NotEqual(0, cancelledAt); // the job was still running when the stop came
+        Assert.True(latency < StopLimit, $"Stop took {latency.TotalSeconds:F2} s in step '{stopAtStep}'.");
+        Assert.Equal(filesBefore.Order(), Directory.GetFileSystemEntries(folder).Order());
+    }
+
+    private static void AssertStepsInOrder(List<AudioStep> steps, string[] expectedNames)
+    {
+        Assert.Equal(expectedNames, steps.Where(step => step.Done).Select(step => step.Name));
+        Assert.Equal(expectedNames.Length * 2, steps.Count);
+        for (int index = 0; index < steps.Count; index += 2)
+        {
+            Assert.False(steps[index].Done);
+            Assert.True(steps[index + 1].Done);
+            Assert.Equal(steps[index].Name, steps[index + 1].Name);
+            Assert.NotNull(steps[index].TimeLeft);
+            Assert.NotEqual(string.Empty, steps[index + 1].Result);
+            Assert.True(steps[index + 1].Elapsed >= TimeSpan.Zero);
+        }
+
+        Assert.Equal(TimeSpan.Zero, steps[^1].TimeLeft);
+    }
+
+    // A sequence of notes of a steady pitch each, rising and falling, written as a mono WAV file.
+    private string MakeTones(double seconds, int rate)
+    {
+        float[] samples = new float[(int)(seconds * rate)];
+        int perNote = (int)(NoteSeconds * rate);
+        for (int index = 0; index < samples.Length; index++)
+        {
+            double hertz = 110 * Math.Pow(2, (index / perNote % 12) / 12.0);
+            samples[index] = (float)(Amplitude * Math.Sin(2 * Math.PI * hertz * index / rate));
+        }
+
+        return WriteWav(samples, rate);
+    }
+
+    // Short bursts of noise at a steady beat, as stand-in drum hits.
+    private string MakeClicks(double seconds)
+    {
+        float[] samples = new float[(int)(seconds * FileRate)];
+        int perHit = (int)(HitSeconds * FileRate);
+        var random = new Random(1);
+        for (int index = 0; index < samples.Length; index++)
+        {
+            int into = index % perHit;
+            double fade = Math.Exp(-into / (0.01 * FileRate));
+            samples[index] = (float)(Amplitude * fade * ((random.NextDouble() * 2) - 1));
+        }
+
+        return WriteWav(samples, FileRate);
+    }
+
+    private string WriteWav(float[] samples, int rate)
+    {
+        string path = Path.Combine(folder, $"sound-{Guid.NewGuid():N}.wav");
+        using var writer = new WaveFileWriter(path, new WaveFormat(rate, 16, 1));
+        writer.WriteSamples(samples, 0, samples.Length);
+        return path;
+    }
+
+    private static float[] Sine(double hertz, int rate, double seconds)
+    {
+        float[] samples = new float[(int)(seconds * rate)];
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] = (float)(Amplitude * Math.Sin(2 * Math.PI * hertz * index / rate));
+        }
+
+        return samples;
+    }
+
+    // Progress<T> posts to another thread; this one records at once, in order.
+    private sealed class RecordingProgress(List<AudioStep> steps, Action<AudioStep>? onStep = null) : IProgress<AudioStep>
+    {
+        public void Report(AudioStep value)
+        {
+            steps.Add(value);
+            onStep?.Invoke(value);
+        }
+    }
+}

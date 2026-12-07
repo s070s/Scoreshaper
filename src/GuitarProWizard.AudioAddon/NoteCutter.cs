@@ -31,10 +31,11 @@ public static class NoteCutter
     private readonly record struct Segment(int Pitch, int StartFrame, int EndFrame);
 
     /// <summary>Finds the notes of a mono signal: pitch candidates, the Viterbi path, the onsets, then the cut.</summary>
-    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, PitchRange range)
+    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, PitchRange range, CancellationToken cancellation = default)
     {
-        PyinCandidates candidates = Pyin.FindCandidates(samples, sampleRate, range, HopLength);
-        return Cut(PyinViterbi.Track(candidates), OnsetFrames(samples, sampleRate));
+        PyinCandidates candidates = Pyin.FindCandidates(samples, sampleRate, range, HopLength, cancellation);
+        PitchTrack track = PyinViterbi.Track(candidates, cancellation);
+        return Cut(track, OnsetFrames(samples, sampleRate, cancellation));
     }
 
     /// <summary>
@@ -66,9 +67,9 @@ public static class NoteCutter
     }
 
     // The track frame of each onset: the first frame at or after its time (numpy.searchsorted), found in whole samples.
-    private static List<int> OnsetFrames(float[] samples, int sampleRate)
+    private static List<int> OnsetFrames(float[] samples, int sampleRate, CancellationToken cancellation)
     {
-        return OnsetDetector.FindOnsetFrames(samples, sampleRate)
+        return OnsetDetector.FindOnsetFrames(samples, sampleRate, cancellation)
             .Select(onset => ((onset * OnsetDetector.HopLength) + HopLength - 1) / HopLength)
             .ToList();
     }

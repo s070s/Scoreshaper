@@ -26,14 +26,15 @@ public static class SpectrumNotes
     private static readonly int[] OvertoneSteps = [12, 19, 24];
 
     /// <summary>The notes of a mono signal.</summary>
-    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate)
+    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(LowestMidi), BinCount, BinsPerOctave));
+        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(LowestMidi), BinCount, BinsPerOctave, cancellation));
         double endSeconds = (double)samples.Length / sampleRate;
         var notes = new List<FoundNote>();
         var openNotes = new Dictionary<int, double>(); // bin -> start seconds
-        foreach (int onsetFrame in OnsetDetector.FindOnsetFrames(samples, sampleRate))
+        foreach (int onsetFrame in OnsetDetector.FindOnsetFrames(samples, sampleRate, cancellation))
         {
+            cancellation.ThrowIfCancellationRequested();
             double start = (double)(onsetFrame * OnsetDetector.HopLength) / sampleRate;
             int frame = FrameOf(start, sampleRate);
             int after = Math.Min(decibels[0].Length - 1, frame + FramesAfter);

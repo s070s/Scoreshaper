@@ -38,7 +38,7 @@ public static class Pyin
     public static int FrameCount(int sampleCount, int hopLength = HopLength) => 1 + (sampleCount / hopLength);
 
     /// <summary>Finds the candidates for every frame of <paramref name="samples"/>, searching only inside <paramref name="range"/>.</summary>
-    public static PyinCandidates FindCandidates(float[] samples, int sampleRate, PitchRange range, int hopLength = HopLength)
+    public static PyinCandidates FindCandidates(float[] samples, int sampleRate, PitchRange range, int hopLength = HopLength, CancellationToken cancellation = default)
     {
         double lowestHertz = range.LowestHertz;
         double highestHertz = range.HighestHertz;
@@ -51,7 +51,7 @@ public static class Pyin
         double[] betaProbabilities = BuildBetaProbabilities();
 
         PyinFrame[] frames = new PyinFrame[FrameCount(samples.Length, hopLength)];
-        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxThreads };
+        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxThreads, CancellationToken = cancellation };
         Parallel.For(0, frames.Length, options, index =>
         {
             double[] frameBuffer = new double[FrameLength];

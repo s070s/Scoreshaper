@@ -31,12 +31,13 @@ public static class AudioFile
 
     /// <summary>Decodes the whole file, mixes its channels to one and resamples it to <see cref="SampleRate"/>.</summary>
     /// <exception cref="InvalidDataException">The message is one plain sentence (see <see cref="AudioFailures"/>).</exception>
-    public static AudioSamples Read(string path)
+    /// <exception cref="OperationCanceledException">The token was cancelled; nothing is left behind (no temporary files are made).</exception>
+    public static AudioSamples Read(string path, CancellationToken cancellation = default)
     {
         using MediaFoundationReader reader = Open(path);
         try
         {
-            float[] samples = DecodeToMono(reader);
+            float[] samples = DecodeToMono(reader, cancellation);
             if (samples.Length == 0)
             {
                 throw new InvalidDataException(AudioFailures.Damaged);
@@ -78,7 +79,7 @@ public static class AudioFile
         }
     }
 
-    private static float[] DecodeToMono(MediaFoundationReader reader)
+    private static float[] DecodeToMono(MediaFoundationReader reader, CancellationToken cancellation)
     {
         ISampleProvider source = reader.ToSampleProvider();
         int channels = source.WaveFormat.Channels;
@@ -88,6 +89,7 @@ public static class AudioFile
         int count;
         while ((count = source.Read(buffer)) > 0)
         {
+            cancellation.ThrowIfCancellationRequested();
             for (int frame = 0; frame + channels <= count; frame += channels)
             {
                 float sum = 0;
@@ -100,6 +102,6 @@ public static class AudioFile
             }
         }
 
-        return Resampler.Resample([.. mono], source.WaveFormat.SampleRate, SampleRate);
+        return Resampler.Resample([.. mono], source.WaveFormat.SampleRate, SampleRate, cancellation);
     }
 }
