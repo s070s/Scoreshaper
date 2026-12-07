@@ -24,6 +24,8 @@
       <StackPanel>
         <TextBlock x:Name="HeadingText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock x:Name="BodyText" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <TextBox x:Name="InputBox" Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.Name="New name" />
+        <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
       </StackPanel>
     </Border>
     <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

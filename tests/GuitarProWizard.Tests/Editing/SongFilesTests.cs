@@ -89,6 +89,39 @@ public class SongFilesTests
         Assert.Equal([path], Directory.GetFiles(folder.Path));
     }
 
+    [Theory]
+    [InlineData("CON", "CON")]
+    [InlineData("nul.txt", "nul")]
+    [InlineData("com1", "com1")]
+    [InlineData(" lpt9 ", "lpt9")]
+    public void NameProblem_AReservedWindowsNameIsOneSentence(string name, string reserved)
+    {
+        Assert.Contains($"\"{reserved}\" is a name Windows keeps", SongFiles.NameProblem(name));
+        Assert.Equal("", SongFiles.NameProblem("console"));
+    }
+
+    [Fact]
+    public void Rename_AReservedNameChangesNothing()
+    {
+        using var folder = new TempFolder("files");
+        string path = SongFile(folder, "a.gp");
+
+        var change = Files([]).Rename(path, "aux");
+
+        Assert.Contains("keeps for itself", change.Problem);
+        Assert.Equal([path], Directory.GetFiles(folder.Path));
+    }
+
+    [Fact]
+    public void NewPathFor_KeepsTheFolderAndTheExtensionAndAddsTheEndingOnce()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "old.mid");
+        string expected = Path.Combine(Path.GetTempPath(), "new.mid");
+
+        Assert.Equal(expected, SongFiles.NewPathFor(path, " new "));
+        Assert.Equal(expected, SongFiles.NewPathFor(path, "new.MID"));
+    }
+
     [Fact]
     public void Rename_ATooLongPathIsOneSentence()
     {

@@ -31,6 +31,29 @@ public static class RecentSongs
         }
     }
 
+    /// <summary>A renamed song keeps its place in the recent and pinned lists under its new name; a song that had the new name before (it was replaced) is dropped.</summary>
+    public static void Rename(EditorSettings editor, string oldPath, string newPath)
+    {
+        string fullNewPath = Path.GetFullPath(newPath);
+        foreach (var list in new[] { editor.RecentSongs, editor.PinnedSongs })
+        {
+            bool hadOldName = list.Any(item => IsSame(item, oldPath));
+            list.RemoveAll(item => IsSame(item, fullNewPath) && !IsSame(item, oldPath));
+            int position = list.FindIndex(item => IsSame(item, oldPath));
+            if (hadOldName)
+            {
+                list[position] = fullNewPath;
+            }
+        }
+    }
+
+    /// <summary>A deleted song leaves the recent and pinned lists.</summary>
+    public static void Remove(EditorSettings editor, string path)
+    {
+        editor.RecentSongs.RemoveAll(item => IsSame(item, path));
+        editor.PinnedSongs.RemoveAll(item => IsSame(item, path));
+    }
+
     /// <summary>Forgets the recent songs; the pinned ones stay.</summary>
     public static void Clear(EditorSettings editor) => editor.RecentSongs.Clear();
 

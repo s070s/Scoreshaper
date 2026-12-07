@@ -21,8 +21,12 @@ public sealed record FileChange(string Problem, string Path);
 /// <param name="isDemo">The Demo edition never renames or deletes.</param>
 public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Func<string, bool>? hasRecycleBin = null, bool? isDemo = null)
 {
-    private const string DemoMessage = "The Demo does not rename or delete songs. The full version does.";
+    public const string DemoMessage = "The Demo does not rename or delete songs. The full version does.";
+    public const string MissingFileMessage = "The file is not there any more. Nothing was changed.";
     private const string NoRecycleBinMessage = "This drive has no Recycle Bin, so the file would be gone for good. Nothing was changed.";
+
+    private static readonly string[] ReservedNames =
+        ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
 
     private readonly Func<string, string> moveOldFile = moveToRecycleBin ?? RecycleBin.Move;
     private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
@@ -32,9 +36,8 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
     public FileChange Rename(string path, string newName, FileAnswers? answers = null)
     {
         answers ??= new FileAnswers();
-        string extension = Path.GetExtension(path);
-        string name = newName.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? newName[..^extension.Length] : newName;
-        string newPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? "", name.Trim() + extension);
+        string name = NameWithoutEnding(path, newName);
+        string newPath = NewPathFor(path, newName);
         string problem = demo ? DemoMessage : CheckRename(path, name, newPath);
         if (problem.Length == 0 && !SamePath(path, newPath) && File.Exists(newPath))
         {
@@ -59,7 +62,7 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
 
         if (!File.Exists(path))
         {
-            return "The file is not there any more. Nothing was changed.";
+            return MissingFileMessage;
         }
 
         bool hasBin = driveHasRecycleBin(path);
@@ -80,8 +83,38 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
     /// <summary>The arguments for explorer.exe that open the file's folder with the file selected.</summary>
     public static string ShowInFolder(string path) => $"/select,\"{Path.GetFullPath(path)}\"";
 
-    private static bool SamePath(string first, string second) =>
+    /// <summary>The path the song gets when renamed: the same folder, the typed name (an ending that matches is not added twice) and the song's own extension.</summary>
+    public static string NewPathFor(string path, string newName) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? "", NameWithoutEnding(path, newName).Trim() + Path.GetExtension(path));
+
+    /// <summary>"" when the typed name can be a song's name, otherwise one plain sentence (empty, a character a file name cannot have, a name Windows keeps for itself).</summary>
+    public static string NameProblem(string name)
+    {
+        string trimmed = name.Trim();
+        if (trimmed.Length == 0)
+        {
+            return "Type a name for the song.";
+        }
+
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return $"A name cannot have these characters: {SettingsValidator.InvalidCharactersText}, \\ or /.";
+        }
+
+        string firstPart = trimmed.Split('.')[0].TrimEnd();
+        return ReservedNames.Contains(firstPart, StringComparer.OrdinalIgnoreCase)
+            ? $"\"{firstPart}\" is a name Windows keeps for itself. Type another name."
+            : "";
+    }
+
+    public static bool SamePath(string first, string second) =>
         Path.GetFullPath(first).Equals(Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+
+    private static string NameWithoutEnding(string path, string newName)
+    {
+        string extension = Path.GetExtension(path);
+        return newName.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? newName[..^extension.Length] : newName;
+    }
 
     private static string LockedMessage(string path, string verb) =>
         $"The file \"{Path.GetFileName(path)}\" cannot be {verb}: it is read-only or open in another program. Nothing was changed.";
@@ -90,17 +123,13 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
     {
         if (!File.Exists(path))
         {
-            return "The file is not there any more. Nothing was changed.";
+            return MissingFileMessage;
         }
 
-        if (name.Trim().Length == 0)
+        string nameProblem = NameProblem(name);
+        if (nameProblem.Length > 0)
         {
-            return "Type a name for the song.";
-        }
-
-        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            return $"A name cannot have these characters: {SettingsValidator.InvalidCharactersText}, \\ or /.";
+            return nameProblem;
         }
 
         if (newPath.Length > DragMidi.LongestPath)

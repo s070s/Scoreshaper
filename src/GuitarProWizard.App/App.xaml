@@ -634,16 +634,23 @@
 
       <!--
         File tree (editor files panel): Style="{StaticResource FileTree}" on a TreeView. A row with children is a group with a chevron.
-        Rename and Delete show on hover and on keyboard focus; they raise FileTreeCommands.Rename and Delete on the row (add a CommandBinding on the tree).
+        Rename and Delete show on hover and on keyboard focus, on a song row only; they raise FileTreeCommands.Rename and Delete on the row (add a CommandBinding on the tree).
       -->
       <Style x:Key="FileTreeItem" TargetType="TreeViewItem">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Standard" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="TreeViewItem">
-              <StackPanel>
-                <Border x:Name="Row" Height="30" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border x:Name="PART_Header" Height="30" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="24" />
@@ -675,28 +682,32 @@
                     </StackPanel>
                   </Grid>
                 </Border>
-                <ItemsPresenter x:Name="Children" Margin="16,0,0,0" Visibility="Collapsed" />
-              </StackPanel>
+                <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="16,0,0,0" Visibility="Collapsed" />
+              </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="HasItems" Value="True">
                   <Setter TargetName="Chevron" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger Property="IsExpanded" Value="True">
-                  <Setter TargetName="Children" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                  <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                 </Trigger>
-                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                <Trigger SourceName="PART_Header" Property="IsMouseOver" Value="True">
+                  <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                   <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
                 </Trigger>
-                <Trigger SourceName="Row" Property="IsKeyboardFocusWithin" Value="True">
+                <Trigger SourceName="PART_Header" Property="IsKeyboardFocusWithin" Value="True">
                   <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True">
                   <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
-                  <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter TargetName="PART_Header" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                </Trigger>
+                <!-- A group row (it has rows under it) has no Rename or Delete; this comes last so it wins over hover and focus. -->
+                <Trigger Property="HasItems" Value="True">
+                  <Setter TargetName="Actions" Property="Visibility" Value="Collapsed" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
@@ -707,9 +718,18 @@
         </Setter>
       </Style>
 
+      <!--
+        Virtualizing: only the rows in view are built, so a folder with thousands of songs opens at once. The setters are on the tree and on each row (a group's songs
+        are the rows of its own panel), and the row template keeps the TreeViewItem parts PART_Header and ItemsHost. Standard mode, not Recycling: a tree with groups
+        builds every row in Recycling mode (measured). The tree needs a finite height when it is first measured (see FilesPanel in EditorView.xaml).
+      -->
       <Style x:Key="FileTree" TargetType="TreeView">
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Standard" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource FileTreeItem}" />
       </Style>
 

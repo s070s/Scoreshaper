@@ -14,11 +14,17 @@ public enum DialogButtonKind { Normal, Main, Danger }
 public sealed record DialogButton(
     string Text, DialogButtonKind Kind = DialogButtonKind.Normal, bool IsCancel = false, bool IsEnabled = true, Action<Button>? OnClick = null);
 
+/// <summary>A name field in the dialog: the text it starts with, and the check that gives "" or why a name does not do (the dialog then stays open).</summary>
+public sealed record DialogInput(string Text, Func<string, string> Check);
+
 /// <summary>The one dialog: a title, a text and verb buttons ("Move 20 files", "Cancel"). Esc always closes it.</summary>
 public partial class DialogWindow : Window
 {
-    public DialogWindow(string heading, string body, IReadOnlyList<DialogButton> buttons)
+    private readonly DialogInput? input;
+
+    public DialogWindow(string heading, string body, IReadOnlyList<DialogButton> buttons, DialogInput? input = null)
     {
+        this.input = input;
         InitializeComponent();
         Title = ProductInfo.Name;
         HeadingText.Text = heading;
@@ -28,15 +34,31 @@ public partial class DialogWindow : Window
         BodyText.Margin = heading.Length > 0 ? new Thickness(0, 8, 0, 0) : new Thickness(0);
         AddButtons(buttons);
         PreviewKeyDown += OnPreviewKeyDown;
+        if (input is not null)
+        {
+            InputBox.Text = input.Text;
+            InputBox.Visibility = Visibility.Visible;
+            Loaded += (sender, eventArgs) => FocusInput();
+        }
     }
 
     /// <summary>The button that closed the dialog; null when Esc or the window's close button did.</summary>
     public DialogButton? Clicked { get; private set; }
 
+    /// <summary>The text of the name field.</summary>
+    public string InputText => InputBox.Text.Trim();
+
+    private void FocusInput()
+    {
+        InputBox.Focus();
+        InputBox.SelectAll();
+    }
+
     private void AddButtons(IReadOnlyList<DialogButton> buttons)
     {
-        // Enter does the safe thing: Cancel when there is one, otherwise the main button.
-        DialogButton? defaultButton = buttons.FirstOrDefault(button => button.IsCancel) ?? buttons.FirstOrDefault(button => button.Kind == DialogButtonKind.Main);
+        // Enter does the safe thing: Cancel when there is one, otherwise the main button. With a name field Enter confirms the name.
+        DialogButton? mainButton = buttons.FirstOrDefault(button => button.Kind == DialogButtonKind.Main);
+        DialogButton? defaultButton = input is not null ? mainButton : buttons.FirstOrDefault(button => button.IsCancel) ?? mainButton;
         foreach (DialogButton dialogButton in buttons)
         {
             var button = new Button
@@ -67,6 +89,15 @@ public partial class DialogWindow : Window
         if (dialogButton.OnClick != null)
         {
             dialogButton.OnClick(button);
+            return;
+        }
+
+        string problem = input is not null && !dialogButton.IsCancel ? input.Check(InputBox.Text) : "";
+        if (problem.Length > 0)
+        {
+            ProblemText.Text = problem;
+            ProblemText.Visibility = Visibility.Visible;
+            FocusInput();
             return;
         }
 

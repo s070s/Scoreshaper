@@ -39,6 +39,40 @@ public class RecentSongsTests
     }
 
     [Fact]
+    public void Rename_KeepsThePlaceInBothListsAndDropsASongThatWasReplaced()
+    {
+        var editor = new EditorSettings();
+        foreach (string name in new[] { "a.gp", "b.gp", "c.gp" })
+        {
+            RecentSongs.Add(editor, Song(name));
+        }
+
+        RecentSongs.SetPinned(editor, Song("a.gp"), true);
+        RecentSongs.SetPinned(editor, Song("c.gp"), true);
+
+        RecentSongs.Rename(editor, Song("a.gp"), Song("c.gp"));
+
+        Assert.Equal([Song("b.gp"), Song("c.gp")], editor.RecentSongs.OrderBy(path => path));
+        Assert.Equal([Song("c.gp")], editor.PinnedSongs);
+        RecentSongs.Rename(editor, Song("b.gp"), Song("new.gp"));
+        Assert.Contains(Song("new.gp"), editor.RecentSongs);
+        Assert.DoesNotContain(Song("b.gp"), editor.RecentSongs);
+    }
+
+    [Fact]
+    public void Remove_TakesTheSongOutOfTheRecentAndPinnedLists()
+    {
+        var editor = new EditorSettings();
+        RecentSongs.Add(editor, Song("a.gp"));
+        RecentSongs.SetPinned(editor, Song("a.gp"), true);
+
+        RecentSongs.Remove(editor, Song("A.gp"));
+
+        Assert.Empty(editor.RecentSongs);
+        Assert.Empty(editor.PinnedSongs);
+    }
+
+    [Fact]
     public void SetPinned_False_TakesThePinOffAndAPinnedSongNotRecentStillShows()
     {
         var editor = new EditorSettings();

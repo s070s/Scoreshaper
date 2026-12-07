@@ -113,12 +113,80 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>Enter opens the picked song, F2 renames it and Delete deletes it (each asks first; the Demo has neither). Delete is not in EditorKeys: there it deletes music.</summary>
     private void OnSongTreeKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Enter && SongTree.SelectedItem is SongEntry song)
+        if (SongTree.SelectedItem is not SongEntry song)
+        {
+            return;
+        }
+
+        if (eventArgs.Key == Key.Enter)
         {
             Model?.Files.Open(song);
-            eventArgs.Handled = true;
+        }
+        else if (eventArgs.Key == Key.F2 && EditorViewModel.CanChangeFiles)
+        {
+            Model?.RenameFile(song.Path);
+        }
+        else if (eventArgs.Key == Key.Delete && EditorViewModel.CanChangeFiles)
+        {
+            Model?.DeleteFile(song.Path);
+        }
+        else
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+    }
+
+    private void OnTreeCanChangeFiles(object sender, CanExecuteRoutedEventArgs eventArgs)
+    {
+        eventArgs.CanExecute = Model is not null && EditorViewModel.CanChangeFiles && SongOfRow(eventArgs.OriginalSource) is not null;
+        eventArgs.Handled = true;
+    }
+
+    private void OnTreeRenameExecuted(object sender, ExecutedRoutedEventArgs eventArgs)
+    {
+        if (SongOfRow(eventArgs.OriginalSource) is { } song)
+        {
+            Model?.RenameFile(song.Path);
+        }
+    }
+
+    private void OnTreeDeleteExecuted(object sender, ExecutedRoutedEventArgs eventArgs)
+    {
+        if (SongOfRow(eventArgs.OriginalSource) is { } song)
+        {
+            Model?.DeleteFile(song.Path);
+        }
+    }
+
+    /// <summary>The song of a tree row (the row is the command's target); null for a group.</summary>
+    private static SongEntry? SongOfRow(object source) => (source as FrameworkElement)?.DataContext as SongEntry;
+
+    private void OnRenameSongClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.RenameFile(song.Path);
+        }
+    }
+
+    private void OnDeleteSongClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.DeleteFile(song.Path);
+        }
+    }
+
+    private void OnShowSongInFolderClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.ShowInFolder(song.Path);
         }
     }
 
@@ -366,9 +434,17 @@ public partial class EditorView : UserControl
         string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
-        if (EditorKeys.Find(keyName, ctrl, shift)?.Action == EditorAction.ContextMenu)
+        var action = EditorKeys.Find(keyName, ctrl, shift)?.Action;
+        if (action == EditorAction.ContextMenu)
         {
             ShowMenuAtCursor();
+            eventArgs.Handled = true;
+            return;
+        }
+
+        if (action == EditorAction.RenameSong)
+        {
+            Model?.RenameOpenSong();
             eventArgs.Handled = true;
             return;
         }

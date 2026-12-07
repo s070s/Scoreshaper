@@ -566,6 +566,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        CloseWithoutAsking();
+    }
+
+    /// <summary>Closes the song; the caller has asked about its unsaved changes already.</summary>
+    private void CloseWithoutAsking()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
         StopSound();
         transport?.Dispose();
         transport = null;
@@ -1026,6 +1037,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
         SaveCopyCommand.NotifyCanExecuteChanged();
+        RefreshFileCommands();
     }
 
     /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
@@ -1092,6 +1104,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             var (songsFolder, saveFolder) = folders();
             openSong = SongSaver.MovedTo(openSong!, path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
             FileLocation = PlaceName(openSong.Place);
+            RefreshFileCommands();
             screen.History.MarkSaved();
             RecentSongs.Add(editorSettings(), path);
             saveSettings();

@@ -104,6 +104,19 @@ public static class Dialogs
     }
 
     /// <summary>
+    /// A question with a name field and the buttons "Rename" and "Cancel". Returns the typed name (trimmed), or null for Cancel.
+    /// The window stays open, with the sentence of the check under the field, until the name does.
+    /// </summary>
+    public static string? AskName(string message, string currentName, Func<string, string> check)
+    {
+        (string title, string body) = DialogText.Split(message);
+        var rename = new DialogButton("Rename", DialogButtonKind.Main);
+        var window = new DialogWindow(title, body, [rename, new DialogButton("Cancel", IsCancel: true)], new DialogInput(currentName, check)) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        return window.Clicked == rename ? window.InputText : null;
+    }
+
+    /// <summary>
     /// A question with two answers and "Cancel" (the default): the first button is the main one ("Save over it", "Save"), the second a plain one
     /// ("Save as a new song", "Don't save"). The message's first paragraph is the title.
     /// </summary>
@@ -209,16 +222,21 @@ public static class Dialogs
     }
 
     /// <summary>Opens the folder in Explorer. Returns "" on success, otherwise the problem (naming the folder as "folderName").</summary>
-    public static string OpenFolder(string folder, string folderName)
+    public static string OpenFolder(string folder, string folderName) => StartExplorer($"\"{folder}\"", folderName);
+
+    /// <summary>Opens the song's folder in Explorer with the song selected. Returns "" on success, otherwise the problem.</summary>
+    public static string ShowFileInFolder(string path) => StartExplorer(SongFiles.ShowInFolder(path), "the folder");
+
+    private static string StartExplorer(string arguments, string whatIsOpened)
     {
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
             return "";
         }
         catch (Win32Exception exception)
         {
-            return $"Could not open {folderName}: {exception.Message}";
+            return $"Could not open {whatIsOpened}: {exception.Message}";
         }
     }
 
