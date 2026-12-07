@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
-    <KeyBinding Key="F1" Command="{Binding OpenGuideCommand}" />
+    <KeyBinding Key="F1" Command="{Binding OpenGuideHereCommand}" />
     <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectStartCommand}" />
     <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectEditorCommand}" />
     <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
@@ -56,6 +56,7 @@
           <Button.ContextMenu>
             <ContextMenu>
               <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
+              <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
               <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
               <Separator />

@@ -2,7 +2,8 @@
 
 ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
 music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
-catalog of your library. Your song files are only read; nothing in your songs folder is ever changed.
+catalog of your library. A basic **Editor** opens a song to correct, play and save it. Your song files are only read by
+the three steps; nothing in your songs folder is changed unless you save a song in the Editor.
 
 ## First start
 
@@ -244,6 +245,194 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
   A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
   (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 
+## Editor
+
+The **Editor** (the second item on the left rail, **Ctrl+2**) is a basic editor: you open a song or start a new one, change
+notes, bars and tracks, listen to it and save it. It is made for quick corrections and short ideas. It does not yet have
+everything a full notation program has, and it is not meant to replace one. **F1** in the Editor opens this chapter.
+Nothing changes in a song file until you save.
+
+### Open a song or start a new one
+
+- **Open song…** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads. You can also drag a song file onto the
+  Editor.
+- The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
+  and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
+  it and press Enter, to open it. Right-click a song for **Open**, **Pin to top** (or **Unpin**), **Rename…**, **Delete…**
+  and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
+  **Files** (above the music) shows or hides the panel.
+- The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
+  Electric guitar, Bass, Piano, Strings or Flute), a **Key** (tick **Minor** for the minor key), a **Time** and a **Tempo**,
+  then press **Create**. A new song has no file yet: you choose its name and place when you save it.
+
+### The screen
+
+- The music is drawn as a page (**Page**) or as one long line (**Line**). Use **−** and **+** (or **Ctrl** and the mouse
+  wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar or,
+  in the page view, to a page.
+- The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
+  marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
+- **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
+  **Hide empty staves** leaves a track out of a line where all its bars are empty.
+- **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor.
+- The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
+  staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
+  that are not saved.
+
+### Enter notes
+
+Click a note or a place in a bar to put the cursor there. **Tab** switches where typing goes: to the tab or to the
+staff. Both do the same work, so you can use either.
+
+- On the tab, type the fret: a digit **0** to **9** puts that fret on the cursor's string. A second digit within a second
+  makes a two-digit fret, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
+- On the staff, type a letter **A** to **G**: the note nearest to the one before it is entered. **Up** and **Down** move
+  the cursor to the next higher or lower note, and **Ctrl+Up** and **Ctrl+Down** go an octave.
+- The next entry goes to the beat after the one you typed. At the end of the song the next entry adds a bar in every track.
+- The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note, and **-** and **+**
+  make it shorter or longer. **•** makes it dotted, **3** makes a triplet, **⁀** ties it to the note before and **Rest**
+  puts a rest there. The button of the note under the cursor is lit.
+- **Insert** switches between overwrite mode (a new note replaces the beat) and insert mode (a new note pushes the later
+  music on).
+- Right-click a note, then **Add** and **Accidental**, to write it as **Sharp**, **Flat** or **Natural**, or back to
+  **Automatic**. The sound stays the same.
+- A note that cannot be played is refused with a plain sentence and nothing changes.
+
+### Select, copy and delete
+
+- Click a beat to select it. Click again on the same spot to select its notes one after another. **Ctrl** and a click add a
+  beat to the selection or take it out. **Shift** and a click, or **Shift+Left** and **Shift+Right**, select a range. Drag
+  to select a range, or hold **Alt** and drag a box to select the notes inside it. **Ctrl+A** selects the whole song.
+- **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
+  Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.
+  A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
+  is not possible the paste is refused.
+- **Delete** turns the selected beats into rests and takes selected notes out of their chord.
+- **Ctrl+Z** undoes and **Ctrl+Y** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
+  what the step is.
+
+### Tracks, bars and repeats
+
+The **Details** panel has three groups. Change a value and press Enter, or choose from the list.
+
+- **This note**: **String**, **Fret** and **Length**.
+- **Track**: **Name**, **Instrument**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
+  named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed at the **Low end** or the
+  **High end**, then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
+  (every note stays where it is and sounds different), and press **Apply**. A capo goes on fret 1 to 12, or **None**. When the
+  sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead.
+- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key**, **Repeat** (**None**, **Starts here**, **Ends here** or
+  **Starts and ends here**) and **Tempo**. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
+  key, capo, tuning or repeat mark in the music opens its box.
+
+Right-click for the menus. A **bar** has **Paste**, **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**,
+**Key**, **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat). A **track**
+(right-click empty space on its staff, or press the menu key at the end of the song) has **Rename**, **Tuning**, **Capo**,
+**Show** (**Staff only**, **Tab only** or **Staff and tab**), **Move up**, **Move down** and **Delete track**; a song always
+keeps at least one track. The menu key (or **Shift+F10**) opens the menu of the selected item.
+
+### Play
+
+**Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
+began. **First bar**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **Last bar** move the cursor; **Ctrl+Page
+up** and **Ctrl+Page down** go a bar back or forward. The sound is Windows' simple built-in General MIDI sound, a quick
+preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** you can show the play line as a
+whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.
+
+### Save, rename and delete
+
+- **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). If the file is already there,
+  ScoreShaper asks first and the old version goes to the Recycle Bin. A new song, or a song of another kind, asks for a name:
+  **More** has **Save as…** (go on with the new file) and **Save a copy…** (keep working on this song). A MIDI file
+  always has its repeats written out, so every pass is in the file. Every saved file is opened again and checked before it
+  replaces the old one.
+- **Rename…** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
+  asks before it replaces it. **Delete…** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
+  song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
+  question, and the button then reads **Delete for good**.
+- Leaving a song with unsaved changes asks whether to save them.
+- **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings**, **Output**, **Minutes between backups**,
+  1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
+  saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. A song that is saved,
+  closed, renamed or deleted loses its copies.
+- **Demo**: the Demo editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
+  backups. Closing a song there says that the changes are lost. The full version saves.
+
+### All the keys
+
+These keys work in the Editor. Mouse and menu entries that have a key show it too. This list comes from the same table the
+program uses.
+
+<!-- keys:start -->
+**Notes**
+
+| Key | What it does |
+|---|---|
+| `0-9` | Fret on the string |
+| `A-G` | Note on the staff |
+| `-` | Shorter note |
+| `+` | Longer note |
+| `R` | Rest |
+| `.` | Dot |
+| `T` | Triplet |
+| `L` | Tie |
+| `Insert` | Insert mode on or off |
+
+**Move**
+
+| Key | What it does |
+|---|---|
+| `Left` | Beat before |
+| `Right` | Next beat |
+| `Up` | String up, or higher note on the staff |
+| `Down` | String down, or lower note on the staff |
+| `Ctrl+Up` | An octave higher on the staff |
+| `Ctrl+Down` | An octave lower on the staff |
+| `Tab` | Typing goes to the tab or the staff |
+| `Home` | Start of the bar |
+| `End` | End of the bar |
+| `Ctrl+Home` | Start of the song |
+| `Ctrl+End` | End of the song |
+| `PageUp` | Page up |
+| `PageDown` | Page down |
+| `Ctrl+G` | Go to a bar or page |
+
+**Select**
+
+| Key | What it does |
+|---|---|
+| `Shift+Left` | Select more to the left |
+| `Shift+Right` | Select more to the right |
+| `Ctrl+A` | Select the whole song |
+
+**Edit**
+
+| Key | What it does |
+|---|---|
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` | Redo |
+| `Ctrl+C` | Copy |
+| `Ctrl+X` | Cut |
+| `Ctrl+V` | Paste |
+| `Delete` | Delete the note or the selection |
+| `Ctrl+O` | Open a song |
+| `Ctrl+S` | Save the song |
+| `F2` | Rename the open song, or the song picked in the files panel |
+| `Apps` | Menu of the selected item (the menu key) |
+| `Shift+F10` | Menu of the selected item |
+
+**Play**
+
+| Key | What it does |
+|---|---|
+| `Space` | Play from the cursor, or pause |
+| `Shift+Space` | Stop playing |
+| `Ctrl+PageUp` | Back one bar |
+| `Ctrl+PageDown` | Forward one bar |
+<!-- keys:end -->
+
+**F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
+
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
@@ -376,7 +565,7 @@ as **Custom**, because its values differ from the new preset.
 
 ## How your files stay safe and correct
 
-- Song files are only read. Exact copies are only ever moved to the Recycle Bin, never deleted.
+- Song files are only read by the three steps. The Editor writes a song only when you save, asks before it replaces a file, and moves the old file to the Recycle Bin. Exact copies are only ever moved to the Recycle Bin, never deleted.
 - Every new file is written to a temporary file, opened again and checked (bars, tracks and notes; MIDI with a
   strict reader; PDF sheets for completeness and page count) before it counts as done.
 - Every transposed or retuned song is compared note by note with the plan; a song that would change any note
@@ -386,7 +575,8 @@ as **Custom**, because its values differ from the new preset.
 
 ## Demo and Full
 
-The free **Demo** has every feature and every setting of the full version. The only difference: **Preview** shows
+The free **Demo** has every setting and every feature of the full version, with two differences. The Editor never saves,
+renames or deletes a song (see below). And **Preview** shows
 every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
 Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
 "Over the Demo limit". Songs that are already in the save folder count among the 10, and so do songs found to have the same music as
@@ -394,6 +584,9 @@ another song. Songs that a filter or "nothing to save" left out do not. A second
 folder says "0 new songs saved". To go on, move the finished songs out of the songs folder, then press **Process**
 again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
 buy the full version. The full version has no limit (one payment, free 1.x updates, 14-day refund).
+
+The **Editor** is in the Demo too: it opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps
+no backups. See [Editor](#editor).
 
 ## Questions and problems
 
@@ -450,7 +643,7 @@ and what happened, and paste the support details (the **Copy support details** b
 details, nothing personal). Comments there are public, so please do not paste log files or folder names: if I need the `log.txt` and
 `report.csv` files of the run (in the newest folder inside `_reports`) or the newest file from the problem logs folder, I reply with how to send them.
 
-**Help → About** shows the version, the copyright and two links: the product page and Support. In the Demo it also has one line with a link to buy the full version.
+**Help → About** shows the version, the copyright and two links: the product page and Support. It also names the open-source parts ScoreShaper is built with (alphaTab, DryWetMIDI, SkiaSharp and the Bravura music font); **Help → Third-party notices** has their licenses. In the Demo it also has one line with a link to buy the full version.
 
 **"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
 **Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open log folder** opens the problem logs folder, and **Close** closes the box.

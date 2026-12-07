@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -8,6 +9,14 @@ public sealed partial class MainViewModel
 {
     [RelayCommand]
     private void OpenGuide() => ShowIfProblem(HelpTexts.OpenGuide());
+
+    /// <summary>The Editor chapter of the guide.</summary>
+    [RelayCommand]
+    private void OpenEditorGuide() => ShowIfProblem(HelpTexts.OpenGuide(GuideLink.EditorChapter));
+
+    /// <summary>F1: the guide at the chapter of the area on show (the Editor chapter in the Editor, else the top).</summary>
+    [RelayCommand]
+    private void OpenGuideHere() => ShowIfProblem(HelpTexts.OpenGuide(SelectedArea == AppArea.Editor ? GuideLink.EditorChapter : ""));
 
     [RelayCommand]
     private void ShowQuickStart()

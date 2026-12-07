@@ -11,7 +11,8 @@ License: Mozilla Public License 2.0
 Source code: https://github.com/CoderLine/alphaTab (tag v1.8.4) and
              https://www.nuget.org/packages/AlphaTab/1.8.4
 ScoreShaper uses alphaTab unchanged. The source code of this MPL-licensed component is
-available at the addresses above.
+available at the addresses above. The alphaTab package names its license (MPL-2.0) but
+contains no license file, so the standard text of the Mozilla Public License 2.0 follows.
 ==============================================================================
 Mozilla Public License Version 2.0
 ==================================
@@ -521,7 +522,7 @@ License: MIT. Source code: https://github.com/mono/SkiaSharp
 MIT License
 
 Copyright (c) 2015-2016 Xamarin, Inc.
-Copyright (c) 2017-2018 Microsoft Corporation
+Copyright (c) 2017-2018 Microsoft Corporation.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

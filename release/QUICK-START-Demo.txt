@@ -7,13 +7,15 @@ DEMO OR FULL (what is the same, what is not)
   All 40 presets and every setting                              | Yes                  | Yes
   Preview (the plan, before anything is written)                | Yes, every song      | Yes, every song
   Play and the notes strip                                      | Yes                  | Yes
+  Editor: open, change and play a song                          | Yes                  | Yes
+  Editor: save, rename or delete a song                         | No                   | Yes
   Printable practice sheets                                     | Yes                  | Yes
   Exact copies (moved to the Recycle Bin)                       | Yes                  | Yes
   One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes
 
 THE FREE DEMO
-- This is the free Demo. It has every feature and every setting of the full version. The only limit:
-  each run saves at most 10 songs (damaged songs and songs left out by a filter do not use them up;
+- This is the free Demo. It has every setting and every feature of the full version, with two limits: the Editor never
+  saves, renames or deletes a song (see EDITOR below), and each run saves at most 10 songs (damaged songs and songs left out by a filter do not use them up;
   songs already in the save folder, and songs with the same music as another song, do). "Preview" still shows every song
   and marks the ones past the limit. If your folder has more than 10 songs, "Process" saves 10 and
   lists the others as skipped, with the reason. To go on, move the finished songs out of the songs
@@ -83,6 +85,21 @@ dots next to "More") keeps them for next time, and the same window renames or de
 folder, for example from your downloads, until you press "Stop watching".
 
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in this folder).
+
+EDITOR
+"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it and play it. The Demo editor never saves,
+renames or deletes a song, and it keeps no backup copies; the full version does all three.
+- "Open song..." (Ctrl+O), a double-click on a song in the files panel, or a song dragged onto the Editor opens it. The
+  plus icon next to "Find a song" starts a "New song".
+- Type a fret (0-9) on the tab or a note letter (A-G) on the staff; Tab switches between the two. The length buttons,
+  "Dot", "Triplet", "Tie" and "Rest" set the rhythm.
+- Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
+  ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
+- "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
+  Right-click for the bar menu (insert or delete a bar, add a repeat or an ending) and the track menu.
+- Space plays from the cursor and pauses; Shift+Space stops.
+- Closing a song with changes says the changes are lost, because the Demo cannot save them.
+- F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
 
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the

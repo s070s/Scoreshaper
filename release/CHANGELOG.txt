@@ -8,6 +8,20 @@ Next version (not released yet)
   now lets you select several rows.
 - MIDI files now carry each track's name (as in Guitar Pro), so your music program shows "Lead Guitar" or "Bass"
   instead of "Track 1"; the tempo and time signature sit in a first track of their own, as music programs expect.
+- New Editor (the second item on the left rail, Ctrl+2): a basic editor to open one song, correct it, play it and save
+  it. Open a song (Ctrl+O, the files panel with Recent, Your songs and Made by ScoreShaper, or drag a song in) or start
+  a new one. Type frets on the tab or note letters on the staff; set lengths, dots, triplets, ties and rests; select,
+  copy, cut, paste (ScoreShaper's own copy buffer, not the Windows clipboard), delete, undo and redo. The Details panel
+  and right-click menus change the note, the track (name, instrument, tuning, capo, staff or tab view, order), the bar
+  (time signature, key, tempo, repeat, ending, insert or delete). Space plays from the cursor. Save writes Guitar Pro
+  (.gp) or MIDI (.mid), checked by opening it again; a MIDI file always has its repeats written out; the old file goes
+  to the Recycle Bin after asking. Rename (F2) and Delete (Recycle Bin) work from the files panel too. A song with
+  unsaved changes is copied every 5 minutes (1 to 30, All settings > Output) and the last 3 copies are kept in
+  %LocalAppData%\ScoreShaper\Backups, so a crash costs little. The free Demo editor opens, edits and plays but never
+  saves, renames or deletes, and keeps no backups. F1 in the Editor opens the Editor chapter of the user guide, which
+  lists every key; Help > Editor guide opens it too.
+- The About window now names the license of each part ScoreShaper is built with (alphaTab MPL 2.0, DryWetMIDI MIT,
+  SkiaSharp MIT, Bravura OFL); Help > Third-party notices has the license texts.
 
 1.2.4 (2026-11)
 - The Demo no longer names a price (its notice, the Buy button tooltip and the quick start): the itch.io page shows

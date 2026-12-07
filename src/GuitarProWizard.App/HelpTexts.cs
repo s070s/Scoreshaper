@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -33,9 +34,9 @@ public static class HelpTexts
 
     /// <summary>
     /// Writes the user guide next to the problem logs (so it works wherever the program file is kept) and opens it in
-    /// the web browser. Returns "" on success, otherwise the problem.
+    /// the web browser, at the chapter when one is named (<see cref="GuideLink"/>). Returns "" on success, otherwise the problem.
     /// </summary>
-    public static string OpenGuide()
+    public static string OpenGuide(string chapter = "")
     {
         try
         {
@@ -43,7 +44,7 @@ public static class HelpTexts
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, GuideFileName);
             File.WriteAllText(path, Read(Guide), new UTF8Encoding(false));
-            return OpenWithWindows(path);
+            return OpenWithWindows(GuideLink.Address(path, chapter));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

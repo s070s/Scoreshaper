@@ -62,6 +62,26 @@ folder, for example from your downloads, until you press "Stop watching".
 
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in the zip).
 
+EDITOR
+"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it, play it and save it. Nothing changes in
+the song file until you save.
+- "Open song..." (Ctrl+O), a double-click on a song in the files panel, or a song dragged onto the Editor opens it. The
+  plus icon next to "Find a song" starts a "New song".
+- Type a fret (0-9) on the tab or a note letter (A-G) on the staff; Tab switches between the two. The length buttons,
+  "Dot", "Triplet", "Tie" and "Rest" set the rhythm.
+- Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
+  ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
+- "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
+  Right-click for the bar menu (insert or delete a bar, add a repeat or an ending) and the track menu.
+- Space plays from the cursor and pauses; Shift+Space stops.
+- Ctrl+S saves as Guitar Pro (.gp) or MIDI (.mid); a MIDI file always has its repeats written out. When the file is
+  already there, ScoreShaper asks first and the old version goes to the Recycle Bin. "Rename..." (F2) and "Delete..."
+  also ask first; Delete moves the file to the Recycle Bin (a drive without one says so and deletes for good).
+- A song with unsaved changes is copied every 5 minutes (1 to 30, All settings > Output) to
+  %LocalAppData%\ScoreShaper\Backups; the last 3 copies of each song are kept. After a crash ScoreShaper offers to
+  restore them.
+- F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
+
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
