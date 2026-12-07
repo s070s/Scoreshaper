@@ -27,12 +27,20 @@ if ($renderedCases.Count -ne $caseNames.Count) {
     $soundBankUrl = 'https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2'
     $fluidSynthFolder = Join-Path $toolsFolder 'fluidsynth'
     $soundBank = Join-Path $toolsFolder 'GeneralUser-GS.sf2'
+    # SHA-256 of the two files as downloaded on 2026-12-07 (the first run of this render path); pinned here so a changed or
+    # replaced download (the sound bank URL follows the main branch) stops the build instead of changing the test set.
+    $fluidSynthZipHash = '5522023a247de0e7d27c7678733d5abe7a591ef3b5fa400a520b8b50e0ae3791'
+    $soundBankHash = '9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe'
     New-Item -ItemType Directory -Force $fluidSynthFolder | Out-Null
     try {
         $fluidSynthZip = Join-Path $toolsFolder 'fluidsynth.zip'
         Invoke-WebRequest $fluidSynthZipUrl -OutFile $fluidSynthZip
-        Expand-Archive $fluidSynthZip -DestinationPath $fluidSynthFolder -Force
         Invoke-WebRequest $soundBankUrl -OutFile $soundBank
+        foreach ($download in @(@($fluidSynthZip, $fluidSynthZipHash), @($soundBank, $soundBankHash))) {
+            $actualHash = (Get-FileHash $download[0] -Algorithm SHA256).Hash
+            if ($actualHash -ne $download[1]) { throw "The download $([IO.Path]::GetFileName($download[0])) has SHA-256 $actualHash, not the pinned $($download[1])." }
+        }
+        Expand-Archive $fluidSynthZip -DestinationPath $fluidSynthFolder -Force
         $fluidSynth = Get-ChildItem $fluidSynthFolder -Filter fluidsynth.exe -Recurse | Select-Object -First 1
         if (-not $fluidSynth) { throw 'The FluidSynth download has no fluidsynth.exe.' }
         node "$repository\tests\audio-set\make-test-set.mjs" $casesFolder
