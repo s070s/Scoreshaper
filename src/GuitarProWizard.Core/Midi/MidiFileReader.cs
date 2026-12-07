@@ -17,7 +17,7 @@ public static class MidiFileReader
 
     // Many MIDI files in the wild break small rules (an instrument number above 127, a wrong chunk size). Reading them
     // anyway, with such values corrected, is more useful than refusing the whole song.
-    private static readonly ReadingSettings TolerantReading = new()
+    internal static readonly ReadingSettings TolerantReading = new()
     {
         InvalidChannelEventParameterValuePolicy = InvalidChannelEventParameterValuePolicy.SnapToLimits,
         InvalidMetaEventParameterValuePolicy = InvalidMetaEventParameterValuePolicy.SnapToLimits,

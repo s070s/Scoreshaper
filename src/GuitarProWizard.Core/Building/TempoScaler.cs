@@ -75,7 +75,8 @@ public static class TempoScaler
         }
     }
 
-    private static double Scaled(double tempo, int percent) => Math.Round(tempo * percent / FullSpeed, TempoDecimals);
+    /// <summary>A tempo at a percent of its speed, rounded the same way for every file kind (also used for the practice MIDI).</summary>
+    internal static double Scaled(double tempo, int percent) => Math.Round(tempo * percent / FullSpeed, TempoDecimals);
 
     /// <summary>Every tempo mark in the bars, each object once.</summary>
     private static List<Automation> TempoMarks(Score score, int firstBar, int barCount)

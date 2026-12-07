@@ -109,8 +109,7 @@ public static partial class PartPlayback
 
         try
         {
-            byte[] midi = IsMidi(chosen!) ? File.ReadAllBytes(chosen!) : MidiWriter.ToBytes(ScoreReader.LoadFile(chosen!));
-            song = MidiFileReader.Read(midi);
+            song = MidiFileReader.Read(MidiBytesOf(chosen!));
             return true;
         }
         catch (Exception error)
@@ -121,7 +120,7 @@ public static partial class PartPlayback
         }
     }
 
-    private static bool TryChoose(IReadOnlyList<string> outputs, out string? chosen, out string problem)
+    internal static bool TryChoose(IReadOnlyList<string> outputs, out string? chosen, out string problem)
     {
         chosen = null;
         problem = "";
@@ -191,7 +190,7 @@ public static partial class PartPlayback
     }
 
     /// <summary>A program that was killed or crashed while playing leaves its temp folder; folders of a day ago are removed.</summary>
-    private static void DeleteStaleFolders(string tempRoot)
+    internal static void DeleteStaleFolders(string tempRoot)
     {
         if (!Directory.Exists(tempRoot))
         {
@@ -229,6 +228,10 @@ public static partial class PartPlayback
         // Next to other speeds the full-speed file is named "(100%)".
         return label == $"{PracticeSpeeds.FullSpeed}%" ? 0 : 1;
     }
+
+    /// <summary>The MIDI bytes of a part's file: the .mid as it is, a Guitar Pro file converted in memory. Can throw.</summary>
+    internal static byte[] MidiBytesOf(string path) =>
+        IsMidi(path) ? File.ReadAllBytes(path) : MidiWriter.ToBytes(ScoreReader.LoadFile(path));
 
     internal static bool IsMidi(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
 

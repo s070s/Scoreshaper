@@ -85,6 +85,19 @@ public sealed class TempoClock
         return new BarBeat(bar, beat);
     }
 
+    /// <summary>The length of one beat in ticks and the beats in a bar at the start of the part: what a count-in bar is made of.</summary>
+    public long FirstBeatTicks => BeatTicks(signatures[0]);
+
+    public int FirstBarBeats => signatures[0].Numerator;
+
+    /// <summary>The tick where a bar starts, bars counted from 1 as BarBeatAtTick counts them.</summary>
+    public long TickAtBar(int bar)
+    {
+        int index = LastIndexAtOrBefore(signatureStartBars, Math.Max(0, bar - 1));
+        long barTicks = BeatTicks(signatures[index]) * signatures[index].Numerator;
+        return signatureTicks[index] + ((Math.Max(0, bar - 1) - signatureStartBars[index]) * barTicks);
+    }
+
     private long BeatTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
 
     public double SecondsAt(long tick)

@@ -1,0 +1,263 @@
+using System.Globalization;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Tracks;
+
+namespace GuitarProWizard.Tests.Playback;
+
+// BR-001: the practice MIDI is made from MIDI only (a Guitar Pro part is converted to MIDI first, as Play does) and is
+// never saved as Guitar Pro, so OutputValidator.CheckGuitarPro has no round trip to check here; these tests prove the
+// pitch and the order of every note, part by part, instead.
+public sealed class PracticePlaybackTests : IDisposable
+{
+    private const double SecondsTolerance = 0.001;
+
+    private readonly TempFolder temp = new("practice");
+
+    public void Dispose() => temp.Dispose();
+
+    private string TempRoot => Path.Combine(temp.Path, "play-temp");
+
+    private static string Bars(int barCount, int beatsPerBar, string length) =>
+        string.Join(" | ", Enumerable.Range(0, barCount).Select(_ => $":{length} " + string.Join(" ", Enumerable.Range(0, beatsPerBar).Select(fret => $"{fret}.6"))));
+
+    private static byte[] MidiOf(string alphaTex) => MidiWriter.ToBytes(TestSongs.FromAlphaTex(alphaTex));
+
+    private static byte[] FourFourSong() => MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts 4 4 {Bars(3, 4, "4")} |");
+
+    // Bars 1-2 in 4/4 at 120, bars 3-4 in 3/4 at 60: bar 3 starts at 4 s, bar 4 at 7 s, the part ends at 10 s.
+    private static byte[] ChangingSong() => MidiOf(
+        $"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts 4 4 {Bars(2, 4, "4")} | \\tempo 60 \\ts 3 4 {Bars(2, 3, "4")} |");
+
+    private static PracticeResult Make(byte[] midi, PracticeRequest request)
+    {
+        Assert.True(PracticePlayback.TryMake(midi, request, out var result, out string problem), problem);
+        return result!;
+    }
+
+    private static List<List<int>> PitchesPerMelodicPart(MidiSong song) =>
+        song.Parts.Where(part => !part.IsDrums).Select(part => part.Notes.Select(note => note.Pitch).ToList()).ToList();
+
+    private static List<long> StartTicksOfMelodicNotes(MidiSong song) =>
+        song.Parts.Where(part => !part.IsDrums).SelectMany(part => part.Notes).Select(note => note.StartTick).ToList();
+
+    [Theory]
+    [InlineData(70)]
+    [InlineData(85)]
+    public void Speed_ScalesTheTimesAndKeepsTicksAndPitches(int percent)
+    {
+        byte[] original = FourFourSong();
+        var originalSong = MidiFileReader.Read(original);
+
+        var practice = MidiFileReader.Read(Make(original, new PracticeRequest(percent)).Midi);
+
+        Assert.Equal(StartTicksOfMelodicNotes(originalSong), StartTicksOfMelodicNotes(practice));
+        Assert.Equal(PitchesPerMelodicPart(originalSong), PitchesPerMelodicPart(practice));
+        var originalClock = new TempoClock(originalSong);
+        var practiceClock = new TempoClock(practice);
+        foreach (long tick in StartTicksOfMelodicNotes(originalSong))
+        {
+            Assert.Equal(originalClock.SecondsAt(tick) * 100 / percent, practiceClock.SecondsAt(tick), SecondsTolerance);
+        }
+
+        // Bar 2 of 4/4 at 120 starts at 2 s; at the chosen speed it starts later.
+        long barTwoTick = originalClock.TickAtBar(2);
+        Assert.Equal(2.0 * 100 / percent, practiceClock.SecondsAt(barTwoTick), SecondsTolerance);
+    }
+
+    [Fact]
+    public void Speed100_KeepsTheTempoAndEveryNote()
+    {
+        byte[] original = FourFourSong();
+        var originalSong = MidiFileReader.Read(original);
+
+        var practice = MidiFileReader.Read(Make(original, new PracticeRequest()).Midi);
+
+        Assert.Equal(originalSong.Tempos, practice.Tempos);
+        Assert.Equal(PitchesPerMelodicPart(originalSong), PitchesPerMelodicPart(practice));
+        Assert.Equal(StartTicksOfMelodicNotes(originalSong), StartTicksOfMelodicNotes(practice));
+    }
+
+    [Fact]
+    public void Speed_ScalesEveryTempoChange()
+    {
+        var practice = MidiFileReader.Read(Make(ChangingSong(), new PracticeRequest(70)).Midi);
+
+        Assert.Equal([84.0, 42.0], practice.Tempos.Select(tempo => Math.Round(tempo.BeatsPerMinute, 1)));
+    }
+
+    [Theory]
+    [InlineData(4, 4, 2.0)]
+    [InlineData(3, 4, 1.5)]
+    [InlineData(6, 8, 1.5)]
+    [InlineData(7, 8, 1.75)]
+    public void CountIn_IsOneBarOfClicksAndShiftsEveryNoteByExactlyThatBar(int beats, int denominator, double barSeconds)
+    {
+        byte[] original = MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts {beats} {denominator} {Bars(2, beats, denominator.ToString(CultureInfo.InvariantCulture))} |");
+        var originalSong = MidiFileReader.Read(original);
+
+        var result = Make(original, new PracticeRequest(CountIn: true));
+
+        var practice = MidiFileReader.Read(result.Midi);
+        long barTicks = originalSong.TicksPerQuarter * 4 / denominator * beats;
+        Assert.Equal(barSeconds, result.CountInLength.TotalSeconds, SecondsTolerance);
+        Assert.Equal(StartTicksOfMelodicNotes(originalSong).Select(tick => tick + barTicks), StartTicksOfMelodicNotes(practice));
+        Assert.Equal(PitchesPerMelodicPart(originalSong), PitchesPerMelodicPart(practice));
+        var clicks = practice.Parts.Single(part => part.IsDrums).Notes;
+        Assert.Equal(beats, clicks.Count);
+        Assert.Equal(DrumSounds.CountInAccent, clicks[0].Pitch);
+        Assert.All(clicks.Skip(1), click => Assert.Equal(DrumSounds.CountInClick, click.Pitch));
+        Assert.All(clicks, click => Assert.True(click.StartTick < barTicks && click.EndTick <= barTicks));
+        Assert.Equal(barTicks / beats, clicks[1].StartTick - clicks[0].StartTick);
+    }
+
+    [Theory]
+    [InlineData(70)]
+    [InlineData(85)]
+    public void CountIn_FollowsTheChosenSpeed(int percent)
+    {
+        var result = Make(FourFourSong(), new PracticeRequest(percent, CountIn: true));
+
+        Assert.Equal(2.0 * 100 / percent, result.CountInLength.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
+    public void WithoutCountIn_ThereAreNoClicksAndNoShift()
+    {
+        var result = Make(FourFourSong(), new PracticeRequest());
+
+        Assert.Equal(TimeSpan.Zero, result.CountInLength);
+        Assert.DoesNotContain(MidiFileReader.Read(result.Midi).Parts, part => part.IsDrums);
+    }
+
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(85, true)]
+    [InlineData(70, false)]
+    public void Loop_ReturnsTheStartAndEndOfTheBarsAcrossATempoAndSignatureChange(int percent, bool countIn)
+    {
+        byte[] original = ChangingSong();
+
+        // Bars 2 to 3: from 2 s (bar 2, 4/4 at 120) to 7 s (end of bar 3, 3/4 at 60).
+        var result = Make(original, new PracticeRequest(percent, countIn, 2, 3));
+
+        double countInSeconds = countIn ? 2.0 : 0;
+        Assert.Equal((countInSeconds + 2.0) * 100 / percent, result.Loop!.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal((countInSeconds + 7.0) * 100 / percent, result.Loop.End.TotalSeconds, SecondsTolerance);
+        Assert.Equal(countIn ? 2.0 * 100 / percent : 0, result.CountInLength.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
+    public void Loop_StartsOnTheFirstBeatOfItsFirstBar()
+    {
+        byte[] original = ChangingSong();
+        var originalClock = new TempoClock(MidiFileReader.Read(original));
+        var practice = MidiFileReader.Read(Make(original, new PracticeRequest(85, true, 3, 4)).Midi);
+        var practiceClock = new TempoClock(practice);
+        var result = Make(original, new PracticeRequest(85, true, 3, 4));
+        long countInTicks = originalClock.FirstBeatTicks * originalClock.FirstBarBeats;
+
+        long startTick = practiceClock.TickAt(result.Loop!.Start.TotalSeconds) - countInTicks;
+        long endTick = practiceClock.TickAt(result.Loop.End.TotalSeconds) - countInTicks;
+
+        Assert.Equal(new BarBeat(3, 1), originalClock.BarBeatAtTick(startTick));
+        Assert.Equal(originalClock.TickAtBar(5), endTick);
+        Assert.Equal((2.0 + 4.0) * 100 / 85, result.Loop.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal((2.0 + 10.0) * 100 / 85, result.Loop.End.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
+    public void Loop_OfTheWholePartEndsAtTheEndOfItsLastBar()
+    {
+        var result = Make(FourFourSong(), new PracticeRequest(100, false, 1, 3));
+
+        Assert.Equal(TimeSpan.Zero, result.Loop!.Start);
+        Assert.Equal(6.0, result.Loop.End.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
+    public void NoLoopRequested_GivesNoLoop() => Assert.Null(Make(FourFourSong(), new PracticeRequest(70)).Loop);
+
+    [Theory]
+    [InlineData(50, 0, 0)]
+    [InlineData(100, 0, 2)]
+    [InlineData(100, 3, 2)]
+    [InlineData(100, 1, 4)]
+    [InlineData(100, 4, 4)]
+    public void ImpossibleRequests_AreRefusedWithAPlainSentence_AndChangeNothing(int percent, int firstBar, int lastBar)
+    {
+        byte[] original = FourFourSong();
+        byte[] copy = [.. original];
+        var request = firstBar == 0 && lastBar == 0 ? new PracticeRequest(percent) : new PracticeRequest(percent, true, firstBar, lastBar);
+
+        bool made = PracticePlayback.TryMake(original, request, out var result, out string problem);
+
+        Assert.False(made);
+        Assert.Null(result);
+        Assert.EndsWith(".", problem);
+        Assert.Equal(copy, original);
+    }
+
+    [Fact]
+    public void OnlyOneBarNumber_IsRefused()
+    {
+        Assert.False(PracticePlayback.TryMake(FourFourSong(), new PracticeRequest(100, false, 2, null), out var result, out string problem));
+        Assert.Null(result);
+        Assert.Contains("first and the last bar", problem);
+    }
+
+    [Fact]
+    public void APartWithoutNotes_IsRefused()
+    {
+        byte[] silent = MidiOf("\\title \"T\" \\tempo 120 \\track \"Guitar\" :4 r r r r |");
+
+        Assert.False(PracticePlayback.TryMake(silent, new PracticeRequest(70), out var result, out string problem));
+        Assert.Null(result);
+        Assert.Contains("no notes", problem);
+    }
+
+    [Fact]
+    public void TryPrepare_WritesATemporaryMidiThatDisposeDeletes()
+    {
+        string midiPath = Path.Combine(temp.Path, "Song.mid");
+        File.WriteAllBytes(midiPath, FourFourSong());
+
+        Assert.True(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(85, true, 2, 3), out var playable, out var result, out string problem, TempRoot), problem);
+
+        Assert.Equal(result!.Midi, File.ReadAllBytes(playable!.Path));
+        string folder = Path.GetDirectoryName(playable.Path)!;
+        playable.Dispose();
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void TryPrepare_FromAGuitarProFile_KeepsEveryPitchOfTheMidiMadeFromIt()
+    {
+        string guitarProPath = Path.Combine(temp.Path, "Song.gp");
+        File.WriteAllBytes(guitarProPath, TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 \\track \"Guitar\" {Bars(2, 4, "4")} |")));
+        var plain = MidiFileReader.Read(MidiWriter.ToBytes(ScoreReader.LoadFile(guitarProPath)));
+
+        Assert.True(PracticePlayback.TryPrepare([guitarProPath], new PracticeRequest(70, true), out var playable, out var result, out string problem, TempRoot), problem);
+
+        using (playable)
+        {
+            Assert.Equal(PitchesPerMelodicPart(plain), PitchesPerMelodicPart(MidiFileReader.Read(File.ReadAllBytes(playable!.Path))));
+        }
+    }
+
+    [Fact]
+    public void TryPrepare_WhenRefused_WritesNothing()
+    {
+        string midiPath = Path.Combine(temp.Path, "Song.mid");
+        File.WriteAllBytes(midiPath, FourFourSong());
+
+        Assert.False(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(60), out var playable, out var result, out string problem, TempRoot));
+
+        Assert.Null(playable);
+        Assert.Null(result);
+        Assert.NotEqual("", problem);
+        Assert.False(Directory.Exists(TempRoot));
+    }
+}
