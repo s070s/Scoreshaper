@@ -503,6 +503,40 @@
         <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
       </Style>
 
+      <!-- Count chip that filters the results (a RadioButton: one chip on). Content = the word and its number; the chosen chip has an accent tint and outline. -->
+      <Style x:Key="FilterChip" TargetType="RadioButton">
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Grid>
+                <Border x:Name="Surface" CornerRadius="12" BorderThickness="1" Padding="10,3"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                  <ContentPresenter VerticalAlignment="Center" />
+                </Border>
+                <Border x:Name="Tint" CornerRadius="12" IsHitTestVisible="False" Opacity="0.14" Visibility="Collapsed"
+                        Background="{DynamicResource AccentFillColorDefaultBrush}" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                  <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
+                  <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- Key cap (Shortcuts window, buttons): 22 px high, 1-px outline with a 2-px lower border. Content = the key. -->
       <Style x:Key="KeyCap" TargetType="ContentControl">
         <Setter Property="Height" Value="22" />

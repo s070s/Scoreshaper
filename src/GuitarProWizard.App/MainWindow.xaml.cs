@@ -373,6 +373,20 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Ctrl+F in the results area (the search box, the chips, the table) moves the keyboard to "Find a song or part".</summary>
+    private void OnResultsAreaKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
+    {
+        bool isFindKey = eventArgs.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control;
+        if (!isFindKey || !ResultSearchBox.IsVisible)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        ResultSearchBox.Focus();
+        ResultSearchBox.SelectAll();
+    }
+
     /// <summary>The search box gets the keyboard as soon as the preset list opens, so typing starts at once.</summary>
     private void OnPresetListOpened(object? sender, EventArgs eventArgs)
     {

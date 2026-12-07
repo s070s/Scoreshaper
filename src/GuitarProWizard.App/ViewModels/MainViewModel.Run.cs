@@ -100,14 +100,42 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string timeText = "";
 
+    /// <summary>The chip chosen above the table: all rows, only the failed ones or only the skipped ones (not saved, like the boxes before it).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
-    private bool showOnlyFailed;
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText), nameof(IsAllChipChosen), nameof(IsFailedChipChosen), nameof(IsSkippedChipChosen))]
+    private ResultChip chosenChip;
 
-    /// <summary>"Hide skipped": the songs that were left out (and parts left out as repeats) are not in the table.</summary>
+    /// <summary>The text of the "Find a song or part" box: only rows with this in the song's or the part's name are shown.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
-    private bool hideSkipped;
+    private string resultSearch = "";
+
+    public bool IsAllChipChosen
+    {
+        get => ChosenChip == ResultChip.All;
+        set => ChooseChip(value, ResultChip.All);
+    }
+
+    public bool IsFailedChipChosen
+    {
+        get => ChosenChip == ResultChip.Failed;
+        set => ChooseChip(value, ResultChip.Failed);
+    }
+
+    public bool IsSkippedChipChosen
+    {
+        get => ChosenChip == ResultChip.Skipped;
+        set => ChooseChip(value, ResultChip.Skipped);
+    }
+
+    /// <summary>A chip that is switched off is not a choice: the one switched on takes its place.</summary>
+    private void ChooseChip(bool isOn, ResultChip chip)
+    {
+        if (isOn)
+        {
+            ChosenChip = chip;
+        }
+    }
 
     /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
     [ObservableProperty]
@@ -153,10 +181,10 @@ public sealed partial class MainViewModel
     private const string ReadyWord = "Ready";
 
     /// <summary>The text in the empty results table: the how-to before the first run, what happened after a run or a delete, or "No failed parts.".</summary>
-    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || (ShowOnlyFailed && FailedRowCount == 0) || AllSkippedAndHidden);
+    public bool ShowGettingStarted => !IsRunning && (Results.Count == 0 || FilterHidesEverything);
 
-    /// <summary>"Hide skipped" is on and every song was skipped, so the table would be empty.</summary>
-    private bool AllSkippedAndHidden => HideSkipped && Results.Count > 0 && Results.All(row => row.IsSkipped);
+    /// <summary>The chip or the search leaves no song in the table.</summary>
+    private bool FilterHidesEverything => Results.Count > 0 && !Results.Any(row => row.IsSongRow && IsShown(row));
 
     public bool IsIdle => !IsRunning && !IsWatching;
 
@@ -185,20 +213,41 @@ public sealed partial class MainViewModel
 
     private bool CanRun() => !IsRunning && !IsWatching && !HasProblems;
 
-    partial void OnShowOnlyFailedChanged(bool value) => ApplyResultFilter();
+    partial void OnChosenChipChanged(ResultChip value) => ApplyResultFilter();
 
-    partial void OnHideSkippedChanged(bool value) => ApplyResultFilter();
+    partial void OnResultSearchChanged(string value) => ApplyResultFilter();
 
     partial void OnResultsChanged(ObservableCollection<ResultRow> value)
     {
         openSongs.Clear();
+        partsOfSongs.Clear();
         RegisterOpenSongs(value);
-        FailedRowCount = value.Count(row => row.IsSongRow && row.IsFailed);
+        IndexParts(value);
+        CountResults(value);
         ApplyResultFilter();
     }
 
     /// <summary>The songs whose parts are shown (the key of a song row is its file).</summary>
     private readonly HashSet<string> openSongs = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The part rows of each song (the key is the song's file), so a song row can be kept when one of its parts fits the search.</summary>
+    private readonly Dictionary<string, List<ResultLine>> partsOfSongs = new(StringComparer.OrdinalIgnoreCase);
+
+    private void IndexParts(IEnumerable<ResultRow> rows)
+    {
+        foreach (ResultRow row in rows.Where(row => !row.IsSongRow))
+        {
+            if (!partsOfSongs.TryGetValue(row.File, out List<ResultLine>? lines))
+            {
+                lines = [];
+                partsOfSongs[row.File] = lines;
+            }
+
+            lines.Add(row.ToLine());
+        }
+    }
+
+    private void CountResults(IEnumerable<ResultRow> rows) => ChipCounts = ResultFilter.Count(rows.Select(row => row.ToLine()));
 
     private void RegisterOpenSongs(IEnumerable<ResultRow> rows)
     {
@@ -222,7 +271,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>A song row is shown unless a filter hides it; a part row also needs its song to be open.</summary>
+    /// <summary>A row is shown when it fits the chip and the search; a part row also needs its song to be open.</summary>
     private bool IsShown(object item)
     {
         if (item is not ResultRow row)
@@ -230,7 +279,8 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        if ((HideSkipped && row.IsSkipped) || (ShowOnlyFailed && !row.IsFailed))
+        IEnumerable<ResultLine> parts = partsOfSongs.GetValueOrDefault(row.File) ?? [];
+        if (!ResultFilter.IsShown(ChosenChip, ResultSearch, row.ToLine(), parts))
         {
             return false;
         }
@@ -281,7 +331,8 @@ public sealed partial class MainViewModel
         "Then press Preview to see the plan without writing anything, or Process to make the files.";
 
     private const string NoFailedPartsText = "No failed songs.";
-    private const string AllSkippedText = "All songs were skipped.";
+    private const string NoSkippedSongsText = "No skipped songs.";
+    private const string NoMatchText = "No song or part matches.";
     private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
 
     /// <summary>Shown over the table once a setting changed after the results were made.</summary>
@@ -295,10 +346,13 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(EmptyTableText))]
     private string emptyResultsText = FirstRunText;
 
-    /// <summary>Rows in the table that failed; the "Show only failed" box shows the number.</summary>
+    /// <summary>The songs each chip counts; the chips show the numbers.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowOnlyFailedText), nameof(ShowGettingStarted), nameof(EmptyTableText))]
-    private int failedRowCount;
+    [NotifyPropertyChangedFor(nameof(FailedRowCount), nameof(AllChipText), nameof(FailedChipText), nameof(SkippedChipText), nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    private ResultChipCounts chipCounts = new(0, 0, 0);
+
+    /// <summary>Songs in the table that failed.</summary>
+    public int FailedRowCount => ChipCounts.Failed;
 
     [ObservableProperty]
     private bool resultsAreStale;
@@ -312,9 +366,16 @@ public sealed partial class MainViewModel
     public string StoppingText => IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
 
     /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
-    public string EmptyTableText => IsWatching ? WaitingForSongsText : ShowOnlyFailed && Results.Count > 0 && FailedRowCount == 0 ? NoFailedPartsText : AllSkippedAndHidden ? AllSkippedText : EmptyResultsText;
+    public string EmptyTableText => IsWatching ? WaitingForSongsText : FilterHidesEverything ? NothingShownText : EmptyResultsText;
 
-    public string ShowOnlyFailedText => $"Show only failed ({FailedRowCount})";
+    /// <summary>Says why a filter left the table empty: a search comes first, then the chip.</summary>
+    private string NothingShownText => ResultSearch.Trim().Length > 0 ? NoMatchText : ChosenChip == ResultChip.Skipped ? NoSkippedSongsText : NoFailedPartsText;
+
+    public string AllChipText => $"All {ChipCounts.All}";
+
+    public string FailedChipText => $"Failed {ChipCounts.Failed}";
+
+    public string SkippedChipText => $"Skipped {ChipCounts.Skipped}";
 
     /// <summary>Rows of songs that finished during the run, waiting to go into the table.</summary>
     private readonly List<ResultRow> waitingRows = [];
@@ -344,13 +405,14 @@ public sealed partial class MainViewModel
         }
 
         RegisterOpenSongs(waitingRows);
+        IndexParts(waitingRows);
         // New songs go at the end, so the rows the buyer is looking at never move; the finished table puts failed songs first.
         foreach (ResultRow row in waitingRows)
         {
             Results.Add(row);
         }
 
-        FailedRowCount += waitingRows.Count(row => row.IsSongRow && row.IsFailed);
+        CountResults(Results);
         waitingRows.Clear();
         lastTableFill = tableClock.Elapsed;
     }
@@ -787,7 +849,11 @@ public sealed partial class MainViewModel
     private string catalogFile = "";
 
     [RelayCommand]
-    private void ShowFailedSongs() => ShowOnlyFailed = true;
+    private void ShowFailedSongs()
+    {
+        ResultSearch = "";
+        ChosenChip = ResultChip.Failed;
+    }
 
     /// <summary>"Run again and replace": asks once, then makes the files again with this run's files written over.</summary>
     [RelayCommand(CanExecute = nameof(CanRun))]

@@ -1,0 +1,88 @@
+using GuitarProWizard.Core.Batch;
+
+namespace GuitarProWizard.Tests.Batch;
+
+/// <summary>The search box and the All / Failed / Skipped chips above the results table, and the colour of each status pill.</summary>
+public class ResultFilterTests
+{
+    private static ResultLine Song(string name, bool failed = false, bool skipped = false) => new(name, "", true, failed, skipped);
+
+    private static ResultLine Part(string song, string part, bool failed = false) => new(song, part, false, failed, false);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void EmptySearch_ShowsEveryRow(string search) =>
+        Assert.True(ResultFilter.IsShown(ResultChip.All, search, Song("Blue.gp"), []));
+
+    [Fact]
+    public void Search_IgnoresCaseAndSpacesAroundTheText() =>
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "  bLuE ", Song("Blue Moon.gp"), []));
+
+    [Fact]
+    public void Search_PartRowMatchesByItsOwnNameOrItsSongsName()
+    {
+        ResultLine part = Part("Blue Moon.gp", "Guitar 3 Chorus");
+
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "chorus", part, []));
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "moon", part, []));
+        Assert.False(ResultFilter.IsShown(ResultChip.All, "verse", part, []));
+    }
+
+    [Fact]
+    public void Search_SongRowStaysWhenOnlyOneOfItsPartsMatches()
+    {
+        ResultLine song = Song("Red.gp");
+        ResultLine[] parts = [Part("Red.gp", "Part 1 Intro"), Part("Red.gp", "Part 2 Solo")];
+        // The part rows carry their song's name, so "Red" would match them all; "solo" matches one part.
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "solo", song, parts));
+        Assert.False(ResultFilter.IsShown(ResultChip.All, "chorus", song, parts));
+    }
+
+    [Fact]
+    public void Chips_FailedAndSkippedShowOnlyTheirRows()
+    {
+        Assert.True(ResultFilter.IsShown(ResultChip.Failed, "", Song("A.gp", failed: true), []));
+        Assert.False(ResultFilter.IsShown(ResultChip.Failed, "", Song("B.gp"), []));
+        Assert.True(ResultFilter.IsShown(ResultChip.Skipped, "", Song("C.gp", skipped: true), []));
+        Assert.False(ResultFilter.IsShown(ResultChip.Skipped, "", Song("A.gp", failed: true), []));
+    }
+
+    [Fact]
+    public void Chips_SongRowStaysWhenAFailedPartMatches() =>
+        Assert.True(ResultFilter.IsShown(ResultChip.Failed, "", Song("D.gp"), [Part("D.gp", "Part 2", failed: true)]));
+
+    [Fact]
+    public void ChipAndSearchTogether_BothMustFit()
+    {
+        ResultLine failed = Song("Blue.gp", failed: true);
+
+        Assert.True(ResultFilter.IsShown(ResultChip.Failed, "blue", failed, []));
+        Assert.False(ResultFilter.IsShown(ResultChip.Failed, "red", failed, []));
+    }
+
+    [Fact]
+    public void Count_CountsSongsNotParts()
+    {
+        ResultLine[] lines = [Song("A.gp"), Part("A.gp", "Part 1", failed: true), Song("B.gp", failed: true), Song("C.gp", skipped: true), Song("D.gp", skipped: true)];
+
+        ResultChipCounts counts = ResultFilter.Count(lines);
+
+        Assert.Equal(new ResultChipCounts(4, 1, 2), counts);
+        Assert.Equal(2, counts.Of(ResultChip.Skipped));
+        Assert.Equal(4, counts.Of(ResultChip.All));
+    }
+
+    [Theory]
+    [InlineData(FileStatus.Success, DoneKind.Plain, StatusPillKind.Done)]
+    [InlineData(FileStatus.Pending, DoneKind.Plain, StatusPillKind.Done)]
+    [InlineData(FileStatus.Success, DoneKind.Check, StatusPillKind.Check)]
+    [InlineData(FileStatus.Success, DoneKind.SheetMissing, StatusPillKind.Check)]
+    [InlineData(FileStatus.Cancelled, DoneKind.Plain, StatusPillKind.Check)]
+    [InlineData(FileStatus.Success, DoneKind.Unchanged, StatusPillKind.Skipped)]
+    [InlineData(FileStatus.Failed, DoneKind.Plain, StatusPillKind.Failed)]
+    [InlineData(FileStatus.Skipped, DoneKind.Plain, StatusPillKind.Skipped)]
+    [InlineData(FileStatus.Processing, DoneKind.Plain, StatusPillKind.Working)]
+    public void Pill_FollowsTheStatus(FileStatus status, DoneKind doneKind, StatusPillKind expected) =>
+        Assert.Equal(expected, ResultFilter.PillOf(status, doneKind));
+}

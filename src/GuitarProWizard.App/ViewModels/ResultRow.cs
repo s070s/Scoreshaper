@@ -7,9 +7,6 @@ using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
 
-/// <summary>How a status cell looks: the icon and its colour.</summary>
-public enum StatusLevel { None, Good, Neutral, Check, Failed }
-
 /// <summary>One label and value of the details strip.</summary>
 public sealed record DetailLine(string Label, string Value)
 {
@@ -47,7 +44,7 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>True for a song row that has part rows under it, so it shows the arrow.</summary>
     public bool HasParts => IsSongRow && PartCount > 0;
 
-    /// <summary>True for a song that was skipped, or a part that was left out: "Hide skipped" hides it.</summary>
+    /// <summary>True for a song that was skipped, or a part that was left out: the Skipped chip lists it.</summary>
     public bool IsSkipped { get; init; }
 
     /// <summary>Whether the parts of this song row are shown.</summary>
@@ -122,8 +119,8 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>The status word ("Done", "Done, check", "Failed", "Skipped", "Stopped", "Ready"); "" on a song row whose parts say it.</summary>
     public string Status { get; init; } = "";
 
-    /// <summary>The icon and colour of the status word.</summary>
-    public StatusLevel StatusKind { get; init; } = StatusLevel.None;
+    /// <summary>The colour of the status pill (None = no pill).</summary>
+    public StatusPillKind PillKind { get; init; } = StatusPillKind.None;
 
     /// <summary>True for a failed row (its Status says so with a red cross, and its notes show in full).</summary>
     public bool IsFailed { get; init; }
@@ -161,6 +158,9 @@ public sealed partial class ResultRow : ObservableObject
             return Section.Length > 0 ? $"{part} · {Section}" : part;
         }
     }
+
+    /// <summary>The row as the search box and the chips see it: the song's name, and the part's number and section.</summary>
+    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : $"{PartText} {Section}".Trim(), IsSongRow, IsFailed, IsSkipped);
 
     /// <summary>The other columns of the row for the details strip; a value that is empty is left out.</summary>
     public IReadOnlyList<DetailLine> Details() =>
@@ -223,7 +223,7 @@ public sealed partial class ResultRow : ObservableObject
             // The song's own PDF (One PDF per song) belongs to no part, so it is named on the song row.
             FileNames = file.SongSheet.Length > 0 ? ResultWords.FileNames([file.SongSheet], 0) : "",
             Status = isPlainDone ? "" : StatusText(file.Status, doneKind),
-            StatusKind = isPlainDone ? StatusLevel.None : LevelOf(file.Status, doneKind),
+            PillKind = isPlainDone ? StatusPillKind.None : ResultFilter.PillOf(file.Status, doneKind),
             IsFailed = file.Status == FileStatus.Failed,
             IsSkipped = file.Status == FileStatus.Skipped,
             NeedsAttention = NeedsAttentionOf(doneKind),
@@ -252,7 +252,7 @@ public sealed partial class ResultRow : ObservableObject
         Level = "",
         FileNames = ResultWords.FileNames(part.Outputs, TempoOf(row.File)),
         Status = StatusText(part.Status, row.DoneKind),
-        StatusKind = LevelOf(part.Status, row.DoneKind),
+        PillKind = ResultFilter.PillOf(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         IsSkipped = part.Status == FileStatus.Skipped,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
@@ -276,18 +276,6 @@ public sealed partial class ResultRow : ObservableObject
     private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;
 
     private static bool NeedsAttentionOf(DoneKind doneKind) => doneKind is DoneKind.Check or DoneKind.SheetMissing;
-
-    private static StatusLevel LevelOf(FileStatus status, DoneKind doneKind)
-    {
-        return status switch
-        {
-            FileStatus.Failed => StatusLevel.Failed,
-            FileStatus.Skipped or FileStatus.Cancelled => StatusLevel.Check,
-            _ when doneKind is DoneKind.Check or DoneKind.SheetMissing => StatusLevel.Check,
-            _ when doneKind == DoneKind.Unchanged => StatusLevel.Neutral,
-            _ => StatusLevel.Good,
-        };
-    }
 
     /// <summary>
     /// Plain status words: "Ready" (Preview: would be written), "Done" (also "Done, check", "Done, unchanged",

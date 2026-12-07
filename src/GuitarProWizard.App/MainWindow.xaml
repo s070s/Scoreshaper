@@ -614,15 +614,11 @@
                     <TextBlock><Run Text="Stopped " /><Run Text="{Binding StoppedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding StoppedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                   </StackPanel>
                 </Border>
-                <CheckBox Content="Hide skipped" IsChecked="{Binding HideSkipped}" Margin="12,0,12,0"
-                          ToolTip="Hide the songs that were left out, so the songs that were made are easy to see." />
-                <CheckBox Content="{Binding ShowOnlyFailedText}" IsChecked="{Binding ShowOnlyFailed}"
-                          ToolTip="Hide the songs that worked, so problems are easy to find." />
               </WrapPanel>
             </StackPanel>
 
             <!-- The table: one row for each song (its parts open under it) and a row for each part with a play icon. -->
-            <Grid Grid.Row="1" Margin="8,0,8,0">
+            <Grid Grid.Row="1" Margin="8,0,8,0" PreviewKeyDown="OnResultsAreaKeyDown">
               <!-- The table is out of the way while the key choices show. -->
               <DockPanel>
                 <DockPanel.Style>
@@ -634,6 +630,33 @@
                     </Style.Triggers>
                   </Style>
                 </DockPanel.Style>
+                <!-- Find a song or part (Ctrl+F while the keyboard is in this area) and the All / Failed / Skipped chips. -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
+                  <Grid Width="260" Margin="0,0,12,0">
+                    <TextBox x:Name="ResultSearchBox" Text="{Binding ResultSearch, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Find a song or part" ToolTip="Find a song or part (Ctrl+F)" />
+                    <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+                    <TextBlock Text="Find a song or part" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ResultSearch}" Value="">
+                              <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding AllChipText}" IsChecked="{Binding IsAllChipChosen}"
+                               AutomationProperties.Name="{Binding AllChipText}" ToolTip="Show every song." />
+                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding FailedChipText}" IsChecked="{Binding IsFailedChipChosen}"
+                               AutomationProperties.Name="{Binding FailedChipText}" ToolTip="Show only the songs that failed, so problems are easy to find." />
+                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding SkippedChipText}" IsChecked="{Binding IsSkippedChipChosen}"
+                               AutomationProperties.Name="{Binding SkippedChipText}" ToolTip="Show only the songs that were left out." />
+                </StackPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}">
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
@@ -766,39 +789,33 @@
                         </Style>
                       </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <!-- The status: an icon and its word. -->
+                    <!-- The status: a pill with its word (the word is the pill's name for UI Automation). -->
                     <DataGridTemplateColumn Header="Status" Width="150" IsReadOnly="True">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <app:IconText x:Name="StatusIcon" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" />
-                            <TextBlock x:Name="StatusWord" Text="{Binding Status}" VerticalAlignment="Center" />
-                          </StackPanel>
-                          <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding StatusKind}" Value="Good">
-                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE73E;" />
-                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding StatusKind}" Value="Neutral">
-                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE73E;" />
-                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding StatusKind}" Value="Check">
-                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xE7BA;" />
-                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
-                              <Setter TargetName="StatusWord" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding StatusKind}" Value="Failed">
-                              <Setter TargetName="StatusIcon" Property="Text" Value="&#xEA39;" />
-                              <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                              <Setter TargetName="StatusIcon" Property="Visibility" Value="Visible" />
-                              <Setter TargetName="StatusWord" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                              <Setter TargetName="StatusWord" Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                          </DataTemplate.Triggers>
+                          <ContentControl x:Name="StatusPill" Content="{Binding Status}" AutomationProperties.Name="{Binding Status}" VerticalAlignment="Center">
+                            <ContentControl.Style>
+                              <Style TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding PillKind}" Value="None">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding PillKind}" Value="Done">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding PillKind}" Value="Check">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding PillKind}" Value="Failed">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </ContentControl.Style>
+                          </ContentControl>
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
