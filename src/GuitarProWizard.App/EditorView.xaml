@@ -273,10 +273,7 @@
                       ToolTip="Make every unsure note sure without checking it. Your choice." />
             </StackPanel>
           </local:InfoBar.Action>
-          <TextBlock TextWrapping="Wrap">
-            <Run Text="{Binding ReviewCountText, Mode=OneWay}" FontWeight="SemiBold" />
-            <Run Text="{Binding ReviewExplanation, Mode=OneWay}" />
-          </TextBlock>
+          <local:NoticeText Message="{Binding ReviewLine}" />
         </local:InfoBar>
         <local:InfoBar Kind="Info" Margin="0,0,0,8" Visibility="{Binding ShowsDemoLine, Converter={StaticResource ShowWhenTrue}}">
           <local:InfoBar.Action>

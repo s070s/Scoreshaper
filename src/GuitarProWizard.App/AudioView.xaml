@@ -124,7 +124,7 @@
         <app:IconText Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,10" />
         <TextBlock Text="{Binding Audio.ProblemText}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Visibility="{Binding Audio.HasProblem, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Add-on problem" />
+                   Visibility="{Binding Audio.HasProblem, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Add-on problem" app:LiveText.Announces="True" />
         <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
           <Button Style="{StaticResource AccentButtonStyle}" Content="{x:Static audio:AudioAddonScreen.DownloadButton}" Command="{Binding Audio.OpenDownloadPageCommand}" Margin="0,0,8,0" />
@@ -196,9 +196,9 @@
           <Border CornerRadius="4" Padding="14,10" Margin="0,18,0,0" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
             <TextBlock Text="{x:Static audio:AudioChoice.CheckLine}" TextWrapping="Wrap" />
           </Border>
-          <TextBlock Text="{Binding Audio.ChoiceProblem}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+          <TextBlock Text="{Binding Audio.ChoiceProblem}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasChoiceProblem, Converter={StaticResource ShowWhenTrue}}" />
-          <TextBlock Text="{Binding Audio.SavedNotice}" TextWrapping="Wrap" Margin="0,12,0,0"
+          <TextBlock Text="{Binding Audio.SavedNotice}" app:LiveText.Announces="True" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasSavedNotice, Converter={StaticResource ShowWhenTrue}}" />
         </StackPanel>
       </DockPanel>
@@ -207,7 +207,7 @@
       <DockPanel Visibility="{Binding Audio.ShowWorking, Converter={StaticResource ShowWhenTrue}}">
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.WorkingTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <Grid DockPanel.Dock="Top" Margin="0,14,0,10">
@@ -231,7 +231,7 @@
           </StackPanel>
         </DockPanel>
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.ResultTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Audio.ResultTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <StackPanel>
@@ -288,7 +288,7 @@
           </Border>
 
           <TextBlock Style="{StaticResource Caption}" Text="{Binding Audio.SaveLine}" TextWrapping="Wrap" Margin="0,16,0,0" />
-          <TextBlock Text="{Binding Audio.SaveProblem}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+          <TextBlock Text="{Binding Audio.SaveProblem}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasSaveProblem, Converter={StaticResource ShowWhenTrue}}" />
         </StackPanel>
       </DockPanel>

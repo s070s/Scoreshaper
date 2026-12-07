@@ -10,10 +10,8 @@ public sealed partial class EditorViewModel
     /// <summary>The song has a list of notes to check: the check bar shows (also when the last note was just checked, until the song is saved).</summary>
     public bool HasReview => screen?.Review is not null;
 
-    /// <summary>"12 notes to check." in bold; "" when none is left.</summary>
-    public string ReviewCountText => AudioReviewText.CountLine(screen?.Review?.Left ?? 0);
-
-    public string ReviewExplanation => screen?.Review?.Left > 0 ? AudioReviewText.BarExplanation : AudioReviewText.AllCheckedLine;
+    /// <summary>What the check bar says: the count (in bold) and what it means, for example "12 notes to check. Made from audio: ...".</summary>
+    public string ReviewLine => AudioReviewText.BarLine(screen?.Review?.Left ?? 0);
 
     /// <summary>A note to check is chosen: the side panel shows what the two checks heard, with Keep and Delete.</summary>
     public bool HasCurrentUnsure => screen?.Review?.Current is not null;
@@ -25,8 +23,7 @@ public sealed partial class EditorViewModel
     private void RefreshReview()
     {
         OnPropertyChanged(nameof(HasReview));
-        OnPropertyChanged(nameof(ReviewCountText));
-        OnPropertyChanged(nameof(ReviewExplanation));
+        OnPropertyChanged(nameof(ReviewLine));
         OnPropertyChanged(nameof(HasCurrentUnsure));
         OnPropertyChanged(nameof(HeardText));
     }

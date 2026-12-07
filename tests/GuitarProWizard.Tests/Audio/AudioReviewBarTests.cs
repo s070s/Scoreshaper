@@ -55,6 +55,13 @@ public sealed class AudioReviewBarTests : IDisposable
     }
 
     [Fact]
+    public void BarLine_IsTheCountThenWhatItMeans_AndAllCheckedOnceNoneIsLeft()
+    {
+        Assert.Equal($"12 notes to check. {AudioReviewText.BarExplanation}", AudioReviewText.BarLine(12));
+        Assert.Equal(AudioReviewText.AllCheckedLine, AudioReviewText.BarLine(0));
+    }
+
+    [Fact]
     public void SideText_SaysWhatTheTwoChecksHeard()
     {
         var other = new NoteMark(0, 0, 0, D3, 3, Sure: false, E3, AfterBend: false);

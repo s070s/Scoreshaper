@@ -23,6 +23,9 @@ public static class AudioReviewText
         return left == 1 ? "1 note to check." : $"{left} notes to check.";
     }
 
+    /// <summary>The whole text of the check bar: the count ("12 notes to check.") and what it means; once none is left, that all are checked.</summary>
+    public static string BarLine(int left) => left == 0 ? AllCheckedLine : $"{CountLine(left)} {BarExplanation}";
+
     /// <summary>The small label of a song in the files panel: "12 to check"; "" when none is left.</summary>
     public static string FilesLabel(int left) => left == 0 ? "" : $"{left} to check";
 
