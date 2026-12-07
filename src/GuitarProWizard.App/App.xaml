@@ -589,9 +589,21 @@
                   <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,12,0" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
                              Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  <!-- A line with a submenu shows an arrow, and its lines open in a popup to the right. -->
+                  <app:IconText x:Name="SubmenuArrow" Grid.Column="2" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="24,0,12,0" VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+                  <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False">
+                    <Border Padding="0,4" CornerRadius="{StaticResource CardRadius}" BorderThickness="1" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                            Background="{DynamicResource FlyoutBackground}">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                  </Popup>
                 </Grid>
               </Border>
               <ControlTemplate.Triggers>
+                <Trigger Property="HasItems" Value="True">
+                  <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                </Trigger>
                 <Trigger Property="IsHighlighted" Value="True">
                   <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                 </Trigger>

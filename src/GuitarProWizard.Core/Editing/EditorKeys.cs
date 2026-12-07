@@ -35,6 +35,7 @@ public enum EditorAction
     Paste,
     Delete,
     OpenSong,
+    ContextMenu,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -86,6 +87,8 @@ public static class EditorKeys
         new("V", true, false, EditorAction.Paste, EditGroup, "Paste"),
         new("Delete", false, false, EditorAction.Delete, EditGroup, "Delete the note or the selection"),
         new("O", true, false, EditorAction.OpenSong, EditGroup, "Open a song"),
+        new("Apps", false, false, EditorAction.ContextMenu, EditGroup, "Menu of the selected item (the menu key)"),
+        new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
     ];
 
     /// <summary>The key's own name: digits, minus, plus and dot are the same key on the main keys and the number pad.</summary>

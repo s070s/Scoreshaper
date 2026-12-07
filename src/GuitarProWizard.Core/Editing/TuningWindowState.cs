@@ -1,0 +1,99 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// What the tuning window holds for one stringed track: the pitch of each string (lowest string first), the tuning's name,
+/// the named tunings to choose from, the keep-frets or keep-sound choice, the one-note preview of a string, and the command
+/// the Apply button runs. Strings are numbered as Guitar Pro shows them (string 1 = the highest).
+/// </summary>
+public sealed class TuningWindowState
+{
+    private readonly Track track;
+    private readonly int trackIndex;
+    private readonly bool isBass;
+    private readonly int capo;
+    private readonly List<int> pitches;
+
+    public TuningWindowState(Score score, int trackIndex)
+    {
+        this.trackIndex = trackIndex;
+        track = score.Tracks[trackIndex];
+        var staff = track.Staves[0];
+        isBass = Tunings.IsBass(track);
+        capo = (int)staff.Capo;
+        pitches = staff.IsStringed ? Tunings.LowToHigh(staff).ToList() : [];
+    }
+
+    /// <summary>What happens to the notes: they keep their sound (frets and strings move) or their frets (they sound different).</summary>
+    public TuningKeep Keep { get; set; } = TuningKeep.Sound;
+
+    public int StringCount => pitches.Count;
+
+    /// <summary>The track's name, for the window's title.</summary>
+    public string TrackName => track.Name;
+
+    /// <summary>The plain name of the tuning as set now ("Drop D", or its notes when it has no name).</summary>
+    public string TuningName => Tunings.NameOf(pitches, isBass);
+
+    /// <summary>The named tunings for this number of strings (names only), for the drop-down.</summary>
+    public IReadOnlyList<string> NamedTunings => Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name).ToList();
+
+    /// <summary>The string's number as Guitar Pro shows it: the highest string is 1. <paramref name="index"/> counts from the lowest string (0).</summary>
+    public int StringNumber(int index) => StringCount - index;
+
+    /// <summary>The note name of the open string ("E2").</summary>
+    public string NoteName(int index) => NoteNames.ToName(pitches[index]);
+
+    /// <summary>Sets a string from a note name such as E2, F#3 or Bb1; refused with a plain sentence when it is not a note.</summary>
+    public EditResult SetString(int index, string text)
+    {
+        if (!NoteNames.TryParse(text, out int pitch))
+        {
+            return EditResult.Refused($"Write string {StringNumber(index)} as a note name like E2 or F#3.");
+        }
+
+        pitches[index] = pitch;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Takes all strings from the named tuning; false when there is no such name for this track.</summary>
+    public bool ChooseNamed(string name)
+    {
+        var found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name);
+        if (found.LowToHigh is null)
+        {
+            return false;
+        }
+
+        pitches.Clear();
+        pitches.AddRange(found.LowToHigh);
+        return true;
+    }
+
+    /// <summary>The one-note MIDI for hearing a string as it sounds with the capo on it, on the track's own instrument; null when the string is not a MIDI key.</summary>
+    public byte[]? HearMidi(int index) => EditorPlayback.PreviewPitchMidi(track, TuningPitches.Hear(pitches, capo)[index]);
+
+    /// <summary>
+    /// Runs the tuning through the editor's history (one undo step). When some notes cannot keep their sound the change comes
+    /// back as a question: <paramref name="askKeepFrets"/> gets it, and on yes the change runs again keeping the frets.
+    /// </summary>
+    public EditResult Apply(EditorScreen screen, Func<string, bool>? askKeepFrets)
+    {
+        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep);
+        var result = screen.Apply(command);
+        if (!command.IsQuestion)
+        {
+            return result;
+        }
+
+        if (askKeepFrets is null || !askKeepFrets(result.Message))
+        {
+            return EditResult.Refused("The tuning was not changed.");
+        }
+
+        return screen.Apply(new SetTuningCommand(trackIndex, pitches, capo, TuningKeep.Frets));
+    }
+}

@@ -1,0 +1,149 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
+using Melanchall.DryWetMidi.Core;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class TuningWindowStateTests
+{
+    // Standard tuning with a capo on fret 2; alphaTex writes strings from the highest (6 = the lowest).
+    private const string Header = "\\title \"T\" . ";
+    private const string Song = Header + "\\track \"Guitar\" \\instrument 25 \\capo 2 :4 0.6 2.6 3.5 0.1 |";
+    private const string LowSong = Header + ":4 0.6 0.6 2.5 5.5 |";
+    private static readonly int[] StandardPitches = [40, 45, 50, 55, 59, 64];
+    private static readonly string[] StandardPlusFive = ["A2", "D3", "G3", "C4", "E4", "A4"];
+
+    private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    private static List<int> Pitches(Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue).ToList();
+
+    private static void SetAll(TuningWindowState state, string[] names)
+    {
+        for (int index = 0; index < names.Length; index++)
+        {
+            Assert.True(state.SetString(index, names[index]).Success);
+        }
+    }
+
+    [Fact]
+    public void State_ShowsTheStringsHighestFirstWithTheirNamesAndTheTuningName()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.Equal(6, state.StringCount);
+        Assert.Equal(("E2", "E4"), (state.NoteName(0), state.NoteName(5)));
+        Assert.Equal((6, 1), (state.StringNumber(0), state.StringNumber(5)));
+        Assert.Equal("Standard", state.TuningName);
+        Assert.Equal("Guitar", state.TrackName);
+        Assert.Contains("Drop D", state.NamedTunings);
+    }
+
+    [Fact]
+    public void SetString_TakesANoteName_AndRefusesAnythingElse()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.True(state.SetString(0, "D2").Success);
+        Assert.Equal(("D2", "Drop D"), (state.NoteName(0), state.TuningName));
+        var refused = state.SetString(1, "banana");
+        Assert.False(refused.Success);
+        Assert.Equal("Write string 5 as a note name like E2 or F#3.", refused.Message);
+        Assert.Equal("A2", state.NoteName(1));
+    }
+
+    [Fact]
+    public void ChooseNamed_SetsEveryString_AndRefusesAnUnknownName()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.True(state.ChooseNamed("Drop D"));
+        Assert.Equal(("D2", "Drop D"), (state.NoteName(0), state.TuningName));
+        Assert.False(state.ChooseNamed("Nothing"));
+    }
+
+    [Fact]
+    public void Hear_IsOneNoteOfTheStringWithTheCapoOnTheTracksInstrument()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        for (int index = 0; index < state.StringCount; index++)
+        {
+            using var stream = new MemoryStream(state.HearMidi(index)!);
+            var chunk = MidiFile.Read(stream).GetTrackChunks().Single();
+            Assert.Equal([StandardPitches[index] + 2], chunk.Events.OfType<NoteOnEvent>().Select(note => (int)note.NoteNumber));
+            Assert.Equal(25, chunk.Events.OfType<ProgramChangeEvent>().Single().ProgramNumber);
+        }
+    }
+
+    [Fact]
+    public void Apply_KeepSound_IsOneUndoStep_AndTheNotesSoundTheSame()
+    {
+        var screen = Open(Song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var sounds = Pitches(screen.Score);
+        var state = new TuningWindowState(screen.Score, 0);
+        state.ChooseNamed("Drop D");
+
+        var result = state.Apply(screen, null);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(sounds, Pitches(screen.Score));
+        Assert.Equal("Drop D", Tunings.NameOf(Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]), false));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Apply_KeepFrets_LeavesTheFretsSoTheNotesSoundDifferent()
+    {
+        var screen = Open(Song);
+        var sounds = Pitches(screen.Score);
+        var state = new TuningWindowState(screen.Score, 0) { Keep = TuningKeep.Frets };
+        state.ChooseNamed("Drop D");
+
+        Assert.True(state.Apply(screen, null).Success);
+
+        Assert.NotEqual(sounds, Pitches(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Apply_WhenNotesCannotKeepTheirSound_AsksAndOnYesKeepsTheFrets()
+    {
+        var screen = Open(LowSong);
+        var state = new TuningWindowState(screen.Score, 0);
+        SetAll(state, StandardPlusFive);
+        string? asked = null;
+
+        var result = state.Apply(screen, question =>
+        {
+            asked = question;
+            return true;
+        });
+
+        Assert.Equal("2 notes cannot keep their sound. Keep the frets instead?", asked);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(6, screen.Score.Tracks[0].Staves[0].Tuning.Count);
+        Assert.Equal(69, (int)screen.Score.Tracks[0].Staves[0].Tuning[0]);
+    }
+
+    [Fact]
+    public void Apply_WhenNotesCannotKeepTheirSound_AndTheAnswerIsNo_ChangesNothing()
+    {
+        var screen = Open(LowSong);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new TuningWindowState(screen.Score, 0);
+        SetAll(state, StandardPlusFive);
+
+        var result = state.Apply(screen, _ => false);
+
+        Assert.False(result.Success);
+        Assert.Equal("The tuning was not changed.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+}

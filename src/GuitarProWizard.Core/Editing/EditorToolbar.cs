@@ -115,8 +115,11 @@ public sealed class EditorToolbar(EditorScreen screen)
         if (!triplet.Success)
         {
             TakeBack(FirstTupletNotes);
+            return triplet;
         }
 
+        // The three rests and the triplet are one change for the musician: one Undo takes all of it back.
+        screen.History.JoinLast(FirstTupletNotes + 1);
         return triplet;
     }
 

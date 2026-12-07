@@ -31,6 +31,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
     private EditorSidePanel? sidePanel;
+    private EditorMenu? menu;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private bool isUpdatingScroll;
@@ -44,7 +45,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
-        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"));
+        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning);
         App.ScoreColoursChanged += OnScoreColoursChanged;
         LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length.",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
@@ -293,6 +294,79 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    /// <summary>A right-click on the music: the cursor goes to what was hit and the lines of its menu come back (none when the click was off the staves).</summary>
+    public IReadOnlyList<MenuEntry> MenuAt(double x, double y)
+    {
+        if (screen is null || menu is null)
+        {
+            return [];
+        }
+
+        int? track = screen.TrackAt(x, y);
+        if (track is not null)
+        {
+            ActiveTrackIndex = track.Value;
+        }
+
+        pointer = null;
+        var target = menu.Select(screen.HitAt(x, y), track);
+        UpdateOverlay();
+        return target is null ? [] : menu.Items(target.Value);
+    }
+
+    /// <summary>The menu key or Shift+F10: the lines of the selected item's menu, and the point (bitmap pixels) under the cursor where the menu opens.</summary>
+    public (IReadOnlyList<MenuEntry> Items, double X, double Y) MenuAtCursor()
+    {
+        if (screen is null || menu is null)
+        {
+            return ([], 0, 0);
+        }
+
+        var spot = OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorNote) ?? OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorColumn);
+        return (menu.Items(menu.TargetAtCursor()), spot?.X ?? 0, spot is null ? 0 : spot.Y + spot.Height);
+    }
+
+    /// <summary>A line of a context menu was chosen: a field line opens the side panel field (the tuning line the tuning window), an edit line runs and shows its result.</summary>
+    public void RunMenu(MenuEntry entry)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        if (entry.Opens is { } field)
+        {
+            IsSidePanelShown = true;
+            UpdateOverlay();
+            if (field == PanelField.Tuning)
+            {
+                SidePanel.ChangeTuningCommand.Execute(null);
+                return;
+            }
+
+            SidePanel.Focus(field);
+            return;
+        }
+
+        var result = entry.Run?.Invoke() ?? EditResult.Done([]);
+        Message = result.Success ? "" : result.Message;
+        if (!result.Success)
+        {
+            UpdateOverlay();
+            return;
+        }
+
+        if (result.ChangedBars.Count == 0)
+        {
+            // A change that names no bar (a track's view, order or removal, a selection) can show anywhere: all lines are drawn again.
+            screen.SetTracks(screen.ShownTracks.ToList());
+            Redraw();
+            return;
+        }
+
+        Finished(result);
+    }
+
     /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
     public string TipAt(double x, double y) => EditorOverlay.TipAt(OverlayShapes, x, y);
 
@@ -328,6 +402,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = null;
         keys = null;
         sidePanel = null;
+        menu = null;
         bitmap = null;
         Picture = null;
         OverlayShapes = [];
@@ -516,6 +591,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         sidePanel = new EditorSidePanel(screen, toolbar);
+        menu = new EditorMenu(screen, toolbar, keys);
         FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);

@@ -138,6 +138,12 @@
           <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="Show or hide the panel with this note, the track and the bar." />
         </StackPanel>
+        <!-- The layout choice sits here so the second row, which the side panel makes narrow, stays one row. -->
+        <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" Margin="0,0,8,0" AutomationProperties.Name="Layout"
+                 Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+          <ListBoxItem Content="Page" IsSelected="{Binding IsPageLayout, Mode=TwoWay}" AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
+          <ListBoxItem Content="Line" IsSelected="{Binding IsLineLayout, Mode=OneWay}" AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
+        </ListBox>
         <StackPanel Orientation="Horizontal">
           <Button x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
           <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -150,16 +156,16 @@
         </StackPanel>
       </DockPanel>
 
-      <!-- Toolbar, second row: lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks, zoom and layout. -->
+      <!-- Toolbar, second row: lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks and zoom. -->
       <WrapPanel x:Name="ToolbarOptions" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-        <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,8,0" />
-        <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,16,0" />
-        <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,16,0" AutomationProperties.Name="Typing goes to"
+        <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
+        <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
+        <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
                  ToolTip="Where typing goes (Tab). A click on a note on the staff switches to Staff.">
           <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
           <ListBoxItem Content="Staff" AutomationProperties.Name="Staff" />
         </ListBox>
-        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,16,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
+        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
         <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
           <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
@@ -180,12 +186,8 @@
           </Border>
         </Popup>
         <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl+mouse wheel)." />
-        <TextBlock Text="{Binding ZoomText}" Width="56" TextAlignment="Center" VerticalAlignment="Center" />
-        <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" Margin="0,0,16,0" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
-        <RadioButton GroupName="EditorLayout" Content="Page view" IsChecked="{Binding IsPageLayout, Mode=TwoWay}" Margin="0,0,12,0" VerticalAlignment="Center"
-                     AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
-        <RadioButton GroupName="EditorLayout" Content="One line" IsChecked="{Binding IsLineLayout, Mode=OneWay}" VerticalAlignment="Center"
-                     AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
+        <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center" VerticalAlignment="Center" />
+        <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
       </WrapPanel>
 
       <Grid Grid.Row="2" Grid.Column="1">
@@ -199,7 +201,7 @@
         </Grid.RowDefinitions>
         <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
                 SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
-                MouseLeftButtonUp="OnMusicRelease" PreviewKeyDown="OnMusicKeyDown">
+                MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" PreviewKeyDown="OnMusicKeyDown">
           <Grid>
             <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
             <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />

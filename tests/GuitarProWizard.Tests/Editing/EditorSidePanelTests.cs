@@ -239,6 +239,34 @@ public class EditorSidePanelTests
     }
 
     [Fact]
+    public void ChangeTuning_RunsTheChosenTuningAsOneUndoStep_AndCancelChangesNothing()
+    {
+        var (screen, panel) = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(panel.ChangeTuning(_ => false).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var result = panel.ChangeTuning(state => state.ChooseNamed("Drop D"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(("Drop D", 1), (panel.Value(PanelField.Tuning), screen.History.UndoSteps));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal("Standard", panel.Value(PanelField.Tuning));
+    }
+
+    [Fact]
+    public void ChangeTuning_OnATrackWithoutStrings_SaysSo()
+    {
+        var (_, panel) = Open("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 c4 d4 e4 f4 |");
+
+        var result = panel.ChangeTuning(_ => true);
+
+        Assert.Equal("This instrument has no strings, so it has no tuning.", result.Message);
+    }
+
+    [Fact]
     public void FieldAt_FindsEveryMarkOnTheDrawnMusic_AndNoNoteHead()
     {
         var (screen, _) = Open();

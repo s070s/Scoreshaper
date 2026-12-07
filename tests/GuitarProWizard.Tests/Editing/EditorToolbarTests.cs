@@ -151,9 +151,13 @@ public class EditorToolbarTests
         Assert.Equal(barsBefore + 1, screen.Score.MasterBars.Count);
         var newBeats = screen.Score.Tracks[0].Staves[0].Bars[barsBefore].Voices[0].Beats;
         Assert.All(newBeats.Take(3), beat => Assert.Equal(3, (int)beat.TupletNumerator));
-        Assert.Equal(4, screen.History.UndoSteps);
-        Enumerable.Range(0, 4).ToList().ForEach(_ => Assert.True(screen.Undo().Success));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
         Assert.Equal(barsBefore, screen.Score.MasterBars.Count);
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(barsBefore + 1, screen.Score.MasterBars.Count);
+        var redoneBeats = screen.Score.Tracks[0].Staves[0].Bars[barsBefore].Voices[0].Beats;
+        Assert.All(redoneBeats.Take(3), beat => Assert.Equal(3, (int)beat.TupletNumerator));
     }
 
     [Fact]

@@ -122,12 +122,15 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
     {
         var track = beat.Voice.Bar.Staff.Track;
         var keys = beat.Notes.Select(note => KeyOf(track, note)).Where(key => key is >= 0 and <= MaxKey).Select(key => (byte)key!.Value).Distinct().ToList();
-        if (keys.Count == 0)
-        {
-            return null;
-        }
+        return keys.Count == 0 ? null : PreviewOf(track, beat.Voice.Bar.Staff.IsPercussion, keys);
+    }
 
-        bool isDrums = beat.Voice.Bar.Staff.IsPercussion;
+    /// <summary>The same short MIDI for one sounding pitch on the track's instrument: the tuning window's "hear this string". Null when the pitch is not a MIDI key.</summary>
+    public static byte[]? PreviewPitchMidi(Track track, int pitch) =>
+        pitch is >= 0 and <= MaxKey ? PreviewOf(track, false, [(byte)pitch]) : null;
+
+    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys)
+    {
         var channel = (FourBitNumber)(isDrums ? PercussionChannel : (int)track.PlaybackInfo.PrimaryChannel);
         var chunk = new TrackChunk();
         chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(int)track.PlaybackInfo.Program) { Channel = channel });

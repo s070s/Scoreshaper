@@ -55,8 +55,16 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Paste => Paste(),
             EditorAction.Delete => Delete(),
             EditorAction.OpenSong => EditResult.Refused(OpenedByTheWindow),
+            EditorAction.ContextMenu => EditResult.Done([]), // the window opens the menu (EditorMenu says what is in it)
             _ => throw new ArgumentOutOfRangeException(nameof(key), key.Action, "This key has no command."),
         };
+    }
+
+    /// <summary>Does what the action's first key does (the context menu's Cut, Copy, Paste and Delete run through here).</summary>
+    public EditResult Do(EditorAction action)
+    {
+        var row = EditorKeys.All.First(candidate => candidate.Action == action);
+        return Do(row, EditorKeys.KeysOf(row).First());
     }
 
     /// <summary>One step shorter (a half becomes a quarter) or longer; the toolbar's length command does the change.</summary>

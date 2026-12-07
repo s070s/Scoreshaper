@@ -1,0 +1,156 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// Sets the tuning of one track: a named tuning or a note name for each string, a "Hear" button for each string (one note
+/// on the track's instrument) and whether the notes keep their sound or their frets. TuningWindowState holds the logic;
+/// the window only shows it. Apply closes the window with true; the Editor then runs the change.
+/// </summary>
+public partial class TuningWindow : Window, IDisposable
+{
+    private readonly TuningWindowState state;
+    private readonly PartPlayer player = new();
+    private readonly List<TextBox> boxes = [];
+    private bool isRefreshing;
+
+    public TuningWindow(TuningWindowState state)
+    {
+        this.state = state;
+        InitializeComponent();
+        TrackText.Text = state.TrackName;
+        NamedBox.ItemsSource = state.NamedTunings;
+        for (int index = state.StringCount - 1; index >= 0; index--)
+        {
+            StringRows.Children.Add(MakeRow(index));
+        }
+
+        ShowTuning();
+        player.Finished += _ => player.Stop();
+        Closed += (sender, eventArgs) => Dispose();
+    }
+
+    /// <summary>Stops a string that is still sounding and deletes its temporary MIDI.</summary>
+    public void Dispose()
+    {
+        player.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>One row: the string's number, its note name (typed), and the Hear button. The highest string (1) is the top row.</summary>
+    private DockPanel MakeRow(int index)
+    {
+        int number = state.StringNumber(index);
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var hear = new Button
+        {
+            Content = "Hear",
+            MinWidth = 64,
+            Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = "Play this string as it sounds, with the capo.",
+        };
+        System.Windows.Automation.AutomationProperties.SetName(hear, $"Hear string {number}");
+        var box = new TextBox { VerticalContentAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(box, $"String {number}");
+        box.LostFocus += (sender, eventArgs) => Commit(index);
+        hear.Click += (sender, eventArgs) => Hear(index);
+        var label = new TextBlock { Text = $"String {number}", Width = 70, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(label, Dock.Left);
+        DockPanel.SetDock(hear, Dock.Right);
+        row.Children.Add(label);
+        row.Children.Add(hear);
+        row.Children.Add(box);
+        boxes.Add(box);
+        return row;
+    }
+
+    private TextBox BoxOf(int index) => boxes[state.StringCount - 1 - index];
+
+    /// <summary>Shows every string and the tuning's name as the state has them, and selects the named tuning when it is one.</summary>
+    private void ShowTuning()
+    {
+        isRefreshing = true;
+        for (int index = 0; index < state.StringCount; index++)
+        {
+            BoxOf(index).Text = state.NoteName(index);
+        }
+
+        NamedBox.SelectedItem = state.NamedTunings.Contains(state.TuningName) ? state.TuningName : null;
+        TuningNameText.Text = state.TuningName;
+        isRefreshing = false;
+    }
+
+    /// <summary>Hands the typed note name over; false (with the sentence shown) when it is not a note.</summary>
+    private bool Commit(int index)
+    {
+        if (isRefreshing)
+        {
+            return true;
+        }
+
+        var result = state.SetString(index, BoxOf(index).Text);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            ShowTuning();
+        }
+
+        return result.Success;
+    }
+
+    private bool CommitAll() => Enumerable.Range(0, state.StringCount).All(Commit);
+
+    private void OnNamedChanged(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!isRefreshing && NamedBox.SelectedItem is string name && state.ChooseNamed(name))
+        {
+            ProblemText.Text = "";
+            ShowTuning();
+        }
+    }
+
+    private void OnApplyClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!CommitAll())
+        {
+            return;
+        }
+
+        state.Keep = KeepFretsButton.IsChecked == true ? TuningKeep.Frets : TuningKeep.Sound;
+        DialogResult = true;
+    }
+
+    /// <summary>Plays the string as one note through Windows' own player, from a temporary MIDI that is deleted when the sound ends.</summary>
+    private void Hear(int index)
+    {
+        if (!Commit(index))
+        {
+            return;
+        }
+
+        byte[]? bytes = state.HearMidi(index);
+        if (bytes is null)
+        {
+            ProblemText.Text = "This string is out of the range that can be played.";
+            return;
+        }
+
+        string folder = Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName, Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "string.mid");
+            File.WriteAllBytes(path, bytes);
+            player.Stop();
+            player.Play(new PlayableMidi(path, folder), TimeSpan.Zero);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            ProblemText.Text = $"This string cannot be played: {error.Message}";
+        }
+    }
+}

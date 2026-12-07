@@ -212,6 +212,64 @@ public partial class EditorView : UserControl
         Model?.ReleaseClick();
     }
 
+    /// <summary>A right-click opens the menu of the note, bar or track under the pointer.</summary>
+    private void OnMusicRightClick(object sender, MouseButtonEventArgs eventArgs)
+    {
+        MusicArea.Focus();
+        var (x, y) = PixelsOf(eventArgs);
+        ShowMenu(Model?.MenuAt(x, y) ?? [], null);
+        eventArgs.Handled = true;
+    }
+
+    /// <summary>Opens the menu of the selected item under the cursor (the menu key, Shift+F10).</summary>
+    private void ShowMenuAtCursor()
+    {
+        if (Model?.MenuAtCursor() is not { } opened)
+        {
+            return;
+        }
+
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        ShowMenu(opened.Items, new Point(opened.X / scale, opened.Y / scale));
+    }
+
+    /// <summary>Shows the lines as a menu at the pointer, or at the point (in the music area's units) when one is given.</summary>
+    private void ShowMenu(IReadOnlyList<MenuEntry> entries, Point? at)
+    {
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = MusicArea };
+        entries.ToList().ForEach(entry => menu.Items.Add(MenuItemOf(entry)));
+        if (at is { } point)
+        {
+            menu.Placement = PlacementMode.Relative;
+            menu.HorizontalOffset = point.X;
+            menu.VerticalOffset = point.Y;
+        }
+        else
+        {
+            menu.Placement = PlacementMode.MousePoint;
+        }
+
+        menu.IsOpen = true;
+    }
+
+    private MenuItem MenuItemOf(MenuEntry entry)
+    {
+        var item = new MenuItem { Header = entry.Label, InputGestureText = entry.Shortcut, Style = (Style)FindResource("IconMenuItem") };
+        if (entry.Children is null)
+        {
+            item.Click += (sender, eventArgs) => Model?.RunMenu(entry);
+            return item;
+        }
+
+        entry.Children.ToList().ForEach(child => item.Items.Add(MenuItemOf(child)));
+        return item;
+    }
+
     private (double X, double Y) PixelsOf(MouseEventArgs eventArgs)
     {
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -228,7 +286,18 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (Model?.PressKey(eventArgs.Key.ToString(), modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift)) == true)
+        // Windows reports F10 as a system key: the key itself is in SystemKey.
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
+        bool shift = modifiers.HasFlag(ModifierKeys.Shift);
+        if (EditorKeys.Find(keyName, ctrl, shift)?.Action == EditorAction.ContextMenu)
+        {
+            ShowMenuAtCursor();
+            eventArgs.Handled = true;
+            return;
+        }
+
+        if (Model?.PressKey(keyName, ctrl, shift) == true)
         {
             eventArgs.Handled = true;
         }

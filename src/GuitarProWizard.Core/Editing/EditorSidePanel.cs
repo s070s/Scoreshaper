@@ -152,6 +152,21 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         };
     }
 
+    /// <summary>
+    /// The Change button of the Tuning row: <paramref name="showWindow"/> shows the tuning window for the cursor's track and
+    /// says whether Apply was pressed; the chosen tuning then runs through the history (one undo step).
+    /// </summary>
+    public EditResult ChangeTuning(Func<TuningWindowState, bool> showWindow, Func<string, bool>? askKeepFrets = null)
+    {
+        if (!CurrentStaff.IsStringed)
+        {
+            return EditResult.Refused("This instrument has no strings, so it has no tuning.");
+        }
+
+        var state = new TuningWindowState(screen.Score, screen.Cursor.Track);
+        return showWindow(state) ? state.Apply(screen, askKeepFrets) : EditResult.Done([]);
+    }
+
     private EditResult SetString(string text)
     {
         var note = CurrentNote;

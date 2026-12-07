@@ -1,0 +1,27 @@
+<Window x:Class="GuitarProWizard.App.TuningWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tuning"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <StackPanel Margin="20" Width="360">
+    <TextBlock x:Name="TrackText" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+    <ComboBox x:Name="NamedBox" AutomationProperties.Name="Named tuning" ToolTip="Choose a known tuning, or set each string below." SelectionChanged="OnNamedChanged" />
+    <TextBlock Text="Strings" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+    <StackPanel x:Name="StringRows" />
+    <TextBlock x:Name="TuningNameText" Style="{StaticResource Caption}" Margin="0,2,0,0" AutomationProperties.Name="Tuning name" />
+    <TextBlock Text="Notes" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+    <RadioButton x:Name="KeepSoundButton" GroupName="TuningKeep" Content="Keep the sound" IsChecked="True" AutomationProperties.Name="Keep the sound"
+                 ToolTip="Frets and strings move, so every note sounds the same." />
+    <RadioButton x:Name="KeepFretsButton" GroupName="TuningKeep" Content="Keep the frets" Margin="0,6,0,0" AutomationProperties.Name="Keep the frets"
+                 ToolTip="Every note stays on its string and fret, so it sounds different." />
+    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Apply" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnApplyClick" AutomationProperties.Name="Apply" />
+      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+    </StackPanel>
+  </StackPanel>
+</Window>

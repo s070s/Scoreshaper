@@ -13,15 +13,18 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     private readonly Action<Func<EditorSidePanel, EditResult>> run;
     private readonly Action<int> stepBar;
     private readonly Func<string, bool> askKeepFrets;
+    private readonly Func<TuningWindowState, bool> showTuningWindow;
 
     /// <param name="run">Runs a change on the song and shows the result (a refusal as a plain sentence).</param>
     /// <param name="stepBar">Moves the cursor to the bar before (-1) or after (+1).</param>
-    /// <param name="askKeepFrets">Asks the capo question (the sound cannot be kept) and says whether to keep the frets instead.</param>
-    public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Action<int> stepBar, Func<string, bool> askKeepFrets)
+    /// <param name="askKeepFrets">Asks the capo or tuning question (the sound cannot be kept) and says whether to keep the frets instead.</param>
+    /// <param name="showTuningWindow">Shows the tuning window and says whether Apply was pressed.</param>
+    public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Action<int> stepBar, Func<string, bool> askKeepFrets, Func<TuningWindowState, bool> showTuningWindow)
     {
         this.run = run;
         this.stepBar = stepBar;
         this.askKeepFrets = askKeepFrets;
+        this.showTuningWindow = showTuningWindow;
         NoteFields = [Field(PanelField.String, "String"), Field(PanelField.Fret, "Fret"), Field(PanelField.Length, "Length")];
         TrackFields = [Field(PanelField.TrackName, "Name"), Field(PanelField.Instrument, "Instrument"), Field(PanelField.Tuning, "Tuning", isReadOnly: true), Field(PanelField.Capo, "Capo")];
         BarFields = [Field(PanelField.TimeSignature, "Time signature"), Field(PanelField.Key, "Key"), Field(PanelField.Repeat, "Repeat"), Field(PanelField.Tempo, "Tempo")];
@@ -73,9 +76,9 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasNextBar))]
     private void NextBar() => stepBar(1);
 
-    /// <summary>The tuning window comes with SS-ED-UI-D2; until then the button says so.</summary>
+    /// <summary>The Tuning row's Change button (and the track menu's Tuning): the tuning window, then the change through the Editor's history.</summary>
     [RelayCommand]
-    private void ChangeTuning() => run(_ => EditResult.Refused("The tuning window is not ready yet."));
+    private void ChangeTuning() => run(current => current.ChangeTuning(showTuningWindow, askKeepFrets));
 
     private PanelFieldViewModel Field(PanelField field, string label, bool isReadOnly = false) =>
         new(field, label, isReadOnly, (changed, text) => run(current => current.Set(changed, text, askKeepFrets)));

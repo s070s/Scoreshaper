@@ -63,6 +63,13 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.Result : null;
     }
 
+    /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
+    public static bool AskTuning(TuningWindowState state)
+    {
+        var window = new TuningWindow(state) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true;
+    }
+
     /// <summary>"Replace your settings with ...?" with the buttons "Save mine first", "Replace" and "Cancel" ("Cancel" is the default).</summary>
     public static ReplaceChoice AskReplaceSettings(string presetName)
     {

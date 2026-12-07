@@ -40,6 +40,20 @@ public sealed class EditHistory(Score score)
         return result;
     }
 
+    /// <summary>Makes the last <paramref name="count"/> steps one step (one Undo takes them all back); does nothing for fewer than two.</summary>
+    public void JoinLast(int count)
+    {
+        if (count < 2 || count > undoList.Count)
+        {
+            return;
+        }
+
+        var steps = undoList.TakeLast(count).ToList();
+        undoList.RemoveRange(undoList.Count - count, count);
+        undoList.Add(new EntryCommand(steps));
+        Changed?.Invoke();
+    }
+
     /// <summary>Takes back the last change; refused when there is none.</summary>
     public EditResult Undo()
     {
