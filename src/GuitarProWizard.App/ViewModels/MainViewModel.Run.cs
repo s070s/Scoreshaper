@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
@@ -495,6 +496,8 @@ public sealed partial class MainViewModel
         {
             ShowNoRunYet($"The results were {where}{stopped}. Press Preview or Process to make them again.");
             AddLog($"The results were {where}: {ResultWords.Files(result.Removed)}{stopped}.");
+            lastMoved = result.Moved;
+            ToastRequested?.Invoke($"{ResultWords.Files(result.Removed)} {(result.DeletedForGood ? "deleted for good" : "moved to the Recycle Bin")}.", !result.DeletedForGood);
         }
 
         if (result.NotMoved.Count == 0)
@@ -512,6 +515,56 @@ public sealed partial class MainViewModel
 
     /// <summary>Files named in the notice after Delete results; the log names them all.</summary>
     private const int MostFilesNamed = 5;
+
+    /// <summary>Raised with the sentence of the toast and whether it has Undo; the window shows it.</summary>
+    public event Action<string, bool>? ToastRequested;
+
+    /// <summary>The files the last Delete results put in the Recycle Bin, for Undo.</summary>
+    private List<MovedFile> lastMoved = [];
+
+    /// <summary>The toast's Undo: puts the files of the last Delete results back, then the table says so. Files that cannot come back are named.</summary>
+    [RelayCommand]
+    private async Task UndoDeleteAsync()
+    {
+        List<MovedFile> moved = lastMoved;
+        lastMoved = [];
+        if (moved.Count == 0)
+        {
+            return;
+        }
+
+        RestoreResult result;
+        try
+        {
+            result = await RecycleBinShell.RestoreAsync(moved);
+        }
+        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException)
+        {
+            SetRunNotices([new NoticeItem($"The files could not be put back from the Recycle Bin: {error.Message} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
+            AddLog($"Undo failed: {error.Message}");
+            return;
+        }
+
+        if (result.Restored > 0)
+        {
+            ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder. Press Preview or Process to see the results again.");
+            AddLog($"Undo: {ResultWords.Files(result.Restored)} put back from the Recycle Bin.");
+            ToastRequested?.Invoke($"{ResultWords.Files(result.Restored)} put back.", false);
+        }
+
+        if (result.NotRestored.Count > 0)
+        {
+            ShowNotRestored(result);
+        }
+    }
+
+    private void ShowNotRestored(RestoreResult result)
+    {
+        string names = string.Join(", ", result.NotRestored.Take(MostFilesNamed).Select(file => Path.GetFileName(file.File)));
+        string more = result.NotRestored.Count > MostFilesNamed ? $" and {result.NotRestored.Count - MostFilesNamed} more" : "";
+        SetRunNotices([new NoticeItem($"{ResultWords.Files(result.NotRestored.Count)} could not be put back: {names}{more}. {result.NotRestored[0].Reason}", NoticeKind.Error)]);
+        result.NotRestored.ForEach(file => AddLog($"Not put back: {file.File} — {file.Reason}"));
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task PreviewAsync() => RunBatchAsync(previewOnly: true);

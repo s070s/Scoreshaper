@@ -1070,5 +1070,8 @@
                      TipName="audio-rail" Title="Notes from a sound file" ArrowMargin="26,0,0,0" GotIt="OnAudioTipGotIt"
                      Visibility="{Binding ShowAudioTip, Converter={StaticResource ShowWhenTrue}}"
                      Content="Bring in a recording of one instrument or drums here and get its notes as a song. It needs the free Audio Add-on." />
+
+    <!-- The toast after Delete results: says what moved, with Undo while the files are in the Recycle Bin. -->
+    <app:Toast x:Name="ResultsToast" Grid.RowSpan="2" Grid.ColumnSpan="2" />
   </Grid>
 </Window>

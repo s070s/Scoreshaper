@@ -84,11 +84,17 @@ public sealed class CleanPlan
     }
 }
 
+/// <summary>A file Delete results put in the Recycle Bin: where it was and when (Undo finds it in the bin by both).</summary>
+public sealed record MovedFile(string Path, DateTime MovedAt);
+
 /// <summary>What "Delete results" did: files moved to the Recycle Bin (or deleted for good where there is none) and files left in place.</summary>
 public sealed class CleanResult
 {
     public int Removed { get; set; }
     public bool DeletedForGood { get; set; }
+
+    /// <summary>The files now in the Recycle Bin; empty when they were deleted for good.</summary>
+    public List<MovedFile> Moved { get; } = [];
 
     /// <summary>True when the musician stopped it: the files not yet reached are still in the save folder.</summary>
     public bool WasStopped { get; set; }
@@ -191,6 +197,7 @@ public static class OutputCleaner
             if (allMoved)
             {
                 result.Removed += group.Length;
+                NoteMoved(group, result);
             }
             else
             {
@@ -205,6 +212,18 @@ public static class OutputCleaner
         return result;
     }
 
+    /// <summary>The Recycle Bin keeps the time of each move; the time of the call is close to it, which is all Undo needs.</summary>
+    private static void NoteMoved(IEnumerable<string> files, CleanResult result)
+    {
+        if (result.DeletedForGood)
+        {
+            return;
+        }
+
+        DateTime now = DateTime.Now;
+        result.Moved.AddRange(files.Select(file => new MovedFile(file, now)));
+    }
+
     /// <summary>After a failed group call (or without a Recycle Bin): each file on its own, so the ones that cannot go are named.</summary>
     private static void RemoveOneByOne(string[] group, Func<string, string> removeOne, CleanResult result)
     {
@@ -214,6 +233,7 @@ public static class OutputCleaner
             if (!File.Exists(file))
             {
                 result.Removed++;
+                NoteMoved([file], result);
                 continue;
             }
 
@@ -221,6 +241,7 @@ public static class OutputCleaner
             if (problem.Length == 0)
             {
                 result.Removed++;
+                NoteMoved([file], result);
             }
             else
             {

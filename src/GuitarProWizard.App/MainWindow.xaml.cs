@@ -56,6 +56,8 @@ public partial class MainWindow : Window
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
         viewModel.PropertyChanged += OnViewModelChanged;
+        viewModel.ToastRequested += ResultsToast.Show;
+        ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
         // The narrow page is as tall as the window needs, so the parts that size themselves (steps, notices) are measured again when they change.
         ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();
         LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
@@ -842,6 +844,12 @@ public partial class MainWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        // A run or Delete results starts: the toast of the last one is out of date.
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && viewModel.IsRunning)
+        {
+            ResultsToast.Dismiss();
+        }
+
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
             ApplyLayout(ActualWidth);

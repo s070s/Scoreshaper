@@ -161,6 +161,31 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Clean_RecordsEveryMovedFileWithItsPathAndTime_ForUndo()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        var before = DateTime.Now;
+
+        var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
+
+        Assert.Equal(result.Removed, result.Moved.Count);
+        Assert.Contains(result.Moved, file => file.Path == Path.Combine(output, "Song", "Song - 01.mid"));
+        Assert.All(result.Moved, file => Assert.InRange(file.MovedAt, before, DateTime.Now));
+    }
+
+    [Fact]
+    public void Clean_FileThatCannotBeMoved_IsNotRecordedAsMoved()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+        string locked = Path.Combine(output, "Song", "Song - 01.mid");
+
+        var result = OutputCleaner.Clean(plan, group => "busy", path => path == locked ? "in use" : RemoveFile(path));
+
+        Assert.DoesNotContain(result.Moved, file => file.Path == locked);
+        Assert.Equal(result.Removed, result.Moved.Count);
+    }
+
+    [Fact]
     public void Clean_DriveWithoutRecycleBin_DeletesForGoodAndNeverCallsTheMover()
     {
         var plan = OutputCleaner.Plan(output, input);
@@ -171,6 +196,7 @@ public sealed class OutputCleanerTests : IDisposable
             path => throw new InvalidOperationException("The Recycle Bin must not be used."));
 
         Assert.True(result.DeletedForGood);
+        Assert.Empty(result.Moved);
         Assert.Equal(4, result.Removed);
         Assert.False(Directory.Exists(Path.Combine(output, "Song")));
     }
