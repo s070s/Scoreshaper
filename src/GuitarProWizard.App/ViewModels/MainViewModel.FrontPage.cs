@@ -12,8 +12,8 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>How a numbered step circle on the front page looks: not yet, the step to do now, or done (a green check).</summary>
 public enum StepState { Waiting, Active, Done }
 
-/// <summary>The areas of the left rail (Audio is added later).</summary>
-public enum AppArea { Start, Editor }
+/// <summary>The areas of the left rail.</summary>
+public enum AppArea { Start, Editor, Audio }
 
 /// <summary>The front page: the three step cards, the save folder that fills itself in, the preset search, the song count and the "All settings" view.</summary>
 public sealed partial class MainViewModel
@@ -25,7 +25,9 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(ShowSteps))]
     [NotifyPropertyChangedFor(nameof(ShowStartArea))]
     [NotifyPropertyChangedFor(nameof(ShowEditorArea))]
+    [NotifyPropertyChangedFor(nameof(ShowAudioArea))]
     [NotifyPropertyChangedFor(nameof(ShowEditorTip))]
+    [NotifyPropertyChangedFor(nameof(ShowAudioTip))]
     private bool isSettingsOpen;
 
     public bool ShowSteps => !IsSettingsOpen;
@@ -38,11 +40,15 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(ShowEditorArea))]
     [NotifyPropertyChangedFor(nameof(IsStartSelected))]
     [NotifyPropertyChangedFor(nameof(IsEditorSelected))]
+    [NotifyPropertyChangedFor(nameof(ShowAudioArea))]
+    [NotifyPropertyChangedFor(nameof(IsAudioSelected))]
     private AppArea selectedArea = AppArea.Start;
 
     public bool ShowStartArea => ShowSteps && SelectedArea == AppArea.Start;
 
     public bool ShowEditorArea => ShowSteps && SelectedArea == AppArea.Editor;
+
+    public bool ShowAudioArea => ShowSteps && SelectedArea == AppArea.Audio;
 
     /// <summary>The rail items are radio buttons: only a check selects the area, the uncheck of the other item changes nothing.</summary>
     public bool IsStartSelected
@@ -55,6 +61,12 @@ public sealed partial class MainViewModel
     {
         get => SelectedArea == AppArea.Editor;
         set => SelectAreaIfChecked(value, AppArea.Editor);
+    }
+
+    public bool IsAudioSelected
+    {
+        get => SelectedArea == AppArea.Audio;
+        set => SelectAreaIfChecked(value, AppArea.Audio);
     }
 
     private void SelectAreaIfChecked(bool isChecked, AppArea area)
@@ -71,6 +83,7 @@ public sealed partial class MainViewModel
             {
                 OnPropertyChanged(nameof(IsStartSelected));
                 OnPropertyChanged(nameof(IsEditorSelected));
+                OnPropertyChanged(nameof(IsAudioSelected));
             });
             return;
         }
@@ -91,6 +104,13 @@ public sealed partial class MainViewModel
     /// <summary>Ctrl+2.</summary>
     [RelayCommand]
     private void SelectEditor() => ShowArea(AppArea.Editor);
+
+    /// <summary>Ctrl+3.</summary>
+    [RelayCommand]
+    private void SelectAudio() => ShowArea(AppArea.Audio);
+
+    /// <summary>The Audio area: the stage list, or the screen for a missing add-on.</summary>
+    public AudioViewModel Audio { get; }
 
     /// <summary>Ctrl+O: the file dialog of the Editor, from any area.</summary>
     [RelayCommand]
@@ -142,6 +162,20 @@ public sealed partial class MainViewModel
     {
         Settings.CurrentSettings.MarkTipSeen(EditorRailTip);
         OnPropertyChanged(nameof(ShowEditorTip));
+        OnPropertyChanged(nameof(ShowAudioTip));
+        SaveLastSettings();
+    }
+
+    private const string AudioRailTip = "audio-rail";
+
+    /// <summary>Shows once, after the Editor tip is gone (both point into the rail, so they do not cover each other).</summary>
+    public bool ShowAudioTip => ShowSteps && Settings.CurrentSettings.HasSeenTip(EditorRailTip) && !Settings.CurrentSettings.HasSeenTip(AudioRailTip);
+
+    [RelayCommand]
+    private void DismissAudioTip()
+    {
+        Settings.CurrentSettings.MarkTipSeen(AudioRailTip);
+        OnPropertyChanged(nameof(ShowAudioTip));
         SaveLastSettings();
     }
 

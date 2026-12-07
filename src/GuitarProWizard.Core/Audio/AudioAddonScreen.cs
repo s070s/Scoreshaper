@@ -1,0 +1,89 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Audio;
+
+/// <summary>What the Audio area shows: the add-on is not installed (screen 07), it is damaged (the same screen with its sentence), or it is ready (the stage list).</summary>
+public enum AudioScreen
+{
+    AddonMissing,
+    AddonProblem,
+    Stages,
+}
+
+/// <summary>
+/// Decides which screen the Audio area shows and holds its fixed texts. "Check again" looks for the add-on once more
+/// (no restart). The window only shows what this class says.
+/// </summary>
+public sealed class AudioAddonScreen
+{
+    public const string MissingTitle = "Audio input needs the free Audio Add-on";
+    public const string MissingText = "A separate download of under 10 MB from the ScoreShaper page on itch.io, free for the full version and the Demo. Unzip it into the ScoreShaper folder, then press Check again.";
+    public const string DownloadButton = "Open the download page";
+    public const string CheckAgainButton = "Check again";
+    public const string WindowsWarning = "Windows may say it protected your PC the first time. Click More info, then Run anyway.";
+    public const string Privacy = "Works offline and sends nothing anywhere. Full band recordings are not supported yet.";
+    public const string AreaTitle = "Bring in audio";
+
+    /// <summary>The four stages of bringing in a sound file, in order.</summary>
+    public static IReadOnlyList<string> StageNames { get; } = ["Sound file", "What is in it", "Find the notes", "Check the notes"];
+
+    /// <summary>The add-on is on the same itch.io page as the app (channel windows-audio-addon), so the page has no address of its own.</summary>
+    public static string DownloadUrl => ProductInfo.StoreLink;
+
+    private readonly Func<WizardSettings, AddonLookup> find;
+    private readonly Func<WizardSettings> currentSettings;
+    private readonly Action saveSettings;
+
+    /// <param name="find">Looks for the add-on (AddonLocator.Find).</param>
+    /// <param name="currentSettings">The settings that hold CheckedAddonVersion.</param>
+    /// <param name="saveSettings">Saves the settings after a check stored a new add-on version.</param>
+    public AudioAddonScreen(Func<WizardSettings, AddonLookup> find, Func<WizardSettings> currentSettings, Action saveSettings)
+    {
+        this.find = find;
+        this.currentSettings = currentSettings;
+        this.saveSettings = saveSettings;
+    }
+
+    /// <summary>False until the first <see cref="Check"/>.</summary>
+    public bool HasChecked { get; private set; }
+
+    public AudioScreen Screen { get; private set; } = AudioScreen.AddonMissing;
+
+    /// <summary>The sentence on screen 07 when the add-on is damaged; "" otherwise.</summary>
+    public string ProblemText { get; private set; } = "";
+
+    /// <summary>The loaded add-on when the screen is Stages.</summary>
+    public IAudioAddon? Addon { get; private set; }
+
+    /// <summary>Looks for the add-on once, the first time the area is shown.</summary>
+    public void CheckOnce()
+    {
+        if (!HasChecked)
+        {
+            Check();
+        }
+    }
+
+    /// <summary>Looks for the add-on again and sets the screen. Settings are saved when the check stored a new version.</summary>
+    public void Check()
+    {
+        WizardSettings settings = currentSettings();
+        string versionBefore = settings.CheckedAddonVersion;
+        AddonLookup lookup = find(settings);
+
+        HasChecked = true;
+        Addon = lookup.Addon;
+        ProblemText = lookup.State == AddonState.Problem ? lookup.Message : "";
+        Screen = lookup.State switch
+        {
+            AddonState.Ready => AudioScreen.Stages,
+            AddonState.Problem => AudioScreen.AddonProblem,
+            _ => AudioScreen.AddonMissing,
+        };
+
+        if (settings.CheckedAddonVersion != versionBefore)
+        {
+            saveSettings();
+        }
+    }
+}

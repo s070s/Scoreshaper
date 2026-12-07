@@ -101,6 +101,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings = new SettingsViewModel(startSettings);
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes);
+        Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings);
         lastSongsFolder = startSettings.Input.InputFolder;
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)

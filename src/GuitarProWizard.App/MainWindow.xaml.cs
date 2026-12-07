@@ -347,6 +347,8 @@ public partial class MainWindow : Window
 
     private void OnEditorTipGotIt(object? sender, EventArgs eventArgs) => viewModel.DismissEditorTipCommand.Execute(null);
 
+    private void OnAudioTipGotIt(object? sender, EventArgs eventArgs) => viewModel.DismissAudioTipCommand.Execute(null);
+
     /// <summary>A folder (or a song file, which stands for its folder) dragged over the first step is accepted while nothing is running.</summary>
     private void OnSongsFolderDragOver(object sender, DragEventArgs eventArgs)
     {

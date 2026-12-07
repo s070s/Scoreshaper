@@ -12,6 +12,7 @@
     <KeyBinding Key="F1" Command="{Binding OpenGuideHereCommand}" />
     <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectStartCommand}" />
     <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectEditorCommand}" />
+    <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectAudioCommand}" />
     <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveInEditorCommand}" />
   </Window.InputBindings>
@@ -84,6 +85,8 @@
                    IsChecked="{Binding IsStartSelected, Mode=TwoWay}" AutomationProperties.Name="Start" ToolTip="Start (Ctrl+1)" />
       <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Editor" Tag="&#xE70F;" KeyboardNavigation.TabIndex="1"
                    IsChecked="{Binding IsEditorSelected, Mode=TwoWay}" AutomationProperties.Name="Editor" ToolTip="Editor (Ctrl+2)" />
+      <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Audio" Tag="&#xE720;" KeyboardNavigation.TabIndex="2"
+                   IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="Audio (Ctrl+3)" />
     </StackPanel>
 
     <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
@@ -992,6 +995,9 @@
     <!-- The Editor area (its own file, EditorView.xaml); the Start area above and this one stay built while the other shows. -->
     <app:EditorView Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowEditorArea, Converter={StaticResource ShowWhenTrue}}" />
 
+    <!-- The Audio area (its own file, AudioView.xaml). -->
+    <app:AudioView Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowAudioArea, Converter={StaticResource ShowWhenTrue}}" />
+
     <!-- All settings: a page over the whole window, opened by the gear (its own file, SettingsPage.xaml). -->
     <app:SettingsPage Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource ShowWhenTrue}}" />
 
@@ -1000,5 +1006,11 @@
                      TipName="editor-rail" Title="Edit songs in the Editor" ArrowMargin="26,0,0,0" GotIt="OnEditorTipGotIt"
                      Visibility="{Binding ShowEditorTip, Converter={StaticResource ShowWhenTrue}}"
                      Content="Open a song here to change it. Runs only read songs; the editor changes a song when you save it." />
+
+    <!-- Points at the Audio rail item once, after the Editor tip. -->
+    <app:TeachingTip x:Name="AudioTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,184,0,0"
+                     TipName="audio-rail" Title="Notes from a sound file" ArrowMargin="26,0,0,0" GotIt="OnAudioTipGotIt"
+                     Visibility="{Binding ShowAudioTip, Converter={StaticResource ShowWhenTrue}}"
+                     Content="Bring in a recording of one instrument or drums here and get its notes as a song. It needs the free Audio Add-on." />
   </Grid>
 </Window>
