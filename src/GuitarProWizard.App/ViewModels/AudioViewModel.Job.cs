@@ -50,9 +50,6 @@ public sealed partial class AudioViewModel
     [ObservableProperty]
     private string timeLeftText = "";
 
-    /// <summary>The finished job's notes and beats, kept for the result screen.</summary>
-    [ObservableProperty]
-    private AudioJobResult? result;
 
     public IReadOnlyList<string> InstrumentNames => AudioChoice.InstrumentNames;
 
@@ -67,8 +64,6 @@ public sealed partial class AudioViewModel
     public string ChooseButtonText => HasFile ? "Change" : "Choose";
 
     public string WorkingTitle => $"Finding the notes in {FileName}";
-
-    public string FinishedText => Result is null ? "" : $"{Result.Notes.Count} found in {FileName}. Checking them comes next.";
 
     /// <summary>The One instrument card; choosing it is the same as not choosing Drums.</summary>
     public bool IsOneInstrument
@@ -114,7 +109,9 @@ public sealed partial class AudioViewModel
         progress = new AudioProgress(kind);
         jobClock.Restart();
         ChoiceProblem = "";
+        SavedNotice = "";
         Result = null;
+        SaveProblem = "";
         ShowProgress();
         Page = AudioPage.Working;
         progressTimer.Start();
@@ -132,10 +129,10 @@ public sealed partial class AudioViewModel
 
         try
         {
-            Result = await Task.Run(() => addon.Transcribe(path, kind, reporter, stop), stop);
+            var job = await Task.Run(() => addon.Transcribe(path, kind, reporter, stop), stop);
             ShowProgress();
+            ShowResult(new AudioResultScreen(job, kind, path, songsFolder()), jobClock.Elapsed);
             Page = AudioPage.Finished;
-            OnPropertyChanged(nameof(FinishedText));
         }
         catch (OperationCanceledException)
         {
@@ -156,14 +153,6 @@ public sealed partial class AudioViewModel
     [RelayCommand]
     private void Stop() => cancellation?.Cancel();
 
-    /// <summary>From the finished job back to screen 08 with no file chosen.</summary>
-    [RelayCommand]
-    private void StartOver()
-    {
-        Result = null;
-        Back();
-        Page = AudioPage.Choose;
-    }
 
     private async Task SetFileAsync(string path)
     {

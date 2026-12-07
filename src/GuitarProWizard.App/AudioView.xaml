@@ -191,6 +191,8 @@
           </Border>
           <TextBlock Text="{Binding Audio.ChoiceProblem}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasChoiceProblem, Converter={StaticResource ShowWhenTrue}}" />
+          <TextBlock Text="{Binding Audio.SavedNotice}" TextWrapping="Wrap" Margin="0,12,0,0"
+                     Visibility="{Binding Audio.HasSavedNotice, Converter={StaticResource ShowWhenTrue}}" />
         </StackPanel>
       </DockPanel>
 
@@ -212,11 +214,77 @@
         <ItemsControl ItemsSource="{Binding Audio.StepRows}" ItemTemplate="{StaticResource StepRowTemplate}" AutomationProperties.Name="Steps" />
       </DockPanel>
 
-      <!-- The finished job: the result screen follows in the next task, so this only says what was found. -->
-      <StackPanel Visibility="{Binding Audio.ShowFinished, Converter={StaticResource ShowWhenTrue}}" MaxWidth="520" VerticalAlignment="Center" HorizontalAlignment="Center">
-        <TextBlock Text="{Binding Audio.FinishedText}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
-        <Button Content="Start over" Command="{Binding Audio.StartOverCommand}" HorizontalAlignment="Center" Margin="0,18,0,0" />
-      </StackPanel>
+      <!-- Screen 10: the result. The song is written once, by Check the notes or Later. -->
+      <DockPanel Visibility="{Binding Audio.ShowFinished, Converter={StaticResource ShowWhenTrue}}">
+        <DockPanel DockPanel.Dock="Bottom">
+          <Button DockPanel.Dock="Left" Content="Start over" Command="{Binding Audio.StartOverCommand}" AutomationProperties.Name="Start over" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Later" Command="{Binding Audio.LaterCommand}" Margin="0,0,8,0" AutomationProperties.Name="Later" />
+            <Button Style="{StaticResource AccentButtonStyle}" Content="Check the notes" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="Check the notes" />
+          </StackPanel>
+        </DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <TextBlock Text="{Binding Audio.ResultTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Grid>
+        <StackPanel>
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}">
+              <StackPanel AutomationProperties.Name="Notes found">
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesFound}" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="notes found" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+              <StackPanel AutomationProperties.Name="Notes sure">
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesSure}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="sure: both checks agree" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource Card}">
+              <StackPanel AutomationProperties.Name="Notes to check">
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesToCheck}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="to check in the editor" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+            <DockPanel>
+              <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Audio.TempoIndex, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Tempo">
+                <ListBoxItem Content="Half" AutomationProperties.Name="Half" />
+                <ListBoxItem Content="{Binding Audio.FoundTempoNumber}" AutomationProperties.Name="Tempo found" />
+                <ListBoxItem Content="Double" AutomationProperties.Name="Double" />
+              </ListBox>
+              <StackPanel>
+                <TextBlock Text="{Binding Audio.TempoLine}" />
+                <TextBlock Style="{StaticResource Caption}" Text="Sounds twice as fast or slow? Change it before you check the notes." />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+            <DockPanel>
+              <ComboBox DockPanel.Dock="Right" Width="120" VerticalAlignment="Center" ItemsSource="{Binding Audio.KeyChoices}" SelectedItem="{Binding Audio.SelectedKey, Mode=TwoWay}" AutomationProperties.Name="Key" />
+              <StackPanel>
+                <TextBlock Text="{Binding Audio.KeyLine}" />
+                <TextBlock Style="{StaticResource Caption}" Text="{Binding Audio.KeyHint}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <TextBlock Style="{StaticResource Caption}" Text="{Binding Audio.SaveLine}" TextWrapping="Wrap" Margin="0,16,0,0" />
+          <TextBlock Text="{Binding Audio.SaveProblem}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+                     Visibility="{Binding Audio.HasSaveProblem, Converter={StaticResource ShowWhenTrue}}" />
+        </StackPanel>
+      </DockPanel>
      </Grid>
     </Border>
   </Grid>

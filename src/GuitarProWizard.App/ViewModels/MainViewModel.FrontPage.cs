@@ -120,6 +120,13 @@ public sealed partial class MainViewModel
         Editor.OpenSongCommand.Execute(null);
     }
 
+    /// <summary>Shows the Editor with this song open (the Audio area's Check the notes).</summary>
+    private void OpenSongInEditorArea(string path)
+    {
+        ShowArea(AppArea.Editor);
+        Editor.OpenPath(path);
+    }
+
     /// <summary>Ctrl+S: saves the open song when the Editor is the area on show.</summary>
     [RelayCommand]
     private void SaveInEditor()

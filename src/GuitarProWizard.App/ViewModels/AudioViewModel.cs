@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
-/// <summary>Which screen of the Audio area is shown while the add-on is ready: 08 choose, 09 working, or the finished job (the result screen comes next).</summary>
+/// <summary>Which screen of the Audio area is shown while the add-on is ready: 08 choose, 09 working, or 10 the result of the finished job.</summary>
 public enum AudioPage { Choose, Working, Finished }
 
 /// <summary>
@@ -15,9 +15,15 @@ public enum AudioPage { Choose, Working, Finished }
 public sealed partial class AudioViewModel : ObservableObject
 {
     private readonly AudioAddonScreen screen;
+    private readonly Func<string> songsFolder;
+    private readonly Action<string> openInEditor;
 
-    public AudioViewModel(Func<WizardSettings> currentSettings, Action saveSettings)
+    /// <param name="songsFolder">The songs folder, where the song of a finished job is written (in its "From audio" folder).</param>
+    /// <param name="openInEditor">Opens the written song in the Editor.</param>
+    public AudioViewModel(Func<WizardSettings> currentSettings, Action saveSettings, Func<string> songsFolder, Action<string> openInEditor)
     {
+        this.songsFolder = songsFolder;
+        this.openInEditor = openInEditor;
         screen = new AudioAddonScreen(AddonLocator.ForApp().Find, currentSettings, saveSettings);
         progressTimer.Tick += (_, _) => ShowProgress();
     }

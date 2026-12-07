@@ -1,0 +1,144 @@
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Audio;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>Screen 10: what the finished job found, the tempo and key to confirm, and Check the notes or Later, which write the song once (the logic is in AudioResultScreen).</summary>
+public sealed partial class AudioViewModel
+{
+    /// <summary>The finished job as screen 10 shows it; null before a job has finished.</summary>
+    [ObservableProperty]
+    private AudioResultScreen? result;
+
+    [ObservableProperty]
+    private string resultTitle = "";
+
+    [ObservableProperty]
+    private string tookText = "";
+
+    /// <summary>One plain sentence on screen 10 when the song could not be written; "" otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSaveProblem))]
+    private string saveProblem = "";
+
+    /// <summary>One plain sentence on screen 08 that says where the last song was written; "" otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSavedNotice))]
+    private string savedNotice = "";
+
+    public bool HasSaveProblem => SaveProblem.Length > 0;
+
+    public bool HasSavedNotice => SavedNotice.Length > 0;
+
+    public string TempoLine => $"Tempo: {Result?.TempoText}";
+
+    public string FoundTempoNumber => Result?.FoundTempoNumber ?? "";
+
+    public string KeyLine => Result?.KeyText ?? "";
+
+    public string KeyHint => Result?.KeyHint ?? "";
+
+    public string SaveLine => Result?.SaveLine ?? "";
+
+    public IReadOnlyList<string> KeyChoices => Result?.KeyChoices ?? [];
+
+    /// <summary>0 = Half, 1 = the tempo found, 2 = Double, as the segments are in a row.</summary>
+    public int TempoIndex
+    {
+        get => (int)(Result?.Tempo ?? AudioTempo.Found);
+        set
+        {
+            if (Result is null || value < 0 || value > (int)AudioTempo.Double)
+            {
+                return;
+            }
+
+            SaveProblem = Result.ChooseTempo((AudioTempo)value);
+            ShowChoices();
+        }
+    }
+
+    /// <summary>The key shown in the box: the chosen or suggested one, "" when it is not clear.</summary>
+    public string SelectedKey
+    {
+        get => Result?.Key?.Text ?? "";
+        set
+        {
+            // The list of keys is not announced again here: replacing it while the box is choosing from it would break the choice.
+            if (Result is not null && Result.ChooseKey(value))
+            {
+                OnPropertyChanged(nameof(KeyLine));
+                OnPropertyChanged(nameof(KeyHint));
+                OnPropertyChanged(nameof(SelectedKey));
+            }
+        }
+    }
+
+    private void ShowResult(AudioResultScreen screenResult, TimeSpan took)
+    {
+        Result = screenResult;
+        ResultTitle = $"{Path.GetFileNameWithoutExtension(SoundFilePath)} is ready to check";
+        TookText = $"Took {Math.Round(took.TotalSeconds)} s";
+        SaveProblem = "";
+        ShowChoices();
+    }
+
+    private void ShowChoices()
+    {
+        OnPropertyChanged(nameof(TempoLine));
+        OnPropertyChanged(nameof(FoundTempoNumber));
+        OnPropertyChanged(nameof(TempoIndex));
+        OnPropertyChanged(nameof(KeyLine));
+        OnPropertyChanged(nameof(KeyHint));
+        OnPropertyChanged(nameof(KeyChoices));
+        OnPropertyChanged(nameof(SelectedKey));
+        OnPropertyChanged(nameof(SaveLine));
+    }
+
+    /// <summary>Writes the song and opens it in the Editor to check the unsure notes.</summary>
+    [RelayCommand]
+    private void CheckNotes()
+    {
+        string? path = Leave();
+        if (path is not null)
+        {
+            openInEditor(path);
+        }
+    }
+
+    /// <summary>Writes the song and stays on screen 08; the song waits in the songs folder, out of runs while it has unchecked notes.</summary>
+    [RelayCommand]
+    private void Later() => Leave();
+
+    /// <summary>Back to screen 08 with no file chosen; nothing is written.</summary>
+    [RelayCommand]
+    private void StartOver()
+    {
+        Result = null;
+        Back();
+        Page = AudioPage.Choose;
+    }
+
+    /// <summary>Leaves screen 10: the one write of the song. Returns its path, or null (with the sentence on screen 10) when it could not be written.</summary>
+    private string? Leave()
+    {
+        if (Result is null)
+        {
+            return null;
+        }
+
+        var saved = Result.Leave();
+        if (!saved.Saved)
+        {
+            SaveProblem = saved.Problem;
+            return null;
+        }
+
+        string toCheck = Result.NotesToCheck == 0 ? "" : " It stays out of runs until its notes are checked.";
+        SavedNotice = $"Saved {Path.GetFileName(saved.Path)} in {AudioChoice.SavePlace}.{toCheck}";
+        StartOver();
+        return saved.Path;
+    }
+}

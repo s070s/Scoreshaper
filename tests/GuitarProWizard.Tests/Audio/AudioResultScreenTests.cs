@@ -1,0 +1,165 @@
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>SS-AU-UI-C: the logic of screen 10: numbers, Half / Double, the key to confirm, and the one write when the screen is left.</summary>
+public sealed class AudioResultScreenTests : IDisposable
+{
+    private const double FoundBeat = 0.5; // 120 bpm
+    private const double NoteSeconds = 0.4;
+    private const int Gmajor = 1;
+    private static readonly int[] GMajorScale = [43, 45, 47, 48, 50, 52, 54, 55];
+
+    private readonly TempFolder temp = new("audio-result");
+
+    public void Dispose() => temp.Dispose();
+
+    private static List<double> Beats(int count, double seconds) =>
+        Enumerable.Range(0, count).Select(index => index * seconds).ToList();
+
+    /// <summary>A G major scale, one note every half second; the 3rd note is unsure. Half is 60 bpm, Double is 240 bpm.</summary>
+    private static AudioJobResult Job()
+    {
+        var notes = GMajorScale.Select((pitch, index) =>
+            new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: index != 2, pitch, AfterBend: false)).ToList();
+        return new AudioJobResult(notes, Beats(16, FoundBeat), 120,
+            new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
+    }
+
+    private AudioResultScreen Screen(int? songLimit = null) => new(Job(), AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path, songLimit);
+
+    private static double WrittenTempo(string path) => ScoreReader.LoadFile(path).MasterBars[0].TempoAutomations[0].Value;
+
+    [Fact]
+    public void Numbers_AreFoundSureAndToCheck()
+    {
+        var screen = Screen();
+
+        Assert.Equal((8, 7, 1), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
+    }
+
+    [Theory]
+    [InlineData(AudioTempo.Half, 60)]
+    [InlineData(AudioTempo.Found, 120)]
+    [InlineData(AudioTempo.Double, 240)]
+    public void Tempo_ChosenIsTheTempoWritten(AudioTempo tempo, double expected)
+    {
+        var screen = Screen();
+
+        Assert.Equal("", screen.ChooseTempo(tempo));
+        var result = screen.Leave();
+
+        Assert.Equal(expected, WrittenTempo(result.Path), 0);
+    }
+
+    [Fact]
+    public void Tempo_DoubleThenHalf_WritesTheHalf()
+    {
+        var screen = Screen();
+
+        screen.ChooseTempo(AudioTempo.Double);
+        screen.ChooseTempo(AudioTempo.Half);
+
+        Assert.Equal(AudioTempo.Half, screen.Tempo);
+        Assert.Equal("60 bpm", screen.TempoText);
+        Assert.Equal(60, WrittenTempo(screen.Leave().Path), 0);
+    }
+
+    [Fact]
+    public void Key_IsSuggestedByTheKeyRuleAndWrittenWhenLeft()
+    {
+        var screen = Screen();
+
+        Assert.Equal("Key: G/Em (suggested)", screen.KeyText);
+        var reopened = ScoreReader.LoadFile(screen.Leave().Path);
+
+        Assert.Equal(Gmajor, (int)reopened.MasterBars[0].KeySignature);
+    }
+
+    [Fact]
+    public void Key_ConfirmedByTheUserIsWritten()
+    {
+        var screen = Screen();
+
+        Assert.True(screen.ChooseKey("D/Bm"));
+
+        Assert.Equal("Key: D/Bm", screen.KeyText);
+        var reopened = ScoreReader.LoadFile(screen.Leave().Path);
+        Assert.Equal(KeyNames.TryParse("D/Bm", out var expected) ? expected.Signature : 99, (int)reopened.MasterBars[0].KeySignature);
+    }
+
+    [Fact]
+    public void Key_NotAKey_IsRefused()
+    {
+        var screen = Screen();
+
+        Assert.False(screen.ChooseKey("H/Xm"));
+        Assert.Equal("Key: G/Em (suggested)", screen.KeyText);
+        Assert.Equal(KeyNames.KeyCount, screen.KeyChoices.Count);
+    }
+
+    [Fact]
+    public void Leave_SecondTimeDoesNotWriteAgain()
+    {
+        var screen = Screen();
+
+        var first = screen.Leave();
+        screen.ChooseTempo(AudioTempo.Half);
+        var second = screen.Leave();
+
+        Assert.True(first.Saved);
+        Assert.Equal(first.Path, second.Path);
+        Assert.Single(Directory.GetFiles(Path.Combine(temp.Path, "From audio")));
+        Assert.Equal(120, WrittenTempo(first.Path), 0);
+    }
+
+    [Fact]
+    public void Leave_ExistingFileWithTheSameNameIsNotOverwritten()
+    {
+        string folder = Path.Combine(temp.Path, "From audio");
+        Directory.CreateDirectory(folder);
+        string existing = Path.Combine(folder, "Riff take 2.gp");
+        File.WriteAllText(existing, "my own song");
+
+        var result = Screen().Leave();
+
+        Assert.Equal(Path.Combine(folder, "Riff take 2 (2).gp"), result.Path);
+        Assert.Equal("my own song", File.ReadAllText(existing));
+    }
+
+    [Fact]
+    public void Leave_WritesASongThatReopensAndCarriesTheCheckEntryThatKeepsItOutOfRuns()
+    {
+        var result = Screen().Leave();
+
+        Assert.Equal(8, ScoreReader.LoadFile(result.Path).Tracks[0].Staves[0].Bars.Sum(bar => bar.Voices[0].Beats.Sum(beat => beat.Notes.Count)));
+        var check = AudioCheckFile.Read(result.Path);
+        Assert.NotNull(check);
+        Assert.False(check.Checked);
+        Assert.Single(check.UnsureNotes);
+        Assert.StartsWith(AudioCheckFile.NeedsCheckingStart, AudioCheckFile.SkipReason(result.Path));
+    }
+
+    [Fact]
+    public void Leave_OverTheDemoLimit_IsNotAWriteAndCanBeTriedAgain()
+    {
+        var screen = Screen(songLimit: 0);
+
+        var result = screen.Leave();
+
+        Assert.False(result.Saved);
+        Assert.NotEqual("", result.Problem);
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, "From audio")));
+    }
+
+    [Fact]
+    public void SaveLine_SaysWhereAndThatTheSongStaysOutOfRuns()
+    {
+        Assert.Equal(
+            "Saved in Your songs \\ From audio, named Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked.",
+            Screen().SaveLine);
+    }
+}
