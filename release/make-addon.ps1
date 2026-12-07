@@ -12,8 +12,47 @@ $version = ([xml](Get-Content "$repository\Directory.Build.props")).Project.Prop
 $contractVersion = [regex]::Match((Get-Content "$repository\src\GuitarProWizard.Core\Audio\AudioContract.cs" -Raw), 'const int Version = (\d+);').Groups[1].Value
 if (-not $contractVersion) { throw 'AudioContract.Version was not found; nothing was packed.' }
 
+# The accuracy gate (generated music only): the whole add-on job runs on the rendered test set (tests/audio-set) and every
+# precision, recall, cross-check number and tempo verdict is compared with tests/GuitarProWizard.AudioAccuracy/baseline.json.
+# A drop of more than 2 points, or a changed tempo verdict, stops the build here: nothing is published or packed.
+$temporaryFolder = Join-Path $env:TEMP 'claude'
+$casesFolder = Join-Path $temporaryFolder 'ss-audio-set'
+$scoresFolder = Join-Path $temporaryFolder 'ss-audio-scores'
+$caseNames = 'mono-clean', 'mono-distorted', 'fast-run', 'bends-slides', 'bass-line', 'sung-lead', 'drums'
+$renderedCases = $caseNames | Where-Object { Test-Path (Join-Path $casesFolder "$_\mix.wav") }
+if ($renderedCases.Count -ne $caseNames.Count) {
+    # Render the set. FluidSynth and the sound bank are downloaded into the temp folder only, never shipped, and deleted after use.
+    $toolsFolder = Join-Path $temporaryFolder 'ss-audio-tools'
+    $fluidSynthZipUrl = 'https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.3/fluidsynth-v2.6.3-win10-x64-cpp11.zip'
+    $soundBankUrl = 'https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2'
+    $fluidSynthFolder = Join-Path $toolsFolder 'fluidsynth'
+    $soundBank = Join-Path $toolsFolder 'GeneralUser-GS.sf2'
+    New-Item -ItemType Directory -Force $fluidSynthFolder | Out-Null
+    try {
+        $fluidSynthZip = Join-Path $toolsFolder 'fluidsynth.zip'
+        Invoke-WebRequest $fluidSynthZipUrl -OutFile $fluidSynthZip
+        Expand-Archive $fluidSynthZip -DestinationPath $fluidSynthFolder -Force
+        Invoke-WebRequest $soundBankUrl -OutFile $soundBank
+        $fluidSynth = Get-ChildItem $fluidSynthFolder -Filter fluidsynth.exe -Recurse | Select-Object -First 1
+        if (-not $fluidSynth) { throw 'The FluidSynth download has no fluidsynth.exe.' }
+        node "$repository\tests\audio-set\make-test-set.mjs" $casesFolder
+        if ($LASTEXITCODE -ne 0) { throw 'Writing the test set failed.' }
+        node "$repository\tests\audio-set\render-test-set.mjs" $casesFolder $fluidSynth.FullName $soundBank
+        if ($LASTEXITCODE -ne 0) { throw 'Rendering the test set failed.' }
+    }
+    finally {
+        Remove-Item $toolsFolder -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+$accuracyProject = "$repository\tests\GuitarProWizard.AudioAccuracy"
+dotnet build $accuracyProject -c Release -p:RestoreLockedMode=true
+if ($LASTEXITCODE -ne 0) { throw 'Building the accuracy runner failed; nothing was packed.' }
+& "$accuracyProject\bin\Release\net10.0-windows\GuitarProWizard.AudioAccuracy.exe" $casesFolder $scoresFolder gate
+if ($LASTEXITCODE -ne 0) { throw 'The accuracy gate failed; nothing was packed.' }
+
 $outFolder = Join-Path $PSScriptRoot 'out'
-$name = "ScoreShaper-Audio-Addon-$version-win-x64"
+$name ="ScoreShaper-Audio-Addon-$version-win-x64"
 $stagingFolder = Join-Path $outFolder $name
 $addonFolder = Join-Path $stagingFolder 'Audio Add-on'
 $publishFolder = Join-Path $stagingFolder 'publish'

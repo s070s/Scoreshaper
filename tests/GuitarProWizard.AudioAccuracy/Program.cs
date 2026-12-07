@@ -5,7 +5,9 @@ using GuitarProWizard.AudioAddon;
 
 // Runs a method on the rendered cases of the generated test set and writes its scores as JSON next to the research baseline.
 // Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method] [case]   (default method: truth, default: all cases)
+// Method "gate" prints the comparison with baseline.json and returns 1 when a number drops more than 2 points or a tempo verdict changes.
 const string BaselineFileName = "baseline.json";
+const string GateCommand = "gate";
 const double FlacLengthToleranceSeconds = 0.15;
 var writeOptions = new JsonSerializerOptions
 {
@@ -24,6 +26,13 @@ string casesFolder = args[0];
 string outputFolder = args[1];
 string methodName = args.Length > 2 ? args[2] : "truth";
 string? onlyCase = args.Length > 3 ? args[3] : null;
+// "gate" is the job method on every case, then compared with the baseline (the check of release/make-addon.ps1).
+bool isGate = methodName == GateCommand;
+if (isGate)
+{
+    methodName = "job";
+}
+
 IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
@@ -73,8 +82,32 @@ foreach (AccuracyCase accuracyCase in cases)
 
 Directory.CreateDirectory(outputFolder);
 File.WriteAllText(Path.Combine(outputFolder, $"scores-{method.Name}.json"), JsonSerializer.Serialize(new { method = method.Name, cases = scores }, writeOptions));
-File.Copy(Path.Combine(AppContext.BaseDirectory, BaselineFileName), Path.Combine(outputFolder, BaselineFileName), overwrite: true);
-return 0;
+string baselinePath = Path.Combine(AppContext.BaseDirectory, BaselineFileName);
+File.Copy(baselinePath, Path.Combine(outputFolder, BaselineFileName), overwrite: true);
+return isGate ? RunGate(baselinePath, scores) : 0;
+
+static int RunGate(string baselinePath, IReadOnlyDictionary<string, Evaluation> scores)
+{
+    IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(baselinePath));
+    var rows = new List<GateRow>();
+    foreach ((string caseName, Evaluation actual) in scores)
+    {
+        rows.AddRange(AccuracyGate.Compare(caseName, baseline[caseName], actual));
+    }
+
+    Console.WriteLine();
+    Console.WriteLine($"{"case",-16} {"measure",-28} {"baseline",-18} {"now",-18} result");
+    foreach (GateRow row in rows)
+    {
+        Console.WriteLine($"{row.CaseName,-16} {row.Measure,-28} {row.Baseline,-18} {row.Actual,-18} {(row.Passed ? "ok" : "FAILED")}");
+    }
+
+    int failedCount = rows.Count(row => !row.Passed);
+    Console.WriteLine(failedCount == 0
+        ? $"Accuracy gate passed: {rows.Count} numbers within {AccuracyGate.AllowedDropPoints:F0} points of the baseline (generated music only)."
+        : $"Accuracy gate FAILED: {failedCount} of {rows.Count} numbers are worse than the baseline by more than {AccuracyGate.AllowedDropPoints:F0} points, or a tempo verdict changed.");
+    return failedCount == 0 ? 0 : 1;
+}
 
 static string Describe(NoteScore? score) => score == null ? "-" : $"{score.Precision:F0} / {score.Recall:F0}";
 

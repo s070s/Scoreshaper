@@ -126,7 +126,10 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
    Upload both: the demo as the free demo file.
 3. For new store pictures run `pwsh release/make-images.ps1`.
-4. For the Audio Add-on run `pwsh release/make-addon.ps1` (publishes `src/GuitarProWizard.AudioAddon`, writes `files.sha256` and
+4. For the Audio Add-on run `pwsh release/make-addon.ps1` (first the accuracy gate: it renders the generated test set into
+   `%TEMP%\claude\ss-audio-set` when missing, downloading FluidSynth and a sound bank into temp and deleting them again, runs the add-on
+   on it and compares with `tests/GuitarProWizard.AudioAccuracy/baseline.json`; a drop of more than 2 points or a changed tempo
+   verdict stops the build before any zip. Then it publishes `src/GuitarProWizard.AudioAddon`, writes `files.sha256` and
    its `THIRD-PARTY-NOTICES.txt`, packs `ScoreShaper-Audio-Addon-<version>-win-x64.zip` with its checksum in `release/out`; it
    stops when the zip is 10 MB or more). The folder holds only the add-on and NAudio (no `GuitarProWizard.Core.dll`: the app's Core is
    used). A new NuGet package for the add-on needs its entry in the script's notices text and, if it must ship, in its `$keep` list.
