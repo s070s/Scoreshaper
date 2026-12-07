@@ -33,6 +33,9 @@
       <system:Double x:Key="CaptionFontSize">12</system:Double>
       <system:Double x:Key="BodyFontSize">14</system:Double>
       <system:Double x:Key="SubtitleFontSize">20</system:Double>
+      <!-- Longest line of a notice (14 px text, about 6.2 px a character) and of a settings description (12 px, about 5.5): about 65 characters, measured in the 1920 frames. -->
+      <system:Double x:Key="NoticeTextWidth">410</system:Double>
+      <system:Double x:Key="CaptionTextWidth">360</system:Double>
       <!-- Icons: Segoe Fluent Icons (Windows 11); Windows 10 has Segoe MDL2 Assets with the same codes. -->
       <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -144,7 +147,8 @@
                   </Grid.RowDefinitions>
                   <app:IconText x:Name="Icon" Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="18" VerticalAlignment="Center"
                              Margin="0,0,12,0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="{StaticResource NoticeTextWidth}"
+                                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                   <ContentPresenter x:Name="ActionSlot" Grid.Column="2" Content="{TemplateBinding Action}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 </Grid>
               </Grid>
