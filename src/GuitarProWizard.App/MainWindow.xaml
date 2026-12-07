@@ -1088,6 +1088,7 @@
                                    NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                    Tracks="{Binding PreviewTracks}"
                                    LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                                   LitBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                    AutomationProperties.Name="Notes of the selected part" KeyDown="OnPlayKeyDown"
                                    AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
                                    AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
@@ -1116,6 +1117,7 @@
                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
                 </Grid>
                 <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                  <TextBlock x:Name="BarCounterText" Text="{Binding PreviewBarText}" FontWeight="SemiBold" TextAlignment="Right" />
                   <TextBlock Text="{Binding PreviewTimeText}" TextAlignment="Right" />
                   <TextBlock x:Name="JumpHintText" Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
                   <!-- In the one-line layout the Details link of the card moves here, under the time. -->

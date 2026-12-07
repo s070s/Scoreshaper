@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using GuitarProWizard.Core.Midi;
+using Xunit.Abstractions;
 
 namespace GuitarProWizard.Tests.Midi;
 
-public class NotePreviewTests
+public class NotePreviewTests(ITestOutputHelper output)
 {
     private const int Quarter = 480;
     private const int Bar = Quarter * 4;
@@ -319,5 +320,178 @@ public class NotePreviewTests
 
         Assert.NotEmpty(bars);
         Assert.True(timer.ElapsedMilliseconds < 1000, $"took {timer.ElapsedMilliseconds} ms");
+    }
+
+    // 8 beats of 120 bpm (0.5 s each) in a part, so a bar of 4/4 is 2 s.
+    private static NotePreview EightBeats(Action<MidiSong>? change = null)
+    {
+        var song = Song(Part(false, Enumerable.Range(0, 8).Select(beat => Beat(beat)).ToArray()));
+        change?.Invoke(song);
+        return NotePreview.From(song);
+    }
+
+    [Theory]
+    [InlineData(0.0, 1, 1)]
+    [InlineData(0.49, 1, 1)]
+    [InlineData(0.5, 1, 2)]
+    [InlineData(1.99, 1, 4)]
+    [InlineData(2.0, 2, 1)]
+    [InlineData(3.5, 2, 4)]
+    public void BarBeatAt_ConstantFourFour_CountsFromOne(double seconds, int bar, int beat)
+    {
+        Assert.Equal(new BarBeat(bar, beat), EightBeats().BarBeatAt(seconds));
+    }
+
+    [Theory]
+    [InlineData(2.5, 2, 3)]
+    [InlineData(2.99, 2, 3)]
+    [InlineData(3.0, 3, 1)]
+    [InlineData(3.25, 3, 2)]
+    [InlineData(4.49, 3, 6)]
+    [InlineData(4.5, 4, 1)]
+    public void BarBeatAt_ThreeFourThenSixEight_BeatsAreQuartersThenEighths(double seconds, int bar, int beat)
+    {
+        var song = Song(Part(false, Enumerable.Range(0, 12).Select(index => Beat(index)).ToArray()));
+        song.TimeSignatures.Add(new MidiTimeSignature(0, 3, 4));
+        song.TimeSignatures.Add(new MidiTimeSignature(6 * Quarter, 6, 8));
+
+        Assert.Equal(new BarBeat(bar, beat), NotePreview.From(song).BarBeatAt(seconds));
+    }
+
+    [Theory]
+    [InlineData(0.99, 1, 2)]
+    [InlineData(1.0, 1, 3)]
+    [InlineData(1.99, 1, 3)]
+    [InlineData(2.0, 1, 4)]
+    [InlineData(2.99, 1, 4)]
+    [InlineData(3.0, 2, 1)]
+    [InlineData(4.0, 2, 2)]
+    public void BarBeatAt_TempoChangeInTheMiddleOfABar_CountsBeatsNotSeconds(double seconds, int bar, int beat)
+    {
+        // 120 bpm for the first two beats (1 s), then 60 bpm: the second half of bar 1 takes 2 s.
+        var preview = EightBeats(song =>
+        {
+            song.Tempos.Clear();
+            song.Tempos.Add(new MidiTempo(0, 120));
+            song.Tempos.Add(new MidiTempo(2 * Quarter, 60));
+        });
+
+        Assert.Equal(new BarBeat(bar, beat), preview.BarBeatAt(seconds));
+    }
+
+    [Fact]
+    public void BarBeatAt_AOneBeatPickupBar_IsBarOneAndTheMusicStartsAtBarTwo()
+    {
+        var preview = EightBeats(song =>
+        {
+            song.TimeSignatures.Add(new MidiTimeSignature(0, 1, 4));
+            song.TimeSignatures.Add(new MidiTimeSignature(Quarter, 4, 4));
+        });
+
+        Assert.Equal(new BarBeat(1, 1), preview.BarBeatAt(0));
+        Assert.Equal(new BarBeat(2, 1), preview.BarBeatAt(0.5));
+        Assert.Equal(new BarBeat(2, 3), preview.BarBeatAt(1.99));
+        Assert.Equal(new BarBeat(2, 4), preview.BarBeatAt(2.0));
+        Assert.Equal(new BarBeat(3, 1), preview.BarBeatAt(2.5));
+    }
+
+    [Fact]
+    public void BarBeatAt_ASignatureChangeInTheMiddleOfABar_CountsTheCutBarAsABar()
+    {
+        // 4/4 changes to 3/4 after 2 beats: bar 1 is cut short, bar 2 starts at the change.
+        var preview = EightBeats(song =>
+        {
+            song.TimeSignatures.Add(new MidiTimeSignature(0, 4, 4));
+            song.TimeSignatures.Add(new MidiTimeSignature(2 * Quarter, 3, 4));
+        });
+
+        Assert.Equal(new BarBeat(1, 2), preview.BarBeatAt(0.99));
+        Assert.Equal(new BarBeat(2, 1), preview.BarBeatAt(1.0));
+        Assert.Equal(new BarBeat(3, 1), preview.BarBeatAt(2.5));
+    }
+
+    [Fact]
+    public void BarBeatAt_BeforeTheFirstNoteAndBeforeTheStart_IsBarOneBeatOne()
+    {
+        var preview = NotePreview.From(Song(Part(false, Beat(6))));
+
+        Assert.Equal(new BarBeat(1, 1), preview.BarBeatAt(0));
+        Assert.Equal(new BarBeat(1, 1), preview.BarBeatAt(-5));
+        Assert.Equal(new BarBeat(1, 3), preview.BarBeatAt(1.0));
+    }
+
+    [Fact]
+    public void BarBeatAt_AtAndAfterTheEnd_StaysInTheLastBar()
+    {
+        // The notes end exactly on the end of bar 2.
+        var preview = EightBeats();
+
+        Assert.Equal(new BarBeat(2, 4), preview.BarBeatAt(3.99));
+        Assert.Equal(new BarBeat(2, 4), preview.BarBeatAt(preview.DurationSeconds));
+        Assert.Equal(new BarBeat(2, 4), preview.BarBeatAt(500));
+    }
+
+    [Fact]
+    public void BarBeatAt_AnEmptyPart_IsBarOneBeatOne()
+    {
+        Assert.Equal(new BarBeat(1, 1), NotePreview.From(Song(Part())).BarBeatAt(10));
+    }
+
+    [Fact]
+    public void SoundingAt_GivesTheNotesUnderTheTime_WithTheSameCellsAsReduce()
+    {
+        var preview = NotePreview.From(Song(Part(false, Beat(0, 60), Beat(1, 67)), Part(true, Beat(0, 38))));
+        var drawn = preview.Reduce(10, 24);
+
+        var first = preview.SoundingAt(0.25, 10, 24);
+        var second = preview.SoundingAt(0.5, 10, 24);
+
+        Assert.Equal([0, 1], first.Select(note => note.PartIndex).Order());
+        Assert.All(first, note => Assert.Equal((0, 4), (note.FirstColumn, note.LastColumn)));
+        Assert.Equal([0], second.Select(note => note.PartIndex));
+        Assert.Equal((5, 9), (second[0].FirstColumn, second[0].LastColumn));
+        foreach (var note in first.Concat(second))
+        {
+            Assert.Contains(new PreviewBar(note.PartIndex, note.FirstColumn, note.TopRow, note.BottomRow), drawn);
+        }
+    }
+
+    [Fact]
+    public void SoundingAt_NoteEndIsNotIncluded_AndNothingSoundsAfterTheEndOrWithoutASize()
+    {
+        var preview = NotePreview.From(Song(Part(false, Beat(0), Beat(2))));
+
+        Assert.Empty(preview.SoundingAt(0.5, 10, 12));
+        Assert.Empty(preview.SoundingAt(preview.DurationSeconds, 10, 12));
+        Assert.Empty(preview.SoundingAt(0.1, 0, 12));
+        Assert.Empty(preview.SoundingAt(0.1, 10, 0));
+        Assert.Empty(NotePreview.From(Song()).SoundingAt(0.1, 10, 12));
+        Assert.Single(preview.SoundingAt(1.0, 10, 12));
+    }
+
+    [Fact]
+    public void SoundingAndBarBeat_ALargeSong_CostMicrosecondsPerFrame()
+    {
+        // 300 bars, 8 tracks, 16 notes per bar and track, as in the Reduce speed test.
+        var parts = Enumerable.Range(0, 8)
+            .Select(track => Part(track == 7, Enumerable.Range(0, 300 * 16).Select(index => new MidiNote(index * 120, (index * 120) + 100, 36 + ((index * 7) % 40))).ToArray()))
+            .ToArray();
+        var preview = NotePreview.From(Song(parts));
+        const int Frames = 2000;
+        preview.SoundingAt(1.0, 600, 80);
+        var timer = Stopwatch.StartNew();
+
+        int lit = 0;
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            double seconds = frame * preview.DurationSeconds / Frames;
+            lit += preview.SoundingAt(seconds, 600, 80).Count;
+            _ = preview.BarBeatAt(seconds);
+        }
+
+        double millisecondsPerFrame = timer.Elapsed.TotalMilliseconds / Frames;
+        output.WriteLine($"Per frame (38400 notes): {millisecondsPerFrame:0.000} ms, {(double)lit / Frames:0.0} lit notes on average");
+        Assert.True(lit > 0);
+        Assert.True(millisecondsPerFrame < 5, $"took {millisecondsPerFrame} ms per frame");
     }
 }

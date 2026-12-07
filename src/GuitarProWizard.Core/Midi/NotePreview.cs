@@ -16,6 +16,7 @@ public sealed class TempoClock
     private readonly int ticksPerQuarter;
     private readonly long[] signatureTicks;
     private readonly MidiTimeSignature[] signatures;
+    private readonly int[] signatureStartBars;
 
     public TempoClock(MidiSong song)
     {
@@ -61,7 +62,30 @@ public sealed class TempoClock
 
         signatures = [.. ordered];
         signatureTicks = [.. ordered.Select(signature => signature.Tick)];
+        signatureStartBars = new int[signatures.Length];
+        for (int index = 1; index < signatures.Length; index++)
+        {
+            // A signature that changes in the middle of a bar ends that bar early; the part of a bar still counts as a bar.
+            long barTicks = BeatTicks(signatures[index - 1]) * signatures[index - 1].Numerator;
+            long ticksBeforeChange = signatureTicks[index] - signatureTicks[index - 1];
+            signatureStartBars[index] = signatureStartBars[index - 1] + (int)((ticksBeforeChange + barTicks - 1) / barTicks);
+        }
     }
+
+    /// <summary>The bar and beat that sound at a tick, both counted from 1; bars start again at every change of the time signature.</summary>
+    public BarBeat BarBeatAtTick(long tick)
+    {
+        long safeTick = Math.Max(0, tick);
+        int index = LastIndexAtOrBefore(signatureTicks, safeTick);
+        long beatTicks = BeatTicks(signatures[index]);
+        long barTicks = beatTicks * signatures[index].Numerator;
+        long ticksSinceChange = safeTick - signatureTicks[index];
+        int bar = signatureStartBars[index] + (int)(ticksSinceChange / barTicks) + 1;
+        int beat = (int)(ticksSinceChange % barTicks / beatTicks) + 1;
+        return new BarBeat(bar, beat);
+    }
+
+    private long BeatTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
 
     public double SecondsAt(long tick)
     {
@@ -106,6 +130,12 @@ public sealed class TempoClock
     }
 }
 
+/// <summary>A place in the music, as a musician counts it: bar 1 beat 1 is the start.</summary>
+public readonly record struct BarBeat(int Bar, int Beat);
+
+/// <summary>A note that sounds right now, as columns and rows of a picture of the given size (both ends included, row 0 at the top).</summary>
+public readonly record struct SoundingNote(int PartIndex, int FirstColumn, int LastColumn, int TopRow, int BottomRow);
+
 /// <summary>One run of lit pixels of a part in a picture column: rows TopRow to BottomRow, both included, row 0 at the top.</summary>
 public readonly record struct PreviewBar(int PartIndex, int Column, int TopRow, int BottomRow);
 
@@ -120,6 +150,11 @@ public sealed class NotePreview
 
     private readonly TempoClock clock;
     private readonly List<PartNotes> parts = [];
+    private readonly long endTick;
+
+    // The lowest and highest pitch of each kind of notes, found once so the strip can ask which notes sound many times a second.
+    private readonly PitchRange? melodicPitches;
+    private readonly PitchRange? drumPitches;
 
     private NotePreview(MidiSong song)
     {
@@ -131,7 +166,11 @@ public sealed class NotePreview
                 .ToArray();
             parts.Add(new PartNotes(part.IsDrums, timed));
             DurationSeconds = Math.Max(DurationSeconds, timed.Length == 0 ? 0 : timed.Max(note => note.End));
+            endTick = Math.Max(endTick, part.Notes.Count == 0 ? 0 : part.Notes.Max(note => Math.Max(note.StartTick, note.EndTick)));
         }
+
+        melodicPitches = PitchesOf(isDrums: false);
+        drumPitches = PitchesOf(isDrums: true);
     }
 
     /// <summary>The time of the last note's end; 0 when the part has no notes.</summary>
@@ -149,6 +188,57 @@ public sealed class NotePreview
 
     /// <summary>The length of one bar at this moment.</summary>
     public double BarSecondsAt(double seconds) => clock.BarSecondsAt(seconds);
+
+    /// <summary>
+    /// The bar and beat at a place in seconds, following the part's own tempo and time signature changes. Before the
+    /// first note it is bar 1, beat 1; at and after the end it stays in the last bar.
+    /// </summary>
+    public BarBeat BarBeatAt(double seconds)
+    {
+        long tick = seconds > 0 ? clock.TickAt(seconds) : 0;
+        return clock.BarBeatAtTick(Math.Min(tick, Math.Max(0, endTick - 1)));
+    }
+
+    /// <summary>
+    /// The notes that sound at a place in seconds, placed in a picture of width x height pixels exactly as Reduce draws
+    /// them. A note sounds from its start up to, not including, its end.
+    /// </summary>
+    public List<SoundingNote> SoundingAt(double seconds, int width, int height)
+    {
+        var sounding = new List<SoundingNote>();
+        if (width < 1 || height < 1 || !HasNotes)
+        {
+            return sounding;
+        }
+
+        var melodicBand = BandFor(isDrums: false, height);
+        var drumBand = BandFor(isDrums: true, height);
+        for (int partIndex = 0; partIndex < parts.Count; partIndex++)
+        {
+            var part = parts[partIndex];
+            var band = part.IsDrums ? drumBand : melodicBand;
+            foreach (var note in part.Notes)
+            {
+                if (note.Start > seconds || seconds >= note.End)
+                {
+                    continue;
+                }
+
+                int firstColumn = ColumnAt(note.Start, DurationSeconds, width);
+                int lastColumn = Math.Max(firstColumn, EndColumnAt(note.End, DurationSeconds, width));
+                var (topRow, bottomRow) = band.RowsOf(note.Pitch);
+                sounding.Add(new SoundingNote(partIndex, firstColumn, lastColumn, topRow, bottomRow));
+            }
+        }
+
+        return sounding;
+    }
+
+    private PitchRange? PitchesOf(bool isDrums)
+    {
+        var pitches = parts.Where(part => part.IsDrums == isDrums).SelectMany(part => part.Notes).Select(note => note.Pitch).ToList();
+        return pitches.Count == 0 ? null : new PitchRange(pitches.Min(), pitches.Max());
+    }
 
     /// <summary>
     /// Fits every note to a picture of width x height pixels: one pass over the notes, then the pixels of each part are
@@ -193,15 +283,16 @@ public sealed class NotePreview
             firstRow = isDrums ? height - drumRows : 0;
         }
 
-        var pitches = parts.Where(part => part.IsDrums == isDrums).SelectMany(part => part.Notes).Select(note => note.Pitch).ToList();
-        if (pitches.Count == 0)
+        var range = isDrums ? drumPitches : melodicPitches;
+        if (range == null)
         {
             return new Band(firstRow, rowCount, 0, MinimumSemitones);
         }
 
-        int lowest = pitches.Min();
-        int semitones = Math.Max(MinimumSemitones, pitches.Max() - lowest + 1);
-        lowest -= (semitones - (pitches.Max() - lowest + 1)) / 2;
+        int lowest = range.Value.Lowest;
+        int usedSemitones = range.Value.Highest - lowest + 1;
+        int semitones = Math.Max(MinimumSemitones, usedSemitones);
+        lowest -= (semitones - usedSemitones) / 2;
         return new Band(firstRow, rowCount, lowest, semitones);
     }
 
@@ -254,6 +345,8 @@ public sealed class NotePreview
         duration <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(seconds / duration * width) - 1, 0, width - 1);
 
     private readonly record struct TimedNote(double Start, double End, int Pitch);
+
+    private readonly record struct PitchRange(int Lowest, int Highest);
 
     private sealed record PartNotes(bool IsDrums, TimedNote[] Notes);
 

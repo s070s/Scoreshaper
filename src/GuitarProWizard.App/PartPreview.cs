@@ -50,6 +50,10 @@ public sealed class PartPreview : FrameworkElement
     public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(
         nameof(LineBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnPictureInputChanged));
 
+    /// <summary>The colour of the notes that sound under the line (the theme's accent text colour, set in XAML like the other brushes).</summary>
+    public static readonly DependencyProperty LitBrushProperty = DependencyProperty.Register(
+        nameof(LitBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnLitBrushChanged));
+
     private const double LineWidth = 2;
     private const double TrackHueStep = 47;
     private const double FullTurn = 360;
@@ -60,8 +64,14 @@ public sealed class PartPreview : FrameworkElement
     private const double MinimumNoteContrast = 3.0;
     private const double ContrastStep = 0.06;
 
+    private readonly DrawingVisual litVisual = new();
     private readonly DrawingVisual lineVisual = new();
     private readonly TranslateTransform lineShift = new();
+    // The notes lit now; the visual is drawn again only when this list changes, not on every move of the line.
+    private List<SoundingNote> litNotes = [];
+    private int litPixelWidth;
+    private int litPixelHeight;
+    private double litScale = 1;
     private BitmapSource? picture;
     private CancellationTokenSource? build;
     private double shownSeconds;
@@ -81,6 +91,7 @@ public sealed class PartPreview : FrameworkElement
         // blur every line into a lighter colour.
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
         lineVisual.Transform = lineShift;
+        AddVisualChild(litVisual);
         AddVisualChild(lineVisual);
         SizeChanged += (_, _) => RebuildPicture();
         Loaded += (_, _) =>
@@ -149,6 +160,12 @@ public sealed class PartPreview : FrameworkElement
         set => SetValue(LineBrushProperty, value);
     }
 
+    public Brush? LitBrush
+    {
+        get => (Brush?)GetValue(LitBrushProperty);
+        set => SetValue(LitBrushProperty, value);
+    }
+
     /// <summary>Where the line is now, in seconds.</summary>
     public double ShownSeconds => shownSeconds;
 
@@ -157,9 +174,10 @@ public sealed class PartPreview : FrameworkElement
     /// <summary>One beat at the line's place; the step of the arrow keys and of a screen reader's small change.</summary>
     public double BeatSeconds => Preview?.BeatSecondsAt(shownSeconds) ?? 0;
 
-    protected override int VisualChildrenCount => 1;
+    protected override int VisualChildrenCount => 2;
 
-    protected override Visual GetVisualChild(int index) => lineVisual;
+    // The lit notes are under the line.
+    protected override Visual GetVisualChild(int index) => index == 0 ? litVisual : lineVisual;
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PartPreviewAutomationPeer(this);
 
@@ -285,6 +303,9 @@ public sealed class PartPreview : FrameworkElement
     private static void OnPictureInputChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs) =>
         ((PartPreview)owner).RebuildPicture();
 
+    private static void OnLitBrushChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs) =>
+        ((PartPreview)owner).ShowLitNotes(force: true);
+
     private static void OnPositionChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs)
     {
         var strip = (PartPreview)owner;
@@ -340,12 +361,36 @@ public sealed class PartPreview : FrameworkElement
         double duration = DurationSeconds;
         double x = duration > 0 ? Math.Clamp(seconds / duration, 0, 1) * ActualWidth : 0;
         lineShift.X = x;
+        ShowLitNotes(force: false);
         // The place counts as a value for screen readers; tell them once per second, and only when one listens.
         if (Math.Floor(previous) != Math.Floor(seconds)
             && AutomationPeer.ListenerExists(AutomationEvents.PropertyChanged)
             && UIElementAutomationPeer.FromElement(this) is PartPreviewAutomationPeer peer)
         {
             peer.RaiseValueChanged(previous, seconds);
+        }
+    }
+
+    /// <summary>Lights the notes under the line. Only when the notes that sound have changed is the small visual drawn again.</summary>
+    private void ShowLitNotes(bool force)
+    {
+        var notes = Preview;
+        bool canLight = notes != null && LitBrush != null && litPixelWidth > 0 && litPixelHeight > 0;
+        List<SoundingNote> sounding = canLight ? notes!.SoundingAt(shownSeconds, litPixelWidth, litPixelHeight) : [];
+        if (!force && sounding.SequenceEqual(litNotes))
+        {
+            return;
+        }
+
+        litNotes = sounding;
+        using var context = litVisual.RenderOpen();
+        foreach (var note in sounding)
+        {
+            double left = note.FirstColumn / litScale;
+            double top = note.TopRow / litScale;
+            double width = (note.LastColumn - note.FirstColumn + 1) / litScale;
+            double height = (note.BottomRow - note.TopRow + 1) / litScale;
+            context.DrawRectangle(LitBrush, null, new Rect(left, top, width, height));
         }
     }
 
@@ -368,11 +413,15 @@ public sealed class PartPreview : FrameworkElement
         build?.Dispose();
         build = null;
         DrawLine();
-        ShowLineAt(isDragging || isKeyHeld ? shownSeconds : Position);
         var notes = Preview;
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int pixelWidth = (int)Math.Round(ActualWidth * scale);
         int pixelHeight = (int)Math.Round(ActualHeight * scale);
+        litPixelWidth = notes == null ? 0 : pixelWidth;
+        litPixelHeight = notes == null ? 0 : pixelHeight;
+        litScale = scale;
+        ShowLineAt(isDragging || isKeyHeld ? shownSeconds : Position);
+        ShowLitNotes(force: true);
         // A hand shows that the picture can be clicked; with no picture there is nothing to click.
         Cursor = notes == null ? null : Cursors.Hand;
         if (notes == null || pixelWidth < 1 || pixelHeight < 1)

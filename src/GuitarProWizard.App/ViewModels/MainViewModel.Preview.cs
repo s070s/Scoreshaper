@@ -71,6 +71,10 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string previewTimeText = "";
 
+    /// <summary>"Bar 12, beat 3" over the time, or "" without a picture.</summary>
+    [ObservableProperty]
+    private string previewBarText = "";
+
     partial void OnSelectedResultChanged(ResultRow? value)
     {
         PreviewSeconds = 0;
@@ -81,11 +85,16 @@ public sealed partial class MainViewModel
         _ = ShowPreviewAsync(value);
     }
 
-    partial void OnPreviewSecondsChanged(double value) => PreviewTimeText = PositionText(value);
+    partial void OnPreviewSecondsChanged(double value)
+    {
+        PreviewTimeText = PositionText(value);
+        PreviewBarText = BarText(value);
+    }
 
     partial void OnPreviewChanged(NotePreview? value)
     {
         PreviewTimeText = PositionText(PreviewSeconds);
+        PreviewBarText = BarText(PreviewSeconds);
         OnPropertyChanged(nameof(PreviewJumpHint));
     }
 
@@ -271,6 +280,17 @@ public sealed partial class MainViewModel
         }
 
         return Clock(seconds) + TimeSeparator + Clock(Preview.DurationSeconds);
+    }
+
+    private string BarText(double seconds)
+    {
+        if (Preview == null)
+        {
+            return "";
+        }
+
+        var place = Preview.BarBeatAt(seconds);
+        return $"Bar {place.Bar}, beat {place.Beat}";
     }
 
     private static string Clock(double seconds)
