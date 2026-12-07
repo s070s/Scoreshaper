@@ -54,28 +54,43 @@ public static class OnsetDetector
         return PickPeaks(normalised, new PeakSettings(sampleRate, hopLength, delta));
     }
 
-    private static double[] OnsetStrength(float[] samples, int sampleRate) => SpectralFlux(MelDecibels(samples, sampleRate), HopLength);
+    /// <summary>
+    /// onset_strength(y=...) with a hop of <see cref="HopLength"/>: the mean over the bands, or the median (what beat_track asks for)
+    /// when <paramref name="useMedian"/> is true.
+    /// </summary>
+    public static double[] OnsetStrength(float[] samples, int sampleRate, bool useMedian = false) =>
+        SpectralFlux(MelDecibels(samples, sampleRate), HopLength, useMedian);
 
     /// <summary>
     /// onset_strength(S=...): the positive change of a log spectrogram (indexed [frame][band]) from one frame to the next,
-    /// averaged over the bands; librosa shifts it by lag + frame / (2 hop) frames to undo the centring of the frames.
+    /// averaged over the bands (or their median); librosa shifts it by lag + frame / (2 hop) frames to undo the centring of the frames.
     /// </summary>
-    public static double[] SpectralFlux(double[][] decibels, int hopLength)
+    public static double[] SpectralFlux(double[][] decibels, int hopLength, bool useMedian = false)
     {
         int shift = 1 + (FrameLength / (2 * hopLength));
         double[] strength = new double[decibels.Length];
         for (int frame = shift; frame < strength.Length; frame++)
         {
+            double[] rises = new double[decibels[frame].Length];
             double sum = 0;
-            for (int band = 0; band < decibels[frame].Length; band++)
+            for (int band = 0; band < rises.Length; band++)
             {
-                sum += Math.Max(0, decibels[frame - shift + 1][band] - decibels[frame - shift][band]);
+                rises[band] = Math.Max(0, decibels[frame - shift + 1][band] - decibels[frame - shift][band]);
+                sum += rises[band];
             }
 
-            strength[frame] = sum / decibels[frame].Length;
+            strength[frame] = useMedian ? Median(rises) : sum / rises.Length;
         }
 
         return strength;
+    }
+
+    // numpy's median: the middle value, or the mean of the two middle values of an even count.
+    public static double Median(double[] values)
+    {
+        double[] sorted = [.. values.Order()];
+        int middle = sorted.Length / 2;
+        return sorted.Length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
     // librosa.feature.melspectrogram (power 2) then power_to_db(ref=1, amin=1e-10, top_db=80); indexed [frame][band].
