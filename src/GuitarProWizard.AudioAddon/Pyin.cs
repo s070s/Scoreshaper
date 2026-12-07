@@ -32,12 +32,13 @@ public static class Pyin
     private const double Resolution = 0.1;
     private const double NoTroughProbability = 0.01;
     private const int SemitonesPerOctave = 12;
+    private const int MaxThreads = 4; // the frames are independent, so they are found in parallel
 
     /// <summary>The number of frames librosa gives a signal of this length (centred frames: 1 + length // hop).</summary>
-    public static int FrameCount(int sampleCount) => 1 + (sampleCount / HopLength);
+    public static int FrameCount(int sampleCount, int hopLength = HopLength) => 1 + (sampleCount / hopLength);
 
     /// <summary>Finds the candidates for every frame of <paramref name="samples"/>, searching only inside <paramref name="range"/>.</summary>
-    public static PyinCandidates FindCandidates(float[] samples, int sampleRate, PitchRange range)
+    public static PyinCandidates FindCandidates(float[] samples, int sampleRate, PitchRange range, int hopLength = HopLength)
     {
         double lowestHertz = range.LowestHertz;
         double highestHertz = range.HighestHertz;
@@ -49,18 +50,19 @@ public static class Pyin
         int binCount = (int)Math.Floor(SemitonesPerOctave * binsPerSemitone * Math.Log2(highestHertz / lowestHertz)) + 1;
         double[] betaProbabilities = BuildBetaProbabilities();
 
-        PyinFrame[] frames = new PyinFrame[FrameCount(samples.Length)];
-        double[] frameBuffer = new double[FrameLength];
-        for (int index = 0; index < frames.Length; index++)
+        PyinFrame[] frames = new PyinFrame[FrameCount(samples.Length, hopLength)];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxThreads };
+        Parallel.For(0, frames.Length, options, index =>
         {
-            CopyCenteredFrame(samples, index, frameBuffer);
+            double[] frameBuffer = new double[FrameLength];
+            CopyCenteredFrame(samples, index, hopLength, frameBuffer);
             double[] difference = YinDifference.CumulativeMeanNormalizedDifference(frameBuffer, minPeriod, maxPeriod);
             double[] shifts = YinDifference.ParabolicShifts(difference);
             double[] troughChances = TroughChances(difference, betaProbabilities);
             frames[index] = BuildFrame(difference, shifts, troughChances, sampleRate, minPeriod, lowestHertz, binCount, binsPerSemitone);
-        }
+        });
 
-        return new PyinCandidates(frames, binCount, binsPerSemitone, lowestHertz, HopLength, sampleRate);
+        return new PyinCandidates(frames, binCount, binsPerSemitone, lowestHertz, hopLength, sampleRate);
     }
 
     private static void ValidateInput(float[] samples, int sampleRate, double lowestHertz, double highestHertz)
@@ -103,9 +105,9 @@ public static class Pyin
     private static double Threshold(int index) => index == ThresholdCount ? 1.0 : index * (1.0 / ThresholdCount);
 
     // The frame starts half a frame before sample index * hop; outside the signal librosa pads with zeros (pad_mode "constant").
-    private static void CopyCenteredFrame(float[] samples, int frameIndex, double[] frameBuffer)
+    private static void CopyCenteredFrame(float[] samples, int frameIndex, int hopLength, double[] frameBuffer)
     {
-        int start = (frameIndex * HopLength) - (FrameLength / 2);
+        int start = (frameIndex * hopLength) - (FrameLength / 2);
         for (int position = 0; position < FrameLength; position++)
         {
             int sampleIndex = start + position;
