@@ -1,0 +1,280 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Security.Cryptography;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Audio;
+
+/// <summary>Whether the Audio Add-on is usable: not installed (no message needed), not usable (the message says why), or ready.</summary>
+public enum AddonState
+{
+    NotInstalled,
+    Problem,
+    Ready,
+}
+
+/// <summary>What <see cref="AddonLocator.Find"/> found. <see cref="Message"/> is one plain sentence for the user when the state is Problem.</summary>
+public sealed record AddonLookup(AddonState State, IAudioAddon? Addon, string Message);
+
+/// <summary>The plain sentences shown when the add-on cannot be used.</summary>
+public static class AddonMessages
+{
+    public const string ListMissing = "Download the add-on again: its file list (files.sha256) is missing.";
+    public const string ListUnreadable = "Download the add-on again: its file list (files.sha256) cannot be read.";
+    public const string Unreadable = "The add-on could not be started. Download the add-on again.";
+    public const string NewerThanApp = "This Audio Add-on is made for a newer ScoreShaper. Update ScoreShaper, or download the matching add-on.";
+    public const string OlderThanApp = "This Audio Add-on is too old for this ScoreShaper. Download the add-on again.";
+
+    public static string Damaged(string file) => $"Download the add-on again: {file} is damaged.";
+
+    public static string Missing(string file) => $"Download the add-on again: {file} is missing.";
+}
+
+/// <summary>
+/// Finds the Audio Add-on next to the app, checks its files and loads it (never throws; problems come back as a sentence).
+///
+/// The file list "files.sha256" (written by release/make-addon.ps1) is a UTF-8 text file:
+///   addon-version: 1.2.4              the add-on's version
+///   contract-version: 1               the AudioContract.Version it was built for
+///   &lt;64 hex SHA-256&gt;  &lt;relative path with /&gt;   one line per file (the list itself is not in it)
+/// Empty lines and lines starting with # are ignored.
+/// </summary>
+public sealed class AddonLocator
+{
+    public const string FolderName = "Audio Add-on";
+    public const string FileListName = "files.sha256";
+
+    private const string AddonFileName = "GuitarProWizard.AudioAddon.dll";
+    private const string AddonVersionKey = "addon-version:";
+    private const string ContractVersionKey = "contract-version:";
+    private const int Sha256HexLength = 64;
+
+    private readonly string addonFolder;
+    private readonly Action<string>? onFileHashed;
+
+    /// <param name="appFolder">The folder the app runs from (AppContext.BaseDirectory; Assembly.Location is empty in a single-file app).</param>
+    /// <param name="onFileHashed">Called with each file's relative path when it is read for its sum (lets a test count the work).</param>
+    public AddonLocator(string appFolder, Action<string>? onFileHashed = null)
+    {
+        addonFolder = Path.Combine(appFolder, FolderName);
+        this.onFileHashed = onFileHashed;
+    }
+
+    /// <summary>The locator for the running app.</summary>
+    public static AddonLocator ForApp() => new(AppContext.BaseDirectory);
+
+    /// <summary>
+    /// Looks again every time it is called (start, and Check again). Files are hashed only when the add-on's version differs
+    /// from settings.CheckedAddonVersion; after a full pass the version is stored there (the caller saves the settings).
+    /// </summary>
+    public AddonLookup Find(WizardSettings settings)
+    {
+        if (!Directory.Exists(addonFolder))
+        {
+            return new AddonLookup(AddonState.NotInstalled, null, "");
+        }
+
+        AddonFileList? list = ReadList(out string listProblem);
+        if (list == null)
+        {
+            return Problem(listProblem);
+        }
+
+        string? contractProblem = ContractProblem(list.ContractVersion);
+        if (contractProblem != null)
+        {
+            return Problem(contractProblem);
+        }
+
+        if (list.AddonVersion != settings.CheckedAddonVersion)
+        {
+            string? fileProblem = CheckFiles(list);
+            if (fileProblem != null)
+            {
+                return Problem(fileProblem);
+            }
+
+            settings.CheckedAddonVersion = list.AddonVersion;
+        }
+
+        return Load();
+    }
+
+    private static AddonLookup Problem(string message) => new(AddonState.Problem, null, message);
+
+    private static string? ContractProblem(int contractVersion)
+    {
+        if (contractVersion == AudioContract.Version)
+        {
+            return null;
+        }
+
+        return contractVersion > AudioContract.Version ? AddonMessages.NewerThanApp : AddonMessages.OlderThanApp;
+    }
+
+    private AddonFileList? ReadList(out string problem)
+    {
+        problem = AddonMessages.ListMissing;
+        string listPath = Path.Combine(addonFolder, FileListName);
+        if (!File.Exists(listPath))
+        {
+            return null;
+        }
+
+        problem = AddonMessages.ListUnreadable;
+        try
+        {
+            return AddonFileList.Parse(File.ReadAllLines(listPath));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The sentence for the first damaged or missing file, or null when every file matches its sum.</summary>
+    private string? CheckFiles(AddonFileList list)
+    {
+        foreach (AddonFileEntry entry in list.Files)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(addonFolder, entry.RelativePath));
+            bool insideFolder = fullPath.StartsWith(Path.GetFullPath(addonFolder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            if (!insideFolder)
+            {
+                return AddonMessages.ListUnreadable;
+            }
+
+            if (!File.Exists(fullPath))
+            {
+                return AddonMessages.Missing(entry.RelativePath);
+            }
+
+            if (!HasSum(fullPath, entry))
+            {
+                return AddonMessages.Damaged(entry.RelativePath);
+            }
+        }
+
+        return null;
+    }
+
+    private bool HasSum(string fullPath, AddonFileEntry entry)
+    {
+        onFileHashed?.Invoke(entry.RelativePath);
+        try
+        {
+            using FileStream stream = File.OpenRead(fullPath);
+            string sum = Convert.ToHexString(SHA256.HashData(stream));
+            return string.Equals(sum, entry.Sha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private AddonLookup Load()
+    {
+        try
+        {
+            var context = new AddonLoadContext(Path.Combine(addonFolder, AddonFileName));
+            Assembly assembly = context.LoadFromFile(Path.Combine(addonFolder, AddonFileName));
+            Type? addonType = assembly.GetTypes().FirstOrDefault(type => typeof(IAudioAddon).IsAssignableFrom(type) && type is { IsAbstract: false, IsInterface: false });
+            if (addonType == null || Activator.CreateInstance(addonType) is not IAudioAddon addon)
+            {
+                return Problem(AddonMessages.Unreadable);
+            }
+
+            string? contractProblem = ContractProblem(addon.ContractVersion);
+            return contractProblem == null
+                ? new AddonLookup(AddonState.Ready, addon, "")
+                : Problem(contractProblem);
+        }
+        catch (Exception error) when (error is IOException or BadImageFormatException or ReflectionTypeLoadException
+            or TargetInvocationException or MissingMethodException or TypeLoadException or UnauthorizedAccessException)
+        {
+            return Problem(AddonMessages.Unreadable);
+        }
+    }
+
+    /// <summary>The add-on's own load context: Core comes from the app (so the interface types match), everything else from the add-on's folder.</summary>
+    private sealed class AddonLoadContext(string addonPath) : AssemblyLoadContext("Audio Add-on")
+    {
+        private static readonly string CoreName = typeof(IAudioAddon).Assembly.GetName().Name!;
+        private readonly AssemblyDependencyResolver resolver = new(addonPath);
+
+        protected override Assembly? Load(AssemblyName assemblyName)
+        {
+            if (assemblyName.Name == CoreName)
+            {
+                return null; // falls back to the default context, where the app's Core is already loaded
+            }
+
+            string? path = resolver.ResolveAssemblyToPath(assemblyName);
+            path ??= Path.Combine(Path.GetDirectoryName(addonPath)!, assemblyName.Name + ".dll");
+            return File.Exists(path) ? LoadFromFile(path) : null;
+        }
+
+        /// <summary>Reads the file into memory first, so the add-on's files stay free to be replaced or deleted (an update, or a test's clean-up).</summary>
+        public Assembly LoadFromFile(string path)
+        {
+            using FileStream stream = File.OpenRead(path);
+            return LoadFromStream(stream);
+        }
+    }
+
+    private sealed record AddonFileEntry(string RelativePath, string Sha256);
+
+    private sealed record AddonFileList(string AddonVersion, int ContractVersion, IReadOnlyList<AddonFileEntry> Files)
+    {
+        /// <summary>Reads the list; one with a missing header or a bad line throws <see cref="IOException"/> so the caller shows one sentence.</summary>
+        public static AddonFileList Parse(IEnumerable<string> lines)
+        {
+            string? addonVersion = null;
+            int? contractVersion = null;
+            var files = new List<AddonFileEntry>();
+
+            foreach (string rawLine in lines)
+            {
+                string line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith('#'))
+                {
+                    continue;
+                }
+
+                if (line.StartsWith(AddonVersionKey, StringComparison.Ordinal))
+                {
+                    addonVersion = line[AddonVersionKey.Length..].Trim();
+                }
+                else if (line.StartsWith(ContractVersionKey, StringComparison.Ordinal))
+                {
+                    contractVersion = int.TryParse(line[ContractVersionKey.Length..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
+                }
+                else
+                {
+                    files.Add(ParseFileLine(line));
+                }
+            }
+
+            if (string.IsNullOrEmpty(addonVersion) || contractVersion == null || files.Count == 0)
+            {
+                throw new IOException("The file list is incomplete.");
+            }
+
+            return new AddonFileList(addonVersion, contractVersion.Value, files);
+        }
+
+        private static AddonFileEntry ParseFileLine(string line)
+        {
+            string[] parts = line.Split(' ', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            bool valid = parts.Length == 2 && parts[0].Length == Sha256HexLength && parts[0].All(char.IsAsciiHexDigit);
+            if (!valid)
+            {
+                throw new IOException("A line of the file list is not understood.");
+            }
+
+            return new AddonFileEntry(parts[1].Replace('/', Path.DirectorySeparatorChar), parts[0]);
+        }
+    }
+}

@@ -32,6 +32,9 @@ public sealed class WizardSettings
     /// <summary>The Editor's recent and pinned songs. Old settings files have none and load an empty list.</summary>
     public EditorSettings Editor { get; set; } = new();
 
+    /// <summary>The Audio Add-on version whose files were all checked (SHA-256) and passed; "" = never. Old settings files load "".</summary>
+    public string CheckedAddonVersion { get; set; } = "";
+
     public bool HasSeenTip(string tipName) => SeenTips.Contains(tipName);
 
     /// <summary>Records that a tip was shown (once; a second call changes nothing).</summary>
@@ -49,7 +52,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, CheckedAddonVersion];
         if (sections.Any(section => section == null))
         {
             return false;
