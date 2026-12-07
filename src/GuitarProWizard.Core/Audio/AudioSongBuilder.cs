@@ -1,0 +1,184 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Validation;
+
+namespace GuitarProWizard.Core.Audio;
+
+/// <summary>
+/// What the add-on was unsure of (or heard differently) at one note of the song. It is a plain value (track, bar, place in the
+/// bar, pitch, string), so the song file can store it and find the note again.
+/// </summary>
+/// <param name="Track">Track index in the song.</param>
+/// <param name="Bar">Bar index, counted from 0.</param>
+/// <param name="TickInBar">Where the note starts in the bar, in song ticks (<see cref="TicksPerQuarter"/> to a quarter note).</param>
+/// <param name="Pitch">The MIDI pitch of the song note (the General MIDI drum number for drums).</param>
+/// <param name="String">alphaTab's string number of the note, 0 for a note without a string.</param>
+/// <param name="Sure">False when any found note that became this song note was unsure.</param>
+public sealed record NoteMark(int Track, int Bar, int TickInBar, int Pitch, int String, bool Sure, int HeardAsPitch, bool AfterBend)
+{
+    public const int TicksPerQuarter = BeatChunker.TicksPerQuarter;
+
+    /// <summary>The beat in the bar the note starts on, counted from 1 (2.5 = the "and" of beat 2).</summary>
+    public double Beat => (double)TickInBar / TicksPerQuarter + 1;
+}
+
+/// <summary>The song made from a job, the marks of its notes, and the key suggestion (shown for the user to confirm, never written into the song).</summary>
+public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyResult KeySuggestion)
+{
+    public IEnumerable<NoteMark> UnsureMarks => Marks.Where(mark => !mark.Sure);
+}
+
+/// <summary>
+/// Makes a song from what a job found: MIDI (<see cref="AudioMidiWriter"/>), the normal MIDI import (which also chooses strings
+/// and frets for guitar and bass), the marks put on the notes, and a key suggestion. Pitch must be 100 % right: the song is saved as
+/// Guitar Pro and reopened, and a note that cannot be played, or a bar with too much in it, refuses the whole song.
+/// </summary>
+public static class AudioSongBuilder
+{
+    private const int SongTicksPerQuarter = BeatChunker.TicksPerQuarter;
+
+    // A found note belongs to the song note of its pitch that lies within half of the widest grid step (a 16th-note triplet,
+    // 4 of the 24 steps of a quarter note) of its time: that is the note it was rounded to.
+    private const int MatchToleranceTicks = SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter / 2 + 1;
+
+    public static AudioSong Build(AudioJobResult result, AudioKind kind)
+    {
+        if (result.Notes.Count == 0)
+        {
+            throw new InvalidDataException("No notes were found in this sound file, so no song was made.");
+        }
+
+        var timeline = AudioTimeline.Build(result, result.Notes.Max(note => note.EndSeconds));
+        byte[] midi = AudioMidiWriter.ToBytes(result, kind, timeline);
+        var score = MidiImporter.ToScore(midi, []);
+        var songNotes = SongNotes(score);
+        var marks = MarkNotes(result, timeline, songNotes);
+        RefuseUnplayable(result, kind, marks.Unmatched);
+        Prove(score);
+        return new AudioSong(score, marks.Marks, KeyFinder.Find(score));
+    }
+
+    /// <summary>A note of the built song with its place; the first note of a tie only (a tied note is the same sound).</summary>
+    private sealed record SongNote(Note Note, int Bar, int TickInBar, int Pitch)
+    {
+        public double AbsoluteTick => Note.Beat.Voice.Bar.MasterBar.Start + TickInBar;
+    }
+
+    private static List<SongNote> SongNotes(Score score)
+    {
+        var songNotes = new List<SongNote>();
+        foreach (var beat in ScoreFacts.AllBeats(score.Tracks[0]))
+        {
+            foreach (var note in beat.Notes.Where(note => !note.IsTieDestination))
+            {
+                songNotes.Add(new SongNote(note, (int)beat.Voice.Bar.Index, (int)beat.PlaybackStart, PitchOf(score.Tracks[0], note)));
+            }
+        }
+
+        return songNotes;
+    }
+
+    private static int PitchOf(Track track, Note note)
+    {
+        if (!note.IsPercussion)
+        {
+            return (int)note.RealValue;
+        }
+
+        int articulation = (int)note.PercussionArticulation;
+        return articulation >= 0 && articulation < track.PercussionArticulations.Count ? (int)track.PercussionArticulations[articulation].OutputMidiNumber : -1;
+    }
+
+    /// <summary>
+    /// Each found note goes to the song note of its pitch nearest to its time, within the rounding. Found notes that round to the
+    /// same song note merge into one mark: unsure when any of them was, heard as what the first unsure one was heard as.
+    /// Found notes with no song note are returned as unmatched.
+    /// </summary>
+    private static (List<NoteMark> Marks, int Unmatched) MarkNotes(AudioJobResult result, AudioTimeline timeline, List<SongNote> songNotes)
+    {
+        var foundBySongNote = new Dictionary<SongNote, List<FoundNote>>();
+        int unmatched = 0;
+        foreach (var found in result.Notes)
+        {
+            long tick = timeline.ToTick(found.StartSeconds) * SongTicksPerQuarter / AudioTimeline.TicksPerQuarter;
+            var songNote = songNotes.Where(candidate => candidate.Pitch == found.Pitch && Math.Abs(candidate.AbsoluteTick - tick) <= MatchToleranceTicks)
+                .MinBy(candidate => Math.Abs(candidate.AbsoluteTick - tick));
+            if (songNote is null)
+            {
+                unmatched++;
+                continue;
+            }
+
+            if (!foundBySongNote.TryGetValue(songNote, out var group))
+            {
+                group = [];
+                foundBySongNote[songNote] = group;
+            }
+
+            group.Add(found);
+        }
+
+        var marks = foundBySongNote.Select(pair => MergedMark(pair.Key, pair.Value))
+            .OrderBy(mark => mark.Bar).ThenBy(mark => mark.TickInBar).ThenBy(mark => mark.Pitch).ToList();
+        return (marks, unmatched);
+    }
+
+    private static NoteMark MergedMark(SongNote songNote, List<FoundNote> found)
+    {
+        var firstUnsure = found.FirstOrDefault(note => !note.Sure);
+        int heardAs = (firstUnsure ?? found[0]).HeardAsPitch;
+        int songString = songNote.Note.IsStringed ? (int)songNote.Note.String : 0;
+        return new NoteMark(0, songNote.Bar, songNote.TickInBar, songNote.Pitch, songString, firstUnsure is null, heardAs, found.Any(note => note.AfterBend));
+    }
+
+    private static void RefuseUnplayable(AudioJobResult result, AudioKind kind, int unmatched)
+    {
+        if (unmatched == 0)
+        {
+            return;
+        }
+
+        string reason = kind == AudioKind.Drums
+            ? "are not drum sounds ScoreShaper can write"
+            : "cannot be played on this instrument (they lie outside its strings and frets)";
+        throw new InvalidDataException($"{unmatched} of the {result.Notes.Count} notes found {reason}, so no song was made.");
+    }
+
+    /// <summary>Saves the song as Guitar Pro, reopens it and compares every note; refuses an overfull bar.</summary>
+    private static void Prove(Score score)
+    {
+        foreach (var bar in ScoreFacts.AllBars(score))
+        {
+            double barLength = bar.MasterBar.CalculateDuration();
+            if (bar.Voices.Any(voice => voice.Beats.Sum(beat => beat.PlaybackDuration) > barLength))
+            {
+                throw new InvalidDataException($"Bar {bar.Index + 1} would hold more music than fits in it, so no song was made.");
+            }
+        }
+
+        byte[] bytes = GuitarProWriter.ToBytes(score);
+        var expected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
+        string problem = OutputValidator.CheckGuitarPro(bytes, expected, out var reopened);
+        if (problem.Length == 0 && !SameNotes(score, reopened!))
+        {
+            problem = "A note changed when the song was saved as Guitar Pro and opened again.";
+        }
+
+        if (problem.Length > 0)
+        {
+            throw new InvalidDataException($"{problem} No song was made.");
+        }
+    }
+
+    private static bool SameNotes(Score first, Score second) =>
+        Facts(first).SequenceEqual(Facts(second));
+
+    private static List<(int Bar, int Beat, int Voice, double String, double Fret, int Pitch)> Facts(Score score) =>
+        ScoreFacts.AllBeats(score.Tracks[0])
+            .SelectMany(beat => beat.Notes.Select(note =>
+                ((int)beat.Voice.Bar.Index, (int)beat.Index, (int)beat.Voice.Index, note.String, note.Fret, PitchOf(score.Tracks[0], note))))
+            .ToList();
+}
