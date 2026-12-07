@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GuitarProWizard.AudioAddon</RootNamespace>
+    <!-- The add-on folder must hold NAudio's DLLs too, so they are copied beside the add-on's own DLL. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
