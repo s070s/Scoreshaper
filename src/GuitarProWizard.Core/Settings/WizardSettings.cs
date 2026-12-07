@@ -317,6 +317,12 @@ public sealed class EditorSettings
 {
     public List<string> RecentSongs { get; set; } = [];
     public List<string> PinnedSongs { get; set; } = [];
+    /// <summary>The play line is the whole sounding bar highlighted, not a thin line.</summary>
+    public bool PlayLineIsBar { get; set; }
+    /// <summary>A note entered or changed with the keyboard is heard.</summary>
+    public bool HearEnteredNotes { get; set; } = true;
+    /// <summary>Tracks hidden in the Editor are silent when playing.</summary>
+    public bool MuteHiddenTracks { get; set; }
 }
 
 public sealed class RunSettings

@@ -29,6 +29,7 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
     private const int PreviewVelocity = 90;
 
     private PlayableMidi? playable;
+    private IReadOnlyList<int> mutedTracks = [];
     private TempoClock? clock;
     private List<(double Start, double End, MasterBar Bar)> playedBars = [];
 
@@ -37,6 +38,18 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
     {
         Dispose();
         playedBars = [];
+    }
+
+    /// <summary>The tracks (by index) that are silent in the MIDI made next; a change drops the made MIDI. Times stay the same: the notes are only made silent.</summary>
+    public void SetMutedTracks(IReadOnlyList<int> tracks)
+    {
+        if (tracks.Order().SequenceEqual(mutedTracks.Order()))
+        {
+            return;
+        }
+
+        mutedTracks = tracks;
+        Dispose();
     }
 
     public void Dispose()
@@ -59,7 +72,7 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
         string folder = Path.Combine(tempRoot ?? Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName), Guid.NewGuid().ToString("N"));
         try
         {
-            byte[] bytes = MidiWriter.ToBytes(score);
+            byte[] bytes = Silenced(MidiWriter.ToBytes(score));
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "edited" + MidiWriter.Extension);
             File.WriteAllBytes(path, bytes);
@@ -140,6 +153,49 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
         using var stream = new MemoryStream();
         new DryWetFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(PreviewTicksPerQuarter) }.Write(stream);
         return stream.ToArray();
+    }
+
+    /// <summary>Writes a preview MIDI to its own temporary folder; the player that plays it deletes it when it stops. Can throw IOException or UnauthorizedAccessException.</summary>
+    public static PlayableMidi WritePreview(byte[] bytes)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "preview" + MidiWriter.Extension);
+        File.WriteAllBytes(path, bytes);
+        return new PlayableMidi(path, folder);
+    }
+
+    // A note that starts with velocity 0 makes no sound, and no time in the file changes.
+    private byte[] Silenced(byte[] bytes)
+    {
+        if (mutedTracks.Count == 0)
+        {
+            return bytes;
+        }
+
+        var channels = mutedTracks.Where(index => index >= 0 && index < score.Tracks.Count).SelectMany(ChannelsOf).ToHashSet();
+        using var input = new MemoryStream(bytes);
+        var file = DryWetFile.Read(input);
+        var starts = file.GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<Melanchall.DryWetMidi.Core.NoteOnEvent>();
+        foreach (var start in starts.Where(note => channels.Contains(note.Channel)))
+        {
+            start.Velocity = (SevenBitNumber)0;
+        }
+
+        using var output = new MemoryStream();
+        file.Write(output);
+        return output.ToArray();
+    }
+
+    private IEnumerable<int> ChannelsOf(int trackIndex)
+    {
+        var track = score.Tracks[trackIndex];
+        yield return (int)track.PlaybackInfo.PrimaryChannel;
+        yield return (int)track.PlaybackInfo.SecondaryChannel;
+        if (track.Staves[0].IsPercussion)
+        {
+            yield return PercussionChannel;
+        }
     }
 
     private static int? KeyOf(Track track, Note note)

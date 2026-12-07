@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
@@ -19,6 +20,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
+    private const int PlayTickMilliseconds = 40;
     private const string NotASong = "That file is not a song ScoreShaper can read.";
     private static readonly (string Label, string Name)[] LengthWords =
         [("1", "Whole"), ("1/2", "Half"), ("1/4", "Quarter"), ("1/8", "Eighth"), ("1/16", "16th"), ("1/32", "32nd")];
@@ -31,10 +33,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
     private EditorSidePanel? sidePanel;
+    private EditorTransport? transport;
     private EditorMenu? menu;
     private SongOverview? songOverview;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
+    private readonly PartPlayer player = new();
+    private readonly PartPlayer entryPlayer = new();
+    private readonly DispatcherTimer playTimer = new() { Interval = TimeSpan.FromMilliseconds(PlayTickMilliseconds) };
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
 
@@ -48,6 +54,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning);
         App.ScoreColoursChanged += OnScoreColoursChanged;
+        playTimer.Tick += (_, _) => OnPlayTick();
+        player.Finished += OnSoundFinished;
+        entryPlayer.Finished += _ => entryPlayer.Stop();
         LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length.",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
         MarkChoices =
@@ -85,6 +94,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         App.ScoreColoursChanged -= OnScoreColoursChanged;
+        playTimer.Stop();
+        player.Dispose();
+        entryPlayer.Dispose();
+        transport?.Dispose();
         screen?.Dispose();
     }
 
@@ -218,6 +231,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         screen.ScrollLines(lines);
+        PauseFollowing();
         Redraw();
     }
 
@@ -257,6 +271,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         mouse?.Press(x, y, add, box);
         UpdateOverlay();
+        RestartIfPlaying();
     }
 
     /// <summary>The pointer moved over the music with no button down: the empty spot under it shows a faint note.</summary>
@@ -296,6 +311,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ActiveTrackIndex = songOverview.CursorTrack;
         pointer = null;
         ShowCursorMove();
+        RestartIfPlaying();
     }
 
     /// <summary>The overview strip with the button down: the bars from the press to here are selected.</summary>
@@ -373,6 +389,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         IsGoToOpen = false;
         ShowCursorMove();
+        RestartIfPlaying();
     }
 
     /// <summary>After the cursor moved on its own (not by a key): scrolls to it when it is out of view.</summary>
@@ -405,9 +422,30 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return true;
         }
 
+        if (key.Action is EditorAction.PlayPause or EditorAction.StopPlay)
+        {
+            RunPlayKey(key.Action);
+            return true;
+        }
+
+        var before = screen.Cursor.Position;
         var result = keys.Do(key, keyName);
         Message = result.Success ? "" : result.Message;
         bool isPaging = key.Action is EditorAction.PageUp or EditorAction.PageDown;
+        if (result.Success && isPaging)
+        {
+            PauseFollowing();
+        }
+
+        if (result.Success)
+        {
+            HearEntry(key.Action, before);
+            if (EditorTransport.RestartsPlay(key.Action))
+            {
+                RestartIfPlaying();
+            }
+        }
+
         if (result.Success && (isPaging || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
         {
             Redraw();
@@ -526,6 +564,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        StopSound();
+        transport?.Dispose();
+        transport = null;
         screen.Dispose();
         screen = null;
         mouse = null;
@@ -700,6 +741,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         screen.ScrollToBar(value);
+        PauseFollowing();
         Redraw();
     }
 
@@ -718,8 +760,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             Files.ShowRecent();
         }
 
+        StopSound();
+        transport?.Dispose();
         screen?.Dispose();
         screen = new EditorScreen(result.Song);
+        transport = new EditorTransport(screen);
+        transport.SongChanged += StopSound;
+        ApplyPlaySettings();
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
@@ -817,7 +864,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OverviewVersion++;
     }
 
-    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer);
+    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight);
 
     /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
     private void RefreshToolbar()
@@ -882,6 +929,217 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SongPlace.Elsewhere => "Other folder",
         _ => "New song",
     };
+
+    // ----- Play from the cursor (EditorTransport has the logic; the sound is PartPlayer, the same player as the results table) -----
+
+    /// <summary>The '...' menu choices, saved with the other Editor settings: the play line as a highlighted bar, hearing entered notes, muting hidden tracks.</summary>
+    public bool IsBarPlayLine
+    {
+        get => editorSettings().PlayLineIsBar;
+        set => ChangePlaySetting(nameof(IsBarPlayLine), settings => settings.PlayLineIsBar = value);
+    }
+
+    public bool HearsEnteredNotes
+    {
+        get => editorSettings().HearEnteredNotes;
+        set => ChangePlaySetting(nameof(HearsEnteredNotes), settings => settings.HearEnteredNotes = value);
+    }
+
+    public bool MutesHiddenTracks
+    {
+        get => editorSettings().MuteHiddenTracks;
+        set => ChangePlaySetting(nameof(MutesHiddenTracks), settings => settings.MuteHiddenTracks = value);
+    }
+
+    public string PlayButtonText => transport?.IsPlaying == true ? "Pause" : "Play";
+
+    /// <summary>The Follow button shows while the user's scrolling has stopped the window from following the play line.</summary>
+    public bool ShowsFollowButton => transport is { IsPlaying: true, IsFollowPaused: true };
+
+    public static string PlayToolTip => WithKey("Play from the cursor, or pause", EditorAction.PlayPause);
+
+    public static string StopToolTip => WithKey("Stop and go back to where playing began", EditorAction.StopPlay);
+
+    [RelayCommand]
+    private void PlayPause()
+    {
+        if (transport?.IsPlaying == true)
+        {
+            EndSound(backToStart: false);
+            return;
+        }
+
+        Play();
+    }
+
+    [RelayCommand]
+    private void StopPlay() => EndSound(backToStart: true);
+
+    [RelayCommand]
+    private void MovePlay(PlayStep step)
+    {
+        transport?.Step(step);
+        ShowCursorMove();
+        RestartIfPlaying();
+    }
+
+    [RelayCommand]
+    private void FollowPlay()
+    {
+        transport?.ResumeFollowing();
+        OnPropertyChanged(nameof(ShowsFollowButton));
+        if (transport?.Follow() == true)
+        {
+            Redraw();
+        }
+    }
+
+    private void RunPlayKey(EditorAction action)
+    {
+        if (action == EditorAction.PlayPause)
+        {
+            PlayPause();
+            return;
+        }
+
+        EndSound(backToStart: true);
+    }
+
+    private void ChangePlaySetting(string name, Action<EditorSettings> change)
+    {
+        change(editorSettings());
+        saveSettings();
+        OnPropertyChanged(name);
+        ApplyPlaySettings();
+        RebuildOverlay();
+    }
+
+    private void ApplyPlaySettings()
+    {
+        if (transport is null)
+        {
+            return;
+        }
+
+        var settings = editorSettings();
+        transport.LineStyle = settings.PlayLineIsBar ? PlayLineStyle.Bar : PlayLineStyle.Line;
+        transport.HearsEntries = settings.HearEnteredNotes;
+        transport.MutesHiddenTracks = settings.MuteHiddenTracks;
+    }
+
+    /// <summary>Starts the sound at the cursor (again when it already plays: a click or a step then restarts it there).</summary>
+    private void Play()
+    {
+        if (transport is null)
+        {
+            return;
+        }
+
+        player.Stop();
+        var (start, problem) = transport.Begin();
+        Message = problem;
+        if (start is null)
+        {
+            transport.Pause();
+            playTimer.Stop();
+            ShowPlayState();
+            return;
+        }
+
+        // The transport keeps the song's MIDI until the song closes, so the player gets a copy of the path that it does not delete.
+        player.Play(new PlayableMidi(start.Midi.Path), TimeSpan.FromMilliseconds(start.Milliseconds));
+        playTimer.Start();
+        ShowPlayState();
+    }
+
+    private void RestartIfPlaying()
+    {
+        if (transport?.IsPlaying == true)
+        {
+            Play();
+        }
+    }
+
+    /// <summary>The sound stops; the cursor stays (pause) or goes back to where playing began (stop, and the end of the song).</summary>
+    private void EndSound(bool backToStart)
+    {
+        StopSound();
+        if (backToStart)
+        {
+            transport?.Stop();
+        }
+
+        ShowCursorMove();
+    }
+
+    /// <summary>Stops the sound and the timer without touching the cursor (a song change, closing the song).</summary>
+    private void StopSound()
+    {
+        playTimer.Stop();
+        player.Stop();
+        transport?.Pause();
+        ShowPlayState();
+    }
+
+    private void ShowPlayState()
+    {
+        OnPropertyChanged(nameof(PlayButtonText));
+        OnPropertyChanged(nameof(ShowsFollowButton));
+        RebuildOverlay();
+    }
+
+    private void OnSoundFinished(string problem)
+    {
+        EndSound(backToStart: true);
+        Message = problem;
+    }
+
+    /// <summary>Every tick: the cursor and play line move to the sounding beat; only the overlay is drawn again (the music only when it scrolls).</summary>
+    private void OnPlayTick()
+    {
+        if (screen is null || transport is null || !transport.IsPlaying || !player.HasSound)
+        {
+            return;
+        }
+
+        bool isChanged = transport.Tick(player.Position.TotalMilliseconds);
+        if (transport.Follow())
+        {
+            Redraw();
+            return;
+        }
+
+        if (isChanged)
+        {
+            UpdateOverlay();
+        }
+    }
+
+    private void PauseFollowing()
+    {
+        transport?.UserScrolled();
+        OnPropertyChanged(nameof(ShowsFollowButton));
+    }
+
+    /// <summary>A note typed or changed is heard on its own (a second player, so it never stops the song).</summary>
+    private void HearEntry(EditorAction action, BeatPosition? before)
+    {
+        byte[]? bytes = transport?.EntrySound(action, before);
+        if (bytes is null)
+        {
+            return;
+        }
+
+        try
+        {
+            entryPlayer.Stop();
+            entryPlayer.Play(EditorPlayback.WritePreview(bytes), TimeSpan.Zero);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Message = $"This note cannot be played: {error.Message}";
+        }
+    }
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 

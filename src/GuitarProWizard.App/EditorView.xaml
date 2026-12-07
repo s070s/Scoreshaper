@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:GuitarProWizard.App"
-             xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels">
+             xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels"
+             xmlns:edit="clr-namespace:GuitarProWizard.Core.Editing;assembly=GuitarProWizard.Core">
   <UserControl.Resources>
     <ItemsPanelTemplate x:Key="HorizontalPanel">
       <StackPanel Orientation="Horizontal" />
@@ -143,6 +144,10 @@
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
+                <MenuItem Header="Play line as a bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
+                <MenuItem Header="Hear notes as I enter them" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
+                <MenuItem Header="Mute tracks I hide" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
+                <Separator />
                 <MenuItem Icon="&#xE711;" Header="Close" Click="OnCloseSongClick" />
               </ContextMenu>
             </Button.ContextMenu>
@@ -173,8 +178,20 @@
         </StackPanel>
       </DockPanel>
 
-      <!-- Toolbar, second row: lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks and zoom. -->
+      <!-- Toolbar, second row: play from the cursor (play or pause, stop, steps), lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks and zoom. -->
       <WrapPanel x:Name="ToolbarOptions" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+          <Button Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}" MinWidth="64" Margin="0,0,4,0" AutomationProperties.Name="Play" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}" />
+          <Button Content="Stop" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
+          <Button Content="First bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport first bar" ToolTip="Go to the first bar." />
+          <Button Content="Previous bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="Go to the bar before (Ctrl+Page up)." />
+          <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="Go back one beat." />
+          <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="Go forward one beat." />
+          <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="Go to the bar after (Ctrl+Page down)." />
+          <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="Go to the last bar." />
+          <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
+                  ToolTip="Scroll with the play line again." />
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
         <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"

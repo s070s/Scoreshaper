@@ -14,6 +14,9 @@ public enum OverlayKind
     MatchingNote,
     DragBox,
     HoverNote,
+    PlayingNote,
+    PlayLine,
+    PlayBar,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -29,8 +32,11 @@ public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double W
 /// </summary>
 public static class EditorOverlay
 {
+    private const double PlayLinePixels = 3;
+
+    /// <param name="playing">The beats that sound while playing: their notes light up and the play line or bar is drawn.</param>
     /// <param name="pointer">The pointer over the music (window pixels) when no button is down: the empty spot under it gets a faint preview note.</param>
-    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null)
+    public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null, PlayHighlight? playing = null)
     {
         var shapes = new List<OverlayShape>();
         double scale = screen.Zoom * screen.PixelScale;
@@ -44,6 +50,7 @@ public static class EditorOverlay
             shapes.AddRange(BarProblems(screen, placed, scale));
             shapes.AddRange(Selected(placed, scale, wholeBeats, notes));
             shapes.AddRange(Cursor(screen.Cursor, cursorBeat, cursorNote, placed, scale));
+            shapes.AddRange(Playing(playing, placed, scale));
         }
 
         if (dragBox is { } box)
@@ -84,6 +91,44 @@ public static class EditorOverlay
         }
 
         return null;
+    }
+
+    /// <summary>The playing notes, and the play line (a thin line through the sounding beat across the staves of its bar) or the sounding bar.</summary>
+    private static IEnumerable<OverlayShape> Playing(PlayHighlight? playing, PlacedLine placed, double scale)
+    {
+        if (playing is null)
+        {
+            yield break;
+        }
+
+        var beats = playing.Beats.ToHashSet();
+        foreach (var spot in placed.Line.Notes.Where(spot => beats.Contains(BeatPosition.Of(spot.Note.Beat))))
+        {
+            yield return Shape(OverlayKind.PlayingNote, placed, spot.Box, scale);
+        }
+
+        var staves = placed.Line.Staves.Where(spot => spot.Bar.Index == playing.Bar && beats.Any(beat => beat.Track == spot.Bar.Staff.Track.Index)).ToList();
+        if (staves.Count == 0)
+        {
+            yield break;
+        }
+
+        double top = staves.Min(spot => spot.Box.Y);
+        double bottom = staves.Max(spot => spot.Box.Y + spot.Box.Height);
+        if (playing.Style == PlayLineStyle.Bar)
+        {
+            double left = staves.Min(spot => spot.Box.X);
+            double right = staves.Max(spot => spot.Box.X + spot.Box.Width);
+            yield return Shape(OverlayKind.PlayBar, placed, new SpotBox(left, top, right - left, bottom - top), scale);
+            yield break;
+        }
+
+        var beatSpot = placed.Line.Beats.FirstOrDefault(spot => BeatPosition.Of(spot.Beat) == playing.LineBeat);
+        if (beatSpot is not null)
+        {
+            double middle = beatSpot.Box.X + (beatSpot.Box.Width / 2);
+            yield return Shape(OverlayKind.PlayLine, placed, new SpotBox(middle, top, PlayLinePixels / scale, bottom - top), scale);
+        }
     }
 
     private static OverlayShape Shape(OverlayKind kind, PlacedLine placed, SpotBox box, double scale, string tip = "") =>

@@ -19,6 +19,8 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double OutlineThickness = 1;
     private const double BarProblemFillOpacity = 0.16;
     private const double HoverNoteOpacity = 0.45;
+    private const double PlayingNoteOpacity = 0.55;
+    private const double PlayBarOpacity = 0.14;
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
@@ -37,6 +39,7 @@ public sealed class ScoreOverlay : FrameworkElement
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         Brush fill = ResourceBrush("ScoreCursorFillBrush", Brushes.Transparent);
         Brush box = ResourceBrush("ScoreCursorBoxBrush", Brushes.DodgerBlue);
+        Brush playing = ResourceBrush("ScorePlayingBrush", Brushes.DodgerBlue);
         Brush critical = ResourceBrush("SystemFillColorCriticalBrush", Brushes.Red);
         foreach (var shape in Shapes)
         {
@@ -60,6 +63,20 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.PushOpacity(HoverNoteOpacity);
                     drawingContext.DrawEllipse(box, null, area.TopLeft + new Vector(area.Width / 2, area.Height / 2), area.Width / 2, area.Height / 2);
                     drawingContext.Pop();
+                    break;
+                case OverlayKind.PlayingNote:
+                    drawingContext.PushOpacity(PlayingNoteOpacity);
+                    drawingContext.DrawRectangle(playing, null, area);
+                    drawingContext.Pop();
+                    break;
+                case OverlayKind.PlayLine:
+                    drawingContext.DrawRectangle(playing, null, area);
+                    break;
+                case OverlayKind.PlayBar:
+                    drawingContext.PushOpacity(PlayBarOpacity);
+                    drawingContext.DrawRectangle(playing, null, area);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, new Pen(playing, OutlineThickness), area);
                     break;
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);

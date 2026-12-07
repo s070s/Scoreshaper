@@ -1,0 +1,218 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>How the play line is drawn: a thin line at the sounding beat, or the whole sounding bar highlighted.</summary>
+public enum PlayLineStyle
+{
+    Line,
+    Bar,
+}
+
+/// <summary>A move of the cursor from the transport buttons: to the first or last bar, the bar before or after, or one beat.</summary>
+public enum PlayStep
+{
+    FirstBar,
+    PreviousBar,
+    PreviousBeat,
+    NextBeat,
+    NextBar,
+    LastBar,
+}
+
+/// <summary>Where the sound starts: the song's MIDI (the caller must not delete it) and the time of the cursor's beat in it.</summary>
+public sealed record PlayStart(PlayableMidi Midi, double Milliseconds);
+
+/// <summary>What the overlay draws while playing: the beats that sound in the shown tracks, the bar of the cursor's track, and the beat the play line stands on.</summary>
+public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? LineBeat, IReadOnlyList<BeatPosition> Beats);
+
+/// <summary>
+/// The Editor's play controls for one open song: where playing starts (always the cursor), which beats sound at a time of
+/// the sound, whether the window follows the play line, when an entered note is heard, and which tracks are muted. The
+/// cursor moves with the sound, so pause and play again go on from where it stopped; Stop puts it back where playing began.
+/// The sound itself stays with the app's player. Dispose lets go of the song's temporary MIDI.
+/// </summary>
+public sealed class EditorTransport : IDisposable
+{
+    private readonly EditorScreen screen;
+    private readonly EditorPlayback playback;
+    private BeatPosition? origin;
+
+    public EditorTransport(EditorScreen screen, string? tempRoot = null)
+    {
+        this.screen = screen;
+        playback = new EditorPlayback(screen.Score, tempRoot);
+        screen.History.Changed += OnSongChanged;
+    }
+
+    /// <summary>Raised when an edit, undo or redo stopped the playing, because the sound no longer matches the song.</summary>
+    public event Action? SongChanged;
+
+    public PlayLineStyle LineStyle { get; set; } = PlayLineStyle.Line;
+
+    /// <summary>A note entered or changed with the keyboard is heard (NOT-020).</summary>
+    public bool HearsEntries { get; set; } = true;
+
+    /// <summary>Tracks that are hidden in the Editor are silent when playing (LAY-046).</summary>
+    public bool MutesHiddenTracks { get; set; }
+
+    public bool IsPlaying { get; private set; }
+
+    /// <summary>The user scrolled, so the window stays where it is until <see cref="ResumeFollowing"/>.</summary>
+    public bool IsFollowPaused { get; private set; }
+
+    public PlayHighlight? Highlight { get; private set; }
+
+    /// <summary>Keys that move the cursor while playing: the sound starts again from the new place.</summary>
+    public static bool RestartsPlay(EditorAction action) => action is EditorAction.PreviousBeat or EditorAction.NextBeat
+        or EditorAction.PreviousBar or EditorAction.NextBar or EditorAction.BarStart or EditorAction.BarEnd
+        or EditorAction.SongStart or EditorAction.SongEnd;
+
+    public void Dispose()
+    {
+        screen.History.Changed -= OnSongChanged;
+        playback.Dispose();
+    }
+
+    /// <summary>Plays from the cursor's beat (the first time its bar is played). Start is null, with a plain sentence, when there is nothing to play there.</summary>
+    public (PlayStart? Start, string Problem) Begin()
+    {
+        var cursor = screen.Cursor;
+        if (cursor.IsAtEnd)
+        {
+            return (null, "Place the cursor on a note or rest first.");
+        }
+
+        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => !screen.ShownTracks.Contains(track));
+        playback.SetMutedTracks(MutesHiddenTracks ? hidden.ToList() : []);
+        if (!playback.TryPrepare(out var midi, out string problem))
+        {
+            return (null, problem);
+        }
+
+        var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+        if (starts.Count == 0)
+        {
+            return (null, "This place cannot be played.");
+        }
+
+        origin = IsPlaying ? origin : cursor.Position;
+        IsPlaying = true;
+        IsFollowPaused = false;
+        return (new PlayStart(midi!, starts[0]), "");
+    }
+
+    /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>
+    public void Pause()
+    {
+        IsPlaying = false;
+        Highlight = null;
+    }
+
+    /// <summary>The sound stopped for good: the cursor goes back to where playing began.</summary>
+    public void Stop()
+    {
+        Pause();
+        var beat = origin is null ? null : Selection.Find(screen.Score, origin);
+        origin = null;
+        if (beat is not null)
+        {
+            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
+        }
+    }
+
+    /// <summary>
+    /// Moves the cursor and the highlight to the beats that sound at the time (milliseconds into the sound). True when
+    /// they changed since the last call, so the overlay is drawn again only then.
+    /// </summary>
+    public bool Tick(double milliseconds)
+    {
+        var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds);
+        var beats = screen.ShownTracks.Select(track => (Track: track, Place: playback.PositionAt(track, milliseconds)))
+            .Where(item => item.Place is not null).Select(item => new BeatPosition(item.Track, 0, item.Place!.Bar, 0, item.Place.Beat)).ToList();
+        var lead = beats.FirstOrDefault(beat => beat.Track == screen.Cursor.Track) ?? beats.FirstOrDefault();
+        var current = cursorPlace is null ? null : Selection.Find(screen.Score, new BeatPosition(screen.Cursor.Track, 0, cursorPlace.Bar, 0, cursorPlace.Beat));
+        if (current is not null)
+        {
+            screen.Cursor.MoveTo(current, screen.Cursor.Kind, null, null);
+        }
+
+        var next = lead is null ? null : new PlayHighlight(LineStyle, lead.Bar, lead, beats);
+        var previous = Highlight;
+        Highlight = next;
+        if (next is null || previous is null)
+        {
+            return next != previous;
+        }
+
+        return !next.Beats.SequenceEqual(previous.Beats) || next.Style != previous.Style;
+    }
+
+    /// <summary>Scrolls to the cursor when following is on; true when the window moved (it must be drawn again).</summary>
+    public bool Follow() => IsPlaying && !IsFollowPaused && screen.ShowCursor();
+
+    /// <summary>The user scrolled the music: following stops while playing.</summary>
+    public void UserScrolled() => IsFollowPaused = IsPlaying;
+
+    public void ResumeFollowing() => IsFollowPaused = false;
+
+    /// <summary>Moves the cursor by one transport step; the selection ends.</summary>
+    public void Step(PlayStep step)
+    {
+        var cursor = screen.Cursor;
+        screen.Selection.Clear();
+        switch (step)
+        {
+            case PlayStep.FirstBar:
+                cursor.GoToBar(0);
+                break;
+            case PlayStep.PreviousBar:
+                cursor.PreviousBar();
+                break;
+            case PlayStep.PreviousBeat:
+                cursor.PreviousBeat();
+                break;
+            case PlayStep.NextBeat:
+                cursor.NextBeat();
+                break;
+            case PlayStep.NextBar:
+                cursor.NextBar();
+                break;
+            default:
+                cursor.GoToBar(screen.Score.MasterBars.Count - 1);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The short MIDI to hear after a key entered or changed a note, or null (switched off, playing, another key, or a rest).
+    /// <paramref name="before"/> is where the cursor was before the key: the entered beat (null at the end of the song, where it is the last beat).
+    /// </summary>
+    public byte[]? EntrySound(EditorAction action, BeatPosition? before)
+    {
+        if (!HearsEntries || IsPlaying || action is not (EditorAction.Fret or EditorAction.Letter))
+        {
+            return null;
+        }
+
+        var beat = before is null ? LastBeatWithNotes(screen.Cursor.Track) : Selection.Find(screen.Score, before);
+        return beat is null ? null : EditorPlayback.PreviewMidi(beat);
+    }
+
+    private Beat? LastBeatWithNotes(int track)
+    {
+        var bars = screen.Score.Tracks[track].Staves[0].Bars;
+        return bars.Count == 0 ? null : bars[^1].Voices[0].Beats.LastOrDefault(beat => beat.Notes.Count > 0);
+    }
+
+    private void OnSongChanged()
+    {
+        playback.MarkChanged();
+        if (IsPlaying)
+        {
+            Pause();
+            SongChanged?.Invoke();
+        }
+    }
+}

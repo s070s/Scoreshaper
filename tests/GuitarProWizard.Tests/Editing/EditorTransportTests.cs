@@ -1,0 +1,282 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using Melanchall.DryWetMidi.Core;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorTransportTests : IDisposable
+{
+    // Bars of four quarter notes: 120 beats per minute (500 ms a beat) in bar 1, 60 (1000 ms) in bar 2, a rest bar, then 200.
+    private const string Tempos = "\\tempo 120 . :4 1.6 1.6 1.6 1.6 | \\tempo 60 2.6 2.6 2.6 2.6 | r r r r | \\tempo 200 3.6 3.6 3.6 3.6 |";
+    private const string TwoTracks = "\\track \"One\" :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\track \"Two\" :4 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 |";
+    private const double TheSameMillisecond = 1;
+
+    private readonly string tempRoot = Path.Combine(Path.GetTempPath(), "ScoreShaperTests", Guid.NewGuid().ToString("N"));
+    private readonly List<IDisposable> opened = [];
+
+    public void Dispose()
+    {
+        opened.ForEach(item => item.Dispose());
+        if (Directory.Exists(tempRoot))
+        {
+            Directory.Delete(tempRoot, true);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    private (EditorScreen Screen, EditorTransport Transport) Open(string alphaTex = Tempos)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var transport = new EditorTransport(screen, tempRoot);
+        opened.Add(transport);
+        opened.Add(screen);
+        return (screen, transport);
+    }
+
+    [Fact]
+    public void Begin_StartsAtTheCursorsBeat()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(1);
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+
+        var (start, problem) = transport.Begin();
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 1000 + 1000)), 0, TheSameMillisecond);
+        Assert.True(transport.IsPlaying);
+        Assert.True(File.Exists(start.Midi.Path));
+    }
+
+    [Fact]
+    public void Begin_AtTheEndOfTheSongSaysWhy()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+
+        var (start, problem) = transport.Begin();
+
+        Assert.Null(start);
+        Assert.NotEqual("", problem);
+        Assert.False(transport.IsPlaying);
+    }
+
+    [Fact]
+    public void Steps_MoveTheCursorByBarAndByBeat()
+    {
+        var (screen, transport) = Open();
+        var cursor = screen.Cursor;
+
+        transport.Step(PlayStep.LastBar);
+        Assert.Equal((3, 0), (cursor.Bar, cursor.Beat));
+        transport.Step(PlayStep.PreviousBar);
+        Assert.Equal((2, 0), (cursor.Bar, cursor.Beat));
+        transport.Step(PlayStep.PreviousBeat);
+        Assert.Equal((1, 3), (cursor.Bar, cursor.Beat));
+        transport.Step(PlayStep.NextBeat);
+        Assert.Equal((2, 0), (cursor.Bar, cursor.Beat));
+        transport.Step(PlayStep.NextBar);
+        Assert.Equal((3, 0), (cursor.Bar, cursor.Beat));
+        transport.Step(PlayStep.FirstBar);
+        Assert.Equal((0, 0), (cursor.Bar, cursor.Beat));
+    }
+
+    [Fact]
+    public void BarKeysAndTransportKeysAreInTheKeyList()
+    {
+        Assert.Equal(EditorAction.PlayPause, EditorKeys.Find("Space", false, false)?.Action);
+        Assert.Equal(EditorAction.StopPlay, EditorKeys.Find("Space", false, true)?.Action);
+        Assert.Equal(EditorAction.PreviousBar, EditorKeys.Find("PageUp", true, false)?.Action);
+        Assert.Equal(EditorAction.NextBar, EditorKeys.Find("PageDown", true, false)?.Action);
+
+        var (screen, _) = Open();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        keys.Do(EditorAction.NextBar);
+        Assert.Equal(1, screen.Cursor.Bar);
+        keys.Do(EditorAction.PreviousBar);
+        Assert.Equal(0, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void Tick_MovesTheCursorAndTheHighlightToTheSoundingBeat_AndSaysWhenItChanged()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+
+        Assert.True(transport.Tick(2000 + 1000 + 10));
+        Assert.Equal((1, 1), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Equal(1, transport.Highlight!.Bar);
+        Assert.False(transport.Tick(2000 + 1000 + 500));
+        Assert.True(transport.Tick(2000 + 2000 + 10));
+        Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void Stop_PutsTheCursorBackWhereItStartedButPauseLeavesItWhereItIs()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(1);
+        transport.Begin();
+        transport.Tick(2000 + 2000 + 10);
+
+        transport.Pause();
+        Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Null(transport.Highlight);
+
+        transport.Begin();
+        transport.Tick(2000 + 3000 + 10);
+        transport.Stop();
+        Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat)); // where the last play began
+        Assert.False(transport.IsPlaying);
+
+        screen.Cursor.GoToBar(3);
+        transport.Begin();
+        transport.Tick(10);
+        transport.Stop();
+        Assert.Equal(3, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void Following_StopsWhenTheUserScrollsAndGoesOnWhenResumed()
+    {
+        var (screen, transport) = Open(string.Join(" | ", Enumerable.Repeat(":4 1.6 1.6 1.6 1.6", 40)) + " |");
+        transport.Begin();
+        screen.Cursor.GoToBar(30);
+        screen.Cursor.Refresh();
+
+        transport.UserScrolled();
+        Assert.True(transport.IsFollowPaused);
+        Assert.False(transport.Follow());
+        Assert.Equal(0, screen.FirstBar);
+
+        transport.ResumeFollowing();
+        Assert.True(transport.Follow());
+        Assert.True(screen.FirstBar > 0);
+    }
+
+    [Fact]
+    public void UserScrollingWhileNotPlayingDoesNotPauseFollowing()
+    {
+        var (_, transport) = Open();
+
+        transport.UserScrolled();
+
+        Assert.False(transport.IsFollowPaused);
+    }
+
+    [Theory]
+    [InlineData(PlayLineStyle.Line, OverlayKind.PlayLine, OverlayKind.PlayBar)]
+    [InlineData(PlayLineStyle.Bar, OverlayKind.PlayBar, OverlayKind.PlayLine)]
+    public void Overlay_LightsThePlayingNotesAndDrawsTheLineOrTheBar(PlayLineStyle style, OverlayKind drawn, OverlayKind notDrawn)
+    {
+        var (screen, transport) = Open();
+        transport.LineStyle = style;
+        transport.Begin();
+        transport.Tick(10);
+        screen.Draw().Dispose();
+
+        var shapes = EditorOverlay.Build(screen, playing: transport.Highlight);
+
+        Assert.Contains(shapes, shape => shape.Kind == drawn);
+        Assert.DoesNotContain(shapes, shape => shape.Kind == notDrawn);
+        Assert.Equal(2, shapes.Count(shape => shape.Kind == OverlayKind.PlayingNote)); // the one note of the beat, on the tab and on the staff
+    }
+
+    [Fact]
+    public void Overlay_HasNoPlayShapesWhenNothingPlays()
+    {
+        var (screen, _) = Open();
+
+        var shapes = EditorOverlay.Build(screen);
+
+        Assert.DoesNotContain(shapes, shape => shape.Kind is OverlayKind.PlayingNote or OverlayKind.PlayLine or OverlayKind.PlayBar);
+    }
+
+    [Fact]
+    public void HiddenTracks_AreSilentOnlyWhenMuted()
+    {
+        var (screen, transport) = Open(TwoTracks);
+        screen.SetTracks([0]);
+        transport.MutesHiddenTracks = true;
+
+        Assert.Equal((1, 0), SoundingNotesOfTrack(transport, screen));
+
+        transport.Stop();
+        transport.MutesHiddenTracks = false;
+        Assert.Equal((1, 1), SoundingNotesOfTrack(transport, screen));
+    }
+
+    // How many notes of track 0 and of track 1 sound (velocity above 0) in the MIDI that Begin hands to the player.
+    private static (int First, int Second) SoundingNotesOfTrack(EditorTransport transport, EditorScreen screen)
+    {
+        var (start, problem) = transport.Begin();
+        Assert.NotNull(start);
+        Assert.Equal("", problem);
+        using var stream = File.OpenRead(start.Midi.Path);
+        var channels = screen.Score.Tracks.Select(track => (int)track.PlaybackInfo.PrimaryChannel).ToList();
+        Assert.NotEqual(channels[0], channels[1]);
+        var sounding = MidiFile.Read(stream).GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<NoteOnEvent>().Where(note => note.Velocity > 0).ToList();
+        return (sounding.Any(note => note.Channel == channels[0]) ? 1 : 0, sounding.Any(note => note.Channel == channels[1]) ? 1 : 0);
+    }
+
+    [Fact]
+    public void EntrySound_IsTheEnteredBeatsNotes_AndSilentWhenOffPlayingOrAnotherKey()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(0);
+        var before = screen.Cursor.Position;
+
+        Assert.NotNull(transport.EntrySound(EditorAction.Fret, before));
+        Assert.NotNull(transport.EntrySound(EditorAction.Letter, before));
+        Assert.Null(transport.EntrySound(EditorAction.Delete, before));
+
+        transport.HearsEntries = false;
+        Assert.Null(transport.EntrySound(EditorAction.Fret, before));
+
+        transport.HearsEntries = true;
+        transport.Begin();
+        Assert.Null(transport.EntrySound(EditorAction.Fret, before));
+    }
+
+    [Fact]
+    public void EntrySound_ARestHasNoSound_AndTheEndOfTheSongMeansTheLastNote()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(2);
+        Assert.Null(transport.EntrySound(EditorAction.Fret, screen.Cursor.Position));
+
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.NotNull(transport.EntrySound(EditorAction.Fret, null));
+    }
+
+    [Fact]
+    public void AnEditWhilePlayingStopsThePlayingAndTellsTheWindow()
+    {
+        var (screen, transport) = Open();
+        int told = 0;
+        transport.SongChanged += () => told++;
+        transport.Begin();
+
+        var edit = screen.Apply(new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, null)]));
+
+        Assert.True(edit.Success, edit.Message);
+        Assert.False(transport.IsPlaying);
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
+    public void RestartsPlay_OnlyForKeysThatMoveTheCursor()
+    {
+        Assert.True(EditorTransport.RestartsPlay(EditorAction.NextBar));
+        Assert.True(EditorTransport.RestartsPlay(EditorAction.PreviousBeat));
+        Assert.False(EditorTransport.RestartsPlay(EditorAction.Fret));
+        Assert.False(EditorTransport.RestartsPlay(EditorAction.PlayPause));
+    }
+}

@@ -37,6 +37,10 @@ public enum EditorAction
     Delete,
     OpenSong,
     ContextMenu,
+    PlayPause,
+    StopPlay,
+    PreviousBar,
+    NextBar,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -53,6 +57,7 @@ public static class EditorKeys
     private const string MoveGroup = "Move";
     private const string SelectGroup = "Select";
     private const string EditGroup = "Edit";
+    private const string PlayGroup = "Play";
 
     public static readonly IReadOnlyList<EditorKey> All =
     [
@@ -89,6 +94,10 @@ public static class EditorKeys
         new("V", true, false, EditorAction.Paste, EditGroup, "Paste"),
         new("Delete", false, false, EditorAction.Delete, EditGroup, "Delete the note or the selection"),
         new("O", true, false, EditorAction.OpenSong, EditGroup, "Open a song"),
+        new("Space", false, false, EditorAction.PlayPause, PlayGroup, "Play from the cursor, or pause"),
+        new("Space", false, true, EditorAction.StopPlay, PlayGroup, "Stop playing"),
+        new("PageUp", true, false, EditorAction.PreviousBar, PlayGroup, "Back one bar"),
+        new("PageDown", true, false, EditorAction.NextBar, PlayGroup, "Forward one bar"),
         new("Apps", false, false, EditorAction.ContextMenu, EditGroup, "Menu of the selected item (the menu key)"),
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
     ];

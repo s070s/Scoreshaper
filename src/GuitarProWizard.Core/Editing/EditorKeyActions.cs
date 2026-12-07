@@ -57,6 +57,9 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Delete => Delete(),
             EditorAction.OpenSong => EditResult.Refused(OpenedByTheWindow),
             EditorAction.ContextMenu => EditResult.Done([]), // the window opens the menu (EditorMenu says what is in it)
+            EditorAction.PlayPause or EditorAction.StopPlay => EditResult.Done([]), // the window plays (EditorTransport)
+            EditorAction.PreviousBar => MoveCursor(cursor.PreviousBar),
+            EditorAction.NextBar => MoveCursor(cursor.NextBar),
             _ => throw new ArgumentOutOfRangeException(nameof(key), key.Action, "This key has no command."),
         };
     }
