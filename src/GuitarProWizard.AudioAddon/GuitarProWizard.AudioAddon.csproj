@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The separate Audio Add-on: the app loads it at run time (SS-AU-FIND), so the App project never references it
+       and it is not part of the main zip. NAudio is referenced here only; Core never uses it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>GuitarProWizard.AudioAddon</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Holds MediaFoundationReader and MediaFoundationEncoder; NAudio.Core (resampler, sample providers) comes with it. -->
+    <PackageReference Include="NAudio.Wasapi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
+  </ItemGroup>
+
+</Project>

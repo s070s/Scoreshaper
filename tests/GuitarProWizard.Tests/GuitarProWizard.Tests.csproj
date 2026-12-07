@@ -1,7 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- Windows target: the add-on it tests uses Windows Media Foundation. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -19,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
+    <ProjectReference Include="..\..\src\GuitarProWizard.AudioAddon\GuitarProWizard.AudioAddon.csproj" />
   </ItemGroup>
 
 </Project>
