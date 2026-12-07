@@ -389,6 +389,10 @@ public sealed partial class MainViewModel
                 SongCountShortText = shortText;
                 ShowStepCircles();
                 ShowExpectedTime();
+                if (songs > 0)
+                {
+                    MarkStarted(GetStartedStep.ChooseFolder);
+                }
             }
         }
         catch (OperationCanceledException)

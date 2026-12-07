@@ -117,6 +117,7 @@ public sealed partial class MainViewModel : ObservableObject
         PresetView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PresetInfo.Group)));
         PresetView.Filter = IsShownInPresetList;
         RefreshPresetNames(startSettings.PresetName);
+        LoadGetStartedRows();
         CheckSettings();
     }
 

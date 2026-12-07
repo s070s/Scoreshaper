@@ -62,6 +62,7 @@ public sealed partial class MainViewModel
         if (path.Length > 0)
         {
             OpenSongInEditorArea(path);
+            MarkStarted(GetStartedStep.OpenInEditor);
         }
     }
 
@@ -115,6 +116,7 @@ public sealed partial class MainViewModel
     /// <summary>The window tells that a drag out of the table was dropped: the hint line and the tip are not needed any more.</summary>
     public void MarkPartsDragged()
     {
+        MarkStarted(GetStartedStep.DragPart);
         if (!ShowDragHint)
         {
             return;

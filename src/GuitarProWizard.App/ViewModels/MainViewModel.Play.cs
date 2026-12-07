@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -204,6 +205,7 @@ public sealed partial class MainViewModel
         // The line may have been moved while nothing played: the sound starts from there.
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
         player.Play(midi!, TimeSpan.FromSeconds(startSeconds));
+        MarkStarted(GetStartedStep.PlayPart);
     }
 
     private void StopPlaying(string problem)

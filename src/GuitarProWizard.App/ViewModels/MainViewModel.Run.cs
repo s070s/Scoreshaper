@@ -340,8 +340,7 @@ public sealed partial class MainViewModel
 
     // ----- The empty table, results from earlier settings, and the table filling during a run -----
 
-    private const string FirstRunText = "Your parts will appear here.\n\nChoose your songs folder in step 1; the save folder fills in by itself.\n" +
-        "Then press Preview to see the plan without writing anything, or Process to make the files.";
+    private const string FirstRunText = "Your parts will appear here.\n\nEach row is one part you can play, drag into your music program or open in the editor.";
 
     private const string NoFailedPartsText = "No failed songs.";
     private const string NoSkippedSongsText = "No skipped songs.";
@@ -885,6 +884,7 @@ public sealed partial class MainViewModel
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
         AddSummaryToLog(result);
         RefreshDragHints(true);
+        RecordFinishedRun(result, isCatalogRun);
     }
 
     /// <summary>The text of the card while a run goes on.</summary>

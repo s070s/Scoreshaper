@@ -59,6 +59,7 @@
               <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
               <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
+              <MenuItem Header="Get started" Command="{Binding ShowGetStartedAgainCommand}" />
               <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
               <Separator />
               <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
@@ -895,23 +896,80 @@
                          Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                          Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
               <!-- Says what to do before the first run, what happened after a run or a delete, or that no song failed -->
-              <Grid IsHitTestVisible="False" Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
+              <Grid Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="36" />
+                  <RowDefinition Height="72" />
                   <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <!-- First run only: one faint example row, so the table's columns make sense before there is a real row. Never a sample song. -->
+                <Grid Grid.Row="0" IsHitTestVisible="False" Opacity="0.45" Margin="0,36,0,0"
+                      Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="50" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="149" />
+                    <ColumnDefinition Width="90" />
+                  </Grid.ColumnDefinitions>
+                  <app:IconText Grid.Column="0" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Your song - 01 - Intro" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="1-16" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="Intro" VerticalAlignment="Center" />
+                  <Border Grid.Column="4" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                          Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}">
+                    <TextBlock Text="Done" />
+                  </Border>
+                  <TextBlock Grid.Column="5" Text="C/Am" VerticalAlignment="Center" />
+                </Grid>
                 <!-- A text with a blank line (the first run) gets an icon and a headline; a single sentence stays plain. -->
                 <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16">
                   <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"
-                                Foreground="{DynamicResource SystemFillColorSolidNeutralBrush}"
+                                IsHitTestVisible="False" Foreground="{DynamicResource SystemFillColorSolidNeutralBrush}"
                                 Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}" />
                   <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"
-                             FontSize="{StaticResource SubtitleFontSize}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                             IsHitTestVisible="False" FontSize="{StaticResource SubtitleFontSize}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                              Text="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=Headline}"
                              Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}" />
-                  <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14"
+                  <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" IsHitTestVisible="False"
                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                              Text="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=Body}" />
+                  <!-- The Get started list: each step ticks itself when its action happens; the cross closes it, Help brings it back. -->
+                  <StackPanel Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}">
+                    <Border Margin="0,16,0,0" Padding="16,8,8,12" CornerRadius="6" BorderThickness="1" AutomationProperties.Name="Get started"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Visibility="{Binding ShowGetStarted, Converter={StaticResource ShowWhenTrue}}">
+                      <StackPanel>
+                        <DockPanel Margin="0,0,0,4">
+                          <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Width="28" Height="28"
+                                  AutomationProperties.Name="Close the list" Command="{Binding CloseGetStartedCommand}" ToolTip="Close the list. Help brings it back." />
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding GetStartedCountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                          <TextBlock Text="Get started" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding GetStartedRows}" IsTabStop="False" AutomationProperties.Name="Get started steps">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <Grid Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center">
+                                  <Ellipse x:Name="Circle" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1.5" />
+                                  <app:IconText x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11" HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" Foreground="White" Visibility="Collapsed" />
+                                </Grid>
+                                <TextBlock Text="{Binding Label}" AutomationProperties.Name="{Binding ReaderText}" VerticalAlignment="Center" />
+                              </StackPanel>
+                              <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                  <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                  <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                  <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                              </DataTemplate.Triggers>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
                 </StackPanel>
               </Grid>
               <!-- The key choices: the Choose keys button of the notice opens them in place of the table. -->
