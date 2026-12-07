@@ -34,7 +34,7 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 ## 2. Price
 
-**USD 17, one-time purchase, free updates for version 1.x, 14-day refund.**
+**USD 17, one-time purchase, free updates, 14-day refund.**
 
 itch.io **USD 17** minimum since 2026-11-06 (Gumroad was USD 17 from 2026-11-08 until its pages were deleted on
 2026-11-22).
@@ -74,7 +74,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 
 **Long description:**
 
-> **USD 17 once. Free updates for every 1.x version. 14-day money-back guarantee: if it does not work with your
+> **USD 17 once. Free updates. 14-day money-back guarantee: if it does not work with your
 > songs, write to me and you get all your money back. Works offline, no account, no subscription.**
 >
 > **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
@@ -444,7 +444,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.
 >
-> Buyers get it free (every 1.x update is free). Not sure yet? The free demo has every setting and saves 10 songs
+> Buyers get it free (every update is free). Not sure yet? The free demo has every setting and saves 10 songs
 > per run; its Editor never saves, renames or deletes. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 2 – title:** Free demo: try ScoreShaper on your own songs

@@ -15,7 +15,7 @@ public static class ProductInfo
     /// The promises of the full version, as the Demo's notice and tooltip say them. No price: the store page shows it,
     /// so a sale needs no new version (owner, 2026-11-22).
     /// </summary>
-    public const string PriceText = "one payment, free 1.x updates, 14-day refund";
+    public const string PriceText = "one payment, free updates, 14-day refund";
 
     /// <summary>The tooltip of the Demo's Buy button.</summary>
     public static string BuyTooltip { get; } = $"The Demo saves {DemoSongsPerRun} songs per run; the full version processes every song at once ({PriceText}).";
