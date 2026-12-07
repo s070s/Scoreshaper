@@ -40,7 +40,7 @@ public sealed partial class EditorViewModel
         }
 
         // A failed backup is tried again at the next tick; the song and the musician's work are not touched by it.
-        changedSinceBackup = backups.Write(CurrentBackupInfo, screen.Score).Length > 0;
+        changedSinceBackup = backups.Write(CurrentBackupInfo, screen.Score, screen.Review?.Check).Length > 0;
     }
 
     /// <summary>The song is closed or replaced by another: its backup copies are not needed any more, and the timer stops.</summary>

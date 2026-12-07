@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
@@ -51,7 +52,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         $"Restore the unsaved changes of {name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy.";
 
     /// <summary>Writes a new backup copy of the song and removes the older ones beyond the last three. "" when done, otherwise why not (the older copies stay).</summary>
-    public string Write(BackupInfo info, Score score)
+    public string Write(BackupInfo info, Score score, AudioCheck? audioCheck = null)
     {
         if (demo)
         {
@@ -61,6 +62,12 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         try
         {
             byte[] bytes = GuitarProWriter.ToBytes(score);
+            // A song made from audio keeps its notes to check in the copy, so a restored song still stays out of runs.
+            if (audioCheck is not null)
+            {
+                bytes = AudioCheckFile.AddTo(bytes, audioCheck);
+            }
+
             Directory.CreateDirectory(folder);
             string baseName = BaseNameOf(info);
             SafeFile.WriteAllText(Path.Combine(folder, baseName + InfoEnding), JsonSerializer.Serialize(info), new UTF8Encoding(false));

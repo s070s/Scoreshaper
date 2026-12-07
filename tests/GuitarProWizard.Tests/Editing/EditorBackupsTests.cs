@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -31,6 +32,34 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.Equal("", problem);
         Assert.Equal(8, GuitarProWizard.Core.Building.ScoreFacts.CountNotes(ScoreReader.LoadFile(Assert.Single(Copies(folder.Path)))));
         Assert.DoesNotContain(Directory.GetFiles(folder.Path), file => file.EndsWith(".saving", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Write_ASongFromAudioKeepsItsNotesToCheckSoTheRestoredSongStaysOutOfRuns()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var unsure = new NoteMark(0, 0, 0, 40, 6, Sure: false, HeardAsPitch: 42, AfterBend: false);
+
+        Assert.Equal("", backups.Write(Saved(folder.Path), Song(), new AudioCheck(Checked: false, [unsure])));
+        var restored = EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, folder.Path).Song;
+
+        Assert.NotNull(restored);
+        Assert.False(restored.AudioCheck!.Checked);
+        Assert.Equal(unsure, Assert.Single(restored.AudioCheck.UnsureNotes));
+    }
+
+    [Fact]
+    public void Write_AnOrdinarySongGetsNoCheckList()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+
+        Assert.Equal("", backups.Write(Saved(folder.Path), Song()));
+        var restored = EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, folder.Path).Song;
+
+        Assert.NotNull(restored);
+        Assert.Null(restored.AudioCheck);
     }
 
     [Fact]
