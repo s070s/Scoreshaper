@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace GuitarProWizard.Core.Help;
 
 /// <summary>Where in the user guide a help request opens: the address of the guide file, with the chapter when there is one.</summary>
@@ -15,5 +17,19 @@ public static class GuideLink
         }
 
         return new Uri(guidePath).AbsoluteUri + "#" + chapter;
+    }
+
+    /// <summary>Windows drops the "#chapter" of a file address it is asked to open, so a chapter is reached through a small page that sends the browser there.</summary>
+    public static bool NeedsRedirectPage(string chapter) => chapter.Length > 0;
+
+    /// <summary>The small page that sends the browser on to the guide at the chapter (the escaped file address, "#chapter" included).</summary>
+    public static string RedirectPage(string guidePath, string chapter)
+    {
+        string target = WebUtility.HtmlEncode(Address(guidePath, chapter));
+        return "<!DOCTYPE html>\r\n" +
+               "<html><head><meta charset=\"utf-8\">\r\n" +
+               $"<meta http-equiv=\"refresh\" content=\"0; url={target}\">\r\n" +
+               "<title>ScoreShaper guide</title></head>\r\n" +
+               $"<body><p><a href=\"{target}\">Open the ScoreShaper guide</a></p></body></html>\r\n";
     }
 }

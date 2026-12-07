@@ -70,4 +70,28 @@ public sealed class EditorGuideTests
 
         Assert.Equal("file:///C:/My%20Help/Guide.html#editor", address);
     }
+
+    [Fact]
+    public void GuideLink_RedirectPage_IsNeededOnlyWithAChapter()
+    {
+        Assert.True(GuideLink.NeedsRedirectPage(GuideLink.EditorChapter));
+        Assert.False(GuideLink.NeedsRedirectPage(""));
+    }
+
+    [Fact]
+    public void GuideLink_RedirectPage_GoesToTheFileAddressWithTheChapter()
+    {
+        string page = GuideLink.RedirectPage(@"C:\Help\Guide.html", GuideLink.EditorChapter);
+
+        Assert.Contains("url=file:///C:/Help/Guide.html#editor\"", page);
+        Assert.Contains("href=\"file:///C:/Help/Guide.html#editor\"", page);
+    }
+
+    [Fact]
+    public void GuideLink_RedirectPage_EscapesSpacesAndGreekLetters()
+    {
+        string page = GuideLink.RedirectPage(@"C:\Users\Γιώργος Help\Guide.html", GuideLink.EditorChapter);
+
+        Assert.Contains("file:///C:/Users/%CE%93%CE%B9%CF%8E%CF%81%CE%B3%CE%BF%CF%82%20Help/Guide.html#editor", page);
+    }
 }

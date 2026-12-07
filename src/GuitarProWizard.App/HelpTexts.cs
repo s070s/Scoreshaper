@@ -17,6 +17,7 @@ public static class HelpTexts
     public const string Notices = "Help.Notices.txt";
     private const string Guide = "Help.Guide.html";
     private const string GuideFileName = "ScoreShaper-Guide.html";
+    private const string RedirectFileName = "ScoreShaper-Guide-Open.html";
 
     public const string ItchPage = ProductInfo.StoreLink;
 
@@ -44,7 +45,15 @@ public static class HelpTexts
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, GuideFileName);
             File.WriteAllText(path, Read(Guide), new UTF8Encoding(false));
-            return OpenWithWindows(GuideLink.Address(path, chapter));
+            if (!GuideLink.NeedsRedirectPage(chapter))
+            {
+                return OpenWithWindows(path);
+            }
+
+            // The same file every time, so nothing piles up.
+            string redirectPath = Path.Combine(folder, RedirectFileName);
+            File.WriteAllText(redirectPath, GuideLink.RedirectPage(path, chapter), new UTF8Encoding(false));
+            return OpenWithWindows(redirectPath);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
