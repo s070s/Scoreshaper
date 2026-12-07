@@ -58,6 +58,15 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_HasAnAudioInputChapter_ThatGuideLinkNames()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        Assert.Contains("\n## Audio input", guide, StringComparison.Ordinal);
+        Assert.Equal("audio-input", GuideLink.AudioChapter);
+    }
+
+    [Fact]
     public void GuideLink_NoChapter_IsTheFileItself()
     {
         Assert.Equal(@"C:\Help\Guide.html", GuideLink.Address(@"C:\Help\Guide.html", ""));

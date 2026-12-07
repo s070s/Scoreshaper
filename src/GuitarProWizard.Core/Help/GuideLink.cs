@@ -8,6 +8,9 @@ public static class GuideLink
     /// <summary>The id of the Editor chapter in the guide (the heading "Editor").</summary>
     public const string EditorChapter = "editor";
 
+    /// <summary>The id of the Audio input chapter in the guide (the heading "Audio input").</summary>
+    public const string AudioChapter = "audio-input";
+
     /// <summary>The guide file itself for no chapter, otherwise a file address that ends in "#chapter", so the browser scrolls to it.</summary>
     public static string Address(string guidePath, string chapter)
     {

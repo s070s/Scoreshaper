@@ -14,9 +14,16 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenEditorGuide() => ShowIfProblem(HelpTexts.OpenGuide(GuideLink.EditorChapter));
 
-    /// <summary>F1: the guide at the chapter of the area on show (the Editor chapter in the Editor, else the top).</summary>
+    /// <summary>F1: the guide at the chapter of the area on show (the Editor or Audio input chapter there, else the top).</summary>
     [RelayCommand]
-    private void OpenGuideHere() => ShowIfProblem(HelpTexts.OpenGuide(SelectedArea == AppArea.Editor ? GuideLink.EditorChapter : ""));
+    private void OpenGuideHere() => ShowIfProblem(HelpTexts.OpenGuide(ChapterOfSelectedArea()));
+
+    private string ChapterOfSelectedArea() => SelectedArea switch
+    {
+        AppArea.Editor => GuideLink.EditorChapter,
+        AppArea.Audio => GuideLink.AudioChapter,
+        _ => "",
+    };
 
     [RelayCommand]
     private void ShowQuickStart()

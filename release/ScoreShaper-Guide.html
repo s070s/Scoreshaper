@@ -30,7 +30,7 @@ nav ul { margin: 2px 0 6px; padding-left: 18px; font-size: 0.92em; }
 <body>
 <main>
 <div class="version">Version 1.2.4</div>
-<nav id="contents"><strong>Contents</strong><ol><li><a href="#first-start">First start</a></li><li><a href="#the-three-steps">The three steps</a></li><li><a href="#tutorials">Tutorials</a><ul><li><a href="#practice-loops-each-riff-once">Practice loops: each riff once</a></li><li><a href="#a-library-of-1-bar-riffs-each-once-in-all-your-songs">A library of 1-bar riffs, each once in all your songs</a></li><li><a href="#printable-practice-sheets-pdf">Printable practice sheets (PDF)</a></li><li><a href="#backing-track-without-guitar">Backing track without guitar</a></li><li><a href="#move-every-song-to-one-key">Move every song to one key</a></li><li><a href="#retune-to-drop-d-eb-or-your-own-tuning">Retune to Drop D, Eb or your own tuning</a></li><li><a href="#midi-to-tab">MIDI to tab</a></li><li><a href="#library-duplicates-and-catalog">Library: duplicates and catalog</a></li><li><a href="#practice-speeds">Practice speeds</a></li><li><a href="#watch-folder-new-songs-are-processed-by-themselves">Watch folder: new songs are processed by themselves</a></li></ul></li><li><a href="#the-results">The results</a></li><li><a href="#editor">Editor</a></li><li><a href="#settings-reference">Settings reference</a></li><li><a href="#presets">Presets</a></li><li><a href="#how-your-files-stay-safe-and-correct">How your files stay safe and correct</a></li><li><a href="#demo-and-full">Demo and Full</a></li><li><a href="#questions-and-problems">Questions and problems</a></li><li><a href="#support">Support</a></li></ol></nav>
+<nav id="contents"><strong>Contents</strong><ol><li><a href="#first-start">First start</a></li><li><a href="#the-three-steps">The three steps</a></li><li><a href="#tutorials">Tutorials</a><ul><li><a href="#practice-loops-each-riff-once">Practice loops: each riff once</a></li><li><a href="#a-library-of-1-bar-riffs-each-once-in-all-your-songs">A library of 1-bar riffs, each once in all your songs</a></li><li><a href="#printable-practice-sheets-pdf">Printable practice sheets (PDF)</a></li><li><a href="#backing-track-without-guitar">Backing track without guitar</a></li><li><a href="#move-every-song-to-one-key">Move every song to one key</a></li><li><a href="#retune-to-drop-d-eb-or-your-own-tuning">Retune to Drop D, Eb or your own tuning</a></li><li><a href="#midi-to-tab">MIDI to tab</a></li><li><a href="#library-duplicates-and-catalog">Library: duplicates and catalog</a></li><li><a href="#practice-speeds">Practice speeds</a></li><li><a href="#watch-folder-new-songs-are-processed-by-themselves">Watch folder: new songs are processed by themselves</a></li></ul></li><li><a href="#the-results">The results</a></li><li><a href="#editor">Editor</a></li><li><a href="#audio-input">Audio input</a></li><li><a href="#settings-reference">Settings reference</a></li><li><a href="#presets">Presets</a></li><li><a href="#how-your-files-stay-safe-and-correct">How your files stay safe and correct</a></li><li><a href="#demo-and-full">Demo and Full</a></li><li><a href="#questions-and-problems">Questions and problems</a></li><li><a href="#support">Support</a></li></ol></nav>
 <h1 id="scoreshaper-user-guide">ScoreShaper user guide</h1>
 <p>ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
 music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
@@ -513,6 +513,10 @@ program uses.</p>
 <td><code>Ctrl+G</code></td>
 <td>Go to a bar or page</td>
 </tr>
+<tr>
+<td><code>F8</code></td>
+<td>Next unsure note of a song made from audio</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Select</strong></p>
@@ -622,6 +626,99 @@ program uses.</p>
 </table>
 <!-- keys:end -->
 <p><strong>F1</strong> opens this chapter from the Editor, and <strong>Ctrl+1</strong> and <strong>Ctrl+2</strong> switch between <strong>Start</strong> and the <strong>Editor</strong>.</p>
+<h2 id="audio-input">Audio input <a class="top" href="#contents">Contents</a></h2>
+<p><strong>Audio</strong> (the third item on the left rail, <strong>Ctrl+3</strong>) turns a recording of one instrument into a song you can open in the
+Editor. You choose a sound file, say what is in it, ScoreShaper finds the notes, and you check them before the song can go
+into a run. It works offline and sends nothing anywhere.</p>
+<p>The result is a draft to correct, not a finished score. Read <strong>What it cannot do</strong> below before you rely on it. <strong>F1</strong> in the
+Audio area opens this chapter.</p>
+<blockquote>
+<p><strong>Accuracy.</strong> In our tests with generated music, 94-100 % of the notes marked sure on a single line were right; on guitar
+and bass many notes are left for you to check. These tests used generated music only, not recordings of real players.
+Real recordings score lower.</p>
+</blockquote>
+<h3 id="get-the-audio-add-on">Get the Audio Add-on</h3>
+<p>Audio input needs the free <strong>Audio Add-on</strong>. It is a separate download of under 10 MB, free for the full version and for the
+Demo, and it is not part of the ScoreShaper zip.</p>
+<ol>
+<li>Open the <strong>Audio</strong> area. Without the add-on it says &quot;Audio input needs the free Audio Add-on&quot;. Press <strong>Open the download
+page</strong> to reach the ScoreShaper page on itch.io, and download <strong>ScoreShaper-Audio-Addon-(version)-win-x64.zip</strong>.</li>
+<li>Right-click the zip, choose <strong>Extract All</strong>, and pick the folder that holds <strong>ScoreShaper.exe</strong>. The new folder
+<strong>Audio Add-on</strong> must sit right beside <strong>ScoreShaper.exe</strong>.</li>
+<li>Back in ScoreShaper, press <strong>Check again</strong>. The Audio area now shows the steps.</li>
+</ol>
+<p>Windows may say it protected your PC the first time. Click <strong>More info</strong>, then <strong>Run anyway</strong>. The add-on is not signed with
+a paid publisher certificate, as with ScoreShaper itself.</p>
+<p>The add-on comes with a list of its files (<strong>files.sha256</strong>) and ScoreShaper checks every file against it. If a file is
+damaged or missing, ScoreShaper names it and says &quot;Download the add-on again&quot;. An add-on made for a newer or older
+ScoreShaper says so too: download the matching one.</p>
+<h3 id="the-four-stages">The four stages</h3>
+<p>The Audio area shows four stages: <strong>Sound file</strong>, <strong>What is in it</strong>, <strong>Find the notes</strong> and <strong>Check the notes</strong>.</p>
+<ol>
+<li><p><strong>Sound file.</strong> Press <strong>Choose a sound file</strong> or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
+shows the name and the length of the file.</p>
+</li>
+<li><p><strong>What is in it.</strong> Choose one of two:</p>
+<ul>
+<li><strong>One instrument</strong>: guitar, bass or voice playing single notes. Pick which one under <strong>Instrument</strong>. Chords are not
+found.</li>
+<li><strong>Drums</strong>: kick, snare and hi-hat. Toms and cymbals are not found.</li>
+</ul>
+<p>The page also says where the song will be saved: <strong>Your songs \ From audio</strong>. Under the choices a line reminds you that
+you check the notes in the editor before the song can go into a run.</p>
+</li>
+<li><p><strong>Find the notes.</strong> Press <strong>Find the notes</strong>. Finding takes about 30 seconds for each minute of sound; a progress bar
+and the time left are shown, and <strong>Stop</strong> ends it. When it is done, the page shows how many notes were found, how many are
+<strong>sure</strong> (both checks agree) and how many are <strong>to check in the editor</strong>. It also shows the <strong>tempo</strong> and the <strong>key</strong>:</p>
+<ul>
+<li>If the tempo sounds twice as fast or twice as slow, press <strong>Half</strong> or <strong>Double</strong> before you go on. Without drums this
+happens often.</li>
+<li>The key is suggested from the notes. Change it here or later in the editor.</li>
+</ul>
+<p>The song is saved in <strong>Your songs \ From audio</strong>, named after the sound file (a number is added when that name is
+taken). Its file name carries no mark.</p>
+</li>
+<li><p><strong>Check the notes.</strong> Press <strong>Check the notes</strong> to open the song in the Editor, or <strong>Later</strong> to leave it for another time.
+<strong>Start over</strong> goes back to the first stage.</p>
+</li>
+</ol>
+<h3 id="checking-the-notes">Checking the notes</h3>
+<p>A song made from audio opens in the Editor with a <strong>check bar</strong> at the top. It says how many notes are left to check, for
+example &quot;12 notes to check&quot;, and the song shows &quot;12 to check&quot; in the files panel.
+Notes that are not sure are shown in a second colour with a dotted outline.</p>
+<ul>
+<li><strong>Next to check</strong> (<strong>F8</strong>) jumps to the next note to check; <strong>Previous</strong> goes back.</li>
+<li>A note says why it is unsure, for example &quot;Heard as …, but the second check did not hear it&quot;. Keep it, move it, change it
+or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.</li>
+<li><strong>Accept all unsure notes</strong> makes every note sure at once, without checking it. That is your choice: ScoreShaper has not
+checked them for you. <strong>Undo</strong> (<strong>Ctrl+Z</strong>) takes it back.</li>
+<li><strong>Insert</strong> and <strong>Delete</strong> of a bar are refused while notes are still to check. Check or accept them first.</li>
+<li>The copies the Editor keeps while you work (see <strong>Save, rename and delete</strong>) keep the list of notes to check, so a crash
+does not lose your place.</li>
+<li>When the last note is checked, the bar says &quot;All notes are checked. Save the song and runs can use it.&quot; Press <strong>Ctrl+S</strong>
+to save.</li>
+</ul>
+<h3 id="the-run-rule">The run rule</h3>
+<p>A song with notes still to check does <strong>not</strong> enter a run. <strong>Preview</strong> lists it as &quot;needs checking&quot; with the number of
+notes, and <strong>Process</strong> skips it. Once every note is checked and the song is saved, it is normal input.</p>
+<p>Strings, frets and playing marks of a song made from audio are ScoreShaper's choice, not the player's.</p>
+<h3 id="what-it-cannot-do">What it cannot do</h3>
+<ul>
+<li><strong>Full band mixes</strong> are not supported. Use one instrument at a time.</li>
+<li><strong>Chords</strong> are not found. Only single notes are.</li>
+<li><strong>Bends, slides and vibrato</strong> become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
+are not found.</li>
+<li><strong>Strings, frets and tuning</strong> are ScoreShaper's choice: it picks one playable way, and the lowest note decides between
+standard tuning and a lower one. The player may have played it differently.</li>
+<li><strong>Drums</strong> give only kick, snare and hi-hat. Toms and cymbals are missed.</li>
+<li><strong>Tempo</strong> can come out at half or double speed, and very fast runs can give a wrong tempo. Use <strong>Half</strong> or <strong>Double</strong>.</li>
+<li><strong>Real recordings score lower</strong> than the generated music we tested with. Expect more notes to check and more mistakes
+among the notes marked sure.</li>
+</ul>
+<h3 id="audio-in-the-demo">Audio in the Demo</h3>
+<p>The Demo makes songs from audio like the full version, up to 10 songs per run, as with files. In the Demo Editor, checking
+the notes and playing the song work, but saving your changes does not (see <strong>Demo and Full</strong>). To keep your checked notes,
+you need the full version.</p>
 <h2 id="settings-reference">Settings reference <a class="top" href="#contents">Contents</a></h2>
 <p>Press the gear at the top right (<strong>All settings</strong>) to see every group of settings. Changing any setting turns the preset into
 <strong>Custom</strong>; <strong>Save as preset…</strong> (the three dots next to <strong>More</strong>) keeps your own mix under <strong>My presets</strong>. The same window lists your saved presets: pick one to rename it (type the new name and press <strong>Rename</strong>) or <strong>Delete</strong> it.</p>

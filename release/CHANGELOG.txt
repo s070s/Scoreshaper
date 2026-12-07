@@ -20,6 +20,15 @@ Next version (not released yet)
   %LocalAppData%\ScoreShaper\Backups, so a crash costs little. The free Demo editor opens, edits and plays but never
   saves, renames or deletes, and keeps no backups. F1 in the Editor opens the Editor chapter of the user guide, which
   lists every key; Help > Editor guide opens it too.
+- New Audio input (the third item on the left rail, Ctrl+3): turn a recording of one instrument (guitar, bass or voice)
+  or of drums into a song. It needs the free Audio Add-on, a separate download from the itch.io page: extract it into the
+  folder that holds ScoreShaper.exe. Choose a WAV, MP3, FLAC or M4A file, say what is in it, and ScoreShaper finds the
+  notes, the tempo and the key, all offline. The Editor then shows the notes that are not sure: F8 jumps to the next one,
+  "Accept all unsure notes" is your choice, and a song with notes still to check stays out of runs. In our tests with
+  generated music, 94-100 % of the notes marked sure on a single line were right; on guitar and bass many notes are left
+  for you to check. It cannot do full band mixes or chords, bends and slides become extra notes, strings, frets and
+  playing marks are ScoreShaper's choice, and real recordings score lower. The Demo makes up to 10 songs per run and
+  checks and plays them, but its Editor does not save. F1 in the Audio area opens the Audio input chapter of the guide.
 - The About window now names the license of each part ScoreShaper is built with (alphaTab MPL 2.0, DryWetMIDI MIT,
   SkiaSharp MIT, Bravura OFL); Help > Third-party notices has the license texts.
 

@@ -434,6 +434,105 @@ program uses.
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
 
+## Audio input
+
+**Audio** (the third item on the left rail, **Ctrl+3**) turns a recording of one instrument into a song you can open in the
+Editor. You choose a sound file, say what is in it, ScoreShaper finds the notes, and you check them before the song can go
+into a run. It works offline and sends nothing anywhere.
+
+The result is a draft to correct, not a finished score. Read **What it cannot do** below before you rely on it. **F1** in the
+Audio area opens this chapter.
+
+> **Accuracy.** In our tests with generated music, 94-100 % of the notes marked sure on a single line were right; on guitar
+> and bass many notes are left for you to check. These tests used generated music only, not recordings of real players.
+> Real recordings score lower.
+
+### Get the Audio Add-on
+
+Audio input needs the free **Audio Add-on**. It is a separate download of under 10 MB, free for the full version and for the
+Demo, and it is not part of the ScoreShaper zip.
+
+1. Open the **Audio** area. Without the add-on it says "Audio input needs the free Audio Add-on". Press **Open the download
+   page** to reach the ScoreShaper page on itch.io, and download **ScoreShaper-Audio-Addon-(version)-win-x64.zip**.
+2. Right-click the zip, choose **Extract All**, and pick the folder that holds **ScoreShaper.exe**. The new folder
+   **Audio Add-on** must sit right beside **ScoreShaper.exe**.
+3. Back in ScoreShaper, press **Check again**. The Audio area now shows the steps.
+
+Windows may say it protected your PC the first time. Click **More info**, then **Run anyway**. The add-on is not signed with
+a paid publisher certificate, as with ScoreShaper itself.
+
+The add-on comes with a list of its files (**files.sha256**) and ScoreShaper checks every file against it. If a file is
+damaged or missing, ScoreShaper names it and says "Download the add-on again". An add-on made for a newer or older
+ScoreShaper says so too: download the matching one.
+
+### The four stages
+
+The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
+
+1. **Sound file.** Press **Choose a sound file** or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
+   shows the name and the length of the file.
+2. **What is in it.** Choose one of two:
+   - **One instrument**: guitar, bass or voice playing single notes. Pick which one under **Instrument**. Chords are not
+     found.
+   - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
+
+   The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
+   you check the notes in the editor before the song can go into a run.
+3. **Find the notes.** Press **Find the notes**. Finding takes about 30 seconds for each minute of sound; a progress bar
+   and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
+   **sure** (both checks agree) and how many are **to check in the editor**. It also shows the **tempo** and the **key**:
+   - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
+     happens often.
+   - The key is suggested from the notes. Change it here or later in the editor.
+
+   The song is saved in **Your songs \ From audio**, named after the sound file (a number is added when that name is
+   taken). Its file name carries no mark.
+4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
+   **Start over** goes back to the first stage.
+
+### Checking the notes
+
+A song made from audio opens in the Editor with a **check bar** at the top. It says how many notes are left to check, for
+example "12 notes to check", and the song shows "12 to check" in the files panel.
+Notes that are not sure are shown in a second colour with a dotted outline.
+
+- **Next to check** (**F8**) jumps to the next note to check; **Previous** goes back.
+- A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
+  or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
+- **Accept all unsure notes** makes every note sure at once, without checking it. That is your choice: ScoreShaper has not
+  checked them for you. **Undo** (**Ctrl+Z**) takes it back.
+- **Insert** and **Delete** of a bar are refused while notes are still to check. Check or accept them first.
+- The copies the Editor keeps while you work (see **Save, rename and delete**) keep the list of notes to check, so a crash
+  does not lose your place.
+- When the last note is checked, the bar says "All notes are checked. Save the song and runs can use it." Press **Ctrl+S**
+  to save.
+
+### The run rule
+
+A song with notes still to check does **not** enter a run. **Preview** lists it as "needs checking" with the number of
+notes, and **Process** skips it. Once every note is checked and the song is saved, it is normal input.
+
+Strings, frets and playing marks of a song made from audio are ScoreShaper's choice, not the player's.
+
+### What it cannot do
+
+- **Full band mixes** are not supported. Use one instrument at a time.
+- **Chords** are not found. Only single notes are.
+- **Bends, slides and vibrato** become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
+  are not found.
+- **Strings, frets and tuning** are ScoreShaper's choice: it picks one playable way, and the lowest note decides between
+  standard tuning and a lower one. The player may have played it differently.
+- **Drums** give only kick, snare and hi-hat. Toms and cymbals are missed.
+- **Tempo** can come out at half or double speed, and very fast runs can give a wrong tempo. Use **Half** or **Double**.
+- **Real recordings score lower** than the generated music we tested with. Expect more notes to check and more mistakes
+  among the notes marked sure.
+
+### Audio in the Demo
+
+The Demo makes songs from audio like the full version, up to 10 songs per run, as with files. In the Demo Editor, checking
+the notes and playing the song work, but saving your changes does not (see **Demo and Full**). To keep your checked notes,
+you need the full version.
+
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into

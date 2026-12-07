@@ -2,6 +2,8 @@
 
 Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated music, leave out repeats, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
+Audio input (left rail, Ctrl+3, with the free Audio Add-on) turns a recording of one instrument or drums into a song to check in the Editor; accuracy is stated on generated music only (the guide's Audio input chapter).
+
 Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design is kept in the project's handoffs notes (`handoffs/ScoreShaper/docs/specs/2026-10-03-guitarprowizard-design.md`).
 
 ## Build and test
@@ -107,7 +109,7 @@ The **Editor** (second item of the left rail, Ctrl+2) is a basic editor for one 
 
 ## Help and user guide
 
-The **Help** button (F1 = user guide; F1 in the Editor opens its chapter, `GuideLink`) shows the quick start, version history, license, third-party notices and support details, built into the program from `release/`. The guide is written in `docs/manual/guide.md`; `pwsh release/make-manual.ps1` builds `release/ScoreShaper-Guide.html` (one self-contained page, also shipped in the zip; `make-release.ps1` runs it first).
+The **Help** button (F1 = user guide; F1 in the Editor or Audio area opens its chapter, `GuideLink`) shows the quick start, version history, license, third-party notices and support details, built into the program from `release/`. The guide is written in `docs/manual/guide.md`; `pwsh release/make-manual.ps1` builds `release/ScoreShaper-Guide.html` (one self-contained page, also shipped in the zip; `make-release.ps1` runs it first).
 
 ## Practice speeds
 

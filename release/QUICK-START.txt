@@ -82,6 +82,23 @@ the song file until you save.
   restore them.
 - F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
 
+AUDIO
+"Audio" on the left rail (Ctrl+3) turns a recording of one instrument into a song. It needs the free Audio Add-on, a
+separate download (under 10 MB) from the ScoreShaper page on itch.io: extract it into the folder that holds
+ScoreShaper.exe, so that the folder "Audio Add-on" sits right beside it, then press "Check again". Windows may say it
+protected your PC: click "More info", then "Run anyway". It works offline and sends nothing anywhere.
+- Choose a sound file (WAV, MP3, FLAC or M4A), say what is in it (one instrument, or drums), press "Find the notes"
+  (about 30 seconds for each minute of sound), then "Check the notes" to open the song in the Editor.
+- The Editor shows how many notes are left to check. F8 jumps to the next one; "Accept all unsure notes" is your
+  choice. While notes are unchecked, a bar cannot be inserted or deleted and the song stays out of runs (Preview says
+  "needs checking"). The 5-minute copies keep the list of notes to check.
+- The song is saved in "Your songsFrom audio". Ctrl+S in the Editor saves your checks.
+- In our tests with generated music, 94-100 % of the notes marked sure on a single line were right; on guitar and bass
+  many notes are left for you to check. Real recordings score lower.
+- It cannot do full band mixes or chords; bends and slides become extra notes; playing marks, strings, frets and tuning
+  are ScoreShaper's choice; drums give only kick, snare and hi-hat; the tempo can come out half or double (use
+  "Half" or "Double"). F1 in the Audio area opens the Audio input chapter of the user guide.
+
 GOOD TO KNOW
 - Every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
