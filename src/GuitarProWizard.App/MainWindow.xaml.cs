@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -55,6 +56,7 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
         DataContext = viewModel;
+        BindEverywhereKeys();
         viewModel.PropertyChanged += OnViewModelChanged;
         viewModel.ToastRequested += ResultsToast.Show;
         ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
@@ -326,15 +328,41 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    /// <summary>The keys of the Everywhere group of AppKeys (help, settings, the areas, this list) work wherever the keyboard is in the window.</summary>
+    private void BindEverywhereKeys()
+    {
+        foreach (AppKey appKey in AppKeys.All.Where(appKey => appKey.Group == AppKeys.EverywhereGroup))
+        {
+            var key = Enum.Parse<System.Windows.Input.Key>(appKey.KeyName);
+            var modifiers = appKey.Ctrl ? System.Windows.Input.ModifierKeys.Control : System.Windows.Input.ModifierKeys.None;
+            InputBindings.Add(new System.Windows.Input.KeyBinding(CommandOf(appKey.Action), key, modifiers));
+        }
+    }
+
+    private System.Windows.Input.ICommand CommandOf(AppKeyAction action) => action switch
+    {
+        AppKeyAction.Guide => viewModel.OpenGuideHereCommand,
+        AppKeyAction.Settings => viewModel.ToggleSettingsCommand,
+        AppKeyAction.Shortcuts => viewModel.ShowShortcutsCommand,
+        AppKeyAction.StartArea => viewModel.SelectStartCommand,
+        AppKeyAction.EditorArea => viewModel.SelectEditorCommand,
+        AppKeyAction.AudioArea => viewModel.SelectAudioCommand,
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, "This key is not bound by the window."),
+    };
+
     /// <summary>
-    /// F5 runs Preview and Ctrl+Enter runs Process, wherever the keyboard focus is. This is checked while the key tunnels down,
-    /// because a focused button or the results table would otherwise take Enter before a key binding saw it.
+    /// F5 runs Preview and Ctrl+Enter runs Process (the Start keys of AppKeys), wherever the keyboard focus is. This is checked while
+    /// the key tunnels down, because a focused button or the results table would otherwise take Enter before a key binding saw it.
     /// </summary>
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        bool isPreviewKey = e.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None;
-        bool isProcessKey = e.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control;
+        var modifiers = System.Windows.Input.Keyboard.Modifiers;
+        AppKey? appKey = modifiers is System.Windows.Input.ModifierKeys.None or System.Windows.Input.ModifierKeys.Control
+            ? AppKeys.Find(e.Key.ToString(), modifiers == System.Windows.Input.ModifierKeys.Control)
+            : null;
+        bool isPreviewKey = appKey?.Action == AppKeyAction.Preview;
+        bool isProcessKey = appKey?.Action == AppKeyAction.Process;
         if (e.IsRepeat || !(isPreviewKey || isProcessKey))
         {
             return;

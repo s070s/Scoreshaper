@@ -1,0 +1,31 @@
+<Window x:Class="GuitarProWizard.App.ShortcutsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Keyboard shortcuts"
+        Width="760" Height="620" MinWidth="480" MinHeight="320"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The key list in three groups with a key cap for each key; the search box narrows it. The lines are added by the code. Esc closes. -->
+  <DockPanel Margin="24,20,24,16">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
+    </StackPanel>
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Keyboard shortcuts" Style="{StaticResource AppTitle}" />
+      <Grid Grid.Column="1" Width="240">
+        <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" AutomationProperties.Name="Find a shortcut" />
+        <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+        <TextBlock x:Name="SearchHint" Text="Find a shortcut" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Grid>
+    </Grid>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel x:Name="Lines" Margin="0,0,16,0" />
+    </ScrollViewer>
+  </DockPanel>
+</Window>

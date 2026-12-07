@@ -142,5 +142,8 @@ public static class EditorKeys
 
     private static bool Contains(EditorKey row, string key) => KeysOf(row).Contains(key);
 
+    /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
+    public static string ShortcutOf(EditorKey row) => Shortcut(row);
+
     private static string Shortcut(EditorKey row) => (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + row.Keys;
 }

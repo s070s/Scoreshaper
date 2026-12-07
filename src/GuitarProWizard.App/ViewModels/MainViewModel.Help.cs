@@ -33,6 +33,10 @@ public sealed partial class MainViewModel
         Dialogs.ShowText("Quick start", HelpTexts.Read(HelpTexts.QuickStart), extras);
     }
 
+    /// <summary>Ctrl+/: the list of keys.</summary>
+    [RelayCommand]
+    private void ShowShortcuts() => Dialogs.ShowShortcuts();
+
     [RelayCommand]
     private void ShowChangelog() => Dialogs.ShowText("What's new", HelpTexts.Read(HelpTexts.Changelog));
 

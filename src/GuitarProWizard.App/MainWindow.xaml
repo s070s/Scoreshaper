@@ -9,10 +9,7 @@
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
-    <KeyBinding Key="F1" Command="{Binding OpenGuideHereCommand}" />
-    <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectStartCommand}" />
-    <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectEditorCommand}" />
-    <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectAudioCommand}" />
+    <!-- F1, Ctrl+, Ctrl+/ and Ctrl+1/2/3 are bound in MainWindow.xaml.cs from AppKeys, the list the shortcuts window shows. -->
     <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveInEditorCommand}" />
   </Window.InputBindings>
@@ -52,7 +49,7 @@
                 Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
         <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
                 AutomationProperties.Name="Help"
-                ToolTip="Help: user guide (F1), quick start, what's new, license, support and About."
+                ToolTip="Help: user guide (F1), quick start, keyboard shortcuts (Ctrl+/), what's new, license, support and About."
                 Click="OnMenuButtonClick">
           <Button.ContextMenu>
             <ContextMenu>
@@ -60,6 +57,7 @@
               <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
               <MenuItem Header="Get started" Command="{Binding ShowGetStartedAgainCommand}" />
+              <MenuItem Header="Keyboard shortcuts" InputGestureText="Ctrl+/" Command="{Binding ShowShortcutsCommand}" />
               <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
               <Separator />
               <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />

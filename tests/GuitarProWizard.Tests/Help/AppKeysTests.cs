@@ -1,0 +1,72 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Help;
+
+namespace GuitarProWizard.Tests.Help;
+
+public class AppKeysTests
+{
+    [Fact]
+    public void AppKeys_UseNoKeyTwice()
+    {
+        var used = AppKeys.All.Select(key => (key.KeyName, key.Ctrl)).ToList();
+
+        Assert.Equal(used.Count, used.Distinct().Count());
+    }
+
+    [Fact]
+    public void EverywhereKeys_AreNotEditorKeys()
+    {
+        // The Editor shows the Everywhere keys too, so the two lists must not share a key.
+        foreach (AppKey key in AppKeys.All.Where(key => key.Group == AppKeys.EverywhereGroup))
+        {
+            Assert.Null(EditorKeys.Find(key.KeyName, key.Ctrl, false));
+        }
+    }
+
+    [Fact]
+    public void EveryAction_HasOneKey_AndFindGivesItBack()
+    {
+        Assert.All(Enum.GetValues<AppKeyAction>(), action => Assert.Single(AppKeys.All, key => key.Action == action));
+        Assert.All(AppKeys.All, key => Assert.Equal(key, AppKeys.Find(key.KeyName, key.Ctrl)));
+    }
+
+    [Fact]
+    public void Captions_AreTheKeysAsMusiciansReadThem()
+    {
+        var captions = AppKeys.All.ToDictionary(key => key.Action, AppKeys.Caption);
+
+        Assert.Equal("F1", captions[AppKeyAction.Guide]);
+        Assert.Equal("Ctrl+,", captions[AppKeyAction.Settings]);
+        Assert.Equal("Ctrl+/", captions[AppKeyAction.Shortcuts]);
+        Assert.Equal("Ctrl+1", captions[AppKeyAction.StartArea]);
+        Assert.Equal("Ctrl+Enter", captions[AppKeyAction.Process]);
+        Assert.Equal("Space", captions[AppKeyAction.PlayOrStop]);
+    }
+
+    [Fact]
+    public void Rows_HaveThreeGroups_AndEveryEditorKey()
+    {
+        var rows = AppKeys.Rows();
+
+        Assert.Equal([AppKeys.EverywhereGroup, AppKeys.StartGroup, AppKeys.EditorGroup], rows.Select(row => row.Group).Distinct());
+        Assert.Equal(EditorKeys.All.Count, rows.Count(row => row.Group == AppKeys.EditorGroup));
+        Assert.Contains(rows, row => row.Group == AppKeys.EditorGroup && row.Caption == "F8");
+    }
+
+    [Fact]
+    public void Filter_FindsByActionOrKey_InAnyCase()
+    {
+        var rows = AppKeys.Rows();
+
+        Assert.Equal(rows.Count, AppKeys.Filter(rows, "  ").Count);
+        Assert.Contains(AppKeys.Filter(rows, "SETTINGS"), row => row.Caption == "Ctrl+,");
+        Assert.Contains(AppKeys.Filter(rows, "f5"), row => row.Words == "Preview");
+        Assert.Empty(AppKeys.Filter(rows, "no such shortcut"));
+    }
+
+    [Fact]
+    public void Words_HaveNoAccessKeyUnderscore()
+    {
+        Assert.All(AppKeys.Rows(), row => Assert.DoesNotContain('_', row.Words));
+    }
+}

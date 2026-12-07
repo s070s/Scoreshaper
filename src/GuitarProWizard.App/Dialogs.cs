@@ -177,6 +177,12 @@ public static class Dialogs
         window.ShowDialog();
     }
 
+    public static void ShowShortcuts()
+    {
+        var window = new ShortcutsWindow { Owner = CurrentOwner() };
+        window.ShowDialog();
+    }
+
     public static void ShowAbout()
     {
         var window = new AboutWindow { Owner = CurrentOwner() };

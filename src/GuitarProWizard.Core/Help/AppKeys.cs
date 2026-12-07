@@ -1,0 +1,81 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Core.Help;
+
+/// <summary>What a key of the main window does. The window runs each one; the shortcuts window lists them.</summary>
+public enum AppKeyAction
+{
+    Guide,
+    Settings,
+    Shortcuts,
+    StartArea,
+    EditorArea,
+    AudioArea,
+    Preview,
+    Process,
+    PlayOrStop,
+    OpenInEditor,
+    CopyAsMidi,
+    FindSong,
+}
+
+/// <summary>One key of the main window: WPF's name for the key (F1, D1, OemComma, ...), whether Ctrl is held, what it does, its group and its words.</summary>
+public sealed record AppKey(string KeyName, bool Ctrl, AppKeyAction Action, string Group, string Words);
+
+/// <summary>One line of the shortcuts window: the group it sits in, what it does, and the key as the musician reads it ("Ctrl+1").</summary>
+public sealed record ShortcutRow(string Group, string Words, string Caption);
+
+/// <summary>
+/// ScoreShaper's own key list for the main window (the Editor has its own, <see cref="EditorKeys"/>): the one place that says
+/// which key does what outside the Editor. The window binds the Everywhere keys from here and looks the Start keys up here, and
+/// the shortcuts window shows these lists with the Editor keys.
+/// </summary>
+public static class AppKeys
+{
+    public const string EverywhereGroup = "Everywhere";
+    public const string StartGroup = "Start and results";
+    public const string EditorGroup = "Editor";
+
+    public static readonly IReadOnlyList<AppKey> All =
+    [
+        new("F1", false, AppKeyAction.Guide, EverywhereGroup, "Help"),
+        new("OemComma", true, AppKeyAction.Settings, EverywhereGroup, "All settings"),
+        new("D1", true, AppKeyAction.StartArea, EverywhereGroup, "Start"),
+        new("D2", true, AppKeyAction.EditorArea, EverywhereGroup, "Editor"),
+        new("D3", true, AppKeyAction.AudioArea, EverywhereGroup, "Audio"),
+        new("OemQuestion", true, AppKeyAction.Shortcuts, EverywhereGroup, "This list"),
+        new("F5", false, AppKeyAction.Preview, StartGroup, "Preview"),
+        new("Enter", true, AppKeyAction.Process, StartGroup, "Process"),
+        new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or stop"),
+        new("Enter", false, AppKeyAction.OpenInEditor, StartGroup, "Open in the editor"),
+        new("C", true, AppKeyAction.CopyAsMidi, StartGroup, "Copy as MIDI"),
+        new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song"),
+    ];
+
+    /// <summary>The row for a pressed key, or null when the key has no job in the main window.</summary>
+    public static AppKey? Find(string keyName, bool ctrl) => All.FirstOrDefault(key => key.KeyName == keyName && key.Ctrl == ctrl);
+
+    /// <summary>The key as the musician reads it: "Ctrl+1", "F5", "Ctrl+,".</summary>
+    public static string Caption(AppKey key) => (key.Ctrl ? "Ctrl+" : "") + key.KeyName switch
+    {
+        "OemComma" => ",",
+        "OemQuestion" => "/",
+        _ when key.KeyName.Length == 2 && key.KeyName[0] == 'D' && char.IsDigit(key.KeyName[1]) => key.KeyName[1].ToString(),
+        _ => key.KeyName,
+    };
+
+    /// <summary>Every line of the shortcuts window in its three groups: Everywhere, Start and results, then the Editor keys.</summary>
+    public static IReadOnlyList<ShortcutRow> Rows()
+    {
+        var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
+        var editorRows = EditorKeys.All.Select(key => new ShortcutRow(EditorGroup, key.Words, EditorKeys.ShortcutOf(key)));
+        return [.. appRows, .. editorRows];
+    }
+
+    /// <summary>The lines whose action or key contains the search text (letters of any case); an empty search keeps every line.</summary>
+    public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)
+    {
+        string text = search.Trim();
+        return [.. rows.Where(row => row.Words.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Caption.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
+}
