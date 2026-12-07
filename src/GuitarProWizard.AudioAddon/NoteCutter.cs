@@ -18,6 +18,15 @@ public static class NoteCutter
     private const int SemitonesPerOctave = 12;
     private const int NoPitch = -1;
 
+    // A glide (a bend or slide) moves the pitch gradually from the old note's pitch to the new one, so several voiced frames
+    // lie clearly between the two pitches. A clean jump (hammer-on, a singer's step) shows one or two such frames at most,
+    // from the 2048-sample pYIN frame that sees both tones. A whole tone over 0.3 s has about 0.5 semitone between the two
+    // margins, which is 8 frames of 11.6 ms; 4 frames (46 ms) is above a jump and below that glide.
+    private const int MinGlideFrames = 4;
+
+    // "Clearly between" = further than this many semitones from both notes' pitches; the pitch of a held note wobbles by less.
+    private const double GlideMarginSemitones = 0.25;
+
     // A run of frames with the same rounded pitch; the end frame is the first frame after the run.
     private readonly record struct Segment(int Pitch, int StartFrame, int EndFrame);
 
@@ -31,7 +40,8 @@ public static class NoteCutter
     /// <summary>
     /// The notes of the track, split also at <paramref name="onsetFrames"/> (frames of the track). A note of another pitch that
     /// starts in the frame where the one before it ended (no unvoiced frame between, even when a too short piece lies
-    /// between them) is marked <see cref="FoundNote.AfterBend"/>: the pitch glided into it.
+    /// between them) is marked <see cref="FoundNote.AfterBend"/> when the pitch glided into it: at least
+    /// <see cref="MinGlideFrames"/> voiced frames around the boundary lie clearly between the two pitches.
     /// </summary>
     public static IReadOnlyList<FoundNote> Cut(PitchTrack track, IReadOnlyCollection<int> onsetFrames)
     {
@@ -39,7 +49,8 @@ public static class NoteCutter
         Segment? before = null;
         foreach (Segment segment in FindSegments(track, onsetFrames.ToHashSet()))
         {
-            bool glided = before != null && before.Value.EndFrame == segment.StartFrame && before.Value.Pitch != segment.Pitch;
+            bool glided = before != null && before.Value.EndFrame == segment.StartFrame && before.Value.Pitch != segment.Pitch
+                && CountFramesBetween(track, segment.StartFrame, before.Value.Pitch, segment.Pitch) >= MinGlideFrames;
             before = segment;
 
             // The research ends the last note at the time of the last frame.
@@ -92,6 +103,37 @@ public static class NoteCutter
         return segments;
     }
 
+    // The voiced frames in a row, going back from the frame before the boundary and forward from the boundary frame, whose
+    // pitch is clearly between the two note pitches.
+    private static int CountFramesBetween(PitchTrack track, int boundaryFrame, int fromPitch, int toPitch)
+    {
+        double low = Math.Min(fromPitch, toPitch) + GlideMarginSemitones;
+        double high = Math.Max(fromPitch, toPitch) - GlideMarginSemitones;
+        int count = 0;
+        for (int frame = boundaryFrame - 1; frame >= 0 && IsBetween(track, frame, low, high); frame--)
+        {
+            count++;
+        }
+
+        for (int frame = boundaryFrame; frame < track.FrameCount && IsBetween(track, frame, low, high); frame++)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private static bool IsBetween(PitchTrack track, int frame, double low, double high)
+    {
+        if (!track.Voiced[frame])
+        {
+            return false;
+        }
+
+        double midi = FractionalMidi(track, frame);
+        return midi > low && midi < high;
+    }
+
     private static int RoundedMidi(PitchTrack track, int frame)
     {
         if (!track.Voiced[frame])
@@ -99,7 +141,11 @@ public static class NoteCutter
             return NoPitch;
         }
 
-        double midi = ConcertA4Midi + (SemitonesPerOctave * Math.Log2(track.Hertz[frame] / ConcertA4Hertz));
-        return (int)Math.Round(midi, MidpointRounding.ToEven);
+        return (int)Math.Round(FractionalMidi(track, frame), MidpointRounding.ToEven);
+    }
+
+    private static double FractionalMidi(PitchTrack track, int frame)
+    {
+        return ConcertA4Midi + (SemitonesPerOctave * Math.Log2(track.Hertz[frame] / ConcertA4Hertz));
     }
 }

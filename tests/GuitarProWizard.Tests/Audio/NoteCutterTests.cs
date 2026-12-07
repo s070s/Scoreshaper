@@ -116,18 +116,40 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Cut_SplitsAtOnsets_AndMarksOnlyAChangeOfPitchAsGlide()
+    public void CleanLegatoJump_IsNotMarkedAfterBend()
     {
-        // 10 frames of pitch 60 (an onset in the middle splits it), then 10 frames of pitch 62 straight after.
-        double[] hertz = Enumerable.Repeat(PitchRange.MidiToHertz(60), 10).Concat(Enumerable.Repeat(PitchRange.MidiToHertz(62), 10)).ToArray();
-        var track = new PitchTrack(hertz, Enumerable.Repeat(true, hertz.Length).ToArray(), NoteCutter.HopLength, SampleRate);
+        // Two tones joined with no gap and an instant change of pitch: a hammer-on or a clean step, no glide.
+        float[] samples = Join(Silence(GapSeconds), Steady(57, ToneSeconds), Steady(59, ToneSeconds), Silence(GapSeconds));
 
-        IReadOnlyList<FoundNote> notes = NoteCutter.Cut(track, [5]);
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
 
-        Assert.Equal([60, 60, 62], notes.Select(note => note.Pitch));
-        Assert.Equal([false, false, true], notes.Select(note => note.AfterBend));
-        Assert.Equal(track.FrameToSeconds(5), notes[1].StartSeconds);
+        List<FoundNote> notes = MergeSamePitchNeighbours(found);
+        output.WriteLine(string.Join("; ", found.Select(note => $"{note.Pitch} {note.StartSeconds:F3}-{note.EndSeconds:F3} bend {note.AfterBend}")));
+        Assert.Equal([57, 59], notes.Select(note => note.Pitch));
+        Assert.All(notes, note => Assert.False(note.AfterBend));
     }
+
+    [Fact]
+    public void Cut_SplitsAtOnsets_AndMarksOnlyAGradualChangeOfPitchAsGlide()
+    {
+        // 10 frames of pitch 60 (an onset in the middle splits it), then 62 straight after (a jump, no glide); the second
+        // track climbs from 60 to 62 in steps of 0.1 semitone instead (a glide).
+        double[] jumpMidi = Enumerable.Repeat(60.0, 10).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
+        double[] glideMidi = Enumerable.Repeat(60.0, 10).Concat(Enumerable.Range(1, 19).Select(step => 60 + (0.1 * step))).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
+        PitchTrack jumpTrack = VoicedTrack(jumpMidi);
+
+        IReadOnlyList<FoundNote> jump = NoteCutter.Cut(jumpTrack, [5]);
+        IReadOnlyList<FoundNote> glide = NoteCutter.Cut(VoicedTrack(glideMidi), [5]);
+
+        Assert.Equal([60, 60, 62], jump.Select(note => note.Pitch));
+        Assert.Equal([false, false, false], jump.Select(note => note.AfterBend));
+        Assert.Equal(jumpTrack.FrameToSeconds(5), jump[1].StartSeconds);
+        Assert.Equal([60, 60, 61, 62], glide.Select(note => note.Pitch));
+        Assert.Equal([false, false, true, true], glide.Select(note => note.AfterBend));
+    }
+
+    private static PitchTrack VoicedTrack(double[] midi) =>
+        new(midi.Select(note => 440 * Math.Pow(2, (note - 69) / SemitonesPerOctave)).ToArray(), Enumerable.Repeat(true, midi.Length).ToArray(), NoteCutter.HopLength, SampleRate);
 
     // The same search as PyinViterbi.Decode, written the way librosa does it: the full matrix of chances between all states
     // (local triangle window, kron with the kind-switch matrix), logarithms with tiny added, moves below the minimum skipped.
