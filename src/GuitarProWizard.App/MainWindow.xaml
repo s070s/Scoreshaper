@@ -618,7 +618,7 @@
             </StackPanel>
 
             <!-- The table: one row for each song (its parts open under it) and a row for each part with a play icon. -->
-            <Grid Grid.Row="1" Margin="8,0,8,0" PreviewKeyDown="OnResultsAreaKeyDown">
+            <Grid x:Name="ResultsArea" Grid.Row="1" Margin="8,0,8,0" PreviewKeyDown="OnResultsAreaKeyDown">
               <!-- The table is out of the way while the key choices show. -->
               <DockPanel>
                 <DockPanel.Style>
@@ -631,32 +631,42 @@
                   </Style>
                 </DockPanel.Style>
                 <!-- Find a song or part (Ctrl+F while the keyboard is in this area) and the All / Failed / Skipped chips. -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
-                  <Grid Width="260" Margin="0,0,12,0">
-                    <TextBox x:Name="ResultSearchBox" Text="{Binding ResultSearch, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Find a song or part" ToolTip="Find a song or part (Ctrl+F)" />
-                    <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
-                    <TextBlock Text="Find a song or part" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                          <Setter Property="Visibility" Value="Collapsed" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding ResultSearch}" Value="">
-                              <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-                  </Grid>
-                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding AllChipText}" IsChecked="{Binding IsAllChipChosen}"
-                               AutomationProperties.Name="{Binding AllChipText}" ToolTip="Show every song." />
-                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding FailedChipText}" IsChecked="{Binding IsFailedChipChosen}"
-                               AutomationProperties.Name="{Binding FailedChipText}" ToolTip="Show only the songs that failed, so problems are easy to find." />
-                  <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding SkippedChipText}" IsChecked="{Binding IsSkippedChipChosen}"
-                               AutomationProperties.Name="{Binding SkippedChipText}" ToolTip="Show only the songs that were left out." />
-                </StackPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
+                  <StackPanel Orientation="Horizontal">
+                    <Grid Width="260" Margin="0,0,12,0">
+                      <TextBox x:Name="ResultSearchBox" Text="{Binding ResultSearch, UpdateSourceTrigger=PropertyChanged}"
+                               AutomationProperties.Name="Find a song or part" ToolTip="Find a song or part (Ctrl+F)" />
+                      <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+                      <TextBlock Text="Find a song or part" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding ResultSearch}" Value="">
+                                <Setter Property="Visibility" Value="Visible" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding AllChipText}" IsChecked="{Binding IsAllChipChosen}"
+                                 AutomationProperties.Name="{Binding AllChipText}" ToolTip="Show every song." />
+                    <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding FailedChipText}" IsChecked="{Binding IsFailedChipChosen}"
+                                 AutomationProperties.Name="{Binding FailedChipText}" ToolTip="Show only the songs that failed, so problems are easy to find." />
+                    <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding SkippedChipText}" IsChecked="{Binding IsSkippedChipChosen}"
+                                 AutomationProperties.Name="{Binding SkippedChipText}" ToolTip="Show only the songs that were left out." />
+                  </StackPanel>
+                  <!-- Until the first drag out of the table. -->
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding ShowDragHint, Converter={StaticResource ShowWhenTrue}}">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,6,0" VerticalAlignment="Center">
+                      <Rectangle Width="2" Height="12" Margin="0,0,2,0" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                      <Rectangle Width="2" Height="12" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                    </StackPanel>
+                    <TextBlock Text="Drag parts into your music program" Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
                 <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}">
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
@@ -672,8 +682,12 @@
                     <CommandBinding Command="ApplicationCommands.Copy" CanExecute="OnResultsCopyCanExecute" Executed="OnResultsCopyExecuted" />
                   </DataGrid.CommandBindings>
                   <DataGrid.ContextMenu>
-                    <ContextMenu>
-                      <MenuItem Header="Copy as MIDI" Command="{Binding CopyAsMidiCommand}" />
+                    <ContextMenu Style="{StaticResource IconContextMenu}">
+                      <MenuItem Icon="&#xE768;" Header="Play" InputGestureText="Space" Command="{Binding PlayCommand}" />
+                      <MenuItem Icon="&#xE70F;" Header="Open in the editor" InputGestureText="Enter" Command="{Binding OpenInEditorCommand}" />
+                      <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="Ctrl+C" Command="{Binding CopyAsMidiCommand}" />
+                      <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowInFolderCommand}" />
+                      <MenuItem Icon="&#xE8A7;" Header="Open with your default program" Command="{Binding OpenWithDefaultProgramCommand}" />
                     </ContextMenu>
                   </DataGrid.ContextMenu>
                   <DataGrid.Style>
@@ -728,11 +742,33 @@
                   </DataGrid.RowStyle>
                   <DataGrid.Columns>
                     <!-- The arrow of a song row, or the play icon of a part row. Neither takes the keyboard: the arrow keys and Space work on the row. -->
-                    <DataGridTemplateColumn Header="" Width="44" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="" Width="52" IsReadOnly="True">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                           <Grid>
-                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                            <!-- The drag handle: on the hovered row, the chosen row and the row the tip points at. The whole row drags; the handle only says so. -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                                        Visibility="{Binding CanDrag, Converter={StaticResource ShowWhenTrue}}">
+                              <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                  <Setter Property="Opacity" Value="0" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                                      <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                                      <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsDragTipTarget}" Value="True">
+                                      <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </StackPanel.Style>
+                              <Rectangle Width="2" Height="12" Margin="0,0,2,0" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                              <Rectangle Width="2" Height="12" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </StackPanel>
+                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Right"
                                     Background="Transparent" BorderThickness="0"
                                     Command="{Binding DataContext.ToggleSongCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding PartText, StringFormat=Show or hide the parts of {0}}"
@@ -751,7 +787,7 @@
                                 </TextBlock.Style>
                               </app:IconText>
                             </Button>
-                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Center"
+                            <Button Width="24" Height="24" MinWidth="0" Padding="0" Focusable="False" IsTabStop="False" HorizontalAlignment="Right"
                                     Command="{Binding DataContext.PlayRowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding PlayButtonName}" ToolTip="{Binding PlayButtonName}"
                                     Visibility="{Binding CanPlay, Converter={StaticResource ShowWhenTrue}}">
@@ -903,6 +939,11 @@
                   </DataGrid>
                 </DockPanel>
               </Border>
+              <!-- Points at the drag handle of the first part once, after the first finished run; Got it saves that in the settings (SeenTips). The window places it (PlaceDragTip). -->
+              <app:TeachingTip x:Name="DragTip" HorizontalAlignment="Left" VerticalAlignment="Top"
+                               TipName="drag-parts" Title="New: drag parts out" ArrowMargin="10,0,0,0" GotIt="OnDragTipGotIt"
+                               Visibility="{Binding ShowDragTip, Converter={StaticResource ShowWhenTrue}}"
+                               Content="Drag a part from this table into your music program." />
             </Grid>
 
             <!-- The details strip: the other columns of the selected row. -->

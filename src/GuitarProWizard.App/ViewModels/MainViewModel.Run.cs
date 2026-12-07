@@ -224,6 +224,7 @@ public sealed partial class MainViewModel
         RegisterOpenSongs(value);
         IndexParts(value);
         CountResults(value);
+        RefreshDragHints(false);
         ApplyResultFilter();
     }
 
@@ -783,6 +784,7 @@ public sealed partial class MainViewModel
         TimeText = $"Total time {FormatDuration(result.Elapsed)}";
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
         AddSummaryToLog(result);
+        RefreshDragHints(true);
     }
 
     /// <summary>"Making files… song 15 of 40" while Process runs, "Making the plan… song 15 of 40" while Preview does.</summary>

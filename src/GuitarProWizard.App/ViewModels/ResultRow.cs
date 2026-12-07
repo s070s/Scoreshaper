@@ -135,6 +135,13 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>The status of the song or part as the run left it (the words in Status are made from it); dragging needs it.</summary>
     public FileStatus FileState { get; init; }
 
+    /// <summary>True for a row that can be dragged out (its drag handle shows): a written song with parts, or a part with a music file.</summary>
+    public bool CanDrag => HasParts ? FileState == FileStatus.Success : ResultRowActions.HasFile(FileState, OutputPaths);
+
+    /// <summary>True for the row the "New: drag parts out" tip points at: its drag handle shows while the tip does.</summary>
+    [ObservableProperty]
+    private bool isDragTipTarget;
+
     /// <summary>The row as dragging sees it: its status and the files it wrote.</summary>
     public DragRow ToDragRow() => new(FileState, OutputPaths);
 

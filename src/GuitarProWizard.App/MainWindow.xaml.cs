@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();
         LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
         RunArea.SizeChanged += (_, _) => QueueFitCompactPage();
+        ResultsArea.SizeChanged += (_, _) => PlaceDragTip();
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         Closing += OnClosing;
@@ -486,7 +487,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// In the table: Space on a part does what the Play button does; on a song row it opens or closes the song. Right opens
-    /// a song, Left closes it (on a part it goes back to its song row).
+    /// a song, Left closes it (on a part it goes back to its song row). Enter opens the row's file in the Editor.
     /// </summary>
     private void OnPartsKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
     {
@@ -507,6 +508,15 @@ public partial class MainWindow : Window
                 break;
             case System.Windows.Input.Key.Space:
                 OnPlayKeyDown(sender, eventArgs);
+                break;
+            case System.Windows.Input.Key.Enter when System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None:
+                // Handled in every case: the grid's own Enter would only move to the next row (the table is read-only, there is no cell to edit).
+                eventArgs.Handled = true;
+                if (viewModel.OpenInEditorCommand.CanExecute(null))
+                {
+                    viewModel.OpenInEditorCommand.Execute(null);
+                }
+
                 break;
             case System.Windows.Input.Key.Right when row is { IsSongRow: true }:
                 eventArgs.Handled = true;
@@ -675,7 +685,50 @@ public partial class MainWindow : Window
 
         DataObject data = MainViewModel.FileDataOf(list.Paths);
         data.SetData(OwnDragFormat, true);
-        DragDrop.DoDragDrop(ResultsGrid, data, DragDropEffects.Copy);
+        DragDropEffects effect = DragDrop.DoDragDrop(ResultsGrid, data, DragDropEffects.Copy);
+        if (effect != DragDropEffects.None)
+        {
+            viewModel.MarkPartsDragged();
+        }
+    }
+
+    private void OnDragTipGotIt(object? sender, EventArgs eventArgs) => viewModel.DismissDragTipCommand.Execute(null);
+
+    /// <summary>The row whose drag handle the tip points at (the first one that can be dragged), so its handle shows while the tip does.</summary>
+    private ResultRow? dragTipRow;
+
+    /// <summary>Puts the "New: drag parts out" tip under the drag handle of the first part that can be dragged.</summary>
+    private void PlaceDragTip()
+    {
+        ResultRow? firstRow = viewModel.ShowDragTip ? ResultsGrid.Items.OfType<ResultRow>().FirstOrDefault(row => row.CanDrag) : null;
+        if (dragTipRow != firstRow)
+        {
+            if (dragTipRow != null)
+            {
+                dragTipRow.IsDragTipTarget = false;
+            }
+
+            dragTipRow = firstRow;
+            if (dragTipRow != null)
+            {
+                dragTipRow.IsDragTipTarget = true;
+            }
+        }
+
+        if (firstRow == null)
+        {
+            return;
+        }
+
+        ResultsGrid.ScrollIntoView(firstRow);
+        ResultsGrid.UpdateLayout();
+        if (ResultsGrid.ItemContainerGenerator.ContainerFromItem(firstRow) is not DataGridRow gridRow)
+        {
+            return;
+        }
+
+        Point belowRow = gridRow.TransformToAncestor(ResultsArea).Transform(new Point(0, gridRow.ActualHeight));
+        DragTip.Margin = new Thickness(Math.Max(0, belowRow.X), belowRow.Y, 0, 0);
     }
 
     /// <summary>A right-click on a row that is not selected chooses it first; inside a many-row selection the selection stays.</summary>
@@ -793,6 +846,11 @@ public partial class MainWindow : Window
         {
             ApplyLayout(ActualWidth);
             ReturnKeyboardToSettingsButton();
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.ShowDragTip))
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PlaceDragTip);
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.RunSizeNotice))

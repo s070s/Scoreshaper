@@ -76,6 +76,7 @@ public sealed partial class MainViewModel
         PreviewSeconds = 0;
         PlayProblem = "";
         SelectedDetails = value?.Details() ?? [];
+        RefreshRowMenu();
         SwitchSoundToSelection(value);
         _ = ShowPreviewAsync(value);
     }
