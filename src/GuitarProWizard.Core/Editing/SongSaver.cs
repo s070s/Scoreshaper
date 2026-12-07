@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
@@ -11,7 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>What a save may do besides writing the song.</summary>
 /// <param name="ConfirmedForGood">The musician agreed that the old file is replaced for good; needed only on a drive without a Recycle Bin.</param>
 /// <param name="LeaveOutHiddenTracks">MIDI only: tracks that are hidden in the editor are not written.</param>
-public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHiddenTracks = false);
+/// <param name="AudioCheck">Guitar Pro only: the unsure notes of a song made from audio (what <c>AudioReview.Check</c> says now); written as the file's check entry so the file keeps its place in the run rule.</param>
+public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHiddenTracks = false, AudioCheck? AudioCheck = null);
 
 /// <summary>
 /// Saves the edited song as Guitar Pro (.gp) or MIDI (.mid): the bytes are written next to the target, reopened and checked, and only then
@@ -51,6 +53,10 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         try
         {
             bytes = (makeBytes ?? ((song, leaveOut) => BytesFor(song, isMidi, leaveOut))).Invoke(score, options.LeaveOutHiddenTracks);
+            if (!isMidi && options.AudioCheck is not null)
+            {
+                bytes = AudioCheckFile.AddTo(bytes, options.AudioCheck);
+            }
         }
         catch (Exception error)
         {

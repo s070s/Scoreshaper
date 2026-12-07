@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -23,6 +24,7 @@ public class UndoTests(ITestOutputHelper output)
     private const int ProbeEdits = 10_000;
 
     private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
+    private static readonly int[] ReviewBeatIndexes = [0, 1];
 
     /// <summary>One command to sweep: the song, what must be done to the song first, and the command (made for the song).</summary>
     private sealed record Case(string Song, Func<Score, IEditCommand> Make, Action<Score>? Setup = null);
@@ -88,10 +90,68 @@ public class UndoTests(ITestOutputHelper output)
         new Case(ThreeTracks, score => new PasteCommand(ClipboardContent.Copy(score, [new SelectedItem(Beat(0, 0), null)], out _)!, Beat(3, 0))),
     ];
 
+    /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
+    private static List<Func<AudioReview, IEditCommand>> ReviewCases() =>
+    [
+        review => new KeepUnsureNoteCommand(review, review.UnsureNotes[0]),
+        review => new DeleteUnsureNoteCommand(review, review.UnsureNotes[0]),
+        review => new AcceptAllUnsureNotesCommand(review),
+        review => new ChangeUnsureNoteCommand(review, review.UnsureNotes[0], new SetFretCommand(Beat(0, 0), 1, 5)),
+    ];
+
+    private static AudioReview ReviewOver(Score score, EditHistory history)
+    {
+        var marks = ReviewBeatIndexes.Select(beatIndex =>
+        {
+            var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beatIndex];
+            var note = beat.Notes[0];
+            return new NoteMark(0, 0, (int)beat.PlaybackStart, (int)note.RealValue, (int)note.String, Sure: false, HeardAsPitch: 0, AfterBend: false);
+        });
+        return new AudioReview(score, history, marks);
+    }
+
+    private static (Score Score, EditHistory History, AudioReview Review) ReviewSession()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var history = new EditHistory(score);
+        return (score, history, ReviewOver(score, history));
+    }
+
+    /// <summary>The song as saved plus the notes still to check, so a review command that only changes the list shows as a change.</summary>
+    private static string SongAndMarks(Score score, AudioReview review) =>
+        string.Join("|", EditTestHelper.SavedContent(score).Select(pair => pair.Key + pair.Value)) + string.Join(";", review.UnsureNotes) + review.Current;
+
+    [Fact]
+    public void Sweep_ReviewCommandsApplyUndoRedoGiveTheSameSongAndMarksEveryTime()
+    {
+        foreach (var make in ReviewCases())
+        {
+            var (score, history, review) = ReviewSession();
+            var command = make(review);
+            string name = command.GetType().Name;
+            string before = SongAndMarks(score, review);
+
+            Assert.True(history.Do(command).Success, name);
+            string after = SongAndMarks(score, review);
+            Assert.NotEqual(before, after);
+
+            history.Undo();
+            Assert.Equal(before, SongAndMarks(score, review));
+
+            Assert.True(history.Redo().Success, $"{name}: redo");
+            Assert.Equal(after, SongAndMarks(score, review));
+
+            history.Undo();
+            Assert.Equal(before, SongAndMarks(score, review));
+        }
+    }
+
     [Fact]
     public void Sweep_ListsEveryCommandClass()
     {
         var swept = AllCases().Select(entry => entry.Make(TestSongs.FromAlphaTex(entry.Song)).GetType()).ToHashSet();
+        var reviewSession = ReviewSession();
+        swept.UnionWith(ReviewCases().Select(make => make(reviewSession.Review).GetType()));
         var all = typeof(IEditCommand).Assembly.GetTypes()
             .Where(type => typeof(IEditCommand).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface);
 

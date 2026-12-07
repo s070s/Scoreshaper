@@ -1,0 +1,241 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Core.Audio;
+
+/// <summary>The unsure notes still to check and the one the musician is looking at; what undo puts back.</summary>
+public sealed record ReviewState(IReadOnlyList<NoteMark> UnsureNotes, int CurrentIndex);
+
+/// <summary>
+/// Checking the unsure notes of a song made from audio, in the editor: step to the next or previous one, keep it (it is sure now),
+/// delete it, change it (a new fret, pitch or length makes it sure) or accept them all. Every action is a command in the
+/// <see cref="EditHistory"/>, so it is undone with the marks it changed. <see cref="Check"/> is what a save writes into the file;
+/// at 0 left it says checked and the song is normal input again.
+/// </summary>
+/// <param name="score">The song in the editor.</param>
+/// <param name="history">The editor's undo list; every action goes through it.</param>
+/// <param name="unsureNotes">The marks still unchecked, as the song file's check entry holds them.</param>
+public sealed class AudioReview(Score score, EditHistory history, IEnumerable<NoteMark> unsureNotes)
+{
+    private IReadOnlyList<NoteMark> unsure = unsureNotes.ToList();
+    private int currentIndex;
+
+    /// <summary>The counter: how many notes are still unchecked.</summary>
+    public int Left => unsure.Count;
+
+    public IReadOnlyList<NoteMark> UnsureNotes => unsure;
+
+    /// <summary>The note being checked, or null when none is left.</summary>
+    public NoteMark? Current => unsure.Count == 0 ? null : unsure[currentIndex];
+
+    /// <summary>What a save writes: the notes left, and checked once none is left.</summary>
+    public AudioCheck Check => new(unsure.Count == 0, unsure);
+
+    /// <summary>Goes to the next unsure note (the first after the last); null when none is left.</summary>
+    public NoteMark? Next() => MoveBy(1);
+
+    /// <summary>Goes to the previous unsure note (the last before the first); null when none is left.</summary>
+    public NoteMark? Previous() => MoveBy(-1);
+
+    /// <summary>The beat the mark belongs to, for the note commands (a fret, pitch or length change).</summary>
+    public BeatPosition? PositionOf(NoteMark mark)
+    {
+        var beat = FindBeat(score, mark);
+        return beat is null ? null : BeatPosition.Of(beat);
+    }
+
+    /// <summary>The note is right as it is: it becomes sure.</summary>
+    public EditResult Keep(NoteMark mark) => history.Do(new KeepUnsureNoteCommand(this, mark));
+
+    /// <summary>The note is wrong: it is removed from the song.</summary>
+    public EditResult Delete(NoteMark mark) => history.Do(new DeleteUnsureNoteCommand(this, mark));
+
+    /// <summary>Runs a change of the note (fret, pitch or length); once it worked the note is sure.</summary>
+    public EditResult Change(NoteMark mark, IEditCommand change) => history.Do(new ChangeUnsureNoteCommand(this, mark, change));
+
+    /// <summary>Makes every unsure note sure. Always available; the musician's own choice.</summary>
+    public EditResult AcceptAll() => history.Do(new AcceptAllUnsureNotesCommand(this));
+
+    internal ReviewState Capture() => new(unsure, currentIndex);
+
+    internal void Restore(ReviewState state)
+    {
+        unsure = state.UnsureNotes;
+        currentIndex = state.CurrentIndex;
+    }
+
+    internal bool IsUnsure(NoteMark mark) => unsure.Contains(mark);
+
+    /// <summary>Takes the notes out of the list; the one after the current place becomes the current note.</summary>
+    internal void Resolve(IReadOnlyCollection<NoteMark> marks)
+    {
+        unsure = unsure.Where(mark => !marks.Contains(mark)).ToList();
+        currentIndex = unsure.Count == 0 ? 0 : Math.Min(currentIndex, unsure.Count - 1);
+    }
+
+    internal static Beat? FindBeat(Score score, NoteMark mark)
+    {
+        var bar = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0)?.Bars.ElementAtOrDefault(mark.Bar);
+        return bar?.Voices.ElementAtOrDefault(0)?.Beats.FirstOrDefault(beat => (int)beat.PlaybackStart == mark.TickInBar);
+    }
+
+    private NoteMark? MoveBy(int step)
+    {
+        if (unsure.Count == 0)
+        {
+            return null;
+        }
+
+        currentIndex = (currentIndex + step + unsure.Count) % unsure.Count;
+        return unsure[currentIndex];
+    }
+}
+
+/// <summary>The base of the review commands: they keep the list as it was, and undo puts it back.</summary>
+public abstract class ReviewCommand(AudioReview review) : IEditCommand
+{
+    private ReviewState? before;
+
+    protected AudioReview Review => review;
+
+    public abstract string Description { get; }
+
+    public EditResult Apply(Score score)
+    {
+        before = review.Capture();
+        var result = Change(score);
+        if (!result.Success)
+        {
+            review.Restore(before);
+        }
+
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        UndoChange(score);
+        review.Restore(before!);
+    }
+
+    /// <summary>Makes the change to the song and the list; a refused change leaves both as they were.</summary>
+    protected abstract EditResult Change(Score score);
+
+    /// <summary>Takes back the change to the song (the list is put back by <see cref="Undo"/>).</summary>
+    protected virtual void UndoChange(Score score)
+    {
+    }
+
+    protected EditResult CheckUnsure(NoteMark mark) =>
+        review.IsUnsure(mark) ? EditResult.Done([]) : EditResult.Refused("This note is not on the list of notes to check.");
+}
+
+/// <summary>The unsure note is right: it is sure now. The song itself does not change.</summary>
+public sealed class KeepUnsureNoteCommand(AudioReview review, NoteMark mark) : ReviewCommand(review)
+{
+    public override string Description => "Keep unsure note";
+
+    protected override EditResult Change(Score score)
+    {
+        var check = CheckUnsure(mark);
+        if (check.Success)
+        {
+            Review.Resolve([mark]);
+        }
+
+        return check;
+    }
+}
+
+/// <summary>Every unsure note is sure. The song itself does not change.</summary>
+public sealed class AcceptAllUnsureNotesCommand(AudioReview review) : ReviewCommand(review)
+{
+    public override string Description => "Accept all unsure notes";
+
+    protected override EditResult Change(Score score)
+    {
+        if (Review.Left == 0)
+        {
+            return EditResult.Refused("No notes are left to check.");
+        }
+
+        Review.Resolve(Review.UnsureNotes.ToList());
+        return EditResult.Done([]);
+    }
+}
+
+/// <summary>Removes the unsure note from the song (a beat left without notes is a rest of the same length) and from the list.</summary>
+public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) : ReviewCommand(review)
+{
+    private BeatSnapshot? snapshot;
+
+    public override string Description => "Delete unsure note";
+
+    protected override EditResult Change(Score score)
+    {
+        var check = CheckUnsure(mark);
+        if (!check.Success)
+        {
+            return check;
+        }
+
+        var beat = AudioReview.FindBeat(score, mark);
+        var note = beat?.Notes.FirstOrDefault(candidate => IsMarkedNote(candidate, mark));
+        if (beat is null || note is null)
+        {
+            return EditResult.Refused("This note is not in the song any more.");
+        }
+
+        if (note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null)
+        {
+            return EditResult.Refused("This note is tied, so it cannot be deleted here.");
+        }
+
+        snapshot = BeatSnapshot.Take([beat]);
+        beat.RemoveNote(note);
+        NoteCommand.NumberNotes(beat);
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            NoteCommand.RefreshBars(snapshot.Bars);
+            Review.Resolve([mark]);
+        }
+
+        return result;
+    }
+
+    protected override void UndoChange(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    private static bool IsMarkedNote(Note note, NoteMark mark) =>
+        mark.String == 0 ? !note.IsStringed : note.IsStringed && (int)note.String == mark.String;
+}
+
+/// <summary>Runs a change of an unsure note (a fret, pitch or length command); once it worked the note is sure.</summary>
+public sealed class ChangeUnsureNoteCommand(AudioReview review, NoteMark mark, IEditCommand change) : ReviewCommand(review)
+{
+    public override string Description => change.Description;
+
+    protected override EditResult Change(Score score)
+    {
+        var check = CheckUnsure(mark);
+        if (!check.Success)
+        {
+            return check;
+        }
+
+        var result = change.Apply(score);
+        if (result.Success)
+        {
+            Review.Resolve([mark]);
+        }
+
+        return result;
+    }
+
+    protected override void UndoChange(Score score) => change.Undo(score);
+}
