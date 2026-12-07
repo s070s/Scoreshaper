@@ -63,7 +63,7 @@ public sealed partial class EditorViewModel
     /// <summary>Asks and does the change; the Recent and Pinned lists follow it, and the open song is closed (deleted) or opened again under its new name (renamed or replaced).</summary>
     private void ChangeFile(string path, Func<EditorFileActions, FileOutcome> change)
     {
-        var outcome = change(new EditorFileActions(new WindowQuestions(ConfirmLeave)));
+        var outcome = change(new EditorFileActions(new WindowQuestions(ConfirmLeave), backups: backups));
         if (outcome.Kind == FileOutcomeKind.Unchanged)
         {
             return;

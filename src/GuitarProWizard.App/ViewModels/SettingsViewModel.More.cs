@@ -179,6 +179,15 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Output.OutputFolder, value, settings.Output, (output, newValue) => output.OutputFolder = newValue);
     }
 
+    /// <summary>The Editor's backup copies are written every this many minutes (the Demo has none).</summary>
+    public int BackupMinutes
+    {
+        get => settings.Output.BackupMinutes;
+        set => SetProperty(settings.Output.BackupMinutes, value, settings.Output, (output, newValue) => output.BackupMinutes = newValue);
+    }
+
+    public bool KeepsBackups => !ProductInfo.IsDemo;
+
     public OutputFormat Format
     {
         get => settings.Output.Format;

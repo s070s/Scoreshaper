@@ -1,0 +1,280 @@
+using System.Diagnostics;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using Xunit.Abstractions;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorBackupsTests(ITestOutputHelper output)
+{
+    private const string OneTrack = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
+    private const string LongSongBar = "0.6 2.6 3.6 0.6 | ";
+    private const int LongSongBars = 300;
+    private const int SlowestWriteMilliseconds = 1000;
+
+    private static Score Song() => TestSongs.FromAlphaTex(OneTrack);
+
+    private static BackupInfo Saved(string folder, string name = "Test Track 03.gp") => new(Path.Combine(folder, name), "", name);
+
+    private static string[] Copies(string backupFolder) => Directory.GetFiles(backupFolder, "*.gp");
+
+    [Fact]
+    public void Write_MakesAGuitarProCopyThatOpensAsTheSong()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+
+        string problem = backups.Write(Saved(folder.Path), Song());
+
+        Assert.Equal("", problem);
+        Assert.Equal(8, GuitarProWizard.Core.Building.ScoreFacts.CountNotes(ScoreReader.LoadFile(Assert.Single(Copies(folder.Path)))));
+        Assert.DoesNotContain(Directory.GetFiles(folder.Path), file => file.EndsWith(".saving", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Write_KeepsTheLastThreeCopiesOfASong()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+
+        for (int round = 0; round < 5; round++)
+        {
+            Assert.Equal("", backups.Write(Saved(folder.Path), Song()));
+        }
+
+        var names = Copies(folder.Path).Select(Path.GetFileName).Order().ToList();
+        Assert.Equal(EditorBackups.KeepPerSong, names.Count);
+        Assert.EndsWith(".000003.gp", names[0]);
+        Assert.EndsWith(".000005.gp", names[^1]);
+    }
+
+    [Fact]
+    public void Write_KeepsTheCopiesOfTwoSongsApart()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var first = Saved(Path.Combine(folder.Path, "one"));
+        var second = Saved(Path.Combine(folder.Path, "two"));
+
+        for (int round = 0; round < 4; round++)
+        {
+            backups.Write(first, Song());
+            backups.Write(second, Song());
+        }
+
+        Assert.Equal(2 * EditorBackups.KeepPerSong, Copies(folder.Path).Length);
+        Assert.Equal(2, Directory.GetFiles(folder.Path, "*.song").Length);
+        Assert.Equal(2, backups.LeftOver().Count);
+    }
+
+    [Fact]
+    public void Remove_DeletesTheCopiesOfThatSongOnly()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        var other = Saved(folder.Path, "Other.gp");
+        backups.Write(saved, Song());
+        backups.Write(saved, Song());
+        backups.Write(other, Song());
+
+        backups.Remove(saved);
+
+        var left = backups.LeftOver();
+        Assert.Equal(other.SongPath, Assert.Single(left).Info.SongPath);
+        Assert.Single(Copies(folder.Path));
+    }
+
+    [Fact]
+    public void RemoveFor_FindsTheCopiesByTheSongsPathOnly()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        backups.Write(saved, Song());
+
+        backups.RemoveFor(saved.SongPath);
+
+        Assert.Empty(backups.LeftOver());
+        Assert.Empty(Directory.GetFiles(folder.Path));
+    }
+
+    [Fact]
+    public void LeftOver_FindsTheNewestCopyAfterACrashAndTheSongItBelongsTo()
+    {
+        using var folder = new TempFolder("backup");
+        var saved = Saved(folder.Path);
+        var newSong = new BackupInfo("", "abc123", "Untitled");
+        new EditorBackups(folder.Path, isDemo: false).Write(saved, Song());
+        new EditorBackups(folder.Path, isDemo: false).Write(saved, Song());
+        new EditorBackups(folder.Path, isDemo: false).Write(newSong, Song());
+
+        // A new instance is the next start of the app.
+        var found = new EditorBackups(folder.Path, isDemo: false).LeftOver();
+
+        Assert.Equal(2, found.Count);
+        var forSaved = found.Single(backup => backup.Info.SongPath == saved.SongPath);
+        Assert.EndsWith(".000002.gp", forSaved.FilePath);
+        Assert.Equal("Test Track 03.gp", forSaved.Info.Name);
+        Assert.Equal("abc123", found.Single(backup => backup.Info.SongPath.Length == 0).Info.NewSongId);
+    }
+
+    [Fact]
+    public void For_MatchesASongByItsPathNotByItsName()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var inOne = Saved(Path.Combine(folder.Path, "one"));
+        backups.Write(inOne, Song());
+
+        Assert.NotNull(backups.For(inOne.SongPath));
+        Assert.NotNull(backups.For(inOne.SongPath.ToUpperInvariant()));
+        Assert.Null(backups.For(Path.Combine(folder.Path, "two", "Test Track 03.gp")));
+    }
+
+    [Fact]
+    public void LeftOver_IgnoresAnInfoFileThatIsDamaged()
+    {
+        using var folder = new TempFolder("backup");
+        File.WriteAllText(Path.Combine(folder.Path, "Broken-00000000.song"), "{ not json");
+        File.WriteAllText(Path.Combine(folder.Path, "Empty-00000000.song"), "null");
+
+        Assert.Empty(new EditorBackups(folder.Path, isDemo: false).LeftOver());
+    }
+
+    [Fact]
+    public void Restore_OpensTheCopyAsTheSongWithItsOwnFileAndPlace()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        string songsFolder = Path.Combine(folder.Path, "songs");
+        var saved = Saved(songsFolder);
+        backups.Write(saved, Song());
+
+        var result = EditorBackups.Restore(backups.LeftOver().Single(), songsFolder, Path.Combine(folder.Path, "save"));
+
+        Assert.NotNull(result.Song);
+        Assert.Equal(saved.SongPath, result.Song.FilePath);
+        Assert.Equal(SongPlace.SongsFolder, result.Song.Place);
+        Assert.Single(result.Song.Score.Tracks);
+    }
+
+    [Fact]
+    public void Restore_OfANewSongHasNoFileYet()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        backups.Write(new BackupInfo("", "abc123", "Untitled"), Song());
+
+        var result = EditorBackups.Restore(backups.LeftOver().Single(), "", "");
+
+        Assert.Equal("", result.Song!.FilePath);
+        Assert.Equal(SongPlace.New, result.Song.Place);
+    }
+
+    [Fact]
+    public void Demo_WritesNoCopyAndOffersNone()
+    {
+        using var folder = new TempFolder("backup");
+        new EditorBackups(folder.Path, isDemo: false).Write(Saved(folder.Path), Song());
+        var demo = new EditorBackups(Path.Combine(folder.Path, "demo"), isDemo: true);
+
+        Assert.Equal("", demo.Write(Saved(folder.Path), Song()));
+
+        Assert.False(Directory.Exists(Path.Combine(folder.Path, "demo")));
+        Assert.Empty(new EditorBackups(folder.Path, isDemo: true).LeftOver());
+    }
+
+    [Fact]
+    public void Write_ReportsAFolderThatCannotBeMadeAndNeverThrows()
+    {
+        using var folder = new TempFolder("backup");
+        string blocker = Path.Combine(folder.Path, "file");
+        File.WriteAllText(blocker, "x");
+
+        string problem = new EditorBackups(Path.Combine(blocker, "inside"), isDemo: false).Write(Saved(folder.Path), Song());
+
+        Assert.StartsWith("The backup copy could not be written", problem);
+    }
+
+    [Fact]
+    public void IsDue_NeedsUnsavedChangesThatNoCopyHoldsYetAndNeverInTheDemo()
+    {
+        Assert.True(EditorBackups.IsDue(demoEdition: false, hasUnsavedChanges: true, changedSinceBackup: true));
+        Assert.False(EditorBackups.IsDue(false, hasUnsavedChanges: false, changedSinceBackup: true));
+        Assert.False(EditorBackups.IsDue(false, hasUnsavedChanges: true, changedSinceBackup: false));
+        Assert.False(EditorBackups.IsDue(demoEdition: true, true, true));
+    }
+
+    [Theory]
+    [InlineData(-3, 1)]
+    [InlineData(0, 1)]
+    [InlineData(5, 5)]
+    [InlineData(30, 30)]
+    [InlineData(500, 30)]
+    public void IntervalFor_StaysBetweenOneAndThirtyMinutes(int minutes, int expected) =>
+        Assert.Equal(TimeSpan.FromMinutes(expected), EditorBackups.IntervalFor(minutes));
+
+    [Fact]
+    public void RestoreQuestion_NamesTheFile() =>
+        Assert.StartsWith("Restore the unsaved changes of Test Track 03.gp?", EditorBackups.RestoreQuestion("Test Track 03.gp"));
+
+    [Fact]
+    public void MarkUnsaved_ShowsTheSongAsChangedUntilItIsSaved()
+    {
+        var history = new EditHistory(Song());
+        Assert.False(history.IsModified);
+
+        history.MarkUnsaved();
+        Assert.True(history.IsModified);
+
+        history.MarkSaved();
+        Assert.False(history.IsModified);
+    }
+
+    [Fact]
+    public void RenameAndDelete_DropTheCopiesOfTheSong()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(Path.Combine(folder.Path, "backups"), isDemo: false);
+        string songFile = Path.Combine(folder.Path, "Song.gp");
+        File.WriteAllText(songFile, "song");
+        backups.Write(Saved(folder.Path, "Song.gp"), Song());
+        var files = new SongFiles(path => { File.Delete(path); return ""; }, _ => true, false);
+        var actions = new EditorFileActions(new AnsweringQuestions(), files, _ => true, false, backups);
+
+        var outcome = actions.Delete(songFile, "");
+
+        Assert.Equal(FileOutcomeKind.Deleted, outcome.Kind);
+        Assert.Empty(backups.LeftOver());
+    }
+
+    [Fact]
+    public void Write_ABigSongIsFastEnoughToDoWhileTheWindowWaits()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 " + string.Concat(Enumerable.Repeat(LongSongBar, LongSongBars)));
+        backups.Write(Saved(folder.Path), score);
+
+        var clock = Stopwatch.StartNew();
+        string problem = backups.Write(Saved(folder.Path), score);
+        clock.Stop();
+
+        output.WriteLine($"Backup of {score.MasterBars.Count} bars: {clock.ElapsedMilliseconds} ms");
+        Assert.Equal("", problem);
+        Assert.Equal(LongSongBars, score.MasterBars.Count);
+        Assert.True(clock.ElapsedMilliseconds < SlowestWriteMilliseconds, $"{clock.ElapsedMilliseconds} ms");
+    }
+
+    private sealed class AnsweringQuestions : IFileQuestions
+    {
+        public string? AskName(string question, string currentName, Func<string, string> check) => currentName;
+
+        public bool Confirm(string question, string actionText) => true;
+
+        public bool LeaveOpenSong() => true;
+    }
+}

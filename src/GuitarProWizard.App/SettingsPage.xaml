@@ -144,6 +144,12 @@
                   <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}" />
                 </DockPanel>
               </app:SettingRow>
+
+              <TextBlock Text="Editor backups" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Minutes between backups" Description="A song with unsaved changes is copied this often (1 to 30 minutes). After a crash you can get the changes back."
+                              IsEnabled="{Binding Settings.KeepsBackups}" Reason="{Binding Settings.Texts.BackupReason}" Error="{Binding Errors[Output.BackupMinutes]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Output.BackupMinutes" Text="{Binding Settings.BackupMinutes, UpdateSourceTrigger=PropertyChanged}" />
+              </app:SettingRow>
               </StackPanel>
             </Grid>
           </ScrollViewer>

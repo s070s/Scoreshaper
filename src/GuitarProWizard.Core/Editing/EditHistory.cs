@@ -35,6 +35,14 @@ public sealed class EditHistory(Score score)
         Changed?.Invoke();
     }
 
+    /// <summary>The song was opened from a backup copy: it differs from its file, whatever is undone, until it is saved.</summary>
+    public void MarkUnsaved()
+    {
+        savedSteps = -1;
+        savedLastCommand = null;
+        Changed?.Invoke();
+    }
+
     /// <summary>"Undo Set fret 5" for the next undo, or "" when there is nothing to undo.</summary>
     public string UndoText => undoList.Count == 0 ? "" : $"Undo {undoList[^1].Description}";
 

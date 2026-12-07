@@ -66,6 +66,14 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
+        ContentRendered += OnFirstRendered;
+    }
+
+    /// <summary>Once the window is on screen: offers the backup copies a crash left behind (a question needs a window to sit on).</summary>
+    private void OnFirstRendered(object? sender, EventArgs eventArgs)
+    {
+        ContentRendered -= OnFirstRendered;
+        viewModel.OfferBackups();
     }
 
     /// <summary>The window is sized and placed here, once it exists and before it is shown (see WindowPlacementKeeper).</summary>

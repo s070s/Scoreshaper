@@ -110,6 +110,15 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>At the start: asks about the backup copies a crash left behind; a restored song is shown in the Editor.</summary>
+    public void OfferBackups()
+    {
+        if (Editor.OfferLeftOverBackups())
+        {
+            ShowArea(AppArea.Editor);
+        }
+    }
+
     private void ShowArea(AppArea area)
     {
         if (!CanLeaveEditorFor(area))

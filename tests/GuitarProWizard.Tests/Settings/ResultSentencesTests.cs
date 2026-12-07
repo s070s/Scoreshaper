@@ -92,4 +92,14 @@ public class ResultSentencesTests
         Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings()));
         Assert.Equal("only songs that match the filters are processed.", ResultSentences.Library(new LibrarySettings { Tunings = "Drop D" }));
     }
+
+    [Fact]
+    public void Backups_SayHowOftenAndThatTheDemoKeepsNone()
+    {
+        var output = new OutputSettings { BackupMinutes = 5 };
+
+        Assert.Equal("A song you changed in the Editor and have not saved is copied every 5 minutes; the last 3 copies are kept until you save or close it.", ResultSentences.Backups(output, isDemo: false));
+        Assert.Contains("every 1 minute;", ResultSentences.Backups(new OutputSettings { BackupMinutes = 1 }, isDemo: false));
+        Assert.Equal("The Demo editor does not save, so it keeps no backup copies.", ResultSentences.Backups(output, isDemo: true));
+    }
 }

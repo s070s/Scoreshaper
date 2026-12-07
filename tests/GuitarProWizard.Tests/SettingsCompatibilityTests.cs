@@ -281,4 +281,15 @@ public class SettingsCompatibilityTests
         Assert.Equal(["Keep"], new SettingsStore(temp.Path).LoadUserPresets().Keys);
         Assert.False(store.DeleteUserPreset("Drop"));
     }
+
+    [Fact]
+    public void SettingsFile_WithoutBackupMinutes_GetsFiveAndKeepsAChosenNumber()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Output\": { \"FolderPerSong\": false } }");
+        Assert.Equal(5, new SettingsStore(temp.Path).LoadLast().Output.BackupMinutes);
+
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Output\": { \"BackupMinutes\": 12 } }");
+        Assert.Equal(12, new SettingsStore(temp.Path).LoadLast().Output.BackupMinutes);
+    }
 }

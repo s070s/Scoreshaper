@@ -25,8 +25,10 @@ public sealed record FileOutcome(FileOutcomeKind Kind, string Message = "", stri
 /// <summary>
 /// Rename, Delete and Show in folder for a song of the files panel (ED-FILES): the words of the questions, the order of asking and what
 /// the Editor must do afterwards. Nothing changes before the musician said yes; <see cref="SongFiles"/> does the change and the Recycle Bin move.
+/// A renamed or deleted song loses its backup copies (<paramref name="backups"/>; none in tests that do not look at them).
 /// </summary>
-public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songFiles = null, Func<string, bool>? hasRecycleBin = null, bool? isDemo = null)
+public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songFiles = null, Func<string, bool>? hasRecycleBin = null, bool? isDemo = null,
+    EditorBackups? backups = null)
 {
     private readonly SongFiles files = songFiles ?? new SongFiles();
     private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
@@ -96,9 +98,14 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         // The question said "for good" on a drive without a Recycle Bin, so the Replace answer is that agreement.
         var change = files.Rename(path, typedName, new FileAnswers(ReplaceExisting: replaces, ConfirmedForGood: !hasBin));
-        return change.Problem.Length > 0
-            ? new FileOutcome(FileOutcomeKind.Failed, change.Problem)
-            : new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong);
+        if (change.Problem.Length > 0)
+        {
+            return new FileOutcome(FileOutcomeKind.Failed, change.Problem);
+        }
+
+        // Backup copies are named after the old path, so they would never be found again.
+        backups?.RemoveFor(path);
+        return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong);
     }
 
     /// <summary>Delete: asks, asks about unsaved changes of the open song, then moves the file to the Recycle Bin (for good only on a drive without one).</summary>
@@ -127,9 +134,13 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         }
 
         string problem = files.Delete(path, new FileAnswers(ConfirmedForGood: !hasBin));
-        return problem.Length > 0
-            ? new FileOutcome(FileOutcomeKind.Failed, problem)
-            : new FileOutcome(FileOutcomeKind.Deleted, DeletedLine(path, hasBin), OpenSongAffected: affectsOpenSong);
+        if (problem.Length > 0)
+        {
+            return new FileOutcome(FileOutcomeKind.Failed, problem);
+        }
+
+        backups?.RemoveFor(path);
+        return new FileOutcome(FileOutcomeKind.Deleted, DeletedLine(path, hasBin), OpenSongAffected: affectsOpenSong);
     }
 
     /// <summary>The Recent and Pinned lists after the outcome: a renamed song under its new name, a deleted one gone.</summary>

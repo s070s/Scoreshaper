@@ -248,4 +248,30 @@ public sealed class SettingsValidatorTests : IDisposable
 
         Assert.Contains("Library.MaximumLevel", fields);
     }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(30, false)]
+    [InlineData(0, true)]
+    [InlineData(31, true)]
+    public void BackupMinutes_MustBeFromOneToThirty(int minutes, bool isRejected)
+    {
+        var settings = SettingsWith(inputFolder: "", outputFolder: "");
+        settings.Output.BackupMinutes = minutes;
+
+        var fields = SettingsValidator.Validate(settings, checkFolders: false).Select(problem => problem.Field).ToList();
+
+        Assert.Equal(isRejected, fields.Contains("Output.BackupMinutes"));
+        Assert.Equal("Please type a whole number from 1 to 30.", SettingsValidator.UnreadableNumberProblem("Output.BackupMinutes")!.Message);
+    }
+
+    [Fact]
+    public void EveryPreset_StartsWithTheFiveMinuteBackup()
+    {
+        // "Reset to the preset" loads the preset's settings, so this is the value it goes back to.
+        foreach (string name in BuiltInPresets.Names)
+        {
+            Assert.Equal(5, BuiltInPresets.Create(name).Output.BackupMinutes);
+        }
+    }
 }

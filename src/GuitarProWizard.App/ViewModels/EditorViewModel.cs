@@ -29,6 +29,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
+    private readonly Func<int> backupMinutes;
     private EditorScreen? screen;
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
@@ -47,11 +48,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <param name="editorSettings">The recent and pinned songs (a function, because choosing a preset replaces the settings object).</param>
     /// <param name="saveSettings">Saves the settings, so the recent list is there at the next start.</param>
-    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings)
+    /// <param name="backupMinutes">The minutes between backup copies of unsaved changes (a function, because the setting can change while a song is open).</param>
+    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings, Func<int> backupMinutes)
     {
         this.folders = folders;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
+        this.backupMinutes = backupMinutes;
+        backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position));
@@ -96,6 +100,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         App.ScoreColoursChanged -= OnScoreColoursChanged;
+        ForgetBackups();
         playTimer.Stop();
         player.Dispose();
         entryPlayer.Dispose();
@@ -577,6 +582,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ForgetBackups();
         StopSound();
         transport?.Dispose();
         transport = null;
@@ -697,7 +703,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var (songsFolder, saveFolder) = folders();
-        Show(EditorSongs.Open(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)));
+        var result = EditorSongs.Open(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+        if (result.Song is null && OfferBackupFor(path))
+        {
+            return;
+        }
+
+        Show(result);
     }
 
     /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
@@ -781,6 +793,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             Files.ShowRecent();
         }
 
+        ForgetBackups();
+        newSongId = Guid.NewGuid().ToString("N");
         StopSound();
         transport?.Dispose();
         screen?.Dispose();
@@ -816,6 +830,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowsSidePanel));
         RefreshSaveState();
         Redraw();
+        StartBackups();
     }
 
     private void OnTrackShownChanged(TrackChoice changed)
@@ -1101,6 +1116,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         if (!isCopy)
         {
+            // The copies of the new song (named by its id) and any of the file saved over go; the saved file has everything.
+            RemoveBackups();
+            backups.RemoveFor(path);
             var (songsFolder, saveFolder) = folders();
             openSong = SongSaver.MovedTo(openSong!, path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
             FileLocation = PlaceName(openSong.Place);

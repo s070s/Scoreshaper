@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -278,6 +279,8 @@ public sealed class OutputSettings
     public bool FolderPerInstrument { get; set; }
     public string FileNameTemplate { get; set; } = "{song} - {part:00} - {section}";
     public ExistingFileMode IfFileExists { get; set; } = ExistingFileMode.Skip;
+    /// <summary>The Editor keeps a backup copy of a song with unsaved changes every this many minutes (1 to 30). Old settings files have none and load 5.</summary>
+    public int BackupMinutes { get; set; } = EditorBackups.DefaultMinutes;
 }
 
 /// <summary>

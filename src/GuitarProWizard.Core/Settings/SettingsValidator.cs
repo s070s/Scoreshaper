@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -36,6 +37,7 @@ public static class SettingsValidator
         CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
         CheckNumber(problems, "Sheets.BarsPerLine", settings.Sheets.BarsPerLine);
+        CheckNumber(problems, "Output.BackupMinutes", settings.Output.BackupMinutes);
         return problems;
     }
 
@@ -267,6 +269,7 @@ public static class SettingsValidator
         ["Duplicates.CopiesToKeep"] = new("Repeats to keep", 1, 99),
         ["Pitch.Semitones"] = new("Semitones", -MostSemitones, MostSemitones),
         ["Sheets.BarsPerLine"] = new("Bars per line", 0, SheetRules.MostBarsPerLine),
+        ["Output.BackupMinutes"] = new("Minutes between backups", EditorBackups.LeastMinutes, EditorBackups.MostMinutes),
         ["Library.MinimumTempo"] = new("Lowest tempo", 0, FastestTempo),
         ["Library.MaximumTempo"] = new("Highest tempo", 0, FastestTempo),
         // 0 = any level, like the tempo boxes.

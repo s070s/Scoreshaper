@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.Core.Settings;
@@ -19,6 +20,17 @@ public static class ResultSentences
 
         string where = input.IncludeSubfolders ? "in the songs folder and the folders inside it" : "in the songs folder only";
         return $"{kinds} songs {where} are read. They are only read, never changed.";
+    }
+
+    /// <summary>What the backup interval does; the Demo editor never saves, so it keeps no copies.</summary>
+    public static string Backups(OutputSettings output, bool isDemo)
+    {
+        if (isDemo)
+        {
+            return "The Demo editor does not save, so it keeps no backup copies.";
+        }
+
+        return $"A song you changed in the Editor and have not saved is copied every {Count(output.BackupMinutes, "minute")}; the last {EditorBackups.KeepPerSong} copies are kept until you save or close it.";
     }
 
     public static string Split(SplitSettings split)
