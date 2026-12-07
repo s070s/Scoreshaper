@@ -223,8 +223,8 @@
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="Scroll with the play line again." />
         </WrapPanel>
-        <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
-        <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
+        <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
+        <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
         <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
                  ToolTip="{local:KeyText Text='Where typing goes; a click on a note on the staff switches to Staff', Editor=SwitchStaff}">
           <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
@@ -353,7 +353,7 @@
             </DockPanel>
             <TextBlock Text="{Binding DataContext.HeardText, ElementName=EditorRoot}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6"
                        Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}" />
-            <ItemsControl ItemsSource="{Binding NoteFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <ItemsControl ItemsSource="{Binding NoteFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
                       AutomationProperties.Name="Keep" ToolTip="This note is right as it is." />
@@ -361,12 +361,12 @@
                       ToolTip="This note is wrong: take it out of the song." />
             </StackPanel>
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />
-            <ItemsControl ItemsSource="{Binding TrackFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <ItemsControl ItemsSource="{Binding TrackFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Text="{Binding BarText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" AutomationProperties.Name="Bar number" />
               <TextBlock Text="Bar" Style="{StaticResource SectionTitle}" />
             </DockPanel>
-            <ItemsControl ItemsSource="{Binding BarFields}" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <ItemsControl ItemsSource="{Binding BarFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
               <Button Content="Previous bar" Command="{Binding PreviousBarCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous bar" ToolTip="Go to the bar before." />
               <Button Content="Next bar" Command="{Binding NextBarCommand}" AutomationProperties.Name="Next bar" ToolTip="Go to the bar after." />
