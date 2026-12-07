@@ -1,0 +1,134 @@
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>SS-AU-SAVE: songs made from audio are saved in "From audio" with their check entry, within the Demo limit.</summary>
+public sealed class AudioSongSaverTests : IDisposable
+{
+    private const string AudioFolderName = "From audio";
+    private const int DemoLimit = 10;
+    private const int UnsureNoteCount = 2;
+
+    private readonly TempFolder temp = new("audio-save");
+
+    public void Dispose() => temp.Dispose();
+
+    private string AudioFolder => Path.Combine(temp.Path, AudioFolderName);
+
+    private static NoteMark Mark(int bar, bool sure) =>
+        new(Track: 0, bar, TickInBar: 960, Pitch: 40 + bar, String: 3, sure, HeardAsPitch: 52 + bar, AfterBend: false);
+
+    private static AudioSong SongWithUnsureNotes(int unsureNotes) => new(
+        TestSongs.FromBarFrets(0, 1, 2),
+        [Mark(0, sure: true), .. Enumerable.Range(1, unsureNotes).Select(bar => Mark(bar, sure: false))],
+        KeyResult.NoNotes);
+
+    [Fact]
+    public void Save_MakesTheFolderAndNamesTheSongAfterTheSoundFile()
+    {
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "C:\\music\\My Riff.wav");
+
+        Assert.True(result.Saved);
+        Assert.Equal(Path.Combine(AudioFolder, "My Riff.gp"), result.Path);
+        Assert.True(File.Exists(result.Path));
+    }
+
+    [Fact]
+    public void Save_SameNameTwice_AddsANumber()
+    {
+        var saver = new AudioSongSaver(temp.Path);
+        var first = saver.Save(SongWithUnsureNotes(0), "riff.wav");
+        var second = saver.Save(SongWithUnsureNotes(0), "riff.mp3");
+        var later = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.Equal(Path.Combine(AudioFolder, "riff.gp"), first.Path);
+        Assert.Equal(Path.Combine(AudioFolder, "riff (2).gp"), second.Path);
+        Assert.Equal(Path.Combine(AudioFolder, "riff (3).gp"), later.Path);
+    }
+
+    [Fact]
+    public void Save_ReservedWindowsName_IsMadeSafe()
+    {
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "NUL.wav");
+
+        Assert.True(result.Saved);
+        Assert.Equal("_NUL.gp", Path.GetFileName(result.Path));
+    }
+
+    [Fact]
+    public void Save_UnsureNotes_AreInTheCheckEntryAndTheRunRuleSkipsTheSong()
+    {
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(UnsureNoteCount), "riff.wav");
+
+        var check = AudioCheckFile.Read(result.Path);
+        Assert.NotNull(check);
+        Assert.False(check.Checked);
+        Assert.Equal(UnsureNoteCount, check.UnsureNotes.Count);
+        Assert.Equal($"{AudioCheckFile.NeedsCheckingStart}{UnsureNoteCount} notes", AudioCheckFile.SkipReason(result.Path));
+    }
+
+    [Fact]
+    public void Save_NoUnsureNotes_IsCheckedAndEntersRuns()
+    {
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.True(AudioCheckFile.Read(result.Path)?.Checked);
+        Assert.Equal("", AudioCheckFile.SkipReason(result.Path));
+    }
+
+    [Fact]
+    public void Save_PastTheDemoLimit_GivesTheLimitMessageAndWritesNothing()
+    {
+        var saver = new AudioSongSaver(temp.Path, DemoLimit);
+        for (int number = 1; number <= DemoLimit; number++)
+        {
+            Assert.True(saver.Save(SongWithUnsureNotes(0), $"song {number}.wav").Saved);
+        }
+
+        var eleventh = saver.Save(SongWithUnsureNotes(0), "song 11.wav");
+
+        Assert.False(eleventh.Saved);
+        Assert.Equal(BatchProcessor.OverTheLimitReason(DemoLimit), eleventh.Problem);
+        Assert.False(File.Exists(Path.Combine(AudioFolder, "song 11.gp")));
+        Assert.Equal(DemoLimit, Directory.GetFiles(AudioFolder).Length);
+    }
+
+    [Fact]
+    public void Save_CannotWrite_GivesOneSentenceAndLeavesNoHalfFile()
+    {
+        // A folder where the temporary file belongs: Windows refuses to write there, as it does for a read-only folder.
+        Directory.CreateDirectory(Path.Combine(AudioFolder, "riff.gp" + SafeFile.TemporaryEnding));
+
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.False(result.Saved);
+        Assert.Contains("Nothing was saved", result.Problem);
+        Assert.False(File.Exists(Path.Combine(AudioFolder, "riff.gp")));
+    }
+
+    [Fact]
+    public void Save_FolderNameTakenByAFile_GivesOneSentence()
+    {
+        File.WriteAllText(AudioFolder, "not a folder");
+
+        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.False(result.Saved);
+        Assert.Contains("could not be saved", result.Problem);
+    }
+
+    [Fact]
+    public void Save_PathTooLong_GivesTheSharedSentence()
+    {
+        string deepFolder = Path.Combine(temp.Path, new string('a', 120), new string('b', 120));
+
+        var result = new AudioSongSaver(deepFolder).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.False(result.Saved);
+        Assert.Contains("longer than", result.Problem);
+        Assert.False(Directory.Exists(deepFolder));
+    }
+}

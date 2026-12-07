@@ -147,7 +147,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
     }
 
-    private static string WriteProblem(Exception error, string targetPath)
+    internal static string WriteProblem(Exception error, string targetPath)
     {
         int code = error.HResult & 0xFFFF;
         if (code is DiskFullCode or HandleDiskFullCode)

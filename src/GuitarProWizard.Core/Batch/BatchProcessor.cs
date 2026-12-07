@@ -23,6 +23,9 @@ public sealed class BatchProcessor
     /// <summary>The start of the reason of a song left out by the Demo's limit; the results card recognises the song by it.</summary>
     public const string OverTheLimitStart = "Over the Demo limit";
 
+    /// <summary>The reason a song past the Demo limit gets (the audio step uses it too).</summary>
+    public static string OverTheLimitReason(int limit) => $"{OverTheLimitStart}: Process saves {limit} songs per run.";
+
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
 
@@ -205,8 +208,6 @@ public sealed class BatchProcessor
         private static bool UsesUpTheLimit(FileReport report) =>
             report.Status == FileStatus.Success
             || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
-
-        private static string OverTheLimitReason(int limit) => $"{OverTheLimitStart}: Process saves {limit} songs per run.";
 
         private void LeaveOutSongs(List<int> leftOut, int limit)
         {
