@@ -52,6 +52,15 @@ public class RunInfoTextsTests
     }
 
     [Fact]
+    public void ExpectedLine_TheDefaultSpeedFitsAReleaseRunOfTwelveSmallSongs()
+    {
+        // 12 generated songs of about 42 KB (505,632 bytes in all) took 4.1 to 4.3 s in a Release run on this PC (SS-V2-CHECK-SPEED).
+        long[] twelveSongs = Enumerable.Repeat(42_136L, 12).ToArray();
+
+        Assert.Equal("About 5 seconds for 12 songs on this PC", RunInfoTexts.ExpectedLine(twelveSongs, RunInfoTexts.DefaultWorkPerSecond, null));
+    }
+
+    [Fact]
     public void ExpectedLine_IsEmptyWithNothingToMake()
     {
         Assert.Equal("", RunInfoTexts.ExpectedLine([], SongSize, null));

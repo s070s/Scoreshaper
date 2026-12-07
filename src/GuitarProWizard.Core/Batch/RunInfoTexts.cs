@@ -8,9 +8,11 @@ public static class RunInfoTexts
 {
     /// <summary>
     /// Work (song file bytes, as TimeEstimator.WorkPerFile counts them) this PC is assumed to do per second until a run has
-    /// measured its real speed.
+    /// measured its real speed. Measured in a Release build with the first-use settings over 12 generated songs of about 42 KB
+    /// (4.1 to 4.3 s on 4 to 6 cores, 118,000 to 123,000 a second); 20 songs of 42 to 360 KB ran at about 207,000 a second, so a
+    /// library of bigger songs finishes sooner than this says.
     /// </summary>
-    public const double DefaultWorkPerSecond = 75_000;
+    public const double DefaultWorkPerSecond = 120_000;
 
     // The expected time is a guess, so it is said in round numbers: 5 seconds, then whole minutes, then 5 minutes.
     private const int SecondsStep = 5;
