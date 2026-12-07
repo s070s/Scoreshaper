@@ -205,7 +205,7 @@ written C/Am or C-Am. A tuning that no song has is named in a notice, with the t
 
 ## The results
 
-- One card holds the results. While a run goes on it says "Making files… song 15 of 40" with a progress bar, and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says about how long it will take on this PC; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the chips below it count the same songs. A notice above the card says what needs attention and has the button that fixes it:
   **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").

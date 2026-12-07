@@ -117,6 +117,40 @@ public class TimeEstimatorTests
         Assert.Equal("45 s", TimeEstimator.FormatDuration(TimeSpan.FromSeconds(45)));
     }
 
+    [Theory]
+    [InlineData(2, "A few seconds")]
+    [InlineData(12, "About 12 seconds")]
+    [InlineData(59.6, "About 1 minute")]
+    [InlineData(60, "About 1 minute")]
+    [InlineData(150, "About 3 minutes")]
+    [InlineData(3600, "About 1 hour")]
+    [InlineData(4500, "About 1 hour 15 minutes")]
+    [InlineData(-5, "A few seconds")]
+    public void AboutText_IsPlainWords(double seconds, string expected)
+    {
+        Assert.Equal(expected, TimeEstimator.AboutText(TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Fact]
+    public void AverageSpeed_IsWorkDonePerSecond()
+    {
+        var clock = new FakeClock();
+        var estimator = new TimeEstimator(1000, () => clock.Now);
+        Assert.Null(estimator.AverageSpeed());
+
+        clock.Now = TimeSpan.FromSeconds(20);
+        estimator.FinishFile(0, 500);
+
+        Assert.Equal(25, estimator.AverageSpeed()!.Value, 6);
+    }
+
+    [Fact]
+    public void TimeLeftText_SaysEstimatingWithoutATime()
+    {
+        Assert.Equal(TimeEstimator.EstimatingText, TimeEstimator.TimeLeftText(null));
+        Assert.Equal("about 45 s left", TimeEstimator.TimeLeftText(TimeSpan.FromSeconds(45)));
+    }
+
     [Fact]
     public void WorkPerFile_CapsOneGiantFile()
     {

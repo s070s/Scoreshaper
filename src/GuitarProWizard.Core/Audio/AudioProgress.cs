@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Batch;
+
 namespace GuitarProWizard.Core.Audio;
 
 public enum AudioStepState { Waiting, Working, Done }
@@ -24,7 +26,6 @@ public sealed record StepRow(string Name, AudioStepState State, string TimeText,
 /// </summary>
 public sealed class AudioProgress
 {
-    private const int ShortWaitSeconds = 5;
     private const int FullPercent = 100;
 
     private readonly List<StepRow> rows;
@@ -101,14 +102,7 @@ public sealed class AudioProgress
             return "";
         }
 
-        if (left.TotalSeconds < ShortWaitSeconds)
-        {
-            return "A few seconds left";
-        }
-
-        return left.TotalSeconds < 60
-            ? $"About {Math.Round(left.TotalSeconds, MidpointRounding.AwayFromZero)} seconds left"
-            : $"About {Math.Round(left.TotalMinutes, MidpointRounding.AwayFromZero)} minutes left";
+        return $"{TimeEstimator.AboutText(left)} left";
     }
 
     private static string ElapsedText(TimeSpan elapsed) =>

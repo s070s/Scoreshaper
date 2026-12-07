@@ -16,7 +16,8 @@ public sealed record BatchProgress(
     string? LogLine,
     bool IsStopping,
     FileStatus? FinishedFileStatus = null,
-    FileReport? FinishedFile = null);
+    FileReport? FinishedFile = null,
+    TimeSpan? TimeLeft = null);
 
 /// <summary>One output part (one report.csv row; one preview row).</summary>
 public sealed class PartReport
@@ -201,6 +202,8 @@ public sealed class BatchResult
     public int Cancelled { get; set; }
     public bool WasCancelled { get; set; }
     public TimeSpan Elapsed { get; set; }
+    /// <summary>Song work done per second in this run (see TimeEstimator.AverageSpeed); null when nothing was done.</summary>
+    public double? WorkPerSecond { get; set; }
     /// <summary>Folder with report.csv and log.txt ("" for Preview or when the report could not be saved).</summary>
     public string ReportFolder { get; set; } = "";
     /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>

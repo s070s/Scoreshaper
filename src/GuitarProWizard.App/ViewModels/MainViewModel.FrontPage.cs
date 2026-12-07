@@ -276,6 +276,26 @@ public sealed partial class MainViewModel
 
     private bool songsFolderIsFine;
     private bool saveFolderIsFine;
+    private bool isReadyToRun;
+
+    /// <summary>"About 2 minutes for 40 songs on this PC" in the action bar while Preview and Process are ready; "" otherwise.</summary>
+    [ObservableProperty]
+    private string expectedTimeText = "";
+
+    /// <summary>"Demo: 10 songs saved per run." under the drop zone in the Demo, "" in the full version.</summary>
+    public string DemoLimitText => ProductInfo.SongsPerRunLimit is int limit ? RunInfoTexts.DemoLimitLine(limit) : "";
+
+    /// <summary>The sizes of the songs the last look found, in the order of their names; empty while not known or for a very large folder.</summary>
+    private long[] songSizes = [];
+
+    /// <summary>Song work per second: the assumed speed of a PC until a finished run has measured this one.</summary>
+    private double workPerSecond = RunInfoTexts.DefaultWorkPerSecond;
+
+    private void ShowExpectedTime()
+    {
+        bool canSay = isReadyToRun && !IsRunning && !IsWatching && songsFound > 0;
+        ExpectedTimeText = canSay ? RunInfoTexts.ExpectedLine(songSizes, workPerSecond, ProductInfo.SongsPerRunLimit) : "";
+    }
 
     /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
     private int songsFound = -1;
@@ -289,6 +309,8 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasSongsFolder));
         OnPropertyChanged(nameof(HasNoSongsFolder));
         ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? $"Not ready yet: {problems[0].Message}" : ChooseSongsCaption;
+        isReadyToRun = problems.Count == 0;
+        ShowExpectedTime();
     }
 
     /// <summary>The first step is done when the folder is fine and the look did not find it empty.</summary>
@@ -336,6 +358,8 @@ public sealed partial class MainViewModel
 
         songCountKey = key;
         songsFound = -1;
+        songSizes = [];
+        ShowExpectedTime();
         songCounting?.Cancel();
         songCounting = null;
         if (!Directory.Exists(current.Input.InputFolder))
@@ -356,13 +380,15 @@ public sealed partial class MainViewModel
         try
         {
             await Task.Delay(SongCountDelay, stop);
-            (int songs, string text, string shortText) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
+            (int songs, string text, string shortText, long[] sizes) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
             if (!stop.IsCancellationRequested)
             {
                 songsFound = songs;
+                songSizes = sizes;
                 SongCountText = text;
                 SongCountShortText = shortText;
                 ShowStepCircles();
+                ShowExpectedTime();
             }
         }
         catch (OperationCanceledException)
@@ -377,23 +403,37 @@ public sealed partial class MainViewModel
         }
     }
 
-    private static (int Songs, string Text, string ShortText) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
+    private static (int Songs, string Text, string ShortText, long[] Sizes) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
     {
         var notRead = new SkippedFiles();
-        int songs = SourceScanner.Scan(input, saveFolder, null, notRead, MostSongsCounted + 1, stop).Count;
+        List<string> files = SourceScanner.Scan(input, saveFolder, null, notRead, MostSongsCounted + 1, stop);
+        int songs = files.Count;
         if (songs == 0)
         {
-            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0), "No songs found");
+            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0), "No songs found", []);
         }
 
         if (songs > MostSongsCounted)
         {
             string many = "More than 10,000 songs found";
-            return (songs, many, many);
+            return (songs, many, many, []);
         }
 
         string found = songs == 1 ? "1 song found" : $"{songs} songs found";
-        return (songs, found, found);
+        return (songs, found, found, files.Order(StringComparer.OrdinalIgnoreCase).Select(SizeOf).ToArray());
+    }
+
+    /// <summary>The size of a song file; a file that cannot be read counts as the smallest size, since the look must not fail for it.</summary>
+    private static long SizeOf(string file)
+    {
+        try
+        {
+            return new FileInfo(file).Length;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return 1;
+        }
     }
 
     // ----- The preset list with its search box and quick choices -----

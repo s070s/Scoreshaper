@@ -118,11 +118,49 @@ public sealed class TimeEstimator
         }
     }
 
-    public string TimeLeftText()
+    public string TimeLeftText() => TimeLeftText(EstimateTimeLeft());
+
+    public static string TimeLeftText(TimeSpan? left) =>
+        left == null ? EstimatingText : $"about {FormatDuration(left.Value)} left";
+
+    /// <summary>Work done per second since the start, or null before anything is done. A finished run's value is the speed of this PC.</summary>
+    public double? AverageSpeed()
     {
-        var left = EstimateTimeLeft();
-        return left == null ? EstimatingText : $"about {FormatDuration(left.Value)} left";
+        lock (gate)
+        {
+            double done = DoneWork();
+            double seconds = clock().TotalSeconds;
+            return done > 0 && seconds > 0 ? done / seconds : null;
+        }
     }
+
+    private const int FewSeconds = 5;
+
+    /// <summary>"A few seconds", "About 12 seconds", "About 1 minute", "About 3 minutes", "About 1 hour 15 minutes": a time in plain words.</summary>
+    public static string AboutText(TimeSpan duration)
+    {
+        if (duration.TotalSeconds < FewSeconds)
+        {
+            return "A few seconds";
+        }
+
+        int seconds = (int)Math.Round(duration.TotalSeconds, MidpointRounding.AwayFromZero);
+        if (seconds < 60)
+        {
+            return $"About {seconds} seconds";
+        }
+
+        int minutes = (int)Math.Round(duration.TotalMinutes, MidpointRounding.AwayFromZero);
+        if (minutes < 60)
+        {
+            return $"About {Counted(minutes, "minute")}";
+        }
+
+        string hours = Counted(minutes / 60, "hour");
+        return minutes % 60 == 0 ? $"About {hours}" : $"About {hours} {Counted(minutes % 60, "minute")}";
+    }
+
+    private static string Counted(int number, string word) => $"{number} {word}{(number == 1 ? "" : "s")}";
 
     public static string FormatDuration(TimeSpan duration)
     {

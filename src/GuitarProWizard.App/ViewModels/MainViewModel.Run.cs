@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? cancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle), nameof(ShowDemoRun))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isRunning;
@@ -98,8 +98,19 @@ public sealed partial class MainViewModel
 
     public bool HasStopped => StoppedCount > 0;
 
+    /// <summary>The time left while a run goes on ("About 40 seconds left"); "" until the run has measured enough to say.</summary>
     [ObservableProperty]
     private string timeText = "";
+
+    /// <summary>The Demo's own count during a Process run ("Demo: 6 of 10 songs saved") and its bar; "" in the full version and in a Preview.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDemoRun))]
+    private string demoRunText = "";
+
+    [ObservableProperty]
+    private double demoRunPercent;
+
+    public bool ShowDemoRun => IsRunning && DemoRunText.Length > 0;
 
     /// <summary>The chip chosen above the table: all rows, only the failed ones or only the skipped ones (not saved, like the boxes before it).</summary>
     [ObservableProperty]
@@ -680,6 +691,7 @@ public sealed partial class MainViewModel
             lastFiles = result.Files;
             ShowResult(result, isCatalogRun);
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
+            RememberSpeed(result, previewOnly);
         }
         catch (OperationCanceledException)
         {
@@ -700,6 +712,7 @@ public sealed partial class MainViewModel
             cancellation = null;
             IsRunning = false;
             IsStopping = false;
+            ShowExpectedTime();
             ReleaseRunMemory();
         }
     }
@@ -721,7 +734,7 @@ public sealed partial class MainViewModel
         PlanText = "";
         RunSizeNotice = "";
         IsKeysViewOpen = false;
-        RunningTitle = RunningText(previewOnly, 0, 0);
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit);
         if (!keepLog)
         {
             LogLines.Clear();
@@ -737,7 +750,9 @@ public sealed partial class MainViewModel
         ResultsAreStale = false;
         FoundNoSongs = false;
         EmptyResultsText = FirstRunText;
-        TimeText = TimeEstimator.EstimatingText;
+        TimeText = "";
+        ExpectedTimeText = "";
+        ShowDemoCount(previewOnly, 0);
         IsStopping = false;
         IsRunning = true;
         HasRun = true;
@@ -761,14 +776,16 @@ public sealed partial class MainViewModel
     private void ShowProgress(BatchProgress progress, IReadOnlyList<ResultRow> finishedRows)
     {
         FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
-        RunningTitle = RunningText(DoneLabel == ReadyWord, progress.FilesDone, progress.FilesTotal);
+        bool previewOnly = DoneLabel == ReadyWord;
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, progress.FilesDone, progress.FilesTotal, progress.Successful, ProductInfo.SongsPerRunLimit);
+        ShowDemoCount(previewOnly, progress.Successful);
         ShowFinishedSongs(finishedRows);
         CurrentFile = progress.CurrentFile;
         SuccessfulCount = progress.Successful;
         FailedCount = progress.Failed;
         SkippedCount = progress.Skipped;
         ProgressPercent = progress.Fraction * PercentScale;
-        TimeText = $"Elapsed {FormatDuration(progress.Elapsed)} · {progress.TimeLeftText}";
+        TimeText = RunInfoTexts.TimeLeftLine(progress);
         if (progress.IsStopping)
         {
             IsStopping = true;
@@ -777,6 +794,36 @@ public sealed partial class MainViewModel
         if (progress.LogLine is not null)
         {
             AddLog(progress.LogLine);
+        }
+    }
+
+    private void ShowDemoCount(bool previewOnly, int saved)
+    {
+        if (ProductInfo.SongsPerRunLimit is not int limit || previewOnly)
+        {
+            DemoRunText = "";
+            DemoRunPercent = 0;
+            return;
+        }
+
+        DemoRunText = RunInfoTexts.DemoCountLine(saved, limit);
+        DemoRunPercent = Math.Min(saved, limit) * PercentScale / limit;
+    }
+
+    /// <summary>The songs a run must have made before its speed is taken as the speed of this PC.</summary>
+    private const int SongsToMeasureSpeed = 3;
+
+    /// <summary>
+    /// The speed of a finished Process run replaces the assumed one in "About 2 minutes for 40 songs on this PC". Only a clean run
+    /// counts: not stopped, no failed song, and no song skipped for another reason than the Demo limit (those finish at once).
+    /// </summary>
+    private void RememberSpeed(BatchResult result, bool previewOnly)
+    {
+        bool onlyDemoSkips = SkipKinds.Count(result.Files).All(reason => reason.Kind == SkipKind.DemoLimit);
+        bool isCleanRun = !previewOnly && !result.WasCancelled && result.Failed == 0 && onlyDemoSkips && result.Successful >= SongsToMeasureSpeed;
+        if (isCleanRun && result.WorkPerSecond is double speed)
+        {
+            workPerSecond = speed;
         }
     }
 
@@ -838,17 +885,6 @@ public sealed partial class MainViewModel
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
         AddSummaryToLog(result);
         RefreshDragHints(true);
-    }
-
-    /// <summary>"Making files… song 15 of 40" while Process runs, "Making the plan… song 15 of 40" while Preview does.</summary>
-    private static string RunningText(bool previewOnly, int done, int total)
-    {
-        if (total == 0)
-        {
-            return "Starting…";
-        }
-
-        return $"{(previewOnly ? "Making the plan" : "Making files")}… song {done} of {total}";
     }
 
     /// <summary>The text of the card while a run goes on.</summary>

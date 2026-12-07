@@ -382,6 +382,7 @@ public sealed class BatchProcessor
                 Cancelled = reports.Count(report => report.Status == FileStatus.Cancelled),
                 WasCancelled = token.IsCancellationRequested,
                 Elapsed = clock(),
+                WorkPerSecond = estimator.AverageSpeed(),
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             // Songs picked again from a finished run were all found before; only a whole-folder run says what was left out.
@@ -629,9 +630,10 @@ public sealed class BatchProcessor
             BatchProgress snapshot;
             lock (gate)
             {
+                TimeSpan? timeLeft = timeTextOverride == null && !token.IsCancellationRequested ? estimator.EstimateTimeLeft() : null;
                 string timeText = timeTextOverride ?? (token.IsCancellationRequested
                     ? "Stopping after the current part…"
-                    : estimator.TimeLeftText());
+                    : TimeEstimator.TimeLeftText(timeLeft));
                 snapshot = new BatchProgress(
                     filesDone,
                     reports.Length,
@@ -645,7 +647,8 @@ public sealed class BatchProcessor
                     logLine,
                     token.IsCancellationRequested,
                     finishedStatus,
-                    finishedFile);
+                    finishedFile,
+                    timeLeft);
             }
 
             progress.Report(snapshot);
