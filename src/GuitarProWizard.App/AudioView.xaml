@@ -13,6 +13,8 @@
     <Style x:Key="ChoiceCard" TargetType="RadioButton">
       <Setter Property="Margin" Value="0,0,12,0" />
       <Setter Property="Cursor" Value="Hand" />
+      <!-- A RadioButton without the theme's own style has the system's black text, unreadable on the dark theme. -->
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
