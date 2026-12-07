@@ -252,6 +252,65 @@ public class EditorBackupsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Rename_DropsTheCopiesOfTheOldPathSoNoneIsOfferedForASongThatIsGone()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(Path.Combine(folder.Path, "backups"), isDemo: false);
+        string songFile = Path.Combine(folder.Path, "Song.gp");
+        File.WriteAllText(songFile, "song");
+        backups.Write(Saved(folder.Path, "Song.gp"), Song());
+        var files = new SongFiles(path => { File.Delete(path); return ""; }, _ => true, false);
+        var actions = new EditorFileActions(new AnsweringQuestions("Renamed"), files, _ => true, false, backups);
+
+        var outcome = actions.Rename(songFile, "");
+
+        Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
+        Assert.False(File.Exists(songFile));
+        Assert.Empty(backups.LeftOver());
+        Assert.Null(backups.For(songFile));
+    }
+
+    [Fact]
+    public void LeftOver_OffersAnOlderCopyWhenTheNewestCannotBeRead()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        backups.Write(saved, Song());
+        backups.Write(saved, Song());
+        File.WriteAllBytes(Copies(folder.Path).Order().Last(), []);
+
+        var offer = Assert.Single(backups.LeftOver(out var unreadable));
+
+        Assert.EndsWith(".000001.gp", offer.FilePath);
+        Assert.Empty(unreadable);
+        Assert.NotNull(EditorBackups.Restore(offer, folder.Path, folder.Path).Song);
+    }
+
+    [Fact]
+    public void LeftOver_WhenEveryCopyOfASongIsDamagedOffersNoneAndRemovesThem()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        backups.Write(saved, Song());
+        backups.Write(saved, Song());
+        backups.Write(Saved(folder.Path, "Other.gp"), Song());
+        foreach (string copy in Directory.GetFiles(folder.Path, "Test Track*.gp"))
+        {
+            File.WriteAllText(copy, "damaged");
+        }
+
+        var offers = backups.LeftOver(out var unreadable);
+
+        Assert.Equal("Other.gp", Assert.Single(offers).Info.Name);
+        Assert.Equal("Test Track 03.gp", Assert.Single(unreadable));
+        Assert.Empty(Directory.GetFiles(folder.Path, "Test Track*"));
+        Assert.Single(backups.LeftOver(out var again));
+        Assert.Empty(again);
+    }
+
+    [Fact]
     public void Write_ABigSongIsFastEnoughToDoWhileTheWindowWaits()
     {
         using var folder = new TempFolder("backup");
@@ -269,9 +328,9 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.True(clock.ElapsedMilliseconds < SlowestWriteMilliseconds, $"{clock.ElapsedMilliseconds} ms");
     }
 
-    private sealed class AnsweringQuestions : IFileQuestions
+    private sealed class AnsweringQuestions(string? typedName = null) : IFileQuestions
     {
-        public string? AskName(string question, string currentName, Func<string, string> check) => currentName;
+        public string? AskName(string question, string currentName, Func<string, string> check) => typedName ?? currentName;
 
         public bool Confirm(string question, string actionText) => true;
 

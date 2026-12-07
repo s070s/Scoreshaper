@@ -66,7 +66,10 @@ public sealed partial class EditorViewModel
     /// </summary>
     public bool OfferLeftOverBackups()
     {
-        foreach (var backup in backups.LeftOver())
+        var offers = backups.LeftOver(out var unreadableNames);
+        string unreadableNotice = string.Join(" ", unreadableNames.Select(EditorBackups.UnreadableMessage));
+        Message = unreadableNotice;
+        foreach (var backup in offers)
         {
             var answer = AskRestore(backup);
             if (answer == ThreeWayChoice.Cancel)
@@ -82,6 +85,7 @@ public sealed partial class EditorViewModel
 
             if (Restore(backup))
             {
+                Message = unreadableNotice;
                 return true;
             }
         }
@@ -115,11 +119,20 @@ public sealed partial class EditorViewModel
     {
         var (songsFolder, saveFolder) = folders();
         var result = EditorBackups.Restore(backup, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
-        Show(result);
         if (result.Song is null)
         {
+            // The copy cannot be read after all: the next older copy of the song is tried; with none left the copies are removed.
+            var older = backups.Newest(backup.Info);
+            if (older is not null && older.FilePath != backup.FilePath)
+            {
+                return Restore(older);
+            }
+
+            Show(older is null ? new EditorSongResult(null, EditorBackups.UnreadableMessage(backup.Info.Name)) : result);
             return false;
         }
+
+        Show(result);
 
         // A restored new song goes on under the id its copies already have.
         newSongId = backup.Info.NewSongId;

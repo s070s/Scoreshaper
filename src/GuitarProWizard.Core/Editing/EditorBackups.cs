@@ -95,10 +95,19 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>Deletes every backup copy of the song with this file.</summary>
     public void RemoveFor(string songPath) => Remove(new BackupInfo(songPath, "", ""));
 
+    /// <summary>"The backup copy of Test Track 03.gp could not be read, so it was removed."</summary>
+    public static string UnreadableMessage(string name) => $"The backup copy of {name} could not be read, so it was removed.";
+
     /// <summary>The newest copy of every song that has one, the newest song first: at the start of the app these are the songs of a crash.</summary>
-    public List<Backup> LeftOver()
+    public List<Backup> LeftOver() => LeftOver(out _);
+
+    /// <summary>
+    /// Like <see cref="LeftOver()"/>, and the names of the songs whose copies could all not be read: those copies are removed here.
+    /// </summary>
+    public List<Backup> LeftOver(out List<string> unreadableNames)
     {
         var found = new List<Backup>();
+        unreadableNames = [];
         if (demo || !Directory.Exists(folder))
         {
             return found;
@@ -107,15 +116,40 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         foreach (string infoFile in Directory.GetFiles(folder, "*" + InfoEnding))
         {
             var info = ReadInfo(infoFile);
-            var newest = info is null ? null : CopiesOf(BaseNameOf(info)).LastOrDefault();
-            if (info is not null && newest is not null)
+            if (info is null || CopiesOf(BaseNameOf(info)).Count == 0)
             {
-                found.Add(new Backup(info, newest));
+                continue;
             }
+
+            var newest = Newest(info);
+            if (newest is null)
+            {
+                unreadableNames.Add(info.Name);
+                continue;
+            }
+
+            found.Add(newest);
         }
 
         return [.. found.OrderByDescending(backup => File.GetLastWriteTimeUtc(backup.FilePath))];
     }
+
+    /// <summary>The newest copy of the song that can be read (an older one when the newest is damaged). When none can be read, all copies of the song are removed and the result is null.</summary>
+    public Backup? Newest(BackupInfo info)
+    {
+        foreach (string copy in Enumerable.Reverse(CopiesOf(BaseNameOf(info))))
+        {
+            if (CanRead(copy))
+            {
+                return new Backup(info, copy);
+            }
+        }
+
+        Remove(info);
+        return null;
+    }
+
+    private static bool CanRead(string copyFile) => EditorSongs.Open(copyFile, "", "").Song is not null;
 
     /// <summary>The copy of the song with this file, or null. Used when the song cannot be read.</summary>
     public Backup? For(string songPath) =>
