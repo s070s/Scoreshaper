@@ -267,6 +267,10 @@ fraud); keep the AI disclosure honest; one-time test purchases with the 100 % co
    `butler push release/out/ScoreShaper-<version>-win-x64.zip s070s/scoreshaper:windows --userversion <version>`
    `butler push release/out/ScoreShaper-Demo-<version>-win-x64.zip s070s/scoreshaper:windows-demo --userversion <version>`
    Then update the SHA-256 in the "Download & install instructions" field.
+   The Audio Add-on (built by `pwsh release/make-addon.ps1`, under 10 MB) is its own upload on the same page, in the butler
+   channel `windows-audio-addon`; it is free for buyers and Demo users (no extra price):
+   `butler push release/out/ScoreShaper-Audio-Addon-<version>-win-x64.zip s070s/scoreshaper:windows-audio-addon --userversion <version>`
+   (the push itself is part of SS-V2-REL). Its install steps are in `release/itch-install.txt`.
 2. Post an itch.io **Devlog** to tell buyers and followers about the update.
 
 ### 6b. Demo video – how it was made (redo after big UI changes)

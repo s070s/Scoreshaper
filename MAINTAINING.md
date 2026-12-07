@@ -126,6 +126,12 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
 2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
    Upload both: the demo as the free demo file.
 3. For new store pictures run `pwsh release/make-images.ps1`.
+4. For the Audio Add-on run `pwsh release/make-addon.ps1` (publishes `src/GuitarProWizard.AudioAddon`, writes `files.sha256` and
+   its `THIRD-PARTY-NOTICES.txt`, packs `ScoreShaper-Audio-Addon-<version>-win-x64.zip` with its checksum in `release/out`; it
+   stops when the zip is 10 MB or more). The folder holds only the add-on and NAudio (no `GuitarProWizard.Core.dll`: the app's Core is
+   used). A new NuGet package for the add-on needs its entry in the script's notices text and, if it must ship, in its `$keep` list.
+   Upload it with butler to channel `windows-audio-addon` (see `release/STORE-LISTING.md` section 6). The add-on's version is
+   the app's `<Version>`, so rebuild and upload it with every release.
 
 **One rule: change the exe only when needed, and bundle fixes into one release.** Windows counts how often it has seen
 each downloaded exe, and every new build starts that count again, so buyers see "Windows protected your PC" again.
