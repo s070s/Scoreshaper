@@ -129,6 +129,9 @@ public static class EditorKeys
     /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no key.</summary>
     public static string ShortcutOf(EditorAction action) => All.Where(row => row.Action == action).Select(Shortcut).FirstOrDefault() ?? "";
 
+    /// <summary>A tooltip that ends with the key in brackets: "Save the song (Ctrl+S)".</summary>
+    public static string WithKey(string words, EditorAction action) => $"{words} ({ShortcutOf(action)})";
+
     /// <summary>The text of the shortcuts window: each group with a line per key.</summary>
     public static string HelpText() => string.Join("\n\n", All.GroupBy(row => row.Group)
         .Select(group => group.Key + "\n" + string.Join("\n", group.Select(row => $"{Shortcut(row)}  {row.Words}"))));

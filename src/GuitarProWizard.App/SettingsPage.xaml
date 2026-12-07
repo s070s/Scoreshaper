@@ -32,13 +32,13 @@
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <Button Style="{StaticResource IconButton}" Content="&#xE72B;" Margin="0,0,12,0"
-              AutomationProperties.Name="Back to the three steps" Command="{Binding CloseSettingsCommand}" ToolTip="Back to the three steps." />
+              AutomationProperties.Name="Back to the three steps" Command="{Binding CloseSettingsCommand}" ToolTip="{app:KeyText Text='Back to the three steps', App=Settings}" />
       <TextBlock Grid.Column="1" Text="All settings" Style="{StaticResource AppTitle}" />
       <StackPanel Grid.Column="2" Orientation="Horizontal">
         <Button Content="Reset to the preset" Margin="0,0,8,0" Command="{Binding ResetToPresetCommand}"
                 AutomationProperties.Name="Reset to the preset" ToolTip="{Binding ResetToPresetHint}" ToolTipService.ShowOnDisabled="True" />
         <Button Content="Done" Style="{StaticResource AccentButtonStyle}" MinWidth="88" Command="{Binding CloseSettingsCommand}"
-                AutomationProperties.Name="Done" ToolTip="Back to the three steps." />
+                AutomationProperties.Name="Done" ToolTip="{app:KeyText Text='Back to the three steps', App=Settings}" />
       </StackPanel>
     </Grid>
 

@@ -49,15 +49,15 @@
                 Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
         <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
                 AutomationProperties.Name="Help"
-                ToolTip="Help: user guide (F1), quick start, keyboard shortcuts (Ctrl+/), what's new, license, support and About."
+                ToolTip="{app:KeyText Text='Help: user guide, quick start, keyboard shortcuts, what is new, license, support and About', App=Guide}"
                 Click="OnMenuButtonClick">
           <Button.ContextMenu>
             <ContextMenu>
-              <MenuItem Header="User guide" InputGestureText="F1" Command="{Binding OpenGuideCommand}" />
+              <MenuItem Header="User guide" InputGestureText="{app:KeyText App=Guide}" Command="{Binding OpenGuideCommand}" />
               <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
               <MenuItem Header="Get started" Command="{Binding ShowGetStartedAgainCommand}" />
-              <MenuItem Header="Keyboard shortcuts" InputGestureText="Ctrl+/" Command="{Binding ShowShortcutsCommand}" />
+              <MenuItem Header="Keyboard shortcuts" InputGestureText="{app:KeyText App=Shortcuts}" Command="{Binding ShowShortcutsCommand}" />
               <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
               <Separator />
               <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
@@ -73,7 +73,7 @@
         </Button>
         <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
                 AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
-                ToolTip="All settings: splitting, repeats, tracks, pitch, notation, file names and the library." />
+                ToolTip="{app:KeyText Text='All settings: splitting, repeats, tracks, pitch, notation, file names and the library', App=Settings}" />
       </StackPanel>
     </Grid>
 
@@ -81,11 +81,11 @@
     <StackPanel x:Name="Rail" Grid.Row="1" Width="76" Margin="0,0,4,0" KeyboardNavigation.TabNavigation="Local"
                 Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
       <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Start" Tag="&#xE80F;" KeyboardNavigation.TabIndex="0"
-                   IsChecked="{Binding IsStartSelected, Mode=TwoWay}" AutomationProperties.Name="Start" ToolTip="Start (Ctrl+1)" />
+                   IsChecked="{Binding IsStartSelected, Mode=TwoWay}" AutomationProperties.Name="Start" ToolTip="{app:KeyText Text='Start', App=StartArea}" />
       <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Editor" Tag="&#xE70F;" KeyboardNavigation.TabIndex="1"
-                   IsChecked="{Binding IsEditorSelected, Mode=TwoWay}" AutomationProperties.Name="Editor" ToolTip="Editor (Ctrl+2)" />
+                   IsChecked="{Binding IsEditorSelected, Mode=TwoWay}" AutomationProperties.Name="Editor" ToolTip="{app:KeyText Text='Editor', App=EditorArea}" />
       <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Audio" Tag="&#xE720;" KeyboardNavigation.TabIndex="2"
-                   IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="Audio (Ctrl+3)" />
+                   IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="{app:KeyText Text='Audio', App=AudioArea}" />
     </StackPanel>
 
     <!-- Wide window: the left column (440 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line. -->
@@ -664,7 +664,7 @@
                   <StackPanel Orientation="Horizontal">
                     <Grid Width="260" Margin="0,0,12,0">
                       <TextBox x:Name="ResultSearchBox" Text="{Binding ResultSearch, UpdateSourceTrigger=PropertyChanged}"
-                               AutomationProperties.Name="Find a song or part" ToolTip="Find a song or part (Ctrl+F)" />
+                               AutomationProperties.Name="Find a song or part" ToolTip="{app:KeyText Text='Find a song or part', App=FindSong}" />
                       <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                       <TextBlock Text="Find a song or part" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -712,9 +712,9 @@
                   </DataGrid.CommandBindings>
                   <DataGrid.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
-                      <MenuItem Icon="&#xE768;" Header="Play" InputGestureText="Space" Command="{Binding PlayCommand}" />
-                      <MenuItem Icon="&#xE70F;" Header="Open in the editor" InputGestureText="Enter" Command="{Binding OpenInEditorCommand}" />
-                      <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="Ctrl+C" Command="{Binding CopyAsMidiCommand}" />
+                      <MenuItem Icon="&#xE768;" Header="Play" InputGestureText="{app:KeyText App=PlayOrStop}" Command="{Binding PlayCommand}" />
+                      <MenuItem Icon="&#xE70F;" Header="Open in the editor" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
+                      <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="{app:KeyText App=CopyAsMidi}" Command="{Binding CopyAsMidiCommand}" />
                       <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowInFolderCommand}" />
                       <MenuItem Icon="&#xE8A7;" Header="Open with your default program" Command="{Binding OpenWithDefaultProgramCommand}" />
                     </ContextMenu>

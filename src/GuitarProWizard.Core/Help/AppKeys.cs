@@ -64,6 +64,12 @@ public static class AppKeys
         _ => key.KeyName,
     };
 
+    /// <summary>The key of an action as the musician reads it, for a menu item's right side ("F1", "Ctrl+,").</summary>
+    public static string CaptionOf(AppKeyAction action) => Caption(All.First(key => key.Action == action));
+
+    /// <summary>A tooltip that ends with the key in brackets: "Start (Ctrl+1)".</summary>
+    public static string WithKey(string words, AppKeyAction action) => $"{words} ({CaptionOf(action)})";
+
     /// <summary>Every line of the shortcuts window in its three groups: Everywhere, Start and results, then the Editor keys.</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {

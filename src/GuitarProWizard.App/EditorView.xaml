@@ -140,7 +140,7 @@
       <DockPanel x:Name="ToolbarFile" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
-                        ToolTip="Go to a bar or a page (Ctrl+G)." />
+                        ToolTip="{local:KeyText Text='Go to a bar or a page', Editor=GoToBar}" />
           <!-- Go to box: a bar number in the one-line view, a page number in the page view. A number that does not fit gets a sentence under the box. -->
           <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False"
                  Opened="OnGoToOpened" Closed="OnGoToClosed">
@@ -166,7 +166,7 @@
               <ContextMenu Style="{StaticResource IconContextMenu}">
                 <MenuItem Icon="&#xE792;" Header="Save as…" Command="{Binding SaveAsCommand}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
                 <MenuItem Icon="&#xE8C8;" Header="Save a copy…" Command="{Binding SaveCopyCommand}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
-                <MenuItem Icon="&#xE70F;" Header="Rename…" Command="{Binding RenameSongCommand}" InputGestureText="F2" ToolTip="Rename this song's file. Asks first." />
+                <MenuItem Icon="&#xE70F;" Header="Rename…" Command="{Binding RenameSongCommand}" InputGestureText="{local:KeyText Editor=RenameSong}" ToolTip="Rename this song's file. Asks first." />
                 <MenuItem Icon="&#xE74D;" Header="Delete…" Command="{Binding DeleteSongCommand}" ToolTip="Move this song's file to the Recycle Bin. Asks first." />
                 <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowSongInFolderCommand}" ToolTip="Open the folder of this song in Explorer with the file selected." />
                 <MenuItem Header="Play line as a bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
@@ -192,7 +192,7 @@
         </ListBox>
         <!-- A DockPanel, so that the place pill gets what is left and its text is cut short (not hidden under the buttons) when the window is narrow. -->
         <DockPanel>
-          <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="Open a song file to edit it (Ctrl+O)." />
+          <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
           <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
           <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
@@ -209,10 +209,10 @@
           <Button Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}" MinWidth="64" Margin="0,0,4,0" AutomationProperties.Name="Play" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}" />
           <Button Content="Stop" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
           <Button Content="First bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport first bar" ToolTip="Go to the first bar." />
-          <Button Content="Previous bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="Go to the bar before (Ctrl+Page up)." />
+          <Button Content="Previous bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
           <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="Go back one beat." />
           <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="Go forward one beat." />
-          <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="Go to the bar after (Ctrl+Page down)." />
+          <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
           <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="Go to the last bar." />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="Scroll with the play line again." />
@@ -220,7 +220,7 @@
         <ItemsControl ItemsSource="{Binding LengthChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
         <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
-                 ToolTip="Where typing goes (Tab). A click on a note on the staff switches to Staff.">
+                 ToolTip="{local:KeyText Text='Where typing goes; a click on a note on the staff switches to Staff', Editor=SwitchStaff}">
           <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
           <ListBoxItem Content="Staff" AutomationProperties.Name="Staff" />
         </ListBox>
@@ -251,7 +251,7 @@
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
       <StackPanel Grid.Row="2" Grid.Column="1">
-        <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check (F8) and Accept all unsure notes. -->
+        <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check and Accept all unsure notes. -->
         <local:InfoBar Kind="Warning" Margin="0,0,0,8" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">

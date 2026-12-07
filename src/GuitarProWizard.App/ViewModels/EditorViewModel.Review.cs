@@ -20,7 +20,7 @@ public sealed partial class EditorViewModel
 
     public string HeardText => screen?.Review?.Current is { } mark ? AudioReviewText.HeardLine(mark) : "";
 
-    public static string NextToCheckToolTip => $"Go to the next unsure note ({EditorKeys.ShortcutOf(EditorAction.NextToCheck)}).";
+    public static string NextToCheckToolTip => EditorKeys.WithKey("Go to the next unsure note", EditorAction.NextToCheck);
 
     private void RefreshReview()
     {

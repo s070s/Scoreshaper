@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
@@ -15,8 +16,8 @@ public sealed partial class MainViewModel
     private const string PlayWord = "Play";
     private const string StopWord = "Stop";
     private const string PickPartText = "Select a part in the list first, then press Play to hear it.";
-    private const string StopText = "Stop the sound.";
-    private const string PlayText = "Hear the selected part with Windows' simple built-in sound (not Guitar Pro's sound). The Space key does the same.";
+    private static readonly string StopText = AppKeys.WithKey("Stop the sound", AppKeyAction.PlayOrStop);
+    private static readonly string PlayText = AppKeys.WithKey("Hear the selected part with Windows' simple built-in sound (not Guitar Pro's sound)", AppKeyAction.PlayOrStop);
 
     private readonly PartPlayer player = new();
 

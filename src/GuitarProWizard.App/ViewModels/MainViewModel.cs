@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -69,9 +70,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private const string RunIsGoingText = "Not ready yet: a run is going.";
 
-    public string PreviewButtonHint => NotReadyReason() ?? "See what would happen; nothing is written (F5).";
+    public string PreviewButtonHint => NotReadyReason() ?? AppKeys.WithKey("See what would happen; nothing is written", AppKeyAction.Preview);
 
-    public string ProcessButtonHint => NotReadyReason() ?? "Make the new files (Ctrl+Enter).";
+    public string ProcessButtonHint => NotReadyReason() ?? AppKeys.WithKey("Make the new files", AppKeyAction.Process);
 
     public string WatchButtonHint => IsWatching
         ? "Stop processing new songs."

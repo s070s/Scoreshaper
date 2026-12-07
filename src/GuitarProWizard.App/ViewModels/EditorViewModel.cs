@@ -67,10 +67,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
         MarkChoices =
         [
-            new ToolbarChoice("•", "Dot", WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
-            new ToolbarChoice("3", "Triplet", WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
-            new ToolbarChoice("⁀", "Tie", WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
-            new ToolbarChoice("Rest", "Rest", WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("•", "Dot", EditorKeys.WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
+            new ToolbarChoice("3", "Triplet", EditorKeys.WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
+            new ToolbarChoice("⁀", "Tie", EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
+            new ToolbarChoice("Rest", "Rest", EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
         ];
     }
 
@@ -968,8 +968,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
-    private static string WithKey(string words, EditorAction action) => $"{words} ({EditorKeys.ShortcutOf(action)}).";
-
     private static string PlaceName(SongPlace place) => place switch
     {
         SongPlace.SongsFolder => "Your songs",
@@ -994,7 +992,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public static string DemoLine => EditorSaving.DemoLine;
 
-    public static string SaveToolTip => WithKey("Save the song", EditorAction.Save);
+    public static string SaveToolTip => EditorKeys.WithKey("Save the song", EditorAction.Save);
 
     /// <summary>What the last save said, in an InfoBar: "Saved Song.gp." or the plain sentence of SongSaver; "" when there is nothing to say.</summary>
     [ObservableProperty]
@@ -1176,9 +1174,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The Follow button shows while the user's scrolling has stopped the window from following the play line.</summary>
     public bool ShowsFollowButton => transport is { IsPlaying: true, IsFollowPaused: true };
 
-    public static string PlayToolTip => WithKey("Play from the cursor, or pause", EditorAction.PlayPause);
+    public static string PlayToolTip => EditorKeys.WithKey("Play from the cursor, or pause", EditorAction.PlayPause);
 
-    public static string StopToolTip => WithKey("Stop and go back to where playing began", EditorAction.StopPlay);
+    public static string StopToolTip => EditorKeys.WithKey("Stop and go back to where playing began", EditorAction.StopPlay);
 
     [RelayCommand]
     private void PlayPause()
