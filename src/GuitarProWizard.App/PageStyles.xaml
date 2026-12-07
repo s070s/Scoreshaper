@@ -14,11 +14,12 @@
                               TextElement.Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
           </Border>
           <ControlTemplate.Triggers>
+            <!-- The same strengths as the accent buttons (LookChoices.HoverStrength and PressedStrength), so the text keeps 4.5:1 when pressed. -->
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Box" Property="Opacity" Value="0.9" />
+              <Setter TargetName="Box" Property="Opacity" Value="0.94" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="Box" Property="Opacity" Value="0.8" />
+              <Setter TargetName="Box" Property="Opacity" Value="0.88" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
