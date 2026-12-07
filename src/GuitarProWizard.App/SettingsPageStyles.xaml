@@ -9,6 +9,12 @@
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
 
+  <!-- The same line length for the captions written directly on a page. -->
+  <Style x:Key="SettingsCaption" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+    <Setter Property="MaxWidth" Value="{StaticResource CaptionTextWidth}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
   <!-- A settings card: name and one-line description at the left, the control at the right (equal widths), the reason it is greyed and the problem with the value under the description. -->
   <Style TargetType="app:SettingRow">
     <Setter Property="Margin" Value="0,0,0,4" />

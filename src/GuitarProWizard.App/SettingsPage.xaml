@@ -118,7 +118,7 @@
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock Text="File types" />
-                  <TextBlock Style="{StaticResource Caption}" Text="Which kinds of song files are read." Margin="0,2,0,4" />
+                  <TextBlock Style="{StaticResource SettingsCaption}" Text="Which kinds of song files are read." Margin="0,2,0,4" />
                   <WrapPanel>
                     <CheckBox Content="Guitar Pro 7-8 (.gp)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro7}" ToolTip="Guitar Pro 7 and 8" />
                     <CheckBox Content="Guitar Pro 6 (.gpx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro6}" ToolTip="Guitar Pro 6" />
@@ -175,7 +175,7 @@
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsWholeSong}" AutomationProperties.Name="Whole song">
                     <StackPanel>
                       <TextBlock Text="Whole song" />
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="One part per song: conversion, track changes and leaving out repeats." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="One part per song: conversion, track changes and leaving out repeats." />
                     </StackPanel>
                   </RadioButton>
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsEveryNBars}" AutomationProperties.Name="Every N bars">
@@ -186,7 +186,7 @@
                                  app:NumberBoxCheck.Field="Split.BarsPerPart" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="bars" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut every few bars." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Cut every few bars." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
                       <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Settings.ShortestPartNote}"
                                  Visibility="{Binding Settings.HasShortestPartNote, Converter={StaticResource ShowWhenTrue}}" />
@@ -200,7 +200,7 @@
                                  app:NumberBoxCheck.Field="Split.BeatsPerPart" Text="{Binding Settings.BeatsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="beats" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap"
                                  Text="Cut every bar into pieces of a few beats, for short practice loops. Parts never cross a bar line, and a held note is never cut." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
                     </StackPanel>
@@ -208,13 +208,13 @@
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsBySections}" AutomationProperties.Name="By sections">
                     <StackPanel>
                       <TextBlock Text="By sections" />
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="One part per section (verse, chorus…)." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="One part per section (verse, chorus…)." />
                     </StackPanel>
                   </RadioButton>
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsByRepeats}" IsEnabled="{Binding Settings.CanUseByRepeats}" AutomationProperties.Name="By repeats">
                     <StackPanel>
                       <TextBlock Text="By repeats" />
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Each section between repeat signs is a part." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Each section between repeat signs is a part." />
                       <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Settings.Texts.ByRepeatsReason}">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
@@ -236,7 +236,7 @@
                                  app:NumberBoxCheck.Field="Split.NumberOfParts" Text="{Binding Settings.NumberOfParts, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="equal parts" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut each song into a number of parts of about the same length." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Cut each song into a number of parts of about the same length." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.NumberOfParts]}" />
                     </StackPanel>
                   </RadioButton>
@@ -248,7 +248,7 @@
                                  app:NumberBoxCheck.Field="Split.EmptyBarsInRow" Text="{Binding Settings.EmptyBarsInRow, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="empty bars in a row" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Cut where that many empty bars follow each other; the empty bars themselves are left out." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Cut where that many empty bars follow each other; the empty bars themselves are left out." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.EmptyBarsInRow]}" />
                     </StackPanel>
                   </RadioButton>
@@ -297,7 +297,7 @@
                 <Expander.Header>
                   <StackPanel>
                     <TextBlock Text="Fine tuning" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Caption}" Text="Rules for the length of parts. The usual values are fine for most songs." />
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Rules for the length of parts. The usual values are fine for most songs." />
                   </StackPanel>
                 </Expander.Header>
                 <StackPanel Margin="0,8,0,0">
@@ -370,7 +370,7 @@
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock Text="Remove" />
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,6" Text="Which repeats are left out of the new files." />
+                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" Text="Which repeats are left out of the new files." />
                   <!-- Only an ItemsPresenter, so the mouse wheel scrolls the page; the fifth choice (the older After split) shows only while it is the saved one. -->
                   <ListBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" SelectedValuePath="Value" SelectedValue="{Binding Settings.DuplicateMode}"
                            Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove">
@@ -427,7 +427,7 @@
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock Text="Tracks of the first song" />
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Tick the tracks that go into the new files." />
+                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Tick the tracks that go into the new files." />
                   <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource SettingsHint}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
                   <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
                     <ItemsControl.ItemTemplate>
@@ -470,7 +470,7 @@
               <!-- Shown only while the list below has no rows. -->
               <TextBlock Text="None yet. Examples: take out the drums, merge two guitar tracks, put vocals first.">
                 <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsHint}">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
                       <DataTrigger Binding="{Binding Items.Count, ElementName=TrackChangesList}" Value="0">
@@ -656,10 +656,10 @@
               <TextBlock Text="Printed sheets" Style="{StaticResource GroupTitle}" />
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                  <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap"
                              Text="How printed sheets look. Sheets are tidied for reading; your files and every note stay as they are." />
                   <!-- PDF sheets lives in one place only: the Output page. -->
-                  <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Caption}">
+                  <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource SettingsCaption}">
                     <Run Text="PDF sheets are switched on or off on the Output page." />
                     <Hyperlink Command="{Binding ShowSettingsPageCommand}" CommandParameter="6">Go to Output</Hyperlink>
                   </TextBlock>
@@ -692,7 +692,7 @@
                 <Expander.Header>
                   <StackPanel>
                     <TextBlock Text="Advanced" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Caption}" Text="Rarely used sheet settings. The usual values are fine for most songs." />
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Rarely used sheet settings. The usual values are fine for most songs." />
                   </StackPanel>
                 </Expander.Header>
                 <StackPanel Margin="0,8,0,0">
