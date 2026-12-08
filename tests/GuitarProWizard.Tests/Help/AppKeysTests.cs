@@ -44,13 +44,17 @@ public class AppKeysTests
     }
 
     [Fact]
-    public void Rows_HaveThreeGroups_AndEveryEditorKey()
+    public void Rows_HaveTheMainWindowGroupsThenTheEditorGroups_AndEveryEditorKey()
     {
         var rows = AppKeys.Rows();
 
-        Assert.Equal([AppKeys.EverywhereGroup, AppKeys.StartGroup, AppKeys.EditorGroup], rows.Select(row => row.Group).Distinct());
-        Assert.Equal(EditorKeys.All.Count, rows.Count(row => row.Group == AppKeys.EditorGroup));
-        Assert.Contains(rows, row => row.Group == AppKeys.EditorGroup && row.Caption == "F8");
+        Assert.Equal(AppKeys.Groups(), rows.Select(row => row.Group).Distinct());
+        Assert.Equal([AppKeys.EverywhereGroup, AppKeys.StartGroup], AppKeys.Groups().Take(2));
+        Assert.Equal(EditorKeys.All.Count, rows.Count(row => !AppKeys.All.Any(key => key.Group == row.Group)));
+        Assert.Contains(rows, row => row.Group == "File" && row.Caption == "Ctrl+S");
+        Assert.Contains(rows, row => row.Group == "File" && row.Caption == "F2");
+        Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "F8");
+        Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "Shift+F8");
     }
 
     [Fact]

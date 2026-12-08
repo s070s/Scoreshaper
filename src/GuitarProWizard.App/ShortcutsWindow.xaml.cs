@@ -29,7 +29,7 @@ public partial class ShortcutsWindow : Window
     private void ShowRows(IReadOnlyList<ShortcutRow> rows)
     {
         Lines.Children.Clear();
-        foreach (string group in new[] { AppKeys.EverywhereGroup, AppKeys.StartGroup, AppKeys.EditorGroup })
+        foreach (string group in AppKeys.Groups())
         {
             var groupRows = rows.Where(row => row.Group == group).ToList();
             if (groupRows.Count > 0)

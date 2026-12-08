@@ -378,6 +378,7 @@ These keys work in the Editor. Mouse and menu entries that have a key show it to
 program uses.
 
 <!-- keys:start -->
+
 **Notes**
 
 | Key | What it does |
@@ -391,6 +392,10 @@ program uses.
 | `T` | Triplet |
 | `L` | Tie |
 | `Insert` | Insert mode on or off |
+| `Ctrl+Shift+3` | Write the note with a sharp |
+| `Ctrl+Shift+B` | Write the note with a flat |
+| `Ctrl+Shift+N` | Write the note with a natural |
+| `Ctrl+Shift+A` | Write the note as the key says |
 
 **Move**
 
@@ -410,10 +415,9 @@ program uses.
 | `End` | End of the bar |
 | `Ctrl+Home` | Start of the song |
 | `Ctrl+End` | Last beat of the song |
-| `PageUp` | Page up |
-| `PageDown` | Page down |
+| `Page Up` | Page up |
+| `Page Down` | Page down |
 | `Ctrl+G` | Go to a bar or page |
-| `F8` | Next unsure note of a song made from audio |
 
 **Select**
 
@@ -433,20 +437,66 @@ program uses.
 | `Ctrl+X` | Cut |
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
+| `Menu key` | Menu of the selected item |
+| `Shift+F10` | Menu of the selected item |
+
+**File**
+
+| Key | What it does |
+|---|---|
 | `Ctrl+O` | Open a song |
 | `Ctrl+S` | Save the song |
+| `Ctrl+N` | New song |
+| `Ctrl+Shift+S` | Save as a new file |
+| `Ctrl+Shift+C` | Save a copy |
 | `F2` | Rename the open song, or the song picked in the files panel |
-| `Apps` | Menu of the selected item (the menu key) |
-| `Shift+F10` | Menu of the selected item |
+| `Ctrl+Shift+Delete` | Delete the open song (asks first) |
+| `Ctrl+Shift+E` | Show the song in its folder |
+| `Ctrl+W` | Close the song |
+
+**Bar**
+
+| Key | What it does |
+|---|---|
+| `Ctrl+B` | Select the bar |
+| `Ctrl+Insert` | Insert a bar before this one |
+| `Ctrl+Delete` | Delete the bar |
+| `Ctrl+E` | First ending on the bar, or take it off |
+| `Ctrl+M` | Time signature of the bar |
+| `Ctrl+K` | Key of the bar |
+| `Ctrl+T` | Tempo of the bar |
+| `Ctrl+R` | Repeat of the bar |
+
+**View**
+
+| Key | What it does |
+|---|---|
+| `Ctrl+Plus` | Zoom in |
+| `Ctrl+Minus` | Zoom out |
+| `Ctrl+L` | Page view or line view |
+| `Ctrl+Shift+F` | Show or hide the files panel |
+| `Ctrl+Shift+D` | Show or hide the details panel |
 
 **Play**
 
 | Key | What it does |
 |---|---|
+| `Ctrl+J` | Follow the play line again |
 | `Space` | Play from the cursor, or pause |
 | `Shift+Space` | Stop playing |
-| `Ctrl+PageUp` | Back one bar |
-| `Ctrl+PageDown` | Forward one bar |
+| `Ctrl+Page Up` | Back one bar |
+| `Ctrl+Page Down` | Forward one bar |
+
+**Check**
+
+| Key | What it does |
+|---|---|
+| `F8` | Next unsure note of a song made from audio |
+| `Shift+F8` | Unsure note before |
+| `F9` | Keep the unsure note |
+| `Shift+F9` | Delete the unsure note |
+| `Ctrl+F9` | Accept all unsure notes |
+
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.

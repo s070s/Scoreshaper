@@ -34,7 +34,6 @@ public static class AppKeys
 {
     public const string EverywhereGroup = "Everywhere";
     public const string StartGroup = "Start and results";
-    public const string EditorGroup = "Editor";
 
     public static readonly IReadOnlyList<AppKey> All =
     [
@@ -70,13 +69,16 @@ public static class AppKeys
     /// <summary>A tooltip that ends with the key in brackets: "Start (Ctrl+1)".</summary>
     public static string WithKey(string words, AppKeyAction action) => $"{words} ({CaptionOf(action)})";
 
-    /// <summary>Every line of the shortcuts window in its three groups: Everywhere, Start and results, then the Editor keys.</summary>
+    /// <summary>Every line of the shortcuts window: Everywhere, Start and results, then the Editor keys, each in the group of EditorKeys (Notes, Move, File, Check ...).</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
-        var editorRows = EditorKeys.All.Select(key => new ShortcutRow(EditorGroup, key.Words, EditorKeys.ShortcutOf(key)));
+        var editorRows = EditorKeys.All.Select(key => new ShortcutRow(key.Group, key.Words, EditorKeys.ShortcutOf(key)));
         return [.. appRows, .. editorRows];
     }
+
+    /// <summary>The headings of the shortcuts window in their order: the two main-window groups, then the Editor's groups in the order of EditorKeys.</summary>
+    public static IReadOnlyList<string> Groups() => [EverywhereGroup, StartGroup, .. EditorKeys.All.Select(key => key.Group).Distinct()];
 
     /// <summary>The lines whose action or key contains the search text (letters of any case); an empty search keeps every line.</summary>
     public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)
