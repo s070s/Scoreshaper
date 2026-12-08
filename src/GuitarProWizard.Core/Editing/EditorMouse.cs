@@ -3,9 +3,9 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// What mouse presses and drags do on the drawn music: a click puts the cursor on what it found and selects the chord
-/// (each further click on the same spot the next note; Ctrl adds or removes); a drag selects the range of beats from the
-/// press to the pointer; Alt and a drag selects the notes inside a box. Points are pixels in the window's bitmap.
+/// What mouse presses and drags do on the drawn music: a click puts the cursor on what it found and selects the note
+/// (a second click on it the whole chord; Ctrl adds or removes; Shift selects from the cursor to the clicked beat); a drag
+/// selects the range of beats from the press to the pointer; Alt and a drag selects the notes inside a box. Points are pixels in the window's bitmap.
 /// </summary>
 public sealed class EditorMouse(EditorScreen screen)
 {
@@ -20,8 +20,10 @@ public sealed class EditorMouse(EditorScreen screen)
     /// <summary>The rectangle being dragged for a box selection, for drawing; null otherwise.</summary>
     public SpotBox? DragBox { get; private set; }
 
-    public void Press(double x, double y, bool add, bool box)
+    /// <param name="extend">Shift: the selection runs from the beat the cursor was on to the clicked beat (as Shift and an arrow do).</param>
+    public void Press(double x, double y, bool add, bool box, bool extend = false)
     {
+        var cursorBeatBefore = screen.Cursor.CurrentBeat;
         pressed = screen.HitAt(x, y);
         pressPoint = (x, y);
         isAdding = add;
@@ -42,7 +44,11 @@ public sealed class EditorMouse(EditorScreen screen)
             return;
         }
 
-        if (add)
+        if (extend && cursorBeatBefore is not null)
+        {
+            ExtendSelection(cursorBeatBefore, pressed.Beat);
+        }
+        else if (add)
         {
             screen.Selection.Toggle(pressed.Beat, pressed.Note);
         }
@@ -52,7 +58,7 @@ public sealed class EditorMouse(EditorScreen screen)
         }
         else
         {
-            screen.Selection.StepThroughChord(pressed.Beat);
+            screen.Selection.ClickNote(pressed.Note);
         }
     }
 
@@ -85,6 +91,16 @@ public sealed class EditorMouse(EditorScreen screen)
         pressed = null;
         isDragging = false;
         DragBox = null;
+    }
+
+    private void ExtendSelection(Beat cursorBeat, Beat target)
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            screen.Selection.SelectBeat(cursorBeat);
+        }
+
+        screen.Selection.ExtendTo(target);
     }
 
     private List<Note> NotesInside(SpotBox box)

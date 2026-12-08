@@ -30,32 +30,32 @@ public class SelectionTests
     }
 
     [Fact]
-    public void StepThroughChord_TakesTheChordThenEachNoteThenTheChordAgain()
+    public void ClickNote_SelectsThatNoteThenTheWholeChordThenTheNoteAgain()
     {
-        var score = Song();
-        var chord = BeatAt(score, 0, 0, 0);
+        var chord = BeatAt(Song(), 0, 0, 0);
+        var lower = chord.Notes.First(note => note.String == 1);
         var selection = new Selection();
 
         var steps = new List<int?>();
-        for (int click = 0; click < 4; click++)
+        for (int click = 0; click < 3; click++)
         {
-            selection.StepThroughChord(chord);
+            selection.ClickNote(lower);
             steps.Add(Assert.Single(selection.Items).NoteKey);
         }
 
-        Assert.Equal<int?>([null, 1, 2, null], steps);
+        Assert.Equal<int?>([1, null, 1], steps);
     }
 
     [Fact]
-    public void StepThroughChord_OnARestStaysOnTheWholeRest()
+    public void ClickNote_OnAnotherNoteOfTheChordSelectsThatNoteOnly()
     {
-        var rest = BeatAt(Song(), 0, 0, 2);
+        var chord = BeatAt(Song(), 0, 0, 0);
         var selection = new Selection();
 
-        selection.StepThroughChord(rest);
-        selection.StepThroughChord(rest);
+        selection.ClickNote(chord.Notes.First(note => note.String == 1));
+        selection.ClickNote(chord.Notes.First(note => note.String == 2));
 
-        Assert.True(Assert.Single(selection.Items).IsWholeBeat);
+        Assert.Equal(2, Assert.Single(selection.Items).NoteKey);
     }
 
     [Fact]

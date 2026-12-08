@@ -455,13 +455,13 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
-    /// <summary>A click places the cursor; Ctrl adds to the selection; Alt and a drag draws a selection box (a plain drag selects a range).</summary>
+    /// <summary>A click places the cursor; Ctrl adds to the selection; Shift selects from the cursor to the click; Alt and a drag draws a selection box (a plain drag selects a range).</summary>
     private void OnMusicClick(object sender, MouseButtonEventArgs eventArgs)
     {
         MusicArea.Focus();
         MusicArea.CaptureMouse();
         var (x, y) = PixelsOf(eventArgs);
-        Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
+        Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
     }
 
     private void OnMusicMove(object sender, MouseEventArgs eventArgs)

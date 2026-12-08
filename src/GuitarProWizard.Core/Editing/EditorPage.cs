@@ -51,7 +51,7 @@ public enum FieldKind
 
 /// <summary>
 /// Where a mark is drawn, for the field clicks. alphaTab records no box for these marks: the box is worked out from the
-/// bar and beat boxes (measured on drawn pictures, see <see cref="FieldRegions"/>); the tuning's is found in its picture.
+/// bar and beat boxes (see <see cref="FieldRegions"/>); the tuning's is found in its picture.
 /// </summary>
 public sealed record FieldSpot(FieldKind Kind, int Bar, SpotBox Box);
 
@@ -395,8 +395,8 @@ public sealed class EditorPage : IDisposable
 
 /// <summary>
 /// Works out where the marks that alphaTab records no box for are, from the bar, staff and beat boxes and the song. The
-/// distances (drawing units, at alphaTab's default size) were measured on drawn pictures: tempo and capo text sit above
-/// the first staff, the capo text directly over the staff and the tempo over it; the time signature ends just before
+/// distances (drawing units, at alphaTab's default size) were measured on drawn pictures: the tempo is drawn at the top of
+/// the line, just below the top of the bar's box (whatever else sits over the staff), the capo text directly over the first staff; the time signature ends just before
 /// the first beat and the key signature before it; repeat dots sit at the bar's edges. Text widths are fixed
 /// (a two-digit tempo or capo fret is a little narrower).
 /// </summary>
@@ -409,7 +409,7 @@ internal static class FieldRegions
     private const double TempoHeight = 21;
     private const double TempoLeft = -1;
     private const double TempoWidth = 51;
-    private const double TempoAboveCapo = 2.7;
+    private const double TempoBelowBarTop = 3;
     private const double TimeLeftOfBeat = 31;
     private const double TimeWidth = 16.5;
     private const double KeyRightOfBeatWithTime = 38;
@@ -509,8 +509,7 @@ internal static class FieldRegions
 
         if (master.TempoAutomations.Any(automation => automation.IsVisible))
         {
-            double tempoBottom = hasCapo ? capoTop - TempoAboveCapo : top.Box.Y - GapAboveStaff;
-            fields.Add(new FieldSpot(FieldKind.Tempo, bar.Bar, new SpotBox(firstBeatX + TempoLeft, tempoBottom - TempoHeight, TempoWidth, TempoHeight)));
+            fields.Add(new FieldSpot(FieldKind.Tempo, bar.Bar, new SpotBox(firstBeatX + TempoLeft, bar.Box.Y + TempoBelowBarTop, TempoWidth, TempoHeight)));
         }
     }
 }

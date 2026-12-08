@@ -283,7 +283,7 @@ Nothing changes in a song file until you save.
 
 ### Enter notes
 
-Click a note or a place in a bar to put the cursor there. **Tab** switches where typing goes: to the tab or to the
+Click a note or a place in a bar to put the cursor there (the faint note over an empty string only shows where; type a fret or a letter A-G to write it). **Tab** switches where typing goes: to the tab or to the
 staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
 also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
 cursor: choose a track in **Active track** (the cursor goes there, in the same bar), click its staff, or press
@@ -310,8 +310,8 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 
 ### Select, copy and delete
 
-- Click a beat to select it. Click again on the same spot to select its notes one after another. **Ctrl** and a click add a
-  beat to the selection or take it out. **Shift** and a click, or **Shift+Left** and **Shift+Right**, select a range. Drag
+- Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
+  beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
   to select a range, or hold **Alt** and drag a box to select the notes inside it. **Ctrl+A** selects the whole song.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.

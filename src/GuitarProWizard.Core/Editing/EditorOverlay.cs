@@ -35,6 +35,9 @@ public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double W
 /// </summary>
 public static class EditorOverlay
 {
+    /// <summary>What the faint note under the pointer means: a click places no note (tooltip of the ghost and the status line).</summary>
+    public const string EmptyStringHint = "Click puts the cursor here, then type a fret or a letter A-G.";
+
     private const double PlayLinePixels = 3;
     private const double EndColumnUnits = 12;
 
@@ -93,7 +96,7 @@ public static class EditorOverlay
             var staff = placed.Line.Staves.FirstOrDefault(spot => spot.Bar == hit.Beat.Voice.Bar && spot.Kind == hit.Kind);
             if (beatSpot is not null && staff is not null)
             {
-                return Shape(OverlayKind.HoverNote, placed, HitTest.PreviewBox(staff, beatSpot, (y - placed.Y) / scale), scale);
+                return Shape(OverlayKind.HoverNote, placed, HitTest.PreviewBox(staff, beatSpot, (y - placed.Y) / scale), scale, EmptyStringHint);
             }
         }
 

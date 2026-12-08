@@ -57,22 +57,19 @@ public sealed class Selection
     }
 
     /// <summary>
-    /// The click on a spot: the first click takes the whole chord, each click on the same spot after it the next note
-    /// (lowest string number first), then the whole chord again. A rest has only the whole.
+    /// The click on a note head: the first click selects that note only (so Delete takes one note, as by the keys); a click
+    /// on the note again selects the whole chord, and a third the note again.
     /// </summary>
-    public void StepThroughChord(Beat beat)
+    public void ClickNote(Note note)
     {
-        var position = BeatPosition.Of(beat);
-        var steps = new List<int?> { null };
-        steps.AddRange(beat.Notes.Select(NoteKey).Order().Select(key => (int?)key));
+        var clicked = new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note));
+        if (items.Count == 1 && items[0] == clicked)
+        {
+            SelectBeat(note.Beat);
+            return;
+        }
 
-        bool sameSpot = items.Count == 1 && items[0].Position == position;
-        int current = sameSpot ? steps.IndexOf(items[0].NoteKey) : -1;
-        int? next = steps[(current + 1) % steps.Count];
-
-        Clear();
-        Add(new SelectedItem(position, next));
-        Anchor = position;
+        SelectNote(note);
     }
 
     /// <summary>Ctrl click: adds the beat (or one note of it) when it is not selected, takes it out when it is.</summary>

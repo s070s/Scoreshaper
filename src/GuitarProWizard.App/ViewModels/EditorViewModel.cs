@@ -120,6 +120,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string message = "";
 
+    /// <summary>The end of the status line while the pointer is over an empty string: what a click does there.</summary>
+    [ObservableProperty]
+    private string hoverHint = "";
+
     private string shownDrawProblem = "";
 
     [ObservableProperty]
@@ -260,7 +264,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// A press on the music: a tempo, signature, capo or repeat mark opens its field in the side panel and the tuning mark the tuning window; otherwise the
     /// clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).
     /// </summary>
-    public void ClickAt(double x, double y, bool add, bool box)
+    public void ClickAt(double x, double y, bool add, bool box, bool extend = false)
     {
         int? track = screen?.TrackAt(x, y);
         if (track is not null)
@@ -285,7 +289,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        mouse?.Press(x, y, add, box);
+        mouse?.Press(x, y, add, box, extend);
         UpdateOverlay();
         RestartIfPlaying();
     }
@@ -616,6 +620,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bitmap = null;
         Picture = null;
         OverlayShapes = [];
+        HoverHint = "";
         TrackChoices.Clear();
         SongTitle = "";
         TracksText = "";
@@ -960,7 +965,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OverviewVersion++;
     }
 
-    private void RebuildOverlay() => OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes);
+    private void RebuildOverlay()
+    {
+        OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes);
+        HoverHint = OverlayShapes.Any(shape => shape.Kind == OverlayKind.HoverNote) ? EditorOverlay.EmptyStringHint : "";
+    }
 
     /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
     private void RefreshToolbar()

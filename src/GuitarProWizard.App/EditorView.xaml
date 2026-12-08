@@ -334,7 +334,8 @@
           <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
           <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
           <TextBlock Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+          <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" />
         </StackPanel>
       </Border>
 

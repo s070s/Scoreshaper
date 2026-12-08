@@ -10,6 +10,10 @@ SCORESHAPER - VERSION HISTORY
   the music: digits, arrows and Ctrl+Z keep working and Space does not press the button again. Esc in a side-panel box
   puts the typing back and Enter hands it over; both give the keys back to the music. Page Down and Ctrl+Page Down now
   work, and Shift+Tab switches between tab and staff like Tab.
+- Fixed: clicks in the Editor. A click on a note selects only that note, so Delete takes one note of a chord as it does by
+  the keys; a second click on it selects the whole chord. Shift and a click select from the cursor to the clicked beat. The
+  click areas of the tempo mark now sit where the mark is drawn, so a click on it opens the Tempo box. The faint note over
+  an empty string says in the status line and in its tooltip that a click only puts the cursor there.
 - Changed: typing a fret in the Editor works like Guitar Pro. A digit sets or adds only the note on the cursor's string, so
   you can type a chord; the other notes and the beat's length stay, the cursor stays on the beat (Right goes on) and two
   quick digits make one fret on the same note. Typing over a note keeps its length, typing on a rest gives a note of the

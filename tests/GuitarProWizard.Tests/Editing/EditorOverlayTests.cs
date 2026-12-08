@@ -139,6 +139,116 @@ public class EditorOverlayTests
         Assert.Equal([1, 2], beats);
     }
 
+    // One chord of three notes (strings 6, 5 and 4 as alphaTex counts them) in the first bar, a tempo and a time signature drawn.
+    private const string Chord = "\\title \"Chord\" . \\tempo 120 \\track \"Guitar\" :4 (3.6 2.5 0.4) 3.6 3.6 3.6 | :4 3.6 3.6 3.6 3.6 |";
+
+    private static EditorScreen DrawnChordScreen()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Chord), "", SongPlace.New, [], []));
+        screen.SetViewport(AreaWidth, AreaHeight, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static EditResult PressKey(EditorScreen screen, string key, bool shift = false)
+    {
+        var row = EditorKeys.Find(key, false, shift);
+        Assert.NotNull(row);
+        return new EditorKeyActions(screen, new EditorToolbar(screen)).Do(row, key);
+    }
+
+    private static int NotesInFirstBeat(EditorScreen screen) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes.Count;
+
+    [Fact]
+    public void ClickOnAChordNote_SelectsThatNoteAndDeleteTakesOnlyIt()
+    {
+        var screen = DrawnChordScreen();
+        var mouse = new EditorMouse(screen);
+        var (x, y) = Centre(TabNote(screen, 0, 0, 0));
+
+        mouse.Press(x, y, false, false);
+        mouse.Release();
+        var item = Assert.Single(screen.Selection.Items);
+        Assert.False(item.IsWholeBeat);
+        PressKey(screen, "Delete");
+
+        Assert.Equal(2, NotesInFirstBeat(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SecondClickOnTheSameNote_SelectsTheWholeChordAndDeleteTakesAllNotes()
+    {
+        var screen = DrawnChordScreen();
+        var mouse = new EditorMouse(screen);
+        var (x, y) = Centre(TabNote(screen, 0, 0, 0));
+
+        mouse.Press(x, y, false, false);
+        mouse.Release();
+        mouse.Press(x, y, false, false);
+        mouse.Release();
+        Assert.True(Assert.Single(screen.Selection.Items).IsWholeBeat);
+        PressKey(screen, "Delete");
+
+        Assert.Equal(0, NotesInFirstBeat(screen));
+    }
+
+    [Fact]
+    public void ShiftClick_SelectsFromTheCursorToTheClickedBeatLikeShiftAndTheArrow()
+    {
+        var clicked = DrawnScreen();
+        var start = Centre(TabNote(clicked, 0, 1, 0));
+        var end = Centre(TabNote(clicked, 0, 2, 2));
+        var mouse = new EditorMouse(clicked);
+        mouse.Press(start.X, start.Y, false, false);
+        mouse.Release();
+        mouse.Press(end.X, end.Y, false, false, extend: true);
+        mouse.Release();
+
+        var keyed = DrawnScreen();
+        var keyMouse = new EditorMouse(keyed);
+        keyMouse.Press(start.X, start.Y, false, false);
+        keyMouse.Release();
+        while (keyed.Cursor.Bar != 2 || keyed.Cursor.Beat != 2)
+        {
+            PressKey(keyed, "Right", shift: true);
+        }
+
+        Assert.True(clicked.Selection.Items.Count > 8);
+        Assert.Equal(keyed.Selection.Items, clicked.Selection.Items);
+        Assert.Equal((2, 2), (clicked.Cursor.Bar, clicked.Cursor.Beat));
+    }
+
+    [Fact]
+    public void HoverOverAnEmptyString_TheGhostNoteHasTheTooltipThatSaysWhatAClickDoes()
+    {
+        var screen = DrawnChordScreen();
+        double scale = screen.Zoom * screen.PixelScale;
+        var (x, y) = Centre(TabNote(screen, 0, 1, 1));
+        const double TwoStringsInUnits = 26;
+
+        var shapes = EditorOverlay.Build(screen, pointer: (x, y - (TwoStringsInUnits * scale)));
+
+        var ghost = Assert.Single(shapes, shape => shape.Kind == OverlayKind.HoverNote);
+        Assert.Equal("Click puts the cursor here, then type a fret or a letter A-G.", ghost.Tip);
+        Assert.Equal(ghost.Tip, EditorOverlay.TipAt(shapes, ghost.X + (ghost.Width / 2), ghost.Y + (ghost.Height / 2)));
+    }
+
+    [Fact]
+    public void FieldAt_TheCentreOfTheDrawnTempoAndTimeSignatureGivesThatField()
+    {
+        var screen = DrawnChordScreen();
+        double scale = screen.Zoom * screen.PixelScale;
+        var placed = screen.Placed[0];
+
+        foreach (var kind in new[] { FieldKind.Tempo, FieldKind.TimeSignature })
+        {
+            var box = placed.Line.Fields.First(field => field.Kind == kind).Box;
+            var hit = screen.FieldAt(placed.X + ((box.X + (box.Width / 2)) * scale), placed.Y + ((box.Y + (box.Height / 2)) * scale));
+            Assert.Equal(new FieldHit(kind, 0), hit);
+        }
+    }
+
     [Fact]
     public void ShortBar_IsMarkedWithTheActualAgainstTheExpectedLength()
     {

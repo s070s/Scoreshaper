@@ -300,6 +300,39 @@ public class HitTestTests(ITestOutputHelper output)
         Assert.Single(found, field => field.Kind == FieldKind.Tuning);
     }
 
+    [Theory]
+    [InlineData("\\title \"T\" . \\tempo 120 \\track \"T\" :4 3.6 5.6 7.5 5.5 | :4 3.6 5.6 7.5 5.5 |")]
+    [InlineData("\\title \"T\" . \\tempo 120 \\track \"T\" \\capo 2 :4 3.6 5.6 7.5 5.5 | :4 3.6 5.6 7.5 5.5 |")]
+    [InlineData("\\title \"T\" . \\tempo 90 \\track \"T\" \\instrument 29 :4 3.6{dy f} 5.6 7.5 5.5 | \\tempo 120 :4 3.6 5.6 7.5 5.5 |")]
+    public void FindField_TempoBoxHoldsTheDrawnTempoMark(string alphaTex)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+        var lines = page.DrawWindow(0);
+        var line = lines[0];
+        var tempo = line.Fields.First(field => field.Kind == FieldKind.Tempo);
+        using var bitmap = EditorPage.ToBitmap(line, 1);
+
+        // The tempo mark is the only ink in its columns above the capo text (which sits just over the staff, from 22 units down).
+        const int CapoTop = 22;
+        int minX = int.MaxValue, maxX = -1, minY = int.MaxValue, maxY = -1;
+        for (int y = 0; y < CapoTop; y++)
+        {
+            for (int x = (int)tempo.Box.X; x < Math.Min(bitmap.Width, (int)(tempo.Box.X + tempo.Box.Width)); x++)
+            {
+                if (bitmap.GetPixel(x, y).Red < 128)
+                {
+                    (minX, maxX, minY, maxY) = (Math.Min(minX, x), Math.Max(maxX, x), Math.Min(minY, y), Math.Max(maxY, y));
+                }
+            }
+        }
+
+        Assert.True(maxX >= 0, "no tempo mark is drawn in the tempo box");
+        Assert.True(tempo.Box.Contains(minX, minY) && tempo.Box.Contains(maxX, maxY), $"the drawn mark ({minX},{minY})-({maxX},{maxY}) is not inside the box {tempo.Box}");
+        Assert.True(maxX - minX > tempo.Box.Width / 2, "the box is much wider than the drawn mark");
+        Assert.Equal(new FieldHit(FieldKind.Tempo, 0), HitTest.FindField(line, (minX + maxX) / 2.0, (minY + maxY) / 2.0));
+    }
+
     [Fact]
     public void Find_TimingProbeOnA400BarSong()
     {
