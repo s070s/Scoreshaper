@@ -142,8 +142,17 @@ public sealed partial class ResultRow : ObservableObject
     [ObservableProperty]
     private bool isDragTipTarget;
 
-    /// <summary>The row as dragging sees it: its status and the files it wrote.</summary>
-    public DragRow ToDragRow() => new(FileState, OutputPaths);
+    /// <summary>The song's file and its path inside the songs folder; dragging a song row makes the MIDI of the whole song from them.</summary>
+    public string SourcePath { get; init; } = "";
+    public string RelativePath { get; init; } = "";
+
+    /// <summary>The part's number in its song (0 on a song row and on a part left out as a repeat); a joined file is named from the numbers.</summary>
+    public int PartNumber { get; init; }
+
+    /// <summary>The row as dragging sees it: a song row stands for its whole song, a part row for its status, the files it wrote and its number.</summary>
+    public DragRow ToDragRow() => IsSongRow
+        ? DragRow.ForSong(FileState, SourcePath, RelativePath)
+        : new DragRow(FileState, OutputPaths, SourcePath, RelativePath, PartNumber);
 
     /// <summary>"" when Play can play this row, otherwise the plain reason (the Play button's tooltip).</summary>
     public string WhyNotPlayable { get; init; } = "";
@@ -223,6 +232,8 @@ public sealed partial class ResultRow : ObservableObject
         {
             File = DisplayName(file),
             IsSongRow = true,
+            SourcePath = file.SourcePath,
+            RelativePath = file.RelativePath,
             FileState = file.Status,
             PartCount = partCount,
             Key = file.KeyText,
@@ -244,6 +255,9 @@ public sealed partial class ResultRow : ObservableObject
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
         File = DisplayName(row.File),
+        SourcePath = row.File.SourcePath,
+        RelativePath = row.File.RelativePath,
+        PartNumber = part.PartNumber,
         // A part left out as a repeat has no number: only the parts that are written are numbered.
         FileState = part.Status,
         Part = part.PartNumber > 0 ? part.PartNumber.ToString(CultureInfo.InvariantCulture) : "",

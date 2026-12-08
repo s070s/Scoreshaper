@@ -767,6 +767,11 @@
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.ExistingFileModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.IfFileExists}" />
               </app:SettingRow>
 
+              <TextBlock Text="Dragging" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Gap between dragged parts" Description="Empty bars between parts that are dragged or copied together as one MIDI file. A song row always gives the whole song.">
+                <ComboBox ItemsSource="{x:Static viewModels:Choices.DragGaps}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.DragGapBars}" />
+              </app:SettingRow>
+
               <TextBlock Text="Processing" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Use all processor cores" Description="Work on several songs at once; faster on computers with several processor cores.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ParallelFiles}" />

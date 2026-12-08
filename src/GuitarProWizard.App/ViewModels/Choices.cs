@@ -100,6 +100,15 @@ public static class Choices
         new(ExistingFileMode.AddNumber, "Add number"),
     ];
 
+    public static IReadOnlyList<Choice<int>> DragGaps { get; } =
+    [
+        new(0, "No gap"),
+        new(1, "1 bar"),
+        new(2, "2 bars"),
+        new(3, "3 bars"),
+        new(4, "4 bars"),
+    ];
+
     public static IReadOnlyList<Choice<TrackOperationKind>> OperationKinds { get; } =
     [
         OperationChoice(TrackOperationKind.Remove),

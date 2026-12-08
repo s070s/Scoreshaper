@@ -311,6 +311,13 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Output.IfFileExists, value, settings.Output, (output, newValue) => output.IfFileExists = newValue);
     }
 
+    /// <summary>Empty bars between the parts that are dragged or copied as one MIDI file (0 = none).</summary>
+    public int DragGapBars
+    {
+        get => settings.Output.DragGapBars;
+        set => SetProperty(settings.Output.DragGapBars, value, settings.Output, (output, newValue) => output.DragGapBars = newValue);
+    }
+
     // ----- Run -----
 
     public bool ParallelFiles

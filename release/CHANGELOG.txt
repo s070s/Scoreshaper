@@ -1,5 +1,11 @@
 SCORESHAPER - VERSION HISTORY
 
+2.0.1 (unreleased)
+- Changed: dragging a song row (and Ctrl+C, or right-click and "Copy as MIDI") now gives one MIDI file of the whole
+  song with the changes of the run, not its parts one by one. Several selected parts arrive as one MIDI file, one after
+  another instead of on top of each other; several songs give one file each. New in All settings, Output page:
+  "Gap between dragged parts" (No gap, or 1 to 4 bars between the joined parts).
+
 2.0.0 (2026-12)
 - New window layout: a left rail with Start, Editor and Audio. The Start page keeps its 3 steps; a "Get started" list
   fills the empty results area; the practice tools (loop, 70 / 85 / 100 % speed, count-in, bar and beat counter) are

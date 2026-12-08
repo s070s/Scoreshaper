@@ -387,6 +387,12 @@ public sealed partial class MainViewModel : ObservableObject
             SaveLastSettings();
         }
 
+        if (string.IsNullOrEmpty(eventArgs.PropertyName) || eventArgs.PropertyName == nameof(SettingsViewModel.DragGapBars))
+        {
+            // The prepared drag list has the old gap (an empty name means every setting changed, as a preset does).
+            SetSelectedRows(selectedRows);
+        }
+
         // Also for a preset that replaces the settings quietly: the results on screen are from the earlier ones.
         MarkResultsStale(eventArgs.PropertyName);
         if (isChangingQuietly)

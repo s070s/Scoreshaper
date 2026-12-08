@@ -51,7 +51,9 @@ START
    Windows, a quick preview that does not sound like Guitar Pro. The notes strip in the Now playing bar shows every note of the
    part; drag its line to move through the part. Nothing is written to your save folder.
 8. To use parts in your music program, select one or more part rows (Ctrl or Shift for more) and drag them into a track
-   or a folder; each part arrives as its own MIDI file. Ctrl+C, or right-click and "Copy as MIDI", then paste does the same.
+   or a folder. A song row gives the whole song as one MIDI file; several parts arrive as one file, one after another
+   (the gap between them is set in All settings: "Gap between dragged parts"). Ctrl+C, or right-click and "Copy as MIDI",
+   then paste gives the same files.
 
 To change any detail (how songs are cut, repeats, tracks, key and tuning, file names, the song
 library), press the gear at the top right ("All settings"). Your changes show as "Custom"; "Save as preset" (the three

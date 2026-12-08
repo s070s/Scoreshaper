@@ -4,12 +4,14 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
-/// Drag parts into a music program, and Copy as MIDI: the selected rows become a list of MIDI files. The list is prepared in the
-/// background shortly after the selection settles, so the drag itself starts at once (a part saved only as Guitar Pro needs its MIDI made first).
+/// Drag parts into a music program, and Copy as MIDI: the selected rows become a list of MIDI files (a song row gives one file of
+/// the whole song, the selected parts one joined file). The list is prepared in the background shortly after the selection settles,
+/// so the drag itself starts at once (a part saved only as Guitar Pro needs its MIDI made first).
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -23,7 +25,12 @@ public sealed partial class MainViewModel
     /// <summary>The save folder of the shown results, kept when the run starts: the setting may change afterwards, the files stay where they were made.</summary>
     private string resultsSaveFolder = "";
 
-    /// <summary>The selected rows in table order (a song row stands for all its parts).</summary>
+    /// <summary>The settings and start time of the run that made the shown results: a dragged song is made with the run's changes.</summary>
+    private WizardSettings resultsSettings = new();
+
+    private DateTime resultsStartedUtc = DateTime.UtcNow;
+
+    /// <summary>The selected rows in table order (a song row stands for its whole song).</summary>
     private IReadOnlyList<ResultRow> selectedRows = [];
 
     /// <summary>The list made for <see cref="preparedFor"/>; null while it is not ready.</summary>
@@ -63,8 +70,9 @@ public sealed partial class MainViewModel
         {
             await Task.Delay(DragPrepareDelay, token);
             List<DragRow> dragRows = DragRowsOf(rows);
-            string saveFolder = resultsSaveFolder;
-            DragList list = await Task.Run(() => CollectLocked(dragRows, saveFolder), token);
+            DragJob job = NewDragJob();
+            int gapBars = Settings.DragGapBars;
+            DragList list = await Task.Run(() => CollectLocked(dragRows, job, gapBars), token);
             if (!token.IsCancellationRequested)
             {
                 preparedFor = rows;
@@ -92,7 +100,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            return CollectLocked(DragRowsOf(selectedRows), resultsSaveFolder);
+            return CollectLocked(DragRowsOf(selectedRows), NewDragJob(), Settings.DragGapBars);
         }
         catch (Exception exception)
         {
@@ -100,33 +108,21 @@ public sealed partial class MainViewModel
         }
     }
 
-    private DragList CollectLocked(IReadOnlyList<DragRow> dragRows, string saveFolder)
+    private DragJob NewDragJob() => new(resultsSettings, resultsSaveFolder, resultsStartedUtc);
+
+    /// <summary>The gap setting is read when the list is made, so a change in All settings counts for the next drag without a new run.</summary>
+    private DragList CollectLocked(IReadOnlyList<DragRow> dragRows, DragJob job, int gapBars)
     {
         lock (dragLock)
         {
-            return DragMidi.Collect(dragRows, saveFolder);
+            job.Settings.Output.DragGapBars = gapBars;
+            return DragSelection.Collect(dragRows, job);
         }
     }
 
-    /// <summary>
-    /// One row for each part to drag: a song row with parts stands for its written parts (not the ones left out as repeats), each
-    /// part once; a song row without parts stands for itself (so its reason shows).
-    /// </summary>
-    private List<DragRow> DragRowsOf(IReadOnlyList<ResultRow> selected)
-    {
-        ILookup<string, ResultRow>? partsOfSong = selected.Any(row => row.HasParts)
-            ? Results.Where(row => !row.IsSongRow && !row.IsSkipped).ToLookup(row => row.File)
-            : null;
-        var seen = new HashSet<ResultRow>();
-        var dragRows = new List<DragRow>();
-        foreach (ResultRow row in selected)
-        {
-            IEnumerable<ResultRow> rowsToDrag = row.HasParts ? partsOfSong![row.File] : [row];
-            dragRows.AddRange(rowsToDrag.Where(seen.Add).Select(part => part.ToDragRow()));
-        }
-
-        return dragRows;
-    }
+    /// <summary>One row for each selected row, in table order, each once: a song row stands for its whole song, a part row for itself.</summary>
+    private static List<DragRow> DragRowsOf(IReadOnlyList<ResultRow> selected) =>
+        selected.Distinct().Select(row => row.ToDragRow()).ToList();
 
     /// <summary>Shows the sentence about the rows left out, in place of the one of the last drag or copy; no sentence takes the old one away.</summary>
     public void ShowDragNotice(string text)
