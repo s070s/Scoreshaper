@@ -284,7 +284,10 @@ Nothing changes in a song file until you save.
 ### Enter notes
 
 Click a note or a place in a bar to put the cursor there. **Tab** switches where typing goes: to the tab or to the
-staff. Both do the same work, so you can use either.
+staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
+also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
+cursor: choose a track in **Active track** (the cursor goes there, in the same bar), click its staff, or press
+**Ctrl+Shift+Down** for the next track and **Ctrl+Shift+Up** for the previous one.
 
 - On the tab, type the fret: a digit **0** to **9** sets or adds the note on the cursor's string. The other notes of the
   beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with **Up** and **Down**
@@ -316,7 +319,7 @@ staff. Both do the same work, so you can use either.
   is not possible the paste is refused.
 - **Delete** turns the selected beats into rests and takes selected notes out of their chord.
 - **Ctrl+Z** undoes and **Ctrl+Y** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
-  what the step is.
+  what the step is. The cursor goes to the place of the change and the music scrolls to it.
 
 ### Tracks, bars and repeats
 
@@ -335,14 +338,14 @@ The **Details** panel has three groups. Change a value and press Enter, or choos
 Right-click for the menus. A **bar** has **Paste**, **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**,
 **Key**, **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat). A **track**
 (right-click empty space on its staff, or press the menu key at the end of the song) has **Rename**, **Tuning**, **Capo**,
-**Show** (**Staff only**, **Tab only** or **Staff and tab**), **Move up**, **Move down** and **Delete track**; a song always
+**Show** (**Staff only**, **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down** and **Delete track**; a song always
 keeps at least one track. The menu key (or **Shift+F10**) opens the menu of the selected item.
 
 ### Play
 
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. **First bar**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **Last bar** move the cursor; **Ctrl+Page
-up** and **Ctrl+Page down** go a bar back or forward. The sound is Windows' simple built-in General MIDI sound, a quick
+up** and **Ctrl+Page down** go a bar back or forward. **Last bar** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** you can show the play line as a
 whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.
 
@@ -397,10 +400,12 @@ program uses.
 | `Ctrl+Down` | An octave lower on the staff |
 | `Tab` | Typing goes to the tab or the staff |
 | `Shift+Tab` | Typing goes to the tab or the staff, the other way |
+| `Ctrl+Shift+Up` | Previous track |
+| `Ctrl+Shift+Down` | Next track |
 | `Home` | Start of the bar |
 | `End` | End of the bar |
 | `Ctrl+Home` | Start of the song |
-| `Ctrl+End` | End of the song |
+| `Ctrl+End` | Last beat of the song |
 | `PageUp` | Page up |
 | `PageDown` | Page down |
 | `Ctrl+G` | Go to a bar or page |

@@ -73,7 +73,7 @@ public class EditorTransportTests : IDisposable
         var cursor = screen.Cursor;
 
         transport.Step(PlayStep.LastBar);
-        Assert.Equal((3, 0), (cursor.Bar, cursor.Beat));
+        Assert.Equal((3, 3), (cursor.Bar, cursor.Beat));
         transport.Step(PlayStep.PreviousBar);
         Assert.Equal((2, 0), (cursor.Bar, cursor.Beat));
         transport.Step(PlayStep.PreviousBeat);

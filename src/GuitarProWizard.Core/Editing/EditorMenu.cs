@@ -158,6 +158,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         }
 
         items.Add(new("Show", Children: views));
+        items.Add(Key("Previous track", EditorAction.PreviousTrack));
+        items.Add(Key("Next track", EditorAction.NextTrack));
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
         items.Add(new("Delete track", Run: () => screen.Apply(new DeleteTrackCommand(track))));

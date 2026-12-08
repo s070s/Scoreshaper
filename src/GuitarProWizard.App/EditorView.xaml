@@ -219,7 +219,7 @@
           <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="Go back one beat." />
           <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="Go forward one beat." />
           <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
-          <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="Go to the last bar." />
+          <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="{local:KeyText Text='Go to the last beat of the song', Editor=SongEnd}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="Scroll with the play line again." />
         </WrapPanel>
@@ -246,7 +246,7 @@
                         AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
               <TextBlock Text="Active track" Margin="0,0,0,4" />
               <ComboBox ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
-                        AutomationProperties.Name="Active track" ToolTip="The track that edits go to. A click on its staff chooses it too." />
+                        AutomationProperties.Name="Active track" ToolTip="The track that edits go to. Choosing one puts the cursor in it, at the same bar. A click on its staff chooses it too." />
             </StackPanel>
           </Border>
         </Popup>

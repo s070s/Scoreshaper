@@ -36,6 +36,7 @@ public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double W
 public static class EditorOverlay
 {
     private const double PlayLinePixels = 3;
+    private const double EndColumnUnits = 12;
 
     /// <param name="unsure">The notes of a song made from audio still to check: amber, with a dotted ring on the staff and a dotted box in the tab.</param>
     /// <param name="playing">The beats that sound while playing: their notes light up and the play line or bar is drawn.</param>
@@ -190,11 +191,46 @@ public static class EditorOverlay
         return beatSpots.Select(spot => spot.Box).Concat(noteSpots.Select(spot => spot.Box)).Select(box => Shape(OverlayKind.Selected, placed, box, scale));
     }
 
-    /// <summary>A light column through the cursor's beat on every staff of its track, and the cursor's note boxed (the same note on the other staff is marked too).</summary>
+    /// <summary>Where a note head of the beat stands on this staff (the other notes of the chord), so the empty box lines up with them; the middle of the beat's box when it has none (a rest).</summary>
+    private static double HeadCenterX(PlacedLine placed, BeatPosition beat, BeatSpot spot)
+    {
+        var head = placed.Line.Notes.FirstOrDefault(candidate => candidate.Kind == spot.Kind && BeatPosition.Of(candidate.Note.Beat) == beat);
+        return head is null ? spot.Box.X + (spot.Box.Width / 2) : head.Box.X + (head.Box.Width / 2);
+    }
+
+    /// <summary>The cursor at the end of the song: a narrow column after the last bar of its track, with the box on its string or pitch.</summary>
+    private static IEnumerable<OverlayShape> SongEnd(EditorCursor cursor, PlacedLine placed, double scale)
+    {
+        if (!cursor.IsAtEnd)
+        {
+            yield break;
+        }
+
+        var lastBars = placed.Line.Staves.Where(spot => spot.Bar.Staff.Track.Index == cursor.Track && spot.Bar.Index == cursor.Bar - 1);
+        foreach (var staff in lastBars)
+        {
+            double left = staff.Box.X + staff.Box.Width;
+            yield return Shape(OverlayKind.CursorColumn, placed, new SpotBox(left, staff.Box.Y, EndColumnUnits, staff.Box.Height), scale);
+            if (staff.Kind == cursor.Kind && HitTest.CursorBox(staff, left + (EndColumnUnits / 2), cursor.StringNumber, cursor.Pitch) is { } box)
+            {
+                yield return Shape(OverlayKind.CursorNote, placed, box, scale);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A light column through the cursor's beat on every staff of its track, and the cursor's note boxed (the same note on the other staff is marked too).
+    /// With no note there, the box stands on the cursor's string or pitch line alone; at the end of the song the column stands after the last bar.
+    /// </summary>
     private static IEnumerable<OverlayShape> Cursor(EditorCursor cursor, BeatPosition? beat, Note? note, PlacedLine placed, double scale)
     {
         if (beat is null)
         {
+            foreach (var shape in SongEnd(cursor, placed, scale))
+            {
+                yield return shape;
+            }
+
             yield break;
         }
 
@@ -205,6 +241,10 @@ public static class EditorOverlay
             if (staff is not null)
             {
                 yield return Shape(OverlayKind.CursorColumn, placed, new SpotBox(spot.Box.X, staff.Box.Y, spot.Box.Width, staff.Box.Height), scale);
+                if (note is null && staff.Kind == cursor.Kind && HitTest.CursorBox(staff, HeadCenterX(placed, beat, spot), cursor.StringNumber, cursor.Pitch) is { } box)
+                {
+                    yield return Shape(OverlayKind.CursorNote, placed, box, scale);
+                }
             }
         }
 

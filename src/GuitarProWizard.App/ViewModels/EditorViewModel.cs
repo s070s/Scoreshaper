@@ -34,6 +34,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
+    private bool isShowingTrack;
     private EditorSidePanel? sidePanel;
     private EditorTransport? transport;
     private EditorMenu? menu;
@@ -264,7 +265,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int? track = screen?.TrackAt(x, y);
         if (track is not null)
         {
-            ActiveTrackIndex = track.Value;
+            ShowActiveTrack(track.Value);
         }
 
         pointer = null;
@@ -323,7 +324,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ActiveTrackIndex = songOverview.CursorTrack;
+        ShowActiveTrack(songOverview.CursorTrack);
         pointer = null;
         ShowCursorMove();
         RestartIfPlaying();
@@ -371,7 +372,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return [];
         }
 
-        ActiveTrackIndex = track;
+        ShowActiveTrack(track);
         pointer = null;
         menu.Select(null, track);
         UpdateOverlay();
@@ -453,6 +454,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var before = screen.Cursor.Position;
         var result = keys.Do(key, keyName);
         Message = result.Success ? "" : result.Message;
+        ShowActiveTrack(screen.Cursor.Track);
         bool isPaging = key.Action is EditorAction.PageUp or EditorAction.PageDown;
         if (result.Success && isPaging)
         {
@@ -495,7 +497,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int? track = screen.TrackAt(x, y);
         if (track is not null)
         {
-            ActiveTrackIndex = track.Value;
+            ShowActiveTrack(track.Value);
         }
 
         pointer = null;
@@ -681,8 +683,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var result = action(toolbar);
         Message = result.Success ? "" : result.Message;
+        if (screen is not null)
+        {
+            ShowActiveTrack(screen.Cursor.Track);
+        }
+
         if (redrawsAll && result.Success)
         {
+            screen?.ShowCursor();
             Redraw();
             return;
         }
@@ -775,12 +783,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
+    /// <summary>The Active track box was changed by the user: the cursor goes to that track at the same bar and the music scrolls to it.</summary>
     partial void OnActiveTrackIndexChanged(int value)
     {
-        if (screen is not null && value >= 0)
+        if (screen is null || value < 0 || isShowingTrack || value == screen.Cursor.Track)
         {
-            screen.ActiveTrack = value;
+            return;
         }
+
+        screen.ActiveTrack = value;
+        pointer = null;
+        ShowCursorMove();
+        RestartIfPlaying();
+    }
+
+    /// <summary>The Active track box shows the track the cursor is in (a click, a key or an undo moved it); the cursor itself stays where it is.</summary>
+    private void ShowActiveTrack(int track)
+    {
+        isShowingTrack = true;
+        ActiveTrackIndex = track;
+        isShowingTrack = false;
     }
 
     partial void OnScrollValueChanged(int value)
@@ -839,7 +861,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
         }
 
-        ActiveTrackIndex = 0;
+        ShowActiveTrack(0);
         IsPageLayout = true;
         HideEmptyStaves = false;
         ShowFirstUnsureNote();
@@ -990,7 +1012,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
         }
 
-        ActiveTrackIndex = Math.Min(screen.ActiveTrack, tracks.Count - 1);
+        ShowActiveTrack(Math.Min(screen.ActiveTrack, tracks.Count - 1));
         screen.SetTracks(Enumerable.Range(0, tracks.Count));
         Redraw();
     }

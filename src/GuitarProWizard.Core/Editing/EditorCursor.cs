@@ -9,6 +9,9 @@ public enum StaffKind
     Standard,
 }
 
+/// <summary>Where the cursor was: the history keeps one for each change, so an undo or redo can bring the cursor back to it.</summary>
+public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd);
+
 /// <summary>
 /// Where typing goes, and every keyboard move of it. It points into the first voice of the track's first staff, by
 /// indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
@@ -185,9 +188,27 @@ public sealed class EditorCursor
 
     public void LastItem() => GoToLastBeat();
 
+    /// <summary>The next track, same bar and beat; stays in the last track (like the bar moves stay at the ends).</summary>
     public void NextTrack() => GoToTrack(Track + 1);
 
+    /// <summary>The track before, same bar and beat; stays in the first track.</summary>
     public void PreviousTrack() => GoToTrack(Track - 1);
+
+    /// <summary>Where the cursor is now.</summary>
+    public CursorPlace Place => new(Track, Kind, Bar, Beat, StringNumber, Pitch, isAtEnd);
+
+    /// <summary>Puts the cursor back on a place of <see cref="Place"/>, or the nearest spot that still exists.</summary>
+    public void Restore(CursorPlace place)
+    {
+        Track = place.Track;
+        Kind = place.Kind;
+        StringNumber = place.StringNumber;
+        Pitch = place.Pitch;
+        isAtEnd = place.IsAtEnd;
+        Bar = place.Bar;
+        Beat = place.Beat;
+        Refresh();
+    }
 
     /// <summary>Changes where typing goes between the tab and the standard staff; the spot stays.</summary>
     public void SwitchStaff() => Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
@@ -237,9 +258,12 @@ public sealed class EditorCursor
         GoTo(lastBar, BeatCount(lastBar) - 1);
     }
 
-    private void GoToTrack(int track)
+    /// <summary>Moves to the track (clamped), keeping the bar and the beat; the first beat of the bar when the other track has no such beat.</summary>
+    public void GoToTrack(int track)
     {
         Track = Math.Clamp(track, 0, score.Tracks.Count - 1);
+        bool hasBeat = !isAtEnd && Bar < BarCount() && Beat < BeatCount(Bar);
+        Beat = hasBeat ? Beat : 0;
         Refresh();
     }
 

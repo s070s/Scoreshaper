@@ -119,6 +119,51 @@ public static class HitTest
         return new SpotBox(CenterX(beat.Box) - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
     }
 
+    /// <summary>
+    /// The square of the cursor on its own line when no note is there: on the string line (tab) or the staff line or space of the
+    /// pitch (standard; a pitch the key does not spell sits on the nearest one), centred on <paramref name="centerX"/>. Null on a staff with no such line.
+    /// </summary>
+    public static SpotBox? CursorBox(StaffSpot staff, double centerX, int stringNumber, int pitch)
+    {
+        double lineSpacing = LineSpacing(staff);
+        double lineY;
+        if (staff.Kind == StaffKind.Tab)
+        {
+            int stringCount = staff.Bar.Staff.Tuning.Count;
+            if (stringCount == 0)
+            {
+                return null;
+            }
+
+            lineY = staff.Box.Y + ((stringCount - Math.Clamp(stringNumber, 1, stringCount)) * lineSpacing);
+        }
+        else
+        {
+            int? halfSpaces = HalfSpacesOf(staff.Bar, pitch);
+            if (halfSpaces is null)
+            {
+                return null;
+            }
+
+            lineY = staff.Box.Y + (halfSpaces.Value * (lineSpacing / StepsPerStaffSpace));
+        }
+
+        return new SpotBox(centerX - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
+    }
+
+    /// <summary>The half spaces below the top line where the pitch is shown (the nearest spot when the key does not spell it); null on a staff whose clef names no pitches.</summary>
+    private static int? HalfSpacesOf(Bar bar, int pitch)
+    {
+        if (PitchOnStaff(bar, 0) is null)
+        {
+            return null;
+        }
+
+        int reach = StandardReachInLineSpacings * StepsPerStaffSpace;
+        return Enumerable.Range(-reach, (2 * reach) + StaffLineCount * StepsPerStaffSpace)
+            .MinBy(halfSpaces => Math.Abs(pitch - (PitchOnStaff(bar, halfSpaces) ?? int.MaxValue / 2)));
+    }
+
     private static Hit OnEmptyStaff(int bar, StaffSpot staff, BeatSpot beat, double unitsY)
     {
         double lineSpacing = LineSpacing(staff);

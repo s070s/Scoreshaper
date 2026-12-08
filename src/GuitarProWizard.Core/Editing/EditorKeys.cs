@@ -44,6 +44,8 @@ public enum EditorAction
     NextBar,
     RenameSong,
     NextToCheck,
+    PreviousTrack,
+    NextTrack,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -81,10 +83,12 @@ public static class EditorKeys
         new("Down", true, false, EditorAction.OctaveDown, MoveGroup, "An octave lower on the staff"),
         new("Tab", false, false, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff"),
         new("Tab", false, true, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff, the other way"),
+        new("Up", true, true, EditorAction.PreviousTrack, MoveGroup, "Previous track"),
+        new("Down", true, true, EditorAction.NextTrack, MoveGroup, "Next track"),
         new("Home", false, false, EditorAction.BarStart, MoveGroup, "Start of the bar"),
         new("End", false, false, EditorAction.BarEnd, MoveGroup, "End of the bar"),
         new("Home", true, false, EditorAction.SongStart, MoveGroup, "Start of the song"),
-        new("End", true, false, EditorAction.SongEnd, MoveGroup, "End of the song"),
+        new("End", true, false, EditorAction.SongEnd, MoveGroup, "Last beat of the song"),
         new("PageUp", false, false, EditorAction.PageUp, MoveGroup, "Page up"),
         new("PageDown", false, false, EditorAction.PageDown, MoveGroup, "Page down"),
         new("G", true, false, EditorAction.GoToBar, MoveGroup, "Go to a bar or page"),

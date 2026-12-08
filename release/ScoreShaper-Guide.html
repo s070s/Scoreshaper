@@ -326,7 +326,10 @@ that are not saved.</li>
 </ul>
 <h3 id="enter-notes">Enter notes</h3>
 <p>Click a note or a place in a bar to put the cursor there. <strong>Tab</strong> switches where typing goes: to the tab or to the
-staff. Both do the same work, so you can use either.</p>
+staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
+also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
+cursor: choose a track in <strong>Active track</strong> (the cursor goes there, in the same bar), click its staff, or press
+<strong>Ctrl+Shift+Down</strong> for the next track and <strong>Ctrl+Shift+Up</strong> for the previous one.</p>
 <ul>
 <li>On the tab, type the fret: a digit <strong>0</strong> to <strong>9</strong> sets or adds the note on the cursor's string. The other notes of the
 beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with <strong>Up</strong> and <strong>Down</strong>
@@ -358,7 +361,7 @@ A pasted note keeps its sound; on a track with other strings it goes on a string
 is not possible the paste is refused.</li>
 <li><strong>Delete</strong> turns the selected beats into rests and takes selected notes out of their chord.</li>
 <li><strong>Ctrl+Z</strong> undoes and <strong>Ctrl+Y</strong> repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
-what the step is.</li>
+what the step is. The cursor goes to the place of the change and the music scrolls to it.</li>
 </ul>
 <h3 id="tracks-bars-and-repeats">Tracks, bars and repeats</h3>
 <p>The <strong>Details</strong> panel has three groups. Change a value and press Enter, or choose from the list.</p>
@@ -376,12 +379,12 @@ key, capo, tuning or repeat mark in the music opens its box.</li>
 <p>Right-click for the menus. A <strong>bar</strong> has <strong>Paste</strong>, <strong>Select bar</strong>, <strong>Insert bar</strong>, <strong>Delete bar</strong> and <strong>Add</strong> (<strong>Time</strong>,
 <strong>Key</strong>, <strong>Tempo</strong>, <strong>Repeat</strong> and <strong>Ending</strong>, which makes the bar the first ending of its repeat). A <strong>track</strong>
 (right-click empty space on its staff, or press the menu key at the end of the song) has <strong>Rename</strong>, <strong>Tuning</strong>, <strong>Capo</strong>,
-<strong>Show</strong> (<strong>Staff only</strong>, <strong>Tab only</strong> or <strong>Staff and tab</strong>), <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete track</strong>; a song always
+<strong>Show</strong> (<strong>Staff only</strong>, <strong>Tab only</strong> or <strong>Staff and tab</strong>), <strong>Previous track</strong>, <strong>Next track</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete track</strong>; a song always
 keeps at least one track. The menu key (or <strong>Shift+F10</strong>) opens the menu of the selected item.</p>
 <h3 id="play">Play</h3>
 <p><strong>Play</strong> (<strong>Space</strong>) plays from the cursor and pauses again; <strong>Shift+Space</strong> or <strong>Stop</strong> stops and goes back to where playing
 began. <strong>First bar</strong>, <strong>Previous bar</strong>, <strong>Previous beat</strong>, <strong>Next beat</strong>, <strong>Next bar</strong> and <strong>Last bar</strong> move the cursor; <strong>Ctrl+Page
-up</strong> and <strong>Ctrl+Page down</strong> go a bar back or forward. The sound is Windows' simple built-in General MIDI sound, a quick
+up</strong> and <strong>Ctrl+Page down</strong> go a bar back or forward. <strong>Last bar</strong> and <strong>Ctrl+End</strong> both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
 preview. <strong>Follow</strong> scrolls with the play line again after you scrolled away. Under <strong>More</strong> you can show the play line as a
 whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.</p>
 <h3 id="save-rename-and-delete">Save, rename and delete</h3>
@@ -496,6 +499,14 @@ program uses.</p>
 <td>Typing goes to the tab or the staff, the other way</td>
 </tr>
 <tr>
+<td><code>Ctrl+Shift+Up</code></td>
+<td>Previous track</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+Down</code></td>
+<td>Next track</td>
+</tr>
+<tr>
 <td><code>Home</code></td>
 <td>Start of the bar</td>
 </tr>
@@ -509,7 +520,7 @@ program uses.</p>
 </tr>
 <tr>
 <td><code>Ctrl+End</code></td>
-<td>End of the song</td>
+<td>Last beat of the song</td>
 </tr>
 <tr>
 <td><code>PageUp</code></td>

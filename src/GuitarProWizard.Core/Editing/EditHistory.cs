@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing;
@@ -11,11 +12,18 @@ public sealed class EditHistory(Score score)
 {
     private readonly List<IEditCommand> undoList = [];
     private readonly List<IEditCommand> redoList = [];
+    private readonly ConditionalWeakTable<IEditCommand, CursorPlace> places = new();
     private int savedSteps;
     private IEditCommand? savedLastCommand;
 
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
+
+    /// <summary>Says where the cursor is when a command is applied; the history keeps it, so an undo or redo can bring the cursor back (E33).</summary>
+    public Func<CursorPlace>? PlaceSource { get; set; }
+
+    /// <summary>Where the last undone or redone change happened (null when the history did not know).</summary>
+    public CursorPlace? LastMovedPlace { get; private set; }
 
     public int UndoSteps => undoList.Count;
 
@@ -52,12 +60,14 @@ public sealed class EditHistory(Score score)
     /// <summary>Applies the command. A change that worked is recorded and ends the redo list; a refused one is not recorded.</summary>
     public EditResult Do(IEditCommand command)
     {
+        var place = PlaceSource?.Invoke();
         var result = command.Apply(score);
         if (!result.Success)
         {
             return result;
         }
 
+        Remember(command, place, result);
         undoList.Add(command);
         redoList.Clear();
         Changed?.Invoke();
@@ -74,7 +84,13 @@ public sealed class EditHistory(Score score)
 
         var steps = undoList.TakeLast(count).ToList();
         undoList.RemoveRange(undoList.Count - count, count);
-        undoList.Add(new EntryCommand(steps));
+        var joined = new EntryCommand(steps);
+        if (places.TryGetValue(steps[0], out var firstPlace))
+        {
+            places.AddOrUpdate(joined, firstPlace);
+        }
+
+        undoList.Add(joined);
         Changed?.Invoke();
     }
 
@@ -88,6 +104,7 @@ public sealed class EditHistory(Score score)
 
         var command = undoList[^1];
         command.Undo(score);
+        LastMovedPlace = PlaceOf(command);
         undoList.RemoveAt(undoList.Count - 1);
         redoList.Add(command);
         Changed?.Invoke();
@@ -112,9 +129,24 @@ public sealed class EditHistory(Score score)
             return result;
         }
 
+        LastMovedPlace = PlaceOf(command);
         redoList.RemoveAt(redoList.Count - 1);
         undoList.Add(command);
         Changed?.Invoke();
         return result;
+    }
+
+    private CursorPlace? PlaceOf(IEditCommand command) => places.TryGetValue(command, out var place) ? place : null;
+
+    /// <summary>Keeps where the change happened: the cursor's place, or the first bar the change touched when that is somewhere else.</summary>
+    private void Remember(IEditCommand command, CursorPlace? place, EditResult result)
+    {
+        if (place is null)
+        {
+            return;
+        }
+
+        bool isElsewhere = !place.IsAtEnd && result.ChangedBars.Count > 0 && !result.ChangedBars.Contains(place.Bar);
+        places.AddOrUpdate(command, isElsewhere ? place with { Bar = result.ChangedBars.Min(), Beat = 0 } : place);
     }
 }

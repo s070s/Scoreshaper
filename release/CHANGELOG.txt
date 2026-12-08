@@ -1,6 +1,11 @@
 SCORESHAPER - VERSION HISTORY
 
 2.0.1 (unreleased)
+- Fixed: in the Editor, choosing a track in Active track puts the cursor in that track, in the same bar, and new keys
+  Ctrl+Shift+Down and Ctrl+Shift+Up go to the next and the previous track (also in the track menu). The cursor now shows as a
+  box on its string or note line even where there is no note, and as a column after the last bar at the end of the song,
+  where the menu key opens its menu. Undo and Redo put the cursor on the changed place and scroll to it. Ctrl+End and the
+  Last bar button both go to the last beat of the song.
 - Fixed: in the Editor a click on a button, the overview strip or a side-panel button no longer takes the keyboard from
   the music: digits, arrows and Ctrl+Z keep working and Space does not press the button again. Esc in a side-panel box
   puts the typing back and Enter hands it over; both give the keys back to the music. Page Down and Ctrl+Page Down now

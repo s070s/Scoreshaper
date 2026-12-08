@@ -36,6 +36,7 @@ public sealed class EditorScreen : IDisposable
         score = song.Score;
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
+        History.PlaceSource = () => Cursor.Place;
         Entry = new NoteEntry(score, History, Cursor);
         LengthProblems = BarRules.FindLengthProblems(score);
         Review = StartReview(song.AudioCheck);
@@ -71,8 +72,21 @@ public sealed class EditorScreen : IDisposable
 
     public EditorColours? Colours { get; private set; }
 
-    /// <summary>The track that edits go to (changed by the drop-down or a click on a staff).</summary>
-    public int ActiveTrack { get; set; }
+    /// <summary>The track that edits go to: the cursor's track. Choosing one (the drop-down) puts the cursor in it, at the same bar; the selection ends.</summary>
+    public int ActiveTrack
+    {
+        get => Cursor.Track;
+        set
+        {
+            if (value == Cursor.Track || value < 0 || value >= score.Tracks.Count)
+            {
+                return;
+            }
+
+            Selection.Clear();
+            Cursor.GoToTrack(value);
+        }
+    }
 
     public IReadOnlyList<int> ShownTracks => shownTracks;
 
@@ -288,10 +302,17 @@ public sealed class EditorScreen : IDisposable
 
     public void Dispose() => Forget();
 
+    /// <summary>The song changed under the window: everything is drawn again, and an undo or redo puts the cursor where the change was.</summary>
     private EditResult FinishWholeSong(EditResult result)
     {
         Forget();
-        return Finish(result);
+        var finished = Finish(result);
+        if (finished.Success && History.LastMovedPlace is { } place)
+        {
+            Cursor.Restore(place);
+        }
+
+        return finished;
     }
 
     private void NoteChanged(IReadOnlyList<int> bars)
