@@ -1,0 +1,204 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>A setting the Play menu switches on or off (the same three as the "More" menu).</summary>
+public enum MenuSetting
+{
+    None,
+    PlayLineAsBar,
+    HearEnteredNotes,
+    MuteHiddenTracks,
+}
+
+/// <summary>
+/// One line of the menu bar: its words, and what it does. It runs a key action (<paramref name="Action"/>), a line of the track menu
+/// (<paramref name="TrackLine"/>, the label EditorMenu gives it) or switches a setting. A line with no words is a separator.
+/// <paramref name="TakesKeyboard"/>: the line puts the keyboard in a box (a side-panel field, the Go to box), so the music must not take it back.
+/// </summary>
+public sealed record MenuBarItem(string Label, EditorAction? Action = null, string TrackLine = "", MenuSetting Setting = MenuSetting.None, bool TakesKeyboard = false)
+{
+    public bool IsSeparator => Label.Length == 0;
+
+    /// <summary>The key words shown at the right of the line ("Ctrl+Z"), taken from the key list; "" for a line without a key.</summary>
+    public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : "";
+}
+
+/// <summary>One menu of the bar: its title and its lines.</summary>
+public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items);
+
+/// <summary>What decides which lines of the menu bar are on: the same facts the keys and the toolbar buttons use.</summary>
+public sealed record EditorMenuState(
+    bool HasSong,
+    bool CanSave,
+    bool HasOpenFile,
+    bool CanChangeOpenFile,
+    bool CanUndo,
+    bool CanRedo,
+    bool HasReview,
+    bool HasUnsureNote,
+    bool IsStringedTrack);
+
+/// <summary>
+/// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
+/// window only draws it and asks <see cref="IsEnabled"/> when a menu opens. Typing a fret or a letter (0-9, A-G) and the menu key have no line:
+/// they are not commands one chooses from a menu.
+/// </summary>
+public static class EditorMenuBar
+{
+    /// <summary>Key rows that have no line in the bar.</summary>
+    public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu];
+
+    private static readonly string[] StringedTrackLines = ["Tuning", "Capo", "Tab only", "Staff and tab"];
+
+    private static readonly MenuBarItem Separator = new("");
+
+    public static readonly IReadOnlyList<MenuBarMenu> Menus =
+    [
+        new("File",
+        [
+            Line("Open song", EditorAction.OpenSong),
+            Line("New song", EditorAction.NewSong),
+            Line("Save", EditorAction.Save),
+            Line("Save as", EditorAction.SaveAs),
+            Line("Save a copy", EditorAction.SaveCopy),
+            Separator,
+            Line("Rename song", EditorAction.RenameSong),
+            Line("Delete song", EditorAction.DeleteSong),
+            Line("Show in folder", EditorAction.ShowInFolder),
+            Separator,
+            Line("Close song", EditorAction.CloseSong),
+        ]),
+        new("Edit",
+        [
+            Line("Undo", EditorAction.Undo),
+            Line("Redo", EditorAction.Redo),
+            Separator,
+            Line("Cut", EditorAction.Cut),
+            Line("Copy", EditorAction.Copy),
+            Line("Paste", EditorAction.Paste),
+            Line("Delete", EditorAction.Delete),
+            Separator,
+            Line("Select all", EditorAction.SelectAll),
+            Line("Select left", EditorAction.ExtendLeft),
+            Line("Select right", EditorAction.ExtendRight),
+        ]),
+        new("Note",
+        [
+            Line("Rest", EditorAction.Rest),
+            Line("Dot", EditorAction.Dot),
+            Line("Triplet", EditorAction.Triplet),
+            Line("Tie", EditorAction.Tie),
+            Separator,
+            Line("Shorter note", EditorAction.ShorterNote),
+            Line("Longer note", EditorAction.LongerNote),
+            Line("Insert mode", EditorAction.InsertMode),
+            Line("Tab or staff", EditorAction.SwitchStaff),
+            Separator,
+            Line("Spell sharp", EditorAction.SpellSharp),
+            Line("Spell flat", EditorAction.SpellFlat),
+            Line("Spell natural", EditorAction.SpellNatural),
+            Line("Spell automatic", EditorAction.SpellAutomatic),
+        ]),
+        new("Bar",
+        [
+            Line("Select bar", EditorAction.SelectBar),
+            Line("Insert bar", EditorAction.InsertBar),
+            Line("Delete bar", EditorAction.DeleteBar),
+            Separator,
+            Line("Ending", EditorAction.Ending),
+            Line("Time signature", EditorAction.TimeSignature, takesKeyboard: true),
+            Line("Key signature", EditorAction.KeySignature, takesKeyboard: true),
+            Line("Tempo", EditorAction.Tempo, takesKeyboard: true),
+            Line("Repeat", EditorAction.Repeat, takesKeyboard: true),
+        ]),
+        new("Track",
+        [
+            Line("Previous track", EditorAction.PreviousTrack),
+            Line("Next track", EditorAction.NextTrack),
+            Separator,
+            TrackLineItem("Rename track", "Rename", takesKeyboard: true),
+            TrackLineItem("Tuning", "Tuning"),
+            TrackLineItem("Capo", "Capo", takesKeyboard: true),
+            Separator,
+            TrackLineItem("Staff only", "Staff only"),
+            TrackLineItem("Tab only", "Tab only"),
+            TrackLineItem("Staff and tab", "Staff and tab"),
+            Separator,
+            TrackLineItem("Move up", "Move up"),
+            TrackLineItem("Move down", "Move down"),
+            TrackLineItem("Delete track", "Delete track"),
+        ]),
+        new("View",
+        [
+            Line("Zoom in", EditorAction.ZoomIn),
+            Line("Zoom out", EditorAction.ZoomOut),
+            Line("Page or line", EditorAction.ToggleLayout),
+            Line("Files panel", EditorAction.ToggleFiles),
+            Line("Details panel", EditorAction.ToggleDetails),
+            Separator,
+            Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
+            Line("Beat before", EditorAction.PreviousBeat),
+            Line("Next beat", EditorAction.NextBeat),
+            Line("String up", EditorAction.Up),
+            Line("String down", EditorAction.Down),
+            Line("Octave up", EditorAction.OctaveUp),
+            Line("Octave down", EditorAction.OctaveDown),
+            Line("Start of bar", EditorAction.BarStart),
+            Line("End of bar", EditorAction.BarEnd),
+            Line("Start of song", EditorAction.SongStart),
+            Line("End of song", EditorAction.SongEnd),
+            Line("Page up", EditorAction.PageUp),
+            Line("Page down", EditorAction.PageDown),
+        ]),
+        new("Play",
+        [
+            Line("Play or pause", EditorAction.PlayPause),
+            Line("Stop", EditorAction.StopPlay),
+            Line("Back one bar", EditorAction.PreviousBar),
+            Line("Forward one bar", EditorAction.NextBar),
+            Line("Follow", EditorAction.Follow),
+            Separator,
+            new("Line as bar", Setting: MenuSetting.PlayLineAsBar),
+            new("Hear entered notes", Setting: MenuSetting.HearEnteredNotes),
+            new("Mute hidden tracks", Setting: MenuSetting.MuteHiddenTracks),
+        ]),
+        new("Check",
+        [
+            Line("Next to check", EditorAction.NextToCheck),
+            Line("Previous to check", EditorAction.PreviousToCheck),
+            Line("Keep note", EditorAction.KeepUnsure),
+            Line("Delete note", EditorAction.DeleteUnsure),
+            Line("Accept all", EditorAction.AcceptAllUnsure),
+        ]),
+    ];
+
+    /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
+    public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
+    {
+        if (item.Setting != MenuSetting.None)
+        {
+            return true;
+        }
+
+        if (item.Action is not { } action)
+        {
+            return state.HasSong && (state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine));
+        }
+
+        return action switch
+        {
+            EditorAction.OpenSong or EditorAction.NewSong or EditorAction.ToggleFiles => true,
+            EditorAction.Save or EditorAction.SaveAs or EditorAction.SaveCopy => state.CanSave,
+            EditorAction.RenameSong or EditorAction.DeleteSong => state.CanChangeOpenFile,
+            EditorAction.ShowInFolder => state.HasOpenFile,
+            EditorAction.Undo => state.CanUndo,
+            EditorAction.Redo => state.CanRedo,
+            EditorAction.NextToCheck or EditorAction.PreviousToCheck or EditorAction.AcceptAllUnsure => state.HasReview,
+            EditorAction.KeepUnsure or EditorAction.DeleteUnsure => state.HasUnsureNote,
+            _ => state.HasSong,
+        };
+    }
+
+    private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false) => new(label, action, TakesKeyboard: takesKeyboard);
+
+    private static MenuBarItem TrackLineItem(string label, string trackLine, bool takesKeyboard = false) => new(label, TrackLine: trackLine, TakesKeyboard: takesKeyboard);
+}

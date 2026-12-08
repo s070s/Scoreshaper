@@ -16,14 +16,16 @@ public partial class EditorView : UserControl
     private const int WheelNotch = 120;
 
     private const int FloatingPanelLayer = 10;
-    // The toolbar rows (file row, play row) stay in view; a floating panel covers the notices and the music only.
-    private const int ToolbarRows = 2;
+    // The menu bar and the toolbar rows (file row, play row) stay in view; a floating panel covers the notices and the music only.
+    private const int ToolbarRows = 3;
     private const int RowsUnderToolbar = 3;
-    private const int AllRows = 5;
+    private const int AllRows = 6;
+    private const string CheckMarkIcon = "";
     private const int SidePanelColumn = 2;
 
     private ButtonBase? pressedButton;
     private bool keyPressedButton;
+    private bool menuLineTakesKeyboard;
     private int wheelRemainder;
     private LayoutMode? waitingMode;
     private bool filesFloat;
@@ -34,6 +36,7 @@ public partial class EditorView : UserControl
     public EditorView()
     {
         InitializeComponent();
+        BuildMenuBar();
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
@@ -460,6 +463,85 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>
+    /// The menu bar is built once from EditorMenuBar (the fixed list): a button per menu that opens a menu like the More button. Which lines are on,
+    /// and the check marks of the Play settings, are set when a menu opens, never while the music is drawn.
+    /// </summary>
+    private void BuildMenuBar()
+    {
+        foreach (var menuModel in EditorMenuBar.Menus)
+        {
+            var button = new Button { Content = menuModel.Title, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 4, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{menuModel.Title} menu");
+            var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = button, Placement = PlacementMode.Bottom };
+            var lines = new List<(MenuBarItem Item, MenuItem Line)>();
+            foreach (var item in menuModel.Items)
+            {
+                if (item.IsSeparator)
+                {
+                    menu.Items.Add(new Separator());
+                    continue;
+                }
+
+                var line = new MenuItem { Header = item.Label, InputGestureText = item.KeyText, Style = (Style)FindResource("IconMenuItem") };
+                line.Click += (sender, eventArgs) => RunMenuBarItem(item);
+                menu.Items.Add(line);
+                lines.Add((item, line));
+            }
+
+            menu.Opened += (sender, eventArgs) => RefreshMenuBar(lines);
+            menu.Closed += OnMenuBarClosed;
+            button.Click += (sender, eventArgs) => menu.IsOpen = true;
+            MenuBarPanel.Children.Add(button);
+        }
+    }
+
+    /// <summary>A menu opened: its lines are on or off as their keys and buttons are (EditorMenuBar.IsEnabled), and the Play settings that are on show a check mark.</summary>
+    private void RefreshMenuBar(List<(MenuBarItem Item, MenuItem Line)> lines)
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+
+        var state = model.MenuBarState();
+        foreach (var (item, line) in lines)
+        {
+            line.IsEnabled = EditorMenuBar.IsEnabled(item, state);
+            if (item.Setting != MenuSetting.None)
+            {
+                line.Icon = model.IsSettingOn(item.Setting) ? CheckMarkIcon : null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A line of the menu bar was chosen. A line that puts the keyboard in a box runs once the menu has closed (closing a menu gives the keyboard back
+    /// to the music first); every other line runs at once, and the keyboard stays with the music.
+    /// </summary>
+    private void RunMenuBarItem(MenuBarItem item)
+    {
+        menuLineTakesKeyboard = item.TakesKeyboard;
+        if (item.TakesKeyboard)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Model?.RunMenuBarItem(item));
+            return;
+        }
+
+        Model?.RunMenuBarItem(item);
+    }
+
+    /// <summary>A menu of the bar closed (a line chosen, or Esc): the keyboard is the music's, unless the chosen line puts it in a box.</summary>
+    private void OnMenuBarClosed(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!menuLineTakesKeyboard)
+        {
+            MusicArea.Focus();
+        }
+
+        menuLineTakesKeyboard = false;
+    }
+
     private void OnCloseSongClick(object sender, RoutedEventArgs eventArgs) => Model?.CloseSongCommand.Execute(null);
 
     private void OnMusicAreaSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
@@ -735,7 +817,7 @@ public partial class EditorView : UserControl
         (UIElement[] Inside, Func<bool> Focus)[] allAreas =
         [
             ([FilesPanel], SongSearchBox.Focus),
-            ([ToolbarFile, ToolbarOptions], OpenSongButton.Focus),
+            ([ToolbarFile, ToolbarOptions, MenuBarPanel], OpenSongButton.Focus),
             ([MusicArea], MusicArea.Focus),
             ([Overview], Overview.Focus),
             ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),

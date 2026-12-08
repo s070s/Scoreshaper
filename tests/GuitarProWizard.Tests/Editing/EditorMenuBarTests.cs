@@ -1,0 +1,71 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class EditorMenuBarTests
+{
+    private const string OneGuitar = "\\title \"Bar\" . \\track \"Lead\" :4 2.6 3.6 3.6 | :4 0.6 2.5 2.4 3.5 |";
+
+    private static readonly EditorMenuState OpenSong = new(true, true, true, true, true, true, true, true, true);
+
+    private static readonly string[] OffInTheDemo = ["Save", "Save as", "Save a copy", "Delete song", "Rename song", "Undo", "Next to check", "Keep note"];
+
+    private static IEnumerable<MenuBarItem> AllItems() => EditorMenuBar.Menus.SelectMany(menu => menu.Items).Where(item => !item.IsSeparator);
+
+    [Fact]
+    public void Menus_HaveEveryActionOfTheKeyListOnce_AndEachShowsItsKey()
+    {
+        var actions = AllItems().Where(item => item.Action is not null).Select(item => item.Action!.Value).ToList();
+        var expected = EditorKeys.All.Select(row => row.Action).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();
+
+        Assert.Equal(expected.OrderBy(action => action), actions.OrderBy(action => action));
+        Assert.All(AllItems().Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.KeyText));
+        Assert.All(AllItems().Where(item => item.Action is not null), item => Assert.NotEqual("", item.KeyText));
+    }
+
+    [Fact]
+    public void Menus_HaveLabelsOfOneToThreeWords_NoUnderscore_AndTheSevenMenusOfTheAudit()
+    {
+        Assert.All(AllItems(), item =>
+        {
+            Assert.DoesNotContain('_', item.Label);
+            Assert.InRange(item.Label.Split(' ').Length, 1, 3);
+        });
+        Assert.Equal(["File", "Edit", "Note", "Bar", "Track", "View", "Play"], EditorMenuBar.Menus.Take(7).Select(menu => menu.Title));
+    }
+
+    [Fact]
+    public void IsEnabled_FollowsTheKeyRules_NoSongOffInTheDemoUndoNeedsAStepCheckingNeedsAReview()
+    {
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+        var demo = OpenSong with { CanSave = false, CanChangeOpenFile = false, CanUndo = false, HasReview = false, HasUnsureNote = false };
+
+        bool On(string label, EditorMenuState state) => EditorMenuBar.IsEnabled(AllItems().Single(item => item.Label == label), state);
+
+        Assert.True(On("Open song", noSong));
+        Assert.True(On("New song", noSong));
+        Assert.False(On("Cut", noSong));
+        Assert.False(On("Time signature", noSong));
+        Assert.True(On("Cut", demo));
+        Assert.All(OffInTheDemo, label => Assert.False(On(label, demo)));
+        Assert.True(On("Redo", demo));
+        Assert.True(On("Show in folder", demo));
+        Assert.False(On("Tuning", demo with { IsStringedTrack = false }));
+        Assert.True(On("Staff only", demo with { IsStringedTrack = false }));
+    }
+
+    [Fact]
+    public void TrackLines_AreLinesOfTheTrackMenu()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(OneGuitar), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+
+        var lines = AllItems().Where(item => item.TrackLine.Length > 0).ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, item => Assert.NotNull(menu.TrackEntry(item.TrackLine)));
+    }
+}

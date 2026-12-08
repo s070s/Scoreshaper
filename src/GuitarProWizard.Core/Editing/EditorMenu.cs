@@ -117,6 +117,9 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
 
+    /// <summary>The line of the cursor's track menu with this label (the menu bar's track lines), or null when the track has none (Tuning on a drum track).</summary>
+    public MenuEntry? TrackEntry(string label) => Flatten(TrackItems()).FirstOrDefault(entry => entry.Label == label);
+
     private static IEnumerable<MenuEntry> Flatten(IEnumerable<MenuEntry> entries) =>
         entries.SelectMany(entry => new[] { entry }.Concat(Flatten(entry.Children ?? [])));
 

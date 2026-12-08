@@ -57,6 +57,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
@@ -67,7 +68,7 @@
         is arranged) keeps the first measure finite, so the tree builds only the rows in view (a folder of 3000 songs opened in 8 s before, in 0.3 s now).
       -->
       <!-- Behind the folder button (narrow window) the host floats over the music instead of taking a column; EditorView.xaml.cs arranges it. -->
-      <Border x:Name="FilesHost" Grid.RowSpan="5" Margin="0,0,12,0" Visibility="{Binding IsFilesPanelShown, Converter={StaticResource ShowWhenTrue}}">
+      <Border x:Name="FilesHost" Grid.RowSpan="6" Margin="0,0,12,0" Visibility="{Binding IsFilesPanelShown, Converter={StaticResource ShowWhenTrue}}">
         <Grid x:Name="FilesPanel" Width="260" DataContext="{Binding Files}"
               MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}">
           <Grid.RowDefinitions>
@@ -140,8 +141,11 @@
         </Grid>
       </Border>
 
+      <!-- Menu bar: File, Edit, Note, Bar, Track, View, Play and Check, every action with its key (EditorMenuBar is the list; EditorView.xaml.cs fills it). -->
+      <StackPanel x:Name="MenuBarPanel" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8" AutomationProperties.Name="Menu bar" />
+
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
-      <DockPanel x:Name="ToolbarFile" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+      <DockPanel x:Name="ToolbarFile" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
                         ToolTip="{local:KeyText Text='Go to a bar or a page', Editor=GoToBar}" />
@@ -211,7 +215,7 @@
       </DockPanel>
 
       <!-- Toolbar, second row: play from the cursor (play or pause, stop, steps), lengths, dot, triplet, tie and rest (toggles that show the selected note), where typing goes, tracks and zoom. -->
-      <WrapPanel x:Name="ToolbarOptions" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+      <WrapPanel x:Name="ToolbarOptions" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <WrapPanel Margin="0,0,10,0">
           <Button Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}" MinWidth="64" Margin="0,0,4,0" AutomationProperties.Name="Play" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}" />
           <Button Content="Stop" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
@@ -257,7 +261,7 @@
       </WrapPanel>
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
-      <StackPanel Grid.Row="2" Grid.Column="1">
+      <StackPanel Grid.Row="3" Grid.Column="1">
         <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check and Accept all unsure notes. -->
         <local:InfoBar Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
@@ -291,7 +295,7 @@
         </local:InfoBar>
       </StackPanel>
 
-      <Grid Grid.Row="3" Grid.Column="1">
+      <Grid Grid.Row="4" Grid.Column="1">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -326,7 +330,7 @@
       </Grid>
 
       <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
-      <Border Grid.Row="4" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+      <Border Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
               AutomationProperties.Name="Status line" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
@@ -341,7 +345,7 @@
       </Border>
 
       <!-- Side panel: this note (string, fret, length), the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo) under the cursor. A changed value runs its command, so Undo restores it. -->
-      <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="5" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"
+      <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="6" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"
               BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" DataContext="{Binding SidePanel}" AutomationProperties.Name="Note, track and bar"
               Visibility="{Binding DataContext.ShowsSidePanel, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource ShowWhenTrue}}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

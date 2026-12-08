@@ -91,6 +91,86 @@ public sealed partial class EditorViewModel
         }
     }
 
+    /// <summary>What the menu bar needs to switch its lines on or off. Asked when a menu opens, never while drawing.</summary>
+    public EditorMenuState MenuBarState() => new(
+        HasSong,
+        CanSave,
+        HasOpenFile,
+        CanChangeOpenFile,
+        CanUndo,
+        CanRedo,
+        HasReview,
+        HasCurrentUnsure,
+        screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed);
+
+    /// <summary>Whether a checkable line of the Play menu is on.</summary>
+    public bool IsSettingOn(MenuSetting setting) => setting switch
+    {
+        MenuSetting.PlayLineAsBar => IsBarPlayLine,
+        MenuSetting.HearEnteredNotes => HearsEnteredNotes,
+        MenuSetting.MuteHiddenTracks => MutesHiddenTracks,
+        _ => false,
+    };
+
+    /// <summary>A line of the menu bar was chosen: it does what its key (or its line of the track menu) does.</summary>
+    public void RunMenuBarItem(MenuBarItem item)
+    {
+        if (item.Setting != MenuSetting.None)
+        {
+            SwitchSetting(item.Setting);
+        }
+        else if (item.Action is { } action)
+        {
+            RunAction(action);
+        }
+        else if (menu?.TrackEntry(item.TrackLine) is { } entry)
+        {
+            RunMenu(entry);
+        }
+    }
+
+    private void SwitchSetting(MenuSetting setting)
+    {
+        switch (setting)
+        {
+            case MenuSetting.PlayLineAsBar:
+                IsBarPlayLine = !IsBarPlayLine;
+                break;
+            case MenuSetting.HearEnteredNotes:
+                HearsEnteredNotes = !HearsEnteredNotes;
+                break;
+            case MenuSetting.MuteHiddenTracks:
+                MutesHiddenTracks = !MutesHiddenTracks;
+                break;
+        }
+    }
+
+    /// <summary>The window's own actions run as their buttons do; every other action is its first key pressed, so a menu line and its key cannot differ.</summary>
+    private void RunAction(EditorAction action)
+    {
+        switch (action)
+        {
+            case EditorAction.OpenSong:
+                RunIfEnabled(OpenSongCommand);
+                return;
+            case EditorAction.Save:
+                RunIfEnabled(SaveCommand);
+                return;
+            case EditorAction.RenameSong:
+                RenameOpenSong();
+                return;
+        }
+
+        if (EditorKeys.IsRunByWindow(action))
+        {
+            RunWindowAction(action);
+            return;
+        }
+
+        var row = EditorKeys.All.First(candidate => candidate.Action == action);
+        PressKey(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift);
+    }
+
     /// <summary>The Insert button: the same switch as the Insert key.</summary>
     private void ToggleInsertMode()
     {
