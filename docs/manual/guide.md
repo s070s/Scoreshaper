@@ -396,6 +396,7 @@ program uses.
 | `Ctrl+Up` | An octave higher on the staff |
 | `Ctrl+Down` | An octave lower on the staff |
 | `Tab` | Typing goes to the tab or the staff |
+| `Shift+Tab` | Typing goes to the tab or the staff, the other way |
 | `Home` | Start of the bar |
 | `End` | End of the bar |
 | `Ctrl+Home` | Start of the song |

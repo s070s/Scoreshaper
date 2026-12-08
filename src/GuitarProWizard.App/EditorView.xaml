@@ -33,7 +33,7 @@
         <Grid>
           <TextBox Tag="{Binding Field}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextKeyDown" AutomationProperties.Name="{Binding Label}"
                    Visibility="{Binding ShowsText, Converter={StaticResource ShowWhenTrue}}" />
-          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text}" AutomationProperties.Name="{Binding Label}"
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelChoiceKeyDown"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
           <DockPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
             <Button DockPanel.Dock="Right" Tag="{Binding Field}" Content="Change" Margin="8,0,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
@@ -225,10 +225,10 @@
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
-        <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
+        <ListBox Style="{StaticResource SegmentedControl}" Focusable="False" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
                  ToolTip="{local:KeyText Text='Where typing goes; a click on a note on the staff switches to Staff', Editor=SwitchStaff}">
-          <ListBoxItem Content="Tab" AutomationProperties.Name="Tab" />
-          <ListBoxItem Content="Staff" AutomationProperties.Name="Staff" />
+          <ListBoxItem Content="Tab" Focusable="False" AutomationProperties.Name="Tab" />
+          <ListBoxItem Content="Staff" Focusable="False" AutomationProperties.Name="Staff" />
         </ListBox>
         <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
         <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">

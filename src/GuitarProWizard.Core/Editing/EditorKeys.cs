@@ -80,6 +80,7 @@ public static class EditorKeys
         new("Up", true, false, EditorAction.OctaveUp, MoveGroup, "An octave higher on the staff"),
         new("Down", true, false, EditorAction.OctaveDown, MoveGroup, "An octave lower on the staff"),
         new("Tab", false, false, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff"),
+        new("Tab", false, true, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff, the other way"),
         new("Home", false, false, EditorAction.BarStart, MoveGroup, "Start of the bar"),
         new("End", false, false, EditorAction.BarEnd, MoveGroup, "End of the bar"),
         new("Home", true, false, EditorAction.SongStart, MoveGroup, "Start of the song"),
@@ -108,9 +109,11 @@ public static class EditorKeys
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
     ];
 
-    /// <summary>The key's own name: digits, minus, plus and dot are the same key on the main keys and the number pad.</summary>
+    /// <summary>The key's own name: digits, minus, plus and dot are the same key on the main keys and the number pad. WPF's Key has two names for the page keys (same value), and ToString gives either.</summary>
     public static string Normalize(string keyName) => keyName switch
     {
+        "Prior" => "PageUp",
+        "Next" => "PageDown",
         "OemMinus" or "Subtract" => "-",
         "OemPlus" or "Add" => "+",
         "OemPeriod" or "Decimal" => ".",

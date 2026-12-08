@@ -67,7 +67,7 @@ public class EditorKeysTests
     }
 
     [Fact]
-    public void Find_TreatsNumberPadAndMainKeysAlike_AndLeavesShiftTabAndAltKeysToWindows()
+    public void Find_TreatsNumberPadAndMainKeysAlike_AndLeavesUnlistedKeysToWindows()
     {
         Assert.Equal(EditorAction.Fret, EditorKeys.Find("NumPad5", false, false)?.Action);
         Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("Add", false, false)?.Action);
@@ -75,7 +75,6 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemPlus", false, true)?.Action);
         Assert.Equal(EditorAction.Dot, EditorKeys.Find("OemPeriod", false, false)?.Action);
         Assert.Equal(EditorAction.OctaveUp, EditorKeys.Find("Up", true, false)?.Action);
-        Assert.Null(EditorKeys.Find("Tab", false, true));
         Assert.Null(EditorKeys.Find("Left", true, false));
         Assert.Null(EditorKeys.Find("H", false, false));
     }
@@ -154,6 +153,33 @@ public class EditorKeysTests
         Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
         Assert.True(Press(keys, "PageDown").Success);
         Assert.True(Press(keys, "PageUp").Success);
+    }
+
+    [Theory]
+    [InlineData("PageDown", false, EditorAction.PageDown)]
+    [InlineData("Next", false, EditorAction.PageDown)]
+    [InlineData("PageUp", false, EditorAction.PageUp)]
+    [InlineData("Prior", false, EditorAction.PageUp)]
+    [InlineData("PageDown", true, EditorAction.NextBar)]
+    [InlineData("Next", true, EditorAction.NextBar)]
+    [InlineData("PageUp", true, EditorAction.PreviousBar)]
+    [InlineData("Prior", true, EditorAction.PreviousBar)]
+    public void PageKeys_AreFoundUnderBothWpfNames(string keyName, bool ctrl, EditorAction expected)
+    {
+        Assert.Equal(expected, EditorKeys.Find(keyName, ctrl, false)?.Action);
+    }
+
+    [Fact]
+    public void ShiftTab_SwitchesTheStaffLikeTab()
+    {
+        var (screen, keys) = Open();
+        var before = screen.Cursor.Kind;
+
+        Press(keys, "Tab", shift: true);
+        Assert.NotEqual(before, screen.Cursor.Kind);
+        Press(keys, "Tab");
+        Assert.Equal(before, screen.Cursor.Kind);
+        Assert.Equal(EditorAction.SwitchStaff, EditorKeys.Find("Tab", false, true)?.Action);
     }
 
     [Fact]

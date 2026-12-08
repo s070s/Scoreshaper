@@ -22,6 +22,8 @@ public partial class EditorView : UserControl
     private const int AllRows = 5;
     private const int SidePanelColumn = 2;
 
+    private ButtonBase? pressedButton;
+    private bool keyPressedButton;
     private int wheelRemainder;
     private LayoutMode? waitingMode;
     private bool filesFloat;
@@ -35,6 +37,11 @@ public partial class EditorView : UserControl
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
+        PreviewMouseLeftButtonDown += OnEditorMouseDown;
+        PreviewMouseLeftButtonUp += OnEditorMouseUp;
+        AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
+        AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
+        AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
@@ -164,15 +171,102 @@ public partial class EditorView : UserControl
         return null;
     }
 
-    /// <summary>Enter in a typed box hands its text over (a box does so when it loses the keyboard too).</summary>
+    /// <summary>Enter in a typed box hands its text over and Esc takes the typing back; both give the keyboard back to the music.</summary>
     private void OnPanelTextKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Enter && sender is TextBox box)
+        if (sender is not TextBox box)
+        {
+            return;
+        }
+
+        if (eventArgs.Key == Key.Enter)
         {
             box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            box.SelectAll();
+        }
+        else if (eventArgs.Key == Key.Escape)
+        {
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        }
+        else
+        {
+            return;
+        }
+
+        MusicArea.Focus();
+        eventArgs.Handled = true;
+    }
+
+    /// <summary>Enter or Esc in a drop-down (closed) gives the keyboard back to the music.</summary>
+    private void OnPanelChoiceKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (sender is ComboBox { IsDropDownOpen: false } && eventArgs.Key is Key.Enter or Key.Escape)
+        {
+            MusicArea.Focus();
             eventArgs.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// A mouse press on a button does not take the keyboard from the music: the button is made unfocusable until the mouse is released
+    /// (a button reached with F6 and the keys still takes it).
+    /// </summary>
+    private void OnEditorMouseDown(object sender, MouseButtonEventArgs eventArgs)
+    {
+        keyPressedButton = false;
+        if (ButtonOf(eventArgs.OriginalSource as DependencyObject) is { Focusable: true } button)
+        {
+            pressedButton = button;
+            button.SetCurrentValue(FocusableProperty, false);
+        }
+    }
+
+    private void OnEditorMouseUp(object sender, MouseButtonEventArgs eventArgs)
+    {
+        pressedButton?.SetCurrentValue(FocusableProperty, true);
+        pressedButton = null;
+    }
+
+    /// <summary>After a click (mouse or UI Automation) the keys go to the music. The Tracks and Go to buttons open a box that takes the keyboard itself.</summary>
+    private void OnEditorButtonClick(object sender, RoutedEventArgs eventArgs)
+    {
+        // A button pressed with Enter or Space keeps the keyboard, so the keys can press it again.
+        if (!keyPressedButton)
+        {
+            GiveKeyboardToMusic(eventArgs.OriginalSource);
+        }
+    }
+
+    /// <summary>UI Automation switches a toggle button without a click, and it takes the keyboard on the way.</summary>
+    private void OnEditorToggleChanged(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!keyPressedButton && eventArgs.OriginalSource is ButtonBase { IsKeyboardFocused: true })
+        {
+            GiveKeyboardToMusic(eventArgs.OriginalSource);
+        }
+    }
+
+    private void GiveKeyboardToMusic(object source)
+    {
+        bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton;
+        if (source is ButtonBase && !takesKeyboardItself)
+        {
+            MusicArea.Focus();
+        }
+    }
+
+    private static ButtonBase? ButtonOf(DependencyObject? element)
+    {
+        while (element is not null and not EditorView)
+        {
+            if (element is ButtonBase button)
+            {
+                return button;
+            }
+
+            element = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+        }
+
+        return null;
     }
 
     private void OnChangeTuningClick(object sender, RoutedEventArgs eventArgs) => Model?.SidePanel.ChangeTuningCommand.Execute(null);
@@ -381,7 +475,7 @@ public partial class EditorView : UserControl
     /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars.</summary>
     private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
     {
-        Overview.Focus();
+        MusicArea.Focus();
         Overview.CaptureMouse();
         Point point = eventArgs.GetPosition(Overview);
         Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
@@ -409,7 +503,7 @@ public partial class EditorView : UserControl
     /// <summary>A right-click on a track row of the strip opens that track's menu.</summary>
     private void OnOverviewRightClick(object sender, MouseButtonEventArgs eventArgs)
     {
-        Overview.Focus();
+        MusicArea.Focus();
         Point point = eventArgs.GetPosition(Overview);
         ShowMenu(Model?.OverviewMenuAt(point.X, point.Y, Overview.ActualWidth) ?? [], null, Overview);
         eventArgs.Handled = true;
@@ -559,6 +653,7 @@ public partial class EditorView : UserControl
     /// </summary>
     private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
     {
+        keyPressedButton = eventArgs.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is ButtonBase;
         if (eventArgs.Key != Key.F6)
         {
             return;
