@@ -9,7 +9,7 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > PDF per song are in the texts below; every store link (also the app's buy, Product page and Support links) is itch.io. Check Play and the notes strip once in the built Full and Demo zips before the pages go live;
 > checksums are filled in at release.
 
-> **2.0.1 texts (2026-12-08).** The long description, the feature list, the FAQ and devlog 3 (section 9b) name the
+> **2.0.1 and 2.0.2 texts (2026-12-08).** The long description, the feature list, the FAQ and devlog 3 (section 9b) name the
 > Editor's menu bar, its one right-click menu, a key for every action, typing chords like Guitar Pro and dragging a
 > whole song or joined parts with a gap setting. The itch.io pictures add `screenshot-8-editor-menu-bar.png` and
 > `screenshot-9-editor-right-click.png` (section 4). The itch.io texts carry no price line.
@@ -246,8 +246,8 @@ not paste log files or folder names: if I need files, I reply with how to send t
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-2.0.1-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-2.0.1-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-2.0.2-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-2.0.2-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -255,7 +255,7 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
 | `release/images/avatar-512.png` | Profile picture on itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
-| `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor (made on 2.0.1, 1920x1080, demo song "Test Track 01"): the menu bar, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
+| `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor (made on 2.0.2, 1920x1080, demo song "Test Track 01"): the menu bar, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 60-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
@@ -462,7 +462,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
 **Screenshots:** `screenshot-1-results.png` … `-6-library.png`, then `screenshot-8-editor-menu-bar.png` and
-`screenshot-9-editor-right-click.png` (2.0.1); not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
+`screenshot-9-editor-right-click.png` (2.0.2); not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
 ### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
@@ -487,9 +487,9 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > account, no nag screens. Download it from the ScoreShaper page with the "Download demo" button. If something
 > does not come out right, tell me in the comments: I fix reported problems first.
 
-**Devlog 3 – title:** ScoreShaper 2.0.1: a menu bar and one right-click menu in the Editor
+**Devlog 3 – title:** ScoreShaper 2.0.2: a menu bar and one right-click menu in the Editor
 
-> Version 2.0.1 is out. What is new:
+> Version 2.0.2 is out. It brings everything new in 2.0.1 and fixes the menu bar menus, which did not open in 2.0.1:
 > - **Menu bar in the Editor:** File, Edit, Note, Bar, Track, View, Play and Check list every action with its key.
 > - **One right-click menu** for a note, a rest or an empty spot, with the same words and keys.
 > - **A key for every action,** all listed in the guide and in the shortcuts window.
