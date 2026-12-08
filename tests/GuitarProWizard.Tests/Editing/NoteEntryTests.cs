@@ -327,20 +327,6 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void Insert_ATiedNoteIsRefusedAndChangesNothing()
-    {
-        var start = Start(Song("0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |"));
-        start.Entry.IsInsertMode = true;
-        var before = EditTestHelper.SavedContent(start.Score);
-
-        var result = start.Entry.TypeFret(7);
-
-        Assert.False(result.Success);
-        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
-        Assert.Equal(0, start.History.UndoSteps);
-    }
-
-    [Fact]
     public void RhythmFirst_LengthsAddRestsAndPitchModeTurnsThemIntoNotesOfTheirOwnLength()
     {
         var start = Start(TwoEmptyBars);
