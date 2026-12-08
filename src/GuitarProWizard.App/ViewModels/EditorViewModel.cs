@@ -64,7 +64,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         playTimer.Tick += (_, _) => OnPlayTick();
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
-        LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length.",
+        LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length ({EditorKeys.LengthKeys()})",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
         MarkChoices =
         [
@@ -72,6 +72,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             new ToolbarChoice("3", "Triplet", EditorKeys.WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
             new ToolbarChoice("⁀", "Tie", EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
             new ToolbarChoice("Rest", "Rest", EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("Insert", "Insert mode", EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];
     }
 
@@ -170,10 +171,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private bool canRedo;
 
     [ObservableProperty]
-    private string undoTip = "Nothing to undo";
+    private string undoTip = EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
 
     [ObservableProperty]
-    private string redoTip = "Nothing to redo";
+    private string redoTip = EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
 
     /// <summary>The words of the status line under the music.</summary>
     [ObservableProperty]
@@ -984,8 +985,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
-        UndoTip = CanUndo ? $"{history.UndoText} ({EditorKeys.ShortcutOf(EditorAction.Undo)})" : "Nothing to undo";
-        RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : "Nothing to redo";
+        UndoTip = CanUndo ? $"{history.UndoText} ({EditorKeys.ShortcutOf(EditorAction.Undo)})" : EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
+        RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
         LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
         SidePanel.Show(sidePanel);

@@ -14,7 +14,7 @@ public enum MenuTarget
 /// One line of a context menu: its words, the key that does the same, and what it does. A line either runs an edit
 /// (<paramref name="Run"/>), opens a field of the side panel (<paramref name="Opens"/>), or holds a submenu (<paramref name="Children"/>).
 /// </summary>
-public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResult>? Run = null, PanelField? Opens = null, IReadOnlyList<MenuEntry>? Children = null);
+public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResult>? Run = null, PanelField? Opens = null, IReadOnlyList<MenuEntry>? Children = null, EditorAction? Action = null);
 
 /// <summary>
 /// The context menus of the Editor (VIE-018, NOT-023) on one <see cref="EditorScreen"/>: which target a click or the menu
@@ -24,9 +24,6 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys)
 {
     private const string NoNote = "Place the cursor on a note first.";
-
-    private static readonly (string Label, NoteAccidentalMode Mode)[] Accidentals =
-        [("Sharp", NoteAccidentalMode.ForceSharp), ("Flat", NoteAccidentalMode.ForceFlat), ("Natural", NoteAccidentalMode.ForceNatural), ("Automatic", NoteAccidentalMode.Default)];
 
     private EditorCursor Cursor => screen.Cursor;
 
@@ -107,9 +104,21 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             new(toolbar.IsTied ? "Untie" : "Tie", EditorKeys.ShortcutOf(EditorAction.Tie), toolbar.Tie),
             new(toolbar.HasDot ? "Remove dot" : "Dot", EditorKeys.ShortcutOf(EditorAction.Dot), toolbar.ToggleDot),
             new(toolbar.IsTuplet ? "Remove tuplet" : "Tuplet", EditorKeys.ShortcutOf(EditorAction.Triplet), toolbar.Triplet),
-            new("Accidental", Children: Accidentals.Select(accidental => new MenuEntry(accidental.Label, Run: () => Spell(accidental.Mode))).ToList()),
+            new("Accidental", Children:
+            [
+                Key("Sharp", EditorAction.SpellSharp, () => Spell(NoteAccidentalMode.ForceSharp)),
+                Key("Flat", EditorAction.SpellFlat, () => Spell(NoteAccidentalMode.ForceFlat)),
+                Key("Natural", EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
+                Key("Automatic", EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
+            ]),
         ]),
     ];
+
+    /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
+    public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
+
+    private static IEnumerable<MenuEntry> Flatten(IEnumerable<MenuEntry> entries) =>
+        entries.SelectMany(entry => new[] { entry }.Concat(Flatten(entry.Children ?? [])));
 
     private List<MenuEntry> BarItems()
     {
@@ -118,15 +127,15 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return
         [
             Key("Paste", EditorAction.Paste),
-            new("Select bar", Run: () => SelectBar(track, bar)),
-            new("Insert bar", Run: () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
-            new("Delete bar", Run: () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
+            Key("Select bar", EditorAction.SelectBar, () => SelectBar(track, bar)),
+            Key("Insert bar", EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
+            Key("Delete bar", EditorAction.DeleteBar, () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
             new("Add", Children:
             [
-                new("Time", Opens: PanelField.TimeSignature),
-                new("Key", Opens: PanelField.Key),
-                new("Tempo", Opens: PanelField.Tempo),
-                new("Repeat", Opens: PanelField.Repeat),
+                Key("Time", EditorAction.TimeSignature, opens: PanelField.TimeSignature),
+                Key("Key", EditorAction.KeySignature, opens: PanelField.Key),
+                Key("Tempo", EditorAction.Tempo, opens: PanelField.Tempo),
+                Key("Repeat", EditorAction.Repeat, opens: PanelField.Repeat),
                 EndingItem(bar),
             ]),
         ];
@@ -137,8 +146,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     {
         bool hasEnding = screen.Score.MasterBars[bar].AlternateEndings != 0;
         return hasEnding
-            ? new("Remove ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 0)))
-            : new("Ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 1)));
+            ? Key("Remove ending", EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 0)))
+            : Key("Ending", EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 1)));
     }
 
     /// <summary>A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar).</summary>
@@ -175,7 +184,9 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return items;
     }
 
-    private MenuEntry Key(string label, EditorAction action) => new(label, EditorKeys.ShortcutOf(action), () => keys.Do(action));
+    /// <summary>A line with its key shown at the right. It runs <paramref name="run"/>, or opens a side-panel field, or (neither given) does what the key does.</summary>
+    private MenuEntry Key(string label, EditorAction action, Func<EditResult>? run = null, PanelField? opens = null) =>
+        new(label, EditorKeys.ShortcutOf(action), opens is null ? run ?? (() => keys.Do(action)) : null, opens, Action: action);
 
     private EditResult SelectBar(int track, int bar)
     {

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -167,6 +168,71 @@ public class EditorKeysTests
     public void PageKeys_AreFoundUnderBothWpfNames(string keyName, bool ctrl, EditorAction expected)
     {
         Assert.Equal(expected, EditorKeys.Find(keyName, ctrl, false)?.Action);
+    }
+
+    [Theory]
+    [InlineData("N", true, false, EditorAction.NewSong)]
+    [InlineData("S", true, false, EditorAction.Save)]
+    [InlineData("S", true, true, EditorAction.SaveAs)]
+    [InlineData("W", true, false, EditorAction.CloseSong)]
+    [InlineData("Insert", false, false, EditorAction.InsertMode)]
+    [InlineData("Insert", true, false, EditorAction.InsertBar)]
+    [InlineData("Delete", false, false, EditorAction.Delete)]
+    [InlineData("Delete", true, false, EditorAction.DeleteBar)]
+    [InlineData("OemPlus", true, false, EditorAction.ZoomIn)]
+    [InlineData("Subtract", true, false, EditorAction.ZoomOut)]
+    [InlineData("D3", true, true, EditorAction.SpellSharp)]
+    [InlineData("F8", false, true, EditorAction.PreviousToCheck)]
+    [InlineData("F9", true, false, EditorAction.AcceptAllUnsure)]
+    public void NewKeys_FindTheirActions_AndKeepTheOldOnes(string keyName, bool ctrl, bool shift, EditorAction expected)
+    {
+        Assert.Equal(expected, EditorKeys.Find(keyName, ctrl, shift)?.Action);
+    }
+
+    [Fact]
+    public void WindowKeys_DoNotTakeAKeyOfTheMainWindow()
+    {
+        var everywhere = AppKeys.All.Where(key => key.Group == AppKeys.EverywhereGroup);
+
+        Assert.All(everywhere, key => Assert.Null(EditorKeys.Find(key.KeyName, key.Ctrl, false)));
+        Assert.All(EditorKeys.All.Where(row => EditorKeys.IsRunByWindow(row.Action)), row => Assert.Equal(row, EditorKeys.Find(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift)));
+    }
+
+    [Fact]
+    public void KeyNames_AreWrittenAsPeopleSayThem()
+    {
+        Assert.Equal("Page Up", EditorKeys.ShortcutOf(EditorAction.PageUp));
+        Assert.Equal("Ctrl+Page Down", EditorKeys.ShortcutOf(EditorAction.NextBar));
+        Assert.Equal("Menu key", EditorKeys.ShortcutOf(EditorAction.ContextMenu));
+        Assert.Equal("Ctrl+Plus", EditorKeys.ShortcutOf(EditorAction.ZoomIn));
+        Assert.Equal("+", EditorKeys.ShortcutOf(EditorAction.LongerNote));
+        Assert.Equal("- shorter, + longer", EditorKeys.LengthKeys());
+    }
+
+    [Fact]
+    public void ShortcutGroups_HaveAFileGroupAndACheckGroup()
+    {
+        var groupOf = EditorKeys.All.GroupBy(row => row.Action).ToDictionary(group => group.Key, group => group.First().Group);
+
+        Assert.All(new[] { EditorAction.OpenSong, EditorAction.Save, EditorAction.RenameSong, EditorAction.SaveAs, EditorAction.CloseSong }, action => Assert.Equal("File", groupOf[action]));
+        Assert.All(new[] { EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.AcceptAllUnsure }, action => Assert.Equal("Check", groupOf[action]));
+        Assert.Contains("\n\nFile\nCtrl+O  Open a song", EditorKeys.HelpText());
+    }
+
+    [Fact]
+    public void BarAndSpellingKeys_EachHaveALineInTheMenu_ThatShowsTheKey()
+    {
+        var (screen, keys) = Open();
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), keys);
+        var actions = new[]
+        {
+            EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
+            EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
+        };
+
+        Assert.All(actions, action => Assert.Equal(EditorKeys.ShortcutOf(action), menu.EntryFor(action)?.Shortcut));
+        Assert.True(menu.EntryFor(EditorAction.InsertBar)!.Run!().Success);
+        Assert.Equal(4, screen.Score.MasterBars.Count);
     }
 
     [Fact]

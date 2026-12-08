@@ -699,6 +699,26 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>A key of EditorKeys that the window runs itself (files, bars, spelling, views, checking) works from any part of the Editor, except while a text box has the keyboard (Ctrl+Insert and Ctrl+Delete are copy and delete word there).</summary>
+    private bool RunWindowKey(KeyEventArgs eventArgs)
+    {
+        var modifiers = Keyboard.Modifiers;
+        if (Model is null || modifiers.HasFlag(ModifierKeys.Alt) || Keyboard.FocusedElement is TextBoxBase)
+        {
+            return false;
+        }
+
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        var action = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift))?.Action;
+        if (action is not { } found || !EditorKeys.IsRunByWindow(found))
+        {
+            return false;
+        }
+
+        Model.RunWindowAction(found);
+        return true;
+    }
+
     /// <summary>
     /// F6 and Shift+F6 move between the files panel, the toolbar, the music and the side panel, so the keyboard reaches every
     /// part (Tab inside the music switches tab and staff). A panel that is hidden is left out.
@@ -708,6 +728,7 @@ public partial class EditorView : UserControl
         keyPressedButton = eventArgs.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is ButtonBase;
         if (eventArgs.Key != Key.F6)
         {
+            eventArgs.Handled = RunWindowKey(eventArgs);
             return;
         }
 

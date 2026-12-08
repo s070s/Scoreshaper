@@ -46,6 +46,34 @@ public enum EditorAction
     NextToCheck,
     PreviousTrack,
     NextTrack,
+    NewSong,
+    SaveAs,
+    SaveCopy,
+    CloseSong,
+    DeleteSong,
+    ShowInFolder,
+    SelectBar,
+    InsertBar,
+    DeleteBar,
+    Ending,
+    TimeSignature,
+    KeySignature,
+    Tempo,
+    Repeat,
+    SpellSharp,
+    SpellFlat,
+    SpellNatural,
+    SpellAutomatic,
+    ZoomIn,
+    ZoomOut,
+    ToggleLayout,
+    ToggleFiles,
+    ToggleDetails,
+    Follow,
+    PreviousToCheck,
+    KeepUnsure,
+    DeleteUnsure,
+    AcceptAllUnsure,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -63,6 +91,20 @@ public static class EditorKeys
     private const string SelectGroup = "Select";
     private const string EditGroup = "Edit";
     private const string PlayGroup = "Play";
+    private const string FileGroup = "File";
+    private const string BarGroup = "Bar";
+    private const string ViewGroup = "View";
+    private const string CheckGroup = "Check";
+
+    /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
+    private static readonly HashSet<EditorAction> RunByWindow =
+    [
+        EditorAction.NewSong, EditorAction.SaveAs, EditorAction.SaveCopy, EditorAction.CloseSong, EditorAction.DeleteSong, EditorAction.ShowInFolder,
+        EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
+        EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
+        EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
+        EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
+    ];
 
     public static readonly IReadOnlyList<EditorKey> All =
     [
@@ -101,15 +143,43 @@ public static class EditorKeys
         new("X", true, false, EditorAction.Cut, EditGroup, "Cut"),
         new("V", true, false, EditorAction.Paste, EditGroup, "Paste"),
         new("Delete", false, false, EditorAction.Delete, EditGroup, "Delete the note or the selection"),
-        new("O", true, false, EditorAction.OpenSong, EditGroup, "Open a song"),
-        new("S", true, false, EditorAction.Save, EditGroup, "Save the song"),
+        new("O", true, false, EditorAction.OpenSong, FileGroup, "Open a song"),
+        new("S", true, false, EditorAction.Save, FileGroup, "Save the song"),
+        new("N", true, false, EditorAction.NewSong, FileGroup, "New song"),
+        new("S", true, true, EditorAction.SaveAs, FileGroup, "Save as a new file"),
+        new("C", true, true, EditorAction.SaveCopy, FileGroup, "Save a copy"),
+        new("F2", false, false, EditorAction.RenameSong, FileGroup, "Rename the open song, or the song picked in the files panel"),
+        new("Delete", true, true, EditorAction.DeleteSong, FileGroup, "Delete the open song (asks first)"),
+        new("E", true, true, EditorAction.ShowInFolder, FileGroup, "Show the song in its folder"),
+        new("W", true, false, EditorAction.CloseSong, FileGroup, "Close the song"),
+        new("B", true, false, EditorAction.SelectBar, BarGroup, "Select the bar"),
+        new("Insert", true, false, EditorAction.InsertBar, BarGroup, "Insert a bar before this one"),
+        new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar"),
+        new("E", true, false, EditorAction.Ending, BarGroup, "First ending on the bar, or take it off"),
+        new("M", true, false, EditorAction.TimeSignature, BarGroup, "Time signature of the bar"),
+        new("K", true, false, EditorAction.KeySignature, BarGroup, "Key of the bar"),
+        new("T", true, false, EditorAction.Tempo, BarGroup, "Tempo of the bar"),
+        new("R", true, false, EditorAction.Repeat, BarGroup, "Repeat of the bar"),
+        new("3", true, true, EditorAction.SpellSharp, NotesGroup, "Write the note with a sharp"),
+        new("B", true, true, EditorAction.SpellFlat, NotesGroup, "Write the note with a flat"),
+        new("N", true, true, EditorAction.SpellNatural, NotesGroup, "Write the note with a natural"),
+        new("A", true, true, EditorAction.SpellAutomatic, NotesGroup, "Write the note as the key says"),
+        new("+", true, false, EditorAction.ZoomIn, ViewGroup, "Zoom in"),
+        new("-", true, false, EditorAction.ZoomOut, ViewGroup, "Zoom out"),
+        new("L", true, false, EditorAction.ToggleLayout, ViewGroup, "Page view or line view"),
+        new("F", true, true, EditorAction.ToggleFiles, ViewGroup, "Show or hide the files panel"),
+        new("D", true, true, EditorAction.ToggleDetails, ViewGroup, "Show or hide the details panel"),
+        new("J", true, false, EditorAction.Follow, PlayGroup, "Follow the play line again"),
         new("Space", false, false, EditorAction.PlayPause, PlayGroup, "Play from the cursor, or pause"),
         new("Space", false, true, EditorAction.StopPlay, PlayGroup, "Stop playing"),
         new("PageUp", true, false, EditorAction.PreviousBar, PlayGroup, "Back one bar"),
         new("PageDown", true, false, EditorAction.NextBar, PlayGroup, "Forward one bar"),
-        new("F8", false, false, EditorAction.NextToCheck, MoveGroup, "Next unsure note of a song made from audio"),
-        new("F2", false, false, EditorAction.RenameSong, EditGroup, "Rename the open song, or the song picked in the files panel"),
-        new("Apps", false, false, EditorAction.ContextMenu, EditGroup, "Menu of the selected item (the menu key)"),
+        new("F8", false, false, EditorAction.NextToCheck, CheckGroup, "Next unsure note of a song made from audio"),
+        new("F8", false, true, EditorAction.PreviousToCheck, CheckGroup, "Unsure note before"),
+        new("F9", false, false, EditorAction.KeepUnsure, CheckGroup, "Keep the unsure note"),
+        new("F9", false, true, EditorAction.DeleteUnsure, CheckGroup, "Delete the unsure note"),
+        new("F9", true, false, EditorAction.AcceptAllUnsure, CheckGroup, "Accept all unsure notes"),
+        new("Apps", false, false, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
     ];
 
@@ -130,8 +200,26 @@ public static class EditorKeys
     public static EditorKey? Find(string keyName, bool ctrl, bool shift)
     {
         string key = Normalize(keyName);
-        return All.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && (key.Length == 1 ? !row.Shift || shift : row.Shift == shift));
+        var exact = All.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && row.Shift == shift);
+        return exact ?? (key.Length == 1 ? All.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
+
+    /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor.</summary>
+    public static bool IsRunByWindow(EditorAction action) => RunByWindow.Contains(action);
+
+    /// <summary>The words that end the tooltip of a length button: the keys that make a note shorter or longer.</summary>
+    public static string LengthKeys() => $"{ShortcutOf(EditorAction.ShorterNote)} shorter, {ShortcutOf(EditorAction.LongerNote)} longer";
+
+    /// <summary>The key as a person says it: "Page Up", "Menu key", and Plus and Minus beside Ctrl or Shift (so the tooltip never reads "Ctrl++").</summary>
+    public static string DisplayName(string keyName, bool hasModifier) => keyName switch
+    {
+        "PageUp" => "Page Up",
+        "PageDown" => "Page Down",
+        "Apps" => "Menu key",
+        "+" when hasModifier => "Plus",
+        "-" when hasModifier => "Minus",
+        _ => keyName,
+    };
 
     /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no key.</summary>
     public static string ShortcutOf(EditorAction action) => All.Where(row => row.Action == action).Select(Shortcut).FirstOrDefault() ?? "";
@@ -155,5 +243,5 @@ public static class EditorKeys
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);
 
-    private static string Shortcut(EditorKey row) => (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + row.Keys;
+    private static string Shortcut(EditorKey row) => (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
 }

@@ -77,7 +77,7 @@
           </Grid.RowDefinitions>
           <DockPanel Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}"
-                    AutomationProperties.Name="New song" ToolTip="Start a new song." />
+                    AutomationProperties.Name="New song" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
             <Grid>
               <TextBox x:Name="SongSearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
                        AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
@@ -168,15 +168,15 @@
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
-                <MenuItem Icon="&#xE792;" Header="Save as…" Command="{Binding SaveAsCommand}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
-                <MenuItem Icon="&#xE8C8;" Header="Save a copy…" Command="{Binding SaveCopyCommand}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
+                <MenuItem Icon="&#xE792;" Header="Save as…" Command="{Binding SaveAsCommand}" InputGestureText="{local:KeyText Editor=SaveAs}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
+                <MenuItem Icon="&#xE8C8;" Header="Save a copy…" Command="{Binding SaveCopyCommand}" InputGestureText="{local:KeyText Editor=SaveCopy}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
                 <MenuItem Icon="&#xE70F;" Header="Rename…" Command="{Binding RenameSongCommand}" InputGestureText="{local:KeyText Editor=RenameSong}" ToolTip="Rename this song's file. Asks first." />
-                <MenuItem Icon="&#xE74D;" Header="Delete…" Command="{Binding DeleteSongCommand}" ToolTip="Move this song's file to the Recycle Bin. Asks first." />
-                <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowSongInFolderCommand}" ToolTip="Open the folder of this song in Explorer with the file selected." />
+                <MenuItem Icon="&#xE74D;" Header="Delete…" Command="{Binding DeleteSongCommand}" InputGestureText="{local:KeyText Editor=DeleteSong}" ToolTip="Move this song's file to the Recycle Bin. Asks first." />
+                <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowSongInFolderCommand}" InputGestureText="{local:KeyText Editor=ShowInFolder}" ToolTip="Open the folder of this song in Explorer with the file selected." />
                 <MenuItem Header="Play line as a bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
                 <MenuItem Header="Hear notes as I enter them" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
                 <MenuItem Header="Mute tracks I hide" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
-                <MenuItem Icon="&#xE711;" Header="Close" Click="OnCloseSongClick" />
+                <MenuItem Icon="&#xE711;" Header="Close" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" />
               </ContextMenu>
             </Button.ContextMenu>
           </Button>
@@ -184,21 +184,21 @@
         <!-- Hide or show the two side panels, to give the music more room. -->
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
           <ToggleButton x:Name="FilesTextToggle" Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
-                        ToolTip="Show or hide the files panel." />
+                        ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
-                        Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="Show or hide the panel with this note, the track and the bar." />
+                        Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the panel with this note, the track and the bar', Editor=ToggleDetails}" />
         </StackPanel>
         <!-- The layout choice sits here so the second row, which the side panel makes narrow, stays one row. -->
         <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" Margin="0,0,8,0" AutomationProperties.Name="Layout"
                  Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-          <ListBoxItem Content="Page" IsSelected="{Binding IsPageLayout, Mode=TwoWay}" AutomationProperties.Name="Page view" ToolTip="Lines wrapped like a printed page." />
-          <ListBoxItem Content="Line" IsSelected="{Binding IsLineLayout, Mode=OneWay}" AutomationProperties.Name="One line view" ToolTip="All bars on one long line, scrolled sideways." />
+          <ListBoxItem Content="Page" IsSelected="{Binding IsPageLayout, Mode=TwoWay}" AutomationProperties.Name="Page view" ToolTip="{local:KeyText Text='Lines wrapped like a printed page', Editor=ToggleLayout}" />
+          <ListBoxItem Content="Line" IsSelected="{Binding IsLineLayout, Mode=OneWay}" AutomationProperties.Name="One line view" ToolTip="{local:KeyText Text='All bars on one long line, scrolled sideways', Editor=ToggleLayout}" />
         </ListBox>
         <!-- A DockPanel, so that the place pill gets what is left and its text is cut short (not hidden under the buttons) when the window is narrow. -->
         <DockPanel>
           <!-- Narrow window: the files panel is behind this folder button (the text toggle on the right is for the wide window). -->
           <ToggleButton x:Name="FilesFolderToggle" DockPanel.Dock="Left" Style="{StaticResource ToolbarToggle}" Content="&#xE8B7;" IsChecked="{Binding IsFilesPanelShown}"
-                        Visibility="Collapsed" Margin="0,0,8,0" AutomationProperties.Name="Files folder" ToolTip="Show or hide the files panel." />
+                        Visibility="Collapsed" Margin="0,0,8,0" AutomationProperties.Name="Files folder" ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
           <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
           <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
           <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
@@ -215,14 +215,14 @@
         <WrapPanel Margin="0,0,10,0">
           <Button Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}" MinWidth="64" Margin="0,0,4,0" AutomationProperties.Name="Play" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}" />
           <Button Content="Stop" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
-          <Button Content="First bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport first bar" ToolTip="Go to the first bar." />
+          <Button Content="First bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport first bar" ToolTip="{local:KeyText Text='Go to the first bar', Editor=SongStart}" />
           <Button Content="Previous bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
-          <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="Go back one beat." />
-          <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="Go forward one beat." />
+          <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="{local:KeyText Text='Go back one beat', Editor=PreviousBeat}" />
+          <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="{local:KeyText Text='Go forward one beat', Editor=NextBeat}" />
           <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
           <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="{local:KeyText Text='Go to the last beat of the song', Editor=SongEnd}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
-                  ToolTip="Scroll with the play line again." />
+                  ToolTip="{local:KeyText Text='Scroll with the play line again', Editor=Follow}" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
@@ -251,9 +251,9 @@
             </StackPanel>
           </Border>
         </Popup>
-        <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl+mouse wheel)." />
+        <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="{local:KeyText Text='Zoom out', Editor=ZoomOut}" />
         <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center" VerticalAlignment="Center" />
-        <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl+mouse wheel)." />
+        <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="{local:KeyText Text='Zoom in', Editor=ZoomIn}" />
       </WrapPanel>
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
@@ -262,16 +262,16 @@
         <local:InfoBar Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">
-              <Button Content="Previous" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous to check" ToolTip="Go to the unsure note before." />
+              <Button Content="Previous" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous to check" ToolTip="{local:KeyText Text='Go to the unsure note before', Editor=PreviousToCheck}" />
               <Button Style="{StaticResource AccentButtonStyle}" Command="{Binding NextToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Next to check"
                       ToolTip="{Binding NextToCheckToolTip}">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Text="Next to check" />
-                  <TextBlock Text="F8" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{local:KeyText Editor=NextToCheck}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Button Content="Accept all unsure notes" Command="{Binding AcceptAllUnsureCommand}" AutomationProperties.Name="Accept all unsure notes"
-                      ToolTip="Make every unsure note sure without checking it. Your choice." />
+                      ToolTip="{local:KeyText Text='Make every unsure note sure without checking it. Your choice', Editor=AcceptAllUnsure}" />
             </StackPanel>
           </local:InfoBar.Action>
           <local:NoticeText Message="{Binding ReviewLine}" />
@@ -358,9 +358,9 @@
             <ItemsControl ItemsSource="{Binding NoteFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
-                      AutomationProperties.Name="Keep" ToolTip="This note is right as it is." />
+                      AutomationProperties.Name="Keep" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />
               <Button Content="Delete" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete unsure note"
-                      ToolTip="This note is wrong: take it out of the song." />
+                      ToolTip="{local:KeyText Text='This note is wrong: take it out of the song', Editor=DeleteUnsure}" />
             </StackPanel>
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />
             <ItemsControl ItemsSource="{Binding TrackFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
@@ -370,8 +370,8 @@
             </DockPanel>
             <ItemsControl ItemsSource="{Binding BarFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-              <Button Content="Previous bar" Command="{Binding PreviousBarCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous bar" ToolTip="Go to the bar before." />
-              <Button Content="Next bar" Command="{Binding NextBarCommand}" AutomationProperties.Name="Next bar" ToolTip="Go to the bar after." />
+              <Button Content="Previous bar" Command="{Binding PreviousBarCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
+              <Button Content="Next bar" Command="{Binding NextBarCommand}" AutomationProperties.Name="Next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
