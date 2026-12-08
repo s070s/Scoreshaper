@@ -67,14 +67,15 @@ public partial class KeyShownTests
         Assert.Equal("F1", AppKeys.CaptionOf(AppKeyAction.Guide));
     }
 
-    /// <summary>The source of every place that shows a key: the XAML files and the C# lines that ask AppKeys or EditorKeys for a key text.</summary>
+    /// <summary>The source of every place that shows a key: the XAML files and the C# lines that ask AppKeys or EditorKeys for a key text, and the lines of the menu bar and the right-click menu that name an action (they show its key).</summary>
     private static string ShownActions()
     {
         var xaml = SourceFiles("*.xaml").Select(File.ReadAllText);
         var codeLines = SourceFiles("*.cs")
             .Where(file => !file.EndsWith(".xaml.cs", StringComparison.Ordinal) && !file.EndsWith("EditorKeyActions.cs", StringComparison.Ordinal))
             .SelectMany(File.ReadLines)
-            .Where(line => line.Contains("WithKey(") || line.Contains("ShortcutOf(") || line.Contains("CaptionOf(") || line.Contains("Key(\""));
+            .Where(line => line.Contains("WithKey(") || line.Contains("ShortcutOf(") || line.Contains("CaptionOf(") || line.Contains("Key(\"")
+                || line.Contains("Key(EditorAction.") || line.Contains("Line(\""));
         return string.Join("\n", xaml.Concat(codeLines));
     }
 
