@@ -53,37 +53,33 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Cursor.MoveTo(hit.Beat, hit.Kind, hit.StringNumber, hit.Pitch);
         }
 
-        if (hit.Note is null)
+        if (IsInSelection(hit))
         {
-            screen.Selection.Clear();
-            return MenuTarget.Bar;
+            return MenuTarget.Note;
         }
 
-        bool isSelected = screen.Selection.Items.Any(item => item.Position == BeatPosition.Of(hit.Beat) && (item.NoteKey is null || item.NoteKey == Selection.NoteKey(hit.Note)));
-        if (!isSelected)
+        if (hit.Note is not null)
         {
             screen.Selection.SelectNote(hit.Note);
+        }
+        else if (hit.Beat.Notes.Count == 0)
+        {
+            screen.Selection.SelectBeat(hit.Beat);
+        }
+        else
+        {
+            screen.Selection.Clear();
         }
 
         return MenuTarget.Note;
     }
 
-    /// <summary>The menu key or Shift+F10: the menu of the selected item; of the beat under the cursor when nothing is selected (a rest is a note item); of the track at the end of the song.</summary>
-    public MenuTarget TargetAtCursor()
-    {
-        if (!screen.Selection.IsEmpty)
-        {
-            return MenuTarget.Note;
-        }
+    /// <summary>Whether the clicked note (or, off a note head, the clicked beat) is part of the selection.</summary>
+    private bool IsInSelection(Hit hit) =>
+        screen.Selection.Items.Any(item => item.Position == BeatPosition.Of(hit.Beat) && (item.NoteKey is null || hit.Note is null || item.NoteKey == Selection.NoteKey(hit.Note)));
 
-        var beat = Cursor.CurrentBeat;
-        if (beat is null)
-        {
-            return MenuTarget.Track;
-        }
-
-        return beat.Notes.Count == 0 || Cursor.MatchingNote is not null ? MenuTarget.Note : MenuTarget.Bar;
-    }
+    /// <summary>The menu key or Shift+F10: the same menu as a right-click on the item under the cursor (a note, a rest or an empty spot of a beat); the track menu at the end of the song.</summary>
+    public MenuTarget TargetAtCursor() => screen.Selection.IsEmpty && Cursor.CurrentBeat is null ? MenuTarget.Track : MenuTarget.Note;
 
     public IReadOnlyList<MenuEntry> Items(MenuTarget target) => target switch
     {
@@ -92,26 +88,30 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         _ => TrackItems(),
     };
 
+    /// <summary>The one menu of a note, a rest or a beat: its edits, then the Bar and Track submenus (the lines of the menu bar's Bar and Track menus).</summary>
     private List<MenuEntry> NoteItems() =>
     [
-        Key("Cut", EditorAction.Cut),
-        Key("Copy", EditorAction.Copy),
-        Key("Paste", EditorAction.Paste),
-        Key("Delete", EditorAction.Delete),
-        new("Add", Children:
+        Key(EditorAction.Cut),
+        Key(EditorAction.Copy),
+        Key(EditorAction.Paste),
+        Key(EditorAction.Delete),
+        Key(EditorAction.SelectAll),
+        Key(EditorAction.ShorterNote),
+        Key(EditorAction.LongerNote),
+        Key(EditorAction.Rest, toolbar.Rest),
+        Key(EditorAction.Tie, toolbar.Tie, toolbar.IsTied ? "Untie" : null),
+        Key(EditorAction.Dot, toolbar.ToggleDot, toolbar.HasDot ? "Remove dot" : null),
+        Key(EditorAction.Triplet, toolbar.Triplet, toolbar.IsTuplet ? "Remove triplet" : null),
+        Key(EditorAction.InsertMode),
+        new("Accidental", Children:
         [
-            new("Rest", EditorKeys.ShortcutOf(EditorAction.Rest), toolbar.Rest),
-            new(toolbar.IsTied ? "Untie" : "Tie", EditorKeys.ShortcutOf(EditorAction.Tie), toolbar.Tie),
-            new(toolbar.HasDot ? "Remove dot" : "Dot", EditorKeys.ShortcutOf(EditorAction.Dot), toolbar.ToggleDot),
-            new(toolbar.IsTuplet ? "Remove tuplet" : "Tuplet", EditorKeys.ShortcutOf(EditorAction.Triplet), toolbar.Triplet),
-            new("Accidental", Children:
-            [
-                Key("Sharp", EditorAction.SpellSharp, () => Spell(NoteAccidentalMode.ForceSharp)),
-                Key("Flat", EditorAction.SpellFlat, () => Spell(NoteAccidentalMode.ForceFlat)),
-                Key("Natural", EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
-                Key("Automatic", EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
-            ]),
+            Key(EditorAction.SpellSharp, () => Spell(NoteAccidentalMode.ForceSharp)),
+            Key(EditorAction.SpellFlat, () => Spell(NoteAccidentalMode.ForceFlat)),
+            Key(EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
+            Key(EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
         ]),
+        new("Bar", Children: BarItems()),
+        new("Track", Children: TrackItems()),
     ];
 
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
@@ -129,18 +129,14 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         int track = Cursor.Track;
         return
         [
-            Key("Paste", EditorAction.Paste),
-            Key("Select bar", EditorAction.SelectBar, () => SelectBar(track, bar)),
-            Key("Insert bar", EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
-            Key("Delete bar", EditorAction.DeleteBar, () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
-            new("Add", Children:
-            [
-                Key("Time", EditorAction.TimeSignature, opens: PanelField.TimeSignature),
-                Key("Key", EditorAction.KeySignature, opens: PanelField.Key),
-                Key("Tempo", EditorAction.Tempo, opens: PanelField.Tempo),
-                Key("Repeat", EditorAction.Repeat, opens: PanelField.Repeat),
-                EndingItem(bar),
-            ]),
+            Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
+            Key(EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
+            Key(EditorAction.DeleteBar, () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
+            EndingItem(bar),
+            Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
+            Key(EditorAction.KeySignature, opens: PanelField.Key),
+            Key(EditorAction.Tempo, opens: PanelField.Tempo),
+            Key(EditorAction.Repeat, opens: PanelField.Repeat),
         ];
     }
 
@@ -149,8 +145,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     {
         bool hasEnding = screen.Score.MasterBars[bar].AlternateEndings != 0;
         return hasEnding
-            ? Key("Remove ending", EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 0)))
-            : Key("Ending", EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 1)));
+            ? Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 0)), "Remove ending")
+            : Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 1)));
     }
 
     /// <summary>A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar).</summary>
@@ -164,7 +160,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     {
         int track = Cursor.Track;
         bool isStringed = screen.Score.Tracks[track].Staves[0].IsStringed;
-        var items = new List<MenuEntry> { new("Rename", Opens: PanelField.TrackName) };
+        var items = new List<MenuEntry> { new(EditorMenuBar.RenameTrackLine, Opens: PanelField.TrackName) };
         if (isStringed)
         {
             items.Add(new("Tuning", Opens: PanelField.Tuning));
@@ -179,17 +175,20 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         }
 
         items.Add(new("Show", Children: views));
-        items.Add(Key("Previous track", EditorAction.PreviousTrack));
-        items.Add(Key("Next track", EditorAction.NextTrack));
+        items.Add(Key(EditorAction.PreviousTrack));
+        items.Add(Key(EditorAction.NextTrack));
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
         items.Add(new("Delete track", Run: () => screen.Apply(new DeleteTrackCommand(track))));
         return items;
     }
 
-    /// <summary>A line with its key shown at the right. It runs <paramref name="run"/>, or opens a side-panel field, or (neither given) does what the key does.</summary>
-    private MenuEntry Key(string label, EditorAction action, Func<EditResult>? run = null, PanelField? opens = null) =>
-        new(label, EditorKeys.ShortcutOf(action), opens is null ? run ?? (() => keys.Do(action)) : null, opens, Action: action);
+    /// <summary>
+    /// A line with its key shown at the right. Its words come from the menu bar (<see cref="EditorMenuBar.LabelOf"/>), unless <paramref name="label"/>
+    /// names the other state of a toggle ("Untie"). It runs <paramref name="run"/>, or opens a side-panel field, or (neither given) does what the key does.
+    /// </summary>
+    private MenuEntry Key(EditorAction action, Func<EditResult>? run = null, string? label = null, PanelField? opens = null) =>
+        new(label ?? EditorMenuBar.LabelOf(action), EditorKeys.ShortcutOf(action), opens is null ? run ?? (() => keys.Do(action)) : null, opens, Action: action);
 
     private EditResult SelectBar(int track, int bar)
     {

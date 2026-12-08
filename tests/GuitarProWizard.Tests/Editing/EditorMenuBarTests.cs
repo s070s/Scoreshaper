@@ -8,7 +8,7 @@ public class EditorMenuBarTests
 
     private static readonly EditorMenuState OpenSong = new(true, true, true, true, true, true, true, true, true);
 
-    private static readonly string[] OffInTheDemo = ["Save", "Save as", "Save a copy", "Delete song", "Rename song", "Undo", "Next to check", "Keep note"];
+    private static readonly string[] OffInTheDemo = ["Save", "Save as", "Save a copy", "Delete song", "Rename file...", "Undo", "Next to check", "Keep note"];
 
     private static IEnumerable<MenuBarItem> AllItems() => EditorMenuBar.Menus.SelectMany(menu => menu.Items).Where(item => !item.IsSeparator);
 
@@ -45,7 +45,7 @@ public class EditorMenuBarTests
         Assert.True(On("Open song", noSong));
         Assert.True(On("New song", noSong));
         Assert.False(On("Cut", noSong));
-        Assert.False(On("Time signature", noSong));
+        Assert.False(On("Time signature...", noSong));
         Assert.True(On("Cut", demo));
         Assert.All(OffInTheDemo, label => Assert.False(On(label, demo)));
         Assert.True(On("Redo", demo));

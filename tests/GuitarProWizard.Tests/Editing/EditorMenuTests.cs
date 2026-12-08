@@ -32,7 +32,7 @@ public class EditorMenuTests
     private static Hit HitOn(Beat beat) => new(0, StaffKind.Tab, beat, beat.Notes[0], (int)beat.Notes[0].String, (int)beat.Notes[0].RealValue);
 
     [Fact]
-    public void Select_ANoteGivesTheNoteMenu_AnEmptySpotTheBarMenu_AStaffTheTrackMenu_ElseNoMenu()
+    public void Select_ANoteAnEmptySpotOfABeatAndARestGiveTheNoteMenu_AStaffTheTrackMenu_ElseNoMenu()
     {
         var (screen, menu) = Open();
         var beat = BeatAt(screen, 0, 1);
@@ -41,8 +41,16 @@ public class EditorMenuTests
         Assert.Equal((0, 1), (screen.Cursor.Bar, screen.Cursor.Beat));
         Assert.Single(screen.Selection.Items);
 
-        Assert.Equal(MenuTarget.Bar, menu.Select(new Hit(0, StaffKind.Tab, beat, null, 3, null), 0));
+        screen.Selection.Clear();
+        Assert.Equal(MenuTarget.Note, menu.Select(new Hit(0, StaffKind.Tab, beat, null, 3, null), 0));
         Assert.True(screen.Selection.IsEmpty);
+
+        screen.Cursor.GoToBar(0);
+        Assert.True(Find(menu.Items(MenuTarget.Note), "Rest").Run!().Success);
+        screen.Selection.Clear();
+        var rest = BeatAt(screen, 0, 0);
+        Assert.Equal(MenuTarget.Note, menu.Select(new Hit(0, StaffKind.Tab, rest, null, 3, null), 0));
+        Assert.Equal([new SelectedItem(BeatPosition.Of(rest), null)], screen.Selection.Items);
 
         Assert.Equal(MenuTarget.Track, menu.Select(null, 1));
         Assert.Equal(1, screen.Cursor.Track);
@@ -58,16 +66,21 @@ public class EditorMenuTests
         menu.Select(HitOn(BeatAt(screen, 0, 1)), 0);
 
         Assert.Equal(3, screen.Selection.Items.Count);
+
+        menu.Select(new Hit(0, StaffKind.Tab, BeatAt(screen, 0, 1), null, 3, null), 0);
+
+        Assert.Equal(3, screen.Selection.Items.Count);
     }
 
     [Fact]
-    public void TargetAtCursor_IsTheNoteOrRestTheBarWhenTheCursorIsOnAnEmptyStringAndTheTrackAtTheEnd()
+    public void TargetAtCursor_IsTheNoteMenuOnAnyBeat_AndTheTrackMenuAtTheEnd_AndItHasTheLinesOfARightClick()
     {
         var (screen, menu) = Open();
         Assert.Equal(MenuTarget.Note, menu.TargetAtCursor());
+        Assert.Equal(Labels(menu.Items(menu.Select(HitOn(BeatAt(screen, 0, 0)), 0)!.Value)), Labels(menu.Items(menu.TargetAtCursor())));
 
         screen.Cursor.StringUp();
-        Assert.Equal(MenuTarget.Bar, menu.TargetAtCursor());
+        Assert.Equal(MenuTarget.Note, menu.TargetAtCursor());
 
         screen.Selection.SelectBeat(BeatAt(screen, 0, 0));
         Assert.Equal(MenuTarget.Note, menu.TargetAtCursor());
@@ -94,28 +107,46 @@ public class EditorMenuTests
     }
 
     [Fact]
-    public void NoteMenu_HasItsActionsAndAnAddSubmenuWithRestTieDotTupletAndAccidental()
+    public void NoteMenu_HasEveryNoteActionWithItsKey_AndTheBarAndTrackSubmenus()
     {
         var (_, menu) = Open();
         var items = menu.Items(MenuTarget.Note);
 
-        Assert.Equal(["Cut", "Copy", "Paste", "Delete", "Add"], items.Select(item => item.Label));
-        Assert.Equal(["Rest", "Tie", "Dot", "Tuplet", "Accidental"], Find(items, "Add").Children!.Select(item => item.Label));
-        Assert.Equal(["Sharp", "Flat", "Natural", "Automatic"], Find(items, "Add", "Accidental").Children!.Select(item => item.Label));
+        Assert.Equal(
+            ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Insert mode", "Accidental", "Bar", "Track"],
+            items.Select(item => item.Label));
+        Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Ending", "Time signature...", "Key signature...", "Tempo...", "Repeat..."], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Contains("Rename track...", Find(items, "Track").Children!.Select(item => item.Label));
+        Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);
-        Assert.Equal("T", Find(items, "Add", "Tuplet").Shortcut);
+        Assert.Equal("T", Find(items, "Triplet").Shortcut);
     }
+
+    [Fact]
+    public void MenuLines_SaySameWordsAsTheMenuBar_ForEveryActionTheyShare()
+    {
+        var (_, menu) = Open();
+        var barLabels = EditorMenuBar.Menus.SelectMany(barMenu => barMenu.Items).Where(item => item.Action is not null).ToDictionary(item => item.Action!.Value, item => item.Label);
+        var lines = Flat(menu.Items(MenuTarget.Note)).Where(entry => entry.Action is not null).ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, entry => Assert.Equal(barLabels[entry.Action!.Value], entry.Label));
+    }
+
+    private static IEnumerable<MenuEntry> Flat(IReadOnlyList<MenuEntry> items) =>
+        items.SelectMany(item => new[] { item }.Concat(Flat(item.Children ?? [])));
 
     [Theory]
     [InlineData(0, "Cut")]
     [InlineData(0, "Delete")]
-    [InlineData(0, "Add", "Rest")]
-    [InlineData(2, "Add", "Tie")]
-    [InlineData(0, "Add", "Dot")]
-    [InlineData(0, "Add", "Tuplet")]
-    [InlineData(2, "Add", "Accidental", "Sharp")]
-    [InlineData(2, "Add", "Accidental", "Flat")]
-    [InlineData(0, "Add", "Accidental", "Natural")]
+    [InlineData(0, "Rest")]
+    [InlineData(2, "Tie")]
+    [InlineData(0, "Dot")]
+    [InlineData(0, "Triplet")]
+    [InlineData(2, "Accidental", "Spell sharp")]
+    [InlineData(2, "Accidental", "Spell flat")]
+    [InlineData(0, "Accidental", "Spell natural")]
     public void NoteMenuLine_EditsTheSongInOneStep_AndUndoRestoresIt(int beat, params string[] path)
     {
         var (screen, menu) = Open();
@@ -135,19 +166,19 @@ public class EditorMenuTests
     }
 
     [Fact]
-    public void NoteMenu_ATiedNoteOffersUntie_AndATupletOffersRemove()
+    public void NoteMenu_ATiedNoteOffersUntie_AndATripletOffersRemove()
     {
         var (screen, menu) = Open();
         screen.Cursor.NextBeat();
         screen.Cursor.NextBeat();
-        Find(menu.Items(MenuTarget.Note), "Add", "Tie").Run!();
-        Assert.Equal("Untie", Find(menu.Items(MenuTarget.Note), "Add", "Untie").Label);
-        Assert.True(Find(menu.Items(MenuTarget.Note), "Add", "Untie").Run!().Success);
-        Assert.Equal("Tie", Find(menu.Items(MenuTarget.Note), "Add", "Tie").Label);
+        Find(menu.Items(MenuTarget.Note), "Tie").Run!();
+        Assert.Equal("Untie", Find(menu.Items(MenuTarget.Note), "Untie").Label);
+        Assert.True(Find(menu.Items(MenuTarget.Note), "Untie").Run!().Success);
+        Assert.Equal("Tie", Find(menu.Items(MenuTarget.Note), "Tie").Label);
 
         (screen, menu) = Open();
-        Find(menu.Items(MenuTarget.Note), "Add", "Tuplet").Run!();
-        Assert.True(Find(menu.Items(MenuTarget.Note), "Add", "Remove tuplet").Run!().Success);
+        Find(menu.Items(MenuTarget.Note), "Triplet").Run!();
+        Assert.True(Find(menu.Items(MenuTarget.Note), "Remove triplet").Run!().Success);
     }
 
     [Fact]
@@ -157,13 +188,13 @@ public class EditorMenuTests
         screen.Cursor.GoToBar(1);
         var items = menu.Items(MenuTarget.Bar);
 
-        Assert.Equal(["Time", "Key", "Tempo", "Repeat", "Ending"], Find(items, "Add").Children!.Select(item => item.Label));
-        Assert.Equal(
-            [PanelField.TimeSignature, PanelField.Key, PanelField.Tempo, PanelField.Repeat],
-            Find(items, "Add").Children!.Take(4).Select(item => item.Opens!.Value));
+        Assert.Equal(PanelField.TimeSignature, Find(items, "Time signature...").Opens);
+        Assert.Equal(PanelField.Key, Find(items, "Key signature...").Opens);
+        Assert.Equal(PanelField.Tempo, Find(items, "Tempo...").Opens);
+        Assert.Equal(PanelField.Repeat, Find(items, "Repeat...").Opens);
 
         var before = EditTestHelper.SavedContent(screen.Score);
-        Assert.True(Find(items, "Add", "Ending").Run!().Success);
+        Assert.True(Find(items, "Ending").Run!().Success);
         Assert.Equal(1, screen.Score.MasterBars[1].AlternateEndings);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
@@ -175,13 +206,13 @@ public class EditorMenuTests
         var (screen, menu) = Open();
         screen.Cursor.GoToBar(1);
         var plain = EditTestHelper.SavedContent(screen.Score);
-        Assert.True(Find(menu.Items(MenuTarget.Bar), "Add", "Ending").Run!().Success);
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Ending").Run!().Success);
         var withEnding = EditTestHelper.SavedContent(screen.Score);
         int steps = screen.History.UndoSteps;
 
         var items = menu.Items(MenuTarget.Bar);
-        Assert.Equal(["Time", "Key", "Tempo", "Repeat", "Remove ending"], Find(items, "Add").Children!.Select(item => item.Label));
-        Assert.True(Find(items, "Add", "Remove ending").Run!().Success);
+        Assert.Contains("Remove ending", items.Select(item => item.Label));
+        Assert.True(Find(items, "Remove ending").Run!().Success);
 
         Assert.Equal(0, screen.Score.MasterBars[1].AlternateEndings);
         Assert.Equal(plain, EditTestHelper.SavedContent(screen.Score));
@@ -192,7 +223,7 @@ public class EditorMenuTests
     }
 
     [Theory]
-    [InlineData("Insert bar", 4)]
+    [InlineData("Insert bar before", 4)]
     [InlineData("Delete bar", 2)]
     public void BarMenu_InsertAndDeleteChangeTheBarCount_AndUndoRestoresIt(string label, int expectedBars)
     {
@@ -259,7 +290,7 @@ public class EditorMenuTests
         var (_, menu) = Open();
         var items = menu.Items(MenuTarget.Track);
 
-        Assert.Equal(PanelField.TrackName, Find(items, "Rename").Opens);
+        Assert.Equal(PanelField.TrackName, Find(items, "Rename track...").Opens);
         Assert.Equal(PanelField.Tuning, Find(items, "Tuning").Opens);
         Assert.Equal(PanelField.Capo, Find(items, "Capo").Opens);
     }

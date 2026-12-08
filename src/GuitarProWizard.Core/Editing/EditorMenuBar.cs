@@ -47,6 +47,9 @@ public static class EditorMenuBar
     /// <summary>Key rows that have no line in the bar.</summary>
     public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu];
 
+    /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file...").</summary>
+    public const string RenameTrackLine = "Rename track...";
+
     private static readonly string[] StringedTrackLines = ["Tuning", "Capo", "Tab only", "Staff and tab"];
 
     private static readonly MenuBarItem Separator = new("");
@@ -61,7 +64,7 @@ public static class EditorMenuBar
             Line("Save as", EditorAction.SaveAs),
             Line("Save a copy", EditorAction.SaveCopy),
             Separator,
-            Line("Rename song", EditorAction.RenameSong),
+            Line("Rename file...", EditorAction.RenameSong),
             Line("Delete song", EditorAction.DeleteSong),
             Line("Show in folder", EditorAction.ShowInFolder),
             Separator,
@@ -101,21 +104,21 @@ public static class EditorMenuBar
         new("Bar",
         [
             Line("Select bar", EditorAction.SelectBar),
-            Line("Insert bar", EditorAction.InsertBar),
+            Line("Insert bar before", EditorAction.InsertBar),
             Line("Delete bar", EditorAction.DeleteBar),
             Separator,
             Line("Ending", EditorAction.Ending),
-            Line("Time signature", EditorAction.TimeSignature, takesKeyboard: true),
-            Line("Key signature", EditorAction.KeySignature, takesKeyboard: true),
-            Line("Tempo", EditorAction.Tempo, takesKeyboard: true),
-            Line("Repeat", EditorAction.Repeat, takesKeyboard: true),
+            Line("Time signature...", EditorAction.TimeSignature, takesKeyboard: true),
+            Line("Key signature...", EditorAction.KeySignature, takesKeyboard: true),
+            Line("Tempo...", EditorAction.Tempo, takesKeyboard: true),
+            Line("Repeat...", EditorAction.Repeat, takesKeyboard: true),
         ]),
         new("Track",
         [
             Line("Previous track", EditorAction.PreviousTrack),
             Line("Next track", EditorAction.NextTrack),
             Separator,
-            TrackLineItem("Rename track", "Rename", takesKeyboard: true),
+            TrackLineItem(RenameTrackLine, RenameTrackLine, takesKeyboard: true),
             TrackLineItem("Tuning", "Tuning"),
             TrackLineItem("Capo", "Capo", takesKeyboard: true),
             Separator,
@@ -197,6 +200,9 @@ public static class EditorMenuBar
             _ => state.HasSong,
         };
     }
+
+    /// <summary>The words of the menu bar line that runs this action: the right-click menu uses them too, so both say the same.</summary>
+    public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Items).First(item => item.Action == action).Label;
 
     private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false) => new(label, action, TakesKeyboard: takesKeyboard);
 

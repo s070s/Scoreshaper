@@ -161,7 +161,7 @@ public sealed class AudioReviewBarTests : IDisposable
         menu.Select(new Hit(0, StaffKind.Tab, beat, null, 3, null), 0);
         var items = menu.Items(MenuTarget.Bar);
 
-        var refused = items.Single(item => item.Label == "Insert bar").Run!();
+        var refused = items.Single(item => item.Label == "Insert bar before").Run!();
         var refusedDelete = items.Single(item => item.Label == "Delete bar").Run!();
 
         Assert.False(refused.Success);
@@ -170,7 +170,7 @@ public sealed class AudioReviewBarTests : IDisposable
         Assert.Equal(2, score.MasterBars.Count);
 
         screen.Finish(screen.Review!.AcceptAll());
-        var done = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Insert bar").Run!();
+        var done = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Insert bar before").Run!();
 
         Assert.True(done.Success);
         Assert.Equal(3, score.MasterBars.Count);
