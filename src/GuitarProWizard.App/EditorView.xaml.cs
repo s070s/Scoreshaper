@@ -54,6 +54,7 @@ public partial class EditorView : UserControl
             // Loaded can come again (the Editor is shown after another area), so the handlers are never added twice.
             model.SidePanel.FocusRequested -= OnFieldFocusRequested;
             model.SidePanel.FocusRequested += OnFieldFocusRequested;
+            model.CommitPendingInput = CommitPanelInput;
             model.PropertyChanged -= OnEditorPropertyChanged;
             model.PropertyChanged += OnEditorPropertyChanged;
         }
@@ -196,14 +197,51 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
-    /// <summary>Enter or Esc in a drop-down (closed) gives the keyboard back to the music.</summary>
+    /// <summary>
+    /// Enter or Esc in a drop-down (closed) gives the keyboard back to the music: Enter keeps the choice made with the arrows, Esc takes it
+    /// back. A choice counts only then, when the list closes or when the keyboard leaves the list; so arrowing is one change, one undo step.
+    /// </summary>
     private void OnPanelChoiceKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (sender is ComboBox { IsDropDownOpen: false } && eventArgs.Key is Key.Enter or Key.Escape)
+        if (sender is ComboBox { IsDropDownOpen: false } box && eventArgs.Key is Key.Enter or Key.Escape)
         {
+            var binding = box.GetBindingExpression(Selector.SelectedItemProperty);
+            if (eventArgs.Key == Key.Enter)
+            {
+                binding?.UpdateSource();
+            }
+            else
+            {
+                binding?.UpdateTarget();
+            }
+
             MusicArea.Focus();
             eventArgs.Handled = true;
         }
+    }
+
+    private void OnPanelChoiceClosed(object sender, EventArgs eventArgs) =>
+        (sender as ComboBox)?.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+
+    private void OnPanelChoiceFocusLost(object sender, KeyboardFocusChangedEventArgs eventArgs)
+    {
+        // Moving into the list's own drop-down is not leaving it.
+        if (sender is ComboBox box && !box.IsKeyboardFocusWithin)
+        {
+            box.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+        }
+    }
+
+    /// <summary>Before a save: the side-panel box that has the keyboard hands over what is typed or chosen in it.</summary>
+    private void CommitPanelInput()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused || !SidePanel.IsAncestorOf(focused))
+        {
+            return;
+        }
+
+        (focused as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        (focused as ComboBox)?.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
     }
 
     /// <summary>

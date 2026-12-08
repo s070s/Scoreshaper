@@ -1131,6 +1131,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshFileCommands();
     }
 
+    /// <summary>Set by the view: hands a value still being typed in a side-panel box to the song, so a save holds it.</summary>
+    public Action? CommitPendingInput { get; set; }
+
     /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
     private bool SaveTo(string path, bool isCopy)
     {
@@ -1138,6 +1141,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             return false;
         }
+
+        CommitPendingInput?.Invoke();
 
         switch (EditorSaving.StepFor(path, ProductInfo.IsDemo))
         {

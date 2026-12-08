@@ -191,6 +191,32 @@ public class UndoTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Undo_RestTieAndLengthEditsOnASongWithDynamicsLeaveTheSameFile()
+    {
+        const string withDynamics = "0.6.4{dy p} 2.6 3.6 0.6 | 5.6.4{dy ff} 5.6 5.6 5.6 |";
+        var edits = new Func<IEditCommand>[]
+        {
+            () => RestCommand.ToRest(At(1), Duration.Eighth),
+            () => new TieCommand(At(1)),
+            () => new SetLengthCommand(At(1), Duration.Eighth),
+        };
+
+        foreach (var make in edits)
+        {
+            var score = TestSongs.FromAlphaTex(NoteCommandTests.Song(withDynamics));
+            var history = new EditHistory(score);
+            var before = EditTestHelper.SavedContent(score);
+
+            Assert.True(history.Do(make()).Success);
+            var firstBarDynamics = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => beat.Dynamics).Distinct();
+            Assert.Equal([DynamicValue.P], firstBarDynamics);
+            history.Undo();
+
+            Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(score)), make().GetType().Name);
+        }
+    }
+
+    [Fact]
     public void History_CountsStepsDescribesThemAndTellsWhenItChanged()
     {
         var history = new EditHistory(TestSongs.FromAlphaTex(TwoBars));

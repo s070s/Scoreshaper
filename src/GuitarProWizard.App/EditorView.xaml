@@ -33,7 +33,8 @@
         <Grid>
           <TextBox Tag="{Binding Field}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextKeyDown" AutomationProperties.Name="{Binding Label}"
                    Visibility="{Binding ShowsText, Converter={StaticResource ShowWhenTrue}}" />
-          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelChoiceKeyDown"
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelChoiceKeyDown"
+                    DropDownClosed="OnPanelChoiceClosed" LostKeyboardFocus="OnPanelChoiceFocusLost"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
           <DockPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
             <Button DockPanel.Dock="Right" Tag="{Binding Field}" Content="Change" Margin="8,0,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"

@@ -193,7 +193,16 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
     {
-        voice.Beats.Insert(index, new Beat { Voice = voice, Duration = duration, Dots = dots, Id = NextBeatId(voice) });
+        // A new beat starts with alphaTab's default dynamic (forte), which would draw a stray "f"; it takes its neighbour's.
+        var neighbour = index > 0 ? voice.Beats[index - 1] : voice.Beats.ElementAtOrDefault(index);
+        voice.Beats.Insert(index, new Beat
+        {
+            Voice = voice,
+            Duration = duration,
+            Dots = dots,
+            Id = NextBeatId(voice),
+            Dynamics = neighbour?.Dynamics ?? DynamicValue.F,
+        });
         Renumber(voice, index);
     }
 
