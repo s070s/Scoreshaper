@@ -5,8 +5,17 @@ using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Export;
 
-/// <summary>One row of the results table, as far as dragging needs it.</summary>
-public sealed record DragRow(FileStatus Status, IReadOnlyList<string> Outputs);
+/// <summary>
+/// One row of the results table, as far as dragging needs it. A part row also names its song file and its part number (the name of a
+/// joined file uses them); a song row (<see cref="ForSong"/>) stands for the whole song.
+/// </summary>
+public sealed record DragRow(FileStatus Status, IReadOnlyList<string> Outputs, string SourcePath = "", string RelativePath = "", int PartNumber = 0)
+{
+    public bool IsSong { get; init; }
+
+    public static DragRow ForSong(FileStatus status, string sourcePath, string relativePath) =>
+        new(status, [], sourcePath, relativePath) { IsSong = true };
+}
 
 /// <summary>The MIDI files to drag for a selection, and a one-line notice about the rows that had none.</summary>
 public sealed class DragList
@@ -88,7 +97,7 @@ public static class DragMidi
     }
 
     /// <summary>"" when the row has a file to drag (then midiPath is set), otherwise why not.</summary>
-    private static string FindReason(DragRow row, string saveFolder, out string? midiPath)
+    internal static string FindReason(DragRow row, string saveFolder, out string? midiPath)
     {
         midiPath = null;
         string notSaved = row.Status == FileStatus.Pending ? "This part is only planned, so there is no file yet." : PartPlayback.WhyNotPlayable(row.Status, row.Outputs);
@@ -100,7 +109,7 @@ public static class DragMidi
         return TryGetFile(row.Outputs, saveFolder, out midiPath, out string problem) ? "" : problem;
     }
 
-    private static string LeftOutSentence(List<string> reasons)
+    internal static string LeftOutSentence(List<string> reasons)
     {
         if (reasons.Count == 0)
         {

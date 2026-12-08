@@ -287,6 +287,18 @@ public sealed class OutputSettings
     public ExistingFileMode IfFileExists { get; set; } = ExistingFileMode.Skip;
     /// <summary>The Editor keeps a backup copy of a song with unsaved changes every this many minutes (1 to 30). Old settings files have none and load 5.</summary>
     public int BackupMinutes { get; set; } = EditorBackups.DefaultMinutes;
+
+    /// <summary>The most empty bars that can be put between parts joined for dragging.</summary>
+    public const int MostDragGapBars = 4;
+
+    private int dragGapBars;
+
+    /// <summary>Empty bars between the parts of a joined MIDI file for dragging, 0 to 4 (0 = none). A missing or out-of-range value reads as 0.</summary>
+    public int DragGapBars
+    {
+        get => dragGapBars;
+        set => dragGapBars = value is >= 0 and <= MostDragGapBars ? value : 0;
+    }
 }
 
 /// <summary>
