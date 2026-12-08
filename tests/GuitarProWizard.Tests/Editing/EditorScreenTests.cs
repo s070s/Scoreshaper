@@ -136,6 +136,37 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void PageView_LineStartsStayCorrectAfterAnEditInTheMiddleOfTheSong()
+    {
+        using var screen = OpenScreen(Band(80));
+        for (int line = 0; line < 12; line++)
+        {
+            using var bitmap = screen.Draw();
+            screen.ScrollLines(1);
+        }
+
+        // An empty bar in bar 20 changes the lines after it; then the cursor goes far below it.
+        Assert.True(screen.Apply(new InsertBarsCommand(20, 1)).Success);
+        screen.Cursor.GoToBar(50);
+        screen.ShowCursor();
+        using var shown = screen.Draw();
+        int windowStart = screen.Placed[0].Line.FirstBar;
+
+        // A second screen on the edited song, scrolled line by line from bar 1, has the song's true line starts.
+        var trueStarts = new List<int>();
+        using var freshScreen = new EditorScreen(new EditorSong(screen.Score, "", SongPlace.New, [], []));
+        freshScreen.SetViewport(AreaWidth, AreaHeight, 1);
+        for (int line = 0; line < 20; line++)
+        {
+            using var bitmap = freshScreen.Draw();
+            trueStarts.Add(freshScreen.FirstBar);
+            freshScreen.ScrollLines(1);
+        }
+
+        Assert.Contains(windowStart, trueStarts);
+    }
+
+    [Fact]
     public void Zoom_StepsFrom50To200PercentAndStopsThere()
     {
         using var screen = OpenScreen(Band(8));

@@ -31,7 +31,7 @@ public sealed class EditorScreen : IDisposable
     private int windowStart = -1;
     private List<PlacedLine> placed = [];
 
-    /// <summary>The first bars of the lines of the page layout, found from bar 1 on (always starts with 0); the window starts only at one of them.</summary>
+    /// <summary>The first bars of the lines of the page layout, in order, from the bar the line breaks were fixed at (bar 1, or the window's start after a new size, zoom or undo); the window starts only at one of them.</summary>
     private readonly List<int> lineStarts = [0];
 
     public EditorScreen(EditorSong song)
@@ -353,8 +353,17 @@ public sealed class EditorScreen : IDisposable
     private void NoteChanged(IReadOnlyList<int> bars)
     {
         // An edit can change where the lines after it break; the lines before it stay as they are.
-        int firstChanged = bars.Count == 0 ? 0 : bars.Min();
-        lineStarts.RemoveAll(start => start > firstChanged);
+        // (An undo or redo names no bars; it has already fixed the line breaks anew from the window's start.)
+        if (bars.Count > 0)
+        {
+            int firstChanged = bars.Min();
+            lineStarts.RemoveAll(start => start > firstChanged);
+            if (lineStarts.Count == 0)
+            {
+                lineStarts.Add(0);
+            }
+        }
+
         if (page is null)
         {
             return;
@@ -417,6 +426,18 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The first bar of the line that holds this bar, in the line breaks of the whole song (found by drawing forward from the last known line start, then remembered).</summary>
     private int LineStartAtOrBefore(int bar)
     {
+        if (bar < lineStarts[0])
+        {
+            // Above the place the line breaks were last fixed at: they are found again from bar 1.
+            lineStarts.Clear();
+            lineStarts.Add(0);
+        }
+
+        if (lineStarts.BinarySearch(bar) >= 0)
+        {
+            return bar;
+        }
+
         var drawing = EnsurePage();
         while (lineStarts[^1] <= bar)
         {
@@ -485,6 +506,9 @@ public sealed class EditorScreen : IDisposable
         windowStart = -1;
         needsSettle = false;
         placed = [];
-        lineStarts.RemoveRange(1, lineStarts.Count - 1);
+        // A new size, zoom, track choice or undo draws the lines again: the line breaks are fixed anew from the window's own start
+        // (finding them from bar 1 on every undo or zoom step took 200 ms on a 300-bar song).
+        lineStarts.Clear();
+        lineStarts.Add(FirstBar);
     }
 }
