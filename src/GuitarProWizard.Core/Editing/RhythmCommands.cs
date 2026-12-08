@@ -480,7 +480,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         var notes = beat.Notes.Where(note => onlyString is null || note.String == onlyString).ToList();
         if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
         {
-            return "A tied note needs the same string and fret as the note before it.";
+            return "There is no note on this string before it to tie to.";
         }
 
         foreach (var note in notes)

@@ -197,9 +197,9 @@ public class RhythmCommandTests
     [Fact]
     public void Tie_WithoutANoteOnTheStringBeforeOrNoNoteBeforeIsRefused()
     {
-        AssertRefused(Song("2.6 2.5 3.6 0.6 |"), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
-        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1), 2), "A tied note needs the same string and fret as the note before it.");
-        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
+        AssertRefused(Song("2.6 2.5 3.6 0.6 |"), new TieCommand(At(1)), "There is no note on this string before it to tie to.");
+        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1), 2), "There is no note on this string before it to tie to.");
+        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1)), "There is no note on this string before it to tie to.");
         AssertRefused(Song(FullBar), new TieCommand(At(0)), "There is no note before this one to tie to.");
     }
 
