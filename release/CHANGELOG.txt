@@ -1,5 +1,9 @@
 SCORESHAPER - VERSION HISTORY
 
+2.0.2 (2026-12-08)
+- Fixed: the Editor's menu bar menus (File, Edit, Note, Bar, Track, View and Play) open again; in 2.0.1 they showed a
+  "ScoreShaper hit a problem" window instead of opening.
+
 2.0.1 (2026-12-08)
 - New: the Editor has a menu bar (File, Edit, Note, Bar, Track, View, Play and Check) with every action and its key, and
   one right-click menu for a note, a rest or an empty spot, with the same words and keys and the Bar and Track submenus.
