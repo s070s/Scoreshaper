@@ -58,8 +58,15 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
 
-    /// <summary>A toggle: ties the beat to the note before, or takes the tie off.</summary>
-    public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets));
+    /// <summary>A toggle: ties the beat to the note before (the note takes its string and fret), or takes the tie off. On a chord with nothing selected only the cursor's note is tied.</summary>
+    public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets, CursorChordString()));
+
+    /// <summary>The string of the cursor's note when it is in a chord and nothing is selected, else null (every note of the beat).</summary>
+    private int? CursorChordString()
+    {
+        var note = screen.Selection.IsEmpty ? screen.Cursor.MatchingNote : null;
+        return note is not null && note.Beat.Notes.Count > 1 ? (int)note.String : null;
+    }
 
     /// <summary>
     /// A toggle: makes a triplet, or takes the tuplet off. With nothing selected a triplet is the beat under the cursor and

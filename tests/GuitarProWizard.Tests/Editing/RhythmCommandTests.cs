@@ -28,6 +28,42 @@ public class RhythmCommandTests
     }
 
     [Fact]
+    public void SetLength_LongerUsesUpTheRestsAfterTheNote_NoteByNote()
+    {
+        // Quarter to half over two quarter rests: one rest is used, one stays.
+        AssertProven(Song("0.6 r.4 r.4 3.6 |"), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 r.4 3.6.4 |");
+        // Two eighth rests give one quarter.
+        AssertProven(Song("0.6 r.8 r.8 r.4 3.6.4 |"), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 r.4 3.6.4 |");
+        // A rest used only in part is split: the rest of it stays a rest.
+        AssertProven(Song("0.6 r.2 3.6.4 |"), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 r.4 3.6.4 |");
+        AssertTimed(Song("0.6 r.2 3.6.4 |"), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 r.4 3.6.4 |");
+        AssertTimed(Song("0.6.8 r.8 r.4 3.6.2 |"), () => new DotCommand(At(0), 1), "0.6.8{d} r.16 r.4 3.6.2 |");
+        // All the rests of the bar go.
+        AssertProven(Song("0.6 r.4 r.4 r.4 |"), () => new SetLengthCommand(At(0), Duration.Whole), "0.6.1 |");
+        // A later note of the bar grows the same way and every pitch stays.
+        AssertProven(Song("0.6 r.4 2.6 r.4 |"), () => new ScaleLengthsCommand(At(2), true), "0.6.4 r.4 2.6.2 |");
+    }
+
+    [Fact]
+    public void SetLength_LongerIsRefusedWhenANoteFollowsAndNothingChanges()
+    {
+        AssertRefused(Song("0.6 2.6 r.4 r.4 |"), new SetLengthCommand(At(0), Duration.Half), FullBarRefused);
+        AssertRefused(Song("0.6 r.4 2.6 r.4 |"), new SetLengthCommand(At(0), Duration.Whole), FullBarRefused);
+    }
+
+    [Fact]
+    public void Dot_UsesUpTheRestAfterTheNote_NoteByNote()
+    {
+        // A dotted quarter takes an eighth rest whole.
+        AssertProven(Song("0.6.4 r.8 r.8 2.6.4 3.6.4 |"), () => new DotCommand(At(0), 1), "0.6.4{d} r.8 2.6.4 3.6.4 |");
+        // Part of an eighth rest: the rest of it is a 16th rest.
+        AssertProven(Song("0.6.8 r.8 r.4 3.6.2 |"), () => new DotCommand(At(0), 1), "0.6.8{d} r.16 r.4 3.6.2 |");
+        // Two dots over a quarter rest: three quarters of a beat are used, a 16th rest stays.
+        AssertProven(Song("0.6.4 r.4 2.6.2 |"), () => new DotCommand(At(0), 2), "0.6.4{dd} r.16 2.6.2 |");
+        AssertRefused(Song("0.6 2.6 r.4 r.4 |"), new DotCommand(At(0), 1), FullBarRefused);
+    }
+
+    [Fact]
     public void SetLength_SeveralBeatsAtOnce()
     {
         AssertProven(Song(FullBar), () => new SetLengthCommand(At(0, 2), Duration.Sixteenth), "0.6.16 r.8{d} 2.6.4 3.6.16 r.8{d} 0.6.4 |");
@@ -134,11 +170,37 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void Tie_ANoteOfAnotherPitchOrNoNoteBeforeIsRefused()
+    public void Tie_TakesTheStringAndFretOfTheNoteBefore_NoteByNote()
     {
-        AssertRefused(Song(FullBar), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
+        // The fret differs: the tied note gets the fret (and so the pitch) of the note before.
+        AssertProven(Song(FullBar), () => new TieCommand(At(1)), "0.6 -.6 3.6 0.6 |");
+        AssertProven(Song("2.6 2.6 3.6 0.6 |"), () => new TieCommand(At(1, 2)), "2.6 -.6 -.6 0.6 |");
+        AssertTimed(Song(FullBar), () => new TieCommand(At(1)), "0.6 -.6 3.6 0.6 |");
+
+        var score = TestSongs.FromAlphaTex(Song(FullBar));
+        Assert.True(new TieCommand(At(1)).Apply(score).Success);
+        var tied = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+        Assert.Equal((1.0, 0.0), (tied.String, tied.Fret));
+        Assert.Equal(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].RealValue, tied.RealValue);
+    }
+
+    [Fact]
+    public void Tie_OnAChordTiesOnlyTheNoteOnTheGivenString()
+    {
+        // alphaTab numbers strings from the lowest: ".6" is string 1, ".5" is string 2.
+        const string song = "(0.6 3.5) (2.6 4.5) 3.6 0.6 |";
+        AssertProven(Song(song), () => new TieCommand(At(1), 1), "(0.6 3.5) (-.6 4.5) 3.6 0.6 |");
+        AssertProven(Song(song), () => new TieCommand(At(1), 2), "(0.6 3.5) (2.6 -.5) 3.6 0.6 |");
+        AssertProven(Song(song), () => new TieCommand(At(1)), "(0.6 3.5) (-.6 -.5) 3.6 0.6 |");
+    }
+
+    [Fact]
+    public void Tie_WithoutANoteOnTheStringBeforeOrNoNoteBeforeIsRefused()
+    {
+        AssertRefused(Song("2.6 2.5 3.6 0.6 |"), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
+        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1), 2), "A tied note needs the same string and fret as the note before it.");
+        AssertRefused(Song("0.6 (2.6 4.5) 3.6 0.6 |"), new TieCommand(At(1)), "A tied note needs the same string and fret as the note before it.");
         AssertRefused(Song(FullBar), new TieCommand(At(0)), "There is no note before this one to tie to.");
-        AssertRefused(Song("2.6 2.6 3.6 0.6 |"), new TieCommand(At(1, 2)), "A tied note needs the same string and fret as the note before it.");
     }
 
     [Fact]

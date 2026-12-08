@@ -169,6 +169,28 @@ public class EditorMenuTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
+    [Fact]
+    public void BarMenu_ABarWithAnEndingSaysRemoveEnding_AndRemovesItInOneUndoStep()
+    {
+        var (screen, menu) = Open();
+        screen.Cursor.GoToBar(1);
+        var plain = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Add", "Ending").Run!().Success);
+        var withEnding = EditTestHelper.SavedContent(screen.Score);
+        int steps = screen.History.UndoSteps;
+
+        var items = menu.Items(MenuTarget.Bar);
+        Assert.Equal(["Time", "Key", "Tempo", "Repeat", "Remove ending"], Find(items, "Add").Children!.Select(item => item.Label));
+        Assert.True(Find(items, "Add", "Remove ending").Run!().Success);
+
+        Assert.Equal(0, screen.Score.MasterBars[1].AlternateEndings);
+        Assert.Equal(plain, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(steps + 1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(1, screen.Score.MasterBars[1].AlternateEndings);
+        Assert.Equal(withEnding, EditTestHelper.SavedContent(screen.Score));
+    }
+
     [Theory]
     [InlineData("Insert bar", 4)]
     [InlineData("Delete bar", 2)]

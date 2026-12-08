@@ -1,6 +1,10 @@
 SCORESHAPER - VERSION HISTORY
 
 2.0.1 (unreleased)
+- Fixed: in the Editor a longer note (+) or a dot takes its extra time from the rests right after it in the bar, and is
+  refused only when a note is in the way. A time signature can be changed on a bar that has notes: a bar that is then too
+  long shows the red over-full mark. Tie (L) copies the string and fret of the note before onto the note, and the cursor
+  stays; on a chord it ties the note on the cursor's string. The bar menu says "Remove ending" on a bar that has one.
 - Fixed: in the Editor, choosing a track in Active track puts the cursor in that track, in the same bar, and new keys
   Ctrl+Shift+Down and Ctrl+Shift+Up go to the next and the previous track (also in the track menu). The cursor now shows as a
   box on its string or note line even where there is no note, and as a column after the last bar at the end of the song,

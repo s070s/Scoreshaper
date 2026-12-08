@@ -300,8 +300,10 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 - Typing over a note keeps that note's length, and a rest becomes a note of the rest's length. The length you choose is
   used for a new beat at the end of the song. Typing also ends the selection.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note, and **-** and **+**
-  make it shorter or longer. **•** makes it dotted, **3** makes a triplet, **⁀** ties it to the note before and **Rest**
-  puts a rest there. The button of the note under the cursor is lit.
+  make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
+  that is only needed in part is cut short); it is refused only when a note is in the way. **•** makes it dotted, **3**
+  makes a triplet, **⁀** ties it to the note before (the note takes that note's string and fret; on a chord, only the note
+  on the cursor's string is tied) and **Rest** puts a rest there. The button of the note under the cursor is lit.
 - **Insert** switches between overwrite mode (a new note replaces the beat) and insert mode (a new note pushes the later
   music on).
 - Right-click a note, then **Add** and **Accidental**, to write it as **Sharp**, **Flat** or **Natural**, or back to
@@ -332,11 +334,13 @@ The **Details** panel has three groups. Change a value and press Enter, or choos
   (every note stays where it is and sounds different), and press **Apply**. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead.
 - **Bar**: **Time signature** (for example 3/4 or 6/8), **Key**, **Repeat** (**None**, **Starts here**, **Ends here** or
-  **Starts and ends here**) and **Tempo**. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
+  **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: when the notes no
+  longer fit, the bar shows the red over-full mark and only rests at its end are cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
 Right-click for the menus. A **bar** has **Paste**, **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**,
-**Key**, **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat). A **track**
+**Key**, **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat; on a bar that has an
+ending it says **Remove ending**). A **track**
 (right-click empty space on its staff, or press the menu key at the end of the song) has **Rename**, **Tuning**, **Capo**,
 **Show** (**Staff only**, **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down** and **Delete track**; a song always
 keeps at least one track. The menu key (or **Shift+F10**) opens the menu of the selected item.

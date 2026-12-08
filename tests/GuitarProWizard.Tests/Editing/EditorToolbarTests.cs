@@ -84,6 +84,51 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void Tie_CopiesTheNoteBeforeOntoTheNoteUnderTheCursor_AndTheCursorStays()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Tie\" . \\track \"G\" :4 2.6 5.6 (7.6 4.5) 0.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.NextBeat();
+        var placeBefore = screen.Cursor.Place;
+
+        Assert.True(toolbar.Tie().Success);
+
+        var tied = BeatAt(screen, 0, 1).Notes[0];
+        Assert.Equal((1.0, 2.0, true), (tied.String, tied.Fret, tied.IsTieDestination));
+        Assert.Equal(placeBefore, screen.Cursor.Place);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal((1.0, 5.0, false), (BeatAt(screen, 0, 1).Notes[0].String, BeatAt(screen, 0, 1).Notes[0].Fret, BeatAt(screen, 0, 1).Notes[0].IsTieDestination));
+    }
+
+    [Fact]
+    public void Tie_OnAChordTiesTheNoteOnTheCursorsString_AndRefusesWhenThatStringHasNoNoteBefore()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Tie\" . \\track \"G\" :4 2.6 (5.6 4.5) (7.6 4.5) 0.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+        var chordNote = BeatAt(screen, 0, 2).Notes.Single(note => note.String == 1);
+        screen.Cursor.MoveTo(chordNote.Beat, StaffKind.Tab, 1, (int)chordNote.RealValue);
+        var placeBefore = screen.Cursor.Place;
+
+        Assert.True(toolbar.Tie().Success);
+
+        var notes = BeatAt(screen, 0, 2).Notes;
+        Assert.Equal([(1.0, 5.0, true), (2.0, 4.0, false)], notes.Select(note => (note.String, note.Fret, note.IsTieDestination)).OrderBy(fact => fact.String));
+        Assert.Equal(placeBefore, screen.Cursor.Place);
+
+        // First beat: nothing before to tie to.
+        screen.Cursor.FirstItem();
+        var refused = toolbar.Tie();
+        Assert.False(refused.Success);
+        Assert.Equal("There is no note before this one to tie to.", refused.Message);
+    }
+
+    [Fact]
     public void Triplet_WithNothingSelected_TakesTheBeatUnderTheCursorAndTheTwoAfterIt()
     {
         var screen = OpenScreen();

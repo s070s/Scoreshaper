@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The shared steps of the length, dot and rest commands: check every beat before changing any, snapshot the voices,
 /// change the beats from the last to the first, finish and check the bars. A beat that gets shorter leaves a gap that
-/// is filled with rests right after it, so the later notes keep their time; a beat that gets longer must still fit its
-/// bar. Rests are added and removed, so the undo record holds whole voices and their beat counts (BeatSnapshot alone
+/// is filled with rests right after it, so the later notes keep their time; a beat that gets longer uses up the rests
+/// right after it and must still fit its bar. Rests are added and removed, so the undo record holds whole voices and their beat counts (BeatSnapshot alone
 /// cannot give a beat back that was added or removed).
 /// </summary>
 public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
@@ -156,11 +156,40 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
         int gap = oldTicks - Ticks(length.Duration, length.Dots);
         int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
+        if (gap < 0)
+        {
+            UseRestsAfter(beat.Voice, insertAt, -gap);
+        }
+
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
             InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots);
         }
     }
+
+    /// <summary>
+    /// A longer beat takes its extra time from the rests right after it (a rest used only in part is cut short). It stops
+    /// at the first note or tuplet beat; when the rests are not enough the bar check refuses the change.
+    /// </summary>
+    private static void UseRestsAfter(Voice voice, int index, int neededTicks)
+    {
+        while (neededTicks > 0 && index < voice.Beats.Count && IsPlainRest(voice.Beats[index]))
+        {
+            var rest = voice.Beats[index];
+            int restTicks = Ticks(rest.Duration, (int)rest.Dots);
+            voice.Beats.RemoveAt(index);
+            Renumber(voice, index);
+            int taken = Math.Min(restTicks, neededTicks);
+            neededTicks -= taken;
+            int keepAt = index;
+            foreach (var piece in BeatChunker.RestPieces(restTicks - taken))
+            {
+                InsertRest(voice, keepAt++, piece.Duration, piece.Dots);
+            }
+        }
+    }
+
+    private static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
     protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
     {
@@ -378,10 +407,11 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 }
 
 /// <summary>
-/// Ties each beat to the beat before it (also across a barline): its notes must match the notes before, or a rest
-/// takes over the notes before as tied notes. alphaTab's finishing links the tie and gives the note its pitch.
+/// Ties each beat to the beat before it (also across a barline): each note takes the string and fret of the note before
+/// it on its string, or a rest takes over the notes before as tied notes. <paramref name="onlyString"/> (a chord's string
+/// the cursor is on) ties only the note on that string. alphaTab's finishing links the tie and gives the note its pitch.
 /// </summary>
-public sealed class TieCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
+public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null) : IEditCommand
 {
     private BeatSnapshot? snapshot;
 
@@ -427,7 +457,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions) : IEditCom
     }
 
     /// <summary>"" when the beat is tied now, else the refusal sentence.</summary>
-    private static string Tie(Beat beat)
+    private string Tie(Beat beat)
     {
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
@@ -446,15 +476,16 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions) : IEditCom
             return "";
         }
 
-        // The same string and fret on one staff is the same pitch.
-        bool matches = beat.Notes.All(note => before.GetNoteOnString(note.String)?.Fret == note.Fret);
-        if (!matches)
+        // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch).
+        var notes = beat.Notes.Where(note => onlyString is null || note.String == onlyString).ToList();
+        if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
         {
             return "A tied note needs the same string and fret as the note before it.";
         }
 
-        foreach (var note in beat.Notes)
+        foreach (var note in notes)
         {
+            note.Fret = before.GetNoteOnString(note.String)!.Fret;
             note.IsTieDestination = true;
         }
 

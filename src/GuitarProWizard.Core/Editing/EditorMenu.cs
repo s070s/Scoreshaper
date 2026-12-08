@@ -127,9 +127,18 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
                 new("Key", Opens: PanelField.Key),
                 new("Tempo", Opens: PanelField.Tempo),
                 new("Repeat", Opens: PanelField.Repeat),
-                new("Ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 1))),
+                EndingItem(bar),
             ]),
         ];
+    }
+
+    /// <summary>"Ending" makes the bar a first ending; on a bar that has one the same place says "Remove ending" and takes it off.</summary>
+    private MenuEntry EndingItem(int bar)
+    {
+        bool hasEnding = screen.Score.MasterBars[bar].AlternateEndings != 0;
+        return hasEnding
+            ? new("Remove ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 0)))
+            : new("Ending", Run: () => screen.Apply(new EndingCommand(bar, bar, 1)));
     }
 
     /// <summary>A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar).</summary>
