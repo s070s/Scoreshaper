@@ -81,14 +81,44 @@ public class EditorKeysTests
     }
 
     [Fact]
-    public void Digits_TypeTheFretOnTheCursorsStringAndMoveOn()
+    public void Digits_TypeTheFretOnTheCursorsStringAndStayOnTheBeat()
     {
         var (screen, keys) = Open();
 
         Assert.True(Press(keys, "D7").Success);
 
         Assert.Equal(7, BeatAt(screen, 0, 0).Notes[0].Fret);
-        Assert.Equal(1, screen.Cursor.Beat);
+        Assert.Equal(0, screen.Cursor.Beat);
+    }
+
+    [Fact]
+    public void Typing_EndsTheSelection_SoTheNextDotGoesToTheBeatUnderTheCursor()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Right");
+        Press(keys, "Right", shift: true);
+        Assert.False(screen.Selection.IsEmpty);
+
+        Press(keys, "D7");
+        Assert.True(screen.Selection.IsEmpty);
+
+        Press(keys, "OemPeriod");
+        Assert.Equal((0, 1), ((int)BeatAt(screen, 0, 1).Dots, (int)BeatAt(screen, 0, 2).Dots));
+    }
+
+    [Fact]
+    public void Digits_OnTheStaffSayWhereToTypeAndChangeNothing()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Tab");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Press(keys, "D7");
+
+        Assert.False(result.Success);
+        Assert.Equal("Type A-G here, or press Tab for the tab.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
     }
 
     [Fact]

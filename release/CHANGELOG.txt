@@ -1,6 +1,10 @@
 SCORESHAPER - VERSION HISTORY
 
 2.0.1 (unreleased)
+- Changed: typing a fret in the Editor works like Guitar Pro. A digit sets or adds only the note on the cursor's string, so
+  you can type a chord; the other notes and the beat's length stay, the cursor stays on the beat (Right goes on) and two
+  quick digits make one fret on the same note. Typing over a note keeps its length, typing on a rest gives a note of the
+  rest's length, and typing ends the selection. Digits on the staff and on a track without strings now say what to do.
 - Changed: dragging a song row (and Ctrl+C, or right-click and "Copy as MIDI") now gives one MIDI file of the whole
   song with the changes of the run, not its parts one by one. Several selected parts arrive as one MIDI file, one after
   another instead of on top of each other; several songs give one file each. New in All settings, Output page:

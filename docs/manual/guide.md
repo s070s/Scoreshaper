@@ -286,11 +286,16 @@ Nothing changes in a song file until you save.
 Click a note or a place in a bar to put the cursor there. **Tab** switches where typing goes: to the tab or to the
 staff. Both do the same work, so you can use either.
 
-- On the tab, type the fret: a digit **0** to **9** puts that fret on the cursor's string. A second digit within a second
-  makes a two-digit fret, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
+- On the tab, type the fret: a digit **0** to **9** sets or adds the note on the cursor's string. The other notes of the
+  beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with **Up** and **Down**
+  between the digits. **Right** goes to the next beat. A second digit within a second makes a two-digit fret on the same
+  note, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
+- Digits on the staff say where to type: type A-G there, or press **Tab** for the tab.
 - On the staff, type a letter **A** to **G**: the note nearest to the one before it is entered. **Up** and **Down** move
   the cursor to the next higher or lower note, and **Ctrl+Up** and **Ctrl+Down** go an octave.
-- The next entry goes to the beat after the one you typed. At the end of the song the next entry adds a bar in every track.
+- A letter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
+- Typing over a note keeps that note's length, and a rest becomes a note of the rest's length. The length you choose is
+  used for a new beat at the end of the song. Typing also ends the selection.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note, and **-** and **+**
   make it shorter or longer. **•** makes it dotted, **3** makes a triplet, **⁀** ties it to the note before and **Rest**
   puts a rest there. The button of the note under the cursor is lit.

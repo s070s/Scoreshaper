@@ -304,9 +304,10 @@ public sealed class FillBarCommand(BeatPosition position, Duration length) : IEd
 
 /// <summary>
 /// The typing side of the editor: turns a typed fret, a typed letter, a string number, a length or a rest into commands
-/// at the cursor. Tab and staff are equals, so every action works wherever the cursor is. An entry replaces what the beat
-/// held (overwrite), takes the current length (the rest of the beat's time becomes rests, so a length longer than the
-/// beat needs room after it), and moves the cursor on; at the end of the song the next entry adds a bar in all tracks.
+/// at the cursor. Tab and staff are equals, so every action works wherever the cursor is. A typed fret sets or adds the
+/// note on the cursor's string, keeps the beat's other notes and length, and leaves the cursor on the beat; a typed letter
+/// replaces what the beat held (overwrite), takes the current length (the rest of the beat's time becomes rests, so a length
+/// longer than the beat needs room after it), and moves the cursor on; at the end of the song the next entry adds a bar in all tracks.
 /// Every entry is one step of the history. Insert mode pushes the music of the track later instead of replacing the beat;
 /// in rhythm mode each length adds a rest that pitch mode later turns into notes, one beat at a time, keeping its length.
 /// </summary>
@@ -333,9 +334,13 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     public bool IsRhythmMode { get; private set; }
 
     /// <summary>What the last typed fret did, so a quick second digit can make it a two-digit fret.</summary>
-    private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, bool AddedBar, int Bar, int Beat, bool AtEnd, DateTimeOffset At);
+    private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, bool AddedBar, bool MovedOn, int Bar, int Beat, bool AtEnd, DateTimeOffset At);
 
-    /// <summary>A digit types the fret on the cursor's string; a second digit within the window makes a two-digit fret when the string has it.</summary>
+    /// <summary>
+    /// A digit sets or adds the note on the cursor's string and keeps the beat's other notes and its length (a new beat at the
+    /// end of the song gets the chosen length); the cursor stays on the beat, so a second digit within the window makes one
+    /// two-digit fret on the same note when the string has it. Insert mode and filling a rhythm's rests still move on.
+    /// </summary>
     public EditResult TypeFret(int digit)
     {
         if (digit < 0 || digit > HighestDigit)
@@ -354,9 +359,10 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         bool addsBar = cursor.IsAtEnd;
-        var result = Enter(position => new SetFretCommand(position, stringNumber, fret));
+        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
+        var result = Enter(position => new SetFretCommand(position, stringNumber, fret), staysOnBeat);
         pending = result.Success && !isTwoDigit
-            ? new PendingFret(fret, stringNumber, history.UndoSteps, addsBar, cursor.Bar, cursor.Beat, cursor.IsAtEnd, clock.GetUtcNow())
+            ? new PendingFret(fret, stringNumber, history.UndoSteps, addsBar, !staysOnBeat, cursor.Bar, cursor.Beat, cursor.IsAtEnd, clock.GetUtcNow())
             : null;
         return result;
     }
@@ -453,7 +459,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>Undoes the entry of the first digit and puts the cursor back on its beat.</summary>
     private void TakeBack(PendingFret earlier)
     {
-        if (!earlier.AddedBar)
+        if (!earlier.AddedBar && earlier.MovedOn)
         {
             cursor.PreviousBeat();
         }
@@ -467,8 +473,14 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
     }
 
-    /// <summary>One history step: a bar at the end of the song, the rest of the current length (it clears the beat), then the note unless it is a rest.</summary>
-    private EditResult Enter(Func<BeatPosition, IEditCommand>? makeNote)
+    /// <summary>A beat of the rhythm made first that still holds a rest: the next note fills it and the cursor goes on.</summary>
+    private bool IsRhythmRestUnderCursor => rhythmBeats > 0 && !cursor.IsAtEnd && cursor.CurrentBeat?.Notes.Count == 0;
+
+    /// <summary>
+    /// One history step: a bar at the end of the song, the rest of the current length (it clears the beat), then the note unless it is a rest.
+    /// A note that <paramref name="staysOnBeat"/> goes onto the beat as it is (its length and other notes stay) and the cursor stays too.
+    /// </summary>
+    private EditResult Enter(Func<BeatPosition, IEditCommand>? makeNote, bool staysOnBeat = false)
     {
         if (makeNote is not null && IsRhythmMode)
         {
@@ -484,8 +496,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.Add(new InsertBarsCommand(bar, 1));
         }
 
-        bool turnsRest = makeNote is not null && rhythmBeats > 0 && !addsBar && cursor.CurrentBeat?.Notes.Count == 0;
-        if (!turnsRest)
+        bool turnsRest = makeNote is not null && IsRhythmRestUnderCursor;
+        bool keepsBeat = staysOnBeat && !addsBar;
+        if (!turnsRest && !keepsBeat)
         {
             steps.Add(IsInsertMode && !addsBar ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
         }
@@ -499,21 +512,19 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         if (result.Success)
         {
             rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
-            MoveOn(addsBar);
+            cursor.Refresh();
+            if (addsBar)
+            {
+                cursor.PreviousBar();
+            }
+
+            if (!staysOnBeat)
+            {
+                cursor.NextBeat();
+            }
         }
 
         return result;
-    }
-
-    private void MoveOn(bool addedBar)
-    {
-        cursor.Refresh();
-        if (addedBar)
-        {
-            cursor.PreviousBar();
-        }
-
-        cursor.NextBeat();
     }
 
     /// <summary>The last note before the cursor (its sounding pitch), or the cursor's own pitch when the track has none yet.</summary>

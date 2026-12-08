@@ -41,19 +41,65 @@ public class NoteEntryTests
         score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes.Select(note => (note.String, note.Fret)).ToList();
 
     [Fact]
-    public void TypeFret_PutsTheNoteOnTheCursorsStringAndMovesOn()
+    public void TypeFret_PutsTheNoteOnTheCursorsStringKeepsTheRestsLengthAndStaysOnTheBeat()
     {
         var start = Start(TwoEmptyBars);
+        var before = EditTestHelper.SavedContent(start.Score);
 
         Assert.True(start.Entry.TypeFret(5).Success);
 
-        AssertSaved(start.Score, Song("5.6 r.2 r.4 | r.1 |"));
-        Assert.Equal((0, 1), (start.Cursor.Bar, start.Cursor.Beat));
+        AssertSaved(start.Score, Song("5.6.1 | r.1 |"));
+        Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal("Undo Set fret 5 on string 6", start.History.UndoText);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
     }
 
     [Fact]
-    public void TypeFret_ASecondDigitInTimeMakesATwoDigitFretInOneStep()
+    public void TypeFret_ADigitOnAnotherStringAddsToTheChordAndKeepsTheLength()
+    {
+        var start = Start(Song("0.6.2 2.6.4 3.6.4 |"));
+        var before = EditTestHelper.SavedContent(start.Score);
+        start.Cursor.StringUp();
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("(0.6 7.5).2 2.6.4 3.6.4 |"));
+        Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeFret_OverAHalfNoteKeepsTheHalfAndOverAnEighthAfterQuartersIsNotRefused()
+    {
+        var half = Start(Song("0.6.2 2.6.4 3.6.4 |"));
+        Assert.True(half.Entry.TypeFret(7).Success);
+        AssertSaved(half.Score, Song("7.6.2 2.6.4 3.6.4 |"));
+
+        var eighth = Start(Song("0.6 2.6 3.6 0.6.8 0.6.8 |"), beat: 3);
+        eighth.Entry.SetLength(Duration.Half);
+        var before = EditTestHelper.SavedContent(eighth.Score);
+        Assert.True(eighth.Entry.TypeFret(5).Success);
+        AssertSaved(eighth.Score, Song("0.6 2.6 3.6 5.6.8 0.6.8 |"));
+        eighth.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(eighth.Score));
+    }
+
+    [Fact]
+    public void TypeFret_OnARestMakesANoteOfTheRestsLengthNotTheChosenLength()
+    {
+        var start = Start(Song("0.6 r.2 0.6.4 |"), beat: 1);
+        start.Entry.SetLength(Duration.Eighth);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        AssertSaved(start.Score, Song("0.6 4.6.2 0.6.4 |"));
+    }
+
+    [Fact]
+    public void TypeFret_ASecondDigitInTimeMakesATwoDigitFretOnTheSameNoteInOneStep()
     {
         var start = Start(TwoEmptyBars);
 
@@ -61,42 +107,54 @@ public class NoteEntryTests
         start.Clock.Pass(TimeSpan.FromMilliseconds(600));
         Assert.True(start.Entry.TypeFret(2).Success);
 
-        AssertSaved(start.Score, Song("12.6 r.2 r.4 | r.1 |"));
-        Assert.Equal((1, 0, 1), (start.History.UndoSteps, start.Cursor.Bar, start.Cursor.Beat));
+        AssertSaved(start.Score, Song("12.6.1 | r.1 |"));
+        Assert.Equal((1, 0, 0), (start.History.UndoSteps, start.Cursor.Bar, start.Cursor.Beat));
         start.History.Undo();
         Assert.Empty(NotesOfBeat(start.Score, 0, 0));
     }
 
     [Fact]
-    public void TypeFret_ALateSecondDigitOrOneTheStringLacksIsANewNote()
+    public void TypeFret_ALateSecondDigitOrOneTheStringLacksReplacesTheFretOfTheSameNote()
     {
         var late = Start(Song("r.1 |"));
         late.Entry.TypeFret(1);
         late.Clock.Pass(TimeSpan.FromMilliseconds(1100));
         late.Entry.TypeFret(2);
-        Assert.Equal([(1d, 1d)], NotesOfBeat(late.Score, 0, 0));
-        Assert.Equal([(1d, 2d)], NotesOfBeat(late.Score, 0, 1));
+        Assert.Equal([(1d, 2d)], NotesOfBeat(late.Score, 0, 0));
+        Assert.Single(late.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats);
 
         var tooHigh = Start(Song("r.1 |"));
         tooHigh.Entry.TypeFret(3);
         tooHigh.Entry.TypeFret(0);
-        Assert.Equal([(1d, 3d)], NotesOfBeat(tooHigh.Score, 0, 0));
-        Assert.Equal([(1d, 0d)], NotesOfBeat(tooHigh.Score, 0, 1));
+        Assert.Equal([(1d, 0d)], NotesOfBeat(tooHigh.Score, 0, 0));
         Assert.Equal(2, tooHigh.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeFret_OnATrackWithoutStringsSaysWhatToDoInstead()
+    {
+        var start = Start("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
+
+        var result = start.Entry.TypeFret(5);
+
+        Assert.False(result.Success);
+        Assert.Equal("This track has no strings: type a letter A to G, or press Tab to type on the staff.", result.Message);
+        Assert.Equal(0, start.History.UndoSteps);
     }
 
     [Fact]
     public void TabAndStaffGiveTheSameNote()
     {
-        var tab = Start(TwoEmptyBars);
+        const string Quarters = "r r r r |";
+        var tab = Start(Song(Quarters));
         tab.Entry.TypeFret(5);
 
-        var staff = Start(TwoEmptyBars, StaffKind.Standard);
+        var staff = Start(Song(Quarters), StaffKind.Standard);
         staff.Entry.TypeString(LowestStringLabel);
         staff.Entry.TypeLetter('A');
 
         Assert.Equal(EditTestHelper.NoteFacts(tab.Score), EditTestHelper.NoteFacts(staff.Score));
-        AssertSaved(staff.Score, Song("5.6 r.2 r.4 | r.1 |"));
+        AssertSaved(staff.Score, Song("5.6 r r r |"));
     }
 
     [Fact]
@@ -114,18 +172,17 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void Length_FirstGivesTheNextNoteItAndPitchFirstChangesTheNote()
+    public void Length_FirstGivesTheNextNewNoteItAndPitchFirstChangesTheNote()
     {
-        var first = Start(TwoEmptyBars);
+        var first = Start(Song("0.6 2.6 3.6 0.6 |"), beat: 3);
+        first.Cursor.NextBeat();
         first.Entry.SetLength(Duration.Eighth);
         first.Entry.TypeFret(5);
-        Assert.Equal(Duration.Eighth, first.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+        Assert.Equal(Duration.Eighth, first.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Duration);
 
-        var second = Start(TwoEmptyBars);
-        second.Entry.TypeFret(5);
-        second.Cursor.PreviousBeat();
-        Assert.True(second.Entry.SetLength(Duration.Eighth).Success);
-        AssertSaved(second.Score, Song("5.6.8 r.8 r.2 r.4 | r.1 |"));
+        var second = Start(Song("5.6.2 r.2 |"));
+        Assert.True(second.Entry.SetLength(Duration.Quarter).Success);
+        AssertSaved(second.Score, Song("5.6 r r.2 |"));
     }
 
     [Fact]
@@ -153,33 +210,59 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void Entry_ReplacesWhatTheBeatHeldAndTheNextBarIsNextWhenTheBarIsFull()
+    public void Entry_KeepsTheOtherNotesOfTheBeatAndTheCursorStaysUntilRightMovesOn()
     {
         var start = Start("\\title \"T\" . :4 (0.6 2.5) 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |", bar: 0, beat: 0);
         start.Entry.TypeFret(7);
-        Assert.Equal([(1d, 7d)], NotesOfBeat(start.Score, 0, 0));
+        Assert.Equal([(1d, 7d), (2d, 2d)], NotesOfBeat(start.Score, 0, 0));
+        Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
 
-        start.Cursor.NextBeat();
+        start.Cursor.BarEnd();
         start.Entry.TypeFret(1);
         Assert.Equal((0, 3), (start.Cursor.Bar, start.Cursor.Beat));
         start.Clock.Pass(TwoDigitPause);
         start.Entry.TypeFret(2);
-        Assert.Equal((1, 0), (start.Cursor.Bar, start.Cursor.Beat));
+        Assert.Equal((0, 3), (start.Cursor.Bar, start.Cursor.Beat));
+        Assert.Equal([(1d, 2d)], NotesOfBeat(start.Score, 0, 3));
+    }
+
+    [Fact]
+    public void TypeFret_ChordTypedOnTwoStringsKeepsBothNotesAndEachEditIsOneUndoStep()
+    {
+        var start = Start(Song("r.1 |"));
+        var empty = EditTestHelper.SavedContent(start.Score);
+        start.Entry.TypeFret(5);
+        var oneNote = EditTestHelper.SavedContent(start.Score);
+        start.Clock.Pass(TwoDigitPause);
+        start.Cursor.StringUp();
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("(5.6 7.5).1 |"));
+        Assert.Equal(2, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(oneNote, EditTestHelper.SavedContent(start.Score));
+        start.History.Undo();
+        Assert.Equal(empty, EditTestHelper.SavedContent(start.Score));
     }
 
     [Fact]
     public void Entry_AtTheEndOfTheSongAddsABarInEveryTrackAndUndoesInOneStep()
     {
         var start = Start(TwoTracks, bar: 0, beat: 3);
+        start.Cursor.NextBeat();
+        Assert.True(start.Cursor.IsAtEnd);
         start.Entry.TypeFret(1);
+        start.Cursor.LastItem();
+        start.Cursor.NextBeat();
         Assert.True(start.Cursor.IsAtEnd);
         start.Clock.Pass(TwoDigitPause);
         var before = EditTestHelper.SavedContent(start.Score);
 
         Assert.True(start.Entry.TypeFret(2).Success);
 
-        Assert.All(start.Score.Tracks, track => Assert.Equal(2, track.Staves[0].Bars.Count));
-        Assert.Equal((1, 1), (start.Cursor.Bar, start.Cursor.Beat));
+        Assert.All(start.Score.Tracks, track => Assert.Equal(3, track.Staves[0].Bars.Count));
+        Assert.Equal((2, 0), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal(2, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
@@ -189,8 +272,10 @@ public class NoteEntryTests
     public void TypeFret_ATwoDigitFretAtTheEndOfTheSongTakesBackTheAddedBar()
     {
         var start = Start(Song("0.6 2.6 3.6 0.6 |"), bar: 0, beat: 3);
-        start.Entry.TypeFret(0);
+        start.Cursor.NextBeat();
         Assert.True(start.Cursor.IsAtEnd);
+        start.Entry.TypeFret(0);
+        Assert.Equal((1, 0), (start.Cursor.Bar, start.Cursor.Beat));
 
         start.Entry.TypeFret(1);
         start.Entry.TypeFret(2);

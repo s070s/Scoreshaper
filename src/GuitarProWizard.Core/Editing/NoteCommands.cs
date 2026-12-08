@@ -27,7 +27,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var staff = beat.Voice.Bar.Staff;
         if (!staff.IsStringed)
         {
-            return EditResult.Refused("Notes can only be placed on a track with strings.");
+            return EditResult.Refused("This track has no strings: type a letter A to G, or press Tab to type on the staff.");
         }
 
         stringCount = staff.Tuning.Count;

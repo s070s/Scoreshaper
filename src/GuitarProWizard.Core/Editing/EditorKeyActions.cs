@@ -10,6 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 {
     private const string NothingHere = "Place the cursor on a note or rest first.";
+    private const string DigitsOnTheStaff = "Type A-G here, or press Tab for the tab.";
     private const string NothingCopied = "Copy or cut some music first.";
     private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
     private const string SavedByTheWindow = "Ctrl+S saves from the window.";
@@ -24,8 +25,8 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         char typed = EditorKeys.Normalize(keyName)[0];
         return key.Action switch
         {
-            EditorAction.Fret => screen.Finish(screen.Entry.TypeFret(typed - '0')),
-            EditorAction.Letter => screen.Finish(screen.Entry.TypeLetter(typed)),
+            EditorAction.Fret => TypeFret(typed - '0'),
+            EditorAction.Letter => TypeLetter(typed),
             EditorAction.ShorterNote => ChangeLength(shorter: true),
             EditorAction.LongerNote => ChangeLength(shorter: false),
             EditorAction.Rest => toolbar.Rest(),
@@ -73,6 +74,25 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     {
         var row = EditorKeys.All.First(candidate => candidate.Action == action);
         return Do(row, EditorKeys.KeysOf(row).First());
+    }
+
+    /// <summary>Typing ends the selection (like a move does), so the next dot, tie or length goes to the beat under the cursor. On the staff a digit says where digits go.</summary>
+    private EditResult TypeFret(int fret)
+    {
+        bool isStringed = screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed;
+        if (screen.Cursor.Kind == StaffKind.Standard && isStringed)
+        {
+            return EditResult.Refused(DigitsOnTheStaff);
+        }
+
+        screen.Selection.Clear();
+        return screen.Finish(screen.Entry.TypeFret(fret));
+    }
+
+    private EditResult TypeLetter(char letter)
+    {
+        screen.Selection.Clear();
+        return screen.Finish(screen.Entry.TypeLetter(letter));
     }
 
     /// <summary>One step shorter (a half becomes a quarter) or longer; the toolbar's length command does the change.</summary>
