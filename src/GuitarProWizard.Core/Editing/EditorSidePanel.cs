@@ -38,7 +38,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private const int NewRepeatPlays = 2;
     private const string TempoFormat = "0.##";
     private const string NoNote = "Place the cursor on a note first.";
-    private const string NoNumber = "Type a whole number.";
+    private const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
@@ -285,7 +285,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         if (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double tempo))
         {
-            return EditResult.Refused(NoNumber);
+            return EditResult.Refused(NoTempo);
         }
 
         return screen.Apply(new TempoCommand(Bar, tempo));

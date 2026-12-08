@@ -9,6 +9,8 @@ namespace GuitarProWizard.App;
 /// </summary>
 public sealed class PartPlayer : IDisposable
 {
+    private const string SoundFailedSentence = "Windows could not play the sound. Check the sound output and press Play again.";
+
     private MediaPlayer player = new();
     private PlayableMidi? current;
 
@@ -122,8 +124,7 @@ public sealed class PartPlayer : IDisposable
     {
         wired.MediaOpened += (_, _) => OnOpened(wired);
         wired.MediaEnded += (_, _) => RaiseFinished(wired, "");
-        wired.MediaFailed += (_, eventArgs) =>
-            RaiseFinished(wired, $"This part cannot be played: {eventArgs.ErrorException?.Message ?? "Windows could not open the sound."}");
+        wired.MediaFailed += (_, _) => RaiseFinished(wired, SoundFailedSentence);
     }
 
     /// <summary>Only the player that sounds reports an end or a failure; a spare that fails just stays unready (the loop then seeks).</summary>

@@ -170,6 +170,24 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void Status_CountsBeatsByTheTimeSignature_SixEightHasTwoDottedQuarterBeats()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Six eight\" . \\ts 6 8 :8 3.6 3.6 3.6 3.6 3.6 3.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var beats = new List<string>();
+
+        for (int eighth = 0; eighth < 6; eighth++)
+        {
+            beats.Add(toolbar.Status().Beat);
+            screen.Cursor.NextBeat();
+        }
+
+        Assert.Equal(["Beat 1", "Beat 1", "Beat 1", "Beat 2", "Beat 2", "Beat 2"], beats);
+    }
+
+    [Fact]
     public void Status_ShowsInsertMode()
     {
         var screen = OpenScreen();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using GuitarProWizard.Core.Editing;
 
@@ -32,23 +31,22 @@ public class EditorGoToTests
         Assert.True(result.Success);
         Assert.Equal((11, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
         Assert.True(screen.Selection.IsEmpty);
-        Assert.Equal("Bar number", EditorGoTo.Prompt(screen.Layout));
     }
 
     [Fact]
-    public void PageView_TakesAPageNumber_APageIsTheBarsOnScreen_AndShowCursorScrollsThere()
+    public void PageView_AlsoTakesABarNumber_AndShowCursorScrollsThere()
     {
         var screen = Open();
-        int perPage = EditorGoTo.BarsPerPage(screen);
-        Assert.InRange(perPage, 2, Bars - 1);
+        Assert.Equal(EditorLayout.Page, screen.Layout);
 
-        var result = EditorGoTo.Run(screen, "2");
+        var result = EditorGoTo.Run(screen, "30");
 
         Assert.True(result.Success);
-        Assert.Equal(perPage, screen.Cursor.Bar);
+        Assert.Equal(29, screen.Cursor.Bar);
         Assert.True(screen.ShowCursor());
-        Assert.Equal(perPage, screen.FirstBar);
-        Assert.Equal("Page number", EditorGoTo.Prompt(screen.Layout));
+        Assert.True(screen.FirstBar > 0);
+        Assert.Equal("Bar number", EditorGoTo.Prompt);
+        Assert.Equal($"Write a bar number from 1 to {Bars}.", EditorGoTo.Run(screen, "41").Message);
     }
 
     [Theory]
@@ -70,19 +68,6 @@ public class EditorGoToTests
         Assert.False(result.Success);
         Assert.Equal("Write a bar number from 1 to 40.", result.Message);
         Assert.Equal(5, screen.Cursor.Bar);
-    }
-
-    [Fact]
-    public void PageView_RefusesAPageBeyondTheLastPage_AndSaysHowManyThereAre()
-    {
-        var screen = Open();
-        int pages = (Bars + EditorGoTo.BarsPerPage(screen) - 1) / EditorGoTo.BarsPerPage(screen);
-
-        var result = EditorGoTo.Run(screen, (pages + 1).ToString(CultureInfo.InvariantCulture));
-
-        Assert.False(result.Success);
-        Assert.Equal($"Write a page number from 1 to {pages}.", result.Message);
-        Assert.True(EditorGoTo.Run(screen, pages.ToString(CultureInfo.InvariantCulture)).Success);
     }
 
     [Fact]

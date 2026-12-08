@@ -191,6 +191,35 @@ public class UndoTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Sweep_NoUndoDescriptionHasACodeWord()
+    {
+        var codeWords = Enum.GetNames<NoteAccidentalMode>().Concat(Enum.GetNames<Duration>()).Concat(["(s)"]).ToList();
+        var descriptions = new List<string>();
+        foreach (var entry in AllCases())
+        {
+            var score = TestSongs.FromAlphaTex(entry.Song);
+            entry.Setup?.Invoke(score);
+            var command = entry.Make(score);
+            Assert.True(new EditHistory(score).Do(command).Success);
+            descriptions.Add(command.Description);
+        }
+
+        // The description of a command that needs more than one value is also checked with other values.
+        descriptions.AddRange(Enum.GetValues<NoteAccidentalMode>().Select(mode => new SpellingCommand(Beat(0, 0), 1, mode).Description));
+        descriptions.AddRange([new InsertBarsCommand(1, 3).Description, new DotCommand(At(0), 2).Description]);
+        descriptions.AddRange(new[] { (2, 3), (3, 2), (5, 4), (6, 4), (7, 4), (9, 8) }.Select(tuplet => new TupletCommand(At(0), tuplet.Item1, tuplet.Item2).Description));
+
+        Assert.All(descriptions, description =>
+        {
+            Assert.DoesNotContain(codeWords, word => description.Contains(word, StringComparison.Ordinal));
+            Assert.DoesNotMatch(@"\d+ in \d+", description);
+        });
+        Assert.Equal("Write as sharp", new SpellingCommand(Beat(0, 0), 1, NoteAccidentalMode.ForceSharp).Description);
+        Assert.Equal("Insert 1 bar", new InsertBarsCommand(1, 1).Description);
+        Assert.Equal("Make triplet", new TupletCommand(At(0), 3, 2).Description);
+    }
+
+    [Fact]
     public void Undo_RestTieAndLengthEditsOnASongWithDynamicsLeaveTheSameFile()
     {
         const string withDynamics = "0.6.4{dy p} 2.6 3.6 0.6 | 5.6.4{dy ff} 5.6 5.6 5.6 |";

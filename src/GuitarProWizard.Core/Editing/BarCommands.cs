@@ -119,7 +119,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     private int added;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
-    public string Description => $"Insert {count} bar(s)";
+    public string Description => count == 1 ? "Insert 1 bar" : $"Insert {count} bars";
 
     /// <summary>The bar number (0-based) the new bars go before; the bar count puts them at the end.</summary>
     public EditResult Apply(Score score)

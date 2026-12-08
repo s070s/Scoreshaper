@@ -198,7 +198,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLineLayout))]
-    [NotifyPropertyChangedFor(nameof(GoToPrompt))]
     private bool isPageLayout = true;
 
     [ObservableProperty]
@@ -267,6 +266,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void ClickAt(double x, double y, bool add, bool box, bool extend = false)
     {
+        // A click is the answer to a refusal line: it goes away (a refusal this click causes shows again below).
+        Message = "";
         int? track = screen?.TrackAt(x, y);
         if (track is not null)
         {
@@ -392,7 +393,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         IsGoToOpen = true;
     }
 
-    /// <summary>The Go to box's button or Enter: moves the cursor to the bar or page typed and scrolls to it; a number that does not fit gets a plain sentence.</summary>
+    /// <summary>The Go to box's button or Enter: moves the cursor to the bar typed and scrolls to it; a number that does not fit gets a plain sentence.</summary>
     [RelayCommand]
     private void GoToBar()
     {
@@ -425,8 +426,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
-    /// <summary>"Page number" or "Bar number", by the layout.</summary>
-    public string GoToPrompt => EditorGoTo.Prompt(IsPageLayout ? EditorLayout.Page : EditorLayout.HorizontalLine);
+    /// <summary>The Go to box's label: always "Bar number".</summary>
+    public string GoToPrompt => EditorGoTo.Prompt;
 
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
     public bool PressKey(string keyName, bool ctrl, bool shift)
@@ -1360,6 +1361,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (backToStart)
         {
             transport?.Stop();
+            Message = "";
         }
 
         ShowCursorMove();

@@ -246,7 +246,12 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
 /// <summary>Sets no dot, one dot or two dots on the beats; the length stays as it is.</summary>
 public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) : RhythmCommand(positions)
 {
-    public override string Description => dots == 0 ? "Remove dots" : $"Set {dots} dot(s)";
+    public override string Description => dots switch
+    {
+        0 => "Remove dots",
+        1 => "Add a dot",
+        _ => $"Add {dots} dots",
+    };
 
     protected override string Check(Beat beat)
     {
@@ -518,7 +523,15 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
 {
     private static readonly (int Notes, int InTimeOf)[] Allowed = [(3, 2), (2, 3), (5, 4), (6, 4), (7, 4), (9, 8)];
 
-    public override string Description => notes == 3 && inTimeOf == 2 ? "Make triplet" : $"Make {notes} in {inTimeOf} tuplet";
+    public override string Description => notes switch
+    {
+        2 => "Make duplet",
+        3 => "Make triplet",
+        5 => "Make quintuplet",
+        6 => "Make sextuplet",
+        7 => "Make septuplet",
+        _ => "Make nonuplet",
+    };
 
     protected override string Check(Beat beat)
     {

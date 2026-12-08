@@ -146,7 +146,13 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
 /// <summary>Sets how a note is spelled (sharp, flat, natural, double sharp, double flat; Default = automatic). The sound stays the same.</summary>
 public sealed class SpellingCommand(BeatPosition position, int stringNumber, NoteAccidentalMode accidental) : NoteCommand(position)
 {
-    public override string Description => $"Spell note on string {StringLabel(stringNumber)}: {accidental}";
+    public override string Description => accidental switch
+    {
+        NoteAccidentalMode.ForceSharp => "Write as sharp",
+        NoteAccidentalMode.ForceFlat => "Write as flat",
+        NoteAccidentalMode.ForceNatural => "Write as natural",
+        _ => "Write as the key says",
+    };
 
     protected override string Check(Beat beat)
     {

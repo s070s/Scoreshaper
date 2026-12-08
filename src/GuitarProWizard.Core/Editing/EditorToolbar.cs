@@ -138,8 +138,8 @@ public sealed class EditorToolbar(EditorScreen screen)
         }
     }
 
-    /// <summary>The quarter-note beat of the bar the beat starts on (a run of eighth notes gives 1, 1, 2, 2).</summary>
-    private static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.QuarterTicks) + 1;
+    /// <summary>The beat of the bar the beat starts on, counted by the time signature's beat (a quarter in 4/4, a dotted quarter in 6/8: eighth notes give 1, 1, 1, 2, 2, 2).</summary>
+    private static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
 
     /// <summary>"String 3, fret 7" as Guitar Pro numbers strings (1 = highest); the fret only when the cursor is on a note.</summary>
     private string StringAndFret()

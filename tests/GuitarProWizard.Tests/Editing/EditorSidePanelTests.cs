@@ -96,7 +96,7 @@ public class EditorSidePanelTests
     }
 
     [Theory]
-    [InlineData(PanelField.Tempo, "fast", "Type a whole number.")]
+    [InlineData(PanelField.Tempo, "fast", "Type a tempo in beats per minute, for example 120 or 92.5.")]
     [InlineData(PanelField.TimeSignature, "three four", "Write a time signature like 3/4 or 6/8.")]
     [InlineData(PanelField.Capo, "13", "The capo goes on fret 1 to 12, or off.")]
     [InlineData(PanelField.Capo, "high", "The capo goes on fret 1 to 12, or None.")]
