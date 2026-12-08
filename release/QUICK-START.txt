@@ -74,7 +74,8 @@ the song file until you save.
 - Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
   ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
 - "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
-  Right-click for the bar menu (insert or delete a bar, add a repeat or an ending) and the track menu.
+  The menu bar (File, Edit, Note, Bar, Track, View, Play, Check) lists every action with its key; right-click a note
+  for the same menu, with the Bar menu (insert or delete a bar, add a repeat or an ending) and the Track menu inside it.
 - Space plays from the cursor and pauses; Shift+Space stops.
 - Ctrl+S saves as Guitar Pro (.gp) or MIDI (.mid); a MIDI file always has its repeats written out. When the file is
   already there, ScoreShaper asks first and the old version goes to the Recycle Bin. "Rename..." (F2) and "Delete..."

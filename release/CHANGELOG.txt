@@ -1,6 +1,20 @@
 SCORESHAPER - VERSION HISTORY
 
-2.0.1 (unreleased)
+2.0.1 (2026-12-08)
+- New: the Editor has a menu bar (File, Edit, Note, Bar, Track, View, Play and Check) with every action and its key, and
+  one right-click menu for a note, a rest or an empty spot, with the same words and keys and the Bar and Track submenus.
+  New keys for files, bars, spelling, view and checking (all in the guide and in the shortcuts window), and an Insert
+  button next to the length buttons.
+- Fixed: Insert mode in the Editor now moves triplets as a group, keeps ties with their partners and leaves a second
+  voice in place. A new rest takes the loudness of the beat next to it.
+- Fixed: Save takes a value you typed in the Details panel but did not confirm. A list there applies when it closes, so
+  going down it with the arrow keys is one change and one Undo; Esc leaves it as it was.
+- Fixed: plain words in the Editor's Undo, tempo, beat, playback and Go to messages; a click clears a refusal sentence.
+  The beat number follows the time signature (6/8 has two beats).
+- Fixed: the Instrument list has all 128 sounds, track names are read by screen readers, long track names end in "...",
+  the page view keeps its line breaks while you type, Delete track asks once, and the Details panel floats over the
+  music on a 1366-pixel window.
+- Fixed: a song with a tie that starts before the visible part no longer stops the Editor from drawing it.
 - Fixed: in the Editor a longer note (+) or a dot takes its extra time from the rests right after it in the bar, and is
   refused only when a note is in the way. A time signature can be changed on a bar that has notes: a bar that is then too
   long shows the red over-full mark. Tie (L) copies the string and fret of the note before onto the note, and the cursor

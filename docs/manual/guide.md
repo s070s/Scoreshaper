@@ -267,16 +267,22 @@ Nothing changes in a song file until you save.
 
 ### The screen
 
-![The Editor with a song open: the files button, the toolbar, the overview strip, the music and the Details panel](images/guide-2.0.0-editor.png)
+![The Editor with a song open: the files button, the toolbar, the overview strip, the music and the Details panel](images/guide-2.0.1-editor.png)
 
-- The music is drawn as a page (**Page**) or as one long line (**Line**). Use **−** and **+** (or **Ctrl** and the mouse
+- The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**.
+  Every action of the Editor is in one of them, with its key beside it; a line that cannot work now is greyed. **Play** also
+  holds the three switches that are under **More** (a tick shows what is on), and **Check** is for songs made from audio.
+  After a menu closes the keys go back to the music.
+- The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
+  are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar or,
   in the page view, to a page.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
   **Hide empty staves** leaves a track out of a line where all its bars are empty.
-- **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor.
+- **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
+  window (1366 pixels) the panel floats over the music instead of taking room from it.
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
   staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
   that are not saved.
@@ -304,11 +310,15 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
   that is only needed in part is cut short); it is refused only when a note is in the way. **•** makes it dotted, **3**
   makes a triplet, **⁀** ties it to the note before (the note takes that note's string and fret; on a chord, only the note
   on the cursor's string is tied) and **Rest** puts a rest there. The button of the note under the cursor is lit.
-- **Insert** switches between overwrite mode (a new note replaces the beat) and insert mode (a new note pushes the later
-  music on).
+- **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
+  mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
+  partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
+  note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the beat next to it.
 - Right-click a note, then **Add** and **Accidental**, to write it as **Sharp**, **Flat** or **Natural**, or back to
   **Automatic**. The sound stays the same.
-- A note that cannot be played is refused with a plain sentence and nothing changes.
+- A note that cannot be played is refused with a plain sentence and nothing changes; a click on the music clears the
+  sentence. The status line says the beat by the time signature (in 6/8 two beats to a bar), and the Undo and Redo
+  tooltips and messages use plain words, for example "Rename track".
 
 ### Select, copy and delete
 
@@ -325,7 +335,10 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 
 ### Tracks, bars and repeats
 
-The **Details** panel has three groups. Change a value and press Enter, or choose from the list.
+The **Details** panel has three groups. Change a value and press Enter, or choose from the list (a list applies when it
+closes, so going down it with the arrow keys and pressing Enter is one change and one Undo; Esc leaves it as it was). A
+value you typed but did not confirm is taken by **Save**. **Instrument** lists all 128 General MIDI sounds, the common
+ones first; a very long track name ends in "...".
 
 - **This note**: **String**, **Fret** and **Length**.
 - **Track**: **Name**, **Instrument**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
@@ -338,12 +351,17 @@ The **Details** panel has three groups. Change a value and press Enter, or choos
   longer fit, the bar shows the red over-full mark and only rests at its end are cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
-Right-click for the menus. A **bar** has **Paste**, **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**,
-**Key**, **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat; on a bar that has an
-ending it says **Remove ending**). A **track**
-(right-click empty space on its staff, or press the menu key at the end of the song) has **Rename**, **Tuning**, **Capo**,
-**Show** (**Staff only**, **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down** and **Delete track**; a song always
-keeps at least one track. The menu key (or **Shift+F10**) opens the menu of the selected item.
+Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
+shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
+**Dot**, **Triplet** (**Remove triplet** on a triplet), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
+**Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
+the selection. The **Bar** submenu has **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**, **Key**,
+**Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat; on a bar that has an ending it
+says **Remove ending**). The **Track** submenu has **Rename track...**, **Tuning**, **Capo**, **Show** (**Staff only**,
+**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down** and **Delete track**, which
+asks once first; a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
+end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
+file is renamed with **Rename file...** (**F2**) in the **File** menu.
 
 ### Play
 
@@ -536,7 +554,7 @@ ScoreShaper says so too: download the matching one.
 
 The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
 
-![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.0.0-audio.png)
+![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.0.1-audio.png)
 
 1. **Sound file.** Press **Choose a sound file** or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
@@ -557,7 +575,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    The song is saved in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
 
-   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.0.0-audio-result.png)
+   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.0.1-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
    **Start over** goes back to the first stage.
 
@@ -567,7 +585,7 @@ A song made from audio opens in the Editor with a **check bar** at the top. It s
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
 
-![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.0.0-audio-check.png)
+![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.0.1-audio-check.png)
 
 - **Next to check** (**F8**) jumps to the next note to check; **Previous** goes back.
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
