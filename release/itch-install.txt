@@ -6,11 +6,11 @@
 6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
 
 Check the file (optional): in PowerShell run Get-FileHash <zip file> -Algorithm SHA256 and compare the result with the SHA-256 of your zip:
-ScoreShaper-2.0.1-win-x64.zip: FDE2321E88C4748CDFBC2DF86239D9FA7D3B5E5BA50B796A070A52440FDB925A
-ScoreShaper-Demo-2.0.1-win-x64.zip: A4AF6094A8DB8A5DF0A8D759FE1A1AA17335BE41252E28BAB0304B01F2B483D3
+ScoreShaper-2.0.2-win-x64.zip: EEFD2D554DBDBA1C76548E7AE7EB7944B444DDCDE52D855C257880AB1DB89662
+ScoreShaper-Demo-2.0.2-win-x64.zip: 9E3DDF94CB98BC3BD9CD8E2C4CBF6BF8037437AF1C34E906C9DC871892C78A32
 
 Audio Add-on (optional, free; turns a recording into a song)
-1. Download ScoreShaper-Audio-Addon-2.0.0-win-x64.zip from the same page (the add-on is the same for 2.0.0 and 2.0.1). Its SHA-256: 88915BE2FA90953ABBF9AB6D2FA3D22F84F76019A737C8BF1857E551AC28C0AE It is a separate file, not part of the ScoreShaper zip.
+1. Download ScoreShaper-Audio-Addon-2.0.0-win-x64.zip from the same page (the add-on is the same for 2.0.0 to 2.0.2). Its SHA-256: 88915BE2FA90953ABBF9AB6D2FA3D22F84F76019A737C8BF1857E551AC28C0AE It is a separate file, not part of the ScoreShaper zip.
 2. Right-click the zip, Extract All, and choose the folder that holds ScoreShaper.exe. The new folder "Audio Add-on" must sit right beside ScoreShaper.exe.
 3. Start ScoreShaper again. ScoreShaper checks the add-on's files itself the first time.
 4. Windows may say it protected your PC. Click More info, then Run anyway. The add-on works offline and sends nothing anywhere.

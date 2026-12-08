@@ -10,7 +10,7 @@ The pages in `site/` already point at these names. After a release whose media w
 | `release/images/screenshot-2-split.png` | `screenshot-2-split.png` | 0.08 MB | 1936x1168 | practice loops page |
 | `release/images/screenshot-7-sheet.png` | `screenshot-7-sheet.png` | 0.07 MB | 909x1286 | PDF sheets page |
 | `release/images/screenshot-6-library.png` | `screenshot-6-library.png` | 0.06 MB | 1936x1168 | duplicates and catalog page |
-| `release/images/screenshot-9-editor-right-click.png` (made on 2.0.1, 2026-12-08) | `screenshot-9-editor-right-click.png` | 0.17 MB | 1920x1080 | home page (Editor) |
+| `release/images/screenshot-9-editor-right-click.png` (made on 2.0.2, 2026-12-08) | `screenshot-9-editor-right-click.png` | 0.17 MB | 1920x1080 | home page (Editor) |
 | `release/video/howto-transpose-16x9.mp4` (SS-SALE-07) | `transpose.mp4` | 1.8 MB | 1920x1080, 16:9 | transpose page |
 | `release/video/howto-retune-16x9.mp4` (SS-SALE-07) | `retune.mp4` | 1.9 MB | 1920x1080, 16:9 | retune page |
 | `release/video/howto-midi-to-tab-16x9.mp4` (SS-SALE-07) | `midi-to-tab.mp4` | 1.8 MB | 1920x1080, 16:9 | MIDI to tab page |
