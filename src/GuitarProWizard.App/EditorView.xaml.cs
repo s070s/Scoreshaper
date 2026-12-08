@@ -473,7 +473,15 @@ public partial class EditorView : UserControl
         {
             var button = new Button { Content = menuModel.Title, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 4, 0) };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{menuModel.Title} menu");
-            var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = button, Placement = PlacementMode.Bottom };
+            // No item container style: the menu style's MenuItem style would be put on the Separator lines too, and WPF throws on opening.
+            // Every MenuItem line below sets that style itself.
+            var menu = new ContextMenu
+            {
+                Style = (Style)FindResource("IconContextMenu"),
+                ItemContainerStyle = null,
+                PlacementTarget = button,
+                Placement = PlacementMode.Bottom,
+            };
             var lines = new List<(MenuBarItem Item, MenuItem Line)>();
             foreach (var item in menuModel.Items)
             {
