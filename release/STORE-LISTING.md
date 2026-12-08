@@ -9,6 +9,11 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > PDF per song are in the texts below; every store link (also the app's buy, Product page and Support links) is itch.io. Check Play and the notes strip once in the built Full and Demo zips before the pages go live;
 > checksums are filled in at release.
 
+> **2.0.1 texts (2026-12-08).** The long description, the feature list, the FAQ and devlog 3 (section 9b) name the
+> Editor's menu bar, its one right-click menu, a key for every action, typing chords like Guitar Pro and dragging a
+> whole song or joined parts with a gap setting. The itch.io pictures add `screenshot-8-editor-menu-bar.png` and
+> `screenshot-9-editor-right-click.png` (section 4). The itch.io texts carry no price line.
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
@@ -133,6 +138,24 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
 > - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
+> **New in 2.0.1: a menu bar and one right-click menu in the Editor**
+>
+> The Editor (second item on the left) opens one song so you can correct it, play it and save it. Version 2.0.1 makes
+> it easier to find your way:
+> - **A menu bar:** File, Edit, Note, Bar, Track, View, Play and Check list every action with its key.
+> - **One right-click menu** for a note, a rest or an empty spot, with the same words and keys, and Bar and Track
+>   submenus.
+> - **A key for every action.** All keys are in the guide and in the shortcuts window.
+> - **Typing chords like in Guitar Pro:** a number sets or adds only the note on the cursor's string, so you can type
+>   a chord; the other notes stay.
+> - **Drag a whole song into your music program:** a song row arrives as one MIDI file with the changes of the run.
+>   Several selected parts arrive joined, one after another. The new setting "Gap between dragged parts" (All
+>   settings, Output page) puts no gap, or 1 to 4 bars, between them.
+> - Many small Editor fixes: Insert mode, Save, clicks, Undo and the messages.
+>
+> The free Demo's Editor never saves. An optional free Audio Add-on (a separate download on this page) turns a
+> recording into a song you can check in the Editor.
+>
 > **Demo or Full?**
 >
 > | | Free Demo | Full version (USD 17) |
@@ -169,6 +192,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Reads MusicXML, Capella and alphaTex too
 - 40 presets plus your own
 - Illustrated user guide and Help menu
+- Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
+- Drag a whole song, or joined parts with a gap you set, into your music program as MIDI
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
 200 MB free disk space plus room for the results.
@@ -192,8 +217,14 @@ retune, midi to tab, batch, musicxml, windows.
   please do not turn Windows security off for it. The free Demo shows whether it starts on your PC before you pay.
 - *Why did my browser warn about the zip?* Edge and Firefox warn about files that few people download. In Edge
   choose Keep, then Show more, then Keep anyway; in Firefox choose Allow download.
-- *Does it change my files?* No, it only reads them. The one exception is optional: exact copies can be
-  moved to the Windows Recycle Bin, from where they can be restored.
+- *Can I correct a song in ScoreShaper?* Yes, in the Editor (second item on the left): open a song, type frets or
+  notes, change lengths, ties and rests, play it and save it. Every action is in the menu bar and in the right-click
+  menu, with its key. The Demo's Editor never saves.
+- *How do I get a song into my music program?* Select a song row (or one or several parts) and drag it into a track or
+  a folder of your music program. You get MIDI files: one for a whole song, or the selected parts joined one after
+  another. In All settings, Output page, "Gap between dragged parts" sets no gap or 1 to 4 bars between them.
+- *Does it change my files?* No, a run only reads them. The Editor changes a song only when you press Save. The one
+  other exception is optional: exact copies can be moved to the Windows Recycle Bin, from where they can be restored.
 - *How sure is the key?* The key comes from the notes played. When several keys fit equally well (common
   in pentatonic riffs), the app lists them and lets you pick instead of guessing.
 - *Do I need Guitar Pro?* Only to open the .gp results; the app itself does not need it.
@@ -224,6 +255,7 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
 | `release/images/avatar-512.png` | Profile picture on itch.io |
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
+| `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor (made on 2.0.1, 1920x1080, demo song "Test Track 01"): the menu bar, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 60-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
@@ -429,7 +461,8 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
-**Screenshots:** `screenshot-1-results.png` … `-6-library.png`; not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
+**Screenshots:** `screenshot-1-results.png` … `-6-library.png`, then `screenshot-8-editor-menu-bar.png` and
+`screenshot-9-editor-right-click.png` (2.0.1); not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
 ### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
@@ -453,6 +486,20 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > run, enough to see your own songs come out as practice loops, retuned files or printed sheets. No time limit, no
 > account, no nag screens. Download it from the ScoreShaper page with the "Download demo" button. If something
 > does not come out right, tell me in the comments: I fix reported problems first.
+
+**Devlog 3 – title:** ScoreShaper 2.0.1: a menu bar and one right-click menu in the Editor
+
+> Version 2.0.1 is out. What is new:
+> - **Menu bar in the Editor:** File, Edit, Note, Bar, Track, View, Play and Check list every action with its key.
+> - **One right-click menu** for a note, a rest or an empty spot, with the same words and keys.
+> - **A key for every action,** all listed in the guide and in the shortcuts window.
+> - **Typing chords like in Guitar Pro:** a number sets or adds only the note on the cursor's string.
+> - **Dragging into your music program:** a whole song arrives as one MIDI file; several parts arrive joined, with a
+>   gap you set (none, or 1 to 4 bars) in All settings, Output page.
+> - Many small Editor fixes: Insert mode, Save, clicks, Undo and the messages.
+>
+> Buyers get it free (every update is free). The free demo has every setting; its Editor never saves. I made
+> ScoreShaper myself and answer every comment here.
 
 ### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
 
