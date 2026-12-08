@@ -152,6 +152,31 @@ public sealed class MidiJoinerTests
     }
 
     [Fact]
+    public void Join_APartWhoseLastBarIsEmptyInOneTrack_KeepsItsFullBarCount()
+    {
+        // The bass has nothing in the last bar; MidiWriter's own file must still give the part its two bars.
+        const string bassStopsEarly = "\\title \"S\" \\tempo 100 . \\track \"Lead\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | " +
+            "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 0.4 0.4 0.4 | r r r r |";
+
+        byte[] joined = MidiJoiner.Join([MidiOf(bassStopsEarly), MidiOf(PartC)], 0);
+
+        long lastStart = MidiNotes.Of(joined).Where(note => note.Track == "Lead").Max(note => note.Start);
+        Assert.Equal(2 * FourFourBar + 3 * Quarter, lastStart);
+    }
+
+    [Fact]
+    public void Join_APartWhoseLastBarIsEmptyInEveryTrack_KeepsItsFullBarCount()
+    {
+        const string bothStop = "\\title \"S\" \\tempo 100 . \\track \"Lead\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | r r r r | " +
+            "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 0.4 0.4 0.4 | r r r r |";
+
+        byte[] joined = MidiJoiner.Join([MidiOf(bothStop), MidiOf(PartC)], 0);
+
+        long lastStart = MidiNotes.Of(joined).Where(note => note.Track == "Lead").Max(note => note.Start);
+        Assert.Equal(2 * FourFourBar + 3 * Quarter, lastStart);
+    }
+
+    [Fact]
     public void Join_TwoTracksWithTheSameNameAndProgram_StayTwoTracks()
     {
         const string twoGuitars = "\\title \"G\" . \\track \"Guitar\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | \\track \"Guitar\" \\instrument 25 :4 2.6 2.6 2.6 2.6 |";
