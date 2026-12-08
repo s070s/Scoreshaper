@@ -118,8 +118,11 @@ internal static class TrackLayout
         return track;
     }
 
-    /// <summary>The short name Guitar Pro shows: the name up to 10 letters (as alphaTab makes it when it is empty).</summary>
-    public static string ShortNameOf(string name) => name.Length > 10 ? name[..10] : name;
+    /// <summary>The short name drawn at the start of the line: a name of up to 10 letters stays as it is, a longer one is cut on purpose and ends with "..." ("Lead Gu..."); the full name is in the track list and the side panel.</summary>
+    public static string ShortNameOf(string name) => name.Length > MostShortNameLetters ? name[..(MostShortNameLetters - Ellipsis.Length)].TrimEnd() + Ellipsis : name;
+
+    private const int MostShortNameLetters = 10;
+    private const string Ellipsis = "...";
 
     /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller); the ids are the next free ones.</summary>
     private static Bar NewBar(Score score, int barIndex, InstrumentFamily family)

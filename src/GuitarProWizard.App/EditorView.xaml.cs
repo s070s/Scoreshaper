@@ -69,8 +69,8 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
-    /// The window size decides where the panels live (WindowLayout has the sizes). In a narrow window the files panel is behind the folder
-    /// button, and in the smallest window the side panel is behind its Details button too: such a panel floats over the music while it is
+    /// The window size decides where the panels live (WindowLayout has the sizes). In a narrow window (1366 px) the files panel is behind the folder
+    /// button and the side panel is behind its Details button too: such a panel floats over the music while it is
     /// open, and the music keeps the whole width otherwise. Back in a wider window the panels return to their columns as they were.
     /// </summary>
     public void ApplyLayout(LayoutMode mode)

@@ -854,7 +854,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         sidePanel = new EditorSidePanel(screen, toolbar);
-        menu = new EditorMenu(screen, toolbar, keys);
+        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"));
         songOverview = new SongOverview(screen);
         Overview = songOverview;
         IsGoToOpen = false;

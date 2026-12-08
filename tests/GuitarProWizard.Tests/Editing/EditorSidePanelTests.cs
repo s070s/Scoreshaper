@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -38,6 +39,23 @@ public class EditorSidePanelTests
 
         Assert.Equal("C/Am", panel.Value(PanelField.Key));
         Assert.Contains("G/Em", panel.Choices(PanelField.Key));
+    }
+
+    [Fact]
+    public void Instrument_OffersAll128GeneralMidiNames_ShortListOnTop_AndShowsTheNameNotANumber()
+    {
+        var general = MidiFileReader.GeneralMidiInstruments;
+        var (_, panel) = Open();
+
+        var choices = panel.Choices(PanelField.Instrument);
+
+        Assert.Equal(128, general.Count);
+        Assert.Equal(128, general.Distinct().Count());
+        Assert.Equal(NewSongChoices.Instruments.Select(choice => choice.Name), choices.Take(NewSongChoices.Instruments.Count));
+        Assert.Empty(general.Except(choices));
+        Assert.Equal(choices.Count, choices.Distinct().Count());
+        Assert.True(panel.Set(PanelField.Instrument, "Overdriven Guitar").Success);
+        Assert.Equal("Overdriven Guitar", panel.Value(PanelField.Instrument));
     }
 
     [Theory]

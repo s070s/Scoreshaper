@@ -125,6 +125,15 @@ public sealed class EditorPage : IDisposable
         return lines;
     }
 
+    /// <summary>The first and last bar of every line a window drawn from this bar has; nothing is kept. The first line starts at the given bar, so the bar must be a start of a line for the answer to be the song's own line breaks.</summary>
+    public List<(int First, int Last)> ProbeLines(int firstBar)
+    {
+        int count = Math.Min(BarsPerStep, score.MasterBars.Count - firstBar);
+        var probed = Render(firstBar, count, AutomaticBarsPerRow);
+        probed.ForEach(line => line.Picture.Dispose());
+        return probed.Select(line => (line.FirstBar, line.LastBar)).ToList();
+    }
+
     /// <summary>Draws just the line that holds the changed bar, with the bars it had, and puts it in place of the old one.</summary>
     public EditorLine RedrawChangedLine(int bar)
     {

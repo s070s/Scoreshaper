@@ -45,7 +45,7 @@ public class WindowLayoutTests
 
     [Theory]
     [InlineData(LayoutMode.Wide, false, false)]
-    [InlineData(LayoutMode.Narrow, true, false)]
+    [InlineData(LayoutMode.Narrow, true, true)]
     [InlineData(LayoutMode.Compact, true, true)]
     public void EditorPanels_GoBehindButtonsAsTheWindowShrinks(LayoutMode mode, bool filesBehind, bool sideBehind)
     {

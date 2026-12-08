@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -41,6 +42,10 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
+
+    /// <summary>The Instrument list: the short list of the New song dialog on top, then all 128 General MIDI sounds.</summary>
+    public static readonly IReadOnlyList<string> InstrumentNames =
+        [.. NewSongChoices.Instruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
 
     private static readonly (string Name, Duration Length)[] Lengths =
         [("Whole", Duration.Whole), ("Half", Duration.Half), ("Quarter", Duration.Quarter), ("Eighth", Duration.Eighth),
@@ -119,8 +124,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             case PanelField.Length:
                 return Lengths.Select(entry => entry.Name).ToList();
             case PanelField.Instrument:
-                var names = NewSongChoices.Instruments.Select(choice => choice.Name).ToList();
-                return names.Contains(InstrumentName()) ? names : [.. names, InstrumentName()];
+                return InstrumentNames.Contains(InstrumentName()) ? InstrumentNames : [.. InstrumentNames, InstrumentName()];
             case PanelField.Key:
                 return NewSongChoices.Keys.Select(key => key.Text).ToList();
             case PanelField.Repeat:
@@ -231,7 +235,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private EditResult SetInstrument(string text)
     {
         var choice = NewSongChoices.Instruments.FirstOrDefault(candidate => candidate.Name == text);
-        return choice is null ? EditResult.Refused("Choose an instrument from the list.") : screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, choice.Program));
+        int program = choice?.Program ?? MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(text);
+        return program < 0 ? EditResult.Refused("Choose an instrument from the list.") : screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, program));
     }
 
     private EditResult SetCapo(string text, Func<string, bool>? askKeepFrets)
@@ -336,7 +341,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private string InstrumentName()
     {
         int program = (int)CurrentTrack.PlaybackInfo.Program;
-        return NewSongChoices.Instruments.FirstOrDefault(choice => choice.Program == program)?.Name ?? $"Sound {program}";
+        string? shortName = NewSongChoices.Instruments.FirstOrDefault(choice => choice.Program == program)?.Name;
+        bool isGeneralMidi = program >= 0 && program < MidiFileReader.GeneralMidiInstruments.Count;
+        return shortName ?? (isGeneralMidi ? MidiFileReader.GeneralMidiInstruments[program] : $"Sound {program}");
     }
 
     private static string KeyText(MasterBar masterBar)

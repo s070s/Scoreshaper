@@ -42,6 +42,7 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(IsEditorSelected))]
     [NotifyPropertyChangedFor(nameof(ShowAudioArea))]
     [NotifyPropertyChangedFor(nameof(IsAudioSelected))]
+    [NotifyPropertyChangedFor(nameof(ShowAudioTip))]
     private AppArea selectedArea = AppArea.Start;
 
     public bool ShowStartArea => ShowSteps && SelectedArea == AppArea.Start;
@@ -169,14 +170,13 @@ public sealed partial class MainViewModel
     {
         Settings.CurrentSettings.MarkTipSeen(EditorRailTip);
         OnPropertyChanged(nameof(ShowEditorTip));
-        OnPropertyChanged(nameof(ShowAudioTip));
         SaveLastSettings();
     }
 
     private const string AudioRailTip = "audio-rail";
 
-    /// <summary>Shows once, after the Editor tip is gone (both point into the rail, so they do not cover each other).</summary>
-    public bool ShowAudioTip => ShowSteps && Settings.CurrentSettings.HasSeenTip(EditorRailTip) && !Settings.CurrentSettings.HasSeenTip(AudioRailTip);
+    /// <summary>Shows once, on the Audio area when the musician goes there (never at the same time as the Editor tip, which shows on the front page).</summary>
+    public bool ShowAudioTip => ShowAudioArea && !Settings.CurrentSettings.HasSeenTip(AudioRailTip);
 
     [RelayCommand]
     private void DismissAudioTip()

@@ -62,8 +62,8 @@ public static class WindowLayout
     /// <summary>The editor's files panel is behind a folder button from the narrow width on.</summary>
     public static bool FilesBehindButton(LayoutMode mode) => mode != LayoutMode.Wide;
 
-    /// <summary>The editor's side panel is behind a button only in the compact window, where the editor shows the music only.</summary>
-    public static bool SidePanelBehindButton(LayoutMode mode) => mode == LayoutMode.Compact;
+    /// <summary>The editor's side panel is behind the Details button from the narrow width on (1366 px): it floats over the music, so the music has the room.</summary>
+    public static bool SidePanelBehindButton(LayoutMode mode) => mode != LayoutMode.Wide;
 
     public static double SidePanelWidth(LayoutMode mode) =>
         mode == LayoutMode.Wide ? WideSidePanelWidth : NarrowSidePanelWidth;

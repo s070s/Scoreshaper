@@ -274,7 +274,7 @@ public static class MidiFileReader
             return trackHasSeveralInstruments ? $"{chunkName} ({family}{channel})" : chunkName;
         }
 
-        string instrument = key.IsDrums ? "Drums" : GeneralMidiInstruments[Math.Clamp(key.Program, 0, GeneralMidiInstruments.Length - 1)];
+        string instrument = key.IsDrums ? "Drums" : GeneralMidiInstruments[Math.Clamp(key.Program, 0, GeneralMidiInstruments.Count - 1)];
         string name = $"{instrument}, channel {firstChannel}";
         // The same instrument on the same channel in two tracks: the track number tells them apart.
         return earlierParts.Any(part => part.Name == name) ? $"{name} (track {chunkIndex + 1})" : name;
@@ -283,7 +283,7 @@ public static class MidiFileReader
     // The names must not move a track to another family: a "voice" in a name makes it Vocals, and without an instrument
     // word program 85 counts as a singer, but it is a synth sound; so General MIDI's "Lead 6 (voice)" is written
     // "Synth Lead 6 (vowel)".
-    private static readonly string[] GeneralMidiInstruments =
+    public static IReadOnlyList<string> GeneralMidiInstruments { get; } =
     [
         "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2",
         "Harpsichord", "Clavinet", "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba", "Xylophone", "Tubular Bells", "Dulcimer",

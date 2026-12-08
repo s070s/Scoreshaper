@@ -132,7 +132,7 @@ public class TrackCommandTests
         var reopened = Reopened(score);
 
         Assert.Equal(("Rhythm Guitar Left", "RhL"), (reopened.Tracks[1].Name, reopened.Tracks[1].ShortName));
-        Assert.Equal(("Rhythm Guitar Right", "Rhythm Gui"), (reopened.Tracks[2].Name, reopened.Tracks[2].ShortName));
+        Assert.Equal(("Rhythm Guitar Right", "Rhythm..."), (reopened.Tracks[2].Name, reopened.Tracks[2].ShortName));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(ThreeTracks), new SetTrackNameCommand(1, "New", "N"));
         AssertRefused(ThreeTracks, new SetTrackNameCommand(1, " ", "N"), "Give the track a name.");
     }

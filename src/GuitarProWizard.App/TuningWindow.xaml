@@ -12,7 +12,7 @@
     <ComboBox x:Name="NamedBox" AutomationProperties.Name="Named tuning" ToolTip="Choose a known tuning, or set each string below." SelectionChanged="OnNamedChanged" />
     <!-- The number of strings, and which end of the neck a string is added at or taken from. -->
     <DockPanel Margin="0,12,0,6">
-      <ComboBox x:Name="EndBox" DockPanel.Dock="Right" Width="100" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Add or remove strings at"
+      <ComboBox x:Name="EndBox" DockPanel.Dock="Right" Width="124" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Add or remove strings at"
                 ToolTip="Which end gets a new string, or loses one, when you change the number of strings. A new string is tuned a fourth beyond the end string.">
         <ComboBoxItem Content="Low end" />
         <ComboBoxItem Content="High end" />

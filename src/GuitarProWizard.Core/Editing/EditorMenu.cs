@@ -21,7 +21,8 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// key means, and which lines each target's menu has. The lines reuse the toolbar, the key actions and the commands, so
 /// a menu line does exactly what its key does. The window only shows the lines.
 /// </summary>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys)
+/// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
 
@@ -179,8 +180,17 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(Key(EditorAction.NextTrack));
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
-        items.Add(new("Delete track", Run: () => screen.Apply(new DeleteTrackCommand(track))));
+        items.Add(new("Delete track", Run: () => DeleteTrack(track)));
         return items;
+    }
+
+    /// <summary>The question Delete track asks once, by the track's name.</summary>
+    public static string DeleteTrackQuestion(string trackName) => $"Delete the track {trackName}? Undo also brings it back.";
+
+    private EditResult DeleteTrack(int track)
+    {
+        string question = DeleteTrackQuestion(screen.Score.Tracks[track].Name);
+        return confirm is null || confirm(question) ? screen.Apply(new DeleteTrackCommand(track)) : EditResult.Done([]);
     }
 
     /// <summary>

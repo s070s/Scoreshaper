@@ -39,7 +39,7 @@
           <DockPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
             <Button DockPanel.Dock="Right" Tag="{Binding Field}" Content="Change" Margin="8,0,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
                     ToolTip="Change the tuning of this track." />
-            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding Label}" />
+            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Text}" AutomationProperties.Name="{Binding Label}" />
           </DockPanel>
         </Grid>
       </DockPanel>
@@ -148,7 +148,7 @@
       <DockPanel x:Name="ToolbarFile" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
-                        ToolTip="{local:KeyText Text='Go to a bar or a page', Editor=GoToBar}" />
+                        ToolTip="{local:KeyText Text='Go to a bar', Editor=GoToBar}" />
           <!-- Go to box: always a bar number. A number that does not fit gets a sentence under the box. -->
           <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False"
                  Opened="OnGoToOpened" Closed="OnGoToClosed">

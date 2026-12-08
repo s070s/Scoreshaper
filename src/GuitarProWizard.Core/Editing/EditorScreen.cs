@@ -31,6 +31,9 @@ public sealed class EditorScreen : IDisposable
     private int windowStart = -1;
     private List<PlacedLine> placed = [];
 
+    /// <summary>The first bars of the lines of the page layout, found from bar 1 on (always starts with 0); the window starts only at one of them.</summary>
+    private readonly List<int> lineStarts = [0];
+
     public EditorScreen(EditorSong song)
     {
         score = song.Score;
@@ -152,11 +155,43 @@ public sealed class EditorScreen : IDisposable
         Forget();
     }
 
-    public void ScrollToBar(int bar) => FirstBar = Math.Clamp(bar, 0, score.MasterBars.Count - 1);
+    /// <summary>
+    /// Scrolls so the window starts at this bar. In the page layout the window always starts at the first bar of a line of the
+    /// song's own line breaks (worked out from bar 1, not from where the window happens to start), so lines never re-flow
+    /// while the cursor moves; a bar in the middle of a line scrolls to the line's start (forward: to the next line).
+    /// </summary>
+    public void ScrollToBar(int bar)
+    {
+        int target = Math.Clamp(bar, 0, score.MasterBars.Count - 1);
+        if (Layout != EditorLayout.Page)
+        {
+            FirstBar = target;
+            return;
+        }
+
+        int lineStart = LineStartAtOrBefore(target);
+        if (target > FirstBar && lineStart <= FirstBar)
+        {
+            lineStart = lineStarts.FirstOrDefault(start => start > FirstBar, lineStart);
+        }
+
+        FirstBar = lineStart;
+    }
 
     /// <summary>Scrolls by lines in the page layout (a line is a guess when it is not drawn yet), by 4 bars in the one-line layout.</summary>
     public void ScrollLines(int lines)
     {
+        if (lines < 0 && Layout == EditorLayout.Page)
+        {
+            // One line up is the line before the first one, whatever its length.
+            for (int step = 0; step > lines; step--)
+            {
+                ScrollToBar(FirstBar - 1);
+            }
+
+            return;
+        }
+
         EnsureWindow();
         var drawn = page!.Lines;
         if (lines > 0 && drawn.Count > lines)
@@ -317,6 +352,9 @@ public sealed class EditorScreen : IDisposable
 
     private void NoteChanged(IReadOnlyList<int> bars)
     {
+        // An edit can change where the lines after it break; the lines before it stay as they are.
+        int firstChanged = bars.Count == 0 ? 0 : bars.Min();
+        lineStarts.RemoveAll(start => start > firstChanged);
         if (page is null)
         {
             return;
@@ -363,9 +401,8 @@ public sealed class EditorScreen : IDisposable
         }
     }
 
-    private void EnsureWindow()
+    private EditorPage EnsurePage()
     {
-        ScrollToBar(FirstBar);
         if (page is null)
         {
             double scale = Zoom * PixelScale;
@@ -374,9 +411,64 @@ public sealed class EditorScreen : IDisposable
             windowStart = -1;
         }
 
+        return page;
+    }
+
+    /// <summary>The first bar of the line that holds this bar, in the line breaks of the whole song (found by drawing forward from the last known line start, then remembered).</summary>
+    private int LineStartAtOrBefore(int bar)
+    {
+        var drawing = EnsurePage();
+        while (lineStarts[^1] <= bar)
+        {
+            bool? foundNewLines = AddLineStartsAfter(drawing, lineStarts[^1]);
+            if (foundNewLines is null)
+            {
+                // These bars cannot be drawn: the window starts exactly there and shows the problem sentence, as before.
+                return bar;
+            }
+
+            if (foundNewLines == false)
+            {
+                break;
+            }
+        }
+
+        return lineStarts.Last(start => start <= bar);
+    }
+
+    /// <summary>Draws forward from a known line start and remembers the starts of the lines after it; true when new lines were found, false at the end of the song, null when the bars cannot be drawn.</summary>
+    private bool? AddLineStartsAfter(EditorPage drawing, int knownStart)
+    {
+        List<(int First, int Last)> probed;
+        try
+        {
+            probed = drawing.ProbeLines(knownStart);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+
+        int before = lineStarts.Count;
+        int lastKnown = lineStarts[^1];
+        lineStarts.AddRange(probed.Where(line => line.First > lastKnown).Select(line => line.First));
+        bool isCutShort = lineStarts.Count == before && probed.Count > 0 && probed[^1].Last + 1 < score.MasterBars.Count;
+        if (isCutShort)
+        {
+            // One line longer than the whole window: its end is where the next window starts.
+            lineStarts.Add(probed[^1].Last + 1);
+        }
+
+        return lineStarts.Count > before;
+    }
+
+    private void EnsureWindow()
+    {
+        ScrollToBar(FirstBar);
+        var drawing = EnsurePage();
         if (windowStart != FirstBar)
         {
-            DrawSafely(() => page.DrawWindow(FirstBar, WindowBars()));
+            DrawSafely(() => drawing.DrawWindow(FirstBar, WindowBars()));
             windowStart = FirstBar;
             needsSettle = false;
         }
@@ -393,5 +485,6 @@ public sealed class EditorScreen : IDisposable
         windowStart = -1;
         needsSettle = false;
         placed = [];
+        lineStarts.RemoveRange(1, lineStarts.Count - 1);
     }
 }

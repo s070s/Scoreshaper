@@ -285,6 +285,32 @@ public class EditorMenuTests
     }
 
     [Fact]
+    public void TrackMenu_DeleteTrackAsksOnceByName_AndNoDeletesNothing()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoGuitars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var questions = new List<string>();
+        bool answer = false;
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), question =>
+        {
+            questions.Add(question);
+            return answer;
+        });
+        var delete = Find(menu.Items(MenuTarget.Track), "Delete track");
+
+        Assert.True(delete.Run!().Success);
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.Equal(["Delete the track Lead? Undo also brings it back."], questions);
+
+        answer = true;
+        Assert.True(delete.Run!().Success);
+        Assert.Equal(["Bass"], screen.Score.Tracks.Select(track => track.Name));
+        Assert.Equal(2, questions.Count);
+    }
+
+    [Fact]
     public void TrackMenu_RenameTuningAndCapoOpenTheirFields()
     {
         var (_, menu) = Open();

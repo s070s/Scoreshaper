@@ -87,7 +87,7 @@ public class EditorScreenTests(ITestOutputHelper output)
         using var bitmap = screen.Draw();
 
         Assert.Equal(12, screen.Placed[0].Y);
-        Assert.True(screen.Placed[0].Line.FirstBar >= 20);
+        Assert.InRange(screen.Placed[0].Line.FirstBar, 10, 20);
     }
 
     [Fact]
@@ -107,7 +107,32 @@ public class EditorScreenTests(ITestOutputHelper output)
         screen.ScrollLines(-50);
         Assert.Equal(0, screen.FirstBar);
         screen.ScrollToBar(1000);
-        Assert.Equal(79, screen.FirstBar);
+        using var last = screen.Draw();
+        Assert.Equal(79, screen.Placed[^1].Line.LastBar);
+    }
+
+    [Fact]
+    public void PageView_LineBreaksStayFixedWhereverTheCursorMoves()
+    {
+        using var screen = OpenScreen(Band(80));
+        var songLineStarts = new List<int>();
+        for (int line = 0; line < 12; line++)
+        {
+            using var bitmap = screen.Draw();
+            songLineStarts.Add(screen.FirstBar);
+            screen.ScrollLines(1);
+        }
+
+        Assert.Equal(0, songLineStarts[0]);
+        for (int bar = 0; bar < songLineStarts[^1]; bar += 3)
+        {
+            screen.Cursor.GoToBar(bar);
+            screen.ShowCursor();
+            using var bitmap = screen.Draw();
+
+            Assert.Contains(screen.Placed[0].Line.FirstBar, songLineStarts);
+            Assert.InRange(bar, screen.Placed[0].Line.FirstBar, screen.Placed[^1].Line.LastBar);
+        }
     }
 
     [Fact]

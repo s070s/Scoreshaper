@@ -16,6 +16,9 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     [ObservableProperty]
     private bool isShown = true;
 
+    /// <summary>A screen reader reads an item of the track list by this text: the track's name.</summary>
+    public override string ToString() => Name;
+
     /// <summary>The track was renamed (a rename in the side panel, or its undo).</summary>
     public void Rename(string newName) => Name = newName;
 
