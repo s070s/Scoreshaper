@@ -207,6 +207,20 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
+    /// Enter or Esc in the closed Active track box closes the Tracks list and gives the keyboard to the music; the chosen track stays
+    /// (the box's own Esc handling would take the choice back). An open drop-down keeps its own Esc.
+    /// </summary>
+    private void OnActiveTrackKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (sender is ComboBox { IsDropDownOpen: false } && eventArgs.Key is Key.Enter or Key.Escape)
+        {
+            TracksButton.IsChecked = false;
+            MusicArea.Focus();
+            eventArgs.Handled = true;
+        }
+    }
+
+    /// <summary>
     /// A mouse press on a button does not take the keyboard from the music: the button is made unfocusable until the mouse is released
     /// (a button reached with F6 and the keys still takes it).
     /// </summary>
