@@ -155,6 +155,9 @@ public sealed class EditorPage : IDisposable
         return bitmap;
     }
 
+    /// <summary>Forgets the drawn lines (a window that could not be drawn shows nothing).</summary>
+    public void ShowNothing() => Dispose();
+
     public void Dispose()
     {
         foreach (var line in lines.Concat(cache.Values).Distinct())
@@ -207,6 +210,7 @@ public sealed class EditorPage : IDisposable
 
         // Drawing reads the song's display rules, so they are set for the drawing only and put back (they are saved in the file).
         var style = score.Stylesheet;
+        var cutTies = CutTiesFromBefore(firstBar, barCount);
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;
         try
@@ -226,7 +230,31 @@ public sealed class EditorPage : IDisposable
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             renderer.Destroy();
+            cutTies.ForEach(note => note.IsTieDestination = true);
         }
+    }
+
+    /// <summary>
+    /// alphaTab 1.8.4 throws (a NullReferenceException in TieGlyph) when a tied note in the first drawn bar has its first note
+    /// in a bar that is not drawn. Those notes are drawn as plain notes for the drawing only (the caller puts the flag back, the
+    /// song is never changed); a tie whose first note is in the window is drawn as usual.
+    /// </summary>
+    private List<Note> CutTiesFromBefore(int firstBar, int barCount)
+    {
+        var cut = new List<Note>();
+        int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
+        foreach (var track in trackIndexes.Select(index => score.Tracks[(int)index]))
+        {
+            foreach (var staff in track.Staves)
+            {
+                var notes = staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1)
+                    .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
+                cut.AddRange(notes.Where(note => note.IsTieDestination && (note.TieOrigin is null || note.TieOrigin.Beat.Voice.Bar.Index < firstBar)));
+            }
+        }
+
+        cut.ForEach(note => note.IsTieDestination = false);
+        return cut;
     }
 
     private void UseColours(RenderingResources resources)

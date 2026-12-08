@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing;
@@ -20,11 +21,13 @@ public sealed class EditorScreen : IDisposable
     private const int MostLinesRedrawnAtOnce = 2;
     private const double MarginPixels = 12;
     private const double BarsPerLineGuess = 4;
+    private const string NotDrawn = "These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.";
 
     private readonly Score score;
     private List<int> shownTracks;
     private EditorPage? page;
     private bool needsSettle;
+    private bool problemLogged;
     private int windowStart = -1;
     private List<PlacedLine> placed = [];
 
@@ -84,6 +87,9 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>The lines in the last drawn bitmap, with their places in it.</summary>
     public IReadOnlyList<PlacedLine> Placed => placed;
+
+    /// <summary>The plain sentence when the window could not be drawn (the area is then empty); "" when it was drawn.</summary>
+    public string DrawProblem { get; private set; } = "";
 
     public void SetViewport(int widthPixels, int heightPixels, double pixelScale)
     {
@@ -243,7 +249,7 @@ public sealed class EditorScreen : IDisposable
         }
 
         needsSettle = false;
-        page.DrawWindow(FirstBar, WindowBars());
+        DrawSafely(() => page.DrawWindow(FirstBar, WindowBars()));
         return true;
     }
 
@@ -310,7 +316,30 @@ public sealed class EditorScreen : IDisposable
             return;
         }
 
-        changedLines.ForEach(line => page.RedrawChangedLine(line.FirstBar));
+        DrawSafely(() => changedLines.ForEach(line => page.RedrawChangedLine(line.FirstBar)));
+    }
+
+    /// <summary>
+    /// Draws; when alphaTab cannot draw these bars the window shows nothing, <see cref="DrawProblem"/> says so, and the
+    /// problem is logged once per song (never again for every scroll step).
+    /// </summary>
+    private void DrawSafely(Action draw)
+    {
+        try
+        {
+            draw();
+            DrawProblem = "";
+        }
+        catch (InvalidDataException problem)
+        {
+            page!.ShowNothing();
+            DrawProblem = NotDrawn;
+            if (!problemLogged)
+            {
+                problemLogged = true;
+                CrashLog.Write(problem, "editor, drawing bars");
+            }
+        }
     }
 
     private void EnsureWindow()
@@ -326,7 +355,7 @@ public sealed class EditorScreen : IDisposable
 
         if (windowStart != FirstBar)
         {
-            page.DrawWindow(FirstBar, WindowBars());
+            DrawSafely(() => page.DrawWindow(FirstBar, WindowBars()));
             windowStart = FirstBar;
             needsSettle = false;
         }

@@ -119,6 +119,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string message = "";
 
+    private string shownDrawProblem = "";
+
     [ObservableProperty]
     private ImageSource? picture;
 
@@ -898,6 +900,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void ShowFrame()
     {
         using SKBitmap frame = screen!.Draw();
+        ShowDrawProblem();
         double dpi = 96 * screen.PixelScale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
         {
@@ -908,6 +911,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
         songOverview?.Rebuild();
         UpdateOverlay();
+    }
+
+    /// <summary>Shows the sentence of a window that could not be drawn in the message line, and takes it away when a window draws again.</summary>
+    private void ShowDrawProblem()
+    {
+        string problem = screen!.DrawProblem;
+        if (problem != "")
+        {
+            Message = problem;
+        }
+        else if (Message == shownDrawProblem)
+        {
+            Message = "";
+        }
+
+        shownDrawProblem = problem;
     }
 
     /// <summary>Works the overlay out again from the positions of the last drawn bitmap; the music is not drawn.</summary>
