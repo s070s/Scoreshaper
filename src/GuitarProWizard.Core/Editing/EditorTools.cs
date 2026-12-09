@@ -121,5 +121,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = GridSelect.OffsetFields,
             Preview = GridSelect.PreviewOffset,
+        })
+        // Remap to Scale: the selected notes move from one scale to another, degree by degree, from their original pitches; a beat where a note has no playable string and fret is skipped and named in the message. One undo step.
+        .Register(new EditorTool("remap-scale", "Remap to Scale", "Pitch",
+            Key(EditorAction.RemapScale, "M", true, true, "Remap the notes to another scale"),
+            ScaleRemapTool.Run)
+        {
+            Fields = ScaleRemapTool.Fields,
+            Preview = ScaleRemapTool.Preview,
         });
 }

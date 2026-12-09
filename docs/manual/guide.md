@@ -526,6 +526,7 @@ program uses.
 | `Ctrl+Shift+O` | Select the notes on odd or even beats |
 | `Ctrl+Shift+L` | Select every second, third ... beat |
 | `Ctrl+Shift+K` | Select odd, even or every Nth beat after an offset |
+| `Ctrl+Shift+M` | Remap the notes to another scale |
 
 <!-- keys:end -->
 

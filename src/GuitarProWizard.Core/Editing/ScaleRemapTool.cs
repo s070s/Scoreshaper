@@ -1,0 +1,78 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Remap to Scale tool: the selected notes move from one scale to another (<see cref="ScaleRemap"/>,
+/// <see cref="RemapScaleCommand"/>). A scale is a name from the scale table, or Custom (a number from 1 to 4095 whose bit n is on when
+/// the note n semitones above the root belongs to the scale: 2741 is the major scale). A root is a note name, or the song's key (the
+/// major key the notes suggest, <see cref="DiatonicStep.DefaultFor"/>), which both roots start on.
+/// </summary>
+public static class ScaleRemapTool
+{
+    private const string SongKeyChoice = "Song key";
+    private const string SourceScaleKey = "sourceScale";
+    private const string SourceRootKey = "sourceRoot";
+    private const string SourceCustomKey = "sourceCustom";
+    private const string TargetScaleKey = "targetScale";
+    private const string TargetRootKey = "targetRoot";
+    private const string TargetCustomKey = "targetCustom";
+    private const string RuleKey = "rule";
+    private const int MajorScaleMask = 2741;
+    private const int HighestCustomMask = 4095;
+    private const int NotesPerOctave = 12;
+
+    private static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name), ScaleTable.CustomName];
+    private static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
+
+    /// <summary>The settings of the Remap to Scale tool dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(SourceScaleKey, "From scale", "Major", ScaleNames),
+        ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices),
+        ToolField.Number(SourceCustomKey, "From custom notes (1-4095)", MajorScaleMask, 1, HighestCustomMask),
+        ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames),
+        ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices),
+        ToolField.Number(TargetCustomKey, "To custom notes (1-4095)", MajorScaleMask, 1, HighestCustomMask),
+        ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)),
+    ];
+
+    /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var (source, target, rule) = Read(screen, values);
+        return screen.Apply(new RemapScaleCommand(screen.Selection.Items, source, target, rule));
+    }
+
+    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var (source, target, rule) = Read(screen, values);
+        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => ScaleRemap.Map((int)note.RealValue, source, target, rule) != (int)note.RealValue);
+        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+    }
+
+    private static (ScaleChoice Source, ScaleChoice Target, OutOfScaleRule Rule) Read(EditorScreen screen, ToolValues values)
+    {
+        var source = ReadChoice(screen, values, SourceScaleKey, SourceRootKey, SourceCustomKey);
+        var target = ReadChoice(screen, values, TargetScaleKey, TargetRootKey, TargetCustomKey);
+        return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)));
+    }
+
+    private static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
+    {
+        string name = values.Text(scaleKey);
+        var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleTable.Find(name);
+        string rootText = values.Text(rootKey);
+        int root = rootText == SongKeyChoice ? DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root : Array.IndexOf(RootChoices, rootText) - 1;
+        return new ScaleChoice(scale ?? ScaleTable.All[0], root);
+    }
+}
