@@ -1,0 +1,123 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Chord Builder tool: every selected beat is rebuilt as the chord the settings describe
+/// (<see cref="ChordBuilderCommand"/>). The root is a note name or the song's key note; the chord name or its Roman numeral in the song key
+/// goes above each beat when asked (the default is the chord name).
+/// </summary>
+public static class ChordBuilderTool
+{
+    /// <summary>The group of the harmony tools in the Tools menus.</summary>
+    public const string Group = "Harmony";
+
+    private const string RootKey = "root";
+    private const string QualityKey = "quality";
+    private const string OmitRootKey = "omitRoot";
+    private const string OmitThirdKey = "omitThird";
+    private const string OmitFifthKey = "omitFifth";
+    private const string AddedKey = "added";
+    private const string BassKey = "bass";
+    private const string InversionKey = "inversion";
+    private const string VoicingKey = "voicing";
+    private const string OctaveKey = "octave";
+    private const string LabelKey = "label";
+    private const string RootAsBass = "Chord root";
+    private const string NameLabel = "Chord name";
+    private const string RomanLabel = "Roman numeral";
+    private const string NoLabel = "No label";
+    private const int MostInversion = 6;
+    private const int HighestOctave = 8;
+
+    private static readonly (string Words, ChordVoicing Voicing)[] Voicings =
+    [
+        ("Guitar shape", ChordVoicing.GuitarShape),
+        ("Close", ChordVoicing.Close),
+        ("Open", ChordVoicing.Open),
+        ("Drop 2", ChordVoicing.Drop2),
+        ("Drop 3", ChordVoicing.Drop3),
+    ];
+
+    private static readonly string[] BassChoices = [RootAsBass, .. ScaleRemapTool.RootChoices.Skip(1)];
+
+    /// <summary>The settings of the Chord Builder tool dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Choice(QualityKey, "Chord", ChordQualities.All[0].Name, [.. ChordQualities.All.Select(quality => quality.Name)]),
+        ToolField.Toggle(OmitRootKey, "Leave out the root", false),
+        ToolField.Toggle(OmitThirdKey, "Leave out the third", false),
+        ToolField.Toggle(OmitFifthKey, "Leave out the fifth", false),
+        ToolField.Choice(AddedKey, "Add interval", ChordQualities.NoAddition, [.. ChordQualities.AdditionNames]),
+        ToolField.Choice(BassKey, "Bass note", RootAsBass, BassChoices),
+        ToolField.Number(InversionKey, "Inversion (0 = root lowest)", 0, 0, MostInversion),
+        ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]),
+        ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
+        ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel),
+    ];
+
+    /// <summary>Builds the chord on the selected beats, as one undo step. A success message names the beats that were skipped.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var spec = Read(screen, values);
+        var (keyClass, useFlats) = SongKey(screen.Score);
+        string label = values.Text(LabelKey) switch
+        {
+            NameLabel => ChordLabel.Name(spec, useFlats),
+            RomanLabel => ChordLabel.Roman(spec, keyClass, useFlats),
+            _ => "",
+        };
+        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec, label));
+    }
+
+    /// <summary>The sentence under the settings: the chord's name and how many selected beats can get it.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var spec = Read(screen, values);
+        string problem = spec.Problem();
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var beats = new List<Beat>();
+        problem = ChordWriting.CollectBeats(screen.Score, screen.Selection.Items, beats);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        int playable = beats.Count(beat => ChordWriting.PlaceOn(beat, spec) is not null);
+        string name = ChordLabel.Name(spec, SongKey(screen.Score).UseFlats);
+        string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
+        return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{skipped}.";
+    }
+
+    private static ChordSpec Read(EditorScreen screen, ToolValues values)
+    {
+        string rootText = values.Text(RootKey);
+        int root = rootText == ScaleRemapTool.SongKeyChoice ? SongKey(screen.Score).Class : Array.IndexOf(ScaleRemapTool.RootChoices, rootText) - 1;
+        string bassText = values.Text(BassKey);
+        return new ChordSpec(root, ChordQualities.Find(values.Text(QualityKey)) ?? ChordQualities.All[0])
+        {
+            OmitRoot = values.Flag(OmitRootKey),
+            OmitThird = values.Flag(OmitThirdKey),
+            OmitFifth = values.Flag(OmitFifthKey),
+            Added = values.Text(AddedKey),
+            Bass = bassText == RootAsBass ? null : Array.IndexOf(ScaleRemapTool.RootChoices, bassText) - 1,
+            Inversion = values.Int(InversionKey),
+            Voicing = Array.Find(Voicings, voicing => voicing.Words == values.Text(VoicingKey)).Voicing,
+            RootOctave = values.Int(OctaveKey),
+        };
+    }
+
+    /// <summary>The song's key as a chord tool uses it: the note of its major key (0-11) and whether its notes are written with flats.</summary>
+    internal static (int Class, bool UseFlats) SongKey(Score score)
+    {
+        var found = KeyFinder.Find(score);
+        MusicalKey? key = found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault();
+        return (key?.Class ?? 0, key?.Signature < 0);
+    }
+}

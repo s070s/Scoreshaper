@@ -37,6 +37,13 @@ internal static class ChordWriting
     /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
 
+    /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
+    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat)) : null;
+    }
+
     /// <summary>
     /// Takes the notes out and puts the new ones in, then checks every new note sounds exactly at its pitch (else puts everything back and
     /// refuses). <paramref name="snapshot"/> holds the beats as they were, for the undo. <paramref name="alsoChange"/> is more writing of the same
@@ -113,8 +120,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         var skipped = new List<Beat>();
         foreach (var beat in beats)
         {
-            var staff = beat.Voice.Bar.Staff;
-            var places = staff.IsStringed && beat.Notes.All(ChordWriting.IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat)) : null;
+            var places = ChordWriting.PlaceOn(beat, spec);
             if (places is null)
             {
                 skipped.Add(beat);

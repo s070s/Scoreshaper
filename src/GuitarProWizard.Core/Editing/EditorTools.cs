@@ -185,5 +185,13 @@ public static class EditorTools
         {
             Fields = RotateTool.Fields,
             Preview = RotateTool.Preview,
+        })
+        // Chord Builder: every selected beat is rebuilt as the chord of the settings (root, kind, left-out tones, added interval, bass, inversion, voicing), on the track's tuning; the chord name or its Roman numeral in the song key goes above the beat; a beat that cannot play the chord is skipped and named in the message. One undo step.
+        .Register(new EditorTool("chord-builder", "Chord Builder", ChordBuilderTool.Group,
+            Key(EditorAction.ChordBuilder, "W", true, true, "Build chords on the selected beats"),
+            ChordBuilderTool.Run)
+        {
+            Fields = ChordBuilderTool.Fields,
+            Preview = ChordBuilderTool.Preview,
         });
 }

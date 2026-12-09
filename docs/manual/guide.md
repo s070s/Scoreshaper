@@ -535,6 +535,7 @@ program uses.
 | `Ctrl+Shift+G` | Play the selected music backwards |
 | `Ctrl+Shift+U` | Mirror the notes around a pitch and play them backwards |
 | `Ctrl+Shift+Q` | Rotate the pitches over the rhythm |
+| `Ctrl+Shift+W` | Build chords on the selected beats |
 
 <!-- keys:end -->
 
