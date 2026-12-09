@@ -324,7 +324,7 @@ public static class EditorTools
         })
         // Map to Subdivision: each selected note or chord keeps its pitches and start and becomes one beat of the chosen grid length (1/4 to 1/64, also triplets); the rest of its old length becomes rests of that length, so bars keep their length and later music stays put; a beat the grid does not fit (as long or longer, no whole number of steps, a tie, a tuplet) is left and listed. One undo step.
         .Register(new EditorTool("map-subdivision", "Map to Subdivision", QuantizeTool.Group,
-            Key(EditorAction.MapSubdivision, "F5", true, true, "Rewrite each note as one short note followed by rests"),
+            Key(EditorAction.MapSubdivision, "F2", false, true, "Rewrite each note as one short note followed by rests"),
             MapSubdivisionTool.Run)
         {
             Fields = MapSubdivisionTool.Fields,

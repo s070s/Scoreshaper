@@ -552,7 +552,7 @@ program uses.
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
-| `Ctrl+Shift+F5` | Rewrite each note as one short note followed by rests |
+| `Shift+F2` | Rewrite each note as one short note followed by rests |
 
 <!-- keys:end -->
 

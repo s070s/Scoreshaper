@@ -40,7 +40,7 @@ public class MapSubdivisionToolTests
     }
 
     [Fact]
-    public void MapSubdivision_IsInTheToolsMenuAndTheRightClickWithCtrlShiftF5_OkRunsAsOneUndoStep_AndCancelChangesNothing()
+    public void MapSubdivision_IsInTheToolsMenuAndTheRightClickWithShiftF2_OkRunsAsOneUndoStep_AndCancelChangesNothing()
     {
         using var folder = new TempFolder("mapsubdivisiontool");
         var screen = Open();
@@ -50,9 +50,9 @@ public class MapSubdivisionToolTests
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == QuantizeTool.Group).Children!.Single(item => item.Label == "Map to Subdivision...");
 
-        Assert.Equal("Ctrl+Shift+F5", barLine.KeyText);
-        Assert.Equal("Ctrl+Shift+F5", line.Shortcut);
-        Assert.Equal(EditorAction.MapSubdivision, EditorKeys.Find("F5", true, true)!.Action);
+        Assert.Equal("Shift+F2", barLine.KeyText);
+        Assert.Equal("Shift+F2", line.Shortcut);
+        Assert.Equal(EditorAction.MapSubdivision, EditorKeys.Find("F2", false, true)!.Action);
 
         var before = EditTestHelper.SavedContent(screen.Score);
         var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
