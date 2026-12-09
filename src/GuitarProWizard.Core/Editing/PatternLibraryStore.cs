@@ -62,6 +62,75 @@ public sealed class PatternLibraryStore
         return "";
     }
 
+    /// <summary>The patterns whose name or folder holds the text (any letter case), by folder and then name; an empty text finds all. A kind of null looks in every kind.</summary>
+    public IReadOnlyList<LibraryPattern> Search(string text, string? kind = null)
+    {
+        string wanted = text.Trim();
+        bool Matches(LibraryPattern pattern) =>
+            (kind is null || IsKind(pattern, kind))
+            && (pattern.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase) || pattern.Folder.Contains(wanted, StringComparison.OrdinalIgnoreCase));
+        return [.. All.Where(Matches)];
+    }
+
+    /// <summary>Gives a pattern another name; the new name must not belong to another pattern of the kind. "" or the sentence that says why not.</summary>
+    public string Rename(string kind, string name, string newName)
+    {
+        if (Find(kind, name) is not { } pattern)
+        {
+            return $"There is no saved pattern called {name.Trim()}.";
+        }
+
+        var renamed = pattern with { Name = newName.Trim() };
+        string problem = renamed.Problem();
+        if (problem.Length == 0 && Find(kind, newName) is { } other && other != pattern)
+        {
+            problem = $"A pattern called {newName.Trim()} is already saved.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        patterns[patterns.IndexOf(pattern)] = renamed;
+        Write();
+        return "";
+    }
+
+    /// <summary>Files a pattern in another folder ("" = no folder). "" or the sentence that says why not.</summary>
+    public string Move(string kind, string name, string newFolder)
+    {
+        if (Find(kind, name) is not { } pattern)
+        {
+            return $"There is no saved pattern called {name.Trim()}.";
+        }
+
+        var moved = pattern with { Folder = newFolder.Trim() };
+        string problem = moved.Problem();
+        problem = problem.Length == 0 && moved.IsBuiltIn ? $"The folder {LibraryPattern.BuiltInFolder} belongs to the patterns that come with ScoreShaper." : problem;
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        patterns[patterns.IndexOf(pattern)] = moved;
+        Write();
+        return "";
+    }
+
+    /// <summary>Takes a pattern out of the library; the others stay. "" or the sentence that says why not.</summary>
+    public string Delete(string kind, string name)
+    {
+        if (Find(kind, name) is not { } pattern)
+        {
+            return $"There is no saved pattern called {name.Trim()}.";
+        }
+
+        patterns.Remove(pattern);
+        Write();
+        return "";
+    }
+
     private static bool IsKind(LibraryPattern pattern, string kind) => string.Equals(pattern.Kind, kind.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsName(LibraryPattern pattern, string name) => string.Equals(pattern.Name, name.Trim(), StringComparison.OrdinalIgnoreCase);

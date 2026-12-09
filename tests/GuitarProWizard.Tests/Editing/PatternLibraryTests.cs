@@ -69,4 +69,51 @@ public class PatternLibraryTests
         File.WriteAllText(path, """{"version":2,"patterns":[]}""");
         Assert.Empty(new PatternLibraryStore(folder.Path).All);
     }
+
+    [Fact]
+    public void Search_FindsByNameOrFolder_AndRenameMoveAndDeleteKeepTheOthers()
+    {
+        using var folder = new TempFolder("patternlib");
+        var store = new PatternLibraryStore(folder.Path);
+        store.Save(Riff("Blues riff", "Riffs"));
+        store.Save(Riff("Walk", "Bass"));
+        store.Save(Settings(PatternKinds.Strum, "Blues strum", "Strums"));
+
+        Assert.Equal(["Walk"], store.Search("WAL").Select(pattern => pattern.Name));
+        Assert.Equal(["Blues riff"], store.Search("riffs").Select(pattern => pattern.Name));
+        Assert.Equal(["Blues riff", "Blues strum"], store.Search("blues").Select(pattern => pattern.Name));
+        Assert.Equal(["Blues strum"], store.Search("blues", PatternKinds.Strum).Select(pattern => pattern.Name));
+        Assert.Equal(3, store.Search("").Count);
+        Assert.Empty(store.Search("zzz"));
+
+        Assert.Equal("", store.Rename(PatternKinds.Notes, "walk", "Walking bass"));
+        Assert.Equal("", store.Move(PatternKinds.Notes, "Blues riff", ""));
+        Assert.Equal("", store.Delete(PatternKinds.Strum, "Blues strum"));
+
+        var reopened = new PatternLibraryStore(folder.Path);
+        Assert.Equal(["Blues riff", "Walking bass"], reopened.Names(PatternKinds.Notes));
+        Assert.Equal("", reopened.Find(PatternKinds.Notes, "Blues riff")!.Folder);
+        Assert.Equal(3840, reopened.Find(PatternKinds.Notes, "Walking bass")!.Notes!.LengthTicks);
+        Assert.Null(reopened.Find(PatternKinds.Strum, "Blues strum"));
+        Assert.Equal(["Bass"], reopened.Folders);
+    }
+
+    [Fact]
+    public void RenameMoveAndDelete_RefuseWhatCannotWork_AndChangeNothing()
+    {
+        using var folder = new TempFolder("patternlib");
+        var store = new PatternLibraryStore(folder.Path);
+        store.Save(Riff("A"));
+        store.Save(Riff("B"));
+
+        Assert.NotEqual("", store.Rename(PatternKinds.Notes, "A", "b"));
+        Assert.NotEqual("", store.Rename(PatternKinds.Notes, "A", " "));
+        Assert.NotEqual("", store.Rename(PatternKinds.Notes, "Nope", "C"));
+        Assert.NotEqual("", store.Move(PatternKinds.Notes, "A", LibraryPattern.BuiltInFolder));
+        Assert.NotEqual("", store.Move(PatternKinds.Notes, "Nope", "X"));
+        Assert.NotEqual("", store.Delete(PatternKinds.Strum, "A"));
+        Assert.Equal("", store.Rename(PatternKinds.Notes, "A", "a"));
+        Assert.Equal(["a", "B"], store.Names(PatternKinds.Notes));
+        Assert.Equal(["Riffs"], store.Folders);
+    }
 }
