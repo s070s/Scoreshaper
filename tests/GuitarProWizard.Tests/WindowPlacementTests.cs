@@ -41,7 +41,7 @@ public class WindowPlacementTests
         Assert.Equal(DefaultHeight, place.Height);
         Assert.Equal(320, place.Left);
         Assert.Equal(90, place.Top);
-        Assert.False(place.IsMaximised);
+        Assert.True(place.IsMaximised);
     }
 
     [Fact]
@@ -106,6 +106,17 @@ public class WindowPlacementTests
     }
 
     [Fact]
+    public void Resolve_SavedPlaceThatWasNotMaximised_OpensMaximisedAndKeepsItsSizeForUnMaximising()
+    {
+        WindowPlacement saved = Saved(100, 5, 1100, 700, false);
+
+        WindowPlacement place = Resolve(saved, MainScreen).Place;
+
+        Assert.True(place.IsMaximised);
+        Assert.Equal(saved with { IsMaximised = true }, place);
+    }
+
+    [Fact]
     public void Resolve_SavedSizeLargerThanTheScreen_OpensClampedInsideIt()
     {
         WindowPlacement place = Resolve(Saved(300, 100, 6000, 4000), MainScreen).Place;
@@ -131,7 +142,7 @@ public class WindowPlacementTests
 
         WindowPlacement.Start start = Resolve(saved, MainScreen, SecondScreen);
 
-        Assert.Equal(saved, start.Place);
+        Assert.Equal(saved with { IsMaximised = true }, start.Place);
         Assert.Equal(MinimumWidth, start.MinimumWidth);
     }
 
@@ -143,7 +154,7 @@ public class WindowPlacementTests
         Assert.Equal(320, place.Left);
         Assert.Equal(90, place.Top);
         Assert.Equal(DefaultWidth, place.Width);
-        Assert.False(place.IsMaximised);
+        Assert.True(place.IsMaximised);
     }
 
     [Fact]
@@ -173,7 +184,7 @@ public class WindowPlacementTests
         WindowPlacement place = Resolve(Saved(10, 10, 1100, 700, true)).Place;
 
         Assert.Equal(DefaultWidth, place.Width);
-        Assert.False(place.IsMaximised);
+        Assert.True(place.IsMaximised);
     }
 
     [Fact]
@@ -217,7 +228,7 @@ public class WindowPlacementTests
 
         Assert.Equal(320, place.Left);
         Assert.Equal(DefaultWidth, place.Width);
-        Assert.False(place.IsMaximised);
+        Assert.True(place.IsMaximised);
     }
 
     [Fact]
