@@ -165,5 +165,13 @@ public static class EditorTools
         // Reverse Pitch Only: the selected pitches are written in the reverse order onto the rhythm that stays (a chord moves as one unit); a beat with no playable place is skipped and named in the message. One undo step, no dialog.
         .Register(new EditorTool("reverse-pitch-only", "Reverse Pitch Only", Melodic.Group,
             Key(EditorAction.ReversePitchOnly, "Y", true, true, "Play the selected pitches backwards, rhythm kept"),
-            (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))))
+        // Change Velocity: the selected notes get louder or softer, by points or by a percentage, kept to 1-127; the exact MIDI velocity is written (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("change-velocity", "Change Velocity", VelocityNotes.Group,
+            Key(EditorAction.ChangeVelocity, "4", true, true, "Make the notes louder or softer"),
+            ChangeVelocityTool.Run)
+        {
+            Fields = ChangeVelocityTool.Fields,
+            Preview = ChangeVelocityTool.Preview,
+        });
 }
