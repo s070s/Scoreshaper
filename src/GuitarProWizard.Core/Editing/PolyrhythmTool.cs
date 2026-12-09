@@ -7,8 +7,9 @@ namespace GuitarProWizard.Core.Editing;
 /// The settings and the run of the Polyrhythm tool: two lines that divide the same span evenly, line A into <c>notesA</c> notes and line B into <c>notesB</c>
 /// notes (3 against 2 is a triplet against two plain notes). The span is one beat or one bar and repeats over the selected bars. A line whose notes are not a
 /// written note value is written as a tuplet of notes of the next written length (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio that no tuplet can write is
-/// refused and named. A note is a pitch (or drum sound in a drum track), one for each line. The lines go into the selected bars through
-/// <see cref="WritePatternCommand"/>: the tuplet notes are written as tuplet beats (<see cref="StepTuplet"/>).
+/// refused and named. A note is a pitch (or drum sound in a drum track), one for each line. One line, or both lines (line A in the first voice and line B in a
+/// second voice of the track, or line B in a new track), go into the selected bars through <see cref="WritePatternCommand"/>: the tuplet notes are written as
+/// tuplet beats (<see cref="StepTuplet"/>).
 /// </summary>
 public static class PolyrhythmTool
 {
@@ -19,6 +20,8 @@ public static class PolyrhythmTool
 
     internal const string LineAOnly = "Line A only";
     internal const string LineBOnly = "Line B only";
+    internal const string TwoVoices = "Both lines: two voices of the track";
+    internal const string TwoTracks = "Both lines: line B on a new track";
 
     private const string NotesAKey = "notesA";
     private const string NotesBKey = "notesB";
@@ -46,20 +49,35 @@ public static class PolyrhythmTool
         ToolField.Number(NotesAKey, "Line A notes in the span", 3, 1, MostNotes),
         ToolField.Number(NotesBKey, "Line B notes in the span", 2, 1, MostNotes),
         ToolField.Choice(SpanKey, "Span", BeatSpan, BeatSpan, BarSpan),
-        ToolField.Choice(LinesKey, "Write", LineAOnly, LineAOnly, LineBOnly),
+        ToolField.Choice(LinesKey, "Write", LineAOnly, LineAOnly, LineBOnly, TwoVoices, TwoTracks),
         ToolField.Pitch(PitchAKey, "Pitch of line A", "E2"),
         ToolField.Pitch(PitchBKey, "Pitch of line B", "B2"),
         ToolField.Choice(DrumAKey, "Drum sound of line A (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
         ToolField.Choice(DrumBKey, "Drum sound of line B (in a drum track)", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
     ];
 
-    /// <summary>Writes the line over the selected bars, as one undo step. A success message names what could not be written.</summary>
+    /// <summary>Writes the line (or both lines) over the selected bars, as one undo step. A success message names what could not be written.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         var plan = Plan(screen, values, out string problem);
-        return plan is null
-            ? EditResult.Refused(problem)
-            : screen.Apply(new WritePatternCommand(ToolName, values.Text(LinesKey) == LineBOnly ? plan.Value.B : plan.Value.A, plan.Value.Span.Start, false));
+        return plan is null ? EditResult.Refused(problem) : screen.Apply(Command(values.Text(LinesKey), plan.Value));
+    }
+
+    /// <summary>The command for the chosen lines: one line, or line A in the first voice with line B in a second voice, or line A in the selected bars with line B in a new track.</summary>
+    private static IEditCommand Command(string lines, (PatternNotes A, PatternNotes B, GeneratorSpan Span) plan)
+    {
+        var start = plan.Span.Start;
+        var firstVoice = start with { Voice = 0 };
+        return lines switch
+        {
+            LineBOnly => new WritePatternCommand(ToolName, plan.B, start, false),
+            TwoVoices => new EntryCommand([
+                new WritePatternCommand(ToolName, plan.A, firstVoice, false),
+                new AddSecondVoiceCommand(firstVoice, plan.Span.BarTicks.Count),
+                new WritePatternCommand(ToolName, plan.B, start with { Voice = 1 }, false)]),
+            TwoTracks => new EntryCommand([new WritePatternCommand(ToolName, plan.A, start, false), new WritePatternCommand(ToolName, plan.B, start, true)]),
+            _ => new WritePatternCommand(ToolName, plan.A, start, false),
+        };
     }
 
     /// <summary>The sentence under the settings: the ratio, the span and how many notes go where.</summary>
@@ -72,8 +90,10 @@ public static class PolyrhythmTool
         }
 
         int bars = plan.Value.Span.BarTicks.Count;
-        var written = values.Text(LinesKey) == LineBOnly ? plan.Value.B : plan.Value.A;
-        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {written.Steps.Count} notes go into the selected bars.";
+        string lines = values.Text(LinesKey);
+        int notes = lines switch { LineBOnly => plan.Value.B.Steps.Count, LineAOnly => plan.Value.A.Steps.Count, _ => plan.Value.A.Steps.Count + plan.Value.B.Steps.Count };
+        string where = lines == TwoTracks ? "the selected bars and a new track" : "the selected bars";
+        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} notes go into {where}.";
     }
 
     /// <summary>The two lines over the selected bars, or null with the sentence that says why not.</summary>
