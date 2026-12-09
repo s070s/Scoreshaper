@@ -22,6 +22,9 @@ public static class PatternKinds
 
     /// <summary>The settings of the Ostinato tool.</summary>
     public const string Ostinato = "ostinato";
+
+    /// <summary>The settings of the Polymeter tool.</summary>
+    public const string Polymeter = "polymeter";
 }
 
 /// <summary>One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums), and its velocity (null = the track's own).</summary>

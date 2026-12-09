@@ -378,5 +378,13 @@ public static class EditorTools
         {
             Fields = OstinatoTool.Fields,
             Preview = OstinatoTool.Preview,
+        })
+        // Polymeter: a cycle of steps (1/4 to 1/32) from a Euclidean rhythm, a seeded random rhythm or the first selected bar repeats over the selected bars without regard to the bar lines, so it shifts against the bar; a hit is a note of one step with a chosen pitch (or drum sound in a drum track), a miss a rest; written into the selected bars (replaced) or, as a second track, a new track that leaves the first; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("polymeter", "Polymeter", PolymeterTool.Group,
+            Key(EditorAction.Polymeter, "F2", true, false, "Repeat a cycle of steps against the bar lines"),
+            PolymeterTool.Run)
+        {
+            Fields = PolymeterTool.Fields,
+            Preview = PolymeterTool.Preview,
         });
 }

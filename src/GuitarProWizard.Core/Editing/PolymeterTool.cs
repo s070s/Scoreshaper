@@ -16,6 +16,7 @@ public static class PolymeterTool
 
     internal const string ToolName = "Polymeter";
 
+    private const string LibraryFolder = "Polymeters";
     private const string CycleKey = "cycle";
     private const string GridKey = "grid";
     private const string SourceKey = "source";
@@ -49,21 +50,30 @@ public static class PolymeterTool
         ToolField.Choice(DrumKey, "Drum sound (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
         ToolField.Choice(TracksKey, "Tracks", OneTrack, OneTrack, TwoTracks),
         HumanizeNotes.SeedField,
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Writes the cycle over the selected bars or into a new track, as one undo step. A success message names what could not be written.</summary>
-    public static EditResult Run(EditorScreen screen, ToolValues values)
+    /// <summary>The settings a saved polymeter holds: everything but the seed.</summary>
+    private static readonly string[] SettingKeys = [CycleKey, GridKey, SourceKey, HitsKey, RotationKey, DensityKey, PitchKey, DrumKey, TracksKey];
+
+    /// <summary>
+    /// Writes the cycle over the selected bars or into a new track (with the settings of the library pattern they name, when asked), as one undo step; the settings
+    /// can be saved to the Pattern Library first. A success message names what could not be written.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polymeter, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         return plan is null
             ? EditResult.Refused(problem)
             : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks));
     }
 
     /// <summary>The sentence under the settings: the cycle drawn with x for a hit and . for a miss, and what goes where.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polymeter, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         if (plan is null)
         {
             return problem;

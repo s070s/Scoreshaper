@@ -559,6 +559,7 @@ program uses.
 | `Ctrl+Shift+F10` | Fill the selected bars with a random pattern |
 | `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
 | `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
+| `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
 
 <!-- keys:end -->
 
