@@ -158,6 +158,7 @@ public static class EditorMenuBar
             Line("Page up", EditorAction.PageUp),
             Line("Page down", EditorAction.PageDown),
             Line("Fretboard", EditorAction.ToggleFretboard),
+            Line("Percussion", EditorAction.TogglePercussion),
         ]),
         new("Play",
         [

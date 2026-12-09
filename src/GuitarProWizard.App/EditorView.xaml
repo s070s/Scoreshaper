@@ -191,6 +191,8 @@
                         ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Fretboard" IsChecked="{Binding IsFretboardShown}" Margin="0,0,4,0" AutomationProperties.Name="Fretboard pane"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the fretboard and keyboard under the music', Editor=ToggleFretboard}" />
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Percussion" IsChecked="{Binding IsPercussionShown}" Margin="0,0,4,0" AutomationProperties.Name="Percussion pane"
+                        Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the drum buttons under the music', Editor=TogglePercussion}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the panel with this note, the track and the bar', Editor=ToggleDetails}" />
         </StackPanel>
