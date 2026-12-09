@@ -547,6 +547,7 @@ program uses.
 | `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
 | `Ctrl+Shift+F4` | Turn the selected notes into trills |
 | `Ctrl+Shift+F5` | Turn the selected notes into tremolo picking |
+| `Ctrl+Shift+F6` | Add or remove slides on the selected notes |
 
 <!-- keys:end -->
 

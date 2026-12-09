@@ -281,5 +281,13 @@ public static class EditorTools
         {
             Fields = TremoloTool.Fields,
             Preview = TremoloTool.Preview,
+        })
+        // Slides: the selected notes get a shift, legato, in-from-below, in-from-above, out-down or out-up slide mark, or lose their slides; the marks are saved with the song and the MIDI file plays them as a pitch-wheel glide; a shift or legato slide needs a note after it on the string, else the beat is skipped and listed. One undo step.
+        .Register(new EditorTool("slides", "Slides", ArpeggioTool.Group,
+            Key(EditorAction.Slides, "F6", true, true, "Add or remove slides on the selected notes"),
+            SlideTool.Run)
+        {
+            Fields = SlideTool.Fields,
+            Preview = SlideTool.Preview,
         });
 }
