@@ -374,5 +374,13 @@ public static class EditorTools
         // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
         .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
             Key(EditorAction.CloseGaps, "F6", false, true, "Delete the rests and pull the music earlier"),
-            (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))))
+        // Soloize: where selected notes of a staff sound together (a note starts before another one has ended, every voice counts, a note lasts as long as it is written) one stays and the others are taken out: the highest, lowest, loudest (MIDI velocity) or first started note (dialog, highest first); a beat that loses all its notes becomes a rest of the same length; a tied note is never taken out. One undo step.
+        .Register(new EditorTool("soloize", "Soloize", NoteLength.Group,
+            Key(EditorAction.Soloize, "F7", false, true, "Keep one note where notes sound together"),
+            SoloizeTool.Run)
+        {
+            Fields = SoloizeTool.Fields,
+            Preview = SoloizeTool.Preview,
+        });
 }
