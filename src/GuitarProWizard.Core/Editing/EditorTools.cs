@@ -321,5 +321,13 @@ public static class EditorTools
         {
             Fields = BendTool.Fields,
             Preview = BendTool.Preview,
+        })
+        // Pitch Bend Ramp: a bend amount in cents over the selected notes by their time, from a start to an end value, straight or curved, blended with the bends the notes have now by an influence percent (0 = unchanged, 100 = the pure ramp; a note with a curve keeps its shape scaled to the new amount, a note without gets a bend that holds from the middle of the note); exact in MIDI, rounded to bend or vibrato with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("bend-ramp", "Pitch Bend Ramp", BendTool.Group,
+            Key(EditorAction.BendRamp, "F8", true, true, "Fade the bend from one amount to another"),
+            BendRampTool.Run)
+        {
+            Fields = BendRampTool.Fields,
+            Preview = BendRampTool.Preview,
         });
 }

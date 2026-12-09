@@ -552,6 +552,7 @@ program uses.
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |
 | `Ctrl+Shift+F7` | Bend or vibrato the notes with a pitch-wheel curve |
+| `Ctrl+Shift+F8` | Fade the bend from one amount to another |
 
 <!-- keys:end -->
 
