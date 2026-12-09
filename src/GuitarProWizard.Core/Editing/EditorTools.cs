@@ -394,5 +394,9 @@ public static class EditorTools
         // Arrange into Bars: the music of the selected bars (each voice of each selected track, from its first beat to its last note) is laid out again in the bars as they are now, so bar lines fall where the time signatures say; a note over a new bar line is cut and tied, the order, the length and the rests between notes stay, bars with the last selected bar's time signature are added after it when the music is longer (in every track); tuplets, grace notes and a tie out of the range are refused. No dialog. One undo step.
         .Register(new EditorTool("arrange-bars", "Arrange into Bars", BarTools.Group,
             Key(EditorAction.ArrangeBars, "F12", false, true, "Lay the music out in the bars again"),
-            (screen, _) => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items))))
+        // Fill with Rests: the empty end of every selected bar that is shorter than its time signature (each voice of each selected track) is filled with rests grouped by the time signature (beats end on beats, a longer rest starts where a rest of that length would start); full bars, bars that are too long and empty voices are left. No dialog. One undo step.
+        .Register(new EditorTool("fill-rests", "Fill with Rests", BarTools.Group,
+            Key(EditorAction.FillRests, "4", true, false, "Fill the empty end of the bars with rests"),
+            (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))));
 }
