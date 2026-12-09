@@ -150,6 +150,21 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 }
 
 /// <summary>
+/// Moves the selected notes by a number of semitones (12 = an octave, negative = down) like <see cref="TransposeSelectionCommand"/>, but
+/// a beat with a note that has no playable string and fret is skipped and named, as the other tools do, instead of refusing everything.
+/// A note keeps its string when the new fret fits, else goes to a free string.
+/// </summary>
+public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items)
+{
+    public override string Description => $"Move by {semitones} semitones";
+
+    protected override string NothingChangesSentence => "No selected note changes with this amount.";
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => (int)note.RealValue + semitones).ToList();
+}
+
+/// <summary>
 /// Gives the selected notes new pitches by a remap table (<see cref="PitchRemap"/>). A changed note that lands on a pitch another note
 /// of its beat already sounds stays a note of its own on another string; when the beat has no free string for it, it goes to voice 2 of
 /// the bar (at the same beat, when voice 2 of the bar is empty), where it can be selected on its own.

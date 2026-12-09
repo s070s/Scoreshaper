@@ -145,5 +145,13 @@ public static class EditorTools
         {
             Fields = DiatonicTransposeTool.Fields,
             Preview = DiatonicTransposeTool.Preview,
+        })
+        // Transpose Selection: the selected notes move by octaves and semitones; a note keeps its string when the new fret fits, else takes a free one; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("transpose", "Transpose Selection", "Pitch",
+            Key(EditorAction.Transpose, "J", true, true, "Move the notes by semitones and octaves"),
+            TransposeTool.Run)
+        {
+            Fields = TransposeTool.Fields,
+            Preview = TransposeTool.Preview,
         });
 }
