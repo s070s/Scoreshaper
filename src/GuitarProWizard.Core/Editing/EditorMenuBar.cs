@@ -157,6 +157,7 @@ public static class EditorMenuBar
             Line("End of song", EditorAction.SongEnd),
             Line("Page up", EditorAction.PageUp),
             Line("Page down", EditorAction.PageDown),
+            Line("Fretboard", EditorAction.ToggleFretboard),
         ]),
         new("Play",
         [

@@ -189,6 +189,8 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
           <ToggleButton x:Name="FilesTextToggle" Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
                         ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Fretboard" IsChecked="{Binding IsFretboardShown}" Margin="0,0,4,0" AutomationProperties.Name="Fretboard pane"
+                        Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the fretboard and keyboard under the music', Editor=ToggleFretboard}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the panel with this note, the track and the bar', Editor=ToggleDetails}" />
         </StackPanel>
@@ -367,6 +369,8 @@
                                     ToolTip="Click a fret to put a note at the cursor. Click the same fret again to take it away." />
             <TextBlock Text="This track has no strings, so there is no fretboard." Style="{StaticResource Hint}"
                        Visibility="{Binding HasNoBoard, Converter={StaticResource ShowWhenTrue}}" />
+            <local:PianoControl x:Name="PianoView" Margin="0,8,0,0" Layout="{Binding Piano}" Pitches="{Binding Pitches}" Highlight="{Binding Highlight}" KeyClicked="OnPianoKeyClicked"
+                                AutomationProperties.Name="Keyboard keys" ToolTip="Click a key to put that note at the cursor. Click the same key again to take it away." />
           </StackPanel>
         </Border>
 

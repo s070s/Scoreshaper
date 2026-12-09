@@ -375,6 +375,21 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void FretboardPaneToggle_IsCtrlNine_RunByTheWindow_HasAViewMenuLineThatNeedsASong_AndAKeyInTheShortcutsText()
+    {
+        var row = EditorKeys.Find("D9", true, false);
+
+        Assert.Equal(EditorAction.ToggleFretboard, row?.Action);
+        Assert.Equal("Ctrl+9", EditorKeys.ShortcutOf(EditorAction.ToggleFretboard));
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleFretboard));
+        Assert.Contains("Ctrl+9  Show or hide the fretboard and keyboard", EditorKeys.HelpText());
+        var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.ToggleFretboard);
+        Assert.Equal("Ctrl+9", line.KeyText);
+        Assert.True(EditorMenuBar.IsEnabled(line, new EditorMenuState(true, false, false, false, false, false, false, false, true)));
+        Assert.False(EditorMenuBar.IsEnabled(line, new EditorMenuState(false, false, false, false, false, false, false, false, false)));
+    }
+
+    [Fact]
     public void RegisteredTool_AddsItsKeyRowOnce_AndNoKeyIsUsedTwice()
     {
         var rows = EditorKeys.With(ToolTestSamples.Registry());
