@@ -9,8 +9,14 @@ public sealed partial class EditorViewModel
     /// <summary>The fretboard and keyboard pane (shown by the Fretboard toggle).</summary>
     public FretboardPaneViewModel FretboardPane { get; }
 
+    /// <summary>The percussion pane: a button for each drum of a drum track.</summary>
+    public PercussionPaneViewModel PercussionPane { get; }
+
     [ObservableProperty]
     private bool isFretboardShown;
+
+    [ObservableProperty]
+    private bool isPercussionShown;
 
     /// <summary>Shows the cursor in the panes that are on screen; every cursor move and edit comes through RefreshToolbar.</summary>
     private void RefreshPanes()
@@ -18,6 +24,11 @@ public sealed partial class EditorViewModel
         if (IsFretboardShown)
         {
             FretboardPane.Refresh(screen);
+        }
+
+        if (IsPercussionShown)
+        {
+            PercussionPane.Refresh(screen);
         }
     }
 
@@ -27,6 +38,14 @@ public sealed partial class EditorViewModel
         {
             FretboardPane.ReadSongKeyAgain();
             FretboardPane.Refresh(screen);
+        }
+    }
+
+    partial void OnIsPercussionShownChanged(bool value)
+    {
+        if (value)
+        {
+            PercussionPane.Refresh(screen);
         }
     }
 

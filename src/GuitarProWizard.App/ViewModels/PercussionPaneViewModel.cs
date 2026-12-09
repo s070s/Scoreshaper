@@ -1,0 +1,55 @@
+using AlphaTab.Model;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The percussion pane under the music: a toggle button for each drum of the cursor's drum track, on while the beat under the cursor has a hit of that drum;
+/// a click puts the hit there or takes it off (PaneEntry.ToggleDrum). The rules are in Core (DrumKit, PaneEntry); this class lists the drums and passes clicks on.
+/// </summary>
+/// <param name="runEdit">Runs an edit of the open song and shows it (a click on a drum).</param>
+/// <param name="step">The Previous step and Next step buttons: the cursor goes this many beats on.</param>
+public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step) : ObservableObject
+{
+    private Staff? shownStaff;
+    private IReadOnlyList<int> hits = [];
+
+    /// <summary>The drums of the cursor's track; none when the cursor is not in a drum track.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoDrums))]
+    private IReadOnlyList<ToolbarChoice> pieces = [];
+
+    public bool HasNoDrums => Pieces.Count == 0;
+
+    /// <summary>Shows the song under the cursor: the drums of its track and which of them the beat hits. A null screen (no song) empties the pane.</summary>
+    public void Refresh(EditorScreen? screen)
+    {
+        var staff = screen?.Score.Tracks[screen.Cursor.Track].Staves[0];
+        if (staff != shownStaff)
+        {
+            shownStaff = staff;
+            Pieces = staff is null ? [] : [.. DrumKit.PiecesOf(staff).Select(Choice)];
+        }
+
+        hits = screen is null ? [] : PaneNotes.PitchesAtCursor(screen);
+        foreach (var choice in Pieces)
+        {
+            choice.Refresh();
+        }
+    }
+
+    [RelayCommand]
+    private void PreviousStep() => step(-1);
+
+    [RelayCommand]
+    private void NextStep() => step(1);
+
+    private ToolbarChoice Choice(DrumPiece piece) => new(
+        piece.Name,
+        $"{piece.Name} drum",
+        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away",
+        () => hits.Contains(piece.Sound),
+        () => runEdit(screen => PaneEntry.ToggleDrum(screen, piece.Sound)));
+}
