@@ -558,6 +558,7 @@ program uses.
 | `Ctrl+Shift+F9` | Insert or save a pattern from the library |
 | `Ctrl+Shift+F10` | Fill the selected bars with a random pattern |
 | `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
+| `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
 
 <!-- keys:end -->
 

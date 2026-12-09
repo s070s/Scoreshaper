@@ -370,5 +370,13 @@ public static class EditorTools
         {
             Fields = EuclidTool.Fields,
             Preview = EuclidTool.Preview,
+        })
+        // Ostinato: a motif (the first selected bar or a note pattern of the Pattern Library) repeats over the selected bars and, in each bar, moves diatonically in the key to the root of that bar's chord (chord names of the song or a typed progression with names or Roman numerals; a bar without a chord takes the chord before it); written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("ostinato", "Ostinato", OstinatoTool.Group,
+            Key(EditorAction.Ostinato, "F12", true, true, "Repeat a motif over the bars, moved to each chord"),
+            OstinatoTool.Run)
+        {
+            Fields = OstinatoTool.Fields,
+            Preview = OstinatoTool.Preview,
         });
 }
