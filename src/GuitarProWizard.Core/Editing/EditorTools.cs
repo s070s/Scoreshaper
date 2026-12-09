@@ -345,5 +345,9 @@ public static class EditorTools
         // Lengthen into Gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
         .Register(new EditorTool("lengthen-gaps", "Lengthen into Gaps", NoteLength.Group,
             Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note"),
-            (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))))
+        // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
+            Key(EditorAction.CloseGaps, "F6", false, true, "Delete the rests and pull the music earlier"),
+            (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))));
 }
