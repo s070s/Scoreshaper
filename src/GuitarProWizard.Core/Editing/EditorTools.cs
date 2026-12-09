@@ -217,5 +217,13 @@ public static class EditorTools
         {
             Fields = CompressVelocityTool.Fields,
             Preview = CompressVelocityTool.Preview,
+        })
+        // Humanize: every selected note gets a small random change of velocity (kept to 1-127) and of timing (added to its MIDI timing offset; the notation stays on the grid), from a seed the dialog's Roll button replaces; exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("humanize", "Humanize", HumanizeNotes.Group,
+            Key(EditorAction.Humanize, "8", true, true, "Make velocity and timing slightly random"),
+            HumanizeTool.Run)
+        {
+            Fields = HumanizeTool.Fields,
+            Preview = HumanizeTool.Preview,
         });
 }
