@@ -1,5 +1,50 @@
 SCORESHAPER - VERSION HISTORY
 
+2.1.0 (2026-12)
+- New: score tools in the Editor. A new Tools menu (after Check) and a Tools entry in the right-click menu hold tools
+  that change many notes at once, in groups, each with its own key (all in the guide and the shortcuts window). A tool
+  with settings opens a dialog that remembers your settings, says in a sentence what it will do, and works by keys alone
+  (Tab, Enter, Esc). Every tool is one undo step. A beat a tool cannot play is skipped and named in the message. Ctrl+6
+  (Repeat Last Tool) runs the last tool again on the new selection.
+- New: the Select switch (New, Add, Subtract; F7) decides whether a click, a drag or a select tool replaces, joins or
+  takes from the selection.
+- New, Selection: Invert Selection, Select by Pitch, Select by Criteria (pitch, octave, step, length, velocity,
+  technique, keyswitch, rests), Select Odd/Even Beats, Select Alternating and Select with Offset.
+- New, Pitch: Remap to Scale, Remap Pitches (rules such as D>G or M3>P4, saved tables), Transpose Diatonically and
+  Transpose Selection.
+- New, Melodic: Invert Intervals, Reverse Pitch Only, Retrograde, Retrograde Inversion and Rotate Selection.
+- New, Harmony: Chord Builder (chord kinds, inversions, slash bass, voicings, chord name or Roman numeral above the
+  beat) and Harmonize (thirds, fourths, fifths, sixths, octaves, triads, seventh chords in the key).
+- New, Techniques: Chord to Arpeggio, Chord to Strum (brush, rhythm such as D-DU-UDU, string order), To Trill, Convert
+  to Tremolo and Slides.
+- New, Pitch Bend: Bend and Vibrato (curve shapes, depth, cycle, delay, saved presets) and Pitch Bend Ramp.
+- New, Velocity: Change Velocity, Set Velocity (also in the Details panel), Velocity Ramp and Compress/Expand Velocity.
+  New, Humanize: Humanize and Randomize (length, velocity, timing, pitch), with a Roll button for the seed.
+- New, Timing: Quantize, Apply Swing, Rhythmic Displacement, Half/Double Time and Map to Subdivision.
+- New, Note Length: Change Durations, Remove Overlap, Lengthen into Gaps, Close Gaps, Soloize and Split Notes.
+- New, Bars: Arrange into Bars and Fill with Rests. New, Repeat: Repeat Selected. New, Tracks: New Track and New Part
+  (the selection becomes a new track, or a new song).
+- New, Generate: Pattern Library (insert, save, rename, move and delete patterns; some come with ScoreShaper), Random
+  Pattern, Euclidean Pattern, Ostinato, Polymeter, Polyrhythm and Chord progression. The generators write into the
+  selected bars or a new track, and can save their settings to the library.
+- New, Instrument: Tuning (3 to 10 strings, saved tunings), Pitch Range (notes outside it are drawn red and an edit that
+  leaves notes outside it warns) and Keyswitch (technique maps for sample libraries).
+- New: a MIDI file opened in the Editor keeps its velocities, timing and note lengths, and a MIDI file made from a MIDI
+  file keeps them too. The tools above write exact values into a MIDI file and into a drag.
+- Changed: a new time signature on a bar with notes now lays the music into the new bars (cut and tied at the new bar
+  lines, bars added when it is longer) instead of leaving the bar too long. A bar that cannot be laid out again, for
+  example with a tuplet, keeps the red over-full mark.
+- Changed: the main window always opens maximized, on the screen it was last on; the size you had is kept for making it
+  smaller.
+- Good to know: a Guitar Pro file has no place for exact MIDI values. A Guitar Pro save rounds velocity to the nearest
+  dynamic, drops timing shifts and keyswitches, turns a longer sound into Let Ring and drops a shorter one, turns a
+  pitch wheel into the nearest bend or vibrato (a wheel that only goes down is dropped), turns swing into the bar's
+  nearest triplet-feel mark, and keeps a trill's mark and second note but not its speed. One warning names what was
+  rounded. Save a MIDI file to keep every value. In a MIDI file a pitch wheel bends all notes that sound together on the
+  track, and notes that continue a tie carry no values of their own.
+- Good to know: the tools keep small files next to settings.json: tool-settings.json, remap-tables.json,
+  bend-presets.json, pattern-library.json, tunings.json, track-ranges.json and keyswitch-maps.json.
+
 2.0.2 (2026-12-08)
 - Fixed: the Editor's menu bar menus (File, Edit, Note, Bar, Track, View and Play) open again; in 2.0.1 they showed a
   "ScoreShaper hit a problem" window instead of opening.
