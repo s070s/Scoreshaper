@@ -122,4 +122,43 @@ public class StrumPatternTests
         history.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    private static StrumCommand Ordered(string order, StrumDirection direction, string rhythm = "") =>
+        new(Items(0), new StrumSettings(direction, StrumSettings.MediumTicks, LetRingChoice.Leave, rhythm, order));
+
+    /// <summary>The MIDI timing offsets of the chord's notes, from the lowest note (E2) up.</summary>
+    private static List<int> Offsets(Beat beat) => [.. beat.Notes.OrderBy(note => note.RealValue).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
+
+    [Theory]
+    [InlineData("6 5 4 3 2 1", StrumDirection.Down, new[] { 0, 120, 240 })]
+    [InlineData("1 2 3 4 5 6", StrumDirection.Down, new[] { 240, 120, 0 })]
+    [InlineData("4 6 5", StrumDirection.Down, new[] { 120, 240, 0 })]
+    [InlineData("4 6 5", StrumDirection.Up, new[] { 120, 0, 240 })]
+    [InlineData("5", StrumDirection.Down, new[] { 120, 0, 240 })]
+    public void StringOrder_SetsWhichStringSoundsFirst_AnUpstrokePlaysItBackwards_AndUnlistedStringsFollowLowToHigh(string order, StrumDirection direction, int[] expectedOffsets)
+    {
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+
+        Assert.True(Ordered(order, direction).Apply(score).Success);
+
+        Assert.Equal(expectedOffsets, Offsets(BeatOf(score, 0)));
+        Assert.Equal(BrushType.None, BeatOf(score, 0).BrushType);
+    }
+
+    [Fact]
+    public void StringOrder_WorksInARhythm_IsCheckedInItsText_AndUndoRestoresTheOffsetsExactly()
+    {
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(Ordered("6 5 4", StrumDirection.Keep, "DU--")).Success);
+        Assert.Equal([0, 120, 240], Offsets(BeatOf(score, 0)));
+        Assert.Equal([240, 120, 0], Offsets(BeatOf(score, 1)));
+        Assert.Equal("", StrumRhythm.OrderProblem(""));
+        Assert.Equal("String order: type string numbers from 1 to 12, such as 6 5 4 3 2 1 (1 is the highest string).", StrumRhythm.OrderProblem("6 x"));
+
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }
