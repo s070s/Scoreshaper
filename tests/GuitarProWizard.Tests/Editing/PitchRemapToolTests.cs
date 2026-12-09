@@ -1,0 +1,100 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public sealed class PitchRemapToolTests : IDisposable
+{
+    // Standard tuning: E2 A2 D3 G3 in the first bar, then the same four notes backwards.
+    private const string FourNotes = "\\title \"R\" . :4 0.6 0.5 0.4 0.3 | 0.3 0.4 0.5 0.6 |";
+
+    private readonly TempFolder folder = new("remaptool");
+
+    public PitchRemapToolTests() => PitchRemapTool.Store = new RemapTableStore(folder.Path);
+
+    public void Dispose() => folder.Dispose();
+
+    private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.RemapPitches)!;
+
+    private static int[] PitchesOfBar(EditorScreen screen, int bar) =>
+        screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue).ToArray();
+
+    private static void SelectBar(EditorScreen screen, int bar) => screen.Selection.SelectBars(screen.Score, 0, 0, bar, bar);
+
+    private static ToolValues Values(string rules) => ToolValues.Defaults(Tool().Fields).With("rules", rules);
+
+    [Fact]
+    public void Dialog_EveryDefaultIsGood_AndABadRuleSaysWhy()
+    {
+        Assert.All(PitchRemapTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        Assert.NotEqual("", PitchRemapTool.Fields[0].Problem("D>"));
+        Assert.Equal("", PitchRemapTool.Fields[0].Problem(""));
+    }
+
+    [Fact]
+    public void Run_RemapsInOneUndoStep_ChainedRulesNeverMerge_AndUndoPutsTheNotesBack()
+    {
+        var screen = Open(FourNotes);
+        SelectBar(screen, 0);
+
+        Assert.Equal("2 notes change pitch.", Tool().Preview!(screen, Values("D3>G3, G3>A3")));
+        var result = Tool().Run(screen, Values("D3>G3, G3>A3"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([40, 45, 55, 57], PitchesOfBar(screen, 0));
+        Assert.Equal([55, 50, 45, 40], PitchesOfBar(screen, 1));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([40, 45, 50, 55], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void Tool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftR_OkRemapsAndCancelChangesNothing()
+    {
+        var screen = Open(FourNotes);
+        SelectBar(screen, 0);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("rules", "E2>F2"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Remap Pitches...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Pitch").Children!.Single(item => item.Label == "Remap Pitches...");
+
+        Assert.Equal("Ctrl+Shift+R", barLine.KeyText);
+        Assert.Equal(EditorAction.RemapPitches, EditorKeys.Find("R", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+R", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(), screen).Success);
+        Assert.Equal([40, 45, 50, 55], PitchesOfBar(screen, 0));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([41, 45, 50, 55], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SavedTable_SaveThenLoadThenRename_AndNamesTheBeatsItSkips()
+    {
+        var screen = Open(FourNotes);
+        SelectBar(screen, 0);
+        var save = Values("A2>B2").With("tableAction", "Save the rules as the table").With("tableName", "Up a step");
+        Assert.True(Tool().Run(screen, save).Success);
+        Assert.Equal("A2>B2", PitchRemapTool.Store.Find("Up a step"));
+
+        var load = Values("").With("tableAction", "Load the saved table").With("tableName", "up a step");
+        Assert.Contains("Saved tables: Up a step.", Tool().Preview!(screen, load));
+        Assert.Equal("There is no saved table called Nope.", Tool().Run(screen, load.With("tableName", "Nope")).Message);
+
+        Assert.True(Tool().Run(screen, Values("").With("tableAction", "Rename the table").With("tableName", "Up a step").With("newName", "Step")).Success);
+        Assert.Equal(["Step"], PitchRemapTool.Store.Names);
+
+        // D2 is below the lowest string: the only beat that would change is skipped and named.
+        var skipped = Tool().Run(screen, Values("E2>D2"));
+        Assert.False(skipped.Success);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", skipped.Message);
+    }
+}

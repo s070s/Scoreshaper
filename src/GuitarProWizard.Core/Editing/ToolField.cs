@@ -17,13 +17,16 @@ public enum ToolFieldKind
 
     /// <summary>A note name such as E3 or C#4 (a text box); middle C is C4.</summary>
     Pitch,
+
+    /// <summary>Free text (a text box); the field's own check says whether it is good.</summary>
+    Text,
 }
 
 /// <summary>
 /// One setting of a tool, shown as one row of the tool dialog. Every value is kept as text (<see cref="ToolValues"/>), so the same
 /// settings can be remembered, shown and replayed. Make one with <see cref="Number"/>, <see cref="Choice"/> or <see cref="Toggle"/>.
 /// </summary>
-public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, string Default, int Min = 0, int Max = 0, IReadOnlyList<string>? Choices = null)
+public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, string Default, int Min = 0, int Max = 0, IReadOnlyList<string>? Choices = null, Func<string, string>? Check = null)
 {
     private const string On = "true";
     private const string Off = "false";
@@ -40,6 +43,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Pitch(string key, string label, string defaultName) =>
         new(key, label, ToolFieldKind.Pitch, defaultName);
 
+    public static ToolField Text(string key, string label, string defaultText, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.Text, defaultText, Check: check);
+
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch
     {
@@ -48,6 +54,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: type a note name such as E3 or C#4.",
+        ToolFieldKind.Text => Check?.Invoke(text) ?? "",
         _ => "",
     };
 

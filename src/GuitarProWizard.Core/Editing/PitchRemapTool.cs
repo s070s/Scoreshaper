@@ -1,0 +1,116 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Remap Pitches tool: the selected notes get new pitches from a table of rules (<see cref="PitchRemap"/>,
+/// <see cref="RemapPitchesCommand"/>). The rules are typed as text ("D>G, D2>G2, M3>P4") or come from a table saved under a name
+/// (<see cref="RemapTableStore"/>). The table action says what the name is for: nothing, load that table, save the typed rules under it, or
+/// rename it (the notes are not changed by a rename).
+/// </summary>
+public static class PitchRemapTool
+{
+    private const string RulesKey = "rules";
+    private const string ActionKey = "tableAction";
+    private const string NameKey = "tableName";
+    private const string NewNameKey = "newName";
+    private const string UseRules = "Use the rules";
+    private const string LoadTable = "Load the saved table";
+    private const string SaveTable = "Save the rules as the table";
+    private const string RenameTable = "Rename the table";
+
+    private static RemapTableStore? store;
+
+    /// <summary>The saved tables. Tests give it a folder of their own.</summary>
+    public static RemapTableStore Store
+    {
+        get => store ??= new RemapTableStore();
+        set => store = value;
+    }
+
+    /// <summary>The settings of the Remap Pitches tool dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Text(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "D>G", CheckRules),
+        ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable),
+        ToolField.Text(NameKey, "Table name", ""),
+        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+    ];
+
+    /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        string action = values.Text(ActionKey);
+        string name = values.Text(NameKey);
+        if (action == RenameTable)
+        {
+            string problem = Store.Rename(name, values.Text(NewNameKey));
+            return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+        }
+
+        var (table, error) = ReadTable(values);
+        if (table is null)
+        {
+            return EditResult.Refused(error);
+        }
+
+        if (action == SaveTable)
+        {
+            string problem = Store.Save(name, table.Text);
+            if (problem.Length > 0)
+            {
+                return EditResult.Refused(problem);
+            }
+        }
+
+        return screen.Apply(new RemapPitchesCommand(screen.Selection.Items, table));
+    }
+
+    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs), and the saved tables.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        string tables = Store.Names.Count == 0 ? "" : $" Saved tables: {string.Join(", ", Store.Names)}.";
+        if (values.Text(ActionKey) == RenameTable)
+        {
+            return $"Renames the table {values.Text(NameKey)} to {values.Text(NewNameKey)}.{tables}";
+        }
+
+        var (table, error) = ReadTable(values);
+        if (table is null)
+        {
+            return error + tables;
+        }
+
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        int changing = notesByBeat.Sum(entry => RemapPitchesCommand.PitchesOf(table, entry.Key, entry.Value).Where((pitch, index) => pitch != (int)entry.Value[index].RealValue).Count());
+        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.{tables}";
+    }
+
+    /// <summary>The typed rules, or the saved table of the name when the action is to load it.</summary>
+    private static (PitchRemap? Table, string Error) ReadTable(ToolValues values)
+    {
+        string rules = values.Text(RulesKey);
+        if (values.Text(ActionKey) == LoadTable)
+        {
+            string name = values.Text(NameKey);
+            rules = Store.Find(name) ?? "";
+            if (rules.Length == 0)
+            {
+                return (null, $"There is no saved table called {name}.");
+            }
+        }
+
+        return PitchRemap.TryParse(rules, out var table, out string error) ? (table, "") : (null, error);
+    }
+
+    /// <summary>An empty text passes (a loaded table needs no rules); the run says when rules are missing.</summary>
+    private static string CheckRules(string text) =>
+        text.Trim().Length == 0 || PitchRemap.TryParse(text, out _, out string error) ? "" : error;
+}

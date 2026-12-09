@@ -129,5 +129,13 @@ public static class EditorTools
         {
             Fields = ScaleRemapTool.Fields,
             Preview = ScaleRemapTool.Preview,
+        })
+        // Remap Pitches: the selected notes get new pitches from a table of rules (pitch class, pitch with octave, interval), all from the original pitches; a note that lands on a same-pitch note stays separate (another string, else voice 2); a beat with no playable place is skipped and named in the message. Tables can be saved and reused. One undo step.
+        .Register(new EditorTool("remap-pitches", "Remap Pitches", "Pitch",
+            Key(EditorAction.RemapPitches, "R", true, true, "Remap the notes' pitches by a table of rules"),
+            PitchRemapTool.Run)
+        {
+            Fields = PitchRemapTool.Fields,
+            Preview = PitchRemapTool.Preview,
         });
 }

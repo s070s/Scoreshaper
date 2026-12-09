@@ -148,9 +148,11 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
 
     protected override string NothingChangesSentence => "No selected note changes with this table.";
 
-    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes)
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) => PitchesOf(table, beat, notes);
+
+    /// <summary>The new pitch of each of these notes of the beat (same order), from the original pitches. The interval is measured on the whole beat, so a chord moves as one.</summary>
+    internal static IReadOnlyList<int> PitchesOf(PitchRemap table, Beat beat, IReadOnlyList<Note> notes)
     {
-        // The interval is measured on the whole beat, so a chord moves as one.
         var original = beat.Notes.Select(note => (int)note.RealValue).ToList();
         var before = BarRules.BeatBefore(beat);
         int? lowestBefore = before is { Notes.Count: > 0 } ? before.Notes.Min(note => (int)note.RealValue) : null;
