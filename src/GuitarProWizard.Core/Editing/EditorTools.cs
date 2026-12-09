@@ -411,5 +411,14 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = TuningTool.Fields,
             Preview = TuningTool.Preview,
+        })
+        // Pitch Range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
+        .Register(new EditorTool("pitch-range", "Pitch Range", TuningTool.Group,
+            Key(EditorAction.PitchRange, "F8", true, false, "Set the lowest and highest note of the track"),
+            PitchRangeTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PitchRangeTool.Fields,
+            Preview = PitchRangeTool.Preview,
         });
 }

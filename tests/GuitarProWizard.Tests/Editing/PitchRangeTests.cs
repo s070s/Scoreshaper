@@ -94,4 +94,51 @@ public sealed class PitchRangeTests : IDisposable
         Assert.Equal("", Saver().Save(screen.Score, path));
         Assert.Null(TrackRanges.Custom(Open(Reread(path), path).Score.Tracks[0]));
     }
+
+    [Fact]
+    public void Tool_IsInTheInstrumentMenusWithCtrlF8_OkSetsTheRangeCancelChangesNothing_AndOneUndoStepTakesItBack()
+    {
+        var screen = Open(Song());
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("low", "A2").With("high", "E5"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Pitch Range...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Instrument").Children!.Single(item => item.Label == "Pitch Range...");
+
+        Assert.Equal("Ctrl+F8", barLine.KeyText);
+        Assert.Equal(EditorAction.PitchRange, EditorKeys.Find("F8", true, false)!.Action);
+        Assert.Equal("Ctrl+F8", line.Shortcut);
+        Assert.True(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true)));
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(EditorTools.Registry.ForAction(EditorAction.PitchRange)!, screen).Success);
+        Assert.Null(TrackRanges.Custom(screen.Score.Tracks[0]));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(new PitchRange(45, 76), TrackRanges.Custom(screen.Score.Tracks[0]));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Null(TrackRanges.Custom(screen.Score.Tracks[0]));
+    }
+
+    [Fact]
+    public void Tool_PreviewCountsTheNotesOutside_TheDefaultActionClearsTheRange_AndALowAboveTheHighIsRefused()
+    {
+        var screen = Open(Song());
+        var tool = EditorTools.Registry.ForAction(EditorAction.PitchRange)!;
+        var values = ToolValues.Defaults(tool.Fields).With("low", "A2").With("high", "C3");
+
+        Assert.Equal("Guitar: A2 to C3. 4 notes are outside it (drawn red).", tool.Preview!(screen, values));
+        Assert.True(tool.Run(screen, values).Success);
+        Assert.Equal(new PitchRange(45, 48), TrackRanges.Custom(screen.Score.Tracks[0]));
+
+        Assert.True(tool.Run(screen, values.With("rangeAction", "Use the instrument's default")).Success);
+        Assert.Null(TrackRanges.Custom(screen.Score.Tracks[0]));
+
+        var refused = tool.Run(screen, values.With("low", "E5").With("high", "E2"));
+        Assert.False(refused.Success);
+        Assert.StartsWith("The lowest note must not be above the highest", refused.Message);
+    }
 }
