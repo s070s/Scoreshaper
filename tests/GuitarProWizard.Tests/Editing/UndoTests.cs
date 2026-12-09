@@ -145,6 +145,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), true, 250, true)),
         On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new RemoveOverlapCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList()), SetUpLongSound),
         On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new LengthenIntoGapsCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new CloseGapsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList())),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
