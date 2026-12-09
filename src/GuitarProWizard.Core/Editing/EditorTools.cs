@@ -390,5 +390,9 @@ public static class EditorTools
         {
             Fields = SplitNotesTool.Fields,
             Preview = SplitNotesTool.Preview,
-        });
+        })
+        // Arrange into Bars: the music of the selected bars (each voice of each selected track, from its first beat to its last note) is laid out again in the bars as they are now, so bar lines fall where the time signatures say; a note over a new bar line is cut and tied, the order, the length and the rests between notes stay, bars with the last selected bar's time signature are added after it when the music is longer (in every track); tuplets, grace notes and a tie out of the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("arrange-bars", "Arrange into Bars", BarTools.Group,
+            Key(EditorAction.ArrangeBars, "F12", false, true, "Lay the music out in the bars again"),
+            (screen, _) => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items))));
 }

@@ -562,6 +562,7 @@ program uses.
 | `Shift+F6` | Delete the rests and pull the music earlier |
 | `Shift+F7` | Keep one note where notes sound together |
 | `Shift+F11` | Cut the notes into shorter notes |
+| `Shift+F12` | Lay the music out in the bars again |
 
 <!-- keys:end -->
 
