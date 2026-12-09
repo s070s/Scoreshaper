@@ -345,5 +345,14 @@ public static class EditorTools
         {
             Fields = MapSubdivisionTool.Fields,
             Preview = MapSubdivisionTool.Preview,
+        })
+        // Pattern Library: insert a saved note pattern (melodic or drums) at the selection, written note by note and moved into the song key or a chosen key degree by degree (drum patterns stay as they are; a note the track cannot play is left out and named); save the selected notes as a pattern in a folder; rename, move or delete a pattern; the preview lists the patterns that match the search. ScoreShaper's own patterns can be inserted but not changed. Only an insert changes the song: one undo step.
+        .Register(new EditorTool("pattern-library", "Pattern Library", PatternLibraryTool.Group,
+            Key(EditorAction.PatternLibrary, "F9", true, true, "Insert or save a pattern from the library"),
+            PatternLibraryTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PatternLibraryTool.Fields,
+            Preview = PatternLibraryTool.Preview,
         });
 }

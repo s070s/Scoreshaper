@@ -555,6 +555,7 @@ program uses.
 | `Ctrl+Shift+F8` | Fade the bend from one amount to another |
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
+| `Ctrl+Shift+F9` | Insert or save a pattern from the library |
 
 <!-- keys:end -->
 
