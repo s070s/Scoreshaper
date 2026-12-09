@@ -1,4 +1,5 @@
 using System.Globalization;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -33,6 +34,9 @@ public sealed class ToolValues
     public string Text(string key) => texts.TryGetValue(key, out string? text) ? text : "";
 
     public int Int(string key) => int.TryParse(Text(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : 0;
+
+    /// <summary>The MIDI pitch of a note-name setting such as E3 (0 for a text that is no note name, which a checked value never is).</summary>
+    public int Pitch(string key) => NoteNames.TryParse(Text(key), out int pitch) ? pitch : 0;
 
     public bool Flag(string key) => Text(key) == ToolField.ToggleText(true);
 
