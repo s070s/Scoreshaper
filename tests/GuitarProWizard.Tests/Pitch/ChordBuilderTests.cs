@@ -84,4 +84,64 @@ public sealed class ChordBuilderTests
         Assert.Equal("This chord has 3 notes, so the inversion can be 0 to 2.", (Spec("Major") with { Inversion = 3 }).Problem());
         Assert.Equal("A chord needs at least two notes: leave fewer tones out.", (Spec("Major") with { OmitThird = true, OmitFifth = true }).Problem());
     }
+
+    private static IReadOnlyList<int>? Pitches(ChordSpec spec, int octaveShift = 0) => ChordVoicings.Pitches(spec, octaveShift);
+
+    [Fact]
+    public void Voicings_OfCMajorAndCMajor7_AreTheExpectedPitchesNoteByNote()
+    {
+        // The root is C3 = 48 (middle C is C4 = 60).
+        var triad = Spec("Major");
+        Assert.Equal([48, 52, 55], Pitches(triad with { Voicing = ChordVoicing.Close }));
+        Assert.Equal([48, 55, 64], Pitches(triad with { Voicing = ChordVoicing.Open }));
+        Assert.Equal([40, 48, 55], Pitches(triad with { Voicing = ChordVoicing.Drop2 }));
+        Assert.Null(Pitches(triad with { Voicing = ChordVoicing.Drop3 }));
+
+        var seventh = Spec("Major 7");
+        Assert.Equal([48, 52, 55, 59], Pitches(seventh));
+        Assert.Equal([48, 55, 59, 64], Pitches(seventh with { Voicing = ChordVoicing.Open }));
+        Assert.Equal([43, 48, 52, 59], Pitches(seventh with { Voicing = ChordVoicing.Drop2 }));
+        Assert.Equal([40, 48, 55, 59], Pitches(seventh with { Voicing = ChordVoicing.Drop3 }));
+    }
+
+    [Fact]
+    public void Inversions_PutTheNextToneLowest_AndKeepTheChordWithinTheOctaveAboveIt()
+    {
+        var triad = Spec("Major");
+        Assert.Equal([52, 55, 60], Pitches(triad with { Inversion = 1 }));
+        Assert.Equal([55, 60, 64], Pitches(triad with { Inversion = 2 }));
+        Assert.Null(Pitches(triad with { Inversion = 3 }));
+
+        // The third inversion of C7 has the B-flat lowest: A#2 C3 E3 G3 close above it is 58 60 64 67.
+        Assert.Equal([58, 60, 64, 67], Pitches(Spec("Dominant 7") with { Inversion = 3 }));
+    }
+
+    [Fact]
+    public void SlashBass_AddsItsNoteBelowTheChord_AndAnInversionBassAddsNothing()
+    {
+        // C/G: the G goes below the C (G2 = 43); C/E with the bass E is the same notes as first inversion plus an E below.
+        Assert.Equal([43, 48, 52, 55], Pitches(Spec("Major") with { Bass = 7 }));
+        Assert.Equal([40, 48, 52, 55], Pitches(Spec("Major") with { Bass = 4 }));
+        Assert.Equal([48, 52, 55], Pitches(Spec("Major") with { Bass = 0 }));
+        Assert.Equal([44, 52, 55, 60], Pitches(Spec("Major") with { Bass = 8, Inversion = 1 }));
+        Assert.Equal(7, ChordVoicings.BassClass(Spec("Major") with { Bass = 7 }));
+        Assert.Equal(4, ChordVoicings.BassClass(Spec("Major") with { Inversion = 1 }));
+        Assert.Equal(0, ChordVoicings.BassClass(Spec("Major")));
+    }
+
+    [Fact]
+    public void Voicings_MoveByOctaves_AndAreNullOutsideThePitchRange_OrForTheGuitarShape()
+    {
+        Assert.Equal([60, 64, 67], Pitches(Spec("Major"), 1));
+        Assert.Equal([36, 40, 43], Pitches(Spec("Major"), -1));
+        Assert.Null(Pitches(Spec("Major") with { RootOctave = 10 }));
+        Assert.Null(Pitches(Spec("Major") with { Voicing = ChordVoicing.GuitarShape }));
+    }
+
+    [Fact]
+    public void Voicings_OfANinthChord_PutTheNinthWithinTheOctave()
+    {
+        // C9 close: C D E G Bb above the C: 48 50 52 55 58.
+        Assert.Equal([48, 50, 52, 55, 58], Pitches(Spec("Dominant 9")));
+    }
 }
