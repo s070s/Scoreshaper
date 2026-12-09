@@ -86,6 +86,13 @@ public static class Dialogs
         return window.ShowDialog() == true;
     }
 
+    /// <summary>The tool dialog of a score tool: the settings the musician chose with OK, or null for Cancel (ToolRunner asks through here).</summary>
+    public static ToolValues? AskTool(ToolRequest request)
+    {
+        var window = new ToolDialog(request) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Chosen : null;
+    }
+
     /// <summary>"Replace your settings with ...?" with the buttons "Save mine first", "Replace" and "Cancel" ("Cancel" is the default).</summary>
     public static ReplaceChoice AskReplaceSettings(string presetName)
     {

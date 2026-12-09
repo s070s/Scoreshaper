@@ -1,0 +1,73 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class ToolSettingsStoreTests
+{
+    private static readonly IReadOnlyList<ToolField> Fields =
+    [
+        ToolField.Number("steps", "Semitones", 2, 1, 24),
+        ToolField.Choice("way", "Direction", "Up", "Up", "Down"),
+        ToolField.Toggle("keep", "Keep rhythm", true),
+    ];
+
+    private static EditorTool SampleTool(string id) =>
+        new(id, "Sample", "Test", new EditorKey("F5", false, false, EditorAction.Rest, "Tools", "Sample"), (_, _) => EditResult.Done([])) { Fields = Fields };
+
+    [Fact]
+    public void Load_ToolNeverUsed_GivesTheFieldDefaults()
+    {
+        using var folder = new TempFolder("tools");
+
+        var values = new ToolSettingsStore(folder.Path).Load(SampleTool("sample"));
+
+        Assert.Equal(2, values.Int("steps"));
+        Assert.Equal("Up", values.Text("way"));
+        Assert.True(values.Flag("keep"));
+    }
+
+    [Fact]
+    public void SaveThenLoad_RestoresTheValuesPerTool_AlsoInANewStore()
+    {
+        using var folder = new TempFolder("tools");
+        var store = new ToolSettingsStore(folder.Path);
+        store.Save("sample", ToolValues.Defaults(Fields).With("steps", "7").With("way", "Down").With("keep", "false"));
+
+        var again = new ToolSettingsStore(folder.Path);
+
+        var sample = again.Load(SampleTool("sample"));
+        Assert.Equal(7, sample.Int("steps"));
+        Assert.Equal("Down", sample.Text("way"));
+        Assert.False(sample.Flag("keep"));
+        Assert.Equal(2, again.Load(SampleTool("other")).Int("steps"));
+    }
+
+    [Fact]
+    public void Load_SavedValueThatNoLongerFits_GetsItsDefault_AndDamagedFileGivesDefaults()
+    {
+        using var folder = new TempFolder("tools");
+        new ToolSettingsStore(folder.Path).Save("sample", ToolValues.Defaults(Fields).With("steps", "99").With("way", "Sideways"));
+
+        var values = new ToolSettingsStore(folder.Path).Load(SampleTool("sample"));
+        File.WriteAllText(Path.Combine(folder.Path, "tool-settings.json"), "{ not json");
+        var fromDamaged = new ToolSettingsStore(folder.Path).Load(SampleTool("sample"));
+
+        Assert.Equal(2, values.Int("steps"));
+        Assert.Equal("Up", values.Text("way"));
+        Assert.Equal(2, fromDamaged.Int("steps"));
+    }
+
+    [Theory]
+    [InlineData("steps", "0", false)]
+    [InlineData("steps", "24", true)]
+    [InlineData("steps", "two", false)]
+    [InlineData("way", "Down", true)]
+    [InlineData("way", "Left", false)]
+    [InlineData("keep", "maybe", false)]
+    public void Field_Problem_SaysWhenATextDoesNotSuit(string key, string text, bool isGood)
+    {
+        var field = Fields.Single(candidate => candidate.Key == key);
+
+        Assert.Equal(isGood, field.Problem(text).Length == 0);
+    }
+}

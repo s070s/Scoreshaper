@@ -1,0 +1,48 @@
+using System.Globalization;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings of one tool run: a text for each <see cref="ToolField"/> key. A tool reads them with <see cref="Int"/>, <see cref="Text"/> and
+/// <see cref="Flag"/>; every value was checked against its field before the tool runs, so these reads cannot fail.
+/// </summary>
+public sealed class ToolValues
+{
+    private readonly Dictionary<string, string> texts;
+
+    public ToolValues(IReadOnlyDictionary<string, string>? texts = null) => this.texts = new Dictionary<string, string>(texts ?? new Dictionary<string, string>());
+
+    /// <summary>The default of every field.</summary>
+    public static ToolValues Defaults(IEnumerable<ToolField> fields) => new(fields.ToDictionary(field => field.Key, field => field.Default));
+
+    /// <summary>These saved texts where they still suit the fields (a field that is new, or whose saved text no longer fits, gets its default); keys no field knows are dropped.</summary>
+    public static ToolValues Merge(IEnumerable<ToolField> fields, IReadOnlyDictionary<string, string>? saved)
+    {
+        var merged = new Dictionary<string, string>();
+        foreach (var field in fields)
+        {
+            bool isSavedGood = saved is not null && saved.TryGetValue(field.Key, out string? text) && field.Problem(text).Length == 0;
+            merged[field.Key] = isSavedGood ? saved![field.Key] : field.Default;
+        }
+
+        return new ToolValues(merged);
+    }
+
+    public IReadOnlyDictionary<string, string> Texts => texts;
+
+    public string Text(string key) => texts.TryGetValue(key, out string? text) ? text : "";
+
+    public int Int(string key) => int.TryParse(Text(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : 0;
+
+    public bool Flag(string key) => Text(key) == ToolField.ToggleText(true);
+
+    public ToolValues With(string key, string text)
+    {
+        var copy = new ToolValues(texts);
+        copy.texts[key] = text;
+        return copy;
+    }
+
+    /// <summary>The first plain sentence of a field whose text does not suit it, or "" when all do.</summary>
+    public string Problem(IEnumerable<ToolField> fields) => fields.Select(field => field.Problem(Text(field.Key))).FirstOrDefault(problem => problem.Length > 0) ?? "";
+}

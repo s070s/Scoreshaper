@@ -1,0 +1,48 @@
+using System.Globalization;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What kind of control a tool setting has in the tool dialog.</summary>
+public enum ToolFieldKind
+{
+    /// <summary>A whole number between Min and Max (a text box).</summary>
+    Number,
+
+    /// <summary>One of a list of words (a drop-down).</summary>
+    Choice,
+
+    /// <summary>On or off (a check box).</summary>
+    Toggle,
+}
+
+/// <summary>
+/// One setting of a tool, shown as one row of the tool dialog. Every value is kept as text (<see cref="ToolValues"/>), so the same
+/// settings can be remembered, shown and replayed. Make one with <see cref="Number"/>, <see cref="Choice"/> or <see cref="Toggle"/>.
+/// </summary>
+public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, string Default, int Min = 0, int Max = 0, IReadOnlyList<string>? Choices = null)
+{
+    private const string On = "true";
+    private const string Off = "false";
+
+    public static ToolField Number(string key, string label, int defaultValue, int min, int max) =>
+        new(key, label, ToolFieldKind.Number, defaultValue.ToString(CultureInfo.InvariantCulture), min, max);
+
+    public static ToolField Choice(string key, string label, string defaultChoice, params string[] choices) =>
+        new(key, label, ToolFieldKind.Choice, defaultChoice, Choices: choices);
+
+    public static ToolField Toggle(string key, string label, bool defaultValue) =>
+        new(key, label, ToolFieldKind.Toggle, defaultValue ? On : Off);
+
+    /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
+    public string Problem(string text) => Kind switch
+    {
+        ToolFieldKind.Number when !int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < Min || number > Max =>
+            $"{Label}: type a whole number from {Min} to {Max}.",
+        ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
+        ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
+        _ => "",
+    };
+
+    /// <summary>The text of a toggle's state, as <see cref="ToolValues"/> keeps it.</summary>
+    public static string ToggleText(bool isOn) => isOn ? On : Off;
+}
