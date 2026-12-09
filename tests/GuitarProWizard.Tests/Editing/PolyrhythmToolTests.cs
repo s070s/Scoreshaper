@@ -75,6 +75,55 @@ public class PolyrhythmToolTests
     }
 
     [Fact]
+    public void TwoVoices_KeepBothLinesInOneTrack_LineAInTheFirstVoiceAndLineBInTheSecond_AndUndoRestoresTheFile()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = PolyrhythmTool.Run(screen, Values(("lines", "Both lines: two voices of the track")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(screen.Score.Tracks);
+        Assert.Equal(Notes(12, 8, "3:2", 320, LowE), Bar(screen, 0, 0));
+        Assert.Equal(Notes(8, 8, "1:1", 480, HighB), Bar(screen, 0, 0, 1));
+        Assert.Equal([(960, 40), (960, 42), (960, 43), (960, 45)], Bar(screen, 0, 1).Select(beat => (beat.Ticks, beat.Pitch)));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars, bar => Assert.Single(bar.Voices));
+    }
+
+    [Fact]
+    public void TwoVoices_SurviveAGuitarProSave_WithTheirTuplets()
+    {
+        var screen = Open();
+        Assert.True(PolyrhythmTool.Run(screen, Values(("lines", "Both lines: two voices of the track"))).Success);
+
+        var reopened = TestSongs.RoundTrip(screen.Score);
+
+        var bar = reopened.Tracks[0].Staves[0].Bars[0];
+        Assert.Equal(12, bar.Voices[0].Beats.Count(beat => beat.TupletNumerator == 3));
+        Assert.Equal(8, bar.Voices[1].Beats.Count(beat => beat.Notes.Count > 0));
+    }
+
+    [Fact]
+    public void TwoTracks_WriteLineAInTheSelectedBars_AndLineBOnANewTrack_AndUndoRestoresTheFile()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = PolyrhythmTool.Run(screen, Values(("lines", "Both lines: line B on a new track")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.Equal(Notes(12, 8, "3:2", 320, LowE), Bar(screen, 0, 0));
+        Assert.Equal(Notes(8, 8, "1:1", 480, HighB), Bar(screen, 1, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void Drums_WriteTheDrumSoundOfTheLine()
     {
         var screen = Open(Drums);
@@ -108,6 +157,34 @@ public class PolyrhythmToolTests
         var beats = reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.Equal(20, beats.Count);
         Assert.All(beats, beat => Assert.Equal((5, 4, Duration.Sixteenth), ((int)beat.TupletNumerator, (int)beat.TupletDenominator, beat.Duration)));
+    }
+
+    [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlF3_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("polyrhythmtoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForAction(EditorAction.Polyrhythm)!;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Polyrhythm...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == PolyrhythmTool.Group).Children!.Single(item => item.Label == "Polyrhythm...");
+
+        Assert.Equal("Ctrl+F3", barLine.KeyText);
+        Assert.Equal(EditorAction.Polyrhythm, EditorKeys.Find("F3", true, false)!.Action);
+        Assert.Equal("Ctrl+F3", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(tool, screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(Notes(12, 8, "3:2", 320, LowE), Bar(screen, 0, 0));
     }
 
     [Fact]

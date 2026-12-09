@@ -1,0 +1,173 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Chord progression tool: a typed progression (Roman numerals in a key and scale, or chord names; <see cref="ChordProgression"/>)
+/// is written over the selected bars (their music is replaced): <c>perBar</c> chords share each bar equally and repeat from the start of the typed list as the
+/// bars need; each chord fills its time with one held chord, a chord on every beat or on every half beat. The chords use the Chord Builder's voicing and octave,
+/// and the chord name (or its Roman numeral) is written above the chord's first beat (<see cref="ProgressionCommand"/>).
+/// </summary>
+public static class ProgressionTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
+    internal const string ToolName = "Chord progression";
+
+    private const string LibraryFolder = "Chord progressions";
+    private const string ChordsKey = "chords";
+    private const string ScaleKey = "scale";
+    private const string RootKey = "root";
+    private const string CustomKey = "custom";
+    private const string PerBarKey = "perBar";
+    private const string RhythmKey = "rhythm";
+    private const string VoicingKey = "voicing";
+    private const string OctaveKey = "octave";
+    private const string LabelKey = "label";
+    private const string Held = "Held";
+    private const string EachBeat = "Each beat";
+    private const string EachHalfBeat = "Each half beat";
+    private const int BeatTicks = 960;
+    private const int HalfBeatTicks = 480;
+    private const int MostChordsPerBar = 8;
+    private const int HighestOctave = 8;
+    private const string DefaultProgression = "I-vi-IV-V";
+
+    /// <summary>The settings of the Chord progression dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Text(ChordsKey, "Chords (Roman numerals such as I-vi-IV-V, or names such as Am F C G)", DefaultProgression, ChordProgression.TypedProblem),
+        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
+        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.Number(PerBarKey, "Chords per bar", 1, 1, MostChordsPerBar),
+        ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat),
+        ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]),
+        ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
+        ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel),
+        .. ToolLibrary.Fields,
+    ];
+
+    /// <summary>The settings a saved progression holds: everything.</summary>
+    private static readonly string[] SettingKeys = [ChordsKey, ScaleKey, RootKey, CustomKey, PerBarKey, RhythmKey, VoicingKey, OctaveKey, LabelKey];
+
+    /// <summary>
+    /// Writes the progression over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved to
+    /// the Pattern Library first. A success message names the chords that could not be played.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
+        if (plan is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var result = screen.Apply(new ProgressionCommand(plan.Value.Rhythm, plan.Value.Span.Start, plan.Value.Slots));
+        return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
+    }
+
+    /// <summary>The sentence under the settings: the chords in the order they are written and over how many bars.</summary>
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
+        if (plan is null)
+        {
+            return problem;
+        }
+
+        int bars = plan.Value.Span.BarTicks.Count;
+        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, false)));
+        return $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
+    }
+
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    {
+        var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
+        if (span is null)
+        {
+            return null;
+        }
+
+        if (!span.Staff.IsStringed)
+        {
+            problem = "A chord progression goes into a track with strings: select its bars.";
+            return null;
+        }
+
+        var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
+        var chords = ChordProgression.Parse(values.Text(ChordsKey), key, out problem);
+        if (chords is null)
+        {
+            return null;
+        }
+
+        var voicing = Array.Find(ChordBuilderTool.Voicings, entry => entry.Words == values.Text(VoicingKey)).Voicing;
+        var specs = chords.Select(chord => chord with { Voicing = voicing, RootOctave = values.Int(OctaveKey) }).ToList();
+        return Slots(screen, span, key, specs, values, out problem);
+    }
+
+    /// <summary>The rhythm of the progression and a slot for each chord that can be played; a chord the track cannot play stays a rest and is named.</summary>
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, string Notes)? Slots(
+        EditorScreen screen, GeneratorSpan span, ScaleChoice key, List<ChordSpec> specs, ToolValues values, out string problem)
+    {
+        int perBar = values.Int(PerBarKey);
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        var steps = new List<PatternStep>();
+        var slots = new List<ProgressionSlot>();
+        var unplayable = new List<string>();
+        int barStart = 0;
+        for (int bar = 0; bar < span.BarTicks.Count; bar++)
+        {
+            int slotTicks = span.BarTicks[bar] / perBar;
+            int stepTicks = StepTicks(values.Text(RhythmKey), slotTicks);
+            if (span.BarTicks[bar] % perBar != 0 || !IsWritten(slotTicks) || slotTicks % stepTicks != 0 || !IsWritten(stepTicks))
+            {
+                problem = $"Bar {span.Start.Bar + bar + 1} cannot be shared by {perBar} chords of a written length: change the chords per bar or the rhythm.";
+                return null;
+            }
+
+            for (int slot = 0; slot < perBar; slot++)
+            {
+                var spec = specs[(bar * perBar + slot) % specs.Count];
+                int slotStart = barStart + slot * slotTicks;
+                var places = ChordPlacement.Place(span.Staff, spec, 0);
+                if (places is null)
+                {
+                    unplayable.Add($"{ChordLabel.Name(spec, useFlats)} (bar {span.Start.Bar + bar + 1})");
+                    continue;
+                }
+
+                var starts = Enumerable.Range(0, slotTicks / stepTicks).Select(index => slotStart + index * stepTicks).ToList();
+                steps.AddRange(starts.Select(start => new PatternStep(start, stepTicks, [places.Min(place => place.Pitch)])));
+                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, key, useFlats), starts));
+            }
+
+            barStart += span.BarTicks[bar];
+        }
+
+        problem = steps.Count == 0 ? "None of the chords can be played on this track." : "";
+        string notes = unplayable.Count == 0 ? "" : $"Left out, because this track cannot play them: {string.Join(", ", unplayable)}.";
+        return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, notes);
+    }
+
+    private static int StepTicks(string rhythm, int slotTicks)
+    {
+        int stepTicks = rhythm switch { EachBeat => BeatTicks, EachHalfBeat => HalfBeatTicks, _ => slotTicks };
+        return Math.Min(stepTicks, slotTicks);
+    }
+
+    private static bool IsWritten(int ticks) => ticks > 0 && BeatChunker.RestPieces(ticks) is [var single] && single.Ticks == ticks;
+
+    private static string Label(string choice, ChordSpec spec, ScaleChoice key, bool useFlats) => choice switch
+    {
+        ChordBuilderTool.NameLabel => ChordLabel.Name(spec, useFlats),
+        ChordBuilderTool.RomanLabel => ChordLabel.Roman(spec, key.Root, useFlats),
+        _ => "",
+    };
+}

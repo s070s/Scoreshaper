@@ -149,6 +149,9 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new MapSubdivisionCommand([Beat(0, 0), Beat(0, 2)], "1/16")),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), true)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new AddSecondVoiceCommand(Beat(0, 0), 1)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
+            new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), false, 480, false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), true, 250, true)),
         On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new RemoveOverlapCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList()), SetUpLongSound),

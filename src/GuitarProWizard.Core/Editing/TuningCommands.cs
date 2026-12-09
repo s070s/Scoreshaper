@@ -24,6 +24,8 @@ public static class TuningPitches
 public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep) : IEditCommand
 {
     private const int HighestCapo = 12;
+    private const int MostPlacesListed = 8;
+    private const string KeepFretsQuestion = "Keep the frets instead?";
 
     private BeatSnapshot? snapshot;
     private Tuning? oldTuning;
@@ -125,11 +127,21 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         return unchanged ? "The tuning and the capo are already like this." : "";
     }
 
-    /// <summary>Keep frets: a note must still have its string (the sentence counts strings as Guitar Pro shows them, 1 = highest).</summary>
+    /// <summary>Keep frets: a note must still have its string (the sentence counts strings as Guitar Pro shows them, 1 = highest) and lists every note that does not.</summary>
     private string CheckStrings(Staff staff)
     {
-        var note = AllNotes(staff).FirstOrDefault(note => note.String > lowToHigh.Count);
-        return note is null ? "" : $"Bar {note.Beat.Voice.Bar.Index + 1}: a note is on string {StaffPitch.Label(staff, (int)note.String)}, which the new tuning does not have.";
+        var lost = AllNotes(staff).Where(note => note.String > lowToHigh.Count).ToList();
+        return lost.Count == 0 ? "" : $"{Count(lost.Count, "note is", "notes are")} on a string the new tuning does not have ({PlacesOf(lost)}).";
+    }
+
+    /// <summary>"1 note is", "3 notes are".</summary>
+    private static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+
+    /// <summary>The places of the notes as "bar 2 beat 3, bar 4 beat 1", at most <see cref="MostPlacesListed"/>, then "and 5 more".</summary>
+    internal static string PlacesOf(IReadOnlyList<Note> notes)
+    {
+        var places = notes.Take(MostPlacesListed).Select(note => $"bar {note.Beat.Voice.Bar.Index + 1} beat {note.Beat.Index + 1}").ToList();
+        return notes.Count > MostPlacesListed ? $"{string.Join(", ", places)} and {notes.Count - MostPlacesListed} more" : string.Join(", ", places);
     }
 
     /// <summary>Where every note goes to keep its sound, or null when a note cannot be placed.</summary>
@@ -145,7 +157,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
     }
 
-    /// <summary>The question for the window: counts the notes that fit no string of the new tuning (at least one: a clash of chords counts as one).</summary>
+    /// <summary>The question for the window: lists the notes that fit no string of the new tuning (at least one: a clash of chords counts as one).</summary>
     private string QuestionFor(Staff staff)
     {
         var openPitches = Hear();
@@ -156,10 +168,14 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return openPitches.Any(open => written - open >= 0 && written - open <= HighestFret);
         }
 
-        int count = Math.Max(1, AllNotes(staff).Count(note => !note.IsDead && !Fits(note)));
-        string cannot = count == 1 ? "1 note cannot keep its sound" : $"{count} notes cannot keep their sound";
-        return $"{cannot}. Keep the frets instead?";
+        var unfit = AllNotes(staff).Where(note => !note.IsDead && !Fits(note)).ToList();
+        string cannot = unfit.Count <= 1 ? "1 note cannot keep its sound" : $"{unfit.Count} notes cannot keep their sound";
+        string places = unfit.Count == 0 ? "" : $" ({PlacesOf(unfit)})";
+        return $"{cannot}{places}. {KeepFretsQuestion}";
     }
+
+    /// <summary>The question's sentence without its closing question, for a caller that cannot ask.</summary>
+    internal static string WithoutQuestion(string question) => question.EndsWith(KeepFretsQuestion, StringComparison.Ordinal) ? question[..^KeepFretsQuestion.Length].TrimEnd() : question;
 
     private int HighestFret => MusicLimits.HighestFret - capo;
 

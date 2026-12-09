@@ -40,8 +40,8 @@ public sealed class TuningWindowState
     /// <summary>The plain name of the tuning as set now ("Drop D", or its notes when it has no name).</summary>
     public string TuningName => Tunings.NameOf(pitches, isBass);
 
-    /// <summary>The named tunings for this number of strings (names only), for the drop-down.</summary>
-    public IReadOnlyList<string> NamedTunings => Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name).ToList();
+    /// <summary>The named tunings for this number of strings (names only), for the drop-down: the built-in ones, then the person's saved ones (<see cref="TuningTool.Store"/>).</summary>
+    public IReadOnlyList<string> NamedTunings => [.. Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name), .. SavedNames()];
 
     /// <summary>The string's number as Guitar Pro shows it: the highest string is 1. <paramref name="index"/> counts from the lowest string (0).</summary>
     public int StringNumber(int index) => StringCount - index;
@@ -100,19 +100,49 @@ public sealed class TuningWindowState
         return EditResult.Done([]);
     }
 
-    /// <summary>Takes all strings from the named tuning; false when there is no such name for this track.</summary>
+    /// <summary>Sets every string at once (lowest first); refused with a plain sentence, and nothing changed, when it is not 3 to 10 notes of the MIDI range.</summary>
+    public EditResult SetTuning(IReadOnlyList<int> lowToHigh)
+    {
+        if (pitches.Count == 0)
+        {
+            return EditResult.Refused("This instrument has no strings.");
+        }
+
+        if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)
+        {
+            return EditResult.Refused($"A track has {Tunings.MinimumStrings} to {Tunings.MostStrings} strings.");
+        }
+
+        if (lowToHigh.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
+        {
+            return EditResult.Refused($"Every string must be tuned between {NoteNames.ToName(MusicLimits.LowestMidiNumber)} and {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.");
+        }
+
+        pitches.Clear();
+        pitches.AddRange(lowToHigh);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The pitch of each string now, lowest first.</summary>
+    public IReadOnlyList<int> Pitches => pitches;
+
+    /// <summary>Takes all strings from the named tuning (built in or saved); false when there is no such name for this track's number of strings.</summary>
     public bool ChooseNamed(string name)
     {
-        var found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name);
-        if (found.LowToHigh is null)
+        int[]? found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name).LowToHigh;
+        found ??= SavedNames().Contains(name) ? TuningTool.Store.Find(name) : null;
+        if (found is null)
         {
             return false;
         }
 
         pitches.Clear();
-        pitches.AddRange(found.LowToHigh);
+        pitches.AddRange(found);
         return true;
     }
+
+    /// <summary>The saved tunings that have this track's number of strings.</summary>
+    private IEnumerable<string> SavedNames() => TuningTool.Store.Names.Where(name => TuningTool.Store.Find(name)?.Length == StringCount);
 
     /// <summary>The one-note MIDI for hearing a string as it sounds with the capo on it, on the track's own instrument; null when the string is not a MIDI key.</summary>
     public byte[]? HearMidi(int index) => EditorPlayback.PreviewPitchMidi(track, TuningPitches.Hear(pitches, capo)[index]);
@@ -136,5 +166,16 @@ public sealed class TuningWindowState
         }
 
         return screen.Apply(new SetTuningCommand(trackIndex, pitches, capo, TuningKeep.Frets));
+    }
+
+    /// <summary>
+    /// The tool dialog's way of Apply: one undo step, no question. When some notes cannot keep their sound the song stays as it is and the
+    /// refusal lists them and says to choose Keep the frets.
+    /// </summary>
+    public EditResult ApplyWithoutQuestion(EditorScreen screen)
+    {
+        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep);
+        var result = screen.Apply(command);
+        return command.IsQuestion ? EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed; choose Keep the frets to write them anyway.") : result;
     }
 }

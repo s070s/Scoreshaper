@@ -41,6 +41,22 @@ public class TuningWindowStateTests
     }
 
     [Fact]
+    public void SavedTunings_ListAfterTheBuiltInOnesForThisStringCount_AndChooseNamedTakesThem()
+    {
+        using var folder = new TempFolder("tuningwindow");
+        TuningTool.Store = new TuningStore(folder.Path);
+        Assert.Equal("", TuningTool.Store.Save("Low C", [36, 43, 48, 53, 57, 62]));
+        Assert.Equal("", TuningTool.Store.Save("Seven", [31, 36, 41, 46, 51, 55, 60]));
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.Equal("Low C", state.NamedTunings[^1]);
+        Assert.DoesNotContain("Seven", state.NamedTunings);
+        Assert.True(state.ChooseNamed("Low C"));
+        Assert.Equal(("C2", "D4"), (state.NoteName(0), state.NoteName(5)));
+        Assert.False(state.ChooseNamed("Seven"));
+    }
+
+    [Fact]
     public void SetString_TakesANoteName_AndRefusesAnythingElse()
     {
         var state = new TuningWindowState(Open(Song).Score, 0);
@@ -86,6 +102,29 @@ public class TuningWindowStateTests
 
         Assert.True(state.SetStringCount(3, atLowEnd: false).Success);
         Assert.Equal((3, "A2", "G3"), (state.StringCount, state.NoteName(0), state.NoteName(2)));
+    }
+
+    [Fact]
+    public void SetStringCount_AcceptsEveryCountFromThreeToTen_AndApplyingFewerStringsKeepingFretsListsTheNotesThatNoLongerFit()
+    {
+        for (int count = Tunings.MinimumStrings; count <= Tunings.MostStrings; count++)
+        {
+            var state = new TuningWindowState(Open(Song).Score, 0);
+            Assert.True(state.SetStringCount(count, atLowEnd: true).Success);
+            Assert.Equal(count, state.StringCount);
+        }
+
+        var screen = Open(Song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var fewer = new TuningWindowState(screen.Score, 0) { Keep = TuningKeep.Frets };
+        Assert.True(fewer.SetStringCount(5, atLowEnd: false).Success);
+
+        var refused = fewer.Apply(screen, null);
+
+        Assert.False(refused.Success);
+        Assert.Equal("1 note is on a string the new tuning does not have (bar 1 beat 4).", refused.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
     [Fact]
@@ -185,7 +224,7 @@ public class TuningWindowStateTests
             return true;
         });
 
-        Assert.Equal("2 notes cannot keep their sound. Keep the frets instead?", asked);
+        Assert.Equal("2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Keep the frets instead?", asked);
         Assert.True(result.Success, result.Message);
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal(6, screen.Score.Tracks[0].Staves[0].Tuning.Count);

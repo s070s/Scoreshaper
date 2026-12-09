@@ -82,7 +82,7 @@ public class TuningCommandTests
     {
         const string lowSong = Header + ":4 0.6 0.6 2.5 5.5 |";
         var command = new SetCapoCommand(0, 5, TuningKeep.Sound);
-        AssertRefused(lowSong, command, "2 notes cannot keep their sound. Keep the frets instead?");
+        AssertRefused(lowSong, command, "2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Keep the frets instead?");
         Assert.True(command.IsQuestion);
 
         var score = TestSongs.FromAlphaTex(lowSong);
@@ -105,7 +105,7 @@ public class TuningCommandTests
     [Fact]
     public void KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar()
     {
-        AssertRefused(Song, new SetTuningCommand(0, [45, 50, 55, 59, 64], 0, TuningKeep.Frets), "Bar 1: a note is on string 1, which the new tuning does not have.");
+        AssertRefused(Song, new SetTuningCommand(0, [45, 50, 55, 59, 64], 0, TuningKeep.Frets), "2 notes are on a string the new tuning does not have (bar 1 beat 4, bar 2 beat 3).");
     }
 
     [Fact]

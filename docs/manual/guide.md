@@ -560,6 +560,9 @@ program uses.
 | `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
 | `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
 | `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
+| `Ctrl+F3` | Write two lines against each other with tuplets |
+| `Ctrl+F5` | Write a chord progression from Roman numerals |
+| `Ctrl+F7` | Change the strings and tuning of the track |
 | `Shift+F3` | Set or scale how long the notes sound |
 | `Shift+F4` | Stop the notes from ringing past the next note |
 | `Shift+F5` | Make each note last until the next note |

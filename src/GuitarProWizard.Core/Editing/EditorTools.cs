@@ -388,6 +388,31 @@ public static class EditorTools
             Fields = PolymeterTool.Fields,
             Preview = PolymeterTool.Preview,
         })
+        // Polyrhythm: two lines divide a beat or a bar evenly, line A into some notes and line B into others (3 against 2); a line whose notes are not a written value is written as tuplet beats (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8), a ratio no tuplet can write is refused and named; one line, or both lines as two voices of the track or with line B on a new track, written into the selected bars (replaced); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("polyrhythm", "Polyrhythm", PolyrhythmTool.Group,
+            Key(EditorAction.Polyrhythm, "F3", true, false, "Write two lines against each other with tuplets"),
+            PolyrhythmTool.Run)
+        {
+            Fields = PolyrhythmTool.Fields,
+            Preview = PolyrhythmTool.Preview,
+        })
+        // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord Builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("chord-progression", "Chord progression", ProgressionTool.Group,
+            Key(EditorAction.ChordProgression, "F5", true, false, "Write a chord progression from Roman numerals"),
+            ProgressionTool.Run)
+        {
+            Fields = ProgressionTool.Fields,
+            Preview = ProgressionTool.Preview,
+        })
+        // Tuning: the number of strings (3-10) and the pitch of each string of the cursor's track, or a saved tuning; the notes keep their sound (frets and strings move) or their frets; notes that fit no string are listed and nothing is written; saved tunings are saved, renamed and deleted beside the built-in ones. One undo step.
+        .Register(new EditorTool("tuning", "Tuning", TuningTool.Group,
+            Key(EditorAction.Tuning, "F7", true, false, "Change the strings and tuning of the track"),
+            TuningTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TuningTool.Fields,
+            Preview = TuningTool.Preview,
+        })
         // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
         .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
             Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound"),

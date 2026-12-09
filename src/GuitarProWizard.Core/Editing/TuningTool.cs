@@ -1,0 +1,150 @@
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Tuning tool: the number of strings (3 to 10) and the pitch of each string of the cursor's track, as one undo step
+/// (<see cref="SetTuningCommand"/> through <see cref="TuningWindowState"/>, which the tuning window uses too). The notes keep their sound (frets and strings
+/// move) or their frets (they sound different). Notes that no longer fit a string are listed by bar and beat and nothing is written.
+/// </summary>
+public static class TuningTool
+{
+    /// <summary>The group of the instrument setup tools in the Tools menus.</summary>
+    public const string Group = "Instrument";
+
+    private const string StringsKey = "strings";
+    private const string EndKey = "end";
+    private const string TuningKey = "tuning";
+    private const string KeepKey = "keep";
+    private const string LowEnd = "Low end";
+    private const string HighEnd = "High end";
+    private const string KeepSound = "Keep the sound";
+    private const string KeepFrets = "Keep the frets";
+    private const string SavedKey = "savedAction";
+    private const string NameKey = "savedName";
+    private const string NewNameKey = "newName";
+    private const string UseSettings = "Use the settings";
+    private const string LoadTuning = "Load the saved tuning";
+    private const string SaveTuning = "Save the tuning";
+    private const string RenameTuning = "Rename the saved tuning";
+    private const string DeleteTuning = "Delete the saved tuning";
+    private const int AsNow = 0;
+
+    private static TuningStore? store;
+
+    /// <summary>The saved tunings. Tests give it a folder of their own.</summary>
+    public static TuningStore Store
+    {
+        get => store ??= new TuningStore();
+        set => store = value;
+    }
+
+    /// <summary>The settings of the Tuning dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Number(StringsKey, $"Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})", AsNow, AsNow, Tunings.MostStrings),
+        ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd),
+        ToolField.Text(TuningKey, "Tuning (notes, lowest string first; empty = as now)", "", CheckTuning),
+        ToolField.Choice(KeepKey, "Notes", KeepSound, KeepSound, KeepFrets),
+        ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning),
+        ToolField.Text(NameKey, "Saved tuning name", ""),
+        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+    ];
+
+    /// <summary>
+    /// Sets the strings of the cursor's track, as one undo step. The saved-tunings action can instead load a saved tuning into the track, save the
+    /// tuning as set, or rename or delete a saved one (the song is not changed by those three).
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
+    {
+        string action = dialogValues.Text(SavedKey);
+        string name = dialogValues.Text(NameKey);
+        if (action is RenameTuning or DeleteTuning)
+        {
+            string problem = action == RenameTuning ? Store.Rename(name, dialogValues.Text(NewNameKey)) : Store.Delete(name);
+            return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+        }
+
+        var values = Loaded(dialogValues, out string loadProblem);
+        var state = new TuningWindowState(screen.Score, screen.ActiveTrack);
+        var planned = loadProblem.Length > 0 ? EditResult.Refused(loadProblem) : Plan(state, values);
+        if (!planned.Success || action == UseSettings || action == LoadTuning)
+        {
+            return planned.Success ? state.ApplyWithoutQuestion(screen) : planned;
+        }
+
+        string saveProblem = Store.Save(name, state.Pitches);
+        return saveProblem.Length > 0 ? EditResult.Refused(saveProblem) : EditResult.Done([]);
+    }
+
+    /// <summary>The settings with the saved tuning's notes typed in (load), or the sentence that says there is no such tuning.</summary>
+    private static ToolValues Loaded(ToolValues values, out string problem)
+    {
+        problem = "";
+        if (values.Text(SavedKey) != LoadTuning)
+        {
+            return values;
+        }
+
+        string name = values.Text(NameKey);
+        if (Store.Find(name) is not { } saved)
+        {
+            problem = $"There is no saved tuning called {name.Trim()}.";
+            return values;
+        }
+
+        return values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNow.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The sentence under the settings: the strings the track gets and how the notes are kept.</summary>
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
+    {
+        string action = dialogValues.Text(SavedKey);
+        if (action is RenameTuning or DeleteTuning)
+        {
+            string verb = action == RenameTuning ? "renamed" : "deleted";
+            return $"The saved tuning {dialogValues.Text(NameKey).Trim()} is {verb}; the song is not changed.";
+        }
+
+        var values = Loaded(dialogValues, out string loadProblem);
+        var state = new TuningWindowState(screen.Score, screen.ActiveTrack);
+        var planned = loadProblem.Length > 0 ? EditResult.Refused(loadProblem) : Plan(state, values);
+        if (!planned.Success)
+        {
+            return planned.Message;
+        }
+
+        string notes = string.Join(" ", Enumerable.Range(0, state.StringCount).Select(state.NoteName));
+        string kept = values.Text(KeepKey) == KeepFrets ? "The notes keep their frets" : "The notes keep their sound";
+        string saved = Store.Names.Count == 0 ? "" : $" Saved tunings: {string.Join(", ", Store.Names)}.";
+        string saves = action == SaveTuning ? $" It is saved as {values.Text(NameKey).Trim()}; the song is not changed." : $" {kept}.";
+        return $"{state.StringCount} strings, {state.TuningName} ({notes});{saves}{saved}";
+    }
+
+    /// <summary>Puts the settings into the state: the typed tuning, else the new number of strings. A plain sentence when it cannot.</summary>
+    private static EditResult Plan(TuningWindowState state, ToolValues values)
+    {
+        if (state.StringCount == 0)
+        {
+            return EditResult.Refused("This instrument has no strings, so it has no tuning.");
+        }
+
+        state.Keep = values.Text(KeepKey) == KeepFrets ? TuningKeep.Frets : TuningKeep.Sound;
+        int strings = values.Int(StringsKey);
+        string typed = values.Text(TuningKey).Trim();
+        if (typed.Length == 0)
+        {
+            return strings == AsNow ? EditResult.Done([]) : state.SetStringCount(strings, values.Text(EndKey) == LowEnd);
+        }
+
+        if (!Tunings.TryParseCustom(typed, out int[] pitches, out string error))
+        {
+            return EditResult.Refused(error);
+        }
+
+        bool disagrees = strings != AsNow && strings != pitches.Length;
+        return disagrees ? EditResult.Refused($"Strings says {strings}, but the tuning lists {pitches.Length} notes.") : state.SetTuning(pitches);
+    }
+
+    private static string CheckTuning(string text) => text.Trim().Length == 0 || Tunings.TryParseCustom(text, out _, out string error) ? "" : error;
+}
