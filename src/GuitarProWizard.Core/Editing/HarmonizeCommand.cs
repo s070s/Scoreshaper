@@ -1,0 +1,114 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Adds harmony notes to the selected beats (<see cref="Harmonize"/>): a diatonic third, fourth, fifth, sixth or octave above or below
+/// the note, or the triad or seventh chord built on it in the scale. The note stays where it is and the new notes go on free strings
+/// near the hand. A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
+/// note is harmonized and the chord's other notes are taken out. A beat where a new note has no playable string or fret, or a note to take out is
+/// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed.
+/// </summary>
+public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    public string Description => "Harmonize";
+
+    public EditResult Apply(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var plan = new List<BeatChange>();
+        var skipped = new List<Beat>();
+        int left = 0;
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            if (beat.Notes.Count > 1 && !rebuildChords)
+            {
+                left++;
+                continue;
+            }
+
+            var change = Plan(beat, notes);
+            if (change is null)
+            {
+                skipped.Add(beat);
+            }
+            else if (change.Add.Count > 0)
+            {
+                plan.Add(change);
+            }
+        }
+
+        string sentence = Sentence(skipped, left);
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(sentence.Length > 0 ? sentence : "No harmony note is new: the selected notes have them already.");
+        }
+
+        var result = ChordWriting.Write(plan, out var before);
+        snapshot = before;
+        return result.Success && sentence.Length > 0 ? result with { Message = sentence } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>What the beat gets, or null when it cannot take it (no strings, a tied note to take out, a new note with no place).</summary>
+    private BeatChange? Plan(Beat beat, List<Note> selected)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        var source = selected.OrderByDescending(note => note.RealValue).First();
+        var remove = beat.Notes.Where(note => note != source).ToList();
+        if (!staff.IsStringed || !remove.All(ChordWriting.IsRemovable))
+        {
+            return null;
+        }
+
+        int sourcePitch = (int)source.RealValue;
+        var pitches = Harmonize.Added(sourcePitch, scale, kind, above, outside)
+            .Where(pitch => pitch != sourcePitch).Distinct().ToList();
+        if (pitches.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
+        {
+            return null;
+        }
+
+        var strings = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int> { (int)source.String }, StaffPitch.HandPositionBefore(beat));
+        if (strings.Any(stringNumber => stringNumber is null))
+        {
+            return null;
+        }
+
+        var places = pitches.Select((pitch, index) => new ChordPlace(pitch, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitch))).ToList();
+        return new BeatChange(beat, remove, places);
+    }
+
+    /// <summary>The skipped beats and the left chords in plain words ("" when there are none).</summary>
+    private static string Sentence(List<Beat> skipped, int left)
+    {
+        var sentences = new List<string>();
+        if (skipped.Count > 0)
+        {
+            sentences.Add(RemapNotesCommand.SkippedSentence(skipped));
+        }
+
+        if (left > 0)
+        {
+            sentences.Add($"Left {left} {(left == 1 ? "beat" : "beats")} that {(left == 1 ? "is" : "are")} already {(left == 1 ? "a chord" : "chords")}.");
+        }
+
+        return string.Join(" ", sentences);
+    }
+}
