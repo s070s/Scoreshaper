@@ -354,5 +354,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = PatternLibraryTool.Fields,
             Preview = PatternLibraryTool.Preview,
+        })
+        // Random Pattern: a random rhythm (grid, density, longest note) with random pitches (range, scale notes, chord tones of each bar's chord or any note) over the selected bars, from a seed the dialog's Roll button replaces; written into the selected bars (replaced) or a new track, as notes of the library insert (a pitch the track cannot play is never chosen); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("random-pattern", "Random Pattern", RandomPatternTool.Group,
+            Key(EditorAction.RandomPattern, "F10", true, true, "Fill the selected bars with a random pattern"),
+            RandomPatternTool.Run)
+        {
+            Fields = RandomPatternTool.Fields,
+            Preview = RandomPatternTool.Preview,
         });
 }

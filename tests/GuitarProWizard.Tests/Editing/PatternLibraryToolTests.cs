@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(PatternStoreCollection.Name)]
 public class PatternLibraryToolTests
 {
     private const string Song = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |";

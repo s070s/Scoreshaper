@@ -15,6 +15,7 @@ public static class RandomPatternTool
 
     internal const string ToolName = "Random Pattern";
 
+    private const string LibraryFolder = "Random patterns";
     private const string GridKey = "grid";
     private const string DensityKey = "density";
     private const string LongestKey = "longest";
@@ -49,25 +50,34 @@ public static class RandomPatternTool
         ToolField.Text(ChordsKey, "Chords for chord tones (such as Am F C G; empty = the song's chord names)", "", ChordsProblem),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Writes a random pattern over the selected bars, as one undo step. A success message names what could not be written.</summary>
-    public static EditResult Run(EditorScreen screen, ToolValues values)
+    /// <summary>The settings a saved random pattern holds: everything but the seed.</summary>
+    private static readonly string[] SettingKeys = [GridKey, DensityKey, LongestKey, LowestKey, HighestKey, SourceKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
+
+    /// <summary>
+    /// Writes a random pattern over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
+    /// saved to the Pattern Library first. A success message names what could not be written.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem, out string notes);
+        var (values, libraryProblem) = ToolLibrary.Resolve(PatternKinds.Random, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = libraryProblem.Length > 0 ? null : Plan(screen, values, out libraryProblem);
         if (plan is null)
         {
-            return EditResult.Refused(problem);
+            return EditResult.Refused(libraryProblem);
         }
 
         var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
-        return result.Success && notes.Length > 0 ? result with { Message = $"{notes} {result.Message}".Trim() } : result;
+        return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
     }
 
     /// <summary>The sentence under the settings: how many notes over how many bars, and where they go.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem, out _);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Random, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         if (plan is null)
         {
             return problem;
@@ -79,10 +89,9 @@ public static class RandomPatternTool
         return $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")} go into {where}.";
     }
 
-    /// <summary>The pattern the settings make over the selected bars, or null with the sentence that says why not. <paramref name="notes"/> names the chords that are no chords.</summary>
-    private static (PatternNotes Pattern, GeneratorSpan Span)? Plan(EditorScreen screen, ToolValues values, out string problem, out string notes)
+    /// <summary>The pattern the settings make over the selected bars and a sentence about chords that are no chords, or null with the sentence that says why not.</summary>
+    private static (PatternNotes Pattern, GeneratorSpan Span, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
-        notes = "";
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
         {
@@ -121,8 +130,8 @@ public static class RandomPatternTool
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => IsPlayable(span.Staff, pitch));
 
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
-        notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
-        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span);
+        string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
+        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, notes);
     }
 
     private static bool IsPlayable(AlphaTab.Model.Staff staff, int pitch) => StaffPitch.ChooseStrings(staff, [pitch], new HashSet<int>(), 0)[0] is not null;

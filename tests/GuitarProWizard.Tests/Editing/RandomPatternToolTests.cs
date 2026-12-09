@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(PatternStoreCollection.Name)]
 public class RandomPatternToolTests
 {
     private const string Song = "\\title \"T\" . \\track \"A\" :4 0.6 {ch \"Am\"} 2.6 3.6 5.6 | 0.6 {ch \"F\"} 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |";
@@ -126,5 +127,65 @@ public class RandomPatternToolTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal("8 random notes over 2 bars go into the selected bars.", RandomPatternTool.Preview(screen, Values()));
+    }
+
+    private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.RandomPattern)!;
+
+    [Fact]
+    public void Settings_SaveToTheLibraryWithoutTheSeed_AndLoadAgainByName()
+    {
+        using var folder = new TempFolder("randomtool");
+        var old = PatternLibraryTool.Store;
+        PatternLibraryTool.Store = new PatternLibraryStore(folder.Path);
+        try
+        {
+            var screen = Open();
+            var save = Values(("density", "40"), ("longest", "3")).With("libraryAction", "Save the settings to the library").With("libraryName", "Sparse");
+
+            Assert.True(Tool().Run(screen, save).Success);
+            var saved = PatternLibraryTool.Store.Find(PatternKinds.Random, "Sparse")!;
+            Assert.Equal("40", saved.Settings["density"]);
+            Assert.False(saved.Settings.ContainsKey("seed"));
+
+            var fromLibrary = Open();
+            var explicitly = Open();
+            Assert.True(Tool().Run(fromLibrary, Values(("density", "100"), ("longest", "1")).With("libraryAction", "Load the library pattern").With("libraryName", "Sparse")).Success);
+            Assert.True(Tool().Run(explicitly, Values(("density", "40"), ("longest", "3"))).Success);
+            Assert.Equal(Pitches(explicitly, 0, 1), Pitches(fromLibrary, 0, 1));
+            Assert.Equal(Pitches(explicitly, 0, 2), Pitches(fromLibrary, 0, 2));
+            Assert.Equal("There is no saved pattern called Nope.", Tool().Run(Open(), Values().With("libraryAction", "Load the library pattern").With("libraryName", "Nope")).Message);
+        }
+        finally
+        {
+            PatternLibraryTool.Store = old;
+        }
+    }
+
+    [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlShiftF10_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("randomtoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var chosen = Values();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => chosen);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Random Pattern...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random Pattern...");
+
+        Assert.Equal("Ctrl+Shift+F10", barLine.KeyText);
+        Assert.Equal(EditorAction.RandomPattern, EditorKeys.Find("F10", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+F10", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(), screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(4, Pitches(screen, 0, 1).Count(pitch => pitch >= 0));
     }
 }
