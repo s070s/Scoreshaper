@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -36,6 +37,15 @@ public class UndoTests(ITestOutputHelper output)
     private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
 
     private static PitchRemap Remap(string rules) => PitchRemap.TryParse(rules, out var table, out _) ? table : throw new ArgumentException(rules);
+
+    /// <summary>Gives the first notes a timing offset, for the commands that move it.</summary>
+    private static void SetUpOffsets(Score score)
+    {
+        foreach (var note in ScoreFacts.AllNotes(score).Take(3))
+        {
+            NotePerformances.Set(note, new NotePerformance(OffsetTicks: 30));
+        }
+    }
 
     private static void SetUpRepeat(Score score)
     {
@@ -112,6 +122,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new HumanizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 10, 20, 7)),
         OnThreeTracks(() => new RandomizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomizeSettings(30, 30), 7)),
         OnThreeTracks(() => new RandomizePitchCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomPitchRange(3), 7)),
+        OnThreeTracks(() => new QuantizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new QuantizeSettings(240, 100)), SetUpOffsets),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
