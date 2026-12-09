@@ -18,6 +18,7 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double CursorNoteThickness = 2;
     private const double OutlineThickness = 1;
     private const double BarProblemFillOpacity = 0.16;
+    private const double OutOfRangeFillOpacity = 0.35;
     private const double HoverNoteOpacity = 0.45;
     private const double PlayingNoteOpacity = 0.55;
     private const double PlayBarOpacity = 0.14;
@@ -96,6 +97,13 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(amber, null, area);
                     drawingContext.Pop();
                     drawingContext.DrawRectangle(null, dotted, area);
+                    break;
+                case OverlayKind.OutOfRange:
+                    // A note outside the track's pitch range: red box over the note head or fret.
+                    drawingContext.PushOpacity(OutOfRangeFillOpacity);
+                    drawingContext.DrawRectangle(critical, null, area);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, new Pen(critical, OutlineThickness), area);
                     break;
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);

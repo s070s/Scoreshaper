@@ -1,6 +1,7 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
@@ -20,6 +21,7 @@ public enum OverlayKind
     PlayBar,
     UnsureStaffNote,
     UnsureTabNote,
+    OutOfRange,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -54,9 +56,11 @@ public static class EditorOverlay
         var notes = selected.Where(item => !item.IsWholeBeat).Select(item => (item.Position, item.NoteKey)).ToHashSet();
         var cursorBeat = screen.Cursor.Position;
         var cursorNote = screen.Cursor.MatchingNote;
+        var ranges = screen.Score.Tracks.ToDictionary(track => (int)track.Index, TrackRanges.Of);
         foreach (var placed in screen.Placed)
         {
             shapes.AddRange(BarProblems(screen, placed, scale));
+            shapes.AddRange(OutOfRange(ranges, placed, scale));
             shapes.AddRange(Selected(placed, scale, wholeBeats, notes));
             shapes.AddRange(Cursor(screen.Cursor, cursorBeat, cursorNote, placed, scale));
             shapes.AddRange(Unsure(screen.Score, unsure, placed, scale));
@@ -101,6 +105,22 @@ public static class EditorOverlay
         }
 
         return null;
+    }
+
+    /// <summary>The notes outside the pitch range of their track (<see cref="TrackRanges"/>), on the staff and in the tab; the tooltip says by how much.</summary>
+    private static IEnumerable<OverlayShape> OutOfRange(Dictionary<int, PitchRange?> ranges, PlacedLine placed, double scale)
+    {
+        foreach (var spot in placed.Line.Notes)
+        {
+            int pitch = (int)spot.Note.RealValue;
+            if (spot.Note.IsDead || ranges[(int)spot.Note.Beat.Voice.Bar.Staff.Track.Index] is not { } range || range.Contains(pitch))
+            {
+                continue;
+            }
+
+            string direction = pitch < range.Low ? "below" : "above";
+            yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, $"{NoteNames.ToName(pitch)} is {direction} the range of this track ({range.Words})");
+        }
     }
 
     /// <summary>The unsure notes in view: a ring round the note head on the staff, a box round the fret in the tab.</summary>

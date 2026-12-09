@@ -341,4 +341,24 @@ public class EditorOverlayTests
         Assert.Equal(shapes[0].Tip, EditorOverlay.TipAt(shapes, inside.X + (inside.Width / 2), inside.Y + (inside.Height / 2)));
         Assert.Equal("", EditorOverlay.TipAt(shapes, -5, -5));
     }
+
+    [Fact]
+    public void OutOfRangeNotes_AreMarkedRedOnStaffAndTab_ExactlyTheOnesOutsideTheTracksRange()
+    {
+        var screen = DrawnScreen();
+        Assert.DoesNotContain(EditorOverlay.Build(screen), shape => shape.Kind == OverlayKind.OutOfRange);
+
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(44, 88))).Success);
+        var marked = EditorOverlay.Build(screen).Where(shape => shape.Kind == OverlayKind.OutOfRange).ToList();
+
+        var outside = NoteSpots(screen).Where(note => note.Spot.Note.Beat.Voice.Bar.Staff.Track.Index == 0 && note.Spot.Note.RealValue < 44).ToList();
+        Assert.NotEmpty(outside);
+        Assert.Equal(outside.Count, marked.Count);
+        Assert.All(outside, note =>
+        {
+            var (x, y) = Centre(note);
+            Assert.Contains(marked, shape => shape.Contains(x, y));
+        });
+        Assert.All(marked, shape => Assert.EndsWith("is below the range of this track (G#2 to E6)", shape.Tip));
+    }
 }

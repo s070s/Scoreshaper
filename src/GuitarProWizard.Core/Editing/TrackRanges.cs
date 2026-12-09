@@ -28,6 +28,8 @@ public sealed record PitchRange(int Low, int High)
 /// </summary>
 public static class TrackRanges
 {
+    private const int MostPlacesListed = 5;
+
     // Default ranges by family: low and high MIDI pitch. Drums have none; "Other" allows everything.
     private static readonly Dictionary<InstrumentFamily, PitchRange> FamilyDefaults = new()
     {
@@ -46,7 +48,10 @@ public static class TrackRanges
         public PitchRange? Value { get; } = value;
     }
 
+    private sealed record DefaultBox((string Name, int Program, int LowestString) Key, PitchRange Range);
+
     private static readonly ConditionalWeakTable<Track, Box> Table = [];
+    private static readonly ConditionalWeakTable<Track, DefaultBox> Defaults = [];
 
     private static TrackRangeStore? store;
 
@@ -87,16 +92,73 @@ public static class TrackRanges
             return null;
         }
 
-        var family = FamilyDefaults.GetValueOrDefault(InstrumentFamilies.Of(track), FamilyDefaults[InstrumentFamily.Other]);
+        // Finding the family can read the whole track (a sung line), so it is kept until the track's name, sound or lowest string changes.
         var staff = track.Staves[0];
-        if (!staff.IsStringed || staff.Tuning.Count == 0)
+        int lowestString = staff.IsStringed && staff.Tuning.Count > 0 ? (int)staff.Tuning.Min() + (int)staff.Capo : int.MaxValue;
+        var key = (track.Name, (int)track.PlaybackInfo.Program, lowestString);
+        if (Defaults.TryGetValue(track, out var known) && known.Key == key)
         {
-            return family;
+            return known.Range;
         }
 
-        int lowestString = (int)staff.Tuning.Min() + (int)staff.Capo;
-        return lowestString < family.Low ? family with { Low = Math.Max(lowestString, MusicLimits.LowestMidiNumber) } : family;
+        var family = FamilyDefaults.GetValueOrDefault(InstrumentFamilies.Of(track), FamilyDefaults[InstrumentFamily.Other]);
+        var range = lowestString < family.Low ? family with { Low = Math.Max(lowestString, MusicLimits.LowestMidiNumber) } : family;
+        Defaults.Remove(track);
+        Defaults.Add(track, new DefaultBox(key, range));
+        return range;
     }
+
+    /// <summary>Every note outside the range of its track, as a key (track, bar, voice, beat, pitch) that stays the same when a command makes the note again.</summary>
+    public static HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> OutsideKeys(Score score) =>
+        [.. OutsideNotes(score).Select(note => Key(note))];
+
+    /// <summary>Every sounding note of the score outside the range of its track.</summary>
+    public static IEnumerable<Note> OutsideNotes(Score score)
+    {
+        foreach (var track in score.Tracks)
+        {
+            if (Of(track) is not { } range)
+            {
+                continue;
+            }
+
+            foreach (var note in track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes))
+            {
+                if (!note.IsDead && !range.Contains((int)note.RealValue))
+                {
+                    yield return note;
+                }
+            }
+        }
+    }
+
+    /// <summary>True when the note is outside the range of its track.</summary>
+    public static bool IsOutside(Note note) => !note.IsDead && Of(note.Beat.Voice.Bar.Staff.Track) is { } range && !range.Contains((int)note.RealValue);
+
+    /// <summary>
+    /// The warning for an edit that has just been made: the notes that are outside their range now and were not before (<paramref name="before"/>
+    /// is <see cref="OutsideKeys"/> taken before the edit), by track with their bars and beats; "" when there are none.
+    /// </summary>
+    public static string Warning(Score score, HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> before)
+    {
+        var added = OutsideNotes(score).Where(note => !before.Contains(Key(note))).ToList();
+        if (added.Count == 0)
+        {
+            return "";
+        }
+
+        var sentences = added.GroupBy(note => note.Beat.Voice.Bar.Staff.Track).Select(group =>
+        {
+            var places = group.Take(MostPlacesListed).Select(note => $"bar {note.Beat.Voice.Bar.Index + 1} beat {note.Beat.Index + 1}").ToList();
+            string more = group.Count() > MostPlacesListed ? $" and {group.Count() - MostPlacesListed} more" : "";
+            string noun = group.Count() == 1 ? "1 note is" : $"{group.Count()} notes are";
+            return $"{noun} outside the range of {group.Key.Name} ({Of(group.Key)!.Words}): {string.Join(", ", places)}{more}.";
+        });
+        return $"Warning: {string.Join(" ", sentences)}";
+    }
+
+    private static (int Track, int Bar, int Voice, int Beat, int Pitch) Key(Note note) =>
+        ((int)note.Beat.Voice.Bar.Staff.Track.Index, (int)note.Beat.Voice.Bar.Index, (int)note.Beat.Voice.Index, (int)note.Beat.Index, (int)note.RealValue);
 
     /// <summary>The custom ranges as text for a test or a log ("0:36-88;1:-"); every track in order, "-" for the default.</summary>
     public static string Describe(Score score) =>
