@@ -35,7 +35,10 @@ public static partial class BarChords
     /// The chord a name such as "Am7", "F#m7b5" or "C/E" says, or, when <paramref name="keyClass"/> (the major key's note, 0-11) is given, a Roman numeral in that
     /// key such as "vi" or "V7"; null when it is not a chord ScoreShaper knows.
     /// </summary>
-    public static ChordSpec? Parse(string? name, int? keyClass = null) => ParseName(name) ?? (keyClass is { } key ? ParseRoman(name, key) : null);
+    public static ChordSpec? Parse(string? name, int? keyClass = null) => ParseName(name) ?? (keyClass is { } key ? ParseRoman(name, key, NumeralSteps) : null);
+
+    /// <summary>The chord a name says or a Roman numeral in a key whose seven scale notes are <paramref name="degreeSteps"/> semitones above the key note (so I to VII follow that scale); null when it is not a chord.</summary>
+    internal static ChordSpec? Parse(string? name, int keyClass, IReadOnlyList<int> degreeSteps) => ParseName(name) ?? ParseRoman(name, keyClass, degreeSteps);
 
     private static ChordSpec? ParseName(string? name)
     {
@@ -57,7 +60,7 @@ public static partial class BarChords
         return new ChordSpec(root, quality) { Bass = bass };
     }
 
-    private static ChordSpec? ParseRoman(string? name, int keyClass)
+    private static ChordSpec? ParseRoman(string? name, int keyClass, IReadOnlyList<int> degreeSteps)
     {
         var match = RomanPattern().Match((name ?? "").Trim());
         if (!match.Success)
@@ -67,7 +70,7 @@ public static partial class BarChords
 
         string numeral = match.Groups[2].Value;
         bool isSmall = char.IsLower(numeral[0]);
-        int step = NumeralSteps[Array.IndexOf(["I", "II", "III", "IV", "V", "VI", "VII"], numeral.ToUpperInvariant())];
+        int step = degreeSteps[Array.IndexOf(["I", "II", "III", "IV", "V", "VI", "VII"], numeral.ToUpperInvariant())];
         int accidental = match.Groups[1].Value switch { "b" => -1, "#" => 1, _ => 0 };
         string suffix = match.Groups[3].Value;
         var quality = ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);
