@@ -9,8 +9,8 @@ namespace GuitarProWizard.Tests.Editing;
 public static class ToolTestSamples
 {
     public static readonly EditorTool Insert = new("sample-insert", "Insert bar", "Bars",
-        EditorTools.Key(EditorAction.Rest, "F5", false, false, "Insert a bar before the first bar"),
-        (screen, _) => screen.Apply(new InsertBarsCommand(0, 1)))
+        EditorTools.Key(EditorAction.Rest, "F5", false, false, "Insert bars before the first bar"),
+        (screen, values) => screen.Apply(new InsertBarsCommand(0, values.Int("count"))))
     {
         Fields = [ToolField.Number("count", "Bars", 1, 1, 4)],
     };
