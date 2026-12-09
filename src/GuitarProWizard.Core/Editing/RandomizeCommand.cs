@@ -7,10 +7,12 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 /// <param name="LengthPercent">How long each note sounds may change by up to this percent, either way (the sound length, MIDI only).</param>
 /// <param name="VelocityPercent">Each velocity may change by up to this percent of itself, either way, kept to 1-127.</param>
-public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPercent = null)
+/// <param name="StartTicks">Each note may start up to this many ticks earlier or later (its MIDI timing offset); its end stays where it is unless the ends move too.</param>
+/// <param name="EndTicks">Each note may end up to this many ticks earlier or later (its MIDI sound length); its start stays where it is unless the starts move too.</param>
+public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPercent = null, int? StartTicks = null, int? EndTicks = null)
 {
     /// <summary>True when at least one property is on.</summary>
-    public bool IsAnyOn => LengthPercent is not null || VelocityPercent is not null;
+    public bool IsAnyOn => LengthPercent is not null || VelocityPercent is not null || StartTicks is not null || EndTicks is not null;
 }
 
 /// <summary>
@@ -42,12 +44,10 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
         {
             double lengthFraction = HumanizeNotes.DrawFraction(random);
             double velocityFraction = HumanizeNotes.DrawFraction(random);
+            int startChange = HumanizeNotes.Draw(random, settings.StartTicks ?? 0);
+            int endChange = HumanizeNotes.Draw(random, settings.EndTicks ?? 0);
             var now = NotePerformances.Get(note) ?? new NotePerformance();
-            changes.Write(note, now with
-            {
-                Velocity = NewVelocity(note, now, velocityFraction),
-                LengthTicks = NewLength(note, now, lengthFraction),
-            });
+            changes.Write(note, WithTiming(note, now with { Velocity = NewVelocity(note, now, velocityFraction) }, lengthFraction, startChange, endChange));
         }
 
         return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused(NothingChangesSentence);
@@ -66,15 +66,35 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
         return velocity == VelocityNotes.Of(note) ? now.Velocity : velocity;
     }
 
-    private int? NewLength(Note note, NotePerformance now, double fraction)
+    /// <summary>
+    /// The note's timing values after the length percent, then the start and end moves: the start is the timing offset, the end is the offset
+    /// plus the sound length. A start that moves leaves the end where it is, and the other way round. The sound never gets shorter than one
+    /// tick: the edge that did not move gives way, or the end when both moved.
+    /// </summary>
+    private NotePerformance WithTiming(Note note, NotePerformance now, double lengthFraction, int startChange, int endChange)
     {
-        if (settings.LengthPercent is not { } percent)
+        if (settings.LengthPercent is null && settings.StartTicks is null && settings.EndTicks is null)
         {
-            return now.LengthTicks;
+            return now;
         }
 
-        int length = Math.Max(1, Scaled(SoundLength(note, now), percent, fraction));
-        return length == SoundLength(note, now) ? now.LengthTicks : length;
+        int length = SoundLength(note, now);
+        int newLength = settings.LengthPercent is { } percent ? Math.Max(1, Scaled(length, percent, lengthFraction)) : length;
+        int start = now.OffsetTicks + startChange;
+        int end = now.OffsetTicks + newLength + endChange;
+        if (end - start < 1)
+        {
+            if (settings.EndTicks is null)
+            {
+                start = end - 1;
+            }
+            else
+            {
+                end = start + 1;
+            }
+        }
+
+        return now with { OffsetTicks = start, LengthTicks = end - start == length ? now.LengthTicks : end - start };
     }
 
     /// <summary>How long the note sounds now: its exact sound length, else the length the beat plays.</summary>

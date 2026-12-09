@@ -9,6 +9,8 @@ namespace GuitarProWizard.Tests.Editing;
 public class RandomizeCommandTests
 {
     private const int QuarterTicks = 960;
+    private const int GridOffset = 7;
+    private const int TickRange = 40;
 
     private static RandomizeCommand Randomize(RandomizeSettings settings, int seed = 3) => new(VelocityTestSong.FirstBar(), settings, seed);
 
@@ -93,6 +95,88 @@ public class RandomizeCommandTests
         Assert.Equal("", warning);
         Assert.Equal(Lengths(score), MidiFile.Read(path).GetNotes().OrderBy(note => note.Time).Take(4).Select(note => (int)note.Length));
         Assert.Equal(VelocityTestSong.Velocities(score), VelocityTestSong.MidiVelocities(path).Take(4));
+    }
+
+    private static (int[] Starts, int[] Ends) Edges(Score score)
+    {
+        var values = ScoreFacts.AllNotes(score).Take(VelocityTestSong.Start.Length).Select(note => NotePerformances.Get(note)!).ToList();
+        return ([.. values.Select(value => value.OffsetTicks)], [.. values.Select(value => value.OffsetTicks + (value.LengthTicks ?? QuarterTicks))]);
+    }
+
+    [Fact]
+    public void Randomize_StartsMoveTheStartOnly_EndsMoveTheEndOnly_BothInsideTheTickRange()
+    {
+        var starts = VelocityTestSong.Make();
+        var ends = VelocityTestSong.Make();
+        var both = VelocityTestSong.Make();
+        var factsBefore = EditTestHelper.NoteFacts(starts);
+
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange)).Apply(starts).Success);
+        Assert.True(Randomize(new RandomizeSettings(EndTicks: TickRange)).Apply(ends).Success);
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange, EndTicks: TickRange)).Apply(both).Success);
+
+        var (startsStart, startsEnd) = Edges(starts);
+        var (endsStart, endsEnd) = Edges(ends);
+        var (bothStart, bothEnd) = Edges(both);
+        for (int index = 0; index < startsStart.Length; index++)
+        {
+            Assert.InRange(startsStart[index], GridOffset - TickRange, GridOffset + TickRange);
+            Assert.Equal(GridOffset + QuarterTicks, startsEnd[index]);
+            Assert.Equal(GridOffset, endsStart[index]);
+            Assert.InRange(endsEnd[index], GridOffset + QuarterTicks - TickRange, GridOffset + QuarterTicks + TickRange);
+            Assert.InRange(bothStart[index], GridOffset - TickRange, GridOffset + TickRange);
+            Assert.InRange(bothEnd[index], GridOffset + QuarterTicks - TickRange, GridOffset + QuarterTicks + TickRange);
+        }
+
+        Assert.NotEqual(Enumerable.Repeat(GridOffset, 4), startsStart);
+        Assert.NotEqual(Enumerable.Repeat(GridOffset + QuarterTicks, 4), endsEnd);
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(starts));
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(both));
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(both));
+    }
+
+    [Fact]
+    public void Randomize_ASoundNeverGetsShorterThanOneTick()
+    {
+        var score = VelocityTestSong.Make();
+        foreach (var note in ScoreFacts.AllNotes(score).Take(4))
+        {
+            NotePerformances.Set(note, new NotePerformance(Velocity: 64, OffsetTicks: 0, LengthTicks: 5));
+        }
+
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: 400, EndTicks: 400), 17).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: 400), 18).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(EndTicks: 400), 19).Apply(score).Success);
+
+        var (starts, ends) = Edges(score);
+        Assert.All(starts.Zip(ends), edge => Assert.True(edge.Second - edge.First >= 1));
+    }
+
+    [Fact]
+    public void Randomize_MidiSaveHoldsTheExactStartsAndEnds_AndGuitarProRoundsWithOneWarning()
+    {
+        using var folder = new TempFolder("randomizetiming");
+        var score = VelocityTestSong.Make();
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange, EndTicks: TickRange)).Apply(score).Success);
+        string path = Path.Combine(folder.Path, "song.mid");
+
+        Assert.Equal("", VelocityTestSong.SaveAs(score, path, out string warning));
+
+        Assert.Equal("", warning);
+        var (starts, ends) = Edges(score);
+        var written = MidiFile.Read(path).GetNotes().OrderBy(note => note.Time).Take(4).ToList();
+        Assert.Equal(starts.Select((start, index) => (long)(index * QuarterTicks) + start), written.Select(note => note.Time));
+        Assert.Equal(ends.Zip(starts, (end, start) => (long)(end - start)), written.Select(note => note.Length));
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.gp"), out string gpWarning));
+        Assert.Contains("timing", gpWarning, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Randomize_UndoRestoresStartsAndEndsExactly()
+    {
+        var score = VelocityTestSong.Make();
+
+        EditTestHelper.AssertUndoRestoresBytes(score, Randomize(new RandomizeSettings(LengthPercent: 30, StartTicks: TickRange, EndTicks: TickRange), 23));
     }
 
     [Fact]
