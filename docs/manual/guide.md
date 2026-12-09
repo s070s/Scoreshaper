@@ -528,6 +528,7 @@ program uses.
 | `Ctrl+Shift+K` | Select odd, even or every Nth beat after an offset |
 | `Ctrl+Shift+M` | Remap the notes to another scale |
 | `Ctrl+Shift+R` | Remap the notes' pitches by a table of rules |
+| `Ctrl+Shift+T` | Move the notes up or down the scale |
 
 <!-- keys:end -->
 

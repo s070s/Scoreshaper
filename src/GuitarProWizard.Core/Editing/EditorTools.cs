@@ -137,5 +137,13 @@ public static class EditorTools
         {
             Fields = PitchRemapTool.Fields,
             Preview = PitchRemapTool.Preview,
+        })
+        // Transpose Diatonically: the selected notes move by scale steps (two steps are a third) in the song key or a chosen scale; a note outside the scale first moves up or down to a scale note; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("transpose-diatonically", "Transpose Diatonically", "Pitch",
+            Key(EditorAction.TransposeDiatonically, "T", true, true, "Move the notes up or down the scale"),
+            DiatonicTransposeTool.Run)
+        {
+            Fields = DiatonicTransposeTool.Fields,
+            Preview = DiatonicTransposeTool.Preview,
         });
 }

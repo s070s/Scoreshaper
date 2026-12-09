@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class ScaleRemapTool
 {
-    private const string SongKeyChoice = "Song key";
+    internal const string SongKeyChoice = "Song key";
     private const string SourceScaleKey = "sourceScale";
     private const string SourceRootKey = "sourceRoot";
     private const string SourceCustomKey = "sourceCustom";
@@ -19,12 +19,12 @@ public static class ScaleRemapTool
     private const string TargetRootKey = "targetRoot";
     private const string TargetCustomKey = "targetCustom";
     private const string RuleKey = "rule";
-    private const int MajorScaleMask = 2741;
-    private const int HighestCustomMask = 4095;
+    internal const int MajorScaleMask = 2741;
+    internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
-    private static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name), ScaleTable.CustomName];
-    private static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
+    internal static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name), ScaleTable.CustomName];
+    internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
 
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
@@ -67,7 +67,7 @@ public static class ScaleRemapTool
         return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)));
     }
 
-    private static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
+    internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
     {
         string name = values.Text(scaleKey);
         var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleTable.Find(name);
