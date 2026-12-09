@@ -430,5 +430,13 @@ public static class EditorTools
         // Fill with Rests: the empty end of every selected bar that is shorter than its time signature (each voice of each selected track) is filled with rests grouped by the time signature (beats end on beats, a longer rest starts where a rest of that length would start); full bars, bars that are too long and empty voices are left. No dialog. One undo step.
         .Register(new EditorTool("fill-rests", "Fill with Rests", BarTools.Group,
             Key(EditorAction.FillRests, "4", true, false, "Fill the empty end of the bars with rests"),
-            (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))))
+        // Repeat Selected: 1 to 64 copies of the selected music (each voice of each selected track, from its first to its last selected beat) go straight after it, and the music after the selection moves on by their length, laid out again in the bars (a beat over a bar line is cut and tied); bars are added at the end of the song when needed. Only the selected tracks move. Notes, strings, frets and MIDI values are copied exactly. Tuplets and grace notes from the selection to the song end are refused. One undo step.
+        .Register(new EditorTool("repeat-selected", "Repeat Selected", RepeatTool.Group,
+            Key(EditorAction.RepeatSelected, "5", true, false, "Put copies of the selection straight after it"),
+            RepeatTool.Run)
+        {
+            Fields = RepeatTool.Fields,
+            Preview = RepeatTool.Preview,
+        });
 }

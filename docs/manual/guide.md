@@ -568,6 +568,7 @@ program uses.
 | `Shift+F11` | Cut the notes into shorter notes |
 | `Shift+F12` | Lay the music out in the bars again |
 | `Ctrl+4` | Fill the empty end of the bars with rests |
+| `Ctrl+5` | Put copies of the selection straight after it |
 
 <!-- keys:end -->
 
