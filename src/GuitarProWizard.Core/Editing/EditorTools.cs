@@ -386,5 +386,13 @@ public static class EditorTools
         {
             Fields = PolymeterTool.Fields,
             Preview = PolymeterTool.Preview,
+        })
+        // Polyrhythm: two lines divide a beat or a bar evenly, line A into some notes and line B into others (3 against 2); a line whose notes are not a written value is written as tuplet beats (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8), a ratio no tuplet can write is refused and named; one line, or both lines as two voices of the track or with line B on a new track, written into the selected bars (replaced); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("polyrhythm", "Polyrhythm", PolyrhythmTool.Group,
+            Key(EditorAction.Polyrhythm, "F3", true, false, "Write two lines against each other with tuplets"),
+            PolyrhythmTool.Run)
+        {
+            Fields = PolyrhythmTool.Fields,
+            Preview = PolyrhythmTool.Preview,
         });
 }

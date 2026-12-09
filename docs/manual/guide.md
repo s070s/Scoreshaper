@@ -560,6 +560,7 @@ program uses.
 | `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
 | `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
 | `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
+| `Ctrl+F3` | Write two lines against each other with tuplets |
 
 <!-- keys:end -->
 

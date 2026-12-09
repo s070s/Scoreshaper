@@ -23,6 +23,7 @@ public static class PolyrhythmTool
     internal const string TwoVoices = "Both lines: two voices of the track";
     internal const string TwoTracks = "Both lines: line B on a new track";
 
+    private const string LibraryFolder = "Polyrhythms";
     private const string NotesAKey = "notesA";
     private const string NotesBKey = "notesB";
     private const string SpanKey = "span";
@@ -54,12 +55,20 @@ public static class PolyrhythmTool
         ToolField.Pitch(PitchBKey, "Pitch of line B", "B2"),
         ToolField.Choice(DrumAKey, "Drum sound of line A (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
         ToolField.Choice(DrumBKey, "Drum sound of line B (in a drum track)", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Writes the line (or both lines) over the selected bars, as one undo step. A success message names what could not be written.</summary>
-    public static EditResult Run(EditorScreen screen, ToolValues values)
+    /// <summary>The settings a saved polyrhythm holds: everything.</summary>
+    private static readonly string[] SettingKeys = [NotesAKey, NotesBKey, SpanKey, LinesKey, PitchAKey, PitchBKey, DrumAKey, DrumBKey];
+
+    /// <summary>
+    /// Writes the line (or both lines) over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
+    /// saved to the Pattern Library first. A success message names what could not be written.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polyrhythm, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         return plan is null ? EditResult.Refused(problem) : screen.Apply(Command(values.Text(LinesKey), plan.Value));
     }
 
@@ -81,9 +90,10 @@ public static class PolyrhythmTool
     }
 
     /// <summary>The sentence under the settings: the ratio, the span and how many notes go where.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polyrhythm, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         if (plan is null)
         {
             return problem;

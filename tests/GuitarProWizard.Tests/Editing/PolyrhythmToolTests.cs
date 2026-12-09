@@ -160,6 +160,34 @@ public class PolyrhythmToolTests
     }
 
     [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlF3_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("polyrhythmtoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForAction(EditorAction.Polyrhythm)!;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Polyrhythm...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == PolyrhythmTool.Group).Children!.Single(item => item.Label == "Polyrhythm...");
+
+        Assert.Equal("Ctrl+F3", barLine.KeyText);
+        Assert.Equal(EditorAction.Polyrhythm, EditorKeys.Find("F3", true, false)!.Action);
+        Assert.Equal("Ctrl+F3", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(tool, screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(Notes(12, 8, "3:2", 320, LowE), Bar(screen, 0, 0));
+    }
+
+    [Fact]
     public void Refused_ForARatioNoTupletCanWrite_ABarOfOddBeats_OrAPitchTheTrackCannotPlay_AndNothingChanges()
     {
         var screen = Open();
