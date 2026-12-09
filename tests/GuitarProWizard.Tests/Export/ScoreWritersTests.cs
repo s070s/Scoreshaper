@@ -1,0 +1,161 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+
+namespace GuitarProWizard.Tests.Export;
+
+public sealed class ScoreWritersTests : IDisposable
+{
+    // Four quarter notes, then four more on another fret: bar 0 beat 1 is the note the tests give values to.
+    private const string Song = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
+    private const int Quarter = 960;
+    private const int ValuedBeat = 1;
+
+    private readonly TempFolder temp = new("scorewriters");
+
+    public void Dispose() => temp.Dispose();
+
+    private static Score NewScore() => TestSongs.FromAlphaTex(Song);
+
+    private static AlphaTab.Model.Note NoteAt(Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    private static List<Melanchall.DryWetMidi.Interaction.Note> NotesOf(byte[] midi) =>
+        [.. MidiFile.Read(new MemoryStream(midi)).GetNotes().OrderBy(note => note.Time).ThenBy(note => note.NoteNumber)];
+
+    private static List<(long Time, int Value)> WheelOf(byte[] midi) =>
+        [.. MidiFile.Read(new MemoryStream(midi)).GetTimedEvents().Where(timed => timed.Event is PitchBendEvent)
+            .Select(timed => (timed.Time, (int)((PitchBendEvent)timed.Event).PitchValue))];
+
+    private static byte[] WithValues(NotePerformance values)
+    {
+        var score = NewScore();
+        NotePerformances.Set(NoteAt(score, 0, ValuedBeat), values);
+        return MidiWriter.ToBytes(score);
+    }
+
+    [Fact]
+    public void Velocity_IsWrittenExactly_AndOtherNotesKeepTheirs()
+    {
+        var plain = NotesOf(MidiWriter.ToBytes(NewScore()));
+
+        var notes = NotesOf(WithValues(new NotePerformance(Velocity: 77)));
+
+        Assert.Equal(plain.Count, notes.Count);
+        Assert.Equal(77, notes[ValuedBeat].Velocity);
+        Assert.All(notes.Where((_, index) => index != ValuedBeat).Zip(plain.Where((_, index) => index != ValuedBeat)), pair => Assert.Equal(pair.Second.Velocity, pair.First.Velocity));
+    }
+
+    [Theory]
+    [InlineData(25)]
+    [InlineData(-30)]
+    public void Offset_MovesTheWholeNoteByExactlyThatManyTicks(int offset)
+    {
+        var plain = NotesOf(MidiWriter.ToBytes(NewScore()));
+
+        var notes = NotesOf(WithValues(new NotePerformance(OffsetTicks: offset)));
+
+        Assert.Equal(plain[ValuedBeat].Time + offset, notes[ValuedBeat].Time);
+        Assert.Equal(plain[ValuedBeat].Length, notes[ValuedBeat].Length);
+        Assert.Equal(plain[ValuedBeat].NoteNumber, notes[ValuedBeat].NoteNumber);
+    }
+
+    [Fact]
+    public void Length_CanPassTheNextNote()
+    {
+        const int threeQuarters = 3 * Quarter;
+
+        var notes = NotesOf(WithValues(new NotePerformance(LengthTicks: threeQuarters)));
+
+        Assert.Equal(Quarter, notes[ValuedBeat].Time);
+        Assert.Equal(threeQuarters, notes[ValuedBeat].Length);
+        Assert.Equal(2 * Quarter, notes[ValuedBeat + 1].Time);
+    }
+
+    [Fact]
+    public void PitchWheel_WritesEachPointAndCentresAgainBeforeTheNoteEnds()
+    {
+        var values = new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(480, 4096), new PitchWheelPoint(720, -8192)]);
+
+        var wheel = WheelOf(WithValues(values));
+
+        Assert.Contains((Quarter, 8192), wheel);
+        Assert.Contains((Quarter + 480, 12288), wheel);
+        Assert.Contains((Quarter + 720, 0), wheel);
+        Assert.Contains((2 * Quarter - 1, 8192), wheel);
+    }
+
+    [Fact]
+    public void Keyswitch_SoundsJustBeforeTheNoteOnTheSameChannel()
+    {
+        const int keyswitchNote = 24;
+
+        var notes = NotesOf(WithValues(new NotePerformance(Keyswitch: keyswitchNote)));
+
+        var keyswitch = Assert.Single(notes, note => note.NoteNumber == keyswitchNote);
+        var played = notes.Single(note => note.Time == Quarter && note.NoteNumber != keyswitchNote);
+        Assert.True(keyswitch.EndTime < played.Time);
+        Assert.Equal(played.Channel, keyswitch.Channel);
+        Assert.Equal(notes.Count - 1, NotesOf(MidiWriter.ToBytes(NewScore())).Count);
+    }
+
+    [Fact]
+    public void AllValuesTogether_AreAllExact()
+    {
+        var values = new NotePerformance(Velocity: 101, OffsetTicks: 12, LengthTicks: 1500, Keyswitch: 30, PitchWheel: [new PitchWheelPoint(100, 2000)]);
+
+        var notes = NotesOf(WithValues(values));
+
+        var played = notes.Single(note => note.Time == Quarter + 12);
+        Assert.Equal(101, played.Velocity);
+        Assert.Equal(1500, played.Length);
+        Assert.Contains((Quarter + 112, 10192), WheelOf(WithValues(values)));
+        Assert.Contains(notes, note => note.NoteNumber == 30);
+    }
+
+    [Fact]
+    public void ARepeatedNote_GetsTheValuesOnEveryPass()
+    {
+        var score = NewScore();
+        RepeatCommand.End(0, 2).Apply(score);
+        RepeatCommand.Start(0, true).Apply(score);
+        NotePerformances.Set(NoteAt(score, 0, ValuedBeat), new NotePerformance(Velocity: 55));
+
+        var loud = NotesOf(MidiWriter.ToBytes(score)).Where(note => note.Velocity == 55).ToList();
+
+        Assert.Equal(2, loud.Count);
+        Assert.Equal(Quarter, loud[0].Time);
+        Assert.Equal(4 * Quarter + Quarter, loud[1].Time);
+    }
+
+    [Fact]
+    public void NotesWithoutValues_GiveTheSameBytesAsBefore()
+    {
+        byte[] before = MidiWriter.ToBytes(NewScore());
+        var score = NewScore();
+        NotePerformances.Set(NoteAt(score, 0, ValuedBeat), new NotePerformance(Velocity: 90));
+        NotePerformances.Set(NoteAt(score, 0, ValuedBeat), null);
+
+        Assert.Equal(before, MidiWriter.ToBytes(score));
+    }
+
+    [Fact]
+    public void Drag_OfASavedMidiFile_IsTheWriterOutputUnchanged()
+    {
+        var score = NewScore();
+        NotePerformances.Set(NoteAt(score, 0, ValuedBeat), new NotePerformance(Velocity: 77, OffsetTicks: 25, LengthTicks: 1500));
+        string saveFolder = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(saveFolder);
+        string path = Path.Combine(saveFolder, "song.mid");
+        byte[] written = MidiWriter.ToBytes(score);
+        File.WriteAllBytes(path, written);
+
+        bool found = DragMidi.TryGetFile([path], saveFolder, out string? dragged, out string problem);
+
+        Assert.True(found, problem);
+        Assert.Equal(written, File.ReadAllBytes(dragged!));
+        Assert.Equal(25, NotesOf(File.ReadAllBytes(dragged!))[ValuedBeat].Time - Quarter);
+    }
+}

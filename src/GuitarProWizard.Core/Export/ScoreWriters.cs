@@ -83,6 +83,7 @@ public static class MidiWriter
         var handler = new AlphaSynthMidiFileHandler(midiFile, true);
         var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
         generator.Generate();
+        NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
         byte[] bytes = MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
         return MidiTrackNamer.Name(bytes, TrackNamesByChannel(score));
