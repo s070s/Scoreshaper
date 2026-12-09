@@ -1,9 +1,12 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
 
 public class PatternLibraryTests
 {
+    private const string WithChord = "\\title \"A\" . :4 (0.6 2.5 2.4).2 3.6.4 5.6.4 |";
+
     private static LibraryPattern Riff(string name = "Riff", string folder = "Riffs") => new(name, folder, PatternKinds.Notes, new Dictionary<string, string>(),
         new PatternNotes(3840, false, 2, "Major", [new PatternStep(0, 960, [50, 54]), new PatternStep(960, 480, [57], 100), new PatternStep(2880, 960, [62])]));
 
@@ -138,5 +141,60 @@ public class PatternLibraryTests
         string file = File.ReadAllText(Path.Combine(folder.Path, "pattern-library.json"));
         Assert.DoesNotContain("Rock beat", file, StringComparison.Ordinal);
         Assert.Contains("Riff", file, StringComparison.Ordinal);
+    }
+
+    private static EditorScreen OpenChord()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(WithChord), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        return screen;
+    }
+
+    private static void WithLibrary(string folder, Action body)
+    {
+        var old = PatternLibraryTool.Store;
+        PatternLibraryTool.Store = new PatternLibraryStore(folder);
+        try
+        {
+            body();
+        }
+        finally
+        {
+            PatternLibraryTool.Store = old;
+        }
+    }
+
+    [Fact]
+    public void ArpeggioPattern_SavedToTheLibrary_IsLoadedAgainAfterANewStart_AndPlaysLikeTheTypedSettings()
+    {
+        using var folder = new TempFolder("patternarp");
+        var tool = EditorTools.Registry.ForAction(EditorAction.Arpeggio)!;
+        var typed = ToolValues.Defaults(tool.Fields).With("pattern", "Custom").With("subdivision", "Eighth").With("custom", "1 3 2");
+
+        var direct = OpenChord();
+        Assert.True(tool.Run(direct, typed).Success);
+
+        WithLibrary(folder.Path, () => Assert.True(tool.Run(OpenChord(), typed.With("libraryAction", "Save the settings to the library").With("libraryName", "My arp")).Success));
+        Assert.Contains("\"My arp\"", File.ReadAllText(Path.Combine(folder.Path, "pattern-library.json")), StringComparison.Ordinal);
+
+        WithLibrary(folder.Path, () =>
+        {
+            var saved = PatternLibraryTool.Store.Find(PatternKinds.Arpeggio, "my arp")!;
+            Assert.Equal(("Custom", "Eighth", "1 3 2"), (saved.Settings["pattern"], saved.Settings["subdivision"], saved.Settings["custom"]));
+            Assert.DoesNotContain("seed", saved.Settings.Keys);
+
+            var loaded = OpenChord();
+            var load = ToolValues.Defaults(tool.Fields).With("libraryAction", "Load the library pattern").With("libraryName", "my arp");
+            Assert.Equal("1 chord becomes an arpeggio of eighth notes, custom.", tool.Preview!(loaded, load));
+            Assert.True(tool.Run(loaded, load).Success);
+
+            Assert.Equal([40, 52, 47, 40], loaded.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Take(4).Select(beat => (int)beat.Notes[0].RealValue));
+            Assert.True(EditTestHelper.SavedContent(direct.Score).SequenceEqual(EditTestHelper.SavedContent(loaded.Score)));
+            Assert.Equal(1, loaded.History.UndoSteps);
+
+            var missing = tool.Run(OpenChord(), ToolValues.Defaults(tool.Fields).With("libraryAction", "Load the library pattern").With("libraryName", "Nope"));
+            Assert.False(missing.Success);
+            Assert.Equal("There is no saved pattern called Nope.", missing.Message);
+        });
     }
 }
