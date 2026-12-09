@@ -86,6 +86,12 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         problem = replaces ? CheckOldFile(targetPath, options) : "";
         problem = problem.Length > 0 ? problem : WriteAndSwap(bytes, targetPath, replaces);
         warning = problem.Length == 0 ? rounding?.Warning ?? "" : "";
+        if (problem.Length == 0)
+        {
+            // The file cannot hold the tracks' pitch ranges, so they are kept beside it (see TrackRanges).
+            TrackRanges.Store.Save(targetPath, score);
+        }
+
         return problem;
     }
 

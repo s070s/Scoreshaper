@@ -37,6 +37,7 @@ public sealed class EditorScreen : IDisposable
     public EditorScreen(EditorSong song)
     {
         score = song.Score;
+        TrackRanges.Store.Load(song.FilePath, score);
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
