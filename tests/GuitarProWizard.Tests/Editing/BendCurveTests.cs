@@ -1,4 +1,7 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -77,6 +80,29 @@ public class BendCurveTests
         var curve = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 400, 1, 50), 1000);
 
         Assert.Equal([(0, 0), (499, 0), (500, 0), (700, 512)], curve);
+    }
+
+    // A Guitar Pro save keeps no wheel: a one-way curve becomes the nearest bend, a curve that swings up and down a vibrato, both named in the one rounding warning.
+    [Fact]
+    public void GuitarProSave_ARepeatingCurveBecomesVibrato_AOneWayCurveABend_AndTheWarningComesOnce()
+    {
+        using var folder = new TempFolder("bendgp");
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 5.6 7.6 |");
+        var notes = ScoreFacts.AllNotes(score).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(PitchWheel: BendCurve.Points(new BendSettings(BendDirection.Up, 4, 200, BendShape.Triangle), Quarter)));
+        NotePerformances.Set(notes[1], new NotePerformance(PitchWheel: BendCurve.Points(new BendSettings(BendDirection.Both, 4, 200, BendShape.Sine, Quarter / 2), Quarter)));
+        string path = Path.Combine(folder.Path, "bend.gp");
+
+        string problem = new SongSaver(file => { File.Delete(file); return ""; }, _ => true, null, false).Save(score, path, null, out string warning);
+
+        Assert.Equal("", problem);
+        var reopened = ScoreFacts.AllNotes(ScoreReader.LoadFile(path)).ToList();
+        Assert.Equal([(0.0, 0.0), (30.0, 4.0)], reopened[0].BendPoints!.Select(point => (point.Offset, point.Value)));
+        Assert.Equal(VibratoType.Wide, reopened[1].Vibrato);
+        Assert.False(reopened[1].HasBend);
+        Assert.Equal(1, warning.Split("rounded").Length - 1);
+        Assert.Contains("pitch wheel became bend or vibrato (2 notes)", warning, StringComparison.Ordinal);
+        Assert.Equal(1024, NotePerformances.Get(notes[0])!.Wheel.Max(point => point.Value));
     }
 
     [Fact]
