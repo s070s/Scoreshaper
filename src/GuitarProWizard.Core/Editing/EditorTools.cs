@@ -337,5 +337,9 @@ public static class EditorTools
         {
             Fields = ChangeDurationTool.Fields,
             Preview = ChangeDurationTool.Preview,
-        });
+        })
+        // Remove Overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let Ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
+        .Register(new EditorTool("remove-overlap", "Remove Overlap", NoteLength.Group,
+            Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note"),
+            (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))));
 }

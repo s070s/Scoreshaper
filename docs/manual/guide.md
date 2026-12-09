@@ -554,6 +554,7 @@ program uses.
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
 | `Shift+F3` | Set or scale how long the notes sound |
+| `Shift+F4` | Stop the notes from ringing past the next note |
 
 <!-- keys:end -->
 
