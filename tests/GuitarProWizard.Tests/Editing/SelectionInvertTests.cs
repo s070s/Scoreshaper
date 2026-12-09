@@ -96,7 +96,7 @@ public class SelectionInvertTests
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Invert Selection");
         var noSelection = new EditorMenuState(true, true, true, true, false, false, false, false, true);
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single();
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Invert Selection");
 
         Assert.Equal("Ctrl+I", barLine.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(barLine, noSelection));

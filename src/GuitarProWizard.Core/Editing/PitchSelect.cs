@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -59,6 +60,63 @@ public static class PitchSelect
         var found = Find(score, selection, activeTrack, kind, first, second, isInclusive, scope);
         return selection.CombineByMode(score, found);
     }
+
+    private const string KindKey = "kind";
+    private const string FirstKey = "first";
+    private const string SecondKey = "second";
+    private const string FromSelectedKey = "fromSelected";
+    private const string InclusiveKey = "inclusive";
+    private const string ScopeKey = "scope";
+    private const string ActiveTrackChoice = "Active track";
+    private const string SelectionChoice = "Selection";
+    private const string NoSelectedNote = "Select a note first, or type the pitch.";
+
+    /// <summary>The settings of the Select by Pitch tool dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(KindKey, "Select notes", nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Below), nameof(PitchSelectKind.Between)),
+        ToolField.Pitch(FirstKey, "Reference pitch", "C4"),
+        ToolField.Toggle(FromSelectedKey, "Take the reference from the selected note", false),
+        ToolField.Pitch(SecondKey, "Second pitch (Between)", "C5"),
+        ToolField.Toggle(InclusiveKey, "Include the reference pitches", true),
+        ToolField.Choice(ScopeKey, "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice),
+    ];
+
+    /// <summary>Runs the tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunTool(EditorScreen screen, ToolValues values)
+    {
+        var request = ReadRequest(screen, values);
+        return request.Problem.Length > 0
+            ? request.Problem
+            : Run(screen.Score, screen.Selection, screen.ActiveTrack, request.Kind, request.First, request.Second, request.IsInclusive, request.Scope);
+    }
+
+    /// <summary>The sentence under the settings: how many notes OK would pick.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var request = ReadRequest(screen, values);
+        if (request.Problem.Length > 0)
+        {
+            return request.Problem;
+        }
+
+        int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, request.Kind, request.First, request.Second, request.IsInclusive, request.Scope).Count;
+        return $"{count} {(count == 1 ? "note matches" : "notes match")}.";
+    }
+
+    private sealed record Request(PitchSelectKind Kind, int First, int Second, bool IsInclusive, PitchSelectScope Scope, string Problem);
+
+    private static Request ReadRequest(EditorScreen screen, ToolValues values)
+    {
+        var kind = Enum.Parse<PitchSelectKind>(values.Text(KindKey));
+        var scope = values.Text(ScopeKey) == SelectionChoice ? PitchSelectScope.Selection : PitchSelectScope.ActiveTrack;
+        int? selectedPitch = values.Flag(FromSelectedKey) ? SelectedNotePitch(screen.Score, screen.Selection) : null;
+        string problem = values.Flag(FromSelectedKey) && selectedPitch is null ? NoSelectedNote : "";
+        return new Request(kind, selectedPitch ?? TypedPitch(values.Text(FirstKey)), TypedPitch(values.Text(SecondKey)), values.Flag(InclusiveKey), scope, problem);
+    }
+
+    /// <summary>The MIDI number of a typed note name; the dialog has checked the name, so the 0 for a bad one is never used.</summary>
+    private static int TypedPitch(string name) => NoteNames.TryParse(name, out int pitch) ? pitch : 0;
 
     /// <summary>The pitch of the first selected note (the highest note of a selected beat that holds a chord); null when the selection holds no note.</summary>
     public static int? SelectedNotePitch(Score score, Selection selection)

@@ -131,6 +131,64 @@ public class PitchSelectTests
     }
 
     [Fact]
+    public void ToolDialogFields_TypedPitchesNeedANoteName_AndSuitTheirDefaults()
+    {
+        var typed = PitchSelect.Fields.Single(field => field.Key == "first");
+
+        Assert.Equal("", typed.Problem("E3"));
+        Assert.Equal("", typed.Problem("c#4"));
+        Assert.NotEqual("", typed.Problem("H3"));
+        Assert.NotEqual("", typed.Problem(""));
+        Assert.All(PitchSelect.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+    }
+
+    [Fact]
+    public void SelectByPitchTool_RunsWithTypedPitchesOrTheSelectedNote_AndSaysHowManyNotesMatch()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectByPitch)!;
+        var typed = ToolValues.Defaults(tool.Fields).With("kind", "Between").With("first", "D3").With("second", "G3");
+
+        Assert.Equal("2 notes match.", tool.Preview!(screen, typed));
+        Assert.True(tool.Run(screen, typed).Success);
+        Assert.Equal(["0.0.2:50", "0.0.3:55"], Picked(screen));
+
+        // The selected note sounds 55 (G3): it is the reference instead of the typed pitch; not inclusive, so only the notes above it.
+        screen.Selection.SelectNote(BeatAt(screen, 0, 0, 3).Notes[0]);
+        var fromSelected = ToolValues.Defaults(tool.Fields).With("fromSelected", "true").With("inclusive", "false");
+        Assert.True(tool.Run(screen, fromSelected).Success);
+        Assert.Equal(["0.1.0:59", "0.1.1:64", "0.1.2:64"], Picked(screen));
+
+        screen.Selection.Clear();
+        Assert.False(tool.Run(screen, fromSelected).Success);
+    }
+
+    [Fact]
+    public void SelectByPitchTool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftP_OkSelectsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("pitchselect");
+        var screen = Open();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("kind", "Above").With("first", "G3"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select by Pitch...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by Pitch...");
+
+        Assert.Equal("Ctrl+Shift+P", barLine.KeyText);
+        Assert.Equal(EditorAction.SelectByPitch, EditorKeys.Find("P", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+P", line.Shortcut);
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["0.0.3:55", "0.1.0:59", "0.1.1:64", "0.1.2:64"], Picked(screen));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        screen.Selection.Clear();
+        Assert.True(cancelled.Run(EditorTools.Registry.ForAction(EditorAction.SelectByPitch)!, screen).Success);
+        Assert.Empty(screen.Selection.Items);
+    }
+
+    [Fact]
     public void SelectedNotePitch_IsTheFirstSelectedNote_TheHighestOfAChord_AndNullWithNoNote()
     {
         var screen = Open();

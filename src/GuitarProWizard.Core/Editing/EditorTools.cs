@@ -56,5 +56,18 @@ public static class EditorTools
             })
         {
             Needs = ToolNeeds.Song,
+        })
+        // Select by Pitch: Select All Above, Below or Between a reference pitch, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-by-pitch", "Select by Pitch", "Selection",
+            Key(EditorAction.SelectByPitch, "P", true, true, "Select the notes above, below or between pitches"),
+            (screen, values) =>
+            {
+                string message = PitchSelect.RunTool(screen, values);
+                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
+            })
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PitchSelect.Fields,
+            Preview = PitchSelect.Preview,
         });
 }

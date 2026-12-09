@@ -1,4 +1,5 @@
 using System.Globalization;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -13,6 +14,9 @@ public enum ToolFieldKind
 
     /// <summary>On or off (a check box).</summary>
     Toggle,
+
+    /// <summary>A note name such as E3 or C#4 (a text box); middle C is C4.</summary>
+    Pitch,
 }
 
 /// <summary>
@@ -33,6 +37,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Toggle(string key, string label, bool defaultValue) =>
         new(key, label, ToolFieldKind.Toggle, defaultValue ? On : Off);
 
+    public static ToolField Pitch(string key, string label, string defaultName) =>
+        new(key, label, ToolFieldKind.Pitch, defaultName);
+
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch
     {
@@ -40,6 +47,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
             $"{Label}: type a whole number from {Min} to {Max}.",
         ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
+        ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: type a note name such as E3 or C#4.",
         _ => "",
     };
 

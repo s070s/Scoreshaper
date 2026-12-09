@@ -521,6 +521,7 @@ program uses.
 | Key | What it does |
 |---|---|
 | `Ctrl+I` | Select the notes that are not selected |
+| `Ctrl+Shift+P` | Select the notes above, below or between pitches |
 
 <!-- keys:end -->
 
