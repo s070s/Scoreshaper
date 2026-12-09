@@ -203,70 +203,66 @@ public class BarCommandTests
     }
 
     [Fact]
-    public void TimeSignature_OnABarWithNotes_LeavesItOverfullAndShowsTheRedMark()
+    public void TimeSignature_OnABarWithNotes_LaysTheNotesIntoTheNewBarsAndAddsABar()
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
-        var notesBefore = EditTestHelper.NoteFacts(score);
 
         var result = new TimeSignatureCommand(1, 3, 4).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal([1], result.ChangedBars);
-        Assert.Equal([4.0, 3.0], score.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
-        var problem = Assert.Single(BarRules.FindLengthProblems(score));
-        Assert.True(problem.IsTooLong);
-        Assert.Equal((1, 3840.0, 2880.0), (problem.BarIndex, problem.ActualTicks, problem.ExpectedTicks));
-        Assert.Equal(notesBefore, EditTestHelper.NoteFacts(score));
+        Assert.Equal([0, 1, 2], result.ChangedBars.Order());
+        Assert.Equal([4.0, 3.0, 3.0], score.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        var bars = score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats.Select(beat => beat.Notes.Count == 0 ? -1 : (int)beat.Notes[0].Fret).ToList()).ToList();
+        Assert.Equal([[0, 2, 3, 0], [5, 5, 5], [5, -1]], bars);
     }
 
     [Fact]
-    public void TimeSignature_OverfullBarSavesAsGuitarProAndMidiLikeAnOpenedSong()
+    public void TimeSignature_ReflowedSongSavesAsGuitarProAndMidi()
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
-        var notesBefore = EditTestHelper.NoteFacts(score);
         Assert.True(new TimeSignatureCommand(1, 3, 4).Apply(score).Success);
 
         // Guitar Pro: the file reopens with every note on the same string and fret.
-        var content = new ExpectedContent(2, 1, ScoreFacts.CountNotes(score));
+        var content = new ExpectedContent(3, 1, ScoreFacts.CountNotes(score));
         Assert.Equal("", OutputValidator.CheckGuitarPro(GuitarProWriter.ToBytes(score), content, out var reopened));
-        Assert.Equal(notesBefore, EditTestHelper.NoteFacts(reopened!));
-        Assert.Equal([4.0, 3.0], reopened!.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Equal(EditTestHelper.NoteFacts(score), EditTestHelper.NoteFacts(reopened!));
+        Assert.Equal([4.0, 3.0, 3.0], reopened!.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
 
         // MIDI: it opens and holds every note.
         byte[] midi = MidiWriter.ToBytes(score);
         Assert.Equal("", OutputValidator.CheckMidi(midi));
         using var stream = new MemoryStream(midi);
         int noteCount = MidiFile.Read(stream).GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<NoteOnEvent>().Count();
-        Assert.Equal(notesBefore.Count, noteCount);
+        Assert.Equal(ScoreFacts.CountNotes(score), noteCount);
 
-        // The same song reopened (as an opened file) shows the same red mark, and its notes are unchanged.
-        var problem = Assert.Single(BarRules.FindLengthProblems(reopened));
-        Assert.True(problem.IsTooLong);
+        // The reopened song has no bar that is too long or too short.
+        Assert.Empty(BarRules.FindLengthProblems(reopened));
     }
 
     [Fact]
-    public void TimeSignature_CutsOnlyTheRestsAtTheEndThatNoLongerFit()
+    public void TimeSignature_MakesTheRestsAtTheEndAgainForTheNewBar()
     {
         var quarter = (Duration.Quarter, 0);
         var quarterRest = (Duration.Quarter, -1);
         var halfRest = (Duration.Half, -1);
         AssertBecomes3Over4(Song("0.6 2.6 r.4 r.4 |"), [quarter, quarter, quarterRest]);
         AssertBecomes3Over4(Song("0.6 r.2 r.4 |"), [quarter, halfRest]);
-        // A rest that reaches over the new end is cut to the part inside the bar.
-        AssertBecomes3Over4(Song("0.6 r.4 r.2 |"), [quarter, quarterRest, quarterRest]);
-        // Notes are never cut: four quarter notes stay and the bar is over-full.
-        AssertBecomes3Over4(Song("0.6 2.6 3.6 0.6 |"), [quarter, quarter, quarter, quarter], overfull: true);
+        // The rests after the last note are made again for the new bar.
+        AssertBecomes3Over4(Song("0.6 r.4 r.2 |"), [quarter, halfRest]);
+        // Notes are never cut: the fourth quarter note goes to a bar that is added.
+        AssertBecomes3Over4(Song("0.6 2.6 3.6 0.6 |"), [quarter, quarter, quarter]);
     }
 
-    /// <summary>One bar becomes 3/4: its beats are as expected (length, and 0 = a note or -1 = a rest), the red mark shows only when over-full, undo restores the song.</summary>
-    private static void AssertBecomes3Over4(string song, (Duration Length, int Kind)[] expected, bool overfull = false)
+    /// <summary>One bar becomes 3/4: its beats are as expected (length, and 0 = a note or -1 = a rest), no bar is too long or too short, undo restores the song.</summary>
+    private static void AssertBecomes3Over4(string song, (Duration Length, int Kind)[] expected)
     {
         var score = TestSongs.FromAlphaTex(song);
         Assert.True(new TimeSignatureCommand(0, 3, 4).Apply(score).Success);
         var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.Equal(expected, beats.Select(beat => (beat.Duration, beat.Notes.Count == 0 ? -1 : 0)));
         Assert.All(beats, beat => Assert.Equal(0, (int)beat.Dots));
-        Assert.Equal(overfull, BarRules.FindLengthProblems(score).Any(problem => problem.IsTooLong));
+        Assert.Empty(BarRules.FindLengthProblems(score));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new TimeSignatureCommand(0, 3, 4));
     }
 
@@ -278,6 +274,34 @@ public class BarCommandTests
         AssertRefused(TwoBars, new TimeSignatureCommand(1, 4, 4), "Bar 2 has this time signature already.");
         AssertRefused(TwoBars, TimeSignatureCommand.Remove(0), "The first bar needs a time signature.");
         AssertRefused(TwoBars, new TimeSignatureCommand(2, 3, 4), "There is no such bar in this song.");
+    }
+
+    [Fact]
+    public void TimeSignature_ANoteOverANewBarLineIsCutAndTied_EveryTrackStaysAligned_AndUndoTakesTheAddedBarOut()
+    {
+        string song = Header + "\\track \"A\" :2 1.6 2.6 | 3.6 4.6 | \\track \"B\" :1 1.6 | 2.6 |";
+        var score = TestSongs.FromAlphaTex(song);
+
+        Assert.True(new TimeSignatureCommand(0, 3, 4).Apply(score).Success);
+
+        var beats = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).ToList();
+        Assert.Equal(["1/2", "2/4", "~2/4", "3/2", "4/2", "r/4"], beats.Select(beat => beat.Notes.Count == 0 ? $"r/{(int)beat.Duration}" : $"{(beat.Notes[0].IsTieDestination ? "~" : "")}{(int)beat.Notes[0].Fret}/{(int)beat.Duration}"));
+        Assert.Equal(3, score.Tracks[1].Staves[0].Bars.Count);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        AssertAligned(score);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new TimeSignatureCommand(0, 3, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_WhenTheNotesCannotBeLaidOut_ATupletForExample_TheyStayWhereTheyWereAndTheMessageSaysWhy()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |"));
+
+        var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
+
+        Assert.True(result.Success);
+        Assert.Equal("The notes stay where they were: A tuplet cannot be arranged here, so nothing was changed.", result.Message);
+        Assert.Single(score.MasterBars);
     }
 
     [Fact]

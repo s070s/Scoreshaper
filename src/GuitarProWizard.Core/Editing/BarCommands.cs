@@ -298,9 +298,10 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 
 /// <summary>
 /// Sets, replaces or removes (the bar takes the signature before it) the time signature at a bar, for every track. It
-/// holds from that bar until the next bar with another signature. A voice that holds notes and is longer than the new
-/// bar stays as it is (rests at its end are cut short) and shows the red over-full mark; shorter voices get rests at the
-/// end; a voice of rests only is made again for the new length.
+/// holds from that bar until the next bar with another signature. The music of every voice that has notes or rests in all bars of that run is laid
+/// out again in the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes keep their order, cross the new bar lines tied, and bars are added after the
+/// run when the music is longer now. A voice that cannot be laid out (empty in a bar of the run, or all voices when the arranging is refused, for example
+/// for a tuplet) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
 public sealed class TimeSignatureCommand : IEditCommand
 {
@@ -316,6 +317,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     private readonly bool remove;
     private List<(MasterBar MasterBar, double Beats, double Unit, bool IsCommon)> oldSignatures = [];
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
+    private ArrangeIntoBarsCommand? arrange;
 
     public TimeSignatureCommand(int barIndex, int beats, int unit)
     {
@@ -364,7 +366,6 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
-        oldVoices = VoicesOf(run).Select(voice => (voice, voice.Beats.ToList())).ToList();
         foreach (var masterBar in run)
         {
             masterBar.TimeSignatureNumerator = newBeats;
@@ -373,14 +374,25 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         BarLayout.Relink(score);
-        foreach (var voice in VoicesOf(run))
+        var changedBars = run.Select(masterBar => (int)masterBar.Index).ToList();
+        var arrangeResult = ArrangeRun(score, run);
+        if (arrangeResult.Success)
+        {
+            changedBars = [.. changedBars.Union(arrangeResult.ChangedBars)];
+        }
+
+        // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
+        // too long stays as it is: the red over-full mark shows it, as for an opened song.
+        var arranged = arrangeResult.Success ? AllVoicesOf(run).Where(voice => IsWholeRun(voice, run)).ToHashSet() : [];
+        oldVoices = VoicesOf(run).Where(voice => !arranged.Contains(voice)).Select(voice => (voice, voice.Beats.ToList())).ToList();
+        foreach (var (voice, _) in oldVoices)
         {
             FitVoice(voice, newTicks);
         }
 
-        // A voice with notes that is now too long stays as it is: the red over-full mark shows it, as for an opened song.
         BarLayout.Settle(score, barIndex, run.Count);
-        return EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
+        var result = EditResult.Done(changedBars);
+        return arrangeResult.Success ? result : result with { Message = $"The notes stay where they were: {arrangeResult.Message}" };
     }
 
     public void Undo(Score score)
@@ -392,6 +404,8 @@ public sealed class TimeSignatureCommand : IEditCommand
             masterBar.TimeSignatureCommon = isCommon;
         }
 
+        arrange?.Undo(score);
+        arrange = null;
         foreach (var (voice, oldBeats) in oldVoices)
         {
             voice.Beats.Clear();
@@ -424,6 +438,45 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         return run;
     }
+
+    /// <summary>
+    /// Lays the music of every voice that has notes or rests in all bars of the run into the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes
+    /// keep their order and cross the new bar lines tied; bars are added after the run when the music is longer now. Success with no change when no voice qualifies.
+    /// </summary>
+    private EditResult ArrangeRun(Score score, List<MasterBar> run)
+    {
+        arrange = null;
+        var items = new List<SelectedItem>();
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            int voiceCount = staff.Bars[(int)run[0].Index].Voices.Count;
+            var wholeVoices = Enumerable.Range(0, voiceCount).Where(voiceIndex => IsWholeRun(staff.Bars[(int)run[0].Index].Voices[voiceIndex], run));
+            foreach (int voiceIndex in wholeVoices)
+            {
+                items.AddRange(run.Select(masterBar => new SelectedItem(new BeatPosition((int)staff.Track.Index, (int)staff.Index, (int)masterBar.Index, voiceIndex, 0), null)));
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            return EditResult.Done([]);
+        }
+
+        var command = new ArrangeIntoBarsCommand(items);
+        var result = command.Apply(score);
+        arrange = result.Success ? command : null;
+        return result;
+    }
+
+    /// <summary>Whether the voice has notes or rests in every bar of the run (a voice that is empty in a bar cannot be laid out across the bars).</summary>
+    private static bool IsWholeRun(Voice voice, List<MasterBar> run)
+    {
+        var staff = voice.Bar.Staff;
+        return run.All(masterBar => staff.Bars[(int)masterBar.Index].Voices.ElementAtOrDefault((int)voice.Index) is { IsEmpty: false });
+    }
+
+    private static IEnumerable<Voice> AllVoicesOf(List<MasterBar> run) =>
+        run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices);
 
     private static IEnumerable<Voice> VoicesOf(List<MasterBar> run) =>
         run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty);
