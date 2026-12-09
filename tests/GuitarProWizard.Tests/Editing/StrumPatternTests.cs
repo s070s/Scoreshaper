@@ -68,4 +68,58 @@ public class StrumPatternTests
 
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Song(Chord)), new StrumCommand(Items(0), Settings(StrumDirection.Down, ring: LetRingChoice.On)));
     }
+
+    // A half-note chord of E2, B2 and E3 (8 slots of sixteenth notes), then two quarter notes.
+    private const string HalfChord = "(0.6 2.5 2.4).2 3.6.4 5.6.4 |";
+    private const string Chord16 = "(0.6 2.5 2.4)";
+
+    private static StrumCommand Pattern(string rhythm, StrumDirection direction = StrumDirection.Keep) => new(Items(0), new StrumSettings(direction, StrumSettings.FastTicks, LetRingChoice.Leave, rhythm));
+
+    [Fact]
+    public void Rhythm_DDUUDU_FillsTheChordLengthWithTheRightBrushAndLengthPerStrum_NoteByNote()
+    {
+        string bars = $"{Chord16}.8 {Chord16}.16 {Chord16}.8 {Chord16}.16 {Chord16}.16 {Chord16}.16 3.6.4 5.6.4 |";
+        AssertProven(Song(HalfChord), () => Pattern("D-DU-UDU"), bars);
+
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        Assert.True(Pattern("D-DU-UDU").Apply(score).Success);
+        var brushes = Enumerable.Range(0, 6).Select(index => BeatOf(score, index).BrushType).ToList();
+        Assert.Equal([BrushType.BrushDown, BrushType.BrushDown, BrushType.BrushUp, BrushType.BrushUp, BrushType.BrushDown, BrushType.BrushUp], brushes);
+        Assert.All(Enumerable.Range(0, 6), index => Assert.Equal(StrumSettings.FastTicks, (int)BeatOf(score, index).BrushDuration));
+        Assert.Equal(1920, Enumerable.Range(0, 6).Sum(index => (int)Math.Round(BeatOf(score, index).DisplayDuration)));
+    }
+
+    [Fact]
+    public void Rhythm_AccentMarksTheStrumsNotes_LongStrumsAreTied_AndLetRingReachesEveryPiece()
+    {
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        var settings = new StrumSettings(StrumDirection.Keep, StrumSettings.FastTicks, LetRingChoice.On, "D>----UDU");
+        Assert.Equal("Strum rhythm: type D, U and - (up to 32 of them) starting with D or U, such as D-DU-UDU; a > after a letter accents it.", StrumRhythm.Problem("-D"));
+
+        Assert.True(new StrumCommand(Items(0), settings).Apply(score).Success);
+
+        // D> lasts five slots (1200 ticks): a quarter note tied to a sixteenth.
+        Assert.Equal(960, (int)BeatOf(score, 0).DisplayDuration);
+        Assert.Equal(240, (int)BeatOf(score, 1).DisplayDuration);
+        Assert.All(BeatOf(score, 1).Notes, note => Assert.True(note.IsTieDestination));
+        Assert.All(BeatOf(score, 0).Notes, note => Assert.Equal(AccentuationType.Normal, note.Accentuated));
+        Assert.All(BeatOf(score, 1).Notes, note => Assert.Equal(AccentuationType.None, note.Accentuated));
+        Assert.Equal(BrushType.None, BeatOf(score, 1).BrushType);
+        Assert.All(Enumerable.Range(0, 5).SelectMany(index => BeatOf(score, index).Notes), note => Assert.True(note.IsLetRing));
+    }
+
+    [Fact]
+    public void Rhythm_SkipsABeatWhoseLengthDoesNotDivide_AndUndoRestoresTheSongExactly()
+    {
+        // A quarter note cannot be cut into the three slots of D-U.
+        AssertRefused(Song("(0.6 2.5 2.4).4 3.6.4 5.6.4 3.6.4 |"), Pattern("D-U"),
+            "Skipped 1 beat that cannot be cut this way (a tied note, a tuplet, drums, or a length that does not divide): bar 1 beat 1.");
+
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+        Assert.True(history.Do(Pattern("D-DU-UDU")).Success);
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }
