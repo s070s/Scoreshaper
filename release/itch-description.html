@@ -7,17 +7,24 @@
 <p><strong>How it works:</strong> 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then Process. Your original files are never changed.</p>
 <p><strong>Try it free:</strong> the demo below has every setting and saves 10 songs per run; its Editor never saves, renames or deletes.</p>
 <p>I made ScoreShaper myself (one developer) and answer every comment here.</p>
-<h2>New in 2.0.1: a menu bar and one right-click menu in the Editor</h2>
-<p>The Editor (second item on the left) opens one song so you can correct it, play it and save it. Version 2.0.1 makes it easier to find your way:</p>
+<h2>New in 2.1.0: 58 score tools in the Editor</h2>
+<p>The Editor (second item on the left) opens one song so you can correct it, play it and save it. Version 2.1.0 adds a new <strong>Tools</strong> menu, also in the right-click menu: 58 tools that change many notes at once. Every tool is one undo step, remembers your settings and says in a sentence what it will do.</p>
 <ul>
-<li><strong>A menu bar:</strong> File, Edit, Note, Bar, Track, View, Play and Check list every action with its key.</li>
-<li><strong>One right-click menu</strong> for a note, a rest or an empty spot, with the same words and keys, and Bar and Track submenus.</li>
-<li><strong>A key for every action.</strong> All keys are in the guide and in the shortcuts window.</li>
-<li><strong>Typing chords like in Guitar Pro:</strong> a number sets or adds only the note on the cursor's string, so you can type a chord; the other notes stay.</li>
-<li><strong>Drag a whole song into your music program:</strong> a song row arrives as one MIDI file with the changes of the run. Several selected parts arrive joined, one after another. The new setting "Gap between dragged parts" (All settings, Output page) puts no gap, or 1 to 4 bars, between them.</li>
-<li>Many small Editor fixes: Insert mode, Save, clicks, Undo and the messages.</li>
+<li><strong>Selection:</strong> select by pitch, velocity or length, odd or even beats, every other note, with an offset, or invert the selection.</li>
+<li><strong>Pitch:</strong> remap to another scale, remap single pitches or intervals, transpose in the key, by octaves or by semitones.</li>
+<li><strong>Melodic:</strong> invert, reverse, retrograde, retrograde inversion, rotate.</li>
+<li><strong>Harmony:</strong> chord builder with inversions, voicings and chord names or Roman numerals; harmonize a melody.</li>
+<li><strong>Techniques:</strong> chord to arpeggio, strum patterns, trill, tremolo, slides.</li>
+<li><strong>Pitch bend:</strong> bend and vibrato presets, pitch bend ramp.</li>
+<li><strong>Velocity and humanize:</strong> change, set, ramp or compress the loudness; humanize or randomize length, loudness, timing and pitch.</li>
+<li><strong>Timing:</strong> quantize, swing, displace, half or double time, map to a subdivision.</li>
+<li><strong>Note length:</strong> change durations, remove overlap, lengthen into gaps, close gaps, soloize, split notes.</li>
+<li><strong>Bars, repeat and tracks:</strong> arrange into bars, fill with rests, repeat a selection n times or repeat the last tool, send a selection to a new track or a new song file.</li>
+<li><strong>Generate:</strong> random pattern, Euclidean pattern, ostinato, polymeter, polyrhythm, chord progression, and a pattern library with ready-made patterns that you can add to.</li>
+<li><strong>Instrument:</strong> tuning, pitch range (notes outside it turn red) and keyswitches for sample-library (VST) instruments.</li>
 </ul>
-<p>The free Demo's Editor never saves. An optional free Audio Add-on (a separate download on this page) turns a recording into a song you can check in the Editor.</p>
+<p><strong>Enter notes by clicking:</strong> a Fretboard pane (strings and frets, plus a piano keyboard) and a Percussion pane (one button per drum) show the notes at the cursor, mark the tones of a scale or chord, and put a note in, or take it away, with a click. The main window now also opens maximized.</p>
+<p>Values only MIDI can hold (exact loudness, timing, sound length, pitch wheel) are kept in MIDI files. The free Demo's Editor never saves. An optional free Audio Add-on (a separate download on this page) turns a recording into a song you can check in the Editor.</p>
 <h2>Demo or Full?</h2>
 <table>
 <tr><th></th><th>Free Demo</th><th>Full version</th></tr>
@@ -67,6 +74,7 @@
 <p><strong>Windows gives me no "Run anyway" button.</strong> Your PC has Smart App Control switched on (Windows Security &gt; App &amp; browser control &gt; Smart App Control settings). It blocks all unsigned programs and Windows offers no way around it for one program, so ScoreShaper cannot run on that PC. Write to me within 14 days for a full refund, and please do not turn Windows security off for it. The free Demo shows whether it starts on your PC before you pay.</p>
 <p><strong>Why did my browser warn about the zip?</strong> Edge and Firefox warn about files that few people download. In Edge choose Keep, then Show more, then Keep anyway; in Firefox choose Allow download.</p>
 <p><strong>Can I correct a song in ScoreShaper?</strong> Yes, in the Editor (second item on the left): open a song, type frets or notes, change lengths, ties and rests, play it and save it. Every action is in the menu bar and in the right-click menu, with its key. The Demo's Editor never saves.</p>
+<p><strong>Does the Editor keep every value when I save as Guitar Pro?</strong> A Guitar Pro file has no place for exact MIDI values, so a Guitar Pro save rounds them: loudness to the nearest dynamic, timing shifts and keyswitches are dropped, and a pitch wheel becomes the nearest bend or vibrato. One warning tells you what was rounded. Save a MIDI file to keep every value.</p>
 <p><strong>How do I get a song into my music program?</strong> Select a song row (or one or several parts) and drag it into a track or a folder of your music program. You get MIDI files: one for a whole song, or the selected parts joined one after another. In All settings, Output page, "Gap between dragged parts" sets no gap or 1 to 4 bars between them.</p>
 <p><strong>Does it change my files?</strong> No, a run only reads them. The Editor changes a song only when you press Save. The one other exception is optional: exact copies can be moved to the Windows Recycle Bin, from where they can be restored.</p>
 <p><strong>How sure is the key?</strong> The key comes from the notes played. When several keys fit equally well (common in pentatonic riffs), the app lists them and lets you pick instead of guessing.</p>
