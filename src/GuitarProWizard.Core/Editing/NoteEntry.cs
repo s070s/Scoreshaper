@@ -450,6 +450,17 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return result;
     }
 
+    /// <summary>A click on the fretboard: this fret on this string at the cursor, in one history step, as typing the fret does.</summary>
+    public EditResult EnterFret(int stringNumber, int fret) => EnterNote(position => new SetFretCommand(position, stringNumber, fret));
+
+    /// <summary>A note from a pane (the keyboard, the drum pad) at the cursor: the beat keeps its length and other notes, a rest or the end of the song takes it, like a typed fret.</summary>
+    public EditResult EnterNote(Func<BeatPosition, IEditCommand> makeNote)
+    {
+        pending = null;
+        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
+        return Enter(makeNote, staysOnBeat);
+    }
+
     /// <summary>A letter A-G enters that note nearest to the note before; a typed string chooses its string, otherwise ScoreShaper does.</summary>
     public EditResult TypeLetter(char letter)
     {

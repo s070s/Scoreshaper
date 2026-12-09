@@ -25,7 +25,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         var staff = beat.Voice.Bar.Staff;
-        if (!staff.IsStringed)
+        if (NeedsStrings && !staff.IsStringed)
         {
             return EditResult.Refused("This track has no strings: type a letter A to G, or press Tab to type on the staff.");
         }
@@ -54,6 +54,9 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         BarRules.Finish(snapshot.Bars);
         RefreshBars(snapshot.Bars);
     }
+
+    /// <summary>Whether the command works on strings (true); the drum commands work on a track without strings.</summary>
+    protected virtual bool NeedsStrings => true;
 
     /// <summary>"" when the change can be made, else the refusal sentence. Changes nothing.</summary>
     protected abstract string Check(Beat beat);

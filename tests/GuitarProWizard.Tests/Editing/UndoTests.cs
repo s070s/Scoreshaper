@@ -17,6 +17,7 @@ public class UndoTests(ITestOutputHelper output)
     private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
     private const string MidiTracks = Header + "\\track \"M\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
+    private const string DrumSong = Header + "\\track \"D\" \\instrument percussion :4 r 42 38 42 |";
     private const string EmptyEnd = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r.1 | r.1 |";
     private const int OverdrivenGuitar = 29;
     private const int LowE = 40;
@@ -166,6 +167,8 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6.8 | 2.6.4 3.6.4 |"), () => new FillRestsCommand(At(0).Select(position => new SelectedItem(position, null)).ToList())),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new RepeatSelectedCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList(), 3)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new NewTrackCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList())),
+        On(DrumSong, () => new AddDrumHitCommand(Beat(0, 0), 42)),
+        On(DrumSong, () => new RemoveDrumHitCommand(Beat(0, 1), 42)),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

@@ -886,6 +886,8 @@ program uses.
 | `Ctrl+L` | Page view or line view |
 | `Ctrl+Shift+F` | Show or hide the files panel |
 | `Ctrl+Shift+D` | Show or hide the details panel |
+| `Ctrl+9` | Show or hide the fretboard and keyboard |
+| `Ctrl+0` | Show or hide the percussion pane |
 
 **Play**
 

@@ -326,6 +326,20 @@ public partial class EditorView : UserControl
 
     private void OnChangeTuningClick(object sender, RoutedEventArgs eventArgs) => Model?.SidePanel.ChangeTuningCommand.Execute(null);
 
+    /// <summary>A click on a key of the keyboard puts that note at the cursor (or takes it away); the keys go back to the music after it.</summary>
+    private void OnPianoKeyClicked(int pitch)
+    {
+        Model?.FretboardPane.ClickKey(pitch);
+        MusicArea.Focus();
+    }
+
+    /// <summary>A click on the fretboard puts a note at the cursor (or takes it away); the keys go back to the music after it.</summary>
+    private void OnFretSpotClicked(FretSpot spot)
+    {
+        Model?.FretboardPane.ClickSpot(spot);
+        MusicArea.Focus();
+    }
+
     /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
     private async void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {

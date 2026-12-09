@@ -53,6 +53,12 @@ public sealed partial class EditorViewModel
             case EditorAction.ToggleDetails:
                 IsSidePanelShown = !IsSidePanelShown;
                 break;
+            case EditorAction.ToggleFretboard:
+                IsFretboardShown = !IsFretboardShown;
+                break;
+            case EditorAction.TogglePercussion:
+                IsPercussionShown = !IsPercussionShown;
+                break;
             case EditorAction.Follow:
                 FollowPlay();
                 break;
