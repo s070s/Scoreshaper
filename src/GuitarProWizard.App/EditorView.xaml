@@ -335,20 +335,56 @@
                    Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
       </Grid>
 
-      <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
-      <Border Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-              AutomationProperties.Name="Status line" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-          <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" />
-        </StackPanel>
-      </Border>
+      <!-- Under the music: the fretboard and keyboard pane (when shown), then the status line. -->
+      <StackPanel Grid.Row="5" Grid.Column="1" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+        <!-- Fretboard pane: the strings and frets of the track with the notes under the cursor, the scale and the chord; a click puts a note at the cursor or takes it away. -->
+        <Border x:Name="FretboardPanel" Margin="0,8,0,0" Padding="12,8" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                DataContext="{Binding FretboardPane}" AutomationProperties.Name="Fretboard"
+                Visibility="{Binding DataContext.IsFretboardShown, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,6">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <Button Content="Previous step" Command="{Binding PreviousStepCommand}" Margin="0,0,8,0" AutomationProperties.Name="Fretboard previous step"
+                        ToolTip="{local:KeyText Text='Move the cursor to the beat before', Editor=PreviousBeat}" />
+                <Button Content="Next step" Command="{Binding NextStepCommand}" AutomationProperties.Name="Fretboard next step"
+                        ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
+              </StackPanel>
+              <WrapPanel>
+                <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleName}" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale"
+                          ToolTip="Mark the notes of a scale. Song key marks the major scale of the key the notes suggest." />
+                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ScaleRoot}" MinWidth="56" Margin="0,0,16,0" AutomationProperties.Name="Fretboard scale root"
+                          ToolTip="The first note of the scale (not used for Song key)." />
+                <TextBlock Text="Chord" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox ItemsSource="{Binding ChordChoices}" SelectedItem="{Binding ChordName}" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard chord"
+                          ToolTip="Mark the notes of a chord." />
+                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ChordRoot}" MinWidth="56" AutomationProperties.Name="Fretboard chord root"
+                          ToolTip="The first note of the chord." />
+              </WrapPanel>
+            </DockPanel>
+            <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" SpotClicked="OnFretSpotClicked"
+                                    AutomationProperties.Name="Fretboard strings and frets"
+                                    ToolTip="Click a fret to put a note at the cursor. Click the same fret again to take it away." />
+            <TextBlock Text="This track has no strings, so there is no fretboard." Style="{StaticResource Hint}"
+                       Visibility="{Binding HasNoBoard, Converter={StaticResource ShowWhenTrue}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
+        <Border Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                AutomationProperties.Name="Status line">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+            <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
       <!-- Side panel: this note (string, fret, length), the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo) under the cursor. A changed value runs its command, so Undo restores it. -->
       <Border x:Name="SidePanel" Grid.Column="2" Grid.RowSpan="6" Width="268" Margin="12,0,0,0" Padding="16,0,0,0" BorderThickness="1,0,0,0"

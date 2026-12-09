@@ -61,6 +61,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position));
+        FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         playTimer.Tick += (_, _) => OnPlayTick();
         player.Finished += OnSoundFinished;
@@ -1013,6 +1014,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SidePanel.Show(sidePanel);
         RefreshReview();
         RefreshTrackChoices();
+        RefreshPanes();
     }
 
     /// <summary>
