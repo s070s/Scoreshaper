@@ -197,4 +197,30 @@ public class PatternLibraryTests
             Assert.Equal("There is no saved pattern called Nope.", missing.Message);
         });
     }
+
+    [Fact]
+    public void StrumPattern_SavedToTheLibrary_IsLoadedAgainAfterANewStart_AndStrumsLikeTheTypedSettings()
+    {
+        using var folder = new TempFolder("patternstrum");
+        var tool = EditorTools.Registry.ForAction(EditorAction.Strum)!;
+        var typed = ToolValues.Defaults(tool.Fields).With("rhythm", "D-DU").With("order", "6 5 4 3 2 1").With("speed", "Slow");
+
+        var direct = OpenChord();
+        Assert.True(tool.Run(direct, typed).Success);
+
+        WithLibrary(folder.Path, () => Assert.True(tool.Run(OpenChord(), typed.With("libraryAction", "Save the settings to the library").With("libraryName", "My strum")).Success));
+
+        WithLibrary(folder.Path, () =>
+        {
+            Assert.Equal("D-DU", PatternLibraryTool.Store.Find(PatternKinds.Strum, "my strum")!.Settings["rhythm"]);
+            var loaded = OpenChord();
+
+            Assert.True(tool.Run(loaded, ToolValues.Defaults(tool.Fields).With("libraryAction", "Load the library pattern").With("libraryName", "My strum")).Success);
+
+            Assert.True(EditTestHelper.SavedContent(direct.Score).SequenceEqual(EditTestHelper.SavedContent(loaded.Score)));
+            Assert.Equal(1, loaded.History.UndoSteps);
+            Assert.True(loaded.Undo().Success);
+            Assert.Equal(3, loaded.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        });
+    }
 }

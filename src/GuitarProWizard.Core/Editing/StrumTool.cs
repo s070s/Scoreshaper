@@ -13,6 +13,7 @@ public static class StrumTool
     internal const string RingKey = "ring";
     internal const string RhythmKey = "rhythm";
     internal const string OrderKey = "order";
+    private const string LibraryFolder = "Strums";
 
     private static readonly (string Words, StrumDirection Direction)[] Directions =
     [
@@ -45,14 +46,31 @@ public static class StrumTool
         ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]),
         ToolField.Text(RhythmKey, "Strum rhythm (D, U and -, such as D-DU-UDU; empty = one strum)", "", StrumRhythm.Problem),
         ToolField.Text(OrderKey, "String order (such as 6 5 4 3 2 1; empty = by direction)", "", StrumRhythm.OrderProblem),
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Sets the strum of the selected beats with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
-    public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new StrumCommand(screen.Selection.Items, Read(values)));
+    /// <summary>The settings a saved strum pattern holds: the whole strum.</summary>
+    private static readonly string[] SettingKeys = [DirectionKey, SpeedKey, RingKey, RhythmKey, OrderKey];
+
+    /// <summary>
+    /// Sets the strum of the selected beats with the dialog settings (or the library pattern they name), as one undo step; the settings can be saved to the
+    /// Pattern Library first. A success message names the beats that were skipped and left.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var (resolved, problem) = ToolLibrary.Resolve(PatternKinds.Strum, LibraryFolder, Fields, SettingKeys, values, saves: true);
+        return problem.Length > 0 ? EditResult.Refused(problem) : screen.Apply(new StrumCommand(screen.Selection.Items, Read(resolved)));
+    }
 
     /// <summary>The sentence under the settings: how many chords are selected and what they get.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
+        var (values, libraryProblem) = ToolLibrary.Resolve(PatternKinds.Strum, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        if (libraryProblem.Length > 0)
+        {
+            return libraryProblem;
+        }
+
         var beats = new List<Beat>();
         string problem = ChordWriting.CollectBeats(screen.Score, screen.Selection.Items, beats);
         if (problem.Length > 0)
