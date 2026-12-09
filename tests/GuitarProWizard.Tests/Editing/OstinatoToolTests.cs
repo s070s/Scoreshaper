@@ -1,0 +1,160 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Tests.Editing;
+
+[Collection(PatternStoreCollection.Name)]
+public class OstinatoToolTests
+{
+    // Bar 1 holds the motif E3 F3 G3 A3 (string 4, frets 2 3 5 7), every bar names its chord above the first beat.
+    private const string Song = "\\title \"T\" . \\track \"A\" :4 2.4 {ch \"C\"} 3.4 5.4 7.4 | 2.4 {ch \"F\"} 3.4 5.4 7.4 | 2.4 {ch \"G\"} 3.4 5.4 7.4 | 2.4 {ch \"Am\"} 3.4 5.4 7.4 |";
+
+    private static readonly int[] MajorRoots = [0, 2, 4, 5, 7, 9, 11];
+    private static readonly int[] PentatonicRoots = [0, 2, 4, 7, 9];
+    private static readonly ScaleChoice CMajor = new(ScaleTable.Find("Major")!, 0);
+
+    private static ToolValues Values(params (string Key, string Value)[] changes) =>
+        changes.Aggregate(ToolValues.Defaults(OstinatoTool.Fields).With("root", "C"), (values, change) => values.With(change.Key, change.Value));
+
+    private static EditorScreen Open(int lastBar = 3)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, lastBar);
+        return screen;
+    }
+
+    private static List<int> Pitches(EditorScreen screen, int track, int bar) =>
+        [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => beat.Notes.Count > 0 ? (int)beat.Notes[0].RealValue : -1)];
+
+    [Fact]
+    public void StepsTo_CountsTheScaleStepsFromTheKeyNoteToTheChordRoot_UpToHalfTheScaleAndDownBeyond()
+    {
+        Assert.Equal([0, 1, 2, 3, -3, -2, -1], MajorRoots.Select(root => OstinatoPattern.StepsTo(root, CMajor)));
+        Assert.Equal(0, OstinatoPattern.StepsTo(1, CMajor));
+        Assert.Equal(1, OstinatoPattern.StepsTo(9, new ScaleChoice(ScaleTable.Find("Major")!, 7)));
+        Assert.Equal([0, 1, 2, -2, -1], PentatonicRoots.Select(root => OstinatoPattern.StepsTo(root, new ScaleChoice(ScaleTable.Find("Major Pentatonic")!, 0))));
+    }
+
+    [Fact]
+    public void Build_RepeatsAShortMotifInsideEachBar_CutsALongOneAtTheBarLine_AndMovesPerChord()
+    {
+        var motif = new PatternNotes(1920, false, 0, "Major", [new PatternStep(0, 960, [60]), new PatternStep(960, 960, [64])]);
+        var chords = new[] { BarChords.Parse("C"), BarChords.Parse("D") };
+
+        var pattern = OstinatoPattern.Build(motif, [3840, 1440], chords, CMajor);
+
+        Assert.Equal([(0, 960, 60), (960, 960, 64), (1920, 960, 60), (2880, 960, 64), (3840, 960, 62), (4800, 480, 65)], pattern.Steps.Select(step => (step.Start, step.Length, step.Pitches[0])));
+        Assert.Equal(5280, pattern.LengthTicks);
+    }
+
+    [Fact]
+    public void ChordNamesOfTheSong_MoveTheMotifDiatonicallyToEachBarsChordRoot_NoteByNote()
+    {
+        var screen = Open();
+
+        var result = OstinatoTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([52, 53, 55, 57], Pitches(screen, 0, 0));
+        Assert.Equal([57, 59, 60, 62], Pitches(screen, 0, 1));
+        Assert.Equal([47, 48, 50, 52], Pitches(screen, 0, 2));
+        Assert.Equal([48, 50, 52, 53], Pitches(screen, 0, 3));
+        Assert.Equal("", result.Message);
+    }
+
+    [Fact]
+    public void ATypedProgression_WinsOverTheSongsChordNames_AndAnUnknownWordKeepsTheChordBefore()
+    {
+        var screen = Open();
+
+        var result = OstinatoTool.Run(screen, Values(("chords", "I IV V vi")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([[52, 53, 55, 57], [57, 59, 60, 62], [47, 48, 50, 52], [48, 50, 52, 53]], Enumerable.Range(0, 4).Select(bar => Pitches(screen, 0, bar)));
+
+        var bare = Open(1);
+        var message = OstinatoTool.Run(bare, Values(("chords", "- F"))).Message;
+        Assert.Equal("No chord before bar 1: the motif stays as written there.", message);
+        Assert.Equal([52, 53, 55, 57], Pitches(bare, 0, 0));
+        Assert.Equal([57, 59, 60, 62], Pitches(bare, 0, 1));
+    }
+
+    [Fact]
+    public void Undo_RestoresTheSavedFileExactly_ForBarsAndForANewTrack()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(OstinatoTool.Run(screen, Values()).Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+
+        Assert.True(OstinatoTool.Run(screen, Values(("target", "New track"))).Success);
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.Equal([57, 59, 60, 62], Pitches(screen, 1, 1));
+        Assert.Equal([52, 53, 55, 57], Pitches(screen, 0, 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ALibraryMotif_IsMovedIntoTheKeyAndThenToEachChord_AndAMissingOneIsRefused()
+    {
+        using var folder = new TempFolder("ostinatotool");
+        var old = PatternLibraryTool.Store;
+        PatternLibraryTool.Store = new PatternLibraryStore(folder.Path);
+        try
+        {
+            var screen = Open(1);
+
+            var result = OstinatoTool.Run(screen, Values(("motif", "Pattern from the library"), ("motifName", "Walking bass"), ("chords", "C F")));
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal([48, 50, 52, 55], Pitches(screen, 0, 0));
+            Assert.Equal([53, 55, 57, 60], Pitches(screen, 0, 1));
+
+            var missing = OstinatoTool.Run(Open(1), Values(("motif", "Pattern from the library"), ("motifName", "Nope")));
+            Assert.Equal("There is no saved note pattern called Nope.", missing.Message);
+            Assert.Equal("There is no saved note pattern called Nope.", OstinatoTool.Preview(Open(1), Values(("motif", "Pattern from the library"), ("motifName", "Nope"))));
+        }
+        finally
+        {
+            PatternLibraryTool.Store = old;
+        }
+    }
+
+    [Fact]
+    public void Preview_NamesTheChordsOfEachBar()
+    {
+        Assert.Equal("The motif repeats over 4 bars on the chords C F G Am and goes into the selected bars.", OstinatoTool.Preview(Open(), Values()));
+    }
+
+    [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlShiftF12_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("ostinatotoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForAction(EditorAction.Ostinato)!;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Ostinato...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == OstinatoTool.Group).Children!.Single(item => item.Label == "Ostinato...");
+
+        Assert.Equal("Ctrl+Shift+F12", barLine.KeyText);
+        Assert.Equal(EditorAction.Ostinato, EditorKeys.Find("F12", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+F12", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(tool, screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal([57, 59, 60, 62], Pitches(screen, 0, 1));
+    }
+}

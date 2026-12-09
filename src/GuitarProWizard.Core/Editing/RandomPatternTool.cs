@@ -1,0 +1,136 @@
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Random Pattern tool: a random rhythm (<see cref="RandomRhythm"/>) with random pitches (<see cref="RandomPitches"/>)
+/// over the selected bars, written into those bars (their music is replaced) or into a new track (<see cref="WritePatternCommand"/>). The seed makes a run
+/// repeatable; the dialog's Roll button picks a new one. A pitch the track cannot play is never chosen; a bar whose chord has no tone in the range uses nothing
+/// and the tool says so.
+/// </summary>
+public static class RandomPatternTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
+    internal const string ToolName = "Random Pattern";
+
+    private const string LibraryFolder = "Random patterns";
+    private const string GridKey = "grid";
+    private const string DensityKey = "density";
+    private const string LongestKey = "longest";
+    private const string LowestKey = "lowest";
+    private const string HighestKey = "highest";
+    private const string SourceKey = "source";
+    private const string ScaleKey = "scale";
+    private const string RootKey = "root";
+    private const string CustomKey = "custom";
+    private const string ChordsKey = "chords";
+    private const string ScaleNotes = "Scale notes";
+    private const string ChordNotes = "Chord tones only";
+    private const string AnyNotes = "Any note";
+    private const int DefaultDensity = 60;
+    private const int MostSteps = 8;
+    private const int DefaultLongest = 2;
+
+    private static readonly string[] SourceChoices = [ScaleNotes, ChordNotes, AnyNotes];
+
+    /// <summary>The settings of the Random Pattern dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(GridKey, "Note grid", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]),
+        ToolField.Number(DensityKey, "Density (percent of steps with a note)", DefaultDensity, 0, 100),
+        ToolField.Number(LongestKey, "Longest note (steps)", DefaultLongest, 1, MostSteps),
+        ToolField.Pitch(LowestKey, "Lowest pitch", "E2"),
+        ToolField.Pitch(HighestKey, "Highest pitch", "E4"),
+        ToolField.Choice(SourceKey, "Notes allowed", ScaleNotes, SourceChoices),
+        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.Text(ChordsKey, "Chords for chord tones (such as Am F C G; empty = the song's chord names)", "", BarChords.TypedProblem),
+        GeneratorSpan.TargetField,
+        HumanizeNotes.SeedField,
+        .. ToolLibrary.Fields,
+    ];
+
+    /// <summary>The settings a saved random pattern holds: everything but the seed.</summary>
+    private static readonly string[] SettingKeys = [GridKey, DensityKey, LongestKey, LowestKey, HighestKey, SourceKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
+
+    /// <summary>
+    /// Writes a random pattern over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
+    /// saved to the Pattern Library first. A success message names what could not be written.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, libraryProblem) = ToolLibrary.Resolve(PatternKinds.Random, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = libraryProblem.Length > 0 ? null : Plan(screen, values, out libraryProblem);
+        if (plan is null)
+        {
+            return EditResult.Refused(libraryProblem);
+        }
+
+        var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
+        return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
+    }
+
+    /// <summary>The sentence under the settings: how many notes over how many bars, and where they go.</summary>
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Random, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
+        if (plan is null)
+        {
+            return problem;
+        }
+
+        int count = plan.Value.Pattern.Steps.Count;
+        int bars = plan.Value.Span.BarTicks.Count;
+        string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
+        return $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")} go into {where}.";
+    }
+
+    /// <summary>The pattern the settings make over the selected bars and a sentence about chords that are no chords, or null with the sentence that says why not.</summary>
+    private static (PatternNotes Pattern, GeneratorSpan Span, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    {
+        var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
+        if (span is null)
+        {
+            return null;
+        }
+
+        if (!span.Staff.IsStringed)
+        {
+            problem = "A random pattern goes into a track with strings: select its bars.";
+            return null;
+        }
+
+        int lowest = values.Pitch(LowestKey);
+        int highest = values.Pitch(HighestKey);
+        if (lowest > highest)
+        {
+            problem = "The lowest pitch must not be above the highest pitch.";
+            return null;
+        }
+
+        int stepTicks = Array.Find(RandomRhythm.Grids, grid => grid.Words == values.Text(GridKey)).Ticks;
+        int seed = values.Int(HumanizeNotes.SeedKey);
+        var rhythm = RandomRhythm.Build(span.BarTicks, stepTicks, values.Int(DensityKey), values.Int(LongestKey), seed);
+        if (rhythm.Count == 0)
+        {
+            problem = "The density gives no notes: raise it.";
+            return null;
+        }
+
+        var scale = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
+        var source = values.Text(SourceKey) switch { ChordNotes => PitchSource.ChordTones, AnyNotes => PitchSource.AnyNote, _ => PitchSource.Scale };
+        var unknown = new List<string>();
+        var chords = source == PitchSource.ChordTones
+            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root)
+            : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
+        IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
+
+        var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
+        string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
+        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, notes);
+    }
+}

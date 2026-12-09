@@ -1,0 +1,85 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Writes a generated note pattern over whole bars through the Pattern Library's insert (<see cref="InsertPatternCommand"/>), as one undo step: into the bars of
+/// the track the pattern was made for (their music is replaced, the rest of the song stays), or into a new track of the same bars that the command adds
+/// first (a guitar or bass track with the source track's sound; it has the same bar lines and whole-bar rests outside the pattern). A drum track cannot be
+/// added yet, so a drum pattern goes into the bars of a drum track only. The message names what the insert had to leave out or shorten.
+/// </summary>
+public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPosition start, bool newTrack) : IEditCommand
+{
+    private const int BassStringCount = 4;
+    private const int SteelGuitarProgram = 25;
+    private const int ElectricBassProgram = 33;
+
+    private AddTrackCommand? addTrack;
+    private InsertPatternCommand? insert;
+
+    public string Description => $"Generate {name}";
+
+    public EditResult Apply(Score score)
+    {
+        addTrack = null;
+        insert = null;
+        var source = Selection.Find(score, start);
+        if (source is null)
+        {
+            return EditResult.Refused("Select the bars the pattern goes into.");
+        }
+
+        var target = start;
+        if (newTrack)
+        {
+            var staff = source.Voice.Bar.Staff;
+            if (staff.IsPercussion)
+            {
+                return EditResult.Refused("A drum pattern goes into the bars of a drum track: new drum tracks cannot be added yet.");
+            }
+
+            var (family, program) = SoundFor(staff);
+            addTrack = new AddTrackCommand(family, program, name);
+            var added = addTrack.Apply(score);
+            if (!added.Success)
+            {
+                addTrack = null;
+                return added;
+            }
+
+            target = new BeatPosition(score.Tracks.Count - 1, 0, start.Bar, 0, 0);
+        }
+
+        var pattern = new LibraryPattern(name, "", PatternKinds.Notes, new Dictionary<string, string>(), notes);
+        insert = new InsertPatternCommand(pattern, [new SelectedItem(target, null)], null);
+        var result = insert.Apply(score);
+        if (!result.Success)
+        {
+            insert = null;
+            addTrack?.Undo(score);
+            addTrack = null;
+        }
+
+        return result;
+    }
+
+    /// <summary>The source track's own sound when it is a guitar or a bass, else a steel guitar (or an electric bass for four strings or fewer).</summary>
+    private static (InstrumentFamily Family, int Program) SoundFor(Staff staff)
+    {
+        int program = (int)staff.Track.PlaybackInfo.Program;
+        var family = InstrumentFamilies.OfProgram(program);
+        if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
+        {
+            return (family, program);
+        }
+
+        return staff.Tuning.Count <= BassStringCount ? (InstrumentFamily.Bass, ElectricBassProgram) : (InstrumentFamily.Guitars, SteelGuitarProgram);
+    }
+
+    public void Undo(Score score)
+    {
+        insert?.Undo(score);
+        addTrack?.Undo(score);
+    }
+}

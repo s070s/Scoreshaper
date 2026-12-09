@@ -1,0 +1,178 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Polyrhythm tool: two lines that divide the same span evenly, line A into <c>notesA</c> notes and line B into <c>notesB</c>
+/// notes (3 against 2 is a triplet against two plain notes). The span is one beat or one bar and repeats over the selected bars. A line whose notes are not a
+/// written note value is written as a tuplet of notes of the next written length (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio that no tuplet can write is
+/// refused and named. A note is a pitch (or drum sound in a drum track), one for each line. The lines go into the selected bars through
+/// <see cref="WritePatternCommand"/>: the tuplet notes are written as tuplet beats (<see cref="StepTuplet"/>).
+/// </summary>
+public static class PolyrhythmTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
+    internal const string ToolName = "Polyrhythm";
+
+    internal const string LineAOnly = "Line A only";
+    internal const string LineBOnly = "Line B only";
+
+    private const string NotesAKey = "notesA";
+    private const string NotesBKey = "notesB";
+    private const string SpanKey = "span";
+    private const string LinesKey = "lines";
+    private const string PitchAKey = "pitchA";
+    private const string PitchBKey = "pitchB";
+    private const string DrumAKey = "drumA";
+    private const string DrumBKey = "drumB";
+    private const string BeatSpan = "One beat";
+    private const string BarSpan = "One bar";
+    private const int BeatTicks = 960;
+    private const int MostNotes = 12;
+    private const int ClosedHiHat = 4;
+
+    /// <summary>The note values a tuplet can be written in, as ticks (whole to sixty-fourth).</summary>
+    private static readonly int[] WrittenTicks = [3840, 1920, 960, 480, 240, 120, 60];
+
+    /// <summary>How a line is written: as plain notes (no tuplet) or as the notes of a tuplet.</summary>
+    private sealed record LineShape(StepTuplet? Tuplet);
+
+    /// <summary>The settings of the Polyrhythm dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Number(NotesAKey, "Line A notes in the span", 3, 1, MostNotes),
+        ToolField.Number(NotesBKey, "Line B notes in the span", 2, 1, MostNotes),
+        ToolField.Choice(SpanKey, "Span", BeatSpan, BeatSpan, BarSpan),
+        ToolField.Choice(LinesKey, "Write", LineAOnly, LineAOnly, LineBOnly),
+        ToolField.Pitch(PitchAKey, "Pitch of line A", "E2"),
+        ToolField.Pitch(PitchBKey, "Pitch of line B", "B2"),
+        ToolField.Choice(DrumAKey, "Drum sound of line A (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+        ToolField.Choice(DrumBKey, "Drum sound of line B (in a drum track)", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+    ];
+
+    /// <summary>Writes the line over the selected bars, as one undo step. A success message names what could not be written.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var plan = Plan(screen, values, out string problem);
+        return plan is null
+            ? EditResult.Refused(problem)
+            : screen.Apply(new WritePatternCommand(ToolName, values.Text(LinesKey) == LineBOnly ? plan.Value.B : plan.Value.A, plan.Value.Span.Start, false));
+    }
+
+    /// <summary>The sentence under the settings: the ratio, the span and how many notes go where.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var plan = Plan(screen, values, out string problem);
+        if (plan is null)
+        {
+            return problem;
+        }
+
+        int bars = plan.Value.Span.BarTicks.Count;
+        var written = values.Text(LinesKey) == LineBOnly ? plan.Value.B : plan.Value.A;
+        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {written.Steps.Count} notes go into the selected bars.";
+    }
+
+    /// <summary>The two lines over the selected bars, or null with the sentence that says why not.</summary>
+    internal static (PatternNotes A, PatternNotes B, GeneratorSpan Span)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    {
+        var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
+        if (span is null)
+        {
+            return null;
+        }
+
+        bool isDrum = span.Staff.IsPercussion;
+        if (!isDrum && !span.Staff.IsStringed)
+        {
+            problem = "A pattern goes into a track with strings or a drum track: select its bars.";
+            return null;
+        }
+
+        bool perBeat = values.Text(SpanKey) == BeatSpan;
+        int? soundA = SoundOf(span.Staff, values, PitchAKey, DrumAKey, out problem);
+        int? soundB = soundA is null ? null : SoundOf(span.Staff, values, PitchBKey, DrumBKey, out problem);
+        var stepsA = soundB is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(NotesAKey), soundA!.Value, "A", out problem);
+        var stepsB = stepsA is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(NotesBKey), soundB!.Value, "B", out problem);
+        return stepsB is null ? null : (Notes(span, isDrum, stepsA!), Notes(span, isDrum, stepsB), span);
+    }
+
+    private static PatternNotes Notes(GeneratorSpan span, bool isDrum, List<PatternStep> steps) => new(span.Ticks, isDrum, 0, "Major", steps);
+
+    /// <summary>The drum sound (drum track) or the pitch of a line; null and the sentence when the track cannot play it.</summary>
+    private static int? SoundOf(Staff staff, ToolValues values, string pitchKey, string drumKey, out string problem)
+    {
+        problem = "";
+        if (staff.IsPercussion)
+        {
+            return Array.Find(EuclidTool.DrumSounds, entry => entry.Words == values.Text(drumKey)).Sound;
+        }
+
+        int pitch = values.Pitch(pitchKey);
+        if (GeneratorSpan.IsPlayable(staff, pitch))
+        {
+            return pitch;
+        }
+
+        problem = $"The pitch {values.Text(pitchKey)} cannot be played on the strings of this track.";
+        return null;
+    }
+
+    /// <summary>The notes of one line over every bar: the span (a beat, or the bar) is divided evenly into <paramref name="notes"/> notes, written plain or as a tuplet.</summary>
+    private static List<PatternStep>? LineSteps(IReadOnlyList<int> barTicks, bool perBeat, int notes, int sound, string line, out string problem)
+    {
+        problem = "";
+        var steps = new List<PatternStep>();
+        int barStart = 0;
+        foreach (int ticks in barTicks)
+        {
+            int unit = perBeat ? BeatTicks : ticks;
+            if (perBeat && ticks % BeatTicks != 0)
+            {
+                problem = $"A bar of {ticks} ticks is not a whole number of beats: choose one bar as the span.";
+                return null;
+            }
+
+            var shape = ShapeOf(unit, notes);
+            if (shape is null)
+            {
+                string span = perBeat ? "a beat" : $"a bar of {ticks} ticks";
+                problem = $"Line {line}: {notes} notes in {span} cannot be written (a tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8): change the ratio.";
+                return null;
+            }
+
+            for (int start = barStart; start < barStart + ticks; start += unit)
+            {
+                steps.AddRange(Enumerable.Range(0, notes).Select(index => new PatternStep(
+                    start + (int)Math.Round((double)index * unit / notes), (int)Math.Round((double)(index + 1) * unit / notes) - (int)Math.Round((double)index * unit / notes), [sound], null, shape.Tuplet)));
+            }
+
+            barStart += ticks;
+        }
+
+        return steps;
+    }
+
+    /// <summary>How <paramref name="notes"/> equal notes are written over <paramref name="unit"/> ticks: plain (no tuplet) when one written length is that long, else a tuplet of the longest note value that fits; null when no tuplet can.</summary>
+    private static LineShape? ShapeOf(int unit, int notes)
+    {
+        if (unit % notes == 0 && BeatChunker.RestPieces(unit / notes) is [var single] && single.Ticks == unit / notes)
+        {
+            return new LineShape(null);
+        }
+
+        foreach (int written in WrittenTicks.Where(ticks => unit % ticks == 0))
+        {
+            int inTimeOf = unit / written;
+            if (TupletCommand.Allowed.Contains((notes, inTimeOf)))
+            {
+                return new LineShape(new StepTuplet(notes, inTimeOf, written));
+            }
+        }
+
+        return null;
+    }
+}

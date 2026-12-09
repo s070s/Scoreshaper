@@ -147,6 +147,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new InsertPatternCommand(PatternInsertTests.Arpeggio, At(0).Select(position => new SelectedItem(position, null)).ToList(), new ScaleChoice(ScaleTable.All[0], 2))),
         On(NoteCommandTests.Song("0.6.4 2.6.4 3.6.2 | r.1 |"), () => new HalfDoubleCommand([new SelectedItem(Beat(0, 2), null)], true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new MapSubdivisionCommand([Beat(0, 0), Beat(0, 2)], "1/16")),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), false)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), false, 480, false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), true, 250, true)),
         On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new RemoveOverlapCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList()), SetUpLongSound),

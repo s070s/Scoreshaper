@@ -1,0 +1,191 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+[Collection(PatternStoreCollection.Name)]
+public class RandomPatternToolTests
+{
+    private const string Song = "\\title \"T\" . \\track \"A\" :4 0.6 {ch \"Am\"} 2.6 3.6 5.6 | 0.6 {ch \"F\"} 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |";
+
+    private static readonly int[] AmClasses = [9, 0, 4];
+    private static readonly int[] FClasses = [5, 9, 0];
+    private static readonly int[] CMajorClasses = [0, 2, 4, 5, 7, 9, 11];
+
+    private static ToolValues Values(params (string Key, string Value)[] changes) =>
+        changes.Aggregate(ToolValues.Defaults(RandomPatternTool.Fields).With("grid", "Quarter").With("density", "100").With("longest", "1").With("root", "C").With("seed", "5"),
+            (values, change) => values.With(change.Key, change.Value));
+
+    private static EditorScreen Open(int firstBar = 1, int lastBar = 2)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, firstBar, lastBar);
+        return screen;
+    }
+
+    private static List<int> Pitches(EditorScreen screen, int track, int bar) =>
+        [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => beat.Notes.Count > 0 ? (int)beat.Notes[0].RealValue : -1)];
+
+    [Fact]
+    public void Replace_WritesRandomNotesOverTheSelectedBarsOnly_InRangeAndScale_AndTheRestStays()
+    {
+        var screen = Open();
+        var firstBar = Pitches(screen, 0, 0);
+        var lastBar = Pitches(screen, 0, 3);
+
+        var result = RandomPatternTool.Run(screen, Values(("lowest", "C3"), ("highest", "C4")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(firstBar, Pitches(screen, 0, 0));
+        Assert.Equal(lastBar, Pitches(screen, 0, 3));
+        Assert.Equal([53, 59, 55, 60], Pitches(screen, 0, 1));
+        Assert.Equal([59, 52, 52, 59], Pitches(screen, 0, 2));
+    }
+
+    [Fact]
+    public void Replace_IsOneUndoStep_ThatRestoresTheSavedFileExactly()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(RandomPatternTool.Run(screen, Values()).Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void NewTrack_HasTheSameBars_NotesOnlyInTheSelectedOnes_AndUndoRemovesIt()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = RandomPatternTool.Run(screen, Values(("target", "New track")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.Equal(4, screen.Score.Tracks[1].Staves[0].Bars.Count);
+        Assert.Equal([-1], Pitches(screen, 1, 0));
+        Assert.Equal([-1], Pitches(screen, 1, 3));
+        Assert.Equal(4, Pitches(screen, 1, 1).Count(pitch => pitch >= 0));
+        Assert.Equal(4, Pitches(screen, 1, 2).Count(pitch => pitch >= 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ChordTones_FollowTheTypedChordsOfEachBar_AndAnyNoteStaysInTheRange()
+    {
+        var screen = Open();
+
+        Assert.True(RandomPatternTool.Run(screen, Values(("source", "Chord tones only"), ("chords", "Am F"), ("lowest", "C3"), ("highest", "C5"))).Success);
+
+        Assert.All(Pitches(screen, 0, 1), pitch => Assert.Contains(pitch % 12, AmClasses));
+        Assert.All(Pitches(screen, 0, 2), pitch => Assert.Contains(pitch % 12, FClasses));
+
+        var any = Open();
+        Assert.True(RandomPatternTool.Run(any, Values(("source", "Any note"), ("lowest", "C3"), ("highest", "C4"), ("density", "100"))).Success);
+        Assert.All(Pitches(any, 0, 1).Concat(Pitches(any, 0, 2)), pitch => Assert.InRange(pitch, 48, 60));
+    }
+
+    [Fact]
+    public void ChordTones_ReadTheChordNamesOfTheSongWhenNoneAreTyped()
+    {
+        var screen = Open(0, 1);
+
+        Assert.True(RandomPatternTool.Run(screen, Values(("source", "Chord tones only"), ("lowest", "C3"), ("highest", "C5"))).Success);
+
+        Assert.All(Pitches(screen, 0, 0), pitch => Assert.Contains(pitch % 12, AmClasses));
+        Assert.All(Pitches(screen, 0, 1), pitch => Assert.Contains(pitch % 12, FClasses));
+    }
+
+    [Fact]
+    public void Scale_KeepsEveryNoteInTheChosenScale_AndTheSameSeedGivesTheSameNotes()
+    {
+        var first = Open();
+        var second = Open();
+
+        Assert.True(RandomPatternTool.Run(first, Values(("density", "70"), ("longest", "2"), ("grid", "Eighth"))).Success);
+        Assert.True(RandomPatternTool.Run(second, Values(("density", "70"), ("longest", "2"), ("grid", "Eighth"))).Success);
+
+        Assert.Equal(Pitches(first, 0, 1), Pitches(second, 0, 1));
+        Assert.All(Pitches(first, 0, 1).Concat(Pitches(first, 0, 2)).Where(pitch => pitch >= 0), pitch => Assert.Contains(pitch % 12, CMajorClasses));
+    }
+
+    [Fact]
+    public void Refused_ForNoNotes_ARangeTheWrongWayRound_OrAChordNameThatIsNoChord()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.Equal("The density gives no notes: raise it.", RandomPatternTool.Run(screen, Values(("density", "0"))).Message);
+        Assert.Equal("The lowest pitch must not be above the highest pitch.", RandomPatternTool.Run(screen, Values(("lowest", "E4"), ("highest", "E2"))).Message);
+        Assert.Equal("Xyz is not a chord: type names such as Am7, F#m or C/E (or Roman numerals such as vi or V7), or - for no chord.", RandomPatternTool.Fields.Single(field => field.Key == "chords").Problem("Am Xyz"));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal("8 random notes over 2 bars go into the selected bars.", RandomPatternTool.Preview(screen, Values()));
+    }
+
+    private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.RandomPattern)!;
+
+    [Fact]
+    public void Settings_SaveToTheLibraryWithoutTheSeed_AndLoadAgainByName()
+    {
+        using var folder = new TempFolder("randomtool");
+        var old = PatternLibraryTool.Store;
+        PatternLibraryTool.Store = new PatternLibraryStore(folder.Path);
+        try
+        {
+            var screen = Open();
+            var save = Values(("density", "40"), ("longest", "3")).With("libraryAction", "Save the settings to the library").With("libraryName", "Sparse");
+
+            Assert.True(Tool().Run(screen, save).Success);
+            var saved = PatternLibraryTool.Store.Find(PatternKinds.Random, "Sparse")!;
+            Assert.Equal("40", saved.Settings["density"]);
+            Assert.False(saved.Settings.ContainsKey("seed"));
+
+            var fromLibrary = Open();
+            var explicitly = Open();
+            Assert.True(Tool().Run(fromLibrary, Values(("density", "100"), ("longest", "1")).With("libraryAction", "Load the library pattern").With("libraryName", "Sparse")).Success);
+            Assert.True(Tool().Run(explicitly, Values(("density", "40"), ("longest", "3"))).Success);
+            Assert.Equal(Pitches(explicitly, 0, 1), Pitches(fromLibrary, 0, 1));
+            Assert.Equal(Pitches(explicitly, 0, 2), Pitches(fromLibrary, 0, 2));
+            Assert.Equal("There is no saved pattern called Nope.", Tool().Run(Open(), Values().With("libraryAction", "Load the library pattern").With("libraryName", "Nope")).Message);
+        }
+        finally
+        {
+            PatternLibraryTool.Store = old;
+        }
+    }
+
+    [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlShiftF10_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("randomtoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var chosen = Values();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => chosen);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Random Pattern...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random Pattern...");
+
+        Assert.Equal("Ctrl+Shift+F10", barLine.KeyText);
+        Assert.Equal(EditorAction.RandomPattern, EditorKeys.Find("F10", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+F10", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(), screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(4, Pitches(screen, 0, 1).Count(pitch => pitch >= 0));
+    }
+}

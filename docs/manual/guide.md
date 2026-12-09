@@ -556,6 +556,10 @@ program uses.
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
 | `Ctrl+Shift+F9` | Insert or save a pattern from the library |
+| `Ctrl+Shift+F10` | Fill the selected bars with a random pattern |
+| `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
+| `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
+| `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
 | `Shift+F3` | Set or scale how long the notes sound |
 | `Shift+F4` | Stop the notes from ringing past the next note |
 | `Shift+F5` | Make each note last until the next note |

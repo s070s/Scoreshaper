@@ -13,10 +13,28 @@ public static class PatternKinds
 
     /// <summary>The settings of the Chord to Strum tool.</summary>
     public const string Strum = "strum";
+
+    /// <summary>The settings of the Random Pattern tool.</summary>
+    public const string Random = "random";
+
+    /// <summary>The settings of the Euclidean Pattern tool.</summary>
+    public const string Euclid = "euclid";
+
+    /// <summary>The settings of the Ostinato tool.</summary>
+    public const string Ostinato = "ostinato";
+
+    /// <summary>The settings of the Polymeter tool.</summary>
+    public const string Polymeter = "polymeter";
 }
 
-/// <summary>One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums), and its velocity (null = the track's own).</summary>
-public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null);
+/// <summary>A step that is written as a note of a tuplet (<c>Numerator</c> notes in the time of <c>Denominator</c>): the written length of the note in ticks (480 = an eighth note).</summary>
+public sealed record StepTuplet(int Numerator, int Denominator, int WrittenTicks);
+
+/// <summary>
+/// One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums),
+/// its velocity (null = the track's own) and, for a note of a tuplet, how it is written (then the length is the whole number of ticks nearest to its real length).
+/// </summary>
+public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null, StepTuplet? Tuplet = null);
 
 /// <summary>
 /// The notes of a pattern: its length in ticks, whether it is a drum pattern, the scale and root it was written in (so it can be moved into the

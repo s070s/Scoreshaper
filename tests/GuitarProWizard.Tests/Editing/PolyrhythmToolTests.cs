@@ -1,0 +1,124 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Tests.Editing;
+
+[Collection(PatternStoreCollection.Name)]
+public class PolyrhythmToolTests
+{
+    private const string Song = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |";
+    private const string Drums = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 46 | 49 45 47 50 | 36 42 38 42 |";
+    private const int LowE = 40;
+    private const int HighB = 47;
+
+    private static ToolValues Values(params (string Key, string Value)[] changes) =>
+        changes.Aggregate(ToolValues.Defaults(PolyrhythmTool.Fields), (values, change) => values.With(change.Key, change.Value));
+
+    private static EditorScreen Open(string song = Song, int firstBar = 0, int lastBar = 0)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, firstBar, lastBar);
+        return screen;
+    }
+
+    /// <summary>The written note value (4 = quarter), the tuplet (notes:in time of, 1:1 = none), the real length in ticks and the sounding pitch (-1 = rest) of each beat of a bar and voice.</summary>
+    private static List<(int Value, string Tuplet, int Ticks, int Pitch)> Bar(EditorScreen screen, int track, int bar, int voice = 0) =>
+        [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[voice].Beats.Select(beat =>
+            ((int)beat.Duration, $"{Math.Max((int)beat.TupletNumerator, 1)}:{Math.Max((int)beat.TupletDenominator, 1)}", (int)Math.Round(beat.DisplayDuration), beat.Notes.Count > 0 ? MusicReader.SoundingPitch(beat.Notes[0]) : -1))];
+
+    private static List<(int, string, int, int)> Notes(int count, int value, string tuplet, int ticks, int pitch) =>
+        [.. Enumerable.Repeat((value, tuplet, ticks, pitch), count)];
+
+    [Theory]
+    [InlineData("3", "2", "One beat", 12, "3:2", 320, 8, "1:1", 480)]
+    [InlineData("4", "3", "One beat", 16, "1:1", 240, 12, "3:2", 320)]
+    [InlineData("5", "4", "One beat", 20, "5:4", 192, 16, "1:1", 240)]
+    [InlineData("3", "2", "One bar", 3, "3:2", 1280, 2, "1:1", 1920)]
+    [InlineData("4", "3", "One bar", 4, "1:1", 960, 3, "3:2", 1280)]
+    [InlineData("5", "4", "One bar", 5, "5:4", 768, 4, "1:1", 960)]
+    public void Ratio_WritesLineAAndLineBAsPlainOrTupletBeats_FillingTheBarExactly(
+        string notesA, string notesB, string span, int countA, string tupletA, int ticksA, int countB, string tupletB, int ticksB)
+    {
+        var lineA = Open();
+        var lineB = Open();
+
+        Assert.True(PolyrhythmTool.Run(lineA, Values(("notesA", notesA), ("notesB", notesB), ("span", span))).Success);
+        Assert.True(PolyrhythmTool.Run(lineB, Values(("notesA", notesA), ("notesB", notesB), ("span", span), ("lines", "Line B only"))).Success);
+
+        Assert.Equal(Enumerable.Repeat((tupletA, ticksA, LowE), countA), Bar(lineA, 0, 0).Select(beat => (beat.Tuplet, beat.Ticks, beat.Pitch)));
+        Assert.Equal(Enumerable.Repeat((tupletB, ticksB, HighB), countB), Bar(lineB, 0, 0).Select(beat => (beat.Tuplet, beat.Ticks, beat.Pitch)));
+        Assert.Equal([(960, 40), (960, 42), (960, 43), (960, 45)], Bar(lineA, 0, 1).Select(beat => (beat.Ticks, beat.Pitch)));
+    }
+
+    [Fact]
+    public void ThreeAgainstTwoOverABeat_LineAIsEighthTriplets_AndLineBIsTwoEighths_NoteByNote()
+    {
+        var lineA = Open();
+        var lineB = Open();
+
+        Assert.True(PolyrhythmTool.Run(lineA, Values()).Success);
+        Assert.True(PolyrhythmTool.Run(lineB, Values(("lines", "Line B only"))).Success);
+
+        Assert.Equal(Notes(12, 8, "3:2", 320, LowE), Bar(lineA, 0, 0));
+        Assert.Equal(Notes(8, 8, "1:1", 480, HighB), Bar(lineB, 0, 0));
+    }
+
+    [Fact]
+    public void FiveAgainstFourOverABar_LineAIsFiveQuarterNotesInTheTimeOfFour()
+    {
+        var screen = Open();
+
+        Assert.True(PolyrhythmTool.Run(screen, Values(("notesA", "5"), ("notesB", "4"), ("span", "One bar"))).Success);
+
+        Assert.Equal(Notes(5, 4, "5:4", 768, LowE), Bar(screen, 0, 0));
+    }
+
+    [Fact]
+    public void Drums_WriteTheDrumSoundOfTheLine()
+    {
+        var screen = Open(Drums);
+
+        Assert.True(PolyrhythmTool.Run(screen, Values(("drumA", "Snare"))).Success);
+
+        Assert.Equal(Notes(12, 8, "3:2", 320, 38), Bar(screen, 0, 0));
+    }
+
+    [Fact]
+    public void Undo_RestoresTheSavedFileExactly()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(PolyrhythmTool.Run(screen, Values()).Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void GuitarProSave_KeepsTheTupletsOfTheWrittenLine()
+    {
+        var screen = Open();
+        Assert.True(PolyrhythmTool.Run(screen, Values(("notesA", "5"), ("notesB", "4"))).Success);
+
+        var reopened = TestSongs.RoundTrip(screen.Score);
+
+        var beats = reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(20, beats.Count);
+        Assert.All(beats, beat => Assert.Equal((5, 4, Duration.Sixteenth), ((int)beat.TupletNumerator, (int)beat.TupletDenominator, beat.Duration)));
+    }
+
+    [Fact]
+    public void Refused_ForARatioNoTupletCanWrite_ABarOfOddBeats_OrAPitchTheTrackCannotPlay_AndNothingChanges()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.Equal("Line A: 11 notes in a beat cannot be written (a tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8): change the ratio.", PolyrhythmTool.Run(screen, Values(("notesA", "11"))).Message);
+        Assert.Equal("The pitch E0 cannot be played on the strings of this track.", PolyrhythmTool.Run(screen, Values(("pitchA", "E0"))).Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+}

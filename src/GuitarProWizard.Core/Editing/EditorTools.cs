@@ -355,6 +355,38 @@ public static class EditorTools
             Fields = PatternLibraryTool.Fields,
             Preview = PatternLibraryTool.Preview,
         })
+        // Random Pattern: a random rhythm (grid, density, longest note) with random pitches (range, scale notes, chord tones of each bar's chord or any note) over the selected bars, from a seed the dialog's Roll button replaces; written into the selected bars (replaced) or a new track, as notes of the library insert (a pitch the track cannot play is never chosen); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("random-pattern", "Random Pattern", RandomPatternTool.Group,
+            Key(EditorAction.RandomPattern, "F10", true, true, "Fill the selected bars with a random pattern"),
+            RandomPatternTool.Run)
+        {
+            Fields = RandomPatternTool.Fields,
+            Preview = RandomPatternTool.Preview,
+        })
+        // Euclidean Pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("euclid-pattern", "Euclidean Pattern", EuclidTool.Group,
+            Key(EditorAction.EuclidPattern, "F11", true, true, "Fill the selected bars with a Euclidean rhythm"),
+            EuclidTool.Run)
+        {
+            Fields = EuclidTool.Fields,
+            Preview = EuclidTool.Preview,
+        })
+        // Ostinato: a motif (the first selected bar or a note pattern of the Pattern Library) repeats over the selected bars and, in each bar, moves diatonically in the key to the root of that bar's chord (chord names of the song or a typed progression with names or Roman numerals; a bar without a chord takes the chord before it); written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("ostinato", "Ostinato", OstinatoTool.Group,
+            Key(EditorAction.Ostinato, "F12", true, true, "Repeat a motif over the bars, moved to each chord"),
+            OstinatoTool.Run)
+        {
+            Fields = OstinatoTool.Fields,
+            Preview = OstinatoTool.Preview,
+        })
+        // Polymeter: a cycle of steps (1/4 to 1/32) from a Euclidean rhythm, a seeded random rhythm or the first selected bar repeats over the selected bars without regard to the bar lines, so it shifts against the bar; a hit is a note of one step with a chosen pitch (or drum sound in a drum track), a miss a rest; written into the selected bars (replaced) or, as a second track, a new track that leaves the first; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("polymeter", "Polymeter", PolymeterTool.Group,
+            Key(EditorAction.Polymeter, "F2", true, false, "Repeat a cycle of steps against the bar lines"),
+            PolymeterTool.Run)
+        {
+            Fields = PolymeterTool.Fields,
+            Preview = PolymeterTool.Preview,
+        })
         // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
         .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
             Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound"),
