@@ -530,6 +530,7 @@ program uses.
 | `Ctrl+Shift+R` | Remap the notes' pitches by a table of rules |
 | `Ctrl+Shift+T` | Move the notes up or down the scale |
 | `Ctrl+Shift+J` | Move the notes by semitones and octaves |
+| `Ctrl+Shift+I` | Mirror the notes around a pitch |
 
 <!-- keys:end -->
 

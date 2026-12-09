@@ -153,5 +153,13 @@ public static class EditorTools
         {
             Fields = TransposeTool.Fields,
             Preview = TransposeTool.Preview,
+        })
+        // Invert Intervals: the selected notes are mirrored around an axis (the first selected note or a typed pitch), by semitones or by scale steps in the song key or a chosen scale; the rhythm stays and a chord inverts note by note; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("invert-intervals", "Invert Intervals", Melodic.Group,
+            Key(EditorAction.InvertIntervals, "I", true, true, "Mirror the notes around a pitch"),
+            InvertTool.Run)
+        {
+            Fields = InvertTool.Fields,
+            Preview = InvertTool.Preview,
         });
 }
