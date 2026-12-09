@@ -66,4 +66,36 @@ public sealed class RangeWarningTests
         Assert.Empty(TrackRanges.OutsideKeys(score));
         Assert.Equal("", TrackRanges.Warning(score, []));
     }
+
+    /// <summary>The tools that change or write pitches, each with the settings that make it change something on the song of the tests.</summary>
+    public static TheoryData<string, string[]> PitchTools => new()
+    {
+        { "transpose", ["octaves", "1", "semitones", "0"] },
+        { "transpose-diatonically", [] },
+        { "remap-scale", [] },
+        { "remap-pitches", ["rules", "G2>A2"] },
+        { "harmonize", [] },
+        { "random-pattern", [] },
+    };
+
+    [Theory]
+    [MemberData(nameof(PitchTools))]
+    public void EveryPitchChangingTool_WarnsWhenItLeavesNotesOutsideTheRange(string toolId, string[] settings)
+    {
+        var screen = Open(InC);
+        TrackRanges.Set(screen.Score.Tracks[0], new PitchRange(0, 1));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        var values = ToolValues.Defaults(tool.Fields);
+        for (int index = 0; index < settings.Length; index += 2)
+        {
+            values = values.With(settings[index], settings[index + 1]);
+        }
+
+        var result = tool.Run(screen, values);
+
+        Assert.True(result.Success, $"{toolId}: {result.Message}");
+        Assert.Contains("Warning: ", result.Message);
+        Assert.Contains("outside the range of Guitar (C-1 to C#-1)", result.Message);
+    }
 }
