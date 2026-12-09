@@ -1,0 +1,97 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Randomize tool: each property (length, velocity, note starts, note ends, pitch) has an on/off switch and
+/// an amount, and the selected notes change inside those amounts (<see cref="RandomizeCommand"/>). The seed makes a run repeatable; the
+/// dialog's Roll button picks a new one. The pitch is chosen in semitones or in scale steps of a scale and root (as in Transpose Diatonically).
+/// </summary>
+public static class RandomizeTool
+{
+    private const string LengthOnKey = "lengthOn";
+    private const string LengthKey = "length";
+    private const string VelocityOnKey = "velocityOn";
+    private const string VelocityKey = "velocity";
+    private const string StartsOnKey = "startsOn";
+    private const string StartsKey = "starts";
+    private const string EndsOnKey = "endsOn";
+    private const string EndsKey = "ends";
+    private const string PitchOnKey = "pitchOn";
+    private const string PitchKey = "pitch";
+    private const string PitchUnitKey = "pitchUnit";
+    private const string ScaleKey = "scale";
+    private const string RootKey = "root";
+    private const string SemitonesChoice = "Semitones";
+    private const string ScaleStepsChoice = "Scale steps";
+    private const int DefaultPercent = 20;
+    private const int DefaultTicks = 30;
+    private const int MostTicks = 480;
+    private const int DefaultPitchRange = 2;
+    private const int MostPitchRange = 12;
+    private const int PercentBase = 100;
+
+    private static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name)];
+
+    /// <summary>The settings of the Randomize dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Toggle(LengthOnKey, "Randomize length", false),
+        ToolField.Number(LengthKey, "Length changes by up to (percent)", DefaultPercent, 1, PercentBase),
+        ToolField.Toggle(VelocityOnKey, "Randomize velocity", true),
+        ToolField.Number(VelocityKey, "Velocity changes by up to (percent)", DefaultPercent, 1, PercentBase),
+        ToolField.Toggle(StartsOnKey, "Randomize note starts", false),
+        ToolField.Number(StartsKey, "Starts move by up to (ticks)", DefaultTicks, 1, MostTicks),
+        ToolField.Toggle(EndsOnKey, "Randomize note ends", false),
+        ToolField.Number(EndsKey, "Ends move by up to (ticks)", DefaultTicks, 1, MostTicks),
+        ToolField.Toggle(PitchOnKey, "Randomize pitch", false),
+        ToolField.Choice(PitchUnitKey, "Pitch range in", SemitonesChoice, SemitonesChoice, ScaleStepsChoice),
+        ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange),
+        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleNames),
+        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        HumanizeNotes.SeedField,
+    ];
+
+    /// <summary>Randomizes the chosen properties of the selected notes, as one undo step. A success message names the beats whose pitch was skipped.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values) =>
+        screen.Apply(new RandomizeCommand(screen.Selection.Items, Read(screen, values), values.Int(HumanizeNotes.SeedKey)));
+
+    /// <summary>The sentence under the settings: how many notes and which properties.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var names = new List<string>();
+        AddWhenOn(names, values, LengthOnKey, "length");
+        AddWhenOn(names, values, VelocityOnKey, "velocity");
+        AddWhenOn(names, values, StartsOnKey, "note starts");
+        AddWhenOn(names, values, EndsOnKey, "note ends");
+        AddWhenOn(names, values, PitchOnKey, "pitch");
+        return names.Count == 0
+            ? "Nothing changes: switch a property on."
+            : $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} a random {string.Join(", ", names)}.";
+    }
+
+    private static void AddWhenOn(List<string> names, ToolValues values, string onKey, string name)
+    {
+        if (values.Flag(onKey))
+        {
+            names.Add(name);
+        }
+    }
+
+    private static RandomizeSettings Read(EditorScreen screen, ToolValues values) => new(
+        values.Flag(LengthOnKey) ? values.Int(LengthKey) : null,
+        values.Flag(VelocityOnKey) ? values.Int(VelocityKey) : null,
+        values.Flag(StartsOnKey) ? values.Int(StartsKey) : null,
+        values.Flag(EndsOnKey) ? values.Int(EndsKey) : null,
+        values.Flag(PitchOnKey) ? new RandomPitchRange(values.Int(PitchKey), values.Text(PitchUnitKey) == ScaleStepsChoice ? ReadScale(screen, values) : null) : null);
+
+    // There is no custom-notes field here, so the scale choice never names the custom scale (it is not in the list).
+    private static ScaleChoice ReadScale(EditorScreen screen, ToolValues values) => ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, "");
+}

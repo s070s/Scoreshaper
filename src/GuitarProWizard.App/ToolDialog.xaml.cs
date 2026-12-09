@@ -49,8 +49,21 @@ public partial class ToolDialog : Window
 
         var label = new TextBlock { Text = field.Label, Margin = new Thickness(0, 8, 0, 4) };
         FieldRows.Children.Add(label);
-        FieldRows.Children.Add(control);
+        FieldRows.Children.Add(field.Key == HumanizeNotes.SeedKey && control is TextBox seedBox ? WithRollButton(seedBox) : control);
         return control;
+    }
+
+    /// <summary>The seed box with a Roll button beside it: Roll puts a new random seed in the box, so OK runs the tool on a new roll of the dice.</summary>
+    private static DockPanel WithRollButton(TextBox seedBox)
+    {
+        var button = new Button { Content = "Roll", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(button, "Roll");
+        button.Click += (sender, eventArgs) => seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var panel = new DockPanel();
+        DockPanel.SetDock(button, Dock.Right);
+        panel.Children.Add(button);
+        panel.Children.Add(seedBox);
+        return panel;
     }
 
     private TextBox MakeNumber(string text)

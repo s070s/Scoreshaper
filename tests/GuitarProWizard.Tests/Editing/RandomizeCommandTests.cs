@@ -1,0 +1,302 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class RandomizeCommandTests
+{
+    private const int QuarterTicks = 960;
+    private const int GridOffset = 7;
+    private const int TickRange = 40;
+
+    private static RandomizeCommand Randomize(RandomizeSettings settings, int seed = 3) => new(VelocityTestSong.FirstBar(), settings, seed);
+
+    private static int[] Lengths(Score score) =>
+        [.. ScoreFacts.AllNotes(score).Take(VelocityTestSong.Start.Length).Select(note => NotePerformances.Get(note)?.LengthTicks ?? QuarterTicks)];
+
+    [Fact]
+    public void Randomize_LengthAndVelocityStayInsideTheirPercentNoteByNote_AndNotationAndOffsetStay()
+    {
+        var score = VelocityTestSong.Make();
+        var factsBefore = EditTestHelper.NoteFacts(score);
+
+        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 20, VelocityPercent: 25)).Apply(score).Success);
+
+        var lengths = Lengths(score);
+        var velocities = VelocityTestSong.Velocities(score);
+        for (int index = 0; index < lengths.Length; index++)
+        {
+            Assert.InRange(lengths[index], QuarterTicks * 80 / 100, QuarterTicks * 120 / 100);
+            Assert.InRange(velocities[index], Math.Max(1, (int)Math.Floor(VelocityTestSong.Start[index] * 0.75)), Math.Min(127, (int)Math.Ceiling(VelocityTestSong.Start[index] * 1.25)));
+        }
+
+        Assert.NotEqual(Enumerable.Repeat(QuarterTicks, 4), lengths);
+        Assert.NotEqual(VelocityTestSong.Start, velocities);
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(score));
+        Assert.All(ScoreFacts.AllNotes(score).Take(4), note => Assert.Equal(7, NotePerformances.Get(note)!.OffsetTicks));
+    }
+
+    [Fact]
+    public void Randomize_APropertyThatIsOffIsUntouched()
+    {
+        var lengthOnly = VelocityTestSong.Make();
+        var velocityOnly = VelocityTestSong.Make();
+
+        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 50)).Apply(lengthOnly).Success);
+        Assert.True(Randomize(new RandomizeSettings(VelocityPercent: 50)).Apply(velocityOnly).Success);
+
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(lengthOnly));
+        Assert.All(ScoreFacts.AllNotes(velocityOnly).Take(4), note => Assert.Null(NotePerformances.Get(note)!.LengthTicks));
+    }
+
+    [Fact]
+    public void Randomize_SameSeedGivesTheSameResult_AndTheOtherPropertiesDoNotMoveWhenOneIsSwitched()
+    {
+        var first = VelocityTestSong.Make();
+        var second = VelocityTestSong.Make();
+        var other = VelocityTestSong.Make();
+        var velocityOnly = VelocityTestSong.Make();
+
+        Assert.True(Randomize(new RandomizeSettings(30, 30), 42).Apply(first).Success);
+        Assert.True(Randomize(new RandomizeSettings(30, 30), 42).Apply(second).Success);
+        Assert.True(Randomize(new RandomizeSettings(30, 30), 43).Apply(other).Success);
+        Assert.True(Randomize(new RandomizeSettings(VelocityPercent: 30), 42).Apply(velocityOnly).Success);
+
+        Assert.Equal(Lengths(first), Lengths(second));
+        Assert.Equal(VelocityTestSong.Velocities(first), VelocityTestSong.Velocities(second));
+        Assert.NotEqual(Lengths(first).Concat(VelocityTestSong.Velocities(first)), Lengths(other).Concat(VelocityTestSong.Velocities(other)));
+        Assert.Equal(VelocityTestSong.Velocities(first), VelocityTestSong.Velocities(velocityOnly));
+    }
+
+    [Fact]
+    public void Randomize_AFullPercentKeepsVelocitiesInside1To127_AndLengthsAtLeastOneTick()
+    {
+        var score = VelocityTestSong.Make();
+
+        Assert.True(Randomize(new RandomizeSettings(100, 100), 21).Apply(score).Success);
+
+        Assert.All(VelocityTestSong.Velocities(score), velocity => Assert.InRange(velocity, 1, 127));
+        Assert.All(Lengths(score), length => Assert.InRange(length, 1, 2 * QuarterTicks));
+    }
+
+    [Fact]
+    public void Randomize_MidiSaveHoldsTheExactSoundLengths()
+    {
+        using var folder = new TempFolder("randomize");
+        var score = VelocityTestSong.Make();
+        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 40, VelocityPercent: 40)).Apply(score).Success);
+        string path = Path.Combine(folder.Path, "song.mid");
+
+        Assert.Equal("", VelocityTestSong.SaveAs(score, path, out string warning));
+
+        Assert.Equal("", warning);
+        Assert.Equal(Lengths(score), MidiFile.Read(path).GetNotes().OrderBy(note => note.Time).Take(4).Select(note => (int)note.Length));
+        Assert.Equal(VelocityTestSong.Velocities(score), VelocityTestSong.MidiVelocities(path).Take(4));
+    }
+
+    private static (int[] Starts, int[] Ends) Edges(Score score)
+    {
+        var values = ScoreFacts.AllNotes(score).Take(VelocityTestSong.Start.Length).Select(note => NotePerformances.Get(note)!).ToList();
+        return ([.. values.Select(value => value.OffsetTicks)], [.. values.Select(value => value.OffsetTicks + (value.LengthTicks ?? QuarterTicks))]);
+    }
+
+    [Fact]
+    public void Randomize_StartsMoveTheStartOnly_EndsMoveTheEndOnly_BothInsideTheTickRange()
+    {
+        var starts = VelocityTestSong.Make();
+        var ends = VelocityTestSong.Make();
+        var both = VelocityTestSong.Make();
+        var factsBefore = EditTestHelper.NoteFacts(starts);
+
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange)).Apply(starts).Success);
+        Assert.True(Randomize(new RandomizeSettings(EndTicks: TickRange)).Apply(ends).Success);
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange, EndTicks: TickRange)).Apply(both).Success);
+
+        var (startsStart, startsEnd) = Edges(starts);
+        var (endsStart, endsEnd) = Edges(ends);
+        var (bothStart, bothEnd) = Edges(both);
+        for (int index = 0; index < startsStart.Length; index++)
+        {
+            Assert.InRange(startsStart[index], GridOffset - TickRange, GridOffset + TickRange);
+            Assert.Equal(GridOffset + QuarterTicks, startsEnd[index]);
+            Assert.Equal(GridOffset, endsStart[index]);
+            Assert.InRange(endsEnd[index], GridOffset + QuarterTicks - TickRange, GridOffset + QuarterTicks + TickRange);
+            Assert.InRange(bothStart[index], GridOffset - TickRange, GridOffset + TickRange);
+            Assert.InRange(bothEnd[index], GridOffset + QuarterTicks - TickRange, GridOffset + QuarterTicks + TickRange);
+        }
+
+        Assert.NotEqual(Enumerable.Repeat(GridOffset, 4), startsStart);
+        Assert.NotEqual(Enumerable.Repeat(GridOffset + QuarterTicks, 4), endsEnd);
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(starts));
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(both));
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(both));
+    }
+
+    [Fact]
+    public void Randomize_ASoundNeverGetsShorterThanOneTick()
+    {
+        var score = VelocityTestSong.Make();
+        foreach (var note in ScoreFacts.AllNotes(score).Take(4))
+        {
+            NotePerformances.Set(note, new NotePerformance(Velocity: 64, OffsetTicks: 0, LengthTicks: 5));
+        }
+
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: 400, EndTicks: 400), 17).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: 400), 18).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(EndTicks: 400), 19).Apply(score).Success);
+
+        var (starts, ends) = Edges(score);
+        Assert.All(starts.Zip(ends), edge => Assert.True(edge.Second - edge.First >= 1));
+    }
+
+    [Fact]
+    public void Randomize_MidiSaveHoldsTheExactStartsAndEnds_AndGuitarProRoundsWithOneWarning()
+    {
+        using var folder = new TempFolder("randomizetiming");
+        var score = VelocityTestSong.Make();
+        Assert.True(Randomize(new RandomizeSettings(StartTicks: TickRange, EndTicks: TickRange)).Apply(score).Success);
+        string path = Path.Combine(folder.Path, "song.mid");
+
+        Assert.Equal("", VelocityTestSong.SaveAs(score, path, out string warning));
+
+        Assert.Equal("", warning);
+        var (starts, ends) = Edges(score);
+        var written = MidiFile.Read(path).GetNotes().OrderBy(note => note.Time).Take(4).ToList();
+        Assert.Equal(starts.Select((start, index) => (long)(index * QuarterTicks) + start), written.Select(note => note.Time));
+        Assert.Equal(ends.Zip(starts, (end, start) => (long)(end - start)), written.Select(note => note.Length));
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.gp"), out string gpWarning));
+        Assert.Contains("timing", gpWarning, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Randomize_UndoRestoresStartsAndEndsExactly()
+    {
+        var score = VelocityTestSong.Make();
+
+        EditTestHelper.AssertUndoRestoresBytes(score, Randomize(new RandomizeSettings(LengthPercent: 30, StartTicks: TickRange, EndTicks: TickRange), 23));
+    }
+
+    private const string MiddleTex = "\\title \"T\" . \\track \"A\" :4 5.3 7.3 5.2 8.2 | 5.3 7.3 5.2 8.2 |";
+    private const string LowestTex = "\\title \"T\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |";
+    private const int LowestPitch = 40;
+    private static readonly int[] CMajorClasses = [0, 2, 4, 5, 7, 9, 11];
+
+    private static List<SelectedItem> FirstBeats() => [.. Enumerable.Range(0, 4).Select(beat => new SelectedItem(NoteCommandTests.Beat(0, beat), null))];
+
+    private static int[] Pitches(Score score) => [.. ScoreFacts.AllNotes(score).Take(4).Select(note => (int)note.RealValue)];
+
+    private static RandomizeCommand RandomPitch(RandomPitchRange range, int seed, int? velocityPercent = null) =>
+        new(FirstBeats(), new RandomizeSettings(VelocityPercent: velocityPercent, Pitch: range), seed);
+
+    [Fact]
+    public void Randomize_SemitoneRangeKeepsEveryPitchInsideTheRange_OnAPlayableStringAndFret()
+    {
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(MiddleTex);
+            int[] before = Pitches(score);
+
+            var result = RandomPitch(new RandomPitchRange(3), seed).Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            var after = Pitches(score);
+            Assert.All(after.Zip(before), pair => Assert.InRange(pair.First, pair.Second - 3, pair.Second + 3));
+            Assert.All(ScoreFacts.AllNotes(score).Take(4), note => Assert.InRange(note.Fret, 0, 24));
+        }
+    }
+
+    [Fact]
+    public void Randomize_SameSeedGivesTheSamePitches_AndSomeSeedChangesThem()
+    {
+        var first = TestSongs.FromAlphaTex(MiddleTex);
+        var second = TestSongs.FromAlphaTex(MiddleTex);
+        var notChanged = Pitches(first);
+
+        Assert.True(RandomPitch(new RandomPitchRange(5), 6).Apply(first).Success);
+        Assert.True(RandomPitch(new RandomPitchRange(5), 6).Apply(second).Success);
+
+        Assert.Equal(Pitches(first), Pitches(second));
+        Assert.NotEqual(notChanged, Pitches(first));
+    }
+
+    [Fact]
+    public void Randomize_DiatonicRangeGivesNotesOfTheScaleInsideTheSteps()
+    {
+        var cMajor = new ScaleChoice(ScaleTable.Find("Major")!, 0);
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(MiddleTex);
+            int[] before = Pitches(score);
+
+            var result = RandomPitch(new RandomPitchRange(2, cMajor), seed).Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            var after = Pitches(score);
+            Assert.All(after, pitch => Assert.Contains(pitch % 12, CMajorClasses));
+            for (int index = 0; index < after.Length; index++)
+            {
+                Assert.InRange(after[index], DiatonicStep.Step(before[index], cMajor, -2, OutsideDirection.Up), DiatonicStep.Step(before[index], cMajor, 2, OutsideDirection.Up));
+            }
+        }
+    }
+
+    [Fact]
+    public void Randomize_ABeatWithNoPlayableResultKeepsItsPitchAndIsListed()
+    {
+        bool anySkipped = false;
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(LowestTex);
+
+            var result = RandomPitch(new RandomPitchRange(5), seed).Apply(score);
+
+            Assert.All(Pitches(score), pitch => Assert.InRange(pitch, LowestPitch, LowestPitch + 5));
+            anySkipped |= result.Message.StartsWith("Skipped", StringComparison.Ordinal);
+            Assert.True(result.Success || result.Message.StartsWith("Skipped", StringComparison.Ordinal));
+        }
+
+        Assert.True(anySkipped);
+    }
+
+    [Fact]
+    public void Randomize_PitchTogetherWithVelocityIsOneUndoStep_ThatRestoresTheSongExactly()
+    {
+        var score = TestSongs.FromAlphaTex(MiddleTex);
+        var command = RandomPitch(new RandomPitchRange(4), 9, velocityPercent: 40);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.NotEqual(before, EditTestHelper.SavedContent(score));
+        Assert.Contains(ScoreFacts.AllNotes(score).Take(4), NotePerformances.Has);
+        command.Undo(score);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
+    }
+
+    [Fact]
+    public void Randomize_RefusesWithNoPropertyOnOrNothingSelected()
+    {
+        var score = VelocityTestSong.Make();
+
+        var none = Randomize(new RandomizeSettings()).Apply(score);
+        Assert.False(none.Success);
+        Assert.Equal("No selected note changes with these settings.", none.Message);
+        Assert.Equal("Nothing is selected.", new RandomizeCommand([], new RandomizeSettings(10, 10), 1).Apply(score).Message);
+    }
+
+    [Fact]
+    public void Randomize_UndoPutsEveryNoteBackExactly_AlsoANoteThatHadNoValues()
+    {
+        var score = TestSongs.FromAlphaTex(VelocityTestSong.Tex);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, Randomize(new RandomizeSettings(30, 30), 11));
+
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
+    }
+}

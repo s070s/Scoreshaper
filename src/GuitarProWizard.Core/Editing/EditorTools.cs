@@ -233,5 +233,21 @@ public static class EditorTools
         {
             Fields = CompressVelocityTool.Fields,
             Preview = CompressVelocityTool.Preview,
+        })
+        // Humanize: every selected note gets a small random change of velocity (kept to 1-127) and of timing (added to its MIDI timing offset; the notation stays on the grid), from a seed the dialog's Roll button replaces; exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("humanize", "Humanize", HumanizeNotes.Group,
+            Key(EditorAction.Humanize, "8", true, true, "Make velocity and timing slightly random"),
+            HumanizeTool.Run)
+        {
+            Fields = HumanizeTool.Fields,
+            Preview = HumanizeTool.Preview,
+        })
+        // Randomize: each property (length, velocity, note starts, note ends, pitch) is on or off with its own amount; the selected notes change inside the amounts, from a seed the dialog's Roll button replaces. Starts, ends, length and velocity are exact MIDI values (rounded with one warning in Guitar Pro); the pitch stays playable, a beat with no playable result is skipped and listed. One undo step.
+        .Register(new EditorTool("randomize", "Randomize", HumanizeNotes.Group,
+            Key(EditorAction.Randomize, "9", true, true, "Randomize length, velocity, timing or pitch"),
+            RandomizeTool.Run)
+        {
+            Fields = RandomizeTool.Fields,
+            Preview = RandomizeTool.Preview,
         });
 }
