@@ -1,5 +1,10 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -80,5 +85,85 @@ public sealed class KeyswitchTests : IDisposable
         Assert.Equal("There is no saved map called Third.", reopened.Delete("Third"));
         Assert.Equal(["Guitar library", "Slides"], new KeyswitchMapStore(folder.Path).Names);
         Assert.Equal("Give the map a name of 1 to 40 letters.", reopened.Save(" ", Map("Bend=F1")));
+    }
+
+    private static List<SelectedItem> WholeBar(Score score) =>
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).ToList();
+
+    private static int? KeyswitchOf(Score score, int beat) => NotePerformances.Get(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes[0])?.Keyswitch;
+
+    private static List<Melanchall.DryWetMidi.Interaction.Note> MidiNotes(byte[] bytes) => [.. MidiFile.Read(new MemoryStream(bytes)).GetNotes()];
+
+    [Fact]
+    public void Add_GivesEachNoteTheKeyswitchOfItsTechnique_LeavesTheOthers_AndOneUndoStepTakesItAllBack()
+    {
+        var screen = Open(Techniques);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1, Staccato=D1", 20)));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([24, 26, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+        Assert.Equal(20, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([null, null, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Remove_TakesTheKeyswitchOffTheSelectedNotes_AndNothingToDoIsRefused()
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.Equal("No selected note has a keyswitch.", screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, null)).Message);
+        Assert.Equal("No selected note has a technique that the map gives a keyswitch.", screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Bend=E1"))).Message);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1"))).Success);
+
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, null)).Success);
+
+        Assert.Equal([null, null, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+    }
+
+    [Theory]
+    [InlineData(KeyswitchMap.DefaultLeadTicks)]
+    [InlineData(40)]
+    [InlineData(KeyswitchMap.ShortestLeadTicks)]
+    public void MidiSave_HasTheKeyswitchBeforeTheNoteByTheLeadTime_ExactlyAndOnTheNotesChannel(int lead)
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Staccato=D1", lead))).Success);
+        string path = Path.Combine(folder.Path, "song.mid");
+
+        Assert.Equal("", new SongSaver(isDemo: false).Save(screen.Score, path));
+
+        var notes = MidiNotes(File.ReadAllBytes(path));
+        var keyswitch = Assert.Single(notes, note => note.NoteNumber == 26);
+        var played = notes.Single(note => note.Time == 960 && note.NoteNumber != 26);
+        Assert.Equal(960 - lead, keyswitch.Time);
+        Assert.Equal(959, keyswitch.EndTime);
+        Assert.Equal(played.Channel, keyswitch.Channel);
+        Assert.Equal(5, notes.Count);
+    }
+
+    [Fact]
+    public void GuitarProSave_KeepsOnlyTheTechniqueMarking_TheKeyswitchIsDroppedWithOneWarning()
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1, Staccato=D1"))).Success);
+        string path = Path.Combine(folder.Path, "song.gp");
+
+        Assert.Equal("", new SongSaver(isDemo: false).Save(screen.Score, path, null, out string warning));
+
+        Assert.Contains("keyswitch dropped", warning);
+        var reopened = ScoreReader.LoadFile(path);
+        var firstNote = reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.True(firstNote.IsPalmMute);
+        Assert.Equal(4, ScoreFacts.CountNotes(reopened));
+        Assert.Null(NotePerformances.Get(firstNote));
     }
 }

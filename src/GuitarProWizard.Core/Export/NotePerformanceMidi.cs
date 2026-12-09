@@ -17,8 +17,7 @@ namespace GuitarProWizard.Core.Export;
 /// </summary>
 internal static class NotePerformanceMidi
 {
-    // The keyswitch sounds this long, ending one tick before the note.
-    private const int KeyswitchTicks = 10;
+    // The keyswitch starts the track's lead time before the note (KeyswitchMaps, 11 ticks unless the track's map says otherwise) and ends one tick before it.
     private const int KeyswitchVelocity = 100;
     private const int WheelCentre = 8192;
 
@@ -27,7 +26,7 @@ internal static class NotePerformanceMidi
     private const int OtherRank = 1;
     private const int NoteOnRank = 2;
 
-    private sealed record Match(NoteOnEvent On, NoteOffEvent? Off, NotePerformance Values);
+    private sealed record Match(NoteOnEvent On, NoteOffEvent? Off, NotePerformance Values, int LeadTicks);
 
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
@@ -88,7 +87,7 @@ internal static class NotePerformanceMidi
                 claimed.Add(off);
             }
 
-            found.Add(new Match(on, off, values));
+            found.Add(new Match(on, off, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
         }
 
         return found;
@@ -177,7 +176,7 @@ internal static class NotePerformanceMidi
 
     private static void Change(Match match, List<MidiEvent> added)
     {
-        var (on, off, values) = match;
+        var (on, off, values, leadTicks) = match;
         double oldStart = on.Tick;
         double length = values.LengthTicks ?? (off is null ? 0 : off.Tick - oldStart);
         double start = Math.Max(0, oldStart + values.OffsetTicks);
@@ -202,7 +201,7 @@ internal static class NotePerformanceMidi
         if (values.Keyswitch is { } keyswitch)
         {
             double keyswitchOff = Math.Max(start - 1, 0);
-            double keyswitchOn = Math.Max(keyswitchOff - KeyswitchTicks, 0);
+            double keyswitchOn = Math.Max(start - leadTicks, 0);
             added.Add(new NoteOnEvent(on.Track, keyswitchOn, on.Channel, keyswitch, KeyswitchVelocity));
             added.Add(new NoteOffEvent(on.Track, keyswitchOff, on.Channel, keyswitch, KeyswitchVelocity));
         }
