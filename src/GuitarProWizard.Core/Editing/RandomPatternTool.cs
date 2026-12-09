@@ -47,7 +47,7 @@ public static class RandomPatternTool
         ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
         ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
-        ToolField.Text(ChordsKey, "Chords for chord tones (such as Am F C G; empty = the song's chord names)", "", ChordsProblem),
+        ToolField.Text(ChordsKey, "Chords for chord tones (such as Am F C G; empty = the song's chord names)", "", BarChords.TypedProblem),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
@@ -132,12 +132,5 @@ public static class RandomPatternTool
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
         string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
         return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, notes);
-    }
-
-
-    private static string ChordsProblem(string text)
-    {
-        var unknown = text.Split([' ', ',', '|', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(word => word != "-" && BarChords.Parse(word, 0) is null);
-        return unknown is null ? "" : $"{unknown} is not a chord: type names such as Am7, F#m or C/E (or Roman numerals such as vi or V7), or - for no chord.";
     }
 }

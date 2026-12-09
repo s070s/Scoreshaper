@@ -1,0 +1,144 @@
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Ostinato tool: a motif (the first selected bar, or a note pattern of the Pattern Library) is repeated over the selected
+/// bars and, in each bar, moved diatonically in the key to the root of that bar's chord (<see cref="OstinatoPattern"/>). The chords come from a typed progression
+/// or the chord names of the song (<see cref="BarChords"/>; a bar without a chord keeps the chord before it, and before the first chord the motif stays as
+/// written). The result goes into the selected bars (their music is replaced) or a new track (<see cref="WritePatternCommand"/>).
+/// </summary>
+public static class OstinatoTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
+    internal const string ToolName = "Ostinato";
+
+    private const string LibraryFolder = "Ostinatos";
+    private const string MotifKey = "motif";
+    private const string MotifNameKey = "motifName";
+    private const string ScaleKey = "scale";
+    private const string RootKey = "root";
+    private const string CustomKey = "custom";
+    private const string ChordsKey = "chords";
+    private const string FirstBarChoice = "First selected bar";
+    private const string LibraryChoice = "Pattern from the library";
+
+    /// <summary>The settings a saved ostinato holds: everything.</summary>
+    private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
+
+    /// <summary>The settings of the Ostinato dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(MotifKey, "Motif", FirstBarChoice, FirstBarChoice, LibraryChoice),
+        ToolField.Text(MotifNameKey, "Motif pattern name (for a library motif)", ""),
+        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
+        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.Text(ChordsKey, "Chords (such as Am F C G or I V vi IV; empty = the song's chord names)", "", BarChords.TypedProblem),
+        GeneratorSpan.TargetField,
+        .. ToolLibrary.Fields,
+    ];
+
+    /// <summary>
+    /// Writes the ostinato over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved
+    /// to the Pattern Library first. A success message names the bars that have no chord and what could not be written.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Ostinato, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
+        if (plan is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
+        return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
+    }
+
+    /// <summary>The sentence under the settings: how many bars, the chords they follow and where the notes go.</summary>
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
+    {
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Ostinato, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
+        if (plan is null)
+        {
+            return problem;
+        }
+
+        int bars = plan.Value.Span.BarTicks.Count;
+        string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
+        string chords = string.Join(" ", plan.Value.Chords.Select(chord => chord is null ? "-" : ChordLabel.Name(chord, false)));
+        return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
+    }
+
+    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?> Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    {
+        var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
+        if (span is null)
+        {
+            return null;
+        }
+
+        if (!span.Staff.IsStringed)
+        {
+            problem = "An ostinato goes into a track with strings: select its bars.";
+            return null;
+        }
+
+        var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
+        var motif = values.Text(MotifKey) == LibraryChoice ? LibraryMotif(values.Text(MotifNameKey), key, out problem) : BarMotif(screen, span, out problem);
+        if (motif is null)
+        {
+            return null;
+        }
+
+        var unknown = new List<string>();
+        var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key.Root);
+        var chords = BarChords.CarryForward(named);
+        var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
+        var sentences = new List<string>();
+        AddSentence(sentences, unknown.Count > 0, $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.");
+        AddSentence(sentences, bare.Count > 0, $"No chord before bar {string.Join(", bar ", bare)}: the motif stays as written there.");
+        return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, string.Join(" ", sentences));
+    }
+
+    /// <summary>The notes of the first selected bar, in the track and voice of the selection.</summary>
+    private static PatternNotes? BarMotif(EditorScreen screen, GeneratorSpan span, out string problem)
+    {
+        var inFirstBar = screen.Selection.Items.Where(item => item.Position.Track == span.Start.Track && item.Position.Staff == span.Start.Staff
+            && item.Position.Voice == span.Start.Voice && item.Position.Bar == span.Start.Bar).ToList();
+        return PatternCapture.FromSelection(screen.Score, inFirstBar, out problem);
+    }
+
+    /// <summary>The melodic notes of a library pattern, moved from the key it was saved in to <paramref name="key"/>, degree by degree.</summary>
+    private static PatternNotes? LibraryMotif(string name, ScaleChoice key, out string problem)
+    {
+        problem = "";
+        if (PatternLibraryTool.Store.Find(PatternKinds.Notes, name)?.Notes is not { } saved)
+        {
+            problem = $"There is no saved note pattern called {name.Trim()}.";
+            return null;
+        }
+
+        if (saved.IsDrum)
+        {
+            problem = "A drum pattern cannot be an ostinato motif.";
+            return null;
+        }
+
+        var source = new ScaleChoice(ScaleTable.Find(saved.Scale) ?? key.Scale, saved.Root);
+        var steps = saved.Steps.Select(step => step with { Pitches = [.. step.Pitches.Select(pitch => ScaleRemap.Map(pitch, source, key, OutOfScaleRule.Keep))] }).ToList();
+        return saved with { Steps = steps };
+    }
+
+    private static void AddSentence(List<string> sentences, bool add, string sentence)
+    {
+        if (add)
+        {
+            sentences.Add(sentence);
+        }
+    }
+}

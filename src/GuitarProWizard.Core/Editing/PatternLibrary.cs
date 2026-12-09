@@ -19,6 +19,9 @@ public static class PatternKinds
 
     /// <summary>The settings of the Euclidean Pattern tool.</summary>
     public const string Euclid = "euclid";
+
+    /// <summary>The settings of the Ostinato tool.</summary>
+    public const string Ostinato = "ostinato";
 }
 
 /// <summary>One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums), and its velocity (null = the track's own).</summary>

@@ -16,6 +16,8 @@ public static partial class BarChords
     private const string NoChordWord = "-";
     private const int OctaveForParsing = 4;
 
+    private static readonly char[] Separators = [' ', ',', '|', '	'];
+
     // Short names that players write for a chord kind; the longer names come from the chord kinds' own suffixes.
     private static readonly (string Written, string Quality)[] Aliases =
         [("min", "Minor"), ("-", "Minor"), ("M7", "Major 7"), ("Δ", "Major 7"), ("°", "Diminished"), ("ø", "Half-diminished 7")];
@@ -70,6 +72,13 @@ public static partial class BarChords
         string suffix = match.Groups[3].Value;
         var quality = ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);
         return quality is null ? null : new ChordSpec(KeyNames.Modulo(keyClass + step + accidental, MusicLimits.SemitonesPerOctave), quality);
+    }
+
+    /// <summary>"" when every word of a typed progression is a chord name, a Roman numeral or "-", else the sentence that names the first word that is not.</summary>
+    public static string TypedProblem(string text)
+    {
+        string? unknown = text.Split(Separators, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(word => word != NoChordWord && Parse(word, 0) is null);
+        return unknown is null ? "" : $"{unknown} is not a chord: type names such as Am7, F#m or C/E (or Roman numerals such as vi or V7), or - for no chord.";
     }
 
     /// <summary>The chords with each bar that has none given the chord before it (a bar before the first chord stays without one).</summary>
