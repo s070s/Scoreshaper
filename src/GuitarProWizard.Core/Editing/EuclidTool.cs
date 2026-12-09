@@ -8,6 +8,9 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class EuclidTool
 {
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
     internal const string ToolName = "Euclidean Pattern";
 
     private const string LibraryFolder = "Euclidean patterns";

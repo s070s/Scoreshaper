@@ -96,4 +96,32 @@ public class EuclidToolTests
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal("x..x..x. repeats over 2 bars: 6 notes go into the selected bars.", EuclidTool.Preview(screen, Values()));
     }
+
+    [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlShiftF11_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("euclidtoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForAction(EditorAction.EuclidPattern)!;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Euclidean Pattern...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == EuclidTool.Group).Children!.Single(item => item.Label == "Euclidean Pattern...");
+
+        Assert.Equal("Ctrl+Shift+F11", barLine.KeyText);
+        Assert.Equal(EditorAction.EuclidPattern, EditorKeys.Find("F11", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+F11", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(tool, screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal([(480, 40), (960, -1), (480, 40), (960, -1), (480, 40), (480, -1)], Bar(screen, 0, 1));
+    }
 }

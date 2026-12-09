@@ -362,5 +362,13 @@ public static class EditorTools
         {
             Fields = RandomPatternTool.Fields,
             Preview = RandomPatternTool.Preview,
+        })
+        // Euclidean Pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("euclid-pattern", "Euclidean Pattern", EuclidTool.Group,
+            Key(EditorAction.EuclidPattern, "F11", true, true, "Fill the selected bars with a Euclidean rhythm"),
+            EuclidTool.Run)
+        {
+            Fields = EuclidTool.Fields,
+            Preview = EuclidTool.Preview,
         });
 }

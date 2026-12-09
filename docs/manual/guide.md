@@ -557,6 +557,7 @@ program uses.
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
 | `Ctrl+Shift+F9` | Insert or save a pattern from the library |
 | `Ctrl+Shift+F10` | Fill the selected bars with a random pattern |
+| `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
 
 <!-- keys:end -->
 
