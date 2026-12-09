@@ -394,5 +394,13 @@ public static class EditorTools
         {
             Fields = PolyrhythmTool.Fields,
             Preview = PolyrhythmTool.Preview,
+        })
+        // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord Builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern Library. One undo step.
+        .Register(new EditorTool("chord-progression", "Chord progression", ProgressionTool.Group,
+            Key(EditorAction.ChordProgression, "F5", true, false, "Write a chord progression from Roman numerals"),
+            ProgressionTool.Run)
+        {
+            Fields = ProgressionTool.Fields,
+            Preview = ProgressionTool.Preview,
         });
 }

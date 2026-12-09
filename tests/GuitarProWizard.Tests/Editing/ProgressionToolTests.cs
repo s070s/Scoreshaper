@@ -94,6 +94,34 @@ public class ProgressionToolTests
     }
 
     [Fact]
+    public void Tool_IsInTheGenerateMenusWithCtrlF5_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("progressiontoolmenu");
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForAction(EditorAction.ChordProgression)!;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Chord progression...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == ProgressionTool.Group).Children!.Single(item => item.Label == "Chord progression...");
+
+        Assert.Equal("Ctrl+F5", barLine.KeyText);
+        Assert.Equal(EditorAction.ChordProgression, EditorKeys.Find("F5", true, false)!.Action);
+        Assert.Equal("Ctrl+F5", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(tool, screen).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal([(3840, "0,4,7", "C")], Bar(screen, 0));
+    }
+
+    [Fact]
     public void Refused_ForBadNumerals_OrABarThatThreeChordsCannotShare_AndNothingChanges()
     {
         var screen = Open();

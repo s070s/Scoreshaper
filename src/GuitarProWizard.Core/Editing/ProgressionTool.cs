@@ -17,6 +17,7 @@ public static class ProgressionTool
 
     internal const string ToolName = "Chord progression";
 
+    private const string LibraryFolder = "Chord progressions";
     private const string ChordsKey = "chords";
     private const string ScaleKey = "scale";
     private const string RootKey = "root";
@@ -47,12 +48,20 @@ public static class ProgressionTool
         ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]),
         ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
         ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel),
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Writes the progression over the selected bars, as one undo step. A success message names the chords that could not be played.</summary>
-    public static EditResult Run(EditorScreen screen, ToolValues values)
+    /// <summary>The settings a saved progression holds: everything.</summary>
+    private static readonly string[] SettingKeys = [ChordsKey, ScaleKey, RootKey, CustomKey, PerBarKey, RhythmKey, VoicingKey, OctaveKey, LabelKey];
+
+    /// <summary>
+    /// Writes the progression over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved to
+    /// the Pattern Library first. A success message names the chords that could not be played.
+    /// </summary>
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         if (plan is null)
         {
             return EditResult.Refused(problem);
@@ -63,9 +72,10 @@ public static class ProgressionTool
     }
 
     /// <summary>The sentence under the settings: the chords in the order they are written and over how many bars.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
-        var plan = Plan(screen, values, out string problem);
+        var (values, problem) = ToolLibrary.Resolve(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         if (plan is null)
         {
             return problem;

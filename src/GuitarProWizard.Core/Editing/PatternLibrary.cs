@@ -28,6 +28,9 @@ public static class PatternKinds
 
     /// <summary>The settings of the Polyrhythm tool.</summary>
     public const string Polyrhythm = "polyrhythm";
+
+    /// <summary>The settings of the Chord progression tool.</summary>
+    public const string Progression = "progression";
 }
 
 /// <summary>A step that is written as a note of a tuplet (<c>Numerator</c> notes in the time of <c>Denominator</c>): the written length of the note in ticks (480 = an eighth note).</summary>

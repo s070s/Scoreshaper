@@ -561,6 +561,7 @@ program uses.
 | `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
 | `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
 | `Ctrl+F3` | Write two lines against each other with tuplets |
+| `Ctrl+F5` | Write a chord progression from Roman numerals |
 
 <!-- keys:end -->
 
