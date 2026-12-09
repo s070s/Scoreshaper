@@ -139,6 +139,8 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new AddSecondVoiceCommand(Beat(0, 0), 1)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
+            new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

@@ -25,13 +25,13 @@ public static class ChordBuilderTool
     private const string OctaveKey = "octave";
     private const string LabelKey = "label";
     private const string RootAsBass = "Chord root";
-    private const string NameLabel = "Chord name";
-    private const string RomanLabel = "Roman numeral";
-    private const string NoLabel = "No label";
+    internal const string NameLabel = "Chord name";
+    internal const string RomanLabel = "Roman numeral";
+    internal const string NoLabel = "No label";
     private const int MostInversion = 6;
     private const int HighestOctave = 8;
 
-    private static readonly (string Words, ChordVoicing Voicing)[] Voicings =
+    internal static readonly (string Words, ChordVoicing Voicing)[] Voicings =
     [
         ("Guitar shape", ChordVoicing.GuitarShape),
         ("Close", ChordVoicing.Close),

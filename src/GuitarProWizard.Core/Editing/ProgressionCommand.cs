@@ -1,0 +1,88 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>One chord of a progression: the chord (with its voicing), the name or numeral written above its first beat ("" = none), and where its beats start (ticks from the first selected bar).</summary>
+public sealed record ProgressionSlot(ChordSpec Spec, string Label, IReadOnlyList<int> BeatStarts);
+
+/// <summary>
+/// Writes a chord progression over whole bars, as one undo step: first the rhythm (a note for each beat of every chord, a pattern written through
+/// <see cref="WritePatternCommand"/> over the selected bars, whose music is replaced), then each chord on its beats with the Chord Builder's own placement
+/// (<see cref="ChordBuilderCommand"/>), the chord's label above its first beat. A refused chord build takes everything back.
+/// </summary>
+public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, IReadOnlyList<ProgressionSlot> slots) : IEditCommand
+{
+    private readonly List<IEditCommand> applied = [];
+
+    public string Description => "Generate Chord progression";
+
+    public EditResult Apply(Score score)
+    {
+        applied.Clear();
+        var write = new WritePatternCommand("Chord progression", rhythm, start, false);
+        var written = write.Apply(score);
+        if (!written.Success)
+        {
+            return written;
+        }
+
+        applied.Add(write);
+        var positions = BeatPositions(score);
+        var messages = new List<string> { written.Message };
+        foreach (var slot in slots)
+        {
+            var beats = slot.BeatStarts.Select(tick => positions[tick]).ToList();
+            var builds = new List<ChordBuilderCommand> { new([new SelectedItem(beats[0], null)], slot.Spec, slot.Label) };
+            if (beats.Count > 1)
+            {
+                builds.Add(new([.. beats.Skip(1).Select(position => new SelectedItem(position, null))], slot.Spec));
+            }
+
+            foreach (var build in builds)
+            {
+                var built = build.Apply(score);
+                if (!built.Success)
+                {
+                    Undo(score);
+                    return built;
+                }
+
+                applied.Add(build);
+                messages.Add(built.Message);
+            }
+        }
+
+        string message = string.Join(" ", messages.Where(text => text.Length > 0));
+        return written with { Message = message };
+    }
+
+    public void Undo(Score score)
+    {
+        for (int index = applied.Count - 1; index >= 0; index--)
+        {
+            applied[index].Undo(score);
+        }
+
+        applied.Clear();
+    }
+
+    /// <summary>The position of each beat of the written bars by its start (ticks from the first selected bar).</summary>
+    private Dictionary<int, BeatPosition> BeatPositions(Score score)
+    {
+        var positions = new Dictionary<int, BeatPosition>();
+        var bars = score.Tracks[start.Track].Staves[start.Staff].Bars;
+        int barStart = 0;
+        for (int bar = start.Bar; barStart < rhythm.LengthTicks && bar < bars.Count; bar++)
+        {
+            foreach (var beat in bars[bar].Voices[start.Voice].Beats)
+            {
+                positions[barStart + (int)Math.Round(beat.DisplayStart)] = new BeatPosition(start.Track, start.Staff, bar, start.Voice, (int)beat.Index);
+            }
+
+            barStart += (int)score.MasterBars[bar].CalculateDuration();
+        }
+
+        return positions;
+    }
+}
