@@ -100,6 +100,32 @@ public sealed class TuningWindowState
         return EditResult.Done([]);
     }
 
+    /// <summary>Sets every string at once (lowest first); refused with a plain sentence, and nothing changed, when it is not 3 to 10 notes of the MIDI range.</summary>
+    public EditResult SetTuning(IReadOnlyList<int> lowToHigh)
+    {
+        if (pitches.Count == 0)
+        {
+            return EditResult.Refused("This instrument has no strings.");
+        }
+
+        if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)
+        {
+            return EditResult.Refused($"A track has {Tunings.MinimumStrings} to {Tunings.MostStrings} strings.");
+        }
+
+        if (lowToHigh.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
+        {
+            return EditResult.Refused($"Every string must be tuned between {NoteNames.ToName(MusicLimits.LowestMidiNumber)} and {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.");
+        }
+
+        pitches.Clear();
+        pitches.AddRange(lowToHigh);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The pitch of each string now, lowest first.</summary>
+    public IReadOnlyList<int> Pitches => pitches;
+
     /// <summary>Takes all strings from the named tuning; false when there is no such name for this track.</summary>
     public bool ChooseNamed(string name)
     {
@@ -136,5 +162,16 @@ public sealed class TuningWindowState
         }
 
         return screen.Apply(new SetTuningCommand(trackIndex, pitches, capo, TuningKeep.Frets));
+    }
+
+    /// <summary>
+    /// The tool dialog's way of Apply: one undo step, no question. When some notes cannot keep their sound the song stays as it is and the
+    /// refusal lists them and says to choose Keep the frets.
+    /// </summary>
+    public EditResult ApplyWithoutQuestion(EditorScreen screen)
+    {
+        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep);
+        var result = screen.Apply(command);
+        return command.IsQuestion ? EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed; choose Keep the frets to write them anyway.") : result;
     }
 }

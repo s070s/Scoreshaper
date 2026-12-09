@@ -25,6 +25,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 {
     private const int HighestCapo = 12;
     private const int MostPlacesListed = 8;
+    private const string KeepFretsQuestion = "Keep the frets instead?";
 
     private BeatSnapshot? snapshot;
     private Tuning? oldTuning;
@@ -170,8 +171,11 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         var unfit = AllNotes(staff).Where(note => !note.IsDead && !Fits(note)).ToList();
         string cannot = unfit.Count <= 1 ? "1 note cannot keep its sound" : $"{unfit.Count} notes cannot keep their sound";
         string places = unfit.Count == 0 ? "" : $" ({PlacesOf(unfit)})";
-        return $"{cannot}{places}. Keep the frets instead?";
+        return $"{cannot}{places}. {KeepFretsQuestion}";
     }
+
+    /// <summary>The question's sentence without its closing question, for a caller that cannot ask.</summary>
+    internal static string WithoutQuestion(string question) => question.EndsWith(KeepFretsQuestion, StringComparison.Ordinal) ? question[..^KeepFretsQuestion.Length].TrimEnd() : question;
 
     private int HighestFret => MusicLimits.HighestFret - capo;
 
