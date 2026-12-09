@@ -54,6 +54,11 @@ public sealed class Selection
     /// <summary>The mode switch of the toolbar: how clicks, drags and every Select tool join the old selection (<see cref="CombineByMode"/>).</summary>
     public SelectionMode Mode { get; set; }
 
+    /// <summary>The last Invert Selection: the notes of its range and what it selected, so inverting that result again gives the first selection back.</summary>
+    private sealed record Inversion(List<SelectedItem> Range, List<SelectedItem> Result);
+
+    private Inversion? lastInversion;
+
     /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
     public BeatPosition? Anchor { get; private set; }
 
@@ -65,6 +70,7 @@ public sealed class Selection
     {
         items.Clear();
         Anchor = null;
+        lastInversion = null;
     }
 
     /// <summary>Selects only this chord or rest.</summary>
@@ -181,6 +187,44 @@ public sealed class Selection
     /// <summary>What every Select tool calls: <see cref="Combine"/> in the mode of the switch.</summary>
     public string CombineByMode(Score score, IReadOnlyList<SelectedItem> found) => Combine(score, found, ModeCombine);
 
+    /// <summary>
+    /// Invert Selection: selects every note of the range that is not selected now, and takes the selected ones out. The range is every beat from the first
+    /// to the last selected beat in time, in the tracks from the first to the last selected one (so notes picked by a filter give back the others between
+    /// them); with nothing selected it is the whole of <paramref name="activeTrack"/>. Rests are not selected, they are not notes. Whole-beat items count
+    /// as all the notes of the beat. Inverting the result of an inversion again uses the same range, so it gives back the first selection (its notes).
+    /// </summary>
+    public void Invert(Score score, int activeTrack)
+    {
+        var selected = Atoms(score, items);
+        var alreadySelected = selected.ToHashSet();
+        bool isInvertedResult = lastInversion is not null && alreadySelected.SetEquals(lastInversion.Result);
+        var range = isInvertedResult ? lastInversion!.Range : NotesOfRange(score, selected, activeTrack);
+        var inverted = range.Where(item => !alreadySelected.Contains(item)).ToList();
+        lastInversion = new Inversion(range, inverted);
+        Restore(inverted, inverted.Select(item => item.Position).FirstOrDefault());
+    }
+
+    /// <summary>The notes of the beats from the first to the last of the selected items (in time and in tracks); the whole active track when nothing is selected.</summary>
+    private static List<SelectedItem> NotesOfRange(Score score, List<SelectedItem> selected, int activeTrack)
+    {
+        var beats = AllBeats(score);
+        if (selected.Count == 0)
+        {
+            beats = beats.Where(beat => TrackOf(beat) == activeTrack);
+        }
+        else
+        {
+            var chosen = selected.Select(item => Find(score, item.Position)!).ToList();
+            double firstTime = chosen.Min(TimeOf);
+            double lastTime = chosen.Max(TimeOf);
+            int firstTrack = chosen.Min(TrackOf);
+            int lastTrack = chosen.Max(TrackOf);
+            beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
+        }
+
+        return beats.SelectMany(beat => beat.Notes).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note))).ToList();
+    }
+
     /// <summary>Puts a selection saved earlier (<see cref="Items"/> and <see cref="Anchor"/>) back, so a drag can join its growing result to what was selected before it began.</summary>
     public void Restore(IEnumerable<SelectedItem> saved, BeatPosition? anchor)
     {
@@ -237,6 +281,7 @@ public sealed class Selection
     /// <summary>Drops every item whose beat or note is no longer in the song, so the selection shrinks to what is left after a change.</summary>
     public void Refresh(Score score)
     {
+        lastInversion = null;
         items.RemoveAll(item => !Exists(score, item));
         if (Anchor is not null && Find(score, Anchor) is null)
         {

@@ -45,5 +45,16 @@ public static class EditorTools
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) => state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection);
 
-    private static ToolRegistry Build() => new();
+    private static ToolRegistry Build() => new ToolRegistry()
+        // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("invert-selection", "Invert Selection", "Selection",
+            Key(EditorAction.InvertSelection, "I", true, false, "Select the notes that are not selected"),
+            (screen, _) =>
+            {
+                screen.Selection.Invert(screen.Score, screen.ActiveTrack);
+                return EditResult.Done([]);
+            })
+        {
+            Needs = ToolNeeds.Song,
+        });
 }

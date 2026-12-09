@@ -516,6 +516,12 @@ program uses.
 | `Shift+F9` | Delete the unsure note |
 | `Ctrl+F9` | Accept all unsure notes |
 
+**Tools**
+
+| Key | What it does |
+|---|---|
+| `Ctrl+I` | Select the notes that are not selected |
+
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
