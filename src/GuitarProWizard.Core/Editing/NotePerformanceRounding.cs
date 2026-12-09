@@ -1,0 +1,241 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// What a Guitar Pro save does with the per-note MIDI values (<see cref="NotePerformances"/>): Guitar Pro has no place for
+/// them, so each is rounded to the nearest notation, on the song itself for the moment of the write; <see cref="Restore"/>
+/// then puts every changed field back, so the editor's song (and its exact values) stays as it was.
+/// - velocity: the beat's dynamics, the nearest of ppp to fff (the mean velocity of its valued notes);
+/// - pitch wheel: a bend, or a vibrato when the curve swings up and down;
+/// - timing offset: dropped; a keyswitch: dropped;
+/// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped.
+/// <see cref="Warning"/> says which of these happened, in one sentence ("" when no note had values).
+/// </summary>
+internal sealed class NotePerformanceRounding
+{
+    // alphaTab's MIDI makes the wheel's full swing 16 semitones; a bend point counts half semitones.
+    private const double WheelPerBendValue = 8192.0 / (16 * 2);
+    private const int SlightVibratoPeak = 512;
+
+    // alphaTab's dynamics ppp to fff are the velocities 15, 31, ... 127: 16 apart.
+    private const int PppVelocity = 15;
+    private const int VelocityStep = 16;
+    private const int DynamicsCount = 8;
+
+    private readonly List<Action> undo = [];
+    private readonly Counts counts = new();
+
+    private sealed class Counts
+    {
+        public int Velocity;
+        public int Wheel;
+        public int Offset;
+        public int Keyswitch;
+        public int LetRing;
+        public int LengthDropped;
+    }
+
+    private NotePerformanceRounding()
+    {
+    }
+
+    /// <summary>One sentence naming what was rounded (with the number of notes), or "" when nothing was.</summary>
+    public string Warning { get; private set; } = "";
+
+    /// <summary>Rounds every valued note of the song; call <see cref="Restore"/> after the bytes are made.</summary>
+    public static NotePerformanceRounding Apply(Score score)
+    {
+        var rounding = new NotePerformanceRounding();
+        foreach (var beat in ScoreFacts.AllBeats(score))
+        {
+            var valued = beat.Notes.Where(NotePerformances.Has).ToList();
+            if (valued.Count > 0)
+            {
+                rounding.RoundBeat(beat, valued);
+            }
+        }
+
+        rounding.Warning = rounding.Describe();
+        return rounding;
+    }
+
+    /// <summary>Puts every changed field back.</summary>
+    public void Restore()
+    {
+        foreach (var action in Enumerable.Reverse(undo))
+        {
+            action();
+        }
+
+        undo.Clear();
+    }
+
+    private void RoundBeat(Beat beat, List<Note> valued)
+    {
+        var velocities = valued.Select(note => NotePerformances.Get(note)!.Velocity).OfType<int>().ToList();
+        if (velocities.Count > 0)
+        {
+            SetDynamics(beat, NearestDynamics(velocities.Average()));
+            counts.Velocity += velocities.Count;
+        }
+
+        foreach (var note in valued)
+        {
+            RoundNote(note, NotePerformances.Get(note)!);
+        }
+    }
+
+    private void RoundNote(Note note, NotePerformance values)
+    {
+        counts.Offset += values.OffsetTicks != 0 ? 1 : 0;
+        counts.Keyswitch += values.Keyswitch is not null ? 1 : 0;
+        if (values.LengthTicks is { } length)
+        {
+            RoundLength(note, length);
+        }
+
+        if (values.Wheel.Count > 0)
+        {
+            RoundWheel(note, values, values.LengthTicks ?? note.Beat.DisplayDuration);
+        }
+    }
+
+    private void RoundLength(Note note, int length)
+    {
+        if (length <= note.Beat.DisplayDuration)
+        {
+            counts.LengthDropped++;
+            return;
+        }
+
+        bool wasLetRing = note.IsLetRing;
+        note.IsLetRing = true;
+        undo.Add(() => note.IsLetRing = wasLetRing);
+        counts.LetRing++;
+    }
+
+    private void SetDynamics(Beat beat, DynamicValue dynamics)
+    {
+        var old = beat.Dynamics;
+        var oldNotes = beat.Notes.Select(note => (note, note.Dynamics)).ToList();
+        beat.Dynamics = dynamics;
+        foreach (var note in beat.Notes)
+        {
+            note.Dynamics = dynamics;
+        }
+
+        undo.Add(() =>
+        {
+            beat.Dynamics = old;
+            foreach (var (note, noteDynamics) in oldNotes)
+            {
+                note.Dynamics = noteDynamics;
+            }
+        });
+    }
+
+    private static DynamicValue NearestDynamics(double velocity)
+    {
+        int index = (int)Math.Round((velocity - PppVelocity) / VelocityStep);
+        return (DynamicValue)Math.Clamp(index, 0, DynamicsCount - 1);
+    }
+
+    private void RoundWheel(Note note, NotePerformance values, double noteTicks)
+    {
+        counts.Wheel++;
+        var points = values.Wheel;
+        int reversals = Reversals(points);
+        if (reversals >= 2)
+        {
+            var oldVibrato = note.Vibrato;
+            note.Vibrato = points.Max(point => Math.Abs(point.Value)) <= SlightVibratoPeak ? VibratoType.Slight : VibratoType.Wide;
+            undo.Add(() => note.Vibrato = oldVibrato);
+            return;
+        }
+
+        var bend = BendPointsOf(points, noteTicks);
+        if (bend.Count == 0)
+        {
+            return;
+        }
+
+        var (oldType, oldStyle, oldPoints) = (note.BendType, note.BendStyle, note.BendPoints);
+        note.BendType = BendType.Custom;
+        note.BendStyle = BendStyle.Default;
+        note.BendPoints = bend;
+        undo.Add(() =>
+        {
+            note.BendType = oldType;
+            note.BendStyle = oldStyle;
+            note.BendPoints = oldPoints;
+        });
+    }
+
+    /// <summary>How often the curve turns from rising to falling or back (equal neighbours do not count).</summary>
+    private static int Reversals(IReadOnlyList<PitchWheelPoint> points)
+    {
+        int reversals = 0;
+        int lastDirection = 0;
+        for (int index = 1; index < points.Count; index++)
+        {
+            int direction = Math.Sign(points[index].Value - points[index - 1].Value);
+            if (direction != 0 && lastDirection != 0 && direction != lastDirection)
+            {
+                reversals++;
+            }
+
+            lastDirection = direction != 0 ? direction : lastDirection;
+        }
+
+        return reversals;
+    }
+
+    /// <summary>The wheel curve as bend points: position 0-60 along the note, value in half semitones from 0 up (a bend cannot go below the note); empty when nothing is above 0.</summary>
+    private static List<BendPoint> BendPointsOf(IReadOnlyList<PitchWheelPoint> points, double noteTicks)
+    {
+        var bend = new List<BendPoint>();
+        foreach (var point in points)
+        {
+            double position = Math.Clamp(Math.Round(point.Tick / noteTicks * BendPoint.MaxPosition), 0, BendPoint.MaxPosition);
+            double value = Math.Clamp(Math.Round(point.Value / WheelPerBendValue), 0, BendPoint.MaxValue);
+            if (bend.Count == 0 && position > 0)
+            {
+                bend.Add(new BendPoint(0, 0));
+            }
+
+            if (bend.Count > 0 && bend[^1].Offset == position)
+            {
+                bend[^1].Value = value;
+                continue;
+            }
+
+            bend.Add(new BendPoint(position, value));
+        }
+
+        return bend.Any(point => point.Value > 0) ? bend : [];
+    }
+
+    private string Describe()
+    {
+        var parts = new List<string>();
+        AddPart(parts, counts.Velocity, "velocity became dynamics");
+        AddPart(parts, counts.Wheel, "pitch wheel became bend or vibrato");
+        AddPart(parts, counts.LetRing, "longer sound became let ring");
+        AddPart(parts, counts.LengthDropped, "sound length dropped");
+        AddPart(parts, counts.Offset, "timing offset dropped");
+        AddPart(parts, counts.Keyswitch, "keyswitch dropped");
+        return parts.Count == 0
+            ? ""
+            : $"Guitar Pro cannot hold the exact MIDI values, so they were rounded: {string.Join(", ", parts)}. A MIDI file keeps them exact.";
+    }
+
+    private static void AddPart(List<string> parts, int noteCount, string what)
+    {
+        if (noteCount > 0)
+        {
+            parts.Add($"{what} ({noteCount} {(noteCount == 1 ? "note" : "notes")})");
+        }
+    }
+}

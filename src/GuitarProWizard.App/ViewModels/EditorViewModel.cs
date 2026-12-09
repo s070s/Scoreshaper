@@ -1190,7 +1190,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
         var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path), AudioCheck: screen!.Review?.Check);
-        string problem = new SongSaver().Save(screen!.Score, path, options);
+        string problem = new SongSaver().Save(screen!.Score, path, options, out string roundedWarning);
         if (problem.Length > 0)
         {
             ShowSaveNotice(problem, NoticeKind.Error);
@@ -1214,7 +1214,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RefreshToolbar();
         }
 
-        ShowSaveNotice(EditorSaving.SavedLine(path, isCopy), NoticeKind.Success);
+        // One notice per save: when a Guitar Pro save rounded MIDI-only values, the warning follows the saved line.
+        string savedLine = EditorSaving.SavedLine(path, isCopy);
+        ShowSaveNotice(roundedWarning.Length > 0 ? $"{savedLine} {roundedWarning}" : savedLine, roundedWarning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
         return true;
     }
 

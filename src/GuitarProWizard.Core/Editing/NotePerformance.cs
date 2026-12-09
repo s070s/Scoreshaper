@@ -1,9 +1,13 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One point of a pitch-wheel curve: Tick counts from the start of the note, Value is the MIDI wheel position (-8192 to 8191, 0 = centre).</summary>
+/// <summary>
+/// One point of a pitch-wheel curve: Tick counts from the start of the note, Value is the MIDI wheel position (-8192 to 8191,
+/// 0 = centre). alphaTab's MIDI sets the wheel's full swing to 16 semitones, so 512 is one semitone.
+/// </summary>
 public sealed record PitchWheelPoint(int Tick, int Value);
 
 /// <summary>
@@ -98,6 +102,22 @@ public static class NotePerformances
 
     /// <summary>True when the note has any value.</summary>
     public static bool Has(Note note) => Table.TryGetValue(note, out _);
+
+    /// <summary>Copies the values note by note between two songs of the same notes in the same order (a song and its saved-and-read copy); nothing is copied when the note counts differ.</summary>
+    internal static void CopyAll(Score source, Score target)
+    {
+        var sourceNotes = ScoreFacts.AllNotes(source).ToList();
+        var targetNotes = ScoreFacts.AllNotes(target).ToList();
+        if (sourceNotes.Count != targetNotes.Count)
+        {
+            return;
+        }
+
+        for (int index = 0; index < sourceNotes.Count; index++)
+        {
+            Copy(sourceNotes[index], targetNotes[index]);
+        }
+    }
 
     /// <summary>Gives <paramref name="target"/> the same values as <paramref name="source"/> (none when the source has none).</summary>
     public static void Copy(Note source, Note target) => Set(target, Get(source));

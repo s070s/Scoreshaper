@@ -241,4 +241,79 @@ public class SongSaverTests
         Assert.Equal(1, MidiFile.Read(all).GetTrackChunks().Count() - MidiFile.Read(shown).GetTrackChunks().Count());
         Assert.Equal(2, score.Tracks.Count);
     }
+
+    private const int QuietVelocity = 40;
+
+    // Four quarter notes with every kind of value: velocity + offset + bend, vibrato, longer sound, keyswitch.
+    private static Score ValuedSong(string alphaTex = OneTrack)
+    {
+        var score = Song(alphaTex);
+        var notes = ScoreFacts.AllNotes(score).Take(4).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(Velocity: QuietVelocity, OffsetTicks: 12, PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(480, 2560)]));
+        NotePerformances.Set(notes[1], new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(120, 300), new PitchWheelPoint(240, -300), new PitchWheelPoint(360, 300)]));
+        NotePerformances.Set(notes[2], new NotePerformance(LengthTicks: 3000));
+        NotePerformances.Set(notes[3], new NotePerformance(Keyswitch: 20));
+        return score;
+    }
+
+    private static List<int> MidiVelocities(string path) =>
+        [.. MidiFile.Read(path).GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<NoteOnEvent>().Select(noteOn => (int)noteOn.Velocity)];
+
+    [Fact]
+    public void Save_GuitarProRoundsTheMidiValuesToNotation_AndTheEditorKeepsTheExactOnes()
+    {
+        using var folder = new TempFolder("save");
+        var score = ValuedSong();
+        var before = ScoreFacts.AllBeats(score).First().Dynamics;
+        string target = Path.Combine(folder.Path, "valued.gp");
+
+        string message = Saver([]).Save(score, target, null, out string warning);
+
+        Assert.Equal("", message);
+        var reopened = ScoreFacts.AllBeats(ScoreReader.LoadFile(target)).Take(4).ToList();
+        Assert.Equal(DynamicValue.P, reopened[0].Dynamics);
+        Assert.Equal(10, reopened[0].Notes[0].BendPoints!.Max(point => point.Value));
+        Assert.Equal(VibratoType.Slight, reopened[1].Notes[0].Vibrato);
+        Assert.True(reopened[2].Notes[0].IsLetRing);
+        Assert.False(reopened[3].Notes[0].IsLetRing);
+
+        var notes = ScoreFacts.AllNotes(score).Take(4).ToList();
+        Assert.Equal(before, notes[0].Beat.Dynamics);
+        Assert.False(notes[0].HasBend);
+        Assert.False(notes[2].IsLetRing);
+        Assert.Equal(QuietVelocity, NotePerformances.Get(notes[0])!.Velocity);
+        Assert.Equal(12, NotePerformances.Get(notes[0])!.OffsetTicks);
+        Assert.Equal(3000, NotePerformances.Get(notes[2])!.LengthTicks);
+        Assert.Equal(20, NotePerformances.Get(notes[3])!.Keyswitch);
+        Assert.Contains("velocity became dynamics (1 note)", warning, StringComparison.Ordinal);
+        Assert.Contains("pitch wheel became bend or vibrato (2 notes)", warning, StringComparison.Ordinal);
+        Assert.Contains("longer sound became let ring (1 note)", warning, StringComparison.Ordinal);
+        Assert.Contains("timing offset dropped (1 note)", warning, StringComparison.Ordinal);
+        Assert.Contains("keyswitch dropped (1 note)", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Save_WithoutMidiValues_OrToMidi_GivesNoWarning()
+    {
+        using var folder = new TempFolder("save");
+
+        Assert.Equal("", Saver([]).Save(Song(), Path.Combine(folder.Path, "plain.gp"), null, out string plainWarning));
+        Assert.Equal("", plainWarning);
+        Assert.Equal("", Saver([]).Save(ValuedSong(), Path.Combine(folder.Path, "valued.mid"), null, out string midiWarning));
+        Assert.Equal("", midiWarning);
+        Assert.Contains(QuietVelocity, MidiVelocities(Path.Combine(folder.Path, "valued.mid")));
+    }
+
+    [Fact]
+    public void Save_MidiThatLeavesOutHiddenTracksKeepsTheExactValues()
+    {
+        using var folder = new TempFolder("save");
+        var score = ValuedSong(TwoTracks);
+        score.Tracks[1].IsVisibleOnMultiTrack = false;
+        string target = Path.Combine(folder.Path, "shown.mid");
+
+        Assert.Equal("", Saver([]).Save(score, target, new SaveOptions(LeaveOutHiddenTracks: true)));
+
+        Assert.Contains(QuietVelocity, MidiVelocities(target));
+    }
 }

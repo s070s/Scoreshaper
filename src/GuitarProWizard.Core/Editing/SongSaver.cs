@@ -39,8 +39,15 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
 
     /// <summary>"" when the song is saved as the file, otherwise why not (the target and any old file are then unchanged).</summary>
-    public string Save(Score score, string targetPath, SaveOptions? options = null)
+    public string Save(Score score, string targetPath, SaveOptions? options = null) => Save(score, targetPath, options, out _);
+
+    /// <summary>
+    /// As the other Save. <paramref name="warning"/> is one sentence when a Guitar Pro save rounded per-note MIDI values (velocity, wheel, offsets,
+    /// sound length, keyswitch) to notation, else "" (a MIDI save keeps them exact, a failed save has no warning).
+    /// </summary>
+    public string Save(Score score, string targetPath, SaveOptions? options, out string warning)
     {
+        warning = "";
         options ??= new SaveOptions();
         string problem = demo ? DemoMessage : CheckTarget(targetPath);
         if (problem.Length > 0)
@@ -50,6 +57,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
         bool isMidi = IsMidiPath(targetPath);
         byte[] bytes;
+        var rounding = isMidi ? null : NotePerformanceRounding.Apply(score);
         try
         {
             bytes = (makeBytes ?? ((song, leaveOut) => BytesFor(song, isMidi, leaveOut))).Invoke(score, options.LeaveOutHiddenTracks);
@@ -62,6 +70,11 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         {
             return $"The song could not be written: {error.Message}";
         }
+        finally
+        {
+            // The rounding changes the song only while its bytes are made; the editor keeps the exact values.
+            rounding?.Restore();
+        }
 
         string check = isMidi ? OutputValidator.CheckMidi(bytes) : OutputValidator.CheckGuitarPro(bytes, ExpectedFor(score));
         if (check.Length > 0)
@@ -71,7 +84,9 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
         bool replaces = File.Exists(targetPath);
         problem = replaces ? CheckOldFile(targetPath, options) : "";
-        return problem.Length > 0 ? problem : WriteAndSwap(bytes, targetPath, replaces);
+        problem = problem.Length > 0 ? problem : WriteAndSwap(bytes, targetPath, replaces);
+        warning = problem.Length == 0 ? rounding?.Warning ?? "" : "";
+        return problem;
     }
 
     /// <summary>The song as it now is in a file at this path, for a save as: the editor goes on with the new file.</summary>
@@ -193,6 +208,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     private static Score WithoutHiddenTracks(Score score)
     {
         var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        NotePerformances.CopyAll(score, copy); // the copy is for a MIDI file, which keeps the exact values
         var shown = copy.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
         if (shown.Count == 0)
         {
