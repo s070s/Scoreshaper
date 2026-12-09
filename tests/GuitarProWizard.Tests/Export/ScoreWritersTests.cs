@@ -191,4 +191,23 @@ public sealed class ScoreWritersTests : IDisposable
         Assert.Equal([52, 47, 40], up.Select(start => start.Pitch));
         Assert.Equal([0, StaggerSpeed / 2, StaggerSpeed], down.Select(start => start.Time));
     }
+
+    [Theory]
+    [InlineData(Duration.Sixteenth, 240)]
+    [InlineData(Duration.ThirtySecond, 120)]
+    public void Trill_PlaysTheNoteAndItsSecondNoteOneAfterTheOther_AtTheSpeed(Duration speed, int step)
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var trill = new TrillCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], new TrillSettings(TrillSecond.SemitoneUp, speed));
+        Assert.True(trill.Apply(score).Success);
+
+        var firstBeat = NotesOf(MidiWriter.ToBytes(score)).Where(note => note.Time < Quarter).OrderBy(note => note.Time).ToList();
+
+        Assert.Equal(Quarter / step, firstBeat.Count);
+        Assert.All(firstBeat.Select((note, position) => (note, position)), entry =>
+        {
+            Assert.Equal(entry.position * step, entry.note.Time);
+            Assert.Equal(entry.position % 2 == 0 ? 40 : 41, (int)entry.note.NoteNumber);
+        });
+    }
 }
