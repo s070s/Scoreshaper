@@ -358,6 +358,65 @@ public class PitchCommandTests
         AssertProven(song, () => Remap(CMinor, OutOfScaleRule.Keep, WholeBeat(0, 0), WholeBeat(0, 1)), "2.6 4.6 0.6 0.6 |");
     }
 
+    // ----- Remap pitches (a table of rules) -----
+
+    private static RemapPitchesCommand RemapPitches(string rules, params SelectedItem[] items)
+    {
+        Assert.True(PitchRemap.TryParse(rules, out var table, out string error), error);
+        return new RemapPitchesCommand(items, table);
+    }
+
+    [Fact]
+    public void RemapPitches_RulesReadTheOriginalPitchesAndEveryNoteSoundsRightAfterReopen()
+    {
+        // D3 and G3 with D3>G3 and G3>A3 at once: G3 and A3, not A3 twice.
+        var score = TestSongs.FromAlphaTex(Song("(0.4 0.3) 0.6 0.6 0.6 |"));
+
+        Assert.True(RemapPitches("D3>G3, G3>A3", WholeBeat(0, 0)).Apply(score).Success);
+
+        Assert.Equal([55, 57], NoteFacts(TestSongs.RoundTrip(score), 0).Select(fact => (int)fact.Pitch).Order());
+    }
+
+    [Fact]
+    public void RemapPitches_ANoteLandingOnASamePitchNoteGoesToAFreeString()
+    {
+        // A2 (A string) and D3 (D string); D3>A2: the D string cannot play A2, the A string is taken, so the low E string (fret 5) takes it.
+        var score = TestSongs.FromAlphaTex(Song("(0.5 0.4) 0.6 0.6 0.6 |"));
+
+        Assert.True(RemapPitches("D3>A2", WholeBeat(0, 0)).Apply(score).Success);
+
+        var notes = NoteFacts(score, 0);
+        Assert.Equal([45, 45], notes.Select(fact => (int)fact.Pitch));
+        Assert.Equal(2, notes.Select(fact => fact.String).Distinct().Count());
+        Assert.All(notes, fact => Assert.Equal(0, fact.Voice));
+    }
+
+    [Fact]
+    public void RemapPitches_WithNoFreeStringTheNoteGoesToVoice2AtTheSameBeat_AndCanBeSelectedThere()
+    {
+        // E2 (low string) and D3; D3>E2: E2 can only be played on the low string, which is taken, so the new E2 goes to voice 2.
+        var score = TestSongs.FromAlphaTex(Song("(0.6 0.4) 0.6 0.6 0.6 |"));
+        var command = RemapPitches("D3>E2", WholeBeat(0, 0));
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        Assert.True(command.Apply(score).Success);
+
+        var notes = NoteFacts(score, 0);
+        Assert.Equal([(0, 40.0), (1, 40.0)], notes.Select(fact => (fact.Voice, fact.Pitch)).Order());
+        var selection = new GuitarProWizard.Core.Editing.Selection();
+        selection.SelectBars(score, 0, 0, 0, 0);
+        Assert.Contains(selection.Items, item => item.Position == new BeatPosition(0, 0, 0, 1, 0));
+        Assert.Equal(2, TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].Voices.Count);
+        Assert.Equal(40, TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes[0].RealValue);
+    }
+
+    [Fact]
+    public void RemapPitches_ABeatWithNoPlaceAtAllIsSkippedAndListed()
+    {
+        // E2 to E-1 (MIDI 4) is below every string and voice 2 has no string for it either.
+        AssertRefused(Song("0.6 0.5 0.6 0.6 |"), RemapPitches("E2>E-1", WholeBeat(0, 0)), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.");
+    }
+
     private static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score, int beat) =>
         EditTestHelper.NoteFacts(score).Where(fact => fact.Beat == beat).ToList();
 }

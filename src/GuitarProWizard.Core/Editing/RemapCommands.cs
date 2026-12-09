@@ -1,0 +1,267 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// What the commands that give the selected notes new pitches (a scale remap, a pitch remap) share. Every new pitch is worked out from
+/// the original pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at
+/// the same time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. A beat where a changed
+/// note has no playable string or fret, or is tied, a harmonic or on a track without strings, is skipped whole (nothing of it is written)
+/// and named in the result's message; the other beats are changed. Nothing is written when every beat is skipped.
+/// </summary>
+public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+{
+    private const int MostSkippedNamed = 5;
+
+    private BeatSnapshot? snapshot;
+    private SecondVoiceWrite? secondVoice;
+
+    public abstract string Description { get; }
+
+    /// <summary>Whether a note that finds no free string of its beat may go to voice 2 of the bar (only when voice 2 is empty).</summary>
+    protected virtual bool CanUseSecondVoice => false;
+
+    /// <summary>The empty-selection sentence: what "nothing changed" means for this command.</summary>
+    protected abstract string NothingChangesSentence { get; }
+
+    public EditResult Apply(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
+        var skipped = new List<Beat>();
+        var overflow = new SecondVoiceWrite();
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            var pitches = NewPitches(beat, notes);
+            var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
+            var moves = new List<NoteMove>();
+            if (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow))
+            {
+                skipped.Add(beat);
+            }
+            else if (moves.Count > 0 || overflow.Has(beat))
+            {
+                plan.Add((beat, moves));
+            }
+        }
+
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : NothingChangesSentence);
+        }
+
+        var result = MovePlanner.Write(plan, out var before, overflow.Write);
+        snapshot = before;
+        secondVoice = overflow;
+        if (result.Success && !overflow.SoundsRight())
+        {
+            Undo(score);
+            return EditResult.Refused("A note moved to voice 2 would not sound right, so nothing was changed.");
+        }
+
+        if (!result.Success)
+        {
+            overflow.Undo();
+            BarRules.Finish(before.Bars);
+            NoteCommand.RefreshBars(before.Bars);
+        }
+
+        return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        secondVoice!.Undo();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>The new pitch of each of these selected notes of the beat (same order), from the original pitches.</summary>
+    protected abstract IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes);
+
+    private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow)
+    {
+        bool isPlayable = changing.All(entry => entry.Pitch >= MusicLimits.LowestMidiNumber && entry.Pitch <= MusicLimits.HighestMidiNumber && MovePlanner.CheckMovable(entry.Note).Length == 0);
+        if (!isPlayable)
+        {
+            return false;
+        }
+
+        if (MovePlanner.PlanBeat(beat, changing, moves).Length == 0)
+        {
+            return true;
+        }
+
+        // Keep as many notes as fit on the beat's strings; the rest go to voice 2.
+        for (int staying = changing.Count - 1; CanUseSecondVoice && staying >= 0; staying--)
+        {
+            moves.Clear();
+            if (MovePlanner.PlanBeat(beat, changing.Take(staying).ToList(), moves).Length == 0)
+            {
+                return overflow.TryAdd(beat, changing.Skip(staying).ToList());
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>"Skipped 2 beats with a note that cannot be played there: bar 2 beat 3, bar 5 beat 1."</summary>
+    private static string SkippedSentence(List<Beat> skipped)
+    {
+        var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
+        string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";
+        return $"Skipped {skipped.Count} {(skipped.Count == 1 ? "beat" : "beats")} with a note that cannot be played there: {string.Join(", ", named)}{more}.";
+    }
+}
+
+/// <summary>Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>).</summary>
+public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule) : RemapNotesCommand(items)
+{
+    public override string Description => "Remap to another scale";
+
+    protected override string NothingChangesSentence => "No selected note changes with these scales.";
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target, rule)).ToList();
+}
+
+/// <summary>
+/// Gives the selected notes new pitches by a remap table (<see cref="PitchRemap"/>). A changed note that lands on a pitch another note
+/// of its beat already sounds stays a note of its own on another string; when the beat has no free string for it, it goes to voice 2 of
+/// the bar (at the same beat, when voice 2 of the bar is empty), where it can be selected on its own.
+/// </summary>
+public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, PitchRemap table) : RemapNotesCommand(items)
+{
+    public override string Description => "Remap pitches";
+
+    protected override bool CanUseSecondVoice => true;
+
+    protected override string NothingChangesSentence => "No selected note changes with this table.";
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes)
+    {
+        // The interval is measured on the whole beat, so a chord moves as one.
+        var original = beat.Notes.Select(note => (int)note.RealValue).ToList();
+        var before = BarRules.BeatBefore(beat);
+        int? lowestBefore = before is { Notes.Count: > 0 } ? before.Notes.Min(note => (int)note.RealValue) : null;
+        var mapped = table.MapBeat(original, lowestBefore);
+        return notes.Select(note => mapped[beat.Notes.IndexOf(note)]).ToList();
+    }
+}
+
+/// <summary>
+/// The notes that go to voice 2 of their bar: planned with the beats, written with them, and undone on request. Voice 2 is filled with
+/// rests that copy the rhythm of voice 1, so a note at beat n of voice 1 is at beat n of voice 2.
+/// </summary>
+internal sealed class SecondVoiceWrite
+{
+    private sealed record Placement(Beat Beat, Note Note, int Pitch, int String, int Fret);
+
+    private sealed record SavedVoice(Bar Bar, Voice Voice, bool IsNew, List<Beat> Beats);
+
+    private readonly List<Placement> placements = [];
+    private readonly List<SavedVoice> saved = [];
+
+    public bool Has(Beat beat) => placements.Any(placement => placement.Beat == beat);
+
+    /// <summary>Plans these notes of the beat for voice 2; false (nothing planned) when voice 2 of the bar cannot take them.</summary>
+    public bool TryAdd(Beat beat, List<(Note Note, int Pitch)> notes)
+    {
+        var bar = beat.Voice.Bar;
+        var staff = bar.Staff;
+        var voice = bar.Voices.ElementAtOrDefault(1);
+        bool isFree = beat.Voice.Index == 0 && (voice is null || voice.IsEmpty) && bar.Voices[0].Beats.All(other => other.TupletNumerator <= 1 && other.TupletDenominator <= 1);
+        if (!isFree)
+        {
+            return false;
+        }
+
+        var strings = StaffPitch.ChooseStrings(staff, notes.Select(entry => entry.Pitch).ToList(), new HashSet<int>(), StaffPitch.HandPositionBefore(beat));
+        if (strings.Any(stringNumber => stringNumber is null))
+        {
+            return false;
+        }
+
+        for (int index = 0; index < notes.Count; index++)
+        {
+            int stringNumber = strings[index]!.Value;
+            placements.Add(new Placement(beat, notes[index].Note, notes[index].Pitch, stringNumber, StaffPitch.FretFor(staff, stringNumber, notes[index].Pitch)));
+        }
+
+        return true;
+    }
+
+    /// <summary>Takes the notes out of their beats and puts them into voice 2 (run inside the write, after the other notes were placed).</summary>
+    public void Write()
+    {
+        foreach (var bar in placements.Select(placement => placement.Beat.Voice.Bar).Distinct())
+        {
+            var voice = PrepareVoice(bar);
+            foreach (var placement in placements.Where(placement => placement.Beat.Voice.Bar == bar))
+            {
+                var host = voice.Beats[(int)placement.Beat.Index];
+                placement.Beat.RemoveNote(placement.Note);
+                NoteCommand.NumberNotes(placement.Beat);
+                host.IsEmpty = false;
+                host.AddNote(new Note { String = placement.String, Fret = placement.Fret, Id = NoteCommand.NextNoteId(host), AccidentalMode = placement.Note.AccidentalMode });
+                NoteCommand.NumberNotes(host);
+            }
+        }
+    }
+
+    /// <summary>True when every note moved to voice 2 sounds at the pitch planned for it.</summary>
+    public bool SoundsRight() =>
+        placements.All(placement => placement.Beat.Voice.Bar.Voices[1].Beats[(int)placement.Beat.Index].GetNoteOnString(placement.String) is { } note && (int)note.RealValue == placement.Pitch);
+
+    /// <summary>Puts voice 2 back as it was (the beats of voice 1 are restored by the caller).</summary>
+    public void Undo()
+    {
+        foreach (var (bar, voice, isNew, beats) in saved)
+        {
+            if (isNew)
+            {
+                bar.Voices.Remove(voice);
+                continue;
+            }
+
+            voice.Beats.Clear();
+            foreach (var beat in beats)
+            {
+                voice.Beats.Add(beat);
+            }
+        }
+
+        saved.Clear();
+    }
+
+    private Voice PrepareVoice(Bar bar)
+    {
+        var voice = bar.Voices.ElementAtOrDefault(1);
+        bool isNew = voice is null;
+        if (voice is null)
+        {
+            double nextVoiceId = ScoreFacts.AllBars(bar.Staff.Track.Score).SelectMany(other => other.Voices).Select(other => other.Id).DefaultIfEmpty(-1).Max() + 1;
+            voice = new Voice { Id = nextVoiceId };
+            bar.AddVoice(voice);
+        }
+
+        saved.Add(new SavedVoice(bar, voice, isNew, voice.Beats.ToList()));
+        voice.Beats.Clear();
+        foreach (var source in bar.Voices[0].Beats)
+        {
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, source.Duration, (int)source.Dots);
+        }
+
+        return voice;
+    }
+}

@@ -294,78 +294,6 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
     }
 }
 
-/// <summary>
-/// Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>). Every new pitch is worked out from the original
-/// pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at the same
-/// time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. A beat where a changed note
-/// has no playable string or fret, or is tied, a harmonic or on a track without strings, is skipped whole (nothing of it is
-/// written) and named in the result's message; the other beats are changed. Nothing is written when every beat is skipped.
-/// </summary>
-public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule) : IEditCommand
-{
-    private const int MostSkippedNamed = 5;
-
-    private BeatSnapshot? snapshot;
-
-    public string Description => "Remap to another scale";
-
-    public EditResult Apply(Score score)
-    {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
-        if (problem.Length > 0)
-        {
-            return EditResult.Refused(problem);
-        }
-
-        var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
-        var skipped = new List<Beat>();
-        foreach (var (beat, notes) in notesByBeat)
-        {
-            var changing = notes
-                .Select(note => (Note: note, Pitch: ScaleRemap.Map((int)note.RealValue, source, target, rule)))
-                .Where(entry => entry.Pitch != (int)entry.Note.RealValue)
-                .ToList();
-            var moves = new List<NoteMove>();
-            if (changing.Count > 0 && !TryPlan(beat, changing, moves))
-            {
-                skipped.Add(beat);
-            }
-            else if (moves.Count > 0)
-            {
-                plan.Add((beat, moves));
-            }
-        }
-
-        if (plan.Count == 0)
-        {
-            return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : "No selected note changes with these scales.");
-        }
-
-        var result = MovePlanner.Write(plan, out var before);
-        snapshot = before;
-        return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
-    }
-
-    public void Undo(Score score)
-    {
-        snapshot!.Restore();
-        BarRules.Finish(snapshot.Bars);
-        NoteCommand.RefreshBars(snapshot.Bars);
-    }
-
-    private static bool TryPlan(Beat beat, IReadOnlyList<(Note Note, int Pitch)> changing, List<NoteMove> moves) =>
-        changing.All(entry => MovePlanner.CheckMovable(entry.Note).Length == 0) && MovePlanner.PlanBeat(beat, changing, moves).Length == 0;
-
-    /// <summary>"Skipped 2 beats with a note that cannot be played there: bar 2 beat 3, bar 5 beat 1."</summary>
-    private static string SkippedSentence(List<Beat> skipped)
-    {
-        var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";
-        return $"Skipped {skipped.Count} {(skipped.Count == 1 ? "beat" : "beats")} with a note that cannot be played there: {string.Join(", ", named)}{more}.";
-    }
-}
-
 /// <summary>One note's new place: its pitch, string and fret.</summary>
 internal sealed record NoteMove(Note Note, int Pitch, int String, int Fret);
 
@@ -469,9 +397,9 @@ internal static class MovePlanner
 
     /// <summary>
     /// Writes the planned moves and checks every moved note sounds exactly at its new pitch; one that does not undoes the write and refuses.
-    /// <paramref name="snapshot"/> holds the beats as they were, for the undo.
+    /// <paramref name="snapshot"/> holds the beats as they were, for the undo. <paramref name="alsoChange"/> is more writing of the same command, run after the moves and before the checks.
     /// </summary>
-    public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot)
+    public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot, Action? alsoChange = null)
     {
         snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat));
         foreach (var (beat, moves) in plan)
@@ -479,6 +407,7 @@ internal static class MovePlanner
             NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList());
         }
 
+        alsoChange?.Invoke();
         var wrong = plan.SelectMany(entry => entry.Moves).FirstOrDefault(move => (int)move.Note.RealValue != move.Pitch);
         if (wrong is not null)
         {
