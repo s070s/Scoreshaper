@@ -84,9 +84,13 @@ internal static class ChordWriting
 /// Builds the chord of a <see cref="ChordSpec"/> on each selected beat: the beat's own notes are taken out and the chord's notes put
 /// in (a rest becomes the chord), the rhythm stays. A beat where the chord cannot be played on the track (no strings, a tied note, no voicing
 /// that fits the tuning) is skipped whole and named in the result's message; the other beats are built. Nothing is written when every beat is skipped.
+/// A <paramref name="label"/> (the chord name or Roman numeral) is written above every built beat as the staff's chord of that name, without a diagram.
 /// </summary>
-public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec) : IEditCommand
+public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label = null) : IEditCommand
 {
+    private const string LabelIdStart = "ss:";
+
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
     private BeatSnapshot? snapshot;
 
     public string Description => "Build chord";
@@ -126,15 +130,45 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             return EditResult.Refused(RemapNotesCommand.SkippedSentence(skipped));
         }
 
-        var result = ChordWriting.Write(plan, out var before);
+        addedChords.Clear();
+        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? null : WriteLabel);
         snapshot = before;
+        if (!result.Success)
+        {
+            RemoveAddedChords();
+        }
+
         return result.Success && skipped.Count > 0 ? result with { Message = RemapNotesCommand.SkippedSentence(skipped) } : result;
     }
 
     public void Undo(Score score)
     {
         snapshot!.Restore();
+        RemoveAddedChords();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>Points the beat at the staff's chord of this name, adding that chord (name only, no diagram) the first time.</summary>
+    private void WriteLabel(Beat beat)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        string id = LabelIdStart + label;
+        if (staff.Chords is null || !staff.Chords.Has(id))
+        {
+            staff.AddChord(id, new Chord { Name = label ?? "", ShowDiagram = false });
+            addedChords.Add((staff, id));
+        }
+
+        beat.ChordId = id;
+    }
+
+    /// <summary>Takes the chords this command added out of their staffs again (the beats' own copies are put back by the snapshot).</summary>
+    private void RemoveAddedChords()
+    {
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
     }
 }

@@ -62,7 +62,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new RotatePitchesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], 1)),
         OnThreeTracks(() => new RetrogradeCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 3), null)])),
         OnThreeTracks(() => new RetrogradeInversionCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 3), null)], LowE + 12, null, OutsideDirection.Up)),
-        OnThreeTracks(() => new ChordBuilderCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], new ChordSpec(0, ChordQualities.Find("Major")!) { Voicing = ChordVoicing.GuitarShape })),
+        OnThreeTracks(() => new ChordBuilderCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], new ChordSpec(0, ChordQualities.Find("Major")!) { Voicing = ChordVoicing.GuitarShape }, "C")),
         OnThreeTracks(() => new RemapPitchesCommand([new SelectedItem(Beat(0, 0), null)], Remap("E2>F2"))),
         OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6.4{d} 2.6.8 3.6.4 0.6.4 |"), () => new DotCommand(At(0), 0)),
