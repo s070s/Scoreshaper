@@ -59,7 +59,13 @@ public sealed class BeatSnapshot
         }
     }
 
-    internal static Beat Copy(Beat beat) => (Beat)CloneMethod.Invoke(null, [beat])!;
+    /// <summary>A detached copy of the beat; the copy's notes carry the same per-note MIDI values (<see cref="NotePerformances"/>).</summary>
+    internal static Beat Copy(Beat beat)
+    {
+        var copy = (Beat)CloneMethod.Invoke(null, [beat])!;
+        NotePerformances.CopyAll(beat, copy);
+        return copy;
+    }
 
     private static MethodInfo FindCloneMethod()
     {
