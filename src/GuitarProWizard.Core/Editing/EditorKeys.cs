@@ -74,6 +74,7 @@ public enum EditorAction
     KeepUnsure,
     DeleteUnsure,
     AcceptAllUnsure,
+    SelectionMode,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -137,6 +138,7 @@ public static class EditorKeys
         new("Left", false, true, EditorAction.ExtendLeft, SelectGroup, "Select more to the left"),
         new("Right", false, true, EditorAction.ExtendRight, SelectGroup, "Select more to the right"),
         new("A", true, false, EditorAction.SelectAll, SelectGroup, "Select the whole song"),
+        new("F7", false, false, EditorAction.SelectionMode, SelectGroup, "Selection mode: New, Add or Subtract"),
         new("Z", true, false, EditorAction.Undo, EditGroup, "Undo"),
         new("Y", true, false, EditorAction.Redo, EditGroup, "Redo"),
         new("C", true, false, EditorAction.Copy, EditGroup, "Copy"),

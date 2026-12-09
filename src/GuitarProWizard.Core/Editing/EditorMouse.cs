@@ -5,7 +5,9 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// What mouse presses and drags do on the drawn music: a click puts the cursor on what it found and selects the note
 /// (a second click on it the whole chord; Ctrl adds or removes; Shift selects from the cursor to the clicked beat); a drag
-/// selects the range of beats from the press to the pointer; Alt and a drag selects the notes inside a box. Points are pixels in the window's bitmap.
+/// selects the range of beats from the press to the pointer; Alt and a drag selects the notes inside a box. The mode switch
+/// (<see cref="Selection.Mode"/>) makes a click, a range or a box join the old selection (Add) or leave it (Subtract) instead of replacing it;
+/// Ctrl and Shift keep their meaning in every mode. Points are pixels in the window's bitmap.
 /// </summary>
 public sealed class EditorMouse(EditorScreen screen)
 {
@@ -16,6 +18,8 @@ public sealed class EditorMouse(EditorScreen screen)
     private bool isAdding;
     private bool isBox;
     private bool isDragging;
+    private List<SelectedItem> selectedBefore = [];
+    private BeatPosition? anchorBefore;
 
     /// <summary>The rectangle being dragged for a box selection, for drawing; null otherwise.</summary>
     public SpotBox? DragBox { get; private set; }
@@ -24,6 +28,8 @@ public sealed class EditorMouse(EditorScreen screen)
     public void Press(double x, double y, bool add, bool box, bool extend = false)
     {
         var cursorBeatBefore = screen.Cursor.CurrentBeat;
+        selectedBefore = screen.Selection.Items.ToList();
+        anchorBefore = screen.Selection.Anchor;
         pressed = screen.HitAt(x, y);
         pressPoint = (x, y);
         isAdding = add;
@@ -52,6 +58,11 @@ public sealed class EditorMouse(EditorScreen screen)
         {
             screen.Selection.Toggle(pressed.Beat, pressed.Note);
         }
+        else if (screen.Selection.Mode != SelectionMode.New)
+        {
+            var clicked = new SelectedItem(BeatPosition.Of(pressed.Beat), pressed.Note is null ? null : Selection.NoteKey(pressed.Note));
+            screen.Selection.CombineByMode(screen.Score, [clicked]);
+        }
         else if (pressed.Note is null)
         {
             screen.Selection.Clear();
@@ -75,14 +86,14 @@ public sealed class EditorMouse(EditorScreen screen)
         {
             var box = new SpotBox(Math.Min(x, pressPoint.X), Math.Min(y, pressPoint.Y), Math.Abs(x - pressPoint.X), Math.Abs(y - pressPoint.Y));
             DragBox = box;
-            screen.Selection.SelectNotes(NotesInside(box), isAdding);
+            SelectBox(NotesInside(box));
             return;
         }
 
         var target = screen.HitAt(x, y);
         if (target is not null)
         {
-            screen.Selection.SelectRange(pressed!.Beat, target.Beat);
+            SelectDraggedRange(pressed!.Beat, target.Beat);
         }
     }
 
@@ -91,6 +102,37 @@ public sealed class EditorMouse(EditorScreen screen)
         pressed = null;
         isDragging = false;
         DragBox = null;
+    }
+
+    /// <summary>The range from the press to the pointer: it replaces the selection (New), or joins what was selected before the press (Add) or leaves it (Subtract).</summary>
+    private void SelectDraggedRange(Beat from, Beat to)
+    {
+        var selection = screen.Selection;
+        if (selection.Mode == SelectionMode.New)
+        {
+            selection.SelectRange(from, to);
+            return;
+        }
+
+        var range = new Selection();
+        range.SelectRange(from, to);
+        selection.Restore(selectedBefore, anchorBefore);
+        selection.CombineByMode(screen.Score, range.Items);
+    }
+
+    /// <summary>The box: Ctrl always adds; else the mode says. The old selection is the one from before the press, so a smaller box gives back what it no longer holds.</summary>
+    private void SelectBox(List<Note> notes)
+    {
+        var selection = screen.Selection;
+        var combine = isAdding ? SelectionCombine.Add : selection.ModeCombine;
+        if (combine == SelectionCombine.Replace)
+        {
+            selection.SelectNotes(notes);
+            return;
+        }
+
+        selection.Restore(selectedBefore, anchorBefore);
+        selection.Combine(screen.Score, notes.Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToList(), combine);
     }
 
     private void ExtendSelection(Beat cursorBeat, Beat target)

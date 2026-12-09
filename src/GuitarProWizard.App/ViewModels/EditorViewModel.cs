@@ -224,6 +224,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>How a click, a drag and a Select tool join the old selection: 0 = New, 1 = Add, 2 = Subtract (the Select switch; its key steps through them).</summary>
+    public int SelectModeIndex
+    {
+        get => (int)(screen?.Selection.Mode ?? SelectionMode.New);
+        set
+        {
+            if (screen is not null && Enum.IsDefined((SelectionMode)value))
+            {
+                screen.Selection.Mode = (SelectionMode)value;
+            }
+        }
+    }
+
     /// <summary>Tells the model how big the music area is (in device pixels) and draws the music for that size.</summary>
     public void SetViewport(double widthPixels, double heightPixels, double pixelScale)
     {
@@ -991,6 +1004,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
         LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
+        OnPropertyChanged(nameof(SelectModeIndex));
         SidePanel.Show(sidePanel);
         RefreshReview();
         RefreshTrackChoices();

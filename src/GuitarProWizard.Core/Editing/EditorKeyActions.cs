@@ -51,6 +51,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.ExtendLeft => Extend(cursor.PreviousBeat),
             EditorAction.ExtendRight => Extend(cursor.NextBeat),
             EditorAction.SelectAll => SelectAll(),
+            EditorAction.SelectionMode => NextSelectionMode(),
             EditorAction.Undo => screen.Undo(),
             EditorAction.Redo => screen.Redo(),
             EditorAction.Copy => Copy(),
@@ -158,6 +159,14 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     private EditResult SelectAll()
     {
         screen.Selection.SelectSong(screen.Score);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The mode switch one step on: New, Add, Subtract, and New again. The selection itself is not changed.</summary>
+    private EditResult NextSelectionMode()
+    {
+        var selection = screen.Selection;
+        selection.Mode = (SelectionMode)(((int)selection.Mode + 1) % Enum.GetValues<SelectionMode>().Length);
         return EditResult.Done([]);
     }
 

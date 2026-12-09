@@ -333,6 +333,23 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void SelectionModeKey_StepsNewAddSubtractAndBackWithoutChangingTheSelection()
+    {
+        var (screen, keys) = Open();
+        screen.Selection.SelectBeat(BeatAt(screen, 1, 0));
+
+        var modes = new List<SelectionMode>();
+        for (int press = 0; press < 4; press++)
+        {
+            Assert.True(Press(keys, "F7").Success);
+            modes.Add(screen.Selection.Mode);
+        }
+
+        Assert.Equal([SelectionMode.Add, SelectionMode.Subtract, SelectionMode.New, SelectionMode.Add], modes);
+        Assert.Single(screen.Selection.Items);
+    }
+
+    [Fact]
     public void InsertKey_SwitchesInsertMode_AndAPasteWithNothingCopiedSaysSo()
     {
         var (screen, keys) = Open();

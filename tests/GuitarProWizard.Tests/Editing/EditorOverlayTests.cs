@@ -99,6 +99,85 @@ public class EditorOverlayTests
     }
 
     [Fact]
+    public void Click_InAddModeJoinsTheSelection_InSubtractModeTakesTheNoteOut_CtrlStillToggles()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var first = Centre(TabNote(screen, 0, 1, 0));
+        var second = Centre(TabNote(screen, 0, 1, 3));
+
+        screen.Selection.Mode = SelectionMode.Add;
+        mouse.Press(first.X, first.Y, false, false);
+        mouse.Press(second.X, second.Y, false, false);
+        mouse.Press(second.X, second.Y, false, false);
+        Assert.Equal([0, 3], screen.Selection.Items.Select(item => item.Position.Beat).Order().ToArray());
+
+        screen.Selection.Mode = SelectionMode.Subtract;
+        mouse.Press(first.X, first.Y, false, false);
+        Assert.Equal([3], screen.Selection.Items.Select(item => item.Position.Beat).ToArray());
+
+        screen.Selection.Mode = SelectionMode.New;
+        mouse.Press(first.X, first.Y, true, false);
+        Assert.Equal([0, 3], screen.Selection.Items.Select(item => item.Position.Beat).Order().ToArray());
+    }
+
+    [Fact]
+    public void Drag_InAddModeKeepsTheOldSelection_InSubtractModeTakesTheRangeOut_AndAShorterDragGivesBack()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var start = Centre(TabNote(screen, 0, 1, 0));
+        var near = Centre(TabNote(screen, 0, 1, 2));
+        var far = Centre(TabNote(screen, 0, 2, 2));
+        var kept = Centre(TabNote(screen, 0, 0, 0));
+
+        mouse.Press(kept.X, kept.Y, false, false);
+        mouse.Release();
+        screen.Selection.Mode = SelectionMode.Add;
+        mouse.Press(start.X, start.Y, false, false);
+        mouse.Drag(far.X, far.Y);
+        mouse.Drag(near.X, near.Y);
+        mouse.Release();
+
+        var positions = screen.Selection.Items.Select(item => item.Position).ToList();
+        Assert.Contains(new BeatPosition(0, 0, 0, 0, 0), positions);
+        Assert.Contains(new BeatPosition(0, 0, 1, 0, 2), positions);
+        Assert.DoesNotContain(positions, position => position.Bar == 2);
+
+        screen.Selection.Mode = SelectionMode.Subtract;
+        mouse.Press(start.X, start.Y, false, false);
+        mouse.Drag(near.X, near.Y);
+        mouse.Release();
+
+        positions = screen.Selection.Items.Select(item => item.Position).ToList();
+        Assert.Equal([new BeatPosition(0, 0, 0, 0, 0)], positions);
+    }
+
+    [Fact]
+    public void AltDrag_InAddModeKeepsTheOldSelection_InSubtractModeTakesTheBoxOut()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var kept = Centre(TabNote(screen, 0, 1, 0));
+        var start = Centre(TabNote(screen, 0, 1, 1));
+        var end = Centre(TabNote(screen, 0, 1, 2));
+
+        mouse.Press(kept.X, kept.Y, false, false);
+        mouse.Release();
+        screen.Selection.Mode = SelectionMode.Add;
+        mouse.Press(start.X, start.Y, false, true);
+        mouse.Drag(end.X, end.Y);
+        mouse.Release();
+        Assert.Equal([0, 1, 2], screen.Selection.Items.Select(item => item.Position.Beat).Distinct().Order().ToArray());
+
+        screen.Selection.Mode = SelectionMode.Subtract;
+        mouse.Press(start.X, start.Y, false, true);
+        mouse.Drag(end.X, end.Y);
+        mouse.Release();
+        Assert.Equal([0], screen.Selection.Items.Select(item => item.Position.Beat).Distinct().ToArray());
+    }
+
+    [Fact]
     public void Drag_SelectsTheRangeOfBeatsFromThePressToThePointer()
     {
         var screen = DrawnScreen();

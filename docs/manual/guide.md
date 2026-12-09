@@ -444,6 +444,7 @@ program uses.
 | `Shift+Left` | Select more to the left |
 | `Shift+Right` | Select more to the right |
 | `Ctrl+A` | Select the whole song |
+| `F7` | Selection mode: New, Add or Subtract |
 
 **Edit**
 

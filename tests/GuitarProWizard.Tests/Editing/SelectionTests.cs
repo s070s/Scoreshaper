@@ -75,6 +75,28 @@ public class SelectionTests
     }
 
     [Fact]
+    public void CombineByMode_NewReplacesAddJoinsSubtractTakesOut()
+    {
+        var score = Song();
+        var bar1 = Enumerable.Range(0, 2).Select(beat => new SelectedItem(new BeatPosition(0, 0, 1, 0, beat), (int)BeatAt(score, 0, 1, beat).Notes[0].String)).ToList();
+        var bar1Last = new SelectedItem(new BeatPosition(0, 0, 1, 0, 3), (int)BeatAt(score, 0, 1, 3).Notes[0].String);
+        var selection = new Selection();
+        selection.SelectBeat(BeatAt(score, 0, 0, 1));
+
+        selection.Mode = SelectionMode.Add;
+        selection.CombineByMode(score, bar1);
+        Assert.Equal([1, 0, 1], Beats(selection));
+
+        selection.Mode = SelectionMode.Subtract;
+        selection.CombineByMode(score, [bar1[0], bar1Last]);
+        Assert.Equal([1, 1], Beats(selection));
+
+        selection.Mode = SelectionMode.New;
+        selection.CombineByMode(score, [bar1Last]);
+        Assert.Equal(bar1Last, Assert.Single(selection.Items));
+    }
+
+    [Fact]
     public void Rectangle_SelectsTheNotesInsideItsTrackBarBeatAndStringRanges()
     {
         var score = Song();

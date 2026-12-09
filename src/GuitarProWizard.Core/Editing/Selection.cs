@@ -38,10 +38,21 @@ public enum SelectionCombine
     Intersect,
 }
 
+/// <summary>What a click, a drag or a Select tool does with the old selection: New replaces it, Add joins it, Subtract takes the result out of it.</summary>
+public enum SelectionMode
+{
+    New,
+    Add,
+    Subtract,
+}
+
 /// <summary>The one selection that every editor command and the clipboard use.</summary>
 public sealed class Selection
 {
     private readonly List<SelectedItem> items = [];
+
+    /// <summary>The mode switch of the toolbar: how clicks, drags and every Select tool join the old selection (<see cref="CombineByMode"/>).</summary>
+    public SelectionMode Mode { get; set; }
 
     /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
     public BeatPosition? Anchor { get; private set; }
@@ -157,6 +168,25 @@ public sealed class Selection
         bool anchorKept = anchor is not null && items.Any(item => item.Position == anchor);
         Anchor = anchorKept ? anchor : items.Select(item => item.Position).FirstOrDefault();
         return "";
+    }
+
+    /// <summary>The <see cref="SelectionCombine"/> that the mode switch means: New replaces, Add adds, Subtract subtracts.</summary>
+    public SelectionCombine ModeCombine => Mode switch
+    {
+        SelectionMode.Add => SelectionCombine.Add,
+        SelectionMode.Subtract => SelectionCombine.Subtract,
+        _ => SelectionCombine.Replace,
+    };
+
+    /// <summary>What every Select tool calls: <see cref="Combine"/> in the mode of the switch.</summary>
+    public string CombineByMode(Score score, IReadOnlyList<SelectedItem> found) => Combine(score, found, ModeCombine);
+
+    /// <summary>Puts a selection saved earlier (<see cref="Items"/> and <see cref="Anchor"/>) back, so a drag can join its growing result to what was selected before it began.</summary>
+    public void Restore(IEnumerable<SelectedItem> saved, BeatPosition? anchor)
+    {
+        items.Clear();
+        items.AddRange(saved);
+        Anchor = anchor;
     }
 
     /// <summary>Whole bars (every beat of every voice and staff) in the given tracks; tracks and bars are 0-based, ends included.</summary>

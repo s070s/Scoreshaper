@@ -87,6 +87,7 @@ public static class EditorMenuBar
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),
             Line("Select right", EditorAction.ExtendRight),
+            Line("Selection mode", EditorAction.SelectionMode),
         ]),
         new("Note",
         [
