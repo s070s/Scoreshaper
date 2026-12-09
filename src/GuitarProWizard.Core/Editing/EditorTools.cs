@@ -265,5 +265,13 @@ public static class EditorTools
         {
             Fields = StrumTool.Fields,
             Preview = StrumTool.Preview,
+        })
+        // To Trill: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen fret, on the note's string) and a speed; the MIDI file plays the two notes one after the other; a beat whose second note has no playable fret is skipped and listed. One undo step.
+        .Register(new EditorTool("trill", "To Trill", ArpeggioTool.Group,
+            Key(EditorAction.Trill, "F4", true, true, "Turn the selected notes into trills"),
+            TrillTool.Run)
+        {
+            Fields = TrillTool.Fields,
+            Preview = TrillTool.Preview,
         });
 }

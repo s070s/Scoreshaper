@@ -545,6 +545,7 @@ program uses.
 | `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+F2` | Turn the selected chords into arpeggios |
 | `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
+| `Ctrl+Shift+F4` | Turn the selected notes into trills |
 
 <!-- keys:end -->
 
