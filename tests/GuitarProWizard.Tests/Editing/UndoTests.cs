@@ -159,6 +159,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ArrangeIntoBarsCommand(At(0).Select(position => new SelectedItem(position, null)).ToList()), SetUpThreeQuarters),
         On(NoteCommandTests.Song("0.6.8 | 2.6.4 3.6.4 |"), () => new FillRestsCommand(At(0).Select(position => new SelectedItem(position, null)).ToList())),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new RepeatSelectedCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList(), 3)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new NewTrackCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList())),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
