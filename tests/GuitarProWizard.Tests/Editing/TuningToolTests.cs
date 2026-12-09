@@ -6,12 +6,18 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
-public sealed class TuningToolTests
+public sealed class TuningToolTests : IDisposable
 {
     // Standard tuning sounds E2 A2 D3 G3 B3 E4; alphaTex writes strings from the highest (6 = the lowest).
     private const string Header = "\\title \"T\" . ";
     private const string Song = Header + ":4 0.6 2.6 (0.6 2.5) 0.1 | 5.6 3.5 0.1 r |";
     private const string LowSong = Header + ":4 0.6 0.6 2.5 5.5 |";
+
+    private readonly TempFolder folder = new("tuningtool");
+
+    public TuningToolTests() => TuningTool.Store = new TuningStore(folder.Path);
+
+    public void Dispose() => folder.Dispose();
 
     private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
 
@@ -20,6 +26,9 @@ public sealed class TuningToolTests
 
     private static ToolValues Values(string strings = "0", string tuning = "", string keep = "Keep the sound", string end = "Low end") =>
         ToolValues.Defaults(TuningTool.Fields).With("strings", strings).With("tuning", tuning).With("keep", keep).With("end", end);
+
+    private static ToolValues Saved(string action, string name, string newName = "") =>
+        ToolValues.Defaults(TuningTool.Fields).With("savedAction", action).With("savedName", name).With("newName", newName);
 
     [Fact]
     public void Dialog_EveryDefaultIsGood_AndABadTuningSaysWhy()
@@ -92,5 +101,27 @@ public sealed class TuningToolTests
 
         var drums = Open(Header + "\\track \"Drums\" \\instrument percussion :4 36 42 38 46 |");
         Assert.Equal("This instrument has no strings, so it has no tuning.", TuningTool.Run(drums, Values(strings: "7")).Message);
+    }
+
+    [Fact]
+    public void SavedTuning_IsSavedFromTheSettings_LoadedIntoATrackKeepingTheSound_RenamedAndDeleted()
+    {
+        var screen = Open(Song);
+        var sounds = Pitches(screen.Score);
+
+        var saved = TuningTool.Run(screen, Saved("Save the tuning", "My drop").With("tuning", "C2 G2 C3 F3 A3 D4"));
+        Assert.True(saved.Success, saved.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal([36, 43, 48, 53, 57, 62], TuningTool.Store.Find("my drop")!);
+
+        Assert.True(TuningTool.Run(screen, Saved("Load the saved tuning", "My drop")).Success);
+        Assert.Equal([36, 43, 48, 53, 57, 62], Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
+        Assert.Equal(sounds, Pitches(screen.Score));
+
+        Assert.True(TuningTool.Run(screen, Saved("Rename the saved tuning", "My drop", "Low C")).Success);
+        Assert.Equal(["Low C"], TuningTool.Store.Names);
+        Assert.True(TuningTool.Run(screen, Saved("Delete the saved tuning", "Low C")).Success);
+        Assert.Empty(TuningTool.Store.Names);
+        Assert.Equal("There is no saved tuning called Low C.", TuningTool.Run(screen, Saved("Load the saved tuning", "Low C")).Message);
     }
 }
