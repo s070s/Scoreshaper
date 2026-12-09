@@ -18,7 +18,6 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > score tools of the Editor's new Tools menu (also in the right-click menu), the Fretboard and Percussion panes, the
 > maximized main window and the Guitar Pro rounding of MIDI-only values. The itch.io pictures add
 > `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png` (section 4). The itch.io texts carry no price line.
-> The SHA-256 values in section 9a and in `itch-install.txt` read `FILL-FROM-RELEASE-BUILD` until the build is made.
 
 ## 1. Before the first sale
 
@@ -484,8 +483,8 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-2.1.0-win-x64.zip: FILL-FROM-RELEASE-BUILD
-> ScoreShaper-Demo-2.1.0-win-x64.zip: FILL-FROM-RELEASE-BUILD
+> ScoreShaper-2.1.0-win-x64.zip: 1F1F0544B22F7FCC2648926156438A992CD1B045473909989890B7D3EFC4AA33
+> ScoreShaper-Demo-2.1.0-win-x64.zip: DA6AB57CFFAC5E0F12C599C66A0194CC0E661372E1AD2AAB9A12B706A2A66FD8
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
