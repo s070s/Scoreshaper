@@ -104,3 +104,51 @@ public sealed class ChangeVelocityCommand(IReadOnlyList<SelectedItem> items, int
     protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes) =>
         notes.Select(note => isPercent ? (int)Math.Round((double)VelocityNotes.Of(note) * amount / PercentBase, MidpointRounding.AwayFromZero) : VelocityNotes.Of(note) + amount).ToList();
 }
+
+/// <summary>How a velocity ramp runs from its start value to its end value.</summary>
+public enum RampCurve
+{
+    /// <summary>An even rise or fall.</summary>
+    Straight,
+
+    /// <summary>Slow at first, then faster (a crescendo that builds late).</summary>
+    SlowStart,
+
+    /// <summary>Fast at first, then slower (a crescendo that arrives early).</summary>
+    FastStart,
+}
+
+/// <summary>
+/// A velocity ramp over the selected notes: the first note (in time) gets the start velocity and the last the end velocity, and the notes
+/// between follow the curve by their place in time, so a chord shares one value. Influence (0-100 percent) blends the ramp with the
+/// velocities the notes have now: 0 leaves them, 100 gives the pure ramp, 50 the mean of the two.
+/// </summary>
+public sealed class RampVelocityCommand(IReadOnlyList<SelectedItem> items, int startVelocity, int endVelocity, RampCurve curve, int influencePercent) : VelocityCommand(items)
+{
+    private const int PercentBase = 100;
+
+    public override string Description => "Velocity ramp";
+
+    protected override string NothingChangesSentence => "No selected note changes with this ramp.";
+
+    protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes)
+    {
+        double first = VelocityNotes.StartOf(notes[0]);
+        double span = VelocityNotes.StartOf(notes[^1]) - first;
+        return notes.Select(note =>
+        {
+            double position = span > 0 ? (VelocityNotes.StartOf(note) - first) / span : 0;
+            double ramp = startVelocity + ((endVelocity - startVelocity) * Shape(position));
+            double blended = (ramp * influencePercent / PercentBase) + (VelocityNotes.Of(note) * (PercentBase - influencePercent) / PercentBase);
+            return (int)Math.Round(blended, MidpointRounding.AwayFromZero);
+        }).ToList();
+    }
+
+    /// <summary>How far along the ramp (0 to 1) a note is that is <paramref name="position"/> (0 to 1) along the time of the selection.</summary>
+    private double Shape(double position) => curve switch
+    {
+        RampCurve.SlowStart => position * position,
+        RampCurve.FastStart => 1 - ((1 - position) * (1 - position)),
+        _ => position,
+    };
+}

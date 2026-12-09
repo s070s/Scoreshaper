@@ -165,4 +165,81 @@ public class VelocityCommandTests
         Assert.False(result.Success);
         Assert.Equal("Every selected note already has this velocity.", result.Message);
     }
+
+    private static RampVelocityCommand Ramp(int start, int end, RampCurve curve = RampCurve.Straight, int influence = 100, IReadOnlyList<SelectedItem>? items = null) =>
+        new(items ?? VelocityTestSong.FirstBar(), start, end, curve, influence);
+
+    [Fact]
+    public void Ramp_StraightAndCurvedGiveTheExpectedValuesFromTheFirstToTheLastNote()
+    {
+        var score = VelocityTestSong.Make();
+
+        Assert.True(Ramp(40, 100).Apply(score).Success);
+        Assert.Equal([40, 60, 80, 100], VelocityTestSong.Velocities(score));
+
+        Assert.True(Ramp(40, 100, RampCurve.SlowStart).Apply(score).Success);
+        Assert.Equal([40, 47, 67, 100], VelocityTestSong.Velocities(score));
+
+        Assert.True(Ramp(40, 100, RampCurve.FastStart).Apply(score).Success);
+        Assert.Equal([40, 73, 93, 100], VelocityTestSong.Velocities(score));
+
+        Assert.True(Ramp(100, 40).Apply(score).Success);
+        Assert.Equal([100, 80, 60, 40], VelocityTestSong.Velocities(score));
+    }
+
+    [Fact]
+    public void Ramp_FollowsTheTimeOfTheNotesAcrossBars_NotTheOrderOfTheSelection()
+    {
+        var score = VelocityTestSong.Make();
+        var reversed = Enumerable.Range(0, 2).SelectMany(bar => Enumerable.Range(0, 4).Select(beat => new SelectedItem(Beat(bar, beat), null))).Reverse().ToList();
+
+        Assert.True(Ramp(10, 80, items: reversed).Apply(score).Success);
+
+        Assert.Equal([10, 20, 30, 40, 50, 60, 70, 80], VelocityTestSong.Velocities(score, 8));
+    }
+
+    [Fact]
+    public void Ramp_InfluenceBlendsWithTheCurrentVelocities_ZeroLeavesThemAndAHundredIsThePureRamp()
+    {
+        var score = VelocityTestSong.Make();
+
+        var none = Ramp(40, 100, influence: 0).Apply(score);
+        Assert.False(none.Success);
+        Assert.Equal("No selected note changes with this ramp.", none.Message);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
+
+        Assert.True(Ramp(40, 100, influence: 50).Apply(score).Success);
+        Assert.Equal([30, 62, 90, 110], VelocityTestSong.Velocities(score));
+    }
+
+    [Fact]
+    public void Ramp_ANoteAtTheSameTimeGetsTheSameValue_AndOneTimeGetsTheStartValue()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 (0.6 0.5) 2.6 |");
+        var chord = new List<SelectedItem> { new(Beat(0, 0), null), new(Beat(0, 1), null) };
+
+        Assert.True(Ramp(30, 90, items: chord).Apply(score).Success);
+
+        Assert.Equal([30, 30, 90], VelocityTestSong.Velocities(score, 3));
+        Assert.True(Ramp(70, 90, items: [new SelectedItem(Beat(0, 1), null)]).Apply(score).Success);
+        Assert.Equal(70, VelocityTestSong.Velocities(score, 3)[2]);
+    }
+
+    [Fact]
+    public void Ramp_ValuesStayInside1To127_AndUndoPutsEveryNoteBackExactly_AndMidiKeepsThemExact()
+    {
+        using var folder = new TempFolder("velocity");
+        var score = VelocityTestSong.Make();
+        var command = Ramp(1, 127);
+        Assert.True(command.Apply(score).Success);
+        Assert.All(VelocityTestSong.Velocities(score), velocity => Assert.InRange(velocity, 1, 127));
+        Assert.Equal([1, 43, 85, 127], VelocityTestSong.Velocities(score));
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "ramp.mid"), out _));
+        Assert.Equal([1, 43, 85, 127], VelocityTestSong.MidiVelocities(Path.Combine(folder.Path, "ramp.mid")).Take(4));
+
+        command.Undo(score);
+
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
+        Assert.Equal(7, NotePerformances.Get(ScoreFacts.AllNotes(score).First())!.OffsetTicks);
+    }
 }
