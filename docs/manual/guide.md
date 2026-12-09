@@ -531,6 +531,7 @@ program uses.
 | `Ctrl+Shift+T` | Move the notes up or down the scale |
 | `Ctrl+Shift+J` | Move the notes by semitones and octaves |
 | `Ctrl+Shift+I` | Mirror the notes around a pitch |
+| `Ctrl+Shift+Y` | Play the selected pitches backwards, rhythm kept |
 
 <!-- keys:end -->
 

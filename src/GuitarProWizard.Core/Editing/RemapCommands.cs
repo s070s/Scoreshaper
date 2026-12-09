@@ -27,6 +27,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The empty-selection sentence: what "nothing changed" means for this command.</summary>
     protected abstract string NothingChangesSentence { get; }
 
+    /// <summary>Called once with the selected notes by beat before any new pitch is asked for, for a command whose pitches depend on the other beats.</summary>
+    protected virtual void Prepare(Dictionary<Beat, List<Note>> notesByBeat)
+    {
+    }
+
     public EditResult Apply(Score score)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -36,6 +41,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(problem);
         }
 
+        Prepare(notesByBeat);
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
         var skipped = new List<Beat>();
         var overflow = new SecondVoiceWrite();

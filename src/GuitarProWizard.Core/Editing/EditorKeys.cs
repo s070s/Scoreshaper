@@ -86,6 +86,7 @@ public enum EditorAction
     TransposeDiatonically,
     Transpose,
     InvertIntervals,
+    ReversePitchOnly,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>

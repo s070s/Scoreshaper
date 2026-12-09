@@ -19,6 +19,42 @@ public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, in
         notes.Select(note => Melodic.Invert((int)note.RealValue, axis, scale, outside)).ToList();
 }
 
+/// <summary>
+/// Writes the selected pitches in the reverse order onto the rhythm that stays: the first selected beat gets the pitches of the last,
+/// the second those of the one before it, and so on, so a chord moves as one unit. Each voice of each staff is reversed on its own. A
+/// beat and its mirror beat that hold a different number of selected notes keep their pitches (the notes of a beat are never added or removed).
+/// </summary>
+public sealed class ReversePitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
+{
+    private readonly Dictionary<Note, int> mirrored = [];
+
+    public override string Description => "Reverse pitches";
+
+    protected override string NothingChangesSentence => "No selected note changes when the pitches are reversed.";
+
+    protected override void Prepare(Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        mirrored.Clear();
+        var voices = notesByBeat.GroupBy(entry => (entry.Key.Voice.Bar.Staff, entry.Key.Voice.Index));
+        foreach (var voice in voices)
+        {
+            var units = voice.OrderBy(entry => entry.Key.Voice.Bar.Index).ThenBy(entry => entry.Key.Index)
+                .Select(entry => entry.Value.OrderBy(note => note.RealValue).ToList()).ToList();
+            for (int index = 0; index < units.Count; index++)
+            {
+                var mirror = units[units.Count - 1 - index];
+                for (int position = 0; position < units[index].Count && mirror.Count == units[index].Count; position++)
+                {
+                    mirrored[units[index][position]] = (int)mirror[position].RealValue;
+                }
+            }
+        }
+    }
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => mirrored.GetValueOrDefault(note, (int)note.RealValue)).ToList();
+}
+
 /// <summary>What the melodic tools (Invert, Reverse Pitch Only, and the ones that follow) share.</summary>
 public static class Melodic
 {

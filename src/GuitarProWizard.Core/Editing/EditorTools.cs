@@ -161,5 +161,9 @@ public static class EditorTools
         {
             Fields = InvertTool.Fields,
             Preview = InvertTool.Preview,
-        });
+        })
+        // Reverse Pitch Only: the selected pitches are written in the reverse order onto the rhythm that stays (a chord moves as one unit); a beat with no playable place is skipped and named in the message. One undo step, no dialog.
+        .Register(new EditorTool("reverse-pitch-only", "Reverse Pitch Only", Melodic.Group,
+            Key(EditorAction.ReversePitchOnly, "Y", true, true, "Play the selected pitches backwards, rhythm kept"),
+            (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))));
 }
