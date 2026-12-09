@@ -54,6 +54,24 @@ public class TrillCommandTests
         Assert.Equal(47, reopened.TrillValue);
     }
 
+    [Theory]
+    [InlineData(Duration.ThirtySecond, "gp", 1)]
+    [InlineData(Duration.Sixteenth, "gp", 0)]
+    [InlineData(Duration.ThirtySecond, "mid", 0)]
+    public void Run_GuitarProSaveWarnsOnceWhenATrillSpeedIsLost_NotForSixteenthsOrMidi(Duration speed, string extension, int warnings)
+    {
+        using var folder = new TempFolder("trillwarn");
+        var score = TestSongs.FromAlphaTex(Song(Notes));
+        Assert.True(Trill(TrillSecond.SemitoneUp, 0, speed).Apply(score).Success);
+
+        string problem = new SongSaver(file => { File.Delete(file); return ""; }, _ => true, null, false)
+            .Save(score, Path.Combine(folder.Path, "trill." + extension), null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Equal(warnings, warning.Split("trill speed dropped").Length - 1);
+        Assert.Equal(warnings, warning.Split("rounded").Length - 1);
+    }
+
     [Fact]
     public void Run_SkipsABeatWhoseSecondNoteHasNoFret_AndNamesIt_WritingTheOthers()
     {
