@@ -123,6 +123,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new RandomizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomizeSettings(30, 30), 7)),
         OnThreeTracks(() => new RandomizePitchCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomPitchRange(3), 7)),
         OnThreeTracks(() => new QuantizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new QuantizeSettings(240, 100)), SetUpOffsets),
+        On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
