@@ -61,11 +61,16 @@ public sealed class EditHistory(Score score)
     public EditResult Do(IEditCommand command)
     {
         var place = PlaceSource?.Invoke();
+        var outsideBefore = TrackRanges.OutsideKeys(score);
         var result = command.Apply(score);
         if (!result.Success)
         {
             return result;
         }
+
+        // Every edit that leaves notes outside the pitch range of their track still works, and says so (the notes are drawn red).
+        string warning = TrackRanges.Warning(score, outsideBefore);
+        result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
         Remember(command, place, result);
         undoList.Add(command);

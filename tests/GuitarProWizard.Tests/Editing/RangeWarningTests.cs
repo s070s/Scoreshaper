@@ -1,0 +1,69 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public sealed class RangeWarningTests
+{
+    // Standard tuning: G2 A2 B2 C3 in the first bar, then C3 B2 A2 G2 (default guitar range E2 to E6).
+    private const string InC = "\\title \"R\" . \\track \"Guitar\" \\instrument 25 :4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 |";
+
+    private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    private static EditorTool Transpose() => EditorTools.Registry.ForAction(EditorAction.Transpose)!;
+
+    private static ToolValues Octaves(int octaves) => ToolValues.Defaults(Transpose().Fields).With("octaves", octaves.ToString(System.Globalization.CultureInfo.InvariantCulture)).With("semitones", "0");
+
+    [Fact]
+    public void Transpose_PastTheRange_StillWorksAndListsTheNotesThatLeftIt_TheRestIsNotListed()
+    {
+        var screen = Open(InC);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 60))).Success);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = Transpose().Run(screen, Octaves(2));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Warning: 4 notes are outside the range of Guitar (E2 to C4): bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4.", result.Message);
+        Assert.Equal(2, screen.History.UndoSteps);
+
+        var inside = Transpose().Run(screen, Octaves(-2));
+        Assert.True(inside.Success);
+        Assert.Equal("", inside.Message);
+    }
+
+    [Fact]
+    public void Transpose_WithinTheRange_HasNoWarning_AndANoteAlreadyOutsideIsNotListedAgain()
+    {
+        var screen = Open(InC);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.Equal("", Transpose().Run(screen, Octaves(1)).Message);
+
+        var narrowed = screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 56)));
+        Assert.Equal("Warning: 3 notes are outside the range of Guitar (E2 to G#3): bar 1 beat 2, bar 1 beat 3, bar 1 beat 4.", narrowed.Message);
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        Assert.Equal("", Transpose().Run(screen, ToolValues.Defaults(Transpose().Fields).With("octaves", "0").With("semitones", "1")).Message);
+    }
+
+    [Fact]
+    public void TypingAFret_OutsideTheRange_WarnsAndNamesTheNote()
+    {
+        var screen = Open(InC);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 45))).Success);
+
+        var result = screen.Finish(screen.Entry.TypeFret(9));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1 beat 1.", result.Message);
+    }
+
+    [Fact]
+    public void ADrumTrackHasNoRange_SoNoNoteOfItIsOutside()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 46 |");
+
+        Assert.Null(TrackRanges.Of(score.Tracks[0]));
+        Assert.Empty(TrackRanges.OutsideKeys(score));
+        Assert.Equal("", TrackRanges.Warning(score, []));
+    }
+}
