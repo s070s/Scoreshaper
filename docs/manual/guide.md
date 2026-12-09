@@ -553,6 +553,7 @@ program uses.
 | `Ctrl+Shift+2` | Shift the music inside the selection |
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
+| `Shift+F3` | Set or scale how long the notes sound |
 
 <!-- keys:end -->
 

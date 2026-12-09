@@ -329,5 +329,13 @@ public static class EditorTools
         {
             Fields = MapSubdivisionTool.Fields,
             Preview = MapSubdivisionTool.Preview,
+        })
+        // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
+        .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
+            Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound"),
+            ChangeDurationTool.Run)
+        {
+            Fields = ChangeDurationTool.Fields,
+            Preview = ChangeDurationTool.Preview,
         });
 }
