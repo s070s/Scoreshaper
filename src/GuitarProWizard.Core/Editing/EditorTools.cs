@@ -420,5 +420,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = PitchRangeTool.Fields,
             Preview = PitchRangeTool.Preview,
+        })
+        // Keyswitch: a map from playing techniques to the MIDI notes of a sample library (Palm Mute=C1, Staccato=D1) gives the selected notes of the cursor's track the keyswitch of their technique, with a lead time; a MIDI save and a drag write the keyswitch note just before the note, a Guitar Pro save keeps only the technique marking; keyswitches can be removed, the track's map set alone, and maps saved, renamed and deleted by name. One undo step.
+        .Register(new EditorTool("keyswitch", "Keyswitch", KeyswitchTool.Group,
+            Key(EditorAction.Keyswitch, "F10", true, false, "Add keyswitch notes from a technique map"),
+            KeyswitchTool.Run)
+        {
+            Fields = KeyswitchTool.Fields,
+            Preview = KeyswitchTool.Preview,
         });
 }

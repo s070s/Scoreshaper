@@ -564,6 +564,7 @@ program uses.
 | `Ctrl+F5` | Write a chord progression from Roman numerals |
 | `Ctrl+F7` | Change the strings and tuning of the track |
 | `Ctrl+F8` | Set the lowest and highest note of the track |
+| `Ctrl+F10` | Add keyswitch notes from a technique map |
 
 <!-- keys:end -->
 

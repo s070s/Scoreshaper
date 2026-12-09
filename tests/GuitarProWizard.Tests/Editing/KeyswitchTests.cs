@@ -15,6 +15,8 @@ public sealed class KeyswitchTests : IDisposable
 
     private readonly TempFolder folder = new("keyswitch");
 
+    public KeyswitchTests() => KeyswitchTool.Store = new KeyswitchMapStore(folder.Path);
+
     public void Dispose() => folder.Dispose();
 
     internal static KeyswitchMap Map(string text, int lead = KeyswitchMap.DefaultLeadTicks) =>
@@ -165,5 +167,75 @@ public sealed class KeyswitchTests : IDisposable
         Assert.True(firstNote.IsPalmMute);
         Assert.Equal(4, ScoreFacts.CountNotes(reopened));
         Assert.Null(NotePerformances.Get(firstNote));
+    }
+
+    private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.Keyswitch)!;
+
+    private static ToolValues Values(string action, string map = "", string lead = "11", string name = "", string newName = "") =>
+        ToolValues.Defaults(Tool().Fields).With("keyswitchAction", action).With("map", map).With("lead", lead).With("mapName", name).With("newName", newName);
+
+    [Fact]
+    public void Tool_IsInTheInstrumentMenusWithCtrlF10_OkAddsTheKeyswitchesCancelChangesNothing()
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("map", "Palm Mute=C1, Staccato=D1"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Keyswitch...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Instrument").Children!.Single(item => item.Label == "Keyswitch...");
+
+        Assert.Equal("Ctrl+F10", barLine.KeyText);
+        Assert.Equal(EditorAction.Keyswitch, EditorKeys.Find("F10", true, false)!.Action);
+        Assert.Equal("Ctrl+F10", line.Shortcut);
+        Assert.False(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true)));
+        Assert.True(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true)));
+
+        Assert.True(new ToolRunner(new ToolSettingsStore(folder.Path), _ => null).Run(Tool(), screen).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([24, 26, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Tool_AddsWithTheTrackMapWhenNoneIsTyped_RemovesThem_AndPreviewsTheCount()
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.StartsWith("Type a map", Tool().Run(screen, Values("Add keyswitches")).Message);
+
+        Assert.Equal("2 notes get a keyswitch 20 ticks before the note.", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));
+        Assert.True(Tool().Run(screen, Values("Only set the track's map", "Palm Mute=C1", "20")).Success);
+        Assert.Equal(20, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+        Assert.True(Tool().Run(screen, Values("Add keyswitches", lead: "30")).Success);
+        Assert.Equal([24, null, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+        Assert.Equal(30, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+
+        Assert.Equal("1 note loses its keyswitch.", Tool().Preview!(screen, Values("Remove keyswitches")));
+        Assert.True(Tool().Run(screen, Values("Remove keyswitches")).Success);
+        Assert.Equal([null, null, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+    }
+
+    [Fact]
+    public void Tool_SavesRenamesLoadsAndDeletesNamedMaps()
+    {
+        var screen = Open(Techniques);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.True(Tool().Run(screen, Values("Save the map", "Staccato=D1", "25", "Library")).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(Tool().Run(screen, Values("Rename the saved map", name: "Library", newName: "Strings")).Success);
+        Assert.Equal(["Strings"], KeyswitchTool.Store.Names);
+
+        Assert.True(Tool().Run(screen, Values("Add with the saved map", name: "Strings")).Success);
+        Assert.Equal([null, 26, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
+        Assert.Equal(25, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+
+        Assert.True(Tool().Run(screen, Values("Delete the saved map", name: "Strings")).Success);
+        Assert.Empty(KeyswitchTool.Store.Names);
+        Assert.Equal("There is no saved map called Strings.", Tool().Run(screen, Values("Add with the saved map", name: "Strings")).Message);
     }
 }
