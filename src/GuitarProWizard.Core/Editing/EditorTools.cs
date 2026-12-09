@@ -201,5 +201,37 @@ public static class EditorTools
         {
             Fields = HarmonizeTool.Fields,
             Preview = HarmonizeTool.Preview,
+        })
+        // Change Velocity: the selected notes get louder or softer, by points or by a percentage, kept to 1-127; the exact MIDI velocity is written (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("change-velocity", "Change Velocity", VelocityNotes.Group,
+            Key(EditorAction.ChangeVelocity, "4", true, true, "Make the notes louder or softer"),
+            ChangeVelocityTool.Run)
+        {
+            Fields = ChangeVelocityTool.Fields,
+            Preview = ChangeVelocityTool.Preview,
+        })
+        // Set Velocity: every selected note gets one velocity 1-127, written as the exact MIDI velocity (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("set-velocity", "Set Velocity", VelocityNotes.Group,
+            Key(EditorAction.SetVelocity, "5", true, true, "Give the notes one velocity"),
+            SetVelocityTool.Run)
+        {
+            Fields = SetVelocityTool.Fields,
+            Preview = SetVelocityTool.Preview,
+        })
+        // Velocity Ramp: a crescendo or decrescendo over the selected notes by their time, from a start to an end velocity, straight or curved, blended with the current velocities by an influence percent (0 = unchanged, 100 = the pure ramp); exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("velocity-ramp", "Velocity Ramp", VelocityNotes.Group,
+            Key(EditorAction.RampVelocity, "6", true, true, "Fade the notes from one velocity to another"),
+            RampVelocityTool.Run)
+        {
+            Fields = RampVelocityTool.Fields,
+            Preview = RampVelocityTool.Preview,
+        })
+        // Compress/Expand Velocity: the selected velocities are squeezed (ratio below 100 percent) or widened (above) around the average of the selection or a chosen velocity, kept to 1-127; exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("compress-velocity", "Compress/Expand Velocity", VelocityNotes.Group,
+            Key(EditorAction.CompressVelocity, "7", true, true, "Squeeze or widen the range of the velocities"),
+            CompressVelocityTool.Run)
+        {
+            Fields = CompressVelocityTool.Fields,
+            Preview = CompressVelocityTool.Preview,
         });
 }

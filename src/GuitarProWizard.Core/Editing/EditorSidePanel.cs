@@ -12,6 +12,7 @@ public enum PanelField
     String,
     Fret,
     Length,
+    Velocity,
     TrackName,
     Instrument,
     Tuning,
@@ -106,6 +107,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         PanelField.String => CurrentNote is { } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Fret => CurrentNote is { } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Length => Array.Find(Lengths, entry => entry.Length == toolbar.Length).Name ?? "",
+        PanelField.Velocity => CurrentNote is { } note ? VelocityNotes.Of(note).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.TrackName => CurrentTrack.Name,
         PanelField.Instrument => InstrumentName(),
         PanelField.Tuning => CurrentStaff.IsStringed ? Tunings.NameOf(Tunings.LowToHigh(CurrentStaff), Tunings.IsBass(CurrentTrack)) : "",
@@ -151,6 +153,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.String => SetString(text),
             PanelField.Fret => SetFret(text),
             PanelField.Length => SetLength(text),
+            PanelField.Velocity => SetVelocity(text),
             PanelField.TrackName => screen.Apply(new SetTrackNameCommand(screen.Cursor.Track, text, "")),
             PanelField.Instrument => SetInstrument(text),
             PanelField.Tuning => EditResult.Refused("The tuning is changed in the tuning window."),
@@ -230,6 +233,24 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         var entry = Array.Find(Lengths, candidate => candidate.Name == text);
         return entry.Name is null ? EditResult.Refused("Choose a length from the list.") : toolbar.SetLength(entry.Length);
+    }
+
+    private EditResult SetVelocity(string text)
+    {
+        var note = CurrentNote;
+        if (note is null)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        bool isGood = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int velocity)
+            && velocity >= NotePerformance.MinVelocity && velocity <= NotePerformance.MaxVelocity;
+        if (!isGood)
+        {
+            return EditResult.Refused($"A velocity goes from {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}.");
+        }
+
+        return screen.Apply(new SetVelocityCommand([new SelectedItem(BeatPosition.Of(note.Beat), (int)note.String)], velocity));
     }
 
     private EditResult SetInstrument(string text)

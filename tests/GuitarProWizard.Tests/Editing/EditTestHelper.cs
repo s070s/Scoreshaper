@@ -32,6 +32,8 @@ public sealed class TestEditCommand(int trackIndex, int barIndex, int beatIndex,
 /// <summary>Save, reopen and compare for edit tests: what the editor shows must be what the saved file holds.</summary>
 public static class EditTestHelper
 {
+    private const string MidiValuesEntry = "midi-values";
+
     /// <summary>Applies the command, saves as Guitar Pro, reopens, and compares note by note with the expected alphaTex song.</summary>
     public static void AssertSavedAs(Score score, IEditCommand command, string expectedAlphaTex)
     {
@@ -77,6 +79,9 @@ public static class EditTestHelper
             content[entry.FullName] = reader.ReadToEnd();
         }
 
+        // The exact MIDI values are not in the Guitar Pro file (it rounds them at save), so they are listed here: a change of them is a change of the song.
+        content[MidiValuesEntry] = string.Join(";", ScoreFacts.AllNotes(score).Select(note => NotePerformances.Get(note)).Select(values =>
+            values is null ? "-" : $"{values.Velocity}/{values.OffsetTicks}/{values.LengthTicks}/{values.Keyswitch}/{string.Join(",", values.Wheel)}"));
         return content;
     }
 

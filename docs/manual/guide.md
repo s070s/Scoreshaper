@@ -537,6 +537,10 @@ program uses.
 | `Ctrl+Shift+Q` | Rotate the pitches over the rhythm |
 | `Ctrl+Shift+W` | Build chords on the selected beats |
 | `Ctrl+Shift+X` | Add harmony notes or chords to the selected notes |
+| `Ctrl+Shift+4` | Make the notes louder or softer |
+| `Ctrl+Shift+5` | Give the notes one velocity |
+| `Ctrl+Shift+6` | Fade the notes from one velocity to another |
+| `Ctrl+Shift+7` | Squeeze or widen the range of the velocities |
 
 <!-- keys:end -->
 
