@@ -136,6 +136,20 @@ public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleCh
 }
 
 /// <summary>
+/// Moves the selected notes by scale steps in a scale (<see cref="DiatonicStep"/>; two steps are a third). A note outside the scale first
+/// moves to the nearest scale note in the stated direction, then the steps are counted. The spelling stays the staff's own, by the key.
+/// </summary>
+public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, int steps, OutsideDirection outside) : RemapNotesCommand(items)
+{
+    public override string Description => $"Move by {steps} scale {(Math.Abs(steps) == 1 ? "step" : "steps")}";
+
+    protected override string NothingChangesSentence => "No selected note changes with these steps.";
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => DiatonicStep.Step((int)note.RealValue, scale, steps, outside)).ToList();
+}
+
+/// <summary>
 /// Gives the selected notes new pitches by a remap table (<see cref="PitchRemap"/>). A changed note that lands on a pitch another note
 /// of its beat already sounds stays a note of its own on another string; when the beat has no free string for it, it goes to voice 2 of
 /// the bar (at the same beat, when voice 2 of the bar is empty), where it can be selected on its own.

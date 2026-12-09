@@ -431,6 +431,55 @@ public class PitchCommandTests
         AssertRefused(Song("0.6 0.5 0.6 0.6 |"), RemapPitches("E2>E-1", WholeBeat(0, 0)), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.");
     }
 
+    // ----- Transpose diatonically -----
+
+    private static TransposeDiatonicallyCommand Diatonic(ScaleChoice scale, int steps, OutsideDirection outside, params SelectedItem[] items) => new(items, scale, steps, outside);
+
+    [Fact]
+    public void Diatonic_AThirdUpIsTwoScaleStepsInCMajorAndInAMinor_AndUndoRestoresTheFile()
+    {
+        // C major: C3 > E3, A2 > C3, G2 > B2.
+        AssertProven(Song("8.6 5.6 3.6 0.6 |"), () => Diatonic(CMajor, 2, OutsideDirection.Up, WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2)), "12.6 8.6 7.6 0.6 |");
+        // A minor: A2 > C3, B2 > D3 (a third is three or four semitones, by the scale).
+        var aMinor = new ScaleChoice(ScaleTable.Find("Natural Minor")!, 9);
+        AssertProven(Song("5.6 7.6 0.6 0.6 |"), () => Diatonic(aMinor, 2, OutsideDirection.Up, WholeBeat(0, 0), WholeBeat(0, 1)), "8.6 10.6 0.6 0.6 |");
+    }
+
+    [Fact]
+    public void Diatonic_ADiatonicThirdDownMovesDownTheScale()
+    {
+        // C major: C3 > A2, E3 > C3.
+        AssertProven(Song("8.6 12.6 0.6 0.6 |"), () => Diatonic(CMajor, -2, OutsideDirection.Up, WholeBeat(0, 0), WholeBeat(0, 1)), "5.6 8.6 0.6 0.6 |");
+    }
+
+    [Fact]
+    public void Diatonic_ANoteOutsideTheScaleFirstMovesInTheStatedDirection()
+    {
+        // G-sharp 2 in C major: up to A2 then two steps = C3; down to G2 then two steps = B2.
+        AssertProven(Song("4.6 0.6 0.6 0.6 |"), () => Diatonic(CMajor, 2, OutsideDirection.Up, WholeBeat(0, 0)), "8.6 0.6 0.6 0.6 |");
+        AssertProven(Song("4.6 0.6 0.6 0.6 |"), () => Diatonic(CMajor, 2, OutsideDirection.Down, WholeBeat(0, 0)), "7.6 0.6 0.6 0.6 |");
+    }
+
+    [Fact]
+    public void Diatonic_ChordNotesMoveFromTheirOriginalPitches_AndABeatWithNoPlaceIsSkippedAndListed()
+    {
+        // C3 and E3 in C major, one step up: D3 and F3.
+        var chord = TestSongs.FromAlphaTex(Song("(3.5 2.4) 0.6 0.6 0.6 |"));
+        Assert.True(Diatonic(CMajor, 1, OutsideDirection.Up, WholeBeat(0, 0)).Apply(chord).Success);
+        Assert.Equal([50, 53], NoteFacts(chord, 0).Select(fact => (int)fact.Pitch).Order());
+
+        // E2 two steps down is C2, below the lowest string: that beat stays, the A2 beat still moves to F2.
+        var score = TestSongs.FromAlphaTex(Song("0.6 5.6 0.6 0.6 |"));
+        var command = Diatonic(CMajor, -2, OutsideDirection.Up, WholeBeat(0, 0), WholeBeat(0, 1));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
+        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(Song("0.6 1.6 0.6 0.6 |"))), EditTestHelper.SavedContent(score));
+        AssertRefused(Song("8.6 0.6 0.6 0.6 |"), Diatonic(CMajor, 0, OutsideDirection.Up, WholeBeat(0, 0)), "No selected note changes with these steps.");
+    }
+
     private static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score, int beat) =>
         EditTestHelper.NoteFacts(score).Where(fact => fact.Beat == beat).ToList();
 }
