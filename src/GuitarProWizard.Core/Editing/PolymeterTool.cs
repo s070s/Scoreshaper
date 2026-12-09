@@ -1,0 +1,201 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Polymeter tool: a cycle of <c>cycle</c> steps (of one grid length, a quarter note = one beat) repeats from the start of the
+/// selected bars to their end without caring where the bar lines are, so a 5-step cycle over 4/4 shifts against the bar from bar to bar. The cycle comes from a
+/// Euclidean rhythm, a seeded random rhythm or the first steps of the first selected bar (its notes and pitches). A hit is a note of one step; a miss is a rest; a note
+/// stops at its bar line (<see cref="WritePatternCommand"/>), and a step that a bar line cuts counts as a whole step of the cycle.
+/// </summary>
+public static class PolymeterTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = PatternLibraryTool.Group;
+
+    internal const string ToolName = "Polymeter";
+
+    private const string CycleKey = "cycle";
+    private const string GridKey = "grid";
+    private const string SourceKey = "source";
+    private const string HitsKey = "hits";
+    private const string RotationKey = "rotation";
+    private const string DensityKey = "density";
+    private const string PitchKey = "pitch";
+    private const string DrumKey = "drum";
+    private const string EuclidSource = "Euclidean rhythm";
+    private const string RandomSource = "Random rhythm";
+    private const string SelectionSource = "First selected bar";
+    private const int DefaultCycle = 5;
+    private const int MostSteps = 64;
+    private const int DefaultHits = 3;
+    private const int DefaultDensity = 50;
+    private const int PercentBase = 100;
+
+    /// <summary>The settings of the Polymeter dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Number(CycleKey, "Cycle length (steps)", DefaultCycle, 1, MostSteps),
+        ToolField.Choice(GridKey, "Step length (quarter = one beat)", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]),
+        ToolField.Choice(SourceKey, "Cycle comes from", EuclidSource, EuclidSource, RandomSource, SelectionSource),
+        ToolField.Number(HitsKey, "Hits (Euclidean)", DefaultHits, 1, MostSteps),
+        ToolField.Number(RotationKey, "Rotation (Euclidean; steps later, negative = earlier)", 0, -MostSteps, MostSteps),
+        ToolField.Number(DensityKey, "Density (random; percent of steps with a note)", DefaultDensity, 1, PercentBase),
+        ToolField.Pitch(PitchKey, "Pitch of a hit (not for the bar)", "E2"),
+        ToolField.Choice(DrumKey, "Drum sound (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+        HumanizeNotes.SeedField,
+    ];
+
+    /// <summary>Writes the cycle over the selected bars (their music is replaced), as one undo step. A success message names what could not be written.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var plan = Plan(screen, values, out string problem);
+        return plan is null
+            ? EditResult.Refused(problem)
+            : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, false));
+    }
+
+    /// <summary>The sentence under the settings: the cycle drawn with x for a hit and . for a miss, and what goes where.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var plan = Plan(screen, values, out string problem);
+        if (plan is null)
+        {
+            return problem;
+        }
+
+        int bars = plan.Value.Span.BarTicks.Count;
+        int notes = plan.Value.Pattern.Steps.Count;
+        return $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into the selected bars.";
+    }
+
+    /// <summary>The pattern the settings make over the selected bars, with the cycle drawn, or null with the sentence that says why not.</summary>
+    private static (PatternNotes Pattern, GeneratorSpan Span, string Cycle)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    {
+        var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
+        if (span is null)
+        {
+            return null;
+        }
+
+        bool isDrum = span.Staff.IsPercussion;
+        if (!isDrum && !span.Staff.IsStringed)
+        {
+            problem = "A pattern goes into a track with strings or a drum track: select its bars.";
+            return null;
+        }
+
+        int stepTicks = Array.Find(RandomRhythm.Grids, grid => grid.Words == values.Text(GridKey)).Ticks;
+        var cycle = Cycle(screen, span, values, stepTicks, out problem);
+        if (cycle is null)
+        {
+            return null;
+        }
+
+        var notes = CycleNotes(span.BarTicks, stepTicks, cycle);
+        string drawn = string.Concat(cycle.Select(step => step is null ? '.' : 'x'));
+        return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span, drawn);
+    }
+
+    /// <summary>The pitches of each step of the cycle (null = a rest), or null with the sentence that says why there is no cycle.</summary>
+    private static int[]?[]? Cycle(EditorScreen screen, GeneratorSpan span, ToolValues values, int stepTicks, out string problem)
+    {
+        int length = values.Int(CycleKey);
+        string source = values.Text(SourceKey);
+        problem = "";
+        if (source == SelectionSource)
+        {
+            return SelectedCycle(screen, span, length, stepTicks, out problem);
+        }
+
+        int[] sound = [SoundOf(span.Staff, values, out problem)];
+        if (problem.Length > 0)
+        {
+            return null;
+        }
+
+        var hits = source == RandomSource ? RandomHits(values, length) : Euclid.Pattern(values.Int(HitsKey), length, values.Int(RotationKey));
+        if (source == EuclidSource && values.Int(HitsKey) > length)
+        {
+            problem = "The hits cannot be more than the cycle length.";
+            return null;
+        }
+
+        if (!hits.Contains(true))
+        {
+            problem = "The density gives no notes: raise it.";
+            return null;
+        }
+
+        return [.. hits.Select(hit => hit ? sound : null)];
+    }
+
+    /// <summary>The drum sound (drum track) or the pitch the hits play; 0 and the sentence when the track cannot play it.</summary>
+    private static int SoundOf(Staff staff, ToolValues values, out string problem)
+    {
+        problem = "";
+        if (staff.IsPercussion)
+        {
+            return Array.Find(EuclidTool.DrumSounds, entry => entry.Words == values.Text(DrumKey)).Sound;
+        }
+
+        int pitch = values.Pitch(PitchKey);
+        if (!GeneratorSpan.IsPlayable(staff, pitch))
+        {
+            problem = $"The pitch {values.Text(PitchKey)} cannot be played on the strings of this track.";
+        }
+
+        return pitch;
+    }
+
+    private static bool[] RandomHits(ToolValues values, int length)
+    {
+        var random = new Random(values.Int(HumanizeNotes.SeedKey));
+        int density = values.Int(DensityKey);
+        return [.. Enumerable.Range(0, length).Select(_ => random.Next(PercentBase) < density)];
+    }
+
+    /// <summary>The first steps of the first selected bar: a step has the notes that start on it (a start between two steps goes to the nearer step); the rest are misses.</summary>
+    private static int[]?[]? SelectedCycle(EditorScreen screen, GeneratorSpan span, int length, int stepTicks, out string problem)
+    {
+        var captured = OstinatoTool.BarMotif(screen, span, out problem);
+        if (captured is null)
+        {
+            return null;
+        }
+
+        var cycle = new int[length][];
+        foreach (var step in captured.Steps)
+        {
+            int index = (int)Math.Round((double)step.Start / stepTicks);
+            if (index < length)
+            {
+                cycle[index] ??= [.. step.Pitches];
+            }
+        }
+
+        return cycle;
+    }
+
+    /// <summary>A note for each hit of the cycle, which runs on across the bar lines, one step long and cut short at the end of its bar.</summary>
+    private static List<PatternStep> CycleNotes(IReadOnlyList<int> barTicks, int stepTicks, int[]?[] cycle)
+    {
+        var notes = new List<PatternStep>();
+        int barStart = 0;
+        int step = 0;
+        foreach (int ticks in barTicks)
+        {
+            for (int start = barStart; start < barStart + ticks; start += stepTicks, step++)
+            {
+                if (cycle[step % cycle.Length] is { } pitches)
+                {
+                    notes.Add(new PatternStep(start, Math.Min(stepTicks, barStart + ticks - start), pitches));
+                }
+            }
+
+            barStart += ticks;
+        }
+
+        return notes;
+    }
+}

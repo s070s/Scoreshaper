@@ -25,7 +25,7 @@ public static class EuclidTool
     private const int MostSteps = 64;
 
     /// <summary>The drum sounds the dialog offers with their General MIDI numbers.</summary>
-    private static readonly (string Words, int Sound)[] DrumSounds =
+    internal static readonly (string Words, int Sound)[] DrumSounds =
     [
         ("Kick", 36), ("Side stick", 37), ("Snare", 38), ("Hand clap", 39), ("Closed hi-hat", 42), ("Pedal hi-hat", 44),
         ("Low tom", 45), ("Open hi-hat", 46), ("Mid tom", 47), ("Crash", 49), ("High tom", 50), ("Ride", 51),

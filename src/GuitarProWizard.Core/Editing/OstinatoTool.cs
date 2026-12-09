@@ -106,7 +106,7 @@ public static class OstinatoTool
     }
 
     /// <summary>The notes of the first selected bar, in the track and voice of the selection.</summary>
-    private static PatternNotes? BarMotif(EditorScreen screen, GeneratorSpan span, out string problem)
+    internal static PatternNotes? BarMotif(EditorScreen screen, GeneratorSpan span, out string problem)
     {
         var inFirstBar = screen.Selection.Items.Where(item => item.Position.Track == span.Start.Track && item.Position.Staff == span.Start.Staff
             && item.Position.Voice == span.Start.Voice && item.Position.Bar == span.Start.Bar).ToList();
