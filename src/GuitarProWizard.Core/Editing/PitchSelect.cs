@@ -1,0 +1,78 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Which notes Select All Above, Below or Between picks, compared with the reference pitch(es).</summary>
+public enum PitchSelectKind
+{
+    Above,
+    Below,
+    Between,
+}
+
+/// <summary>Where Select All Above, Below or Between looks: the selected music, or the whole active track.</summary>
+public enum PitchSelectScope
+{
+    Selection,
+    ActiveTrack,
+}
+
+/// <summary>
+/// Select All Above, Below or Between a reference pitch (MIDI numbers, the sounding pitch like <see cref="NoteFilter"/>). Choices where the task left room:
+/// - Above and Below use <c>first</c>; Between uses <c>first</c> and <c>second</c> in either order (the lower one is the low end).
+/// - Inclusive keeps notes that are exactly on a reference pitch; not inclusive leaves them out.
+/// - Scope Selection searches the selected notes and beats (a selected note is that note only); with nothing selected it searches the active track.
+///   Scope ActiveTrack searches the whole active track, whatever is selected.
+/// - The result joins the selection the way the mode switch says (<see cref="Selection.CombineByMode"/>); a result with no notes leaves it as it was.
+/// </summary>
+public static class PitchSelect
+{
+    /// <summary>The notes that match, in song order.</summary>
+    public static IReadOnlyList<SelectedItem> Find(
+        Score score, Selection selection, int activeTrack, PitchSelectKind kind, int first, int second, bool isInclusive, PitchSelectScope scope)
+    {
+        int margin = isInclusive ? 0 : 1;
+        int low = Math.Min(first, second);
+        int high = Math.Max(first, second);
+        var filter = kind switch
+        {
+            PitchSelectKind.Above => new NoteFilter { LowestPitch = first + margin },
+            PitchSelectKind.Below => new NoteFilter { HighestPitch = first - margin },
+            _ => new NoteFilter { LowestPitch = low + margin, HighestPitch = high - margin },
+        };
+
+        // A range with no pitch left (Between two equal pitches, not inclusive) matches nothing; the filter would call it a mistake.
+        if (filter.Problem().Length > 0)
+        {
+            return [];
+        }
+
+        bool isSelectionScope = scope == PitchSelectScope.Selection && !selection.IsEmpty;
+        var found = filter.Find(score, isSelectionScope ? selection : null);
+        return isSelectionScope ? found : found.Where(item => item.Position.Track == activeTrack).ToList();
+    }
+
+    /// <summary>Selects the matching notes in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
+    public static string Run(
+        Score score, Selection selection, int activeTrack, PitchSelectKind kind, int first, int second, bool isInclusive, PitchSelectScope scope)
+    {
+        var found = Find(score, selection, activeTrack, kind, first, second, isInclusive, scope);
+        return selection.CombineByMode(score, found);
+    }
+
+    /// <summary>The pitch of the first selected note (the highest note of a selected beat that holds a chord); null when the selection holds no note.</summary>
+    public static int? SelectedNotePitch(Score score, Selection selection)
+    {
+        foreach (var item in selection.Items)
+        {
+            var beat = Selection.Find(score, item.Position);
+            var notes = beat?.Notes.Where(note => item.IsWholeBeat || Selection.NoteKey(note) == item.NoteKey).ToList();
+            if (notes is { Count: > 0 })
+            {
+                return notes.Max(note => (int)note.RealValue);
+            }
+        }
+
+        return null;
+    }
+}
