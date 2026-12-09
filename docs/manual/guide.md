@@ -545,6 +545,7 @@ program uses.
 | `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+0` | Move the notes onto a grid |
 | `Ctrl+Shift+1` | Swing the off-beat notes |
+| `Ctrl+Shift+2` | Shift the music inside the selection |
 
 <!-- keys:end -->
 

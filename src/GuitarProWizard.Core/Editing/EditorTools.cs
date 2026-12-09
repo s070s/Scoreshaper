@@ -265,5 +265,13 @@ public static class EditorTools
         {
             Fields = SwingTool.Fields,
             Preview = SwingTool.Preview,
+        })
+        // Rhythmic Displacement: the selected music moves later or earlier by a number of steps (1/4 to 1/64) inside its own range; rests fill the opened start (later) or end (earlier) when the passing music is cut off, or the passing music wraps round to the other side (a note that crosses the edge is split there); music outside the range is untouched; a beat is cut at a bar line into tied pieces; tuplets, grace notes and a tie out of the range are refused. One undo step.
+        .Register(new EditorTool("displace", "Rhythmic Displacement", QuantizeTool.Group,
+            Key(EditorAction.Displace, "2", true, true, "Shift the music inside the selection"),
+            DisplaceTool.Run)
+        {
+            Fields = DisplaceTool.Fields,
+            Preview = DisplaceTool.Preview,
         });
 }
