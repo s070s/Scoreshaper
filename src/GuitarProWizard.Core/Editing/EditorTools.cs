@@ -382,5 +382,13 @@ public static class EditorTools
         {
             Fields = SoloizeTool.Fields,
             Preview = SoloizeTool.Preview,
+        })
+        // Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did; the points are the cursor beat start, every beat of the bar or every grid point (1/4 to 1/64) from the bar start; the pieces are new attacks (default) or tied; a beat that cannot be cut (tied note, tuplet, grace note, drums, unwritable length) is skipped and named; the MIDI sound length of a cut note is cleared. One undo step.
+        .Register(new EditorTool("split-notes", "Split Notes", NoteLength.Group,
+            Key(EditorAction.SplitNotes, "F11", false, true, "Cut the notes into shorter notes"),
+            SplitNotesTool.Run)
+        {
+            Fields = SplitNotesTool.Fields,
+            Preview = SplitNotesTool.Preview,
         });
 }

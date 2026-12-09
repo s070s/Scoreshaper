@@ -1,0 +1,68 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The settings and the run of the Split Notes tool: where the notes are cut, and whether the pieces are attacked again or tied (<see cref="SplitNotesCommand"/>).</summary>
+public static class SplitNotesTool
+{
+    private const string PlaceKey = "place";
+    private const string GridKey = "grid";
+    private const string PiecesKey = "pieces";
+    private const string CursorChoice = "At the cursor";
+    private const string BeatsChoice = "At every beat";
+    private const string GridChoice = "At every subdivision";
+    private const string AttackChoice = "Attack again";
+    private const string TiedChoice = "Tied";
+    private const string DefaultGrid = "1/8";
+    private const int PlainGridCount = 5;
+    private const string CursorProblem = "Place the cursor on a beat first.";
+
+    /// <summary>The settings of the Split Notes dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(PlaceKey, "Split", CursorChoice, CursorChoice, BeatsChoice, GridChoice),
+        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]),
+        ToolField.Choice(PiecesKey, "The pieces are", AttackChoice, AttackChoice, TiedChoice),
+    ];
+
+    /// <summary>Splits the selected notes, as one undo step. A success message names the beats that could not be cut.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var place = PlaceOf(values);
+        double cursorTick = CursorTick(screen);
+        if (place == SplitPlace.Cursor && cursorTick < 0)
+        {
+            return EditResult.Refused(CursorProblem);
+        }
+
+        var command = new SplitNotesCommand(screen.Selection.Items, place, QuantizeGrid.Ticks(values.Text(GridKey)), cursorTick, values.Text(PiecesKey) == TiedChoice);
+        return screen.Apply(command);
+    }
+
+    /// <summary>The sentence under the settings: where the notes are cut and how the pieces are written.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            return "Select the notes to split first.";
+        }
+
+        string where = PlaceOf(values) switch
+        {
+            SplitPlace.Cursor => "at the cursor",
+            SplitPlace.Beats => "at every beat",
+            _ => $"at every {values.Text(GridKey)}",
+        };
+        string pieces = values.Text(PiecesKey) == TiedChoice ? "tied to each other" : "attacked again";
+        return $"The selected notes are cut {where}; the pieces are {pieces}.";
+    }
+
+    private static SplitPlace PlaceOf(ToolValues values) => values.Text(PlaceKey) switch
+    {
+        BeatsChoice => SplitPlace.Beats,
+        GridChoice => SplitPlace.Subdivision,
+        _ => SplitPlace.Cursor,
+    };
+
+    /// <summary>The song position in ticks of the beat under the cursor; -1 when the cursor is on no beat.</summary>
+    private static double CursorTick(EditorScreen screen) =>
+        screen.Cursor.CurrentBeat is { } beat ? beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart : -1;
+}
