@@ -38,10 +38,11 @@ internal static class NotePerformanceMidi
         }
 
         var claimed = new HashSet<MidiEvent>();
+        var indexes = new Dictionary<int, TrackIndex>();
         var matches = new List<Match>();
         foreach (var note in valued)
         {
-            matches.AddRange(FindEvents(note, midiFile, lookup, tickShift, claimed));
+            matches.AddRange(FindEvents(note, midiFile, lookup, tickShift, indexes, claimed));
         }
 
         foreach (var track in matches.GroupBy(match => (int)match.On.Track))
@@ -51,7 +52,7 @@ internal static class NotePerformanceMidi
     }
 
     /// <summary>The note-on (and its note-off) of the note in each bar pass; none for a note that makes no sound (a tied note).</summary>
-    private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, HashSet<MidiEvent> claimed)
+    private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed)
     {
         var found = new List<Match>();
         int trackIndex = (int)note.Beat.Voice.Bar.Staff.Track.Index;
@@ -60,23 +61,27 @@ internal static class NotePerformanceMidi
             return found;
         }
 
-        var events = midiFile.Tracks[trackIndex].Events;
+        if (!indexes.TryGetValue(trackIndex, out var index))
+        {
+            index = new TrackIndex(midiFile.Tracks[trackIndex]);
+            indexes[trackIndex] = index;
+        }
+
         double key = note.CalculateRealValue(true, true);
         double window = Math.Max(note.Beat.PlaybackDuration, 1);
+        var candidates = note.IsPercussion ? index.AllOn : index.OnByKey.GetValueOrDefault(key) ?? [];
         var values = NotePerformances.Get(note)!;
         foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
         {
             double expected = pass.Start + note.Beat.PlaybackStart + tickShift;
-            var on = events.OfType<NoteOnEvent>()
-                .Where(candidate => !claimed.Contains(candidate) && (note.IsPercussion || candidate.NoteKey == key) && Math.Abs(candidate.Tick - expected) <= window)
-                .MinBy(candidate => Math.Abs(candidate.Tick - expected));
+            var on = Nearest(candidates, expected, window, claimed);
             if (on is null)
             {
                 continue;
             }
 
-            var off = events.OfType<NoteOffEvent>()
-                .FirstOrDefault(candidate => !claimed.Contains(candidate) && candidate.Channel == on.Channel && candidate.NoteKey == on.NoteKey && candidate.Tick >= on.Tick);
+            var offs = index.OffByChannelKey.GetValueOrDefault((on.Channel, on.NoteKey)) ?? [];
+            var off = offs.Skip(FirstAtOrAfter(offs, on.Tick)).FirstOrDefault(candidate => !claimed.Contains(candidate));
             claimed.Add(on);
             if (off is not null)
             {
@@ -87,6 +92,62 @@ internal static class NotePerformanceMidi
         }
 
         return found;
+    }
+
+    /// <summary>The unclaimed note-on closest to the expected tick, within the window; the list is in time order.</summary>
+    private static NoteOnEvent? Nearest(List<NoteOnEvent> candidates, double expected, double window, HashSet<MidiEvent> claimed)
+    {
+        NoteOnEvent? nearest = null;
+        for (int position = FirstAtOrAfter(candidates, expected - window); position < candidates.Count && candidates[position].Tick <= expected + window; position++)
+        {
+            var candidate = candidates[position];
+            bool isCloser = nearest is null || Math.Abs(candidate.Tick - expected) < Math.Abs(nearest.Tick - expected);
+            if (!claimed.Contains(candidate) && isCloser)
+            {
+                nearest = candidate;
+            }
+        }
+
+        return nearest;
+    }
+
+    /// <summary>The position of the first event at or after the tick in a list in time order (binary search).</summary>
+    private static int FirstAtOrAfter<T>(List<T> events, double tick)
+        where T : MidiEvent
+    {
+        int low = 0;
+        int high = events.Count;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (events[middle].Tick < tick)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low;
+    }
+
+    /// <summary>One track's note events by key, in time order, so each valued note is found without scanning the whole track.</summary>
+    private sealed class TrackIndex
+    {
+        public TrackIndex(MidiTrack track)
+        {
+            AllOn = [.. track.Events.OfType<NoteOnEvent>()];
+            OnByKey = AllOn.GroupBy(midiEvent => midiEvent.NoteKey).ToDictionary(group => group.Key, group => group.ToList());
+            OffByChannelKey = track.Events.OfType<NoteOffEvent>().GroupBy(midiEvent => (midiEvent.Channel, midiEvent.NoteKey)).ToDictionary(group => group.Key, group => group.ToList());
+        }
+
+        public List<NoteOnEvent> AllOn { get; }
+
+        public Dictionary<double, List<NoteOnEvent>> OnByKey { get; }
+
+        public Dictionary<(double Channel, double Key), List<NoteOffEvent>> OffByChannelKey { get; }
     }
 
     /// <summary>Changes the matched notes and puts every event of the track back in time order (one pass, so a whole song stays fast).</summary>

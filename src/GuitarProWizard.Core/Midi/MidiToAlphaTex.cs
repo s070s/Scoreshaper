@@ -4,6 +4,9 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Midi;
 
+/// <summary>The chords of one written track, voice by voice, after the strings were chosen and unknown drum sounds removed.</summary>
+public sealed record WrittenTrack(List<List<Chord>> Voices, bool IsDrums, bool IsFretted);
+
 /// <summary>
 /// Writes a <see cref="MidiSong"/> as alphaTex, alphaTab's text format for music. alphaTab then builds a proper song
 /// from it (ties, drum sounds, tunings), so the rest of the app treats it like any Guitar Pro file.
@@ -19,7 +22,10 @@ public static class MidiToAlphaTex
     // with a duration marker after its settings (settings must come before it). Every beat carries its own length anyway.
     private const string BarContentStart = ":4 ";
 
-    public static string Write(MidiSong song, List<string> warnings)
+    public static string Write(MidiSong song, List<string> warnings) => Write(song, warnings, out _);
+
+    /// <summary>Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.</summary>
+    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written)
     {
         var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
         if (parts.Count == 0)
@@ -36,16 +42,17 @@ public static class MidiToAlphaTex
         }
 
         text.Append(CultureInfo.InvariantCulture, $"\\tempo {bars[0].BeatsPerMinute} . ");
+        written = [];
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures and tempos belong to the whole song; writing them once, in the first track, is enough.
-            AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings);
+            written.Add(AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings));
         }
 
         return text.ToString();
     }
 
-    private static void AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings)
+    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings)
     {
         var grid = RhythmGrid.Build(bars, part, ticksPerQuarter);
         var voices = VoiceBuilder.Build(part, grid, warnings);
@@ -78,6 +85,8 @@ public static class MidiToAlphaTex
 
             AppendVoice(text, voices[voiceIndex], bars, grid, tuning, part.IsDrums, writeBarSettings && voiceIndex == 0);
         }
+
+        return new WrittenTrack(voices, part.IsDrums, tuning.IsFretted);
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>

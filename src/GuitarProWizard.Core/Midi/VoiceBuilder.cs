@@ -11,6 +11,9 @@ public sealed class Chord
 
     public List<int> Pitches { get; } = [];
 
+    /// <summary>The MIDI note each pitch came from (the first one when several share the pitch), so the importer can keep its exact values.</summary>
+    public Dictionary<int, MidiNote> Sources { get; } = [];
+
     /// <summary>String and fret per pitch (same order) for tab tracks; null = left out.</summary>
     public FretPlace?[] Places { get; set; } = [];
 }
@@ -41,11 +44,11 @@ public static class VoiceBuilder
         {
             int start = grid.ToStep(note.StartTick);
             int end = Math.Max(grid.NextStep(start), grid.ToStep(note.EndTick));
-            return (Start: start, End: end, note.Pitch);
+            return (Start: start, End: end, note.Pitch, Source: note);
         });
 
         return notes.GroupBy(note => (note.Start, note.End))
-            .Select(group => MakeChord(group.Key.Start, group.Key.End, group.Select(note => note.Pitch)))
+            .Select(group => MakeChord(group.Key.Start, group.Key.End, group.Select(note => note.Source)))
             .OrderBy(chord => chord.Start)
             .ThenByDescending(chord => chord.Pitches.Max())
             .ToList();
@@ -61,16 +64,22 @@ public static class VoiceBuilder
             int nextStart = index + 1 < hits.Count ? hits[index + 1].Key : int.MaxValue;
             // Rounded to the grid, since a quarter note after a triplet note may fall between straight grid steps.
             int end = Math.Min(nextStart, grid.Snap(start + LongestDrumHit));
-            chords.Add(MakeChord(start, end, hits[index].Select(note => note.Pitch)));
+            chords.Add(MakeChord(start, end, hits[index]));
         }
 
         return chords;
     }
 
-    private static Chord MakeChord(int start, int end, IEnumerable<int> pitches)
+    private static Chord MakeChord(int start, int end, IEnumerable<MidiNote> notes)
     {
         var chord = new Chord { Start = start, End = end };
-        chord.Pitches.AddRange(pitches.Distinct().OrderByDescending(pitch => pitch));
+        var sources = notes.ToList();
+        chord.Pitches.AddRange(sources.Select(note => note.Pitch).Distinct().OrderByDescending(pitch => pitch));
+        foreach (var source in sources)
+        {
+            chord.Sources.TryAdd(source.Pitch, source);
+        }
+
         return chord;
     }
 
@@ -118,6 +127,11 @@ public static class VoiceBuilder
         }
 
         last.Pitches.AddRange(chord.Pitches.Except(last.Pitches));
+        foreach (var (pitch, source) in chord.Sources)
+        {
+            last.Sources.TryAdd(pitch, source);
+        }
+
         last.Pitches.Sort((first, second) => second.CompareTo(first));
     }
 }

@@ -14,8 +14,9 @@ public static class MidiImporter
     public static Score ToScore(byte[] midiBytes, List<string> warnings)
     {
         var song = MidiFileReader.Read(midiBytes, warnings);
-        string alphaTex = MidiToAlphaTex.Write(song, warnings);
+        string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written);
         var score = ScoreReader.ImportAlphaTex(alphaTex);
+        MidiNoteValues.Attach(score, song, written);
         AddTempoChangesInsideBars(score, song);
         return score;
     }

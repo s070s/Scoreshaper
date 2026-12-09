@@ -234,7 +234,7 @@ public static class MidiFileReader
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
                 };
-                part.Notes.AddRange(instrumentNotes.Select(note => new MidiNote(note.Time, note.Time + note.Length, note.NoteNumber)));
+                part.Notes.AddRange(instrumentNotes.Select(note => new MidiNote(note.Time, note.Time + note.Length, note.NoteNumber, note.Velocity)));
                 song.Parts.Add(part);
             }
         }
