@@ -106,6 +106,24 @@ public class BendCurveTests
     }
 
     [Fact]
+    public void GuitarProSave_ADownOnlyCurveIsNamedAsDropped_NotAsABend()
+    {
+        using var folder = new TempFolder("benddown");
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 5.6 7.6 |");
+        var notes = ScoreFacts.AllNotes(score).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(PitchWheel: BendCurve.Points(new BendSettings(BendDirection.Up, 4, 200, BendShape.Triangle), Quarter)));
+        NotePerformances.Set(notes[1], new NotePerformance(PitchWheel: BendCurve.Points(new BendSettings(BendDirection.Down, 4, 200, BendShape.Triangle), Quarter)));
+        string path = Path.Combine(folder.Path, "down.gp");
+
+        string problem = new SongSaver(file => { File.Delete(file); return ""; }, _ => true, null, false).Save(score, path, null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.False(ScoreFacts.AllNotes(ScoreReader.LoadFile(path)).ElementAt(1).HasBend);
+        Assert.Contains("pitch wheel became bend or vibrato (1 note)", warning, StringComparison.Ordinal);
+        Assert.Contains("pitch wheel dropped, it only goes below the note (1 note)", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Problem_NamesEachValueOutOfRange()
     {
         Assert.Equal("", new BendSettings().Problem());
