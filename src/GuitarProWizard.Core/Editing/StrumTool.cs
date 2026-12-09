@@ -8,11 +8,11 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class StrumTool
 {
-    private const string DirectionKey = "direction";
-    private const string SpeedKey = "speed";
-    private const string RingKey = "ring";
-    private const string RhythmKey = "rhythm";
-    private const string OrderKey = "order";
+    internal const string DirectionKey = "direction";
+    internal const string SpeedKey = "speed";
+    internal const string RingKey = "ring";
+    internal const string RhythmKey = "rhythm";
+    internal const string OrderKey = "order";
 
     private static readonly (string Words, StrumDirection Direction)[] Directions =
     [

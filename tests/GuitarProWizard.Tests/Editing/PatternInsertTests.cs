@@ -9,7 +9,8 @@ namespace GuitarProWizard.Tests.Editing;
 public class PatternInsertTests
 {
     private const string FourBars = "\\title \"T\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |";
-    private const string DrumBars = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 | 36 42 38 42 | 36 42 38 42 |";
+    // Every drum sound the built-in grooves use, so the track's kit has them (a loaded song gets the whole standard kit).
+    private const string DrumBars = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 46 | 49 45 47 50 | 36 42 38 42 |";
 
     /// <summary>A bar of C, E, G, then a rest (written in C major).</summary>
     public static LibraryPattern Arpeggio { get; } = Notes(false, 3840, [new PatternStep(0, 960, [60]), new PatternStep(960, 960, [64], 90), new PatternStep(1920, 960, [67, 72])]);
@@ -148,5 +149,46 @@ public class PatternInsertTests
         Assert.Equal("", store.Save(new LibraryPattern("Captured", "Mine", PatternKinds.Notes, new Dictionary<string, string>(), notes)));
         var back = new PatternLibraryStore(folder.Path).Find(PatternKinds.Notes, "captured")!.Notes!;
         Assert.Equal(notes.Steps.Select(step => (step.Start, step.Length)), back.Steps.Select(step => (step.Start, step.Length)));
+    }
+
+    [Fact]
+    public void EveryBuiltInNotePattern_IsGood_InsertsWholeIntoItsBar_AndSoundsItsOwnNotesNoteByNote()
+    {
+        var notePatterns = BuiltInPatterns.All.Where(pattern => pattern.Kind == PatternKinds.Notes).ToList();
+        Assert.True(notePatterns.Count(pattern => pattern.Notes!.IsDrum) >= 3);
+        Assert.True(notePatterns.Count(pattern => !pattern.Notes!.IsDrum) >= 3);
+
+        foreach (var pattern in notePatterns)
+        {
+            var notes = pattern.Notes!;
+            var (score, items) = Open(notes.IsDrum ? DrumBars : FourBars);
+
+            Assert.Equal("", pattern.Problem());
+            Assert.Equal(3840, notes.LengthTicks);
+            var result = new EditHistory(score).Do(new InsertPatternCommand(pattern, items, null));
+
+            Assert.True(result.Success, $"{pattern.Name}: {result.Message}");
+            Assert.Equal("", result.Message);
+            var beats = Beats(score, 0);
+            Assert.Equal(3840, beats.Sum(beat => (int)beat.DisplayDuration));
+            var written = beats.Select((beat, index) => (Start: beats.Take(index).Sum(before => (int)before.DisplayDuration), Pitches: beat.Notes.Select(note => MusicReader.SoundingPitch(note)).Order().ToList()))
+                .Where(entry => entry.Pitches.Count > 0).ToList();
+            Assert.Equal(notes.Steps.Select(step => (step.Start, step.Pitches.Order().ToList())), written);
+        }
+    }
+
+    [Fact]
+    public void EveryBuiltInSettingsPattern_FitsTheFieldsOfItsTool()
+    {
+        var arpeggios = BuiltInPatterns.All.Where(pattern => pattern.Kind == PatternKinds.Arpeggio).ToList();
+        var strums = BuiltInPatterns.All.Where(pattern => pattern.Kind == PatternKinds.Strum).ToList();
+        Assert.True(arpeggios.Count >= 2 && strums.Count >= 2);
+
+        foreach (var (pattern, fields) in arpeggios.Select(pattern => (pattern, ArpeggioTool.Fields)).Concat(strums.Select(pattern => (pattern, StrumTool.Fields))))
+        {
+            Assert.Equal("", pattern.Problem());
+            Assert.All(pattern.Settings, setting => Assert.Equal("", fields.Single(field => field.Key == setting.Key).Problem(setting.Value)));
+            Assert.All(pattern.Settings, setting => Assert.True(fields.Single(field => field.Key == setting.Key).Choices?.Contains(setting.Value) ?? true, $"{pattern.Name}: {setting.Value}"));
+        }
     }
 }

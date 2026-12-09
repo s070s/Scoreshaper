@@ -11,44 +11,52 @@ namespace GuitarProWizard.Core.Editing;
 /// <c>{"version":1,"patterns":[{"name":"Rock beat","folder":"Drums","kind":"notes","settings":{},"notes":{...}}]}</c>. It is a file of its own so
 /// that settings.json and every older version reading it stay as they are. A file that cannot be read means no patterns (a pattern that is not
 /// good is left out); one that cannot be written keeps the patterns for this run only. A pattern is found by its kind and name (any letter case);
-/// the folder only files it. Any tool saves and loads through <see cref="Save"/> and <see cref="Find"/> with its own kind.
+/// the folder only files it. Any tool saves and loads through <see cref="Save"/> and <see cref="Find"/> with its own kind. The patterns that come with
+/// ScoreShaper (<see cref="BuiltInPatterns"/>) are listed and found with the saved ones, but never saved, renamed, moved or deleted.
 /// </summary>
 public sealed class PatternLibraryStore
 {
     private const string FileName = "pattern-library.json";
     private const int FileVersion = 1;
+    private const string BuiltInProblem = "The patterns that come with ScoreShaper keep their name, folder and place; save a copy under your own name.";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private readonly string folder;
     private readonly List<LibraryPattern> patterns;
+    private readonly IReadOnlyList<LibraryPattern> builtIn;
 
-    public PatternLibraryStore(string? folder = null)
+    /// <param name="folder">The folder of the file (null = next to settings.json).</param>
+    /// <param name="withBuiltIn">False leaves out the built-in patterns (for a test of the saved ones alone).</param>
+    public PatternLibraryStore(string? folder = null, bool withBuiltIn = true)
     {
         this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
         patterns = Read(this.folder);
+        builtIn = withBuiltIn ? BuiltInPatterns.All : [];
     }
 
-    /// <summary>Every saved pattern, by folder and then name.</summary>
-    public IReadOnlyList<LibraryPattern> All => [.. patterns.OrderBy(pattern => pattern.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(pattern => pattern.Name, StringComparer.OrdinalIgnoreCase)];
+    /// <summary>Every pattern, built-in ones included, by folder and then name.</summary>
+    public IReadOnlyList<LibraryPattern> All => [.. Everything.OrderBy(pattern => pattern.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(pattern => pattern.Name, StringComparer.OrdinalIgnoreCase)];
+
+    private IEnumerable<LibraryPattern> Everything => builtIn.Concat(patterns);
 
     /// <summary>The folders in use, in alphabetical order ("" is not listed).</summary>
-    public IReadOnlyList<string> Folders => [.. patterns.Select(pattern => pattern.Folder).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Folders => [.. Everything.Select(pattern => pattern.Folder).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The names of the saved patterns of one kind, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names(string kind) => [.. patterns.Where(pattern => IsKind(pattern, kind)).Select(pattern => pattern.Name).Order(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Names(string kind) => [.. Everything.Where(pattern => IsKind(pattern, kind)).Select(pattern => pattern.Name).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The pattern of this kind and name (any letter case), or null.</summary>
-    public LibraryPattern? Find(string kind, string name) => patterns.Find(pattern => IsKind(pattern, kind) && IsName(pattern, name));
+    public LibraryPattern? Find(string kind, string name) => Everything.FirstOrDefault(pattern => IsKind(pattern, kind) && IsName(pattern, name));
 
     /// <summary>Saves the pattern (its name and folder are trimmed), replacing a pattern of that kind and name. "" or the sentence that says why not.</summary>
     public string Save(LibraryPattern pattern)
     {
         var trimmed = pattern with { Name = pattern.Name.Trim(), Folder = pattern.Folder.Trim(), Kind = pattern.Kind.Trim() };
         string problem = trimmed.Problem();
-        if (problem.Length == 0 && trimmed.IsBuiltIn)
+        if (problem.Length == 0 && (trimmed.IsBuiltIn || Find(trimmed.Kind, trimmed.Name)?.IsBuiltIn == true))
         {
-            problem = $"The folder {LibraryPattern.BuiltInFolder} belongs to the patterns that come with ScoreShaper.";
+            problem = BuiltInProblem;
         }
 
         if (problem.Length > 0)
@@ -81,7 +89,7 @@ public sealed class PatternLibraryStore
         }
 
         var renamed = pattern with { Name = newName.Trim() };
-        string problem = renamed.Problem();
+        string problem = pattern.IsBuiltIn ? BuiltInProblem : renamed.Problem();
         if (problem.Length == 0 && Find(kind, newName) is { } other && other != pattern)
         {
             problem = $"A pattern called {newName.Trim()} is already saved.";
@@ -106,8 +114,7 @@ public sealed class PatternLibraryStore
         }
 
         var moved = pattern with { Folder = newFolder.Trim() };
-        string problem = moved.Problem();
-        problem = problem.Length == 0 && moved.IsBuiltIn ? $"The folder {LibraryPattern.BuiltInFolder} belongs to the patterns that come with ScoreShaper." : problem;
+        string problem = pattern.IsBuiltIn || moved.IsBuiltIn ? BuiltInProblem : moved.Problem();
         if (problem.Length > 0)
         {
             return problem;
@@ -124,6 +131,11 @@ public sealed class PatternLibraryStore
         if (Find(kind, name) is not { } pattern)
         {
             return $"There is no saved pattern called {name.Trim()}.";
+        }
+
+        if (pattern.IsBuiltIn)
+        {
+            return BuiltInProblem;
         }
 
         patterns.Remove(pattern);

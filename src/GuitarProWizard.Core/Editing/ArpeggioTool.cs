@@ -9,9 +9,9 @@ public static class ArpeggioTool
     /// <summary>The group of the playing-technique tools (arpeggio, strum) in the Tools menus.</summary>
     public const string Group = "Techniques";
 
-    private const string PatternKey = "pattern";
-    private const string SubdivisionKey = "subdivision";
-    private const string CustomKey = "custom";
+    internal const string PatternKey = "pattern";
+    internal const string SubdivisionKey = "subdivision";
+    internal const string CustomKey = "custom";
     private const string DefaultCustom = "1 3 2 3";
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =

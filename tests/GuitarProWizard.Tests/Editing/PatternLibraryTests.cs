@@ -14,12 +14,12 @@ public class PatternLibraryTests
     public void SaveAndLoad_SurviveANewStore_NotesAndSettingsAndFoldersIncluded()
     {
         using var folder = new TempFolder("patternlib");
-        var store = new PatternLibraryStore(folder.Path);
+        var store = new PatternLibraryStore(folder.Path, false);
 
         Assert.Equal("", store.Save(Riff()));
         Assert.Equal("", store.Save(Settings(PatternKinds.Strum, "Folk strum", "Strums")));
 
-        var reopened = new PatternLibraryStore(folder.Path);
+        var reopened = new PatternLibraryStore(folder.Path, false);
         var riff = reopened.Find(PatternKinds.Notes, "RIFF")!;
         Assert.Equal("Riffs", riff.Folder);
         Assert.Equal(3840, riff.Notes!.LengthTicks);
@@ -37,7 +37,7 @@ public class PatternLibraryTests
     public void Save_ReplacesTheSameKindAndName_AndRefusesWhatIsNotGood()
     {
         using var folder = new TempFolder("patternlib");
-        var store = new PatternLibraryStore(folder.Path);
+        var store = new PatternLibraryStore(folder.Path, false);
         store.Save(Riff());
 
         Assert.Equal("", store.Save(Riff("riff", "Other")));
@@ -61,20 +61,20 @@ public class PatternLibraryTests
         using var folder = new TempFolder("patternlib");
         string path = Path.Combine(folder.Path, "pattern-library.json");
         File.WriteAllText(path, "{ not json");
-        Assert.Empty(new PatternLibraryStore(folder.Path).All);
+        Assert.Empty(new PatternLibraryStore(folder.Path, false).All);
 
         File.WriteAllText(path, """{"version":1,"patterns":[{"name":"","folder":"","kind":"strum","settings":{}},{"name":"Ok","folder":"","kind":"strum","settings":{"a":"b"}},null,{"name":"Ok","folder":"X","kind":"strum","settings":{}}]}""");
-        Assert.Equal(["Ok"], new PatternLibraryStore(folder.Path).Names(PatternKinds.Strum));
+        Assert.Equal(["Ok"], new PatternLibraryStore(folder.Path, false).Names(PatternKinds.Strum));
 
         File.WriteAllText(path, """{"version":2,"patterns":[]}""");
-        Assert.Empty(new PatternLibraryStore(folder.Path).All);
+        Assert.Empty(new PatternLibraryStore(folder.Path, false).All);
     }
 
     [Fact]
     public void Search_FindsByNameOrFolder_AndRenameMoveAndDeleteKeepTheOthers()
     {
         using var folder = new TempFolder("patternlib");
-        var store = new PatternLibraryStore(folder.Path);
+        var store = new PatternLibraryStore(folder.Path, false);
         store.Save(Riff("Blues riff", "Riffs"));
         store.Save(Riff("Walk", "Bass"));
         store.Save(Settings(PatternKinds.Strum, "Blues strum", "Strums"));
@@ -90,7 +90,7 @@ public class PatternLibraryTests
         Assert.Equal("", store.Move(PatternKinds.Notes, "Blues riff", ""));
         Assert.Equal("", store.Delete(PatternKinds.Strum, "Blues strum"));
 
-        var reopened = new PatternLibraryStore(folder.Path);
+        var reopened = new PatternLibraryStore(folder.Path, false);
         Assert.Equal(["Blues riff", "Walking bass"], reopened.Names(PatternKinds.Notes));
         Assert.Equal("", reopened.Find(PatternKinds.Notes, "Blues riff")!.Folder);
         Assert.Equal(3840, reopened.Find(PatternKinds.Notes, "Walking bass")!.Notes!.LengthTicks);
@@ -102,7 +102,7 @@ public class PatternLibraryTests
     public void RenameMoveAndDelete_RefuseWhatCannotWork_AndChangeNothing()
     {
         using var folder = new TempFolder("patternlib");
-        var store = new PatternLibraryStore(folder.Path);
+        var store = new PatternLibraryStore(folder.Path, false);
         store.Save(Riff("A"));
         store.Save(Riff("B"));
 
@@ -115,5 +115,28 @@ public class PatternLibraryTests
         Assert.Equal("", store.Rename(PatternKinds.Notes, "A", "a"));
         Assert.Equal(["a", "B"], store.Names(PatternKinds.Notes));
         Assert.Equal(["Riffs"], store.Folders);
+    }
+
+    [Fact]
+    public void BuiltInPatterns_AreListedAndFoundWithTheSavedOnes_ButNeverSavedChangedOrDeleted()
+    {
+        using var folder = new TempFolder("patternlib");
+        var store = new PatternLibraryStore(folder.Path);
+        store.Save(Riff());
+
+        Assert.Contains("Rock beat", store.Names(PatternKinds.Notes));
+        Assert.Contains("Riff", store.Names(PatternKinds.Notes));
+        Assert.Contains(LibraryPattern.BuiltInFolder, store.Folders);
+        Assert.True(store.Find(PatternKinds.Strum, "folk strum")!.IsBuiltIn);
+        Assert.Equal(["Rock beat"], store.Search("rock", PatternKinds.Notes).Select(pattern => pattern.Name));
+        Assert.NotEqual("", store.Rename(PatternKinds.Notes, "Rock beat", "Mine"));
+        Assert.NotEqual("", store.Move(PatternKinds.Notes, "Rock beat", "Mine"));
+        Assert.NotEqual("", store.Delete(PatternKinds.Notes, "Rock beat"));
+        Assert.NotEqual("", store.Save(Riff("rock beat")));
+        Assert.NotEqual("", store.Rename(PatternKinds.Notes, "Riff", "Rock beat"));
+
+        string file = File.ReadAllText(Path.Combine(folder.Path, "pattern-library.json"));
+        Assert.DoesNotContain("Rock beat", file, StringComparison.Ordinal);
+        Assert.Contains("Riff", file, StringComparison.Ordinal);
     }
 }
