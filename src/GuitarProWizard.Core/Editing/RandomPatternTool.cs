@@ -125,7 +125,7 @@ public static class RandomPatternTool
         var source = values.Text(SourceKey) switch { ChordNotes => PitchSource.ChordTones, AnyNotes => PitchSource.AnyNote, _ => PitchSource.Scale };
         var unknown = new List<string>();
         var chords = source == PitchSource.ChordTones
-            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown)
+            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root)
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
@@ -137,7 +137,7 @@ public static class RandomPatternTool
 
     private static string ChordsProblem(string text)
     {
-        var unknown = text.Split([' ', ',', '|', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(word => word != "-" && BarChords.Parse(word) is null);
-        return unknown is null ? "" : $"{unknown} is not a chord: type names such as Am7, F#m or C/E, or - for no chord.";
+        var unknown = text.Split([' ', ',', '|', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(word => word != "-" && BarChords.Parse(word, 0) is null);
+        return unknown is null ? "" : $"{unknown} is not a chord: type names such as Am7, F#m or C/E (or Roman numerals such as vi or V7), or - for no chord.";
     }
 }

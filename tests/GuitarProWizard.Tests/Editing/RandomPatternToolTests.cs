@@ -123,7 +123,7 @@ public class RandomPatternToolTests
 
         Assert.Equal("The density gives no notes: raise it.", RandomPatternTool.Run(screen, Values(("density", "0"))).Message);
         Assert.Equal("The lowest pitch must not be above the highest pitch.", RandomPatternTool.Run(screen, Values(("lowest", "E4"), ("highest", "E2"))).Message);
-        Assert.Equal("Xyz is not a chord: type names such as Am7, F#m or C/E, or - for no chord.", RandomPatternTool.Fields.Single(field => field.Key == "chords").Problem("Am Xyz"));
+        Assert.Equal("Xyz is not a chord: type names such as Am7, F#m or C/E (or Roman numerals such as vi or V7), or - for no chord.", RandomPatternTool.Fields.Single(field => field.Key == "chords").Problem("Am Xyz"));
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal("8 random notes over 2 bars go into the selected bars.", RandomPatternTool.Preview(screen, Values()));

@@ -83,4 +83,35 @@ public class RandomPitchesTests
 
     private static (int Root, string Kind, int? Bass)? Facts(string name) =>
         BarChords.Parse(name) is { } chord ? (chord.Root, chord.Quality.Name, chord.Bass) : null;
+
+    [Fact]
+    public void RomanNumerals_AreChordsInTheSongKey_SmallNumeralsMinor_AndUnknownOnesAreListed()
+    {
+        Assert.Equal([(0, "Major"), (7, "Major"), (9, "Minor"), (5, "Major")], "I V vi IV".Split(' ').Select(word => Facts(word, 0)!.Value));
+        Assert.Equal((7, "Dominant 7"), Facts("V7", 0)!.Value);
+        Assert.Equal((10, "Major"), Facts("bVII", 0)!.Value);
+        Assert.Equal((11, "Diminished"), Facts("vii°", 0)!.Value);
+        Assert.Equal((4, "Minor 7"), Facts("ii7", 2)!.Value);
+        Assert.Equal((7, "Major 7"), Facts("IVmaj7", 2)!.Value);
+        Assert.Null(Facts("VIII", 0));
+        Assert.Null(BarChords.Parse("vi"));
+
+        var score = TestSongs.FromAlphaTex(ChordSong);
+        var unknown = new List<string>();
+        var chords = BarChords.Read(score, score.Tracks[0].Staves[0], 0, 4, "I vi IIII ii", unknown, 0);
+
+        Assert.Equal([0, 9, null, 2], chords.Select(chord => chord?.Root));
+        Assert.Equal(["IIII (bar 3)"], unknown);
+    }
+
+    [Fact]
+    public void CarryForward_GivesABarWithoutAChordTheChordBeforeIt()
+    {
+        var chords = BarChords.CarryForward([null, BarChords.Parse("Am"), null, BarChords.Parse("G"), null]);
+
+        Assert.Equal([null, 9, 9, 7, 7], chords.Select(chord => chord?.Root));
+    }
+
+    private static (int Root, string Kind)? Facts(string name, int keyClass) =>
+        BarChords.Parse(name, keyClass) is { } chord ? (chord.Root, chord.Quality.Name) : null;
 }
