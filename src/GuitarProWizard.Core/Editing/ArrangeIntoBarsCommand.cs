@@ -46,7 +46,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
             insertedBars = insert;
             addedBars = barsNeeded;
-            FillSelectedVoices(score);
+            FillSelectedVoices(score, Items, LastBar + 1, barsNeeded);
         }
 
         var result = base.Apply(score);
@@ -142,12 +142,12 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     }
 
     /// <summary>The added bars get rests in the voices that are arranged, so those voices have bars to lay music into (the other voices stay empty there).</summary>
-    private void FillSelectedVoices(Score score)
+    internal static void FillSelectedVoices(Score score, IReadOnlyList<SelectedItem> items, int firstAddedBar, int addedBars)
     {
-        foreach (var voiceItems in Items.GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Where(group => group.Key.Voice > 0))
+        foreach (var voiceItems in items.GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Where(group => group.Key.Voice > 0))
         {
             var staff = score.Tracks[voiceItems.Key.Track].Staves[voiceItems.Key.Staff];
-            foreach (var bar in Enumerable.Range(LastBar + 1, addedBars).Select(index => staff.Bars[index]))
+            foreach (var bar in Enumerable.Range(firstAddedBar, addedBars).Select(index => staff.Bars[index]))
             {
                 var voice = bar.Voices.ElementAtOrDefault(voiceItems.Key.Voice);
                 if (voice is null || !voice.IsEmpty)
