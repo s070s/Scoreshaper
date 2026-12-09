@@ -43,6 +43,13 @@ public static class InvertTool
         return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scale, outside));
     }
 
+    /// <summary>Retrograde Inversion: inverts the selected notes with the dialog settings, then plays the range backwards, as one undo step.</summary>
+    public static EditResult RunRetrograde(EditorScreen screen, ToolValues values)
+    {
+        var (axis, scale, outside) = Read(screen, values);
+        return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, axis.Value, scale, outside));
+    }
+
     /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {

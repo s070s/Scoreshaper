@@ -169,5 +169,13 @@ public static class EditorTools
         // Retrograde Selection: the selected music is played backwards in time, notes, lengths and rests mirrored; each voice from its first to its last selected beat; bar lines and the range length stay (a beat that would cross a bar line is cut into tied pieces); ties turn round; slides, hammer-ons, pull-offs and bends are dropped and named in the message. One undo step, no dialog.
         .Register(new EditorTool("retrograde", "Retrograde Selection", Melodic.Group,
             Key(EditorAction.Retrograde, "G", true, true, "Play the selected music backwards"),
-            (screen, _) => screen.Apply(new RetrogradeCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new RetrogradeCommand(screen.Selection.Items))))
+        // Retrograde Inversion Selection: Invert Intervals (the same settings) and then Retrograde, in one undo step; a beat with no playable place is skipped and named, as are the dropped effects.
+        .Register(new EditorTool("retrograde-inversion", "Retrograde Inversion", Melodic.Group,
+            Key(EditorAction.RetrogradeInversion, "U", true, true, "Mirror the notes around a pitch and play them backwards"),
+            InvertTool.RunRetrograde)
+        {
+            Fields = InvertTool.Fields,
+            Preview = InvertTool.Preview,
+        });
 }

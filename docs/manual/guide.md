@@ -533,6 +533,7 @@ program uses.
 | `Ctrl+Shift+I` | Mirror the notes around a pitch |
 | `Ctrl+Shift+Y` | Play the selected pitches backwards, rhythm kept |
 | `Ctrl+Shift+G` | Play the selected music backwards |
+| `Ctrl+Shift+U` | Mirror the notes around a pitch and play them backwards |
 
 <!-- keys:end -->
 

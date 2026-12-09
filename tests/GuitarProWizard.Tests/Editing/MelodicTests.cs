@@ -309,5 +309,52 @@ public class MelodicTests
         Assert.Equal(1, screen.History.UndoSteps);
     }
 
+    [Fact]
+    public void RetrogradeInversion_MirrorsThePitchesAndThenPlaysThemBackwards_InOneUndoStep()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 52, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([56, 57, 59, 61], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 45, 47, 48], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_SkipsAndNamesAnUnplayableBeat_AndStillPlaysTheRangeBackwards()
+    {
+        var screen = Open("\\title \"R\" . :4 0.6 10.6 0.6 :8 0.6 0.6 |");
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 44, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
+        Assert.Equal([48, 48, 48, 50, 48], PitchesOfBar(screen, 0));
+        Assert.Equal([Duration.Eighth, Duration.Eighth, Duration.Quarter, Duration.Quarter, Duration.Quarter], LengthsOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_IsInTheToolsMenuWithTheInvertSettingsAndCtrlShiftU()
+    {
+        var screen = Open("\\title \"R\" . :4 8.6 7.6 5.6 3.6 |");
+        SelectBar(screen, 0);
+        var tool = Tool(EditorAction.RetrogradeInversion);
+
+        Assert.Equal(InvertTool.Fields, tool.Fields);
+        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Inversion...").KeyText);
+        Assert.Equal(EditorAction.RetrogradeInversion, EditorKeys.Find("U", true, true)!.Action);
+
+        // The first selected note (C3) is the axis, so the notes mirror upwards from it, then play backwards.
+        Assert.True(tool.Run(screen, ToolValues.Defaults(InvertTool.Fields)).Success);
+        Assert.Equal([53, 51, 49, 48], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
     private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -392,6 +393,49 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         if (count > 0)
         {
             parts.Add($"{count} {(count == 1 ? singular : plural)}");
+        }
+    }
+}
+
+/// <summary>
+/// Retrograde inversion in one step: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>, a beat with no
+/// playable place is skipped and named), then the range is played backwards (<see cref="RetrogradeCommand"/>). When the inversion changes
+/// no pitch it is left out and the range is only played backwards. A refused retrograde undoes the inversion.
+/// </summary>
+public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : IEditCommand
+{
+    private readonly InvertIntervalsCommand invert = new(items, axis, scale, outside);
+    private readonly RetrogradeCommand retrograde = new(items);
+    private bool hasInverted;
+
+    public string Description => "Retrograde inversion";
+
+    public EditResult Apply(Score score)
+    {
+        var inverted = invert.Apply(score);
+        hasInverted = inverted.Success;
+        var played = retrograde.Apply(score);
+        if (!played.Success)
+        {
+            // A refused retrograde changed nothing; only the inversion is put back.
+            if (hasInverted)
+            {
+                invert.Undo(score);
+            }
+
+            return played;
+        }
+
+        string message = string.Join(" ", new[] { inverted.Success ? inverted.Message : "", played.Message }.Where(text => text.Length > 0));
+        return played with { Message = message, ChangedBars = played.ChangedBars.Union(inverted.ChangedBars).Order().ToList() };
+    }
+
+    public void Undo(Score score)
+    {
+        retrograde.Undo(score);
+        if (hasInverted)
+        {
+            invert.Undo(score);
         }
     }
 }
