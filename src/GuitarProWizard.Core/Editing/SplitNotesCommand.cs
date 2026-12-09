@@ -18,14 +18,14 @@ public enum SplitPlace
 
 /// <summary>
 /// Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did,
-/// each on its own beat. The split points are the cursor's beat start (<paramref name="cursorTick"/>, the song position in ticks), every beat of the
+/// each on its own beat (a new attack, or with <paramref name="isTied"/> the pieces after the first tied to the one before, as a tie written by hand). The split points are the cursor's beat start (<paramref name="cursorTick"/>, the song position in ticks), every beat of the
 /// bar, or every point of a grid of <paramref name="stepTicks"/>, counted from the bar start. A note is cut where it crosses a point, never at its
-/// own start or end. A chord is cut whole. Every piece is a new attack with the notes' pitch, string and fret; a piece length that is not one written
-/// note value is written as that value tied to the next (a longer one first). The exact MIDI sound length of a cut note is cleared (its length changed);
+/// own start or end. A chord is cut whole. Every piece has the notes' pitch, string and fret; a piece length that is not one written
+/// note value is written as that value tied to the next (a longer one first), also when the pieces are attacked again. The exact MIDI sound length of a cut note is cleared (its length changed);
 /// velocity, timing offset and pitch-wheel values are copied to every piece. A beat that cannot be cut (a tied note, a tuplet, a grace note, drums, a
 /// length that cannot be written) is skipped and named in the message. Refused: nothing selected and a selection with no note over a split point. Undo puts every beat back.
 /// </summary>
-public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPlace place, int stepTicks, double cursorTick) : IEditCommand
+public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPlace place, int stepTicks, double cursorTick, bool isTied = false) : IEditCommand
 {
     private readonly BeatSplitter splitter = new(1, "note");
 
@@ -79,7 +79,7 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
         return points;
     }
 
-    /// <summary>One slice per piece, every piece a new attack; null when a piece cannot be written (the beat is skipped).</summary>
+    /// <summary>One slice per piece (a new attack each), or one slice with all lengths when tied; null when a piece cannot be written (the beat is skipped).</summary>
     private IReadOnlyList<BeatSlice>? Plan(Beat beat)
     {
         int start = (int)Math.Round(beat.PlaybackStart);
@@ -98,7 +98,8 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
             slices.Add(slice);
         }
 
-        return slices;
+        // One slice with every length: the first sounds, the others are tied to it.
+        return isTied ? [new BeatSlice([.. slices.SelectMany(slice => slice.Lengths)], allNotes, EveryPiece: ClearSoundLength)] : slices;
     }
 
     private static void ClearSoundLength(Beat piece)

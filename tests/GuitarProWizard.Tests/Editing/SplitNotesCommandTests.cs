@@ -83,4 +83,29 @@ public class SplitNotesCommandTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.Equal(5000, NotePerformances.Get(ScoreFacts.AllNotes(score).Single())!.LengthTicks);
     }
+
+    [Fact]
+    public void Tied_ThePiecesAfterTheFirstAreTiedToThePieceBefore_PitchAndTotalLengthStay()
+    {
+        AssertProven(Song("1.6.1 |"), () => new SplitNotesCommand([new SelectedItem(Beat(0, 0), null)], SplitPlace.Beats, 0, 0, true), "1.6.4 -.6.4 -.6.4 -.6.4 |");
+        AssertProven(Song("1.6.2 r.2 |"), () => new SplitNotesCommand([new SelectedItem(Beat(0, 0), null)], SplitPlace.Cursor, 0, Quarter, true), "1.6.4 -.6.4 r.2 |");
+    }
+
+    [Fact]
+    public void Tied_AChordKeepsEveryNoteTiedOnEveryPieceAfterTheFirst_AndUndoRestoresTheSong()
+    {
+        var score = TestSongs.FromAlphaTex(Song("(0.6 2.5).2 r.2 |"));
+        var command = new SplitNotesCommand([new SelectedItem(Beat(0, 0), null)], SplitPlace.Beats, 0, 0, true);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal([false, false], beats[0].Notes.Select(note => note.IsTieDestination));
+        Assert.Equal([true, true], beats[1].Notes.Select(note => note.IsTieDestination));
+        Assert.Equal(beats[0].Notes.Select(note => note.RealValue), beats[1].Notes.Select(note => note.RealValue));
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }
