@@ -22,6 +22,22 @@ public sealed record SelectedItem(BeatPosition Position, int? NoteKey)
 /// <summary>A selection box: every note in these tracks, bars, beats (index in the bar) and strings (alphaTab numbers them from the lowest: 1 = lowest string). All ends included.</summary>
 public sealed record SelectionRectangle(int FirstTrack, int LastTrack, int FirstBar, int LastBar, int FirstBeat, int LastBeat, int FirstString, int LastString);
 
+/// <summary>How a filter result joins the current selection.</summary>
+public enum SelectionCombine
+{
+    /// <summary>The result becomes the selection.</summary>
+    Replace,
+
+    /// <summary>The result joins the selection.</summary>
+    Add,
+
+    /// <summary>The result is taken out of the selection.</summary>
+    Subtract,
+
+    /// <summary>Only what is in both stays.</summary>
+    Intersect,
+}
+
 /// <summary>The one selection that every editor command and the clipboard use.</summary>
 public sealed class Selection
 {
@@ -113,6 +129,36 @@ public sealed class Selection
         }
     }
 
+    /// <summary>
+    /// Joins a filter result (<see cref="NoteFilter.Find"/>) with the selection. Add, Subtract and Intersect compare note by note, so a
+    /// selected whole chord becomes one item per note first (a rest stays one whole-beat item). Nothing found leaves the selection
+    /// as it was: the result is the sentence that says so ("" when the selection was changed).
+    /// </summary>
+    public string Combine(Score score, IReadOnlyList<SelectedItem> found, SelectionCombine mode)
+    {
+        if (found.Count == 0)
+        {
+            return "Nothing matches, so the selection is unchanged.";
+        }
+
+        var foundItems = Atoms(score, found);
+        var current = Atoms(score, items);
+        var combined = mode switch
+        {
+            SelectionCombine.Add => current.Union(foundItems),
+            SelectionCombine.Subtract => current.Except(foundItems),
+            SelectionCombine.Intersect => current.Intersect(foundItems),
+            _ => foundItems,
+        };
+
+        var anchor = Anchor;
+        items.Clear();
+        items.AddRange(combined);
+        bool anchorKept = anchor is not null && items.Any(item => item.Position == anchor);
+        Anchor = anchorKept ? anchor : items.Select(item => item.Position).FirstOrDefault();
+        return "";
+    }
+
     /// <summary>Whole bars (every beat of every voice and staff) in the given tracks; tracks and bars are 0-based, ends included.</summary>
     public void SelectBars(Score score, int firstTrack, int lastTrack, int firstBar, int lastBar)
     {
@@ -166,6 +212,21 @@ public sealed class Selection
         {
             Anchor = null;
         }
+    }
+
+    /// <summary>The items note by note: a whole beat with notes becomes one item per note; a rest or note item stays; items no longer in the song are dropped.</summary>
+    private static List<SelectedItem> Atoms(Score score, IEnumerable<SelectedItem> source)
+    {
+        var atoms = new List<SelectedItem>();
+        foreach (var item in source.Where(item => Exists(score, item)))
+        {
+            var beat = Find(score, item.Position)!;
+            bool splitIntoNotes = item.IsWholeBeat && beat.Notes.Count > 0;
+            var parts = splitIntoNotes ? beat.Notes.Select(note => new SelectedItem(item.Position, NoteKey(note))) : [item];
+            atoms.AddRange(parts.Where(part => !atoms.Contains(part)));
+        }
+
+        return atoms;
     }
 
     private void Add(SelectedItem item)

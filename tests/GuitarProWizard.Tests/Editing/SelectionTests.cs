@@ -179,4 +179,94 @@ public class SelectionTests
         Assert.DoesNotContain(selection.Items, item => item.NoteKey is not null);
         Assert.Equal<int>([0, 1, 2], Beats(selection));
     }
+
+    private static SelectedItem NoteItem(Score score, int track, int bar, int beat, int noteIndex) =>
+        new(BeatPosition.Of(BeatAt(score, track, bar, beat)), (int)BeatAt(score, track, bar, beat).Notes[noteIndex].String);
+
+    private static SelectedItem RestItem(Score score, int bar, int beat) => new(BeatPosition.Of(BeatAt(score, 0, bar, beat)), null);
+
+    private static Selection BarZeroSelected(Score score)
+    {
+        var selection = new Selection();
+        selection.SelectBars(score, 0, 0, 0, 0);
+        return selection;
+    }
+
+    [Fact]
+    public void Combine_ReplaceMakesTheResultTheSelection()
+    {
+        var score = Song();
+        var selection = BarZeroSelected(score);
+        var found = new[] { NoteItem(score, 0, 1, 2, 0), NoteItem(score, 1, 0, 0, 0) };
+
+        string message = selection.Combine(score, found, SelectionCombine.Replace);
+
+        Assert.Equal("", message);
+        Assert.Equal(found, selection.Items);
+    }
+
+    [Fact]
+    public void Combine_AddJoinsNoteByNote_AndKeepsNothingTwice()
+    {
+        var score = Song();
+        var selection = new Selection();
+        selection.SelectBeat(BeatAt(score, 0, 0, 0));
+        var chordLow = NoteItem(score, 0, 0, 0, 0);
+        var single = NoteItem(score, 0, 0, 1, 0);
+
+        selection.Combine(score, [chordLow, single], SelectionCombine.Add);
+
+        // The whole chord became its two notes; the note found inside it is not there twice.
+        Assert.Equal(3, selection.Items.Count);
+        Assert.All(selection.Items, item => Assert.False(item.IsWholeBeat));
+        Assert.Contains(single, selection.Items);
+        Assert.Equal(2, selection.Items.Count(item => item.Position.Beat == 0));
+    }
+
+    [Fact]
+    public void Combine_SubtractTakesNotesOutOfAChordAndARestOutOfTheSelection()
+    {
+        var score = Song();
+        var selection = BarZeroSelected(score);
+        var chordLow = NoteItem(score, 0, 0, 0, 0);
+
+        selection.Combine(score, [chordLow, RestItem(score, 0, 2)], SelectionCombine.Subtract);
+
+        Assert.Equal(3, selection.Items.Count);
+        Assert.DoesNotContain(chordLow, selection.Items);
+        Assert.DoesNotContain(selection.Items, item => item.Position.Beat == 2);
+        Assert.Equal(2, selection.Items.Count(item => item.Position.Beat != 0));
+
+        var result = new TransposeSelectionCommand(selection.Items.ToList(), 1).Apply(score);
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Fact]
+    public void Combine_IntersectKeepsOnlyWhatIsInBoth()
+    {
+        var score = Song();
+        var selection = BarZeroSelected(score);
+        var chordLow = NoteItem(score, 0, 0, 0, 0);
+
+        selection.Combine(score, [chordLow, NoteItem(score, 0, 1, 2, 0)], SelectionCombine.Intersect);
+
+        Assert.Equal([chordLow], selection.Items);
+    }
+
+    [Theory]
+    [InlineData(SelectionCombine.Replace)]
+    [InlineData(SelectionCombine.Add)]
+    [InlineData(SelectionCombine.Subtract)]
+    [InlineData(SelectionCombine.Intersect)]
+    public void Combine_NothingFoundLeavesTheSelectionAndSaysSo(SelectionCombine mode)
+    {
+        var score = Song();
+        var selection = BarZeroSelected(score);
+        var before = selection.Items.ToList();
+
+        string message = selection.Combine(score, [], mode);
+
+        Assert.Contains("unchanged", message);
+        Assert.Equal(before, selection.Items);
+    }
 }
