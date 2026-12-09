@@ -543,6 +543,8 @@ program uses.
 | `Ctrl+Shift+7` | Squeeze or widen the range of the velocities |
 | `Ctrl+Shift+8` | Make velocity and timing slightly random |
 | `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
+| `Ctrl+Shift+F2` | Turn the selected chords into arpeggios |
+| `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
 | `Ctrl+Shift+0` | Move the notes onto a grid |
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |

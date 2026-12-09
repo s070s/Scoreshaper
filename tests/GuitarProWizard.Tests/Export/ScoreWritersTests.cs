@@ -158,4 +158,37 @@ public sealed class ScoreWritersTests : IDisposable
         Assert.Equal(written, File.ReadAllBytes(dragged!));
         Assert.Equal(25, NotesOf(File.ReadAllBytes(dragged!))[ValuedBeat].Time - Quarter);
     }
+
+    private const string StrumSong = "\\title \"T\" . :4 (0.6 2.5 2.4).4 3.6 5.6 7.6 |";
+    private const int StaggerSpeed = 120;
+
+    /// <summary>The MIDI note starts of the chord (the first beat) with the strum applied, as pitch and tick.</summary>
+    private static List<(int Pitch, long Time)> ChordStarts(StrumSettings strum)
+    {
+        var score = TestSongs.FromAlphaTex(StrumSong);
+        Assert.True(new StrumCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], strum).Apply(score).Success);
+        return [.. NotesOf(MidiWriter.ToBytes(score)).Where(note => note.Time < Quarter).Select(note => ((int)note.NoteNumber, note.Time))];
+    }
+
+    [Theory]
+    [InlineData("4 6 5", StrumDirection.Down, new[] { 52, 40, 47 })]
+    [InlineData("6 5 4", StrumDirection.Up, new[] { 52, 47, 40 })]
+    public void StringOrder_SpreadsTheNotesEvenlyOverTheStrumTime(string order, StrumDirection direction, int[] pitchesInOrder)
+    {
+        var starts = ChordStarts(new StrumSettings(direction, StaggerSpeed, LetRingChoice.Leave, "", order)).OrderBy(start => start.Time).ToList();
+
+        Assert.Equal(pitchesInOrder, starts.Select(start => start.Pitch));
+        Assert.Equal([0, StaggerSpeed / 2, StaggerSpeed], starts.Select(start => start.Time));
+    }
+
+    [Fact]
+    public void Brush_StartsTheNotesOfTheChordOneAfterTheOther_LowestFirstForADownstroke()
+    {
+        var down = ChordStarts(new StrumSettings(StrumDirection.Down, StaggerSpeed, LetRingChoice.Leave)).OrderBy(start => start.Time).ToList();
+        var up = ChordStarts(new StrumSettings(StrumDirection.Up, StaggerSpeed, LetRingChoice.Leave)).OrderBy(start => start.Time).ToList();
+
+        Assert.Equal([40, 47, 52], down.Select(start => start.Pitch));
+        Assert.Equal([52, 47, 40], up.Select(start => start.Pitch));
+        Assert.Equal([0, StaggerSpeed / 2, StaggerSpeed], down.Select(start => start.Time));
+    }
 }

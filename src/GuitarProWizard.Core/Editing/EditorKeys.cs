@@ -98,6 +98,8 @@ public enum EditorAction
     CompressVelocity,
     Humanize,
     Randomize,
+    Arpeggio,
+    Strum,
     Quantize,
     Swing,
     Displace,

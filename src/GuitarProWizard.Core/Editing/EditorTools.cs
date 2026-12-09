@@ -250,6 +250,22 @@ public static class EditorTools
             Fields = RandomizeTool.Fields,
             Preview = RandomizeTool.Preview,
         })
+        // Chord to Arpeggio: each selected chord becomes one note after the other (up, down, up-down, down-up, random from a seed or a custom order) in the chosen note length, filling exactly the chord's length; a beat that is not a chord is left, one that cannot take it is skipped and listed. One undo step.
+        .Register(new EditorTool("arpeggio", "Chord to Arpeggio", ArpeggioTool.Group,
+            Key(EditorAction.Arpeggio, "F2", true, true, "Turn the selected chords into arpeggios"),
+            ArpeggioTool.Run)
+        {
+            Fields = ArpeggioTool.Fields,
+            Preview = ArpeggioTool.Preview,
+        })
+        // Chord to Strum: an upstroke or downstroke brush with a speed (Guitar Pro's brush), or none, Let Ring on or off, a strum rhythm (D-DU-UDU) written as repeated chords that fill the chord's length, and the order of the strings within a strum (exact MIDI timing offsets, dropped with one warning in a Guitar Pro save); a beat that is not a chord is left, one that cannot take the rhythm is skipped and listed. One undo step.
+        .Register(new EditorTool("strum", "Chord to Strum", ArpeggioTool.Group,
+            Key(EditorAction.Strum, "F3", true, true, "Strum the selected chords: brush, rhythm, string order"),
+            StrumTool.Run)
+        {
+            Fields = StrumTool.Fields,
+            Preview = StrumTool.Preview,
+        })
         // Quantize: the sound of each selected note moves toward the nearest point of a grid (1/4 to 1/64, also triplets) by a strength of 0-100 percent, as the note's MIDI timing offset (so 100 percent clears the offset of a note on the grid); optionally the note ends too (as MIDI sound length) and written notes that sit off the grid (moved onto it in the notation, bar length kept; a beat that cannot be written is left and listed). Exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
         .Register(new EditorTool("quantize", "Quantize", QuantizeTool.Group,
             Key(EditorAction.Quantize, "0", true, true, "Move the notes onto a grid"),
