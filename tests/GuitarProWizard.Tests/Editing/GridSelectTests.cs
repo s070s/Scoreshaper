@@ -231,4 +231,82 @@ public class GridSelectTests
         Assert.Equal(["0:0", "0:4", "1:0", "1:4"], Describe(screen, screen.Selection.Items));
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    private static string[] FoundOffset(EditorScreen screen, GridUnit unit, int every, int first, int offsetTicks) =>
+        Describe(screen, GridSelect.FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, unit, NoteFilterTarget.Notes, every, first, offsetTicks));
+
+    [Fact]
+    public void Offset_SkipsTheLeadingPoints_ThenCountsOddEvenAndEveryNthFromTheFirstOneLeft()
+    {
+        var screen = Open(TwoBars);
+
+        // An offset of two eighths (960 ticks) leaves frets 2-7 of bar 0 and all of bar 1: odd = 2, 4, 6 then 0, 2, 4, 6; even = 3, 5, 7 then 1, 3, 5, 7; every 3rd = 2, 5, then 0 ... counted on.
+        Assert.Equal(["0:2", "0:4", "0:6", "1:0", "1:2", "1:4", "1:6"], FoundOffset(screen, GridUnit.Eighth, 2, 0, 960));
+        Assert.Equal(["0:3", "0:5", "0:7", "1:1", "1:3", "1:5", "1:7"], FoundOffset(screen, GridUnit.Eighth, 2, 1, 960));
+        Assert.Equal(["0:2", "0:5", "1:0", "1:3", "1:6"], FoundOffset(screen, GridUnit.Eighth, 3, 0, 960));
+
+        // No offset is the same as Select Alternating.
+        Assert.Equal(FoundEvery(screen, GridUnit.Eighth, 3), FoundOffset(screen, GridUnit.Eighth, 3, 0, 0));
+    }
+
+    [Fact]
+    public void Offset_IsMeasuredFromTheSelectionStart()
+    {
+        var screen = Open(TwoBars);
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectRange(bars[0].Voices[0].Beats[3], bars[1].Voices[0].Beats[1]);
+
+        // The selection starts at fret 3 of bar 0; one beat (a quarter, 960 ticks) later is fret 5, so the points left are 5, 6, 7, then 0, 1 of bar 1 and the odd ones are 5, 7 and 1.
+        Assert.Equal(["0:5", "0:7", "1:1"], FoundOffset(screen, GridUnit.Eighth, 2, 0, 960));
+    }
+
+    [Fact]
+    public void OffsetRun_RefusesAnOffsetLongerThanTheSelection_AndKeepsTheSelection()
+    {
+        var screen = Open(TwoBars);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        // The selection is one 4/4 bar (3840 ticks): an offset of one bar leaves no point.
+        string message = GridSelect.RunEvery(screen.Score, screen.Selection, 0, GridUnit.Eighth, NoteFilterTarget.Notes, 2, 0, 3840);
+        Assert.Contains("longer than the selection", message);
+        Assert.Equal(8, screen.Selection.Items.Count);
+
+        // One eighth less still leaves the last point.
+        Assert.Equal("", GridSelect.RunEvery(screen.Score, screen.Selection, 0, GridUnit.Eighth, NoteFilterTarget.Notes, 2, 0, 3360));
+        Assert.Equal(["0:7"], Describe(screen, screen.Selection.Items));
+    }
+
+    [Fact]
+    public void SelectWithOffsetTool_OffsetCountsStepsBeatsOrASubdivision_AndHasMenuLinesAndCtrlShiftK()
+    {
+        using var folder = new TempFolder("gridoffset");
+        var screen = Open(TwoBars);
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectWithOffset)!;
+        var defaults = ToolValues.Defaults(tool.Fields).With("grid", "Eighth");
+
+        Assert.All(GridSelect.OffsetFields, field => Assert.Equal("", field.Problem(field.Default)));
+
+        // Default: Odd, offset 1 grid step (an eighth) leaves 15 points, odd = 8.
+        Assert.Equal("8 notes match.", tool.Preview!(screen, defaults));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("pattern", "Even")));
+
+        // 2 beats (quarters) = 4 eighths leaves 12 points; Every Nth 4 = points 0, 4, 8 = 3. 3 sixteenths = 720 ticks leaves the points from 960: 14 points, odd = 7.
+        Assert.Equal("3 notes match.", tool.Preview!(screen, defaults.With("pattern", "Every Nth").With("every", "4").With("offset", "2").With("offsetBy", "Beats")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("offset", "3").With("offsetBy", "Sixteenths")));
+
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("offset", "15").With("grid", "Eighth"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select with Offset...");
+        var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
+            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with Offset...");
+
+        Assert.Equal("Ctrl+Shift+K", barLine.KeyText);
+        Assert.Equal(EditorAction.SelectWithOffset, EditorKeys.Find("K", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+K", line.Shortcut);
+
+        // 15 eighths from the song start leaves only the last point (odd = it).
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["1:7"], Describe(screen, screen.Selection.Items));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

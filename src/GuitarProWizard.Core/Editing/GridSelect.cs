@@ -77,15 +77,17 @@ public static class GridSelect
     /// <summary>
     /// Select Alternating: every <paramref name="every"/>th grid point of the selection, the first one (the first point inside the selection) included. Unlike Odd/Even the
     /// points are counted from the start of the selection, not of each bar, one count per track, staff and voice; the notes of a chord share one point. Only the picked kind is counted (notes among notes, rests among rests).
+    /// With an offset, the points that start before the selection start plus <paramref name="offsetTicks"/> are left out first, and the count starts at the first point left;
+    /// <paramref name="first"/> is which point of every group counts (0 = the first, 1 = the second ...).
     /// </summary>
-    public static IReadOnlyList<SelectedItem> FindEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every)
+    public static IReadOnlyList<SelectedItem> FindEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every, int first = 0, int offsetTicks = 0)
     {
         var picked = new List<SelectedItem>();
-        var groups = Points(score, selection, activeTrack, unit, target, 1, 0).GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice));
+        var groups = PointsFrom(score, selection, activeTrack, unit, target, offsetTicks).GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice));
         foreach (var group in groups)
         {
             var beats = group.OrderBy(item => item.Position.Bar).ThenBy(item => item.Position.Beat).GroupBy(item => (item.Position.Bar, item.Position.Beat)).ToList();
-            for (int index = 0; index < beats.Count; index += every)
+            for (int index = first; index < beats.Count; index += every)
             {
                 picked.AddRange(beats[index]);
             }
@@ -97,10 +99,96 @@ public static class GridSelect
     }
 
     /// <summary>Selects every Nth point in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
-    public static string RunEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every) =>
-        every < 1
-            ? "Every needs a number from 1 up."
-            : selection.CombineByMode(score, FindEvery(score, selection, activeTrack, unit, target, every));
+    public static string RunEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every, int first = 0, int offsetTicks = 0)
+    {
+        if (every < 1)
+        {
+            return "Every needs a number from 1 up.";
+        }
+
+        bool offsetTooLong = offsetTicks > 0 && PointsFrom(score, selection, activeTrack, unit, target, offsetTicks).Count == 0
+            && Points(score, selection, activeTrack, unit, target, 1, 0).Count > 0;
+        return offsetTooLong
+            ? "The offset is longer than the selection, so no point is left. Use a shorter offset."
+            : selection.CombineByMode(score, FindEvery(score, selection, activeTrack, unit, target, every, first, offsetTicks));
+    }
+
+    /// <summary>Every grid point of the range that starts at or after the selection start plus <paramref name="offsetTicks"/> (the song start with nothing selected).</summary>
+    private static List<SelectedItem> PointsFrom(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int offsetTicks)
+    {
+        var points = Points(score, selection, activeTrack, unit, target, 1, 0);
+        if (offsetTicks <= 0)
+        {
+            return points;
+        }
+
+        double rangeStart = selection.IsEmpty ? 0 : selection.Items.Min(item => Selection.Find(score, item.Position)?.AbsoluteDisplayStart ?? 0);
+        double firstTick = rangeStart + offsetTicks - GridToleranceTicks;
+        return points.Where(item => (Selection.Find(score, item.Position)?.AbsoluteDisplayStart ?? 0) >= firstTick).ToList();
+    }
+
+    private const double GridToleranceTicks = 0.5;
+
+    private const string EveryNthChoice = "Every Nth";
+    private const string GridStepsChoice = "Grid steps";
+    private const string BeatsChoice = "Beats";
+    private const string EighthsChoice = "Eighths";
+    private const string SixteenthsChoice = "Sixteenths";
+    private const string EighthTripletsChoice = "Eighth triplets";
+    private const string SixteenthTripletsChoice = "Sixteenth triplets";
+    private const int LargestOffset = 64;
+
+    /// <summary>The settings of the Select with Offset dialog.</summary>
+    public static IReadOnlyList<ToolField> OffsetFields { get; } =
+    [
+        ToolField.Choice("pattern", "Pick", OddChoice, OddChoice, EvenChoice, EveryNthChoice),
+        ToolField.Number("every", "Every", 2, 1, LargestEvery),
+        ToolField.Number("offset", "Offset", 1, 0, LargestOffset),
+        ToolField.Choice("offsetBy", "Offset in", GridStepsChoice, GridStepsChoice, BeatsChoice, EighthsChoice, SixteenthsChoice, EighthTripletsChoice, SixteenthTripletsChoice),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+    ];
+
+    /// <summary>The offset of the dialog in ticks: the number times the length of the chosen step, with beats and grid steps of the first bar of the range (a bar's beat is its time signature's note value).</summary>
+    private static int OffsetTicksOf(Score score, Selection selection, ToolValues values)
+    {
+        int firstBar = selection.IsEmpty ? 0 : selection.Items.Min(item => item.Position.Bar);
+        int denominator = (int)score.MasterBars[firstBar].TimeSignatureDenominator;
+        int length = values.Text("offsetBy") switch
+        {
+            BeatsChoice => TicksOf(GridUnit.Beat, denominator),
+            EighthsChoice => EighthTicks,
+            SixteenthsChoice => SixteenthTicks,
+            EighthTripletsChoice => EighthTripletTicks,
+            SixteenthTripletsChoice => SixteenthTripletTicks,
+            _ => TicksOf(UnitOf(values), denominator),
+        };
+        return values.Int("offset") * length;
+    }
+
+    /// <summary>The picks of the dialog: Odd = 1st, 3rd ..., Even = 2nd, 4th ..., Every Nth = 1st, then every Nth, all counted from the first point after the offset.</summary>
+    private static (int Every, int First) PatternOf(ToolValues values) => values.Text("pattern") switch
+    {
+        EvenChoice => (2, 1),
+        EveryNthChoice => (Math.Max(1, values.Int("every")), 0),
+        _ => (2, 0),
+    };
+
+    /// <summary>Runs the Select with Offset tool: "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunOffset(EditorScreen screen, ToolValues values)
+    {
+        var (every, first) = PatternOf(values);
+        return RunEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), TargetOf(values), every, first, OffsetTicksOf(screen.Score, screen.Selection, values));
+    }
+
+    /// <summary>The sentence under the settings of Select with Offset.</summary>
+    public static string PreviewOffset(EditorScreen screen, ToolValues values)
+    {
+        var target = TargetOf(values);
+        var (every, first) = PatternOf(values);
+        int count = FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, every, first, OffsetTicksOf(screen.Score, screen.Selection, values)).Count;
+        return CountSentence(count, target);
+    }
 
     private const int LargestEvery = 64;
 

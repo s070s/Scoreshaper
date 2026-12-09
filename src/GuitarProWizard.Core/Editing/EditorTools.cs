@@ -108,5 +108,18 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = GridSelect.AlternatingFields,
             Preview = GridSelect.PreviewAlternating,
+        })
+        // Select with Offset: Odd, Even or Every Nth point of a grid, starting after an offset (a number of grid steps, beats or one subdivision length) from the start of the selection; an offset longer than the selection is refused. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-with-offset", "Select with Offset", "Selection",
+            Key(EditorAction.SelectWithOffset, "K", true, true, "Select odd, even or every Nth beat after an offset"),
+            (screen, values) =>
+            {
+                string message = GridSelect.RunOffset(screen, values);
+                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
+            })
+        {
+            Needs = ToolNeeds.Song,
+            Fields = GridSelect.OffsetFields,
+            Preview = GridSelect.PreviewOffset,
         });
 }
