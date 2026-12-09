@@ -40,8 +40,8 @@ public sealed class TuningWindowState
     /// <summary>The plain name of the tuning as set now ("Drop D", or its notes when it has no name).</summary>
     public string TuningName => Tunings.NameOf(pitches, isBass);
 
-    /// <summary>The named tunings for this number of strings (names only), for the drop-down.</summary>
-    public IReadOnlyList<string> NamedTunings => Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name).ToList();
+    /// <summary>The named tunings for this number of strings (names only), for the drop-down: the built-in ones, then the person's saved ones (<see cref="TuningTool.Store"/>).</summary>
+    public IReadOnlyList<string> NamedTunings => [.. Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name), .. SavedNames()];
 
     /// <summary>The string's number as Guitar Pro shows it: the highest string is 1. <paramref name="index"/> counts from the lowest string (0).</summary>
     public int StringNumber(int index) => StringCount - index;
@@ -126,19 +126,23 @@ public sealed class TuningWindowState
     /// <summary>The pitch of each string now, lowest first.</summary>
     public IReadOnlyList<int> Pitches => pitches;
 
-    /// <summary>Takes all strings from the named tuning; false when there is no such name for this track.</summary>
+    /// <summary>Takes all strings from the named tuning (built in or saved); false when there is no such name for this track's number of strings.</summary>
     public bool ChooseNamed(string name)
     {
-        var found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name);
-        if (found.LowToHigh is null)
+        int[]? found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name).LowToHigh;
+        found ??= SavedNames().Contains(name) ? TuningTool.Store.Find(name) : null;
+        if (found is null)
         {
             return false;
         }
 
         pitches.Clear();
-        pitches.AddRange(found.LowToHigh);
+        pitches.AddRange(found);
         return true;
     }
+
+    /// <summary>The saved tunings that have this track's number of strings.</summary>
+    private IEnumerable<string> SavedNames() => TuningTool.Store.Names.Where(name => TuningTool.Store.Find(name)?.Length == StringCount);
 
     /// <summary>The one-note MIDI for hearing a string as it sounds with the capo on it, on the track's own instrument; null when the string is not a MIDI key.</summary>
     public byte[]? HearMidi(int index) => EditorPlayback.PreviewPitchMidi(track, TuningPitches.Hear(pitches, capo)[index]);

@@ -41,6 +41,22 @@ public class TuningWindowStateTests
     }
 
     [Fact]
+    public void SavedTunings_ListAfterTheBuiltInOnesForThisStringCount_AndChooseNamedTakesThem()
+    {
+        using var folder = new TempFolder("tuningwindow");
+        TuningTool.Store = new TuningStore(folder.Path);
+        Assert.Equal("", TuningTool.Store.Save("Low C", [36, 43, 48, 53, 57, 62]));
+        Assert.Equal("", TuningTool.Store.Save("Seven", [31, 36, 41, 46, 51, 55, 60]));
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.Equal("Low C", state.NamedTunings[^1]);
+        Assert.DoesNotContain("Seven", state.NamedTunings);
+        Assert.True(state.ChooseNamed("Low C"));
+        Assert.Equal(("C2", "D4"), (state.NoteName(0), state.NoteName(5)));
+        Assert.False(state.ChooseNamed("Seven"));
+    }
+
+    [Fact]
     public void SetString_TakesANoteName_AndRefusesAnythingElse()
     {
         var state = new TuningWindowState(Open(Song).Score, 0);

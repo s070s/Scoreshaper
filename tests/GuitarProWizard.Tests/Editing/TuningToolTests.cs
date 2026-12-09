@@ -124,4 +124,29 @@ public sealed class TuningToolTests : IDisposable
         Assert.Empty(TuningTool.Store.Names);
         Assert.Equal("There is no saved tuning called Low C.", TuningTool.Run(screen, Saved("Load the saved tuning", "Low C")).Message);
     }
+
+    [Fact]
+    public void Tool_IsInTheInstrumentMenusWithCtrlF7_OkChangesTheTuningAndCancelChangesNothing()
+    {
+        var screen = Open(Song);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("tuning", "D2 A2 D3 G3 B3 E4"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Tuning...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Instrument").Children!.Single(item => item.Label == "Tuning...");
+
+        Assert.Equal("Ctrl+F7", barLine.KeyText);
+        Assert.Equal(EditorAction.Tuning, EditorKeys.Find("F7", true, false)!.Action);
+        Assert.Equal("Ctrl+F7", line.Shortcut);
+        Assert.True(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true)));
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(EditorTools.Registry.ForAction(EditorAction.Tuning)!, screen).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([38, 45, 50, 55, 59, 64], Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }

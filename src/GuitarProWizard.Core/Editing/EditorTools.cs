@@ -402,5 +402,14 @@ public static class EditorTools
         {
             Fields = ProgressionTool.Fields,
             Preview = ProgressionTool.Preview,
+        })
+        // Tuning: the number of strings (3-10) and the pitch of each string of the cursor's track, or a saved tuning; the notes keep their sound (frets and strings move) or their frets; notes that fit no string are listed and nothing is written; saved tunings are saved, renamed and deleted beside the built-in ones. One undo step.
+        .Register(new EditorTool("tuning", "Tuning", TuningTool.Group,
+            Key(EditorAction.Tuning, "F7", true, false, "Change the strings and tuning of the track"),
+            TuningTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TuningTool.Fields,
+            Preview = TuningTool.Preview,
         });
 }

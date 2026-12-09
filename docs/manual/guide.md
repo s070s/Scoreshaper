@@ -562,6 +562,7 @@ program uses.
 | `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
 | `Ctrl+F3` | Write two lines against each other with tuplets |
 | `Ctrl+F5` | Write a chord progression from Roman numerals |
+| `Ctrl+F7` | Change the strings and tuning of the track |
 
 <!-- keys:end -->
 
