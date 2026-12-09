@@ -189,5 +189,13 @@ public static class EditorTools
         {
             Fields = RampVelocityTool.Fields,
             Preview = RampVelocityTool.Preview,
+        })
+        // Compress/Expand Velocity: the selected velocities are squeezed (ratio below 100 percent) or widened (above) around the average of the selection or a chosen velocity, kept to 1-127; exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("compress-velocity", "Compress/Expand Velocity", VelocityNotes.Group,
+            Key(EditorAction.CompressVelocity, "7", true, true, "Squeeze or widen the range of the velocities"),
+            CompressVelocityTool.Run)
+        {
+            Fields = CompressVelocityTool.Fields,
+            Preview = CompressVelocityTool.Preview,
         });
 }

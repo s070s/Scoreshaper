@@ -150,4 +150,44 @@ public class VelocityToolTests
         Assert.Equal([40, 63, 87, 110], VelocityTestSong.Velocities(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void CompressVelocity_DialogDefaultsAreGood_AndBothCentresRunAsOneUndoStep()
+    {
+        var screen = OpenWithVelocities();
+        var tool = Tool(EditorAction.CompressVelocity);
+        Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var average = ToolValues.Defaults(tool.Fields);
+        var chosen = average.With("centre", "Chosen velocity").With("ratio", "200");
+
+        Assert.Equal("4 notes are compressed to 50 percent around their average.", tool.Preview!(screen, average));
+        Assert.Equal("4 notes are expanded to 200 percent around velocity 64.", tool.Preview!(screen, chosen));
+
+        Assert.True(tool.Run(screen, average).Success);
+        Assert.Equal([48, 70, 88, 98], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.True(tool.Run(screen, chosen).Success);
+        Assert.Equal([1, 64, 127, 127], VelocityTestSong.Velocities(screen.Score));
+    }
+
+    [Fact]
+    public void CompressVelocity_IsInTheToolsMenuAndTheRightClickWithCtrlShift7_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("velocitytool");
+        var screen = OpenWithVelocities();
+        var (barLine, line) = Lines(screen, "Compress/Expand Velocity...", folder.Path);
+
+        Assert.Equal("Ctrl+Shift+7", barLine.KeyText);
+        Assert.Equal("Ctrl+Shift+7", line.Shortcut);
+        Assert.Equal(EditorAction.CompressVelocity, EditorKeys.Find("D7", true, true)!.Action);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(EditorAction.CompressVelocity), screen).Success);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([48, 70, 88, 98], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }
