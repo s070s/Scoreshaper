@@ -287,5 +287,27 @@ public class MelodicTests
         Assert.Equal([43, 48, 47, 45], PitchesOfBar(screen, 0));
     }
 
+    [Fact]
+    public void Retrograde_IsInTheToolsMenuAndTheRightClickWithCtrlShiftG_AndRunsAsOneUndoStep()
+    {
+        using var folder = new TempFolder("retrograde");
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Selection");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Retrograde Selection");
+
+        Assert.Equal("Ctrl+Shift+G", barLine.KeyText);
+        Assert.Equal(EditorAction.Retrograde, EditorKeys.Find("G", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+G", line.Shortcut);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([48, 47, 45, 43], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
     private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }

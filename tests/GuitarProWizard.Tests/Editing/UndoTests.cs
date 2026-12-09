@@ -59,6 +59,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new TransposeNotesCommand([new SelectedItem(Beat(0, 0), null)], 2)),
         OnThreeTracks(() => new InvertIntervalsCommand([new SelectedItem(Beat(0, 0), null)], LowE + 12, null, OutsideDirection.Up)),
         OnThreeTracks(() => new ReversePitchesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)])),
+        OnThreeTracks(() => new RetrogradeCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 3), null)])),
         OnThreeTracks(() => new RemapPitchesCommand([new SelectedItem(Beat(0, 0), null)], Remap("E2>F2"))),
         OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6.4{d} 2.6.8 3.6.4 0.6.4 |"), () => new DotCommand(At(0), 0)),

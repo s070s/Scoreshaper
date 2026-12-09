@@ -165,5 +165,9 @@ public static class EditorTools
         // Reverse Pitch Only: the selected pitches are written in the reverse order onto the rhythm that stays (a chord moves as one unit); a beat with no playable place is skipped and named in the message. One undo step, no dialog.
         .Register(new EditorTool("reverse-pitch-only", "Reverse Pitch Only", Melodic.Group,
             Key(EditorAction.ReversePitchOnly, "Y", true, true, "Play the selected pitches backwards, rhythm kept"),
-            (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))))
+        // Retrograde Selection: the selected music is played backwards in time, notes, lengths and rests mirrored; each voice from its first to its last selected beat; bar lines and the range length stay (a beat that would cross a bar line is cut into tied pieces); ties turn round; slides, hammer-ons, pull-offs and bends are dropped and named in the message. One undo step, no dialog.
+        .Register(new EditorTool("retrograde", "Retrograde Selection", Melodic.Group,
+            Key(EditorAction.Retrograde, "G", true, true, "Play the selected music backwards"),
+            (screen, _) => screen.Apply(new RetrogradeCommand(screen.Selection.Items))));
 }
