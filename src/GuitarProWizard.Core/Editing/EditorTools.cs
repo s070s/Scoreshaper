@@ -249,5 +249,13 @@ public static class EditorTools
         {
             Fields = RandomizeTool.Fields,
             Preview = RandomizeTool.Preview,
+        })
+        // Chord to Arpeggio: each selected chord becomes one note after the other (up, down, up-down, down-up, random from a seed or a custom order) in the chosen note length, filling exactly the chord's length; a beat that is not a chord is left, one that cannot take it is skipped and listed. One undo step.
+        .Register(new EditorTool("arpeggio", "Chord to Arpeggio", ArpeggioTool.Group,
+            Key(EditorAction.Arpeggio, "F2", true, true, "Turn the selected chords into arpeggios"),
+            ArpeggioTool.Run)
+        {
+            Fields = ArpeggioTool.Fields,
+            Preview = ArpeggioTool.Preview,
         });
 }

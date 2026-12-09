@@ -1,0 +1,82 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Chord to Arpeggio tool: each selected chord becomes an arpeggio of one subdivision per note, in a pattern, that fills
+/// exactly the chord's length (<see cref="ArpeggioCommand"/>). The seed makes a Random pattern repeatable; the dialog's Roll button picks a new one.
+/// </summary>
+public static class ArpeggioTool
+{
+    /// <summary>The group of the playing-technique tools (arpeggio, strum) in the Tools menus.</summary>
+    public const string Group = "Techniques";
+
+    private const string PatternKey = "pattern";
+    private const string SubdivisionKey = "subdivision";
+    private const string CustomKey = "custom";
+    private const string DefaultCustom = "1 3 2 3";
+
+    private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
+    [
+        ("Up", ArpeggioPattern.Up),
+        ("Down", ArpeggioPattern.Down),
+        ("Up-Down", ArpeggioPattern.UpDown),
+        ("Down-Up", ArpeggioPattern.DownUp),
+        ("Random", ArpeggioPattern.Random),
+        ("Custom", ArpeggioPattern.Custom),
+    ];
+
+    private static readonly (string Words, ArpeggioSubdivision Subdivision)[] Subdivisions =
+    [
+        ("Eighth", ArpeggioSubdivision.Eighth),
+        ("Sixteenth", ArpeggioSubdivision.Sixteenth),
+        ("Thirty-second", ArpeggioSubdivision.ThirtySecond),
+        ("Eighth triplet", ArpeggioSubdivision.EighthTriplet),
+        ("Sixteenth triplet", ArpeggioSubdivision.SixteenthTriplet),
+    ];
+
+    /// <summary>The settings of the Chord to Arpeggio dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]),
+        ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]),
+        ToolField.Text(CustomKey, $"Custom order (note numbers 1-{ArpeggioCommand.MostCustomNumber}, 1 is the lowest)", DefaultCustom, CheckCustom),
+        HumanizeNotes.SeedField,
+    ];
+
+    /// <summary>Turns the selected chords into arpeggios with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var (pattern, subdivision, custom) = Read(values);
+        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, values.Int(HumanizeNotes.SeedKey)));
+    }
+
+    /// <summary>The sentence under the settings: how many chords are selected and what they become.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var beats = new List<AlphaTab.Model.Beat>();
+        string problem = ChordWriting.CollectBeats(screen.Score, screen.Selection.Items, beats);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        int chords = beats.Count(beat => beat.Notes.Count > 1);
+        if (chords == 0)
+        {
+            return "No chord is selected: an arpeggio needs a beat with two or more notes.";
+        }
+
+        string pattern = values.Text(PatternKey).ToLowerInvariant();
+        string length = values.Text(SubdivisionKey).ToLowerInvariant();
+        return $"{chords} {(chords == 1 ? "chord becomes an arpeggio" : "chords become arpeggios")} of {length} notes, {pattern}.";
+    }
+
+    private static (ArpeggioPattern Pattern, ArpeggioSubdivision Subdivision, IReadOnlyList<int> Custom) Read(ToolValues values) =>
+        (Array.Find(Patterns, entry => entry.Words == values.Text(PatternKey)).Pattern,
+            Array.Find(Subdivisions, entry => entry.Words == values.Text(SubdivisionKey)).Subdivision,
+            ArpeggioCommand.ParseCustom(values.Text(CustomKey)));
+
+    private static string CheckCustom(string text) =>
+        ArpeggioCommand.ParseCustom(text).Count > 0 || text.Trim().Length == 0
+            ? ""
+            : $"Custom order: type note numbers from 1 to {ArpeggioCommand.MostCustomNumber}, such as 1 3 2 4.";
+}

@@ -543,6 +543,7 @@ program uses.
 | `Ctrl+Shift+7` | Squeeze or widen the range of the velocities |
 | `Ctrl+Shift+8` | Make velocity and timing slightly random |
 | `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
+| `Ctrl+Shift+F2` | Turn the selected chords into arpeggios |
 
 <!-- keys:end -->
 
