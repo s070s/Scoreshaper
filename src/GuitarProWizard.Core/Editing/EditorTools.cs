@@ -193,5 +193,13 @@ public static class EditorTools
         {
             Fields = ChordBuilderTool.Fields,
             Preview = ChordBuilderTool.Preview,
+        })
+        // Harmonize: each selected note gets a diatonic third, fourth, fifth, sixth or octave above or below it, or the triad or seventh chord built on it, in the song key or a chosen scale; a beat that is already a chord is left or rebuilt from its highest note (dialog choice); a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("harmonize", "Harmonize", ChordBuilderTool.Group,
+            Key(EditorAction.Harmonize, "X", true, true, "Add harmony notes or chords to the selected notes"),
+            HarmonizeTool.Run)
+        {
+            Fields = HarmonizeTool.Fields,
+            Preview = HarmonizeTool.Preview,
         });
 }

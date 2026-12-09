@@ -536,6 +536,7 @@ program uses.
 | `Ctrl+Shift+U` | Mirror the notes around a pitch and play them backwards |
 | `Ctrl+Shift+Q` | Rotate the pitches over the rhythm |
 | `Ctrl+Shift+W` | Build chords on the selected beats |
+| `Ctrl+Shift+X` | Add harmony notes or chords to the selected notes |
 
 <!-- keys:end -->
 

@@ -1,0 +1,81 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Harmonize tool: each selected note gets a diatonic third, fourth, fifth, sixth or octave above or below it,
+/// or the triad or seventh chord built on it (<see cref="HarmonizeCommand"/>). The scale is chosen as in <see cref="ScaleRemapTool"/> (the song's key
+/// to start with); a beat that is already a chord is left as it is or rebuilt from its highest note.
+/// </summary>
+public static class HarmonizeTool
+{
+    private const string AddKey = "add";
+    private const string DirectionKey = "direction";
+    private const string ChordsKey = "chords";
+    private const string ScaleKey = "scale";
+    private const string RootKey = "root";
+    private const string CustomKey = "custom";
+    private const string OutsideKey = "outside";
+    private const string AboveChoice = "Above";
+    private const string BelowChoice = "Below";
+    private const string LeaveChoice = "Leave them";
+    private const string RebuildChoice = "Rebuild them";
+
+    private static readonly (string Words, HarmonyKind Kind, string Phrase)[] Additions =
+    [
+        ("Third", HarmonyKind.Third, "a third"),
+        ("Fourth", HarmonyKind.Fourth, "a fourth"),
+        ("Fifth", HarmonyKind.Fifth, "a fifth"),
+        ("Sixth", HarmonyKind.Sixth, "a sixth"),
+        ("Octave", HarmonyKind.Octave, "an octave"),
+        ("Triad", HarmonyKind.Triad, "a triad"),
+        ("Seventh chord", HarmonyKind.Seventh, "a seventh chord"),
+    ];
+
+    /// <summary>The settings of the Harmonize tool dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(AddKey, "Add", Additions[0].Words, [.. Additions.Select(addition => addition.Words)]),
+        ToolField.Choice(DirectionKey, "Interval goes (not for chords)", AboveChoice, AboveChoice, BelowChoice),
+        ToolField.Choice(ChordsKey, "Beats that are chords already", LeaveChoice, LeaveChoice, RebuildChoice),
+        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)),
+    ];
+
+    /// <summary>Harmonizes the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped and the chords that were left.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var (kind, above, rebuild, scale, outside) = Read(screen, values);
+        return screen.Apply(new HarmonizeCommand(screen.Selection.Items, scale, kind, above, outside, rebuild));
+    }
+
+    /// <summary>The sentence under the settings: how many beats get the harmony and how many chords are left (a beat without a playable place is only found when OK runs).</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var (kind, above, rebuild, _, _) = Read(screen, values);
+        int left = rebuild ? 0 : notesByBeat.Keys.Count(beat => beat.Notes.Count > 1);
+        int harmonized = notesByBeat.Count - left;
+        string phrase = Additions.First(addition => addition.Kind == kind).Phrase;
+        bool isDyad = kind is not (HarmonyKind.Triad or HarmonyKind.Seventh);
+        string direction = isDyad ? (above ? " above" : " below") : "";
+        string leftText = left > 0 ? $", {left} {(left == 1 ? "chord is" : "chords are")} left as {(left == 1 ? "it is" : "they are")}" : "";
+        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{leftText}.";
+    }
+
+    private static (HarmonyKind Kind, bool Above, bool Rebuild, ScaleChoice Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
+    {
+        var kind = Array.Find(Additions, addition => addition.Words == values.Text(AddKey)).Kind;
+        return (kind, values.Text(DirectionKey) == AboveChoice, values.Text(ChordsKey) == RebuildChoice,
+            ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey), Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
+    }
+}
