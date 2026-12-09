@@ -289,5 +289,13 @@ public static class EditorTools
         {
             Fields = DisplaceTool.Fields,
             Preview = DisplaceTool.Preview,
+        })
+        // Half/Double Time: every selected length doubles (half time) or halves (double time); the music after the selection is pushed later or pulled earlier and the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces, the opened end gets rests); pushed music may only leave the song's end as rests, else the change is refused; a length that cannot be written stays and is named; tuplets, grace notes and a tie out of the changed range are refused. One undo step.
+        .Register(new EditorTool("half-double", "Half/Double Time", QuantizeTool.Group,
+            Key(EditorAction.HalfDouble, "V", true, true, "Double or halve the lengths of the selection"),
+            HalfDoubleTool.Run)
+        {
+            Fields = HalfDoubleTool.Fields,
+            Preview = HalfDoubleTool.Preview,
         });
 }

@@ -548,6 +548,7 @@ program uses.
 | `Ctrl+Shift+0` | Move the notes onto a grid |
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |
+| `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 
 <!-- keys:end -->
 
