@@ -273,5 +273,13 @@ public static class EditorTools
         {
             Fields = TrillTool.Fields,
             Preview = TrillTool.Preview,
+        })
+        // Convert to Tremolo: the selected beats get Guitar Pro's tremolo picking mark at an eighth, sixteenth or thirty-second speed; the MIDI file repeats the notes at that speed through the beat; a beat as short as the speed (or needing more than 3 strokes) is skipped and listed. One undo step.
+        .Register(new EditorTool("tremolo", "Convert to Tremolo", ArpeggioTool.Group,
+            Key(EditorAction.Tremolo, "F5", true, true, "Turn the selected notes into tremolo picking"),
+            TremoloTool.Run)
+        {
+            Fields = TremoloTool.Fields,
+            Preview = TremoloTool.Preview,
         });
 }

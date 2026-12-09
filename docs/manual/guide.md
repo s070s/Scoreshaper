@@ -546,6 +546,7 @@ program uses.
 | `Ctrl+Shift+F2` | Turn the selected chords into arpeggios |
 | `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
 | `Ctrl+Shift+F4` | Turn the selected notes into trills |
+| `Ctrl+Shift+F5` | Turn the selected notes into tremolo picking |
 
 <!-- keys:end -->
 
