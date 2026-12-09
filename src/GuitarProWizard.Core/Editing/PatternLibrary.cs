@@ -1,0 +1,92 @@
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The kinds of pattern the library holds; a generator that saves its settings names its own kind (any text of 1-40 letters).</summary>
+public static class PatternKinds
+{
+    /// <summary>Notes and rests (a melodic or a drum pattern), see <see cref="PatternNotes"/>.</summary>
+    public const string Notes = "notes";
+
+    /// <summary>The settings of the Chord to Arpeggio tool.</summary>
+    public const string Arpeggio = "arpeggio";
+
+    /// <summary>The settings of the Chord to Strum tool.</summary>
+    public const string Strum = "strum";
+}
+
+/// <summary>One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums), and its velocity (null = the track's own).</summary>
+public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null);
+
+/// <summary>
+/// The notes of a pattern: its length in ticks, whether it is a drum pattern, the scale and root it was written in (so it can be moved into the
+/// key of another song, degree by degree), and its steps in time order. Time between steps is rest.
+/// </summary>
+public sealed record PatternNotes(int LengthTicks, bool IsDrum, int Root, string Scale, IReadOnlyList<PatternStep> Steps);
+
+/// <summary>
+/// One pattern of the library: a name, the folder it is filed in ("" = none), its kind (<see cref="PatternKinds"/>), the settings of the tool that
+/// made it (plain text values by field key, empty when it has none) and, for a note pattern, its notes. Built-in patterns live in the folder
+/// <see cref="BuiltInFolder"/> and are never stored in the person's file.
+/// </summary>
+public sealed record LibraryPattern(string Name, string Folder, string Kind, IReadOnlyDictionary<string, string> Settings, PatternNotes? Notes = null)
+{
+    /// <summary>The folder of the patterns ScoreShaper ships; a person's pattern cannot go there.</summary>
+    public const string BuiltInFolder = "Built-in";
+
+    public const int LongestName = 40;
+    public const int LongestPattern = 61440; // 16 bars of 4/4
+    public const int MostSteps = 1024;
+
+    public bool IsBuiltIn => Folder == BuiltInFolder;
+
+    /// <summary>"" when the pattern can be stored, else the sentence that names the first thing that is wrong.</summary>
+    public string Problem()
+    {
+        if (Name.Trim().Length is 0 or > LongestName)
+        {
+            return $"Give the pattern a name of 1 to {LongestName} letters.";
+        }
+
+        if (Folder.Trim().Length > LongestName || Kind.Trim().Length is 0 or > LongestName)
+        {
+            return $"A folder or kind name is 0 to {LongestName} letters.";
+        }
+
+        if ((Kind == PatternKinds.Notes) != (Notes is not null))
+        {
+            return Kind == PatternKinds.Notes ? "A note pattern needs its notes." : "Only a note pattern holds notes.";
+        }
+
+        return Notes is null ? "" : NotesProblem(Notes);
+    }
+
+    private static string NotesProblem(PatternNotes notes)
+    {
+        if (notes.LengthTicks is <= 0 or > LongestPattern || notes.Steps.Count is 0 or > MostSteps)
+        {
+            return "A pattern is 1 to 16 bars long and has at least one note.";
+        }
+
+        if (notes.Root is < 0 or > 11 || ScaleTable.Find(notes.Scale) is null)
+        {
+            return "The pattern's scale or root note is not known.";
+        }
+
+        int earliest = 0;
+        foreach (var step in notes.Steps)
+        {
+            bool fits = step.Start >= earliest && step.Length > 0 && step.Start + step.Length <= notes.LengthTicks;
+            bool pitchesGood = step.Pitches.Count > 0 && step.Pitches.All(pitch => pitch is >= 0 and <= 127);
+            bool velocityGood = step.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity);
+            if (!fits || !pitchesGood || !velocityGood)
+            {
+                return "A pattern's notes must be in time order, inside its length, with pitches 0-127 and velocity 1-127.";
+            }
+
+            earliest = step.Start;
+        }
+
+        return "";
+    }
+}
