@@ -341,5 +341,9 @@ public static class EditorTools
         // Remove Overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let Ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
         .Register(new EditorTool("remove-overlap", "Remove Overlap", NoteLength.Group,
             Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note"),
-            (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))));
+            (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))))
+        // Lengthen into Gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("lengthen-gaps", "Lengthen into Gaps", NoteLength.Group,
+            Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note"),
+            (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))));
 }

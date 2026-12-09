@@ -555,6 +555,7 @@ program uses.
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
 | `Shift+F3` | Set or scale how long the notes sound |
 | `Shift+F4` | Stop the notes from ringing past the next note |
+| `Shift+F5` | Make each note last until the next note |
 
 <!-- keys:end -->
 
