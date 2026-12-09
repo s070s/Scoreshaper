@@ -43,7 +43,8 @@ public static class EditorTools
     public static EditorKey Key(EditorAction action, string keys, bool ctrl, bool shift, string words) => new(keys, ctrl, shift, action, KeyGroup, words);
 
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
-    public static bool IsEnabled(EditorTool tool, EditorMenuState state) => state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection);
+    public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
+        state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool);
 
     private static ToolRegistry Build() => new ToolRegistry()
         // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
@@ -428,5 +429,69 @@ public static class EditorTools
         {
             Fields = KeyswitchTool.Fields,
             Preview = KeyswitchTool.Preview,
-        });
+        })
+        // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
+        .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
+            Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound"),
+            ChangeDurationTool.Run)
+        {
+            Fields = ChangeDurationTool.Fields,
+            Preview = ChangeDurationTool.Preview,
+        })
+        // Remove Overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let Ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
+        .Register(new EditorTool("remove-overlap", "Remove Overlap", NoteLength.Group,
+            Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note"),
+            (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))))
+        // Lengthen into Gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("lengthen-gaps", "Lengthen into Gaps", NoteLength.Group,
+            Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note"),
+            (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))))
+        // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
+            Key(EditorAction.CloseGaps, "F6", false, true, "Delete the rests and pull the music earlier"),
+            (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))))
+        // Soloize: where selected notes of a staff sound together (a note starts before another one has ended, every voice counts, a note lasts as long as it is written) one stays and the others are taken out: the highest, lowest, loudest (MIDI velocity) or first started note (dialog, highest first); a beat that loses all its notes becomes a rest of the same length; a tied note is never taken out. One undo step.
+        .Register(new EditorTool("soloize", "Soloize", NoteLength.Group,
+            Key(EditorAction.Soloize, "F7", false, true, "Keep one note where notes sound together"),
+            SoloizeTool.Run)
+        {
+            Fields = SoloizeTool.Fields,
+            Preview = SoloizeTool.Preview,
+        })
+        // Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did; the points are the cursor beat start, every beat of the bar or every grid point (1/4 to 1/64) from the bar start; the pieces are new attacks (default) or tied; a beat that cannot be cut (tied note, tuplet, grace note, drums, unwritable length) is skipped and named; the MIDI sound length of a cut note is cleared. One undo step.
+        .Register(new EditorTool("split-notes", "Split Notes", NoteLength.Group,
+            Key(EditorAction.SplitNotes, "F11", false, true, "Cut the notes into shorter notes"),
+            SplitNotesTool.Run)
+        {
+            Fields = SplitNotesTool.Fields,
+            Preview = SplitNotesTool.Preview,
+        })
+        // Arrange into Bars: the music of the selected bars (each voice of each selected track, from its first beat to its last note) is laid out again in the bars as they are now, so bar lines fall where the time signatures say; a note over a new bar line is cut and tied, the order, the length and the rests between notes stay, bars with the last selected bar's time signature are added after it when the music is longer (in every track); tuplets, grace notes and a tie out of the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("arrange-bars", "Arrange into Bars", BarTools.Group,
+            Key(EditorAction.ArrangeBars, "F12", false, true, "Lay the music out in the bars again"),
+            (screen, _) => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items))))
+        // Fill with Rests: the empty end of every selected bar that is shorter than its time signature (each voice of each selected track) is filled with rests grouped by the time signature (beats end on beats, a longer rest starts where a rest of that length would start); full bars, bars that are too long and empty voices are left. No dialog. One undo step.
+        .Register(new EditorTool("fill-rests", "Fill with Rests", BarTools.Group,
+            Key(EditorAction.FillRests, "4", true, false, "Fill the empty end of the bars with rests"),
+            (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))))
+        // Repeat Selected: 1 to 64 copies of the selected music (each voice of each selected track, from its first to its last selected beat) go straight after it, and the music after the selection moves on by their length, laid out again in the bars (a beat over a bar line is cut and tied); bars are added at the end of the song when needed. Only the selected tracks move. Notes, strings, frets and MIDI values are copied exactly. Tuplets and grace notes from the selection to the song end are refused. One undo step.
+        .Register(new EditorTool("repeat-selected", "Repeat Selected", RepeatTool.Group,
+            Key(EditorAction.RepeatSelected, "5", true, false, "Put copies of the selection straight after it"),
+            RepeatTool.Run)
+        {
+            Fields = RepeatTool.Fields,
+            Preview = RepeatTool.Preview,
+        })
+        // Repeat Last Tool (Duplicate Operations): the tool that ran last (not a cancelled or refused one) runs again with the settings it last ran with, on the selection as it is now, with no dialog; one undo step. It is off until a tool has run in this session. The runner does the work (ToolRunner.RepeatLast).
+        .Register(new EditorTool(RepeatLastTool.Id, "Repeat Last Tool", RepeatTool.Group,
+            Key(EditorAction.RepeatLast, "6", true, false, "Run the last tool again on the selection"),
+            RepeatLastTool.Run))
+        // New Track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
+        .Register(new EditorTool("new-track", "New Track", TrackTools.Group,
+            Key(EditorAction.NewTrack, "7", true, false, "Copy the selection into a new track"),
+            TrackTools.RunNewTrack))
+        // New Part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
+        .Register(new EditorTool("new-part", "New Part", TrackTools.Group,
+            Key(EditorAction.NewPart, "8", true, false, "Save the selection as a new song"),
+            TrackTools.RunNewPart));
 }

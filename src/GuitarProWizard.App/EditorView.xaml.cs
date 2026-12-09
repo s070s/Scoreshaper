@@ -516,6 +516,8 @@ public partial class EditorView : UserControl
         foreach (var (item, line) in lines)
         {
             line.IsEnabled = EditorMenuBar.IsEnabled(item, state);
+            string tip = EditorMenuBar.DisabledTip(item, state);
+            line.ToolTip = tip.Length > 0 ? tip : null;
             if (item.Setting != MenuSetting.None)
             {
                 line.Icon = model.IsSettingOn(item.Setting) ? CheckMarkIcon : null;

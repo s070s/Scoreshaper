@@ -12,13 +12,18 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, ToolValues?> ask)
 {
     private const string NothingSelected = "Select some music first.";
-    private const string NothingToRepeat = "Run a tool first, then it can be repeated.";
+    private const string NothingToRepeat = RepeatLastTool.NoToolYet;
 
     /// <summary>The last tool that ran and its settings.</summary>
     public LastToolStore Last { get; } = new();
 
     public EditResult Run(EditorTool tool, EditorScreen screen)
     {
+        if (tool.Id == RepeatLastTool.Id)
+        {
+            return RepeatLast(screen, EditorTools.Registry);
+        }
+
         if (IsMissingSelection(tool, screen))
         {
             return EditResult.Refused(NothingSelected);

@@ -956,6 +956,18 @@ program uses.
 | `Ctrl+F7` | Change the strings and tuning of the track |
 | `Ctrl+F8` | Set the lowest and highest note of the track |
 | `Ctrl+F10` | Add keyswitch notes from a technique map |
+| `Shift+F3` | Set or scale how long the notes sound |
+| `Shift+F4` | Stop the notes from ringing past the next note |
+| `Shift+F5` | Make each note last until the next note |
+| `Shift+F6` | Delete the rests and pull the music earlier |
+| `Shift+F7` | Keep one note where notes sound together |
+| `Shift+F11` | Cut the notes into shorter notes |
+| `Shift+F12` | Lay the music out in the bars again |
+| `Ctrl+4` | Fill the empty end of the bars with rests |
+| `Ctrl+5` | Put copies of the selection straight after it |
+| `Ctrl+6` | Run the last tool again on the selection |
+| `Ctrl+7` | Copy the selection into a new track |
+| `Ctrl+8` | Save the selection as a new song |
 
 <!-- keys:end -->
 

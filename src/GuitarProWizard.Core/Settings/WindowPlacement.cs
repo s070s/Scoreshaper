@@ -20,6 +20,9 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
 {
     public const int CurrentVersion = 2;
 
+    // The main window always opens maximised (owner 2026-12-09), on the screen it was last on; the place that is kept is the size and position it returns to when it is made smaller.
+    private const bool StartsMaximised = true;
+
     // At least this much of the window (in units of 1/96 inch) must be on a screen, or the place counts as
     // lost (an unplugged monitor).
     private const double MinimumVisibleWidth = 100;
@@ -29,7 +32,7 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
     public sealed record Start(WindowPlacement Place, double MinimumWidth, double MinimumHeight);
 
     /// <summary>
-    /// The place to open the window at: the saved place kept inside the screen it is on, or, when nothing was
+    /// The place to open the window at (always maximised, on that screen): the saved place kept inside the screen it is on, or, when nothing was
     /// saved or the saved place is on no screen any more, the default size in the centre of the first (main)
     /// screen. The size never exceeds the screen: the window's minimum size (in window units) is lowered to
     /// what the screen offers, so the window is never wider or taller than the screen.
@@ -39,7 +42,7 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
     {
         if (screens.Count == 0)
         {
-            return new Start(new WindowPlacement(0, 0, defaultWidth, defaultHeight, false, CurrentVersion), minimumWidth, minimumHeight);
+            return new Start(new WindowPlacement(0, 0, defaultWidth, defaultHeight, StartsMaximised, CurrentVersion), minimumWidth, minimumHeight);
         }
 
         ScreenArea? savedScreen = HasUsablePlace(saved) ? FindScreen(saved!, screens) : null;
@@ -52,7 +55,7 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
             double width = FitSize(defaultWidth * screen.Scale, screen.Width, effectiveMinimumWidth * screen.Scale);
             double height = FitSize(defaultHeight * screen.Scale, screen.Height, effectiveMinimumHeight * screen.Scale);
             var centred = new WindowPlacement(screen.Left + (screen.Width - width) / 2, screen.Top + (screen.Height - height) / 2,
-                width, height, false, CurrentVersion);
+                width, height, StartsMaximised, CurrentVersion);
             return new Start(centred, effectiveMinimumWidth, effectiveMinimumHeight);
         }
 
@@ -60,7 +63,7 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
         double savedHeight = FitSize(saved.Height, screen.Height, effectiveMinimumHeight * screen.Scale);
         double left = KeepInside(saved.Left, screen.Left, screen.Right - savedWidth);
         double top = KeepInside(saved.Top, screen.Top, screen.Bottom - savedHeight);
-        var place = new WindowPlacement(left, top, savedWidth, savedHeight, saved.IsMaximised, CurrentVersion);
+        var place = new WindowPlacement(left, top, savedWidth, savedHeight, StartsMaximised, CurrentVersion);
         return new Start(place, effectiveMinimumWidth, effectiveMinimumHeight);
     }
 

@@ -47,6 +47,17 @@ public class UndoTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Gives the first note a sound that runs past the next note, and Let Ring, for the commands that cut it.</summary>
+    private static void SetUpLongSound(Score score)
+    {
+        var note = ScoreFacts.AllNotes(score).First();
+        NotePerformances.Set(note, new NotePerformance(LengthTicks: 2880));
+        note.IsLetRing = true;
+    }
+
+    /// <summary>Gives the first bar three beats, so its music is in the wrong bar.</summary>
+    private static void SetUpThreeQuarters(Score score) => score.MasterBars[0].TimeSignatureNumerator = 3;
+
     private static void SetUpRepeat(Score score)
     {
         RepeatCommand.End(1, 2).Apply(score);
@@ -144,6 +155,17 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetPitchRangeCommand(0, new PitchRange(45, 76))),
         OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm Mute=C1, Staccato=D1", 20))),
         On(KeyswitchTests.Techniques, () => new SetKeyswitchesCommand(0, At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), KeyswitchTests.Map("Palm Mute=C1, Staccato=D1"))),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), false, 480, false)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), true, 250, true)),
+        On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new RemoveOverlapCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList()), SetUpLongSound),
+        On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new LengthenIntoGapsCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new CloseGapsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList())),
+        On(NoteCommandTests.Song("(0.6 2.5 2.4).2 3.6.4 5.6.4 |"), () => new SoloizeCommand(At(0, 1).Select(position => new SelectedItem(position, null)).ToList(), SoloizeKeep.Highest)),
+        On(NoteCommandTests.Song("(0.6 2.5).1 |"), () => new SplitNotesCommand(At(0).Select(position => new SelectedItem(position, null)).ToList(), SplitPlace.Beats, 0, 0)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ArrangeIntoBarsCommand(At(0).Select(position => new SelectedItem(position, null)).ToList()), SetUpThreeQuarters),
+        On(NoteCommandTests.Song("0.6.8 | 2.6.4 3.6.4 |"), () => new FillRestsCommand(At(0).Select(position => new SelectedItem(position, null)).ToList())),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new RepeatSelectedCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList(), 3)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new NewTrackCommand(At(1, 2).Select(position => new SelectedItem(position, null)).ToList())),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

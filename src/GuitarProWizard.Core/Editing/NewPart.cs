@@ -1,0 +1,142 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// New Part from the selection: the selected music becomes a new song file in the songs folder. The new song is a copy of the open song (written and read back,
+/// so the open song never changes) with only the selected tracks, only the bars from the first to the last selected one, and in those bars only the selected
+/// notes (every other beat is a rest of the same length, so the music stays in time). Ties are not copied: a copied note starts a new sound. Repeat signs
+/// that the cut leaves without their partner are taken off. The file is named after the song ("Title part.gp", "Title part 2.gp" when that exists), so an
+/// existing song is never replaced. The save is a Guitar Pro save (<see cref="SongSaver"/>): it rounds MIDI-only values and says so, and the Demo refuses.
+/// </summary>
+public static class NewPart
+{
+    private const string PartWord = " part";
+    private const string UnnamedSong = "Untitled";
+    private const string NoFolder = "Choose a songs folder in the settings first: the new song is saved there.";
+
+    /// <summary>Writes the new song; "" in <paramref name="problem"/> and the file's path in <paramref name="path"/> when it worked. <paramref name="warning"/> is the rounding sentence of a Guitar Pro save, or "".</summary>
+    public static string Write(Score source, IReadOnlyList<SelectedItem> items, string songsFolder, SongSaver saver, out string path, out string warning)
+    {
+        path = "";
+        warning = "";
+        if (songsFolder.Length == 0)
+        {
+            return NoFolder;
+        }
+
+        var part = Build(source, items, out string problem);
+        if (part is null)
+        {
+            return problem;
+        }
+
+        path = FreePath(songsFolder, part.Title);
+        return saver.Save(part, path, null, out warning);
+    }
+
+    /// <summary>The song of the selected music, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem)
+    {
+        problem = items.Count == 0 ? "Select notes or rests first." : "";
+        if (problem.Length > 0)
+        {
+            return null;
+        }
+
+        var part = ScoreReader.Load(GuitarProWriter.ToBytes(source));
+        NotePerformances.CopyAll(source, part);
+        problem = items.Any(item => Selection.Find(part, item.Position) is null) ? "A selected beat is no longer in the song." : "";
+        problem = problem.Length > 0 ? problem : KeepSelectedMusic(part, items);
+        return problem.Length > 0 ? null : part;
+    }
+
+    /// <summary>The path for the new song: "Title part.gp" in the folder, with " 2", " 3" ... after it while that name is taken.</summary>
+    public static string FreePath(string folder, string title)
+    {
+        char[] invalidLetters = Path.GetInvalidFileNameChars();
+        string name = string.Concat((string.IsNullOrWhiteSpace(title) ? UnnamedSong : title.Trim()).Select(letter => invalidLetters.Contains(letter) ? '_' : letter)) + PartWord;
+        string path = Path.Combine(folder, name + GuitarProWriter.Extension);
+        for (int number = 2; File.Exists(path); number++)
+        {
+            path = Path.Combine(folder, $"{name} {number}{GuitarProWriter.Extension}");
+        }
+
+        return path;
+    }
+
+    /// <summary>Takes everything else out of the copy: the other notes, the other tracks, the other bars. "" or the refusal sentence.</summary>
+    private static string KeepSelectedMusic(Score part, IReadOnlyList<SelectedItem> items)
+    {
+        var selectedTracks = items.Select(item => item.Position.Track).ToHashSet();
+        var places = items.GroupBy(item => item.Position).ToDictionary(group => group.Key, group => group.ToList());
+        foreach (int trackIndex in selectedTracks)
+        {
+            ClearUnselected(part.Tracks[trackIndex], places);
+        }
+
+        int firstBar = items.Min(item => item.Position.Bar);
+        int lastBar = items.Max(item => item.Position.Bar);
+        TakeOffLonelyRepeats(part, firstBar, lastBar);
+        var commands = Enumerable.Range(0, part.Tracks.Count).Reverse().Where(index => !selectedTracks.Contains(index)).Select(index => (IEditCommand)new DeleteTrackCommand(index)).ToList();
+        commands.AddRange(lastBar < part.MasterBars.Count - 1 ? [new DeleteBarsCommand(lastBar + 1, part.MasterBars.Count - 1)] : []);
+        commands.AddRange(firstBar > 0 ? [new DeleteBarsCommand(0, firstBar - 1)] : []);
+        foreach (var command in commands)
+        {
+            var result = command.Apply(part);
+            if (!result.Success)
+            {
+                return result.Message;
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and no note is tied.</summary>
+    private static void ClearUnselected(Track track, Dictionary<BeatPosition, List<SelectedItem>> places)
+    {
+        foreach (var beat in track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        {
+            places.TryGetValue(BeatPosition.Of(beat), out var place);
+            for (int index = beat.Notes.Count - 1; index >= 0; index--)
+            {
+                var note = beat.Notes[index];
+                bool isSelected = place is not null && place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note));
+                if (!isSelected)
+                {
+                    beat.RemoveNote(note);
+                }
+            }
+
+            foreach (var note in beat.Notes)
+            {
+                note.IsTieDestination = false;
+                note.TieOrigin = null;
+                note.TieDestination = null;
+            }
+        }
+    }
+
+    /// <summary>The bars outside the kept ones go, with their repeat signs: a repeat start in the kept bars that has no end after it there would be left alone, so it is taken off.</summary>
+    private static void TakeOffLonelyRepeats(Score part, int firstBar, int lastBar)
+    {
+        bool hasEndAfter = false;
+        for (int index = part.MasterBars.Count - 1; index >= 0; index--)
+        {
+            var masterBar = part.MasterBars[index];
+            bool isKept = index >= firstBar && index <= lastBar;
+            hasEndAfter = hasEndAfter || (isKept && masterBar.RepeatCount > 0);
+            if (!isKept)
+            {
+                (masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings) = (false, 0, 0);
+            }
+            else if (masterBar.IsRepeatStart && !hasEndAfter)
+            {
+                masterBar.IsRepeatStart = false;
+            }
+        }
+    }
+}

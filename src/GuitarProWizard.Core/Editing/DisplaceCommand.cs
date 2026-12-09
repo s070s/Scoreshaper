@@ -52,7 +52,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>The word the refusals use for what happens to the music.</summary>
     protected virtual string Verb => "displaced";
 
-    public EditResult Apply(Score score)
+    public virtual EditResult Apply(Score score)
     {
         Note = "";
         SpanProblem = "";
@@ -109,7 +109,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return message.Length == 0 ? result : result with { Message = message };
     }
 
-    public void Undo(Score score)
+    public virtual void Undo(Score score)
     {
         foreach (var (voice, beatCount) in voiceSizes)
         {
@@ -158,6 +158,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return "";
     }
 
+    /// <summary>The first beat of the range for the first selected beat: itself here; a command that works on whole bars starts at the bar start.</summary>
+    protected virtual Beat FirstBeatOf(Beat firstSelected) => firstSelected;
+
+    /// <summary>How many ticks a bar of the range holds: the music of the range in it here; a command that fills the bars to their time signature says that.</summary>
+    protected virtual int CapacityOf(Bar bar, IEnumerable<Beat> rangeBeatsInBar) => rangeBeatsInBar.Sum(beat => (int)Math.Round(beat.DisplayDuration));
+
     /// <summary>The last beat of the range for the last selected beat: itself here; a command that moves the music after the selection too reaches further.</summary>
     protected virtual Beat LastBeatOf(Beat lastSelected) => lastSelected;
 
@@ -175,8 +181,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return edge == DisplaceEdge.Wrap && shiftTicks % total == 0 ? "The shift turns the selection all the way round, so nothing changes." : "";
     }
 
-    private string CollectRange(Beat first, Beat selectedLast, int voiceIndex, List<VoiceRange> ranges)
+    private string CollectRange(Beat selectedFirst, Beat selectedLast, int voiceIndex, List<VoiceRange> ranges)
     {
+        var first = FirstBeatOf(selectedFirst);
         var last = LastBeatOf(selectedLast);
         var staffBars = first.Voice.Bar.Staff.Bars;
         var rangeBars = new List<Bar>();
@@ -223,7 +230,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// </summary>
     private string Layout(VoiceRange range, List<List<Piece>> perBar)
     {
-        var capacities = range.Bars.Select(bar => range.Beats.Where(beat => beat.Voice.Bar == bar).Sum(beat => (int)Math.Round(beat.DisplayDuration))).ToList();
+        var capacities = range.Bars.Select(bar => CapacityOf(bar, range.Beats.Where(beat => beat.Voice.Bar == bar))).ToList();
         int total = capacities.Sum();
         string shiftProblem = CheckShift(total);
         if (shiftProblem.Length > 0)

@@ -321,8 +321,11 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
     }
 }
 
-/// <summary>Fills the rest of a short bar's first voice with rests of the length (the bar end gets the shorter rests that remain).</summary>
-public sealed class FillBarCommand(BeatPosition position, Duration length) : IEditCommand
+/// <summary>
+/// Fills the rest of a short bar's voice with rests of the length (the bar end gets the shorter rests that remain), or with rests grouped by the
+/// time signature (<see cref="RestGrouping"/>) when <paramref name="isGrouped"/> is set (the length is then not used).
+/// </summary>
+public sealed class FillBarCommand(BeatPosition position, Duration length, bool isGrouped = false) : IEditCommand
 {
     private Voice? voice;
     private int added;
@@ -348,8 +351,10 @@ public sealed class FillBarCommand(BeatPosition position, Duration length) : IEd
         voice = beat.Voice;
         int gap = (int)Math.Round(shortBar.ExpectedTicks - shortBar.ActualTicks);
         int lengthTicks = BeatChunker.TicksPerWhole / (int)length;
-        var pieces = Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
-            .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
+        var pieces = isGrouped
+            ? RestGrouping.Pieces(voice.Bar.MasterBar, (int)Math.Round(shortBar.ActualTicks), gap)
+            : Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
+                .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
         foreach (var piece in pieces)
         {
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
