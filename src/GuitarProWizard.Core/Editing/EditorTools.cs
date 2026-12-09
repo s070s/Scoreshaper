@@ -313,5 +313,13 @@ public static class EditorTools
         {
             Fields = DisplaceTool.Fields,
             Preview = DisplaceTool.Preview,
+        })
+        // Bend and Vibrato: the selected notes get a pitch-wheel curve over their own length (direction up, down or both, bend range, depth in cents, shape sine, triangle, square, saw or envelope, cycle length, repeats, delay), as exact MIDI values: a MIDI save and a drag write the wheel after the bend range, a Guitar Pro save rounds it to the nearest bend or vibrato and warns once. The settings can be saved as a named preset, loaded, loaded with another depth, or renamed. Pitch and rhythm are untouched. One undo step.
+        .Register(new EditorTool("bend-vibrato", "Bend and Vibrato", BendTool.Group,
+            Key(EditorAction.Bend, "F7", true, true, "Bend or vibrato the notes with a pitch-wheel curve"),
+            BendTool.Run)
+        {
+            Fields = BendTool.Fields,
+            Preview = BendTool.Preview,
         });
 }
