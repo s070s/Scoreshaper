@@ -13,6 +13,7 @@ public sealed class ScoreWritersTests : IDisposable
     private const string Song = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |";
     private const int Quarter = 960;
     private const int ValuedBeat = 1;
+    private const int WheelCentre = 8192;
 
     private readonly TempFolder temp = new("scorewriters");
 
@@ -228,5 +229,26 @@ public sealed class ScoreWritersTests : IDisposable
             Assert.Equal(entry.position * step, entry.note.Time);
             Assert.Equal(40, (int)entry.note.NoteNumber);
         });
+    }
+
+    [Theory]
+    [InlineData(SlideKind.InFromBelow, -1, 8)]
+    [InlineData(SlideKind.InFromAbove, 1, 8)]
+    [InlineData(SlideKind.OutDown, -1, 8)]
+    [InlineData(SlideKind.OutUp, 1, 8)]
+    [InlineData(SlideKind.Shift, 1, 8)]
+    [InlineData(SlideKind.Legato, 1, 7)]
+    public void Slide_MovesThePitchWheelTowardsTheSlideDirection_AndALegatoSlideDoesNotPickTheNextNoteAgain(SlideKind kind, int direction, int noteCount)
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        Assert.True(new SlideCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], kind).Apply(score).Success);
+
+        byte[] midi = MidiWriter.ToBytes(score);
+        var wheel = WheelOf(midi).Where(point => point.Time < 2 * Quarter).ToList();
+
+        Assert.Equal(noteCount, NotesOf(midi).Count);
+        Assert.NotEmpty(wheel);
+        Assert.Contains(wheel, point => Math.Sign(point.Value - WheelCentre) == direction);
+        Assert.DoesNotContain(wheel, point => Math.Sign(point.Value - WheelCentre) == -direction);
     }
 }
