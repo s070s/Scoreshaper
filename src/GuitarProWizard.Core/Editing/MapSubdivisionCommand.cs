@@ -13,6 +13,9 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions, string grid) : RhythmCommand(positions)
 {
     private const int MostNamed = 5;
+    private const int TripletNotes = 3;
+    private const int TripletInTimeOf = 2;
+    private const int NoTuplet = 1;
 
     private readonly List<Beat> skipped = [];
     private int targetCount;
@@ -63,24 +66,49 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
         int index = voice.Beats.IndexOf(beat);
         int beatTicks = Ticks(beat.Duration, (int)beat.Dots);
         int gridTicks = QuantizeGrid.Ticks(grid);
-        var gridDuration = (Duration)(BeatChunker.TicksPerWhole / gridTicks);
-        beat.Duration = gridDuration;
-        beat.Dots = 0;
+        bool isTriplet = IsTriplet(gridTicks);
+        int writtenTicks = isTriplet ? gridTicks * TripletNotes / TripletInTimeOf : gridTicks;
+        var gridDuration = (Duration)(BeatChunker.TicksPerWhole / writtenTicks);
+        MakeGridBeat(beat, gridDuration, isTriplet);
 
         // The rest of the old length is rests of the grid length, one per grid step (not the fewest rests).
         for (int step = 1; step < beatTicks / gridTicks; step++)
         {
             InsertRest(voice, ++index, gridDuration, 0);
+            MakeGridBeat(voice.Beats[index], gridDuration, isTriplet);
         }
     }
 
-    /// <summary>The grid length is shorter than the beat and goes into it a whole number of times; the beat is not a tuplet, a grace note or tied.</summary>
+    private static void MakeGridBeat(Beat beat, Duration duration, bool isTriplet)
+    {
+        beat.Duration = duration;
+        beat.Dots = 0;
+        beat.TupletNumerator = isTriplet ? TripletNotes : NoTuplet;
+        beat.TupletDenominator = isTriplet ? TripletInTimeOf : NoTuplet;
+    }
+
+    /// <summary>A plain grid goes into a whole note 4, 8, 16, 32 or 64 times (a power of two); a triplet grid 6, 12, 24, 48 or 96 times.</summary>
+    private static bool IsTriplet(int gridTicks)
+    {
+        int perWhole = BeatChunker.TicksPerWhole / gridTicks;
+        return (perWhole & (perWhole - 1)) != 0;
+    }
+
+    /// <summary>
+    /// The grid length is shorter than the beat and goes into it a whole number of times (a triplet grid in whole groups of three); the beat is not a
+    /// tuplet, a grace note or tied.
+    /// </summary>
     private bool CanMap(Beat beat)
     {
         int gridTicks = QuantizeGrid.Ticks(grid);
         int beatTicks = Ticks(beat.Duration, (int)beat.Dots);
-        bool isPlain = gridTicks > 0 && BeatChunker.TicksPerWhole % gridTicks == 0;
-        return isPlain && gridTicks < beatTicks && beatTicks % gridTicks == 0 && beat.GraceType == GraceType.None && Check(beat).Length == 0;
+        if (gridTicks <= 0 || gridTicks >= beatTicks || beatTicks % gridTicks != 0)
+        {
+            return false;
+        }
+
+        bool isWholeGroups = !IsTriplet(gridTicks) || beatTicks / gridTicks % TripletNotes == 0;
+        return isWholeGroups && beat.GraceType == GraceType.None && Check(beat).Length == 0;
     }
 
     private string SkippedSentence()
