@@ -107,4 +107,46 @@ public class GridSelectTests
         Assert.NotEqual("", GridSelect.Run(screen.Score, screen.Selection, 0, GridUnit.Beat, GridParity.Odd, NoteFilterTarget.Rests));
         Assert.Equal(["0:1", "0:3"], Describe(screen, screen.Selection.Items));
     }
+
+    [Fact]
+    public void ToolDialog_SettingsBecomeTheGrid_AndThePreviewCountsThePicks()
+    {
+        var screen = Open(EighthBars);
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectOddEven)!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+
+        Assert.All(GridSelect.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults));
+        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults.With("steps", "Even")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("grid", "Eighth")));
+        Assert.Equal("14 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
+        Assert.Equal("0 rests match.", tool.Preview!(screen, defaults.With("target", "Rests")));
+    }
+
+    [Fact]
+    public void SelectOddEvenTool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftO_OkSelectsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("gridselect");
+        var screen = Open(EighthBars);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("steps", "Even").With("grid", "Eighth"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select Odd/Even Beats...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Odd/Even Beats...");
+
+        Assert.Equal("Ctrl+Shift+O", barLine.KeyText);
+        Assert.Equal(EditorAction.SelectOddEven, EditorKeys.Find("O", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+O", line.Shortcut);
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["0:1", "0:3", "0:5", "0:7", "1:1", "1:3", "1:5"], Describe(screen, screen.Selection.Items));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        screen.Selection.Clear();
+        Assert.True(cancelled.Run(tool(), screen).Success);
+        Assert.Empty(screen.Selection.Items);
+
+        static EditorTool tool() => EditorTools.Registry.ForAction(EditorAction.SelectOddEven)!;
+    }
 }

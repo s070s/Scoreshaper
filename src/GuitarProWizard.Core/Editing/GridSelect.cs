@@ -69,4 +69,48 @@ public static class GridSelect
     /// <summary>Selects the odd (or even) points in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
     public static string Run(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target) =>
         selection.CombineByMode(score, Find(score, selection, activeTrack, unit, parity, target));
+
+    private const string BeatChoice = "Beat";
+    private const string EighthChoice = "Eighth";
+    private const string SixteenthChoice = "Sixteenth";
+    private const string EighthTripletChoice = "Eighth triplet";
+    private const string SixteenthTripletChoice = "Sixteenth triplet";
+    private const string OddChoice = "Odd";
+    private const string EvenChoice = "Even";
+    private const string NotesChoice = "Notes";
+    private const string RestsChoice = "Rests";
+
+    /// <summary>The settings of the Select on Odd/Even Beats dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice("steps", "Steps", OddChoice, OddChoice, EvenChoice),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+    ];
+
+    private static GridUnit UnitOf(ToolValues values) => values.Text("grid") switch
+    {
+        EighthChoice => GridUnit.Eighth,
+        SixteenthChoice => GridUnit.Sixteenth,
+        EighthTripletChoice => GridUnit.EighthTriplet,
+        SixteenthTripletChoice => GridUnit.SixteenthTriplet,
+        _ => GridUnit.Beat,
+    };
+
+    private static GridParity ParityOf(ToolValues values) => values.Text("steps") == EvenChoice ? GridParity.Even : GridParity.Odd;
+
+    private static NoteFilterTarget TargetOf(ToolValues values) => values.Text("target") == RestsChoice ? NoteFilterTarget.Rests : NoteFilterTarget.Notes;
+
+    /// <summary>Runs the tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunTool(EditorScreen screen, ToolValues values) =>
+        Run(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), ParityOf(values), TargetOf(values));
+
+    /// <summary>The sentence under the settings: how many notes (or rests) OK would pick.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var target = TargetOf(values);
+        int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), ParityOf(values), target).Count;
+        string noun = target == NoteFilterTarget.Rests ? "rest" : "note";
+        return $"{count} {noun}{(count == 1 ? " matches" : "s match")}.";
+    }
 }

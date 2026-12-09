@@ -82,5 +82,18 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = SelectBy.Fields,
             Preview = SelectBy.Preview,
+        })
+        // Select on Odd/Even Beats: the notes or rests on the odd or even points of a beat or subdivision grid, counted from each bar start, inside the selection (the active track with nothing selected), in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-odd-even", "Select Odd/Even Beats", "Selection",
+            Key(EditorAction.SelectOddEven, "O", true, true, "Select the notes on odd or even beats"),
+            (screen, values) =>
+            {
+                string message = GridSelect.RunTool(screen, values);
+                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
+            })
+        {
+            Needs = ToolNeeds.Song,
+            Fields = GridSelect.Fields,
+            Preview = GridSelect.Preview,
         });
 }
