@@ -1,6 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 
@@ -177,6 +179,104 @@ public class RandomizeCommandTests
         var score = VelocityTestSong.Make();
 
         EditTestHelper.AssertUndoRestoresBytes(score, Randomize(new RandomizeSettings(LengthPercent: 30, StartTicks: TickRange, EndTicks: TickRange), 23));
+    }
+
+    private const string MiddleTex = "\\title \"T\" . \\track \"A\" :4 5.3 7.3 5.2 8.2 | 5.3 7.3 5.2 8.2 |";
+    private const string LowestTex = "\\title \"T\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |";
+    private const int LowestPitch = 40;
+    private static readonly int[] CMajorClasses = [0, 2, 4, 5, 7, 9, 11];
+
+    private static List<SelectedItem> FirstBeats() => [.. Enumerable.Range(0, 4).Select(beat => new SelectedItem(NoteCommandTests.Beat(0, beat), null))];
+
+    private static int[] Pitches(Score score) => [.. ScoreFacts.AllNotes(score).Take(4).Select(note => (int)note.RealValue)];
+
+    private static RandomizeCommand RandomPitch(RandomPitchRange range, int seed, int? velocityPercent = null) =>
+        new(FirstBeats(), new RandomizeSettings(VelocityPercent: velocityPercent, Pitch: range), seed);
+
+    [Fact]
+    public void Randomize_SemitoneRangeKeepsEveryPitchInsideTheRange_OnAPlayableStringAndFret()
+    {
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(MiddleTex);
+            int[] before = Pitches(score);
+
+            var result = RandomPitch(new RandomPitchRange(3), seed).Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            var after = Pitches(score);
+            Assert.All(after.Zip(before), pair => Assert.InRange(pair.First, pair.Second - 3, pair.Second + 3));
+            Assert.All(ScoreFacts.AllNotes(score).Take(4), note => Assert.InRange(note.Fret, 0, 24));
+        }
+    }
+
+    [Fact]
+    public void Randomize_SameSeedGivesTheSamePitches_AndSomeSeedChangesThem()
+    {
+        var first = TestSongs.FromAlphaTex(MiddleTex);
+        var second = TestSongs.FromAlphaTex(MiddleTex);
+        var notChanged = Pitches(first);
+
+        Assert.True(RandomPitch(new RandomPitchRange(5), 6).Apply(first).Success);
+        Assert.True(RandomPitch(new RandomPitchRange(5), 6).Apply(second).Success);
+
+        Assert.Equal(Pitches(first), Pitches(second));
+        Assert.NotEqual(notChanged, Pitches(first));
+    }
+
+    [Fact]
+    public void Randomize_DiatonicRangeGivesNotesOfTheScaleInsideTheSteps()
+    {
+        var cMajor = new ScaleChoice(ScaleTable.Find("Major")!, 0);
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(MiddleTex);
+            int[] before = Pitches(score);
+
+            var result = RandomPitch(new RandomPitchRange(2, cMajor), seed).Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            var after = Pitches(score);
+            Assert.All(after, pitch => Assert.Contains(pitch % 12, CMajorClasses));
+            for (int index = 0; index < after.Length; index++)
+            {
+                Assert.InRange(after[index], DiatonicStep.Step(before[index], cMajor, -2, OutsideDirection.Up), DiatonicStep.Step(before[index], cMajor, 2, OutsideDirection.Up));
+            }
+        }
+    }
+
+    [Fact]
+    public void Randomize_ABeatWithNoPlayableResultKeepsItsPitchAndIsListed()
+    {
+        bool anySkipped = false;
+        for (int seed = 1; seed <= 12; seed++)
+        {
+            var score = TestSongs.FromAlphaTex(LowestTex);
+
+            var result = RandomPitch(new RandomPitchRange(5), seed).Apply(score);
+
+            Assert.All(Pitches(score), pitch => Assert.InRange(pitch, LowestPitch, LowestPitch + 5));
+            anySkipped |= result.Message.StartsWith("Skipped", StringComparison.Ordinal);
+            Assert.True(result.Success || result.Message.StartsWith("Skipped", StringComparison.Ordinal));
+        }
+
+        Assert.True(anySkipped);
+    }
+
+    [Fact]
+    public void Randomize_PitchTogetherWithVelocityIsOneUndoStep_ThatRestoresTheSongExactly()
+    {
+        var score = TestSongs.FromAlphaTex(MiddleTex);
+        var command = RandomPitch(new RandomPitchRange(4), 9, velocityPercent: 40);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.NotEqual(before, EditTestHelper.SavedContent(score));
+        Assert.Contains(ScoreFacts.AllNotes(score).Take(4), NotePerformances.Has);
+        command.Undo(score);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
     }
 
     [Fact]

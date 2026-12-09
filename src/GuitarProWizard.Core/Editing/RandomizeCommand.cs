@@ -1,6 +1,10 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
+
+/// <summary>How far a random pitch may move from the note's own pitch: up to Amount semitones either way, or (with a scale) up to Amount scale steps either way, so the result is a note of the scale.</summary>
+public sealed record RandomPitchRange(int Amount, ScaleChoice? Scale = null);
 
 /// <summary>
 /// What a Randomize run changes: a property is off when its amount is null, and left alone then.
@@ -9,10 +13,35 @@ namespace GuitarProWizard.Core.Editing;
 /// <param name="VelocityPercent">Each velocity may change by up to this percent of itself, either way, kept to 1-127.</param>
 /// <param name="StartTicks">Each note may start up to this many ticks earlier or later (its MIDI timing offset); its end stays where it is unless the ends move too.</param>
 /// <param name="EndTicks">Each note may end up to this many ticks earlier or later (its MIDI sound length); its start stays where it is unless the starts move too.</param>
-public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPercent = null, int? StartTicks = null, int? EndTicks = null)
+/// <param name="Pitch">Each pitch may change inside this range (<see cref="RandomPitchRange"/>); a beat with no playable result keeps its pitches and is listed.</param>
+public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPercent = null, int? StartTicks = null, int? EndTicks = null, RandomPitchRange? Pitch = null)
 {
+    /// <summary>True when a property other than the pitch is on (these are the per-note MIDI values).</summary>
+    public bool IsAnyValueOn => LengthPercent is not null || VelocityPercent is not null || StartTicks is not null || EndTicks is not null;
+
     /// <summary>True when at least one property is on.</summary>
-    public bool IsAnyOn => LengthPercent is not null || VelocityPercent is not null || StartTicks is not null || EndTicks is not null;
+    public bool IsAnyOn => IsAnyValueOn || Pitch is not null;
+}
+
+/// <summary>
+/// Gives the selected notes random new pitches inside a <see cref="RandomPitchRange"/>, as the other pitch tools do (<see cref="RemapNotesCommand"/>:
+/// a playable string and fret for every changed note, else the beat is skipped and listed). The same seed on the same notes gives the same pitches.
+/// </summary>
+public sealed class RandomizePitchCommand(IReadOnlyList<SelectedItem> items, RandomPitchRange range, int seed) : RemapNotesCommand(items)
+{
+    private Random random = new(seed);
+
+    public override string Description => "Randomize pitch";
+
+    protected override string NothingChangesSentence => "No selected note changes pitch with this range.";
+
+    protected override void Prepare(Dictionary<Beat, List<Note>> notesByBeat) => random = new Random(seed);
+
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => Moved((int)note.RealValue, random.Next(-range.Amount, range.Amount + 1))).ToList();
+
+    private int Moved(int pitch, int amount) =>
+        range.Scale is { } scale ? DiatonicStep.Step(pitch, scale, amount, OutsideDirection.Up) : pitch + amount;
 }
 
 /// <summary>
@@ -27,6 +56,7 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
     private const string NothingChangesSentence = "No selected note changes with these settings.";
 
     private readonly PerformanceChanges changes = new();
+    private RandomizePitchCommand? pitchCommand;
 
     public string Description => "Randomize";
 
@@ -38,9 +68,18 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             return EditResult.Refused(problem);
         }
 
-        var random = new Random(seed);
+        pitchCommand = null;
+        var pitchResult = ApplyPitch(score);
         changes.Clear();
-        foreach (var note in notes)
+        if (pitchCommand is not null)
+        {
+            // The pitch run may have rewritten the notes of a beat, so the values go onto the notes as they are now.
+            VelocityNotes.Collect(score, items, out notes);
+        }
+
+        var random = new Random(seed);
+        List<Note> valued = settings.IsAnyValueOn ? notes : [];
+        foreach (var note in valued)
         {
             double lengthFraction = HumanizeNotes.DrawFraction(random);
             double velocityFraction = HumanizeNotes.DrawFraction(random);
@@ -50,10 +89,35 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             changes.Write(note, WithTiming(note, now with { Velocity = NewVelocity(note, now, velocityFraction) }, lengthFraction, startChange, endChange));
         }
 
-        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused(NothingChangesSentence);
+        if (!changes.Any && pitchCommand is null)
+        {
+            return EditResult.Refused(pitchResult is { Message.Length: > 0 } ? pitchResult.Message : NothingChangesSentence);
+        }
+
+        var bars = changes.Bars.Union(pitchResult?.ChangedBars ?? []).Order().ToList();
+        return EditResult.Done(bars) with { Message = pitchResult?.Message ?? "" };
     }
 
-    public void Undo(Score score) => changes.Undo();
+    /// <summary>Undo runs the steps of Apply backwards: the MIDI values first, then the pitches.</summary>
+    public void Undo(Score score)
+    {
+        changes.Undo();
+        pitchCommand?.Undo(score);
+    }
+
+    /// <summary>Runs the pitch part when it is on. <see cref="pitchCommand"/> stays set only when it changed something; the result is null when the pitch is off.</summary>
+    private EditResult? ApplyPitch(Score score)
+    {
+        if (settings.Pitch is not { } range)
+        {
+            return null;
+        }
+
+        var command = new RandomizePitchCommand(items, range, seed + 1);
+        var result = command.Apply(score);
+        pitchCommand = result.Success ? command : null;
+        return result;
+    }
 
     private int? NewVelocity(Note note, NotePerformance now, double fraction)
     {
