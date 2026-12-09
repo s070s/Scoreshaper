@@ -289,5 +289,29 @@ public static class EditorTools
         {
             Fields = SlideTool.Fields,
             Preview = SlideTool.Preview,
+        })
+        // Quantize: the sound of each selected note moves toward the nearest point of a grid (1/4 to 1/64, also triplets) by a strength of 0-100 percent, as the note's MIDI timing offset (so 100 percent clears the offset of a note on the grid); optionally the note ends too (as MIDI sound length) and written notes that sit off the grid (moved onto it in the notation, bar length kept; a beat that cannot be written is left and listed). Exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("quantize", "Quantize", QuantizeTool.Group,
+            Key(EditorAction.Quantize, "0", true, true, "Move the notes onto a grid"),
+            QuantizeTool.Run)
+        {
+            Fields = QuantizeTool.Fields,
+            Preview = QuantizeTool.Preview,
+        })
+        // Apply Swing: the off-beat eighths or sixteenths of the selection start later (amount 50-75 percent; 50 = straight) as an added MIDI timing offset, the notation unchanged; a Guitar Pro save gives each swung bar the nearest triplet-feel mark and warns once. Exact in a MIDI save. One undo step.
+        .Register(new EditorTool("swing", "Apply Swing", QuantizeTool.Group,
+            Key(EditorAction.Swing, "1", true, true, "Swing the off-beat notes"),
+            SwingTool.Run)
+        {
+            Fields = SwingTool.Fields,
+            Preview = SwingTool.Preview,
+        })
+        // Rhythmic Displacement: the selected music moves later or earlier by a number of steps (1/4 to 1/64) inside its own range; rests fill the opened start (later) or end (earlier) when the passing music is cut off, or the passing music wraps round to the other side (a note that crosses the edge is split there); music outside the range is untouched; a beat is cut at a bar line into tied pieces; tuplets, grace notes and a tie out of the range are refused. One undo step.
+        .Register(new EditorTool("displace", "Rhythmic Displacement", QuantizeTool.Group,
+            Key(EditorAction.Displace, "2", true, true, "Shift the music inside the selection"),
+            DisplaceTool.Run)
+        {
+            Fields = DisplaceTool.Fields,
+            Preview = DisplaceTool.Preview,
         });
 }

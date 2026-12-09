@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -36,6 +37,15 @@ public class UndoTests(ITestOutputHelper output)
     private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
 
     private static PitchRemap Remap(string rules) => PitchRemap.TryParse(rules, out var table, out _) ? table : throw new ArgumentException(rules);
+
+    /// <summary>Gives the first notes a timing offset, for the commands that move it.</summary>
+    private static void SetUpOffsets(Score score)
+    {
+        foreach (var note in ScoreFacts.AllNotes(score).Take(3))
+        {
+            NotePerformances.Set(note, new NotePerformance(OffsetTicks: 30));
+        }
+    }
 
     private static void SetUpRepeat(Score score)
     {
@@ -118,6 +128,9 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => TrillCommandTests.Trill(TrillSecond.SemitoneUp, 0, Duration.Sixteenth, 0, 1)),
         On(NoteCommandTests.Song("5.6.2 5.6.4 5.6.4 |"), () => TremoloCommandTests.Tremolo(Duration.Sixteenth, 0, 1)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => SlideCommandTests.Slide(SlideKind.Legato)),
+        OnThreeTracks(() => new QuantizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new QuantizeSettings(240, 100)), SetUpOffsets),
+        On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
+        OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

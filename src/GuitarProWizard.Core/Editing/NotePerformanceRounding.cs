@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Editing;
 /// - velocity: the beat's dynamics, the nearest of ppp to fff (the mean velocity of its valued notes);
 /// - pitch wheel: a bend, or a vibrato when the curve swings up and down;
 /// - timing offset: dropped; a keyswitch: dropped;
-/// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped.
+/// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
+/// - swing (<see cref="SwingMarks"/>): the bar gets the nearest triplet-feel mark (straight, triplet or dotted).
 /// <see cref="Warning"/> says which of these happened, in one sentence ("" when no note had values).
 /// </summary>
 internal sealed class NotePerformanceRounding
@@ -33,6 +34,7 @@ internal sealed class NotePerformanceRounding
         public int Wheel;
         public int Offset;
         public int Keyswitch;
+        public int Swing;
         public int LetRing;
         public int LengthDropped;
     }
@@ -57,8 +59,27 @@ internal sealed class NotePerformanceRounding
             }
         }
 
+        rounding.RoundSwing(score);
         rounding.Warning = rounding.Describe();
         return rounding;
+    }
+
+    /// <summary>A bar that was swung (<see cref="SwingMarks"/>) gets the nearest triplet feel; the notes' offsets that carry the swing are dropped as any offset.</summary>
+    private void RoundSwing(Score score)
+    {
+        foreach (var bar in score.MasterBars)
+        {
+            var feel = SwingMarks.Get(bar) is { } mark ? SwingMarks.FeelOf(mark) : TripletFeel.NoTripletFeel;
+            if (feel == TripletFeel.NoTripletFeel)
+            {
+                continue;
+            }
+
+            var before = bar.TripletFeel;
+            bar.TripletFeel = feel;
+            undo.Add(() => bar.TripletFeel = before);
+            counts.Swing++;
+        }
     }
 
     /// <summary>Puts every changed field back.</summary>
@@ -226,6 +247,11 @@ internal sealed class NotePerformanceRounding
         AddPart(parts, counts.LengthDropped, "sound length dropped");
         AddPart(parts, counts.Offset, "timing offset dropped");
         AddPart(parts, counts.Keyswitch, "keyswitch dropped");
+        if (counts.Swing > 0)
+        {
+            parts.Add($"swing became a triplet-feel mark ({counts.Swing} {(counts.Swing == 1 ? "bar" : "bars")})");
+        }
+
         return parts.Count == 0
             ? ""
             : $"Guitar Pro cannot hold the exact MIDI values, so they were rounded: {string.Join(", ", parts)}. A MIDI file keeps them exact.";

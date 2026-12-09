@@ -1,0 +1,241 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The grids of the Quantize tool, from a quarter note down to a 64th note, each also as a triplet, with their length in ticks (a quarter note is 960).</summary>
+public static class QuantizeGrid
+{
+    private const int QuarterTicks = 960;
+    private const int TripletNumerator = 2;
+    private const int TripletDenominator = 3;
+    private const string TripletSuffix = " triplet";
+
+    private static readonly string[] Plain = ["1/4", "1/8", "1/16", "1/32", "1/64"];
+
+    /// <summary>The names the dialog offers: 1/4, 1/8, 1/16, 1/32, 1/64, then the same as triplets.</summary>
+    public static IReadOnlyList<string> Names { get; } = [.. Plain.Concat(Plain.Select(name => name + TripletSuffix))];
+
+    /// <summary>The distance between two grid points in ticks; 0 for a name that is not a grid.</summary>
+    public static int Ticks(string name)
+    {
+        bool isTriplet = name.EndsWith(TripletSuffix, StringComparison.Ordinal);
+        int index = Array.IndexOf(Plain, isTriplet ? name[..^TripletSuffix.Length] : name);
+        if (index < 0)
+        {
+            return 0;
+        }
+
+        int plainTicks = QuarterTicks >> index;
+        return isTriplet ? plainTicks * TripletNumerator / TripletDenominator : plainTicks;
+    }
+}
+
+/// <summary>What the Quantize tool does: the grid distance in ticks, the strength 0-100 percent, whether note ends are snapped too, and whether written notes off the grid are moved.</summary>
+public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeEnds = false, bool MoveWritten = false);
+
+/// <summary>
+/// Quantize: moves the sound of each selected note toward the nearest point of a grid (counted from the bar start), by the strength (100 =
+/// onto the point, 50 = half way, 0 = nothing). The sound's start is its written place plus its MIDI timing offset, so by default only the
+/// offset changes and the notation stays as it is; 100 % on a note that sits on the grid clears its offset. Choices where the task left room:
+/// - With ends, the sound's end (start plus sound length) is moved toward the nearest grid point after the start, by the same strength, and
+///   written as the note's MIDI sound length (none when it equals the written length). An end that would not be after the start goes to the next point.
+/// - With written notes, a beat that starts off the grid is moved onto the nearest grid point in the notation (always the whole way): the
+///   beat before it gets longer or shorter by the same distance, so the bar keeps its length; the sound stays where it was and is then
+///   quantized by the strength. A beat that is in a tuplet, a grace note, first in its bar, or whose own or earlier beat could not be written
+///   as one length is left where it is and named in the message. Beats on the grid are untouched.
+/// Undo puts every note's earlier values and every changed beat back.
+/// </summary>
+public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeSettings settings) : IEditCommand
+{
+    private const int PercentBase = 100;
+    private const int MostNamed = 5;
+    private const double OnGridTolerance = 0.5;
+
+    private readonly PerformanceChanges changes = new();
+    private BeatSnapshot? snapshot;
+    private List<Bar> movedBars = [];
+
+    public string Description => "Quantize";
+
+    public EditResult Apply(Score score)
+    {
+        if (settings.GridTicks < 1 || settings.Strength is < 0 or > PercentBase)
+        {
+            return EditResult.Refused("Quantize needs a grid and a strength from 0 to 100.");
+        }
+
+        string problem = VelocityNotes.Collect(score, items, out var notes);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        changes.Clear();
+        snapshot = null;
+        movedBars = [];
+        var before = notes.ToDictionary(note => note, note => (Start: note.Beat.PlaybackStart, Length: note.Beat.DisplayDuration));
+        var skipped = new List<Beat>();
+        string moveProblem = settings.MoveWritten ? MoveWrittenBeats(notes, skipped) : "";
+        if (moveProblem.Length > 0)
+        {
+            return EditResult.Refused(moveProblem);
+        }
+
+        foreach (var note in notes)
+        {
+            QuantizeSound(note, before[note].Start, before[note].Length);
+        }
+
+        var changedBars = changes.Bars.Union(movedBars.Select(bar => (int)bar.Index)).Order().ToList();
+        if (changedBars.Count == 0)
+        {
+            return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : "No selected note moves with these settings.");
+        }
+
+        var result = EditResult.Done(changedBars);
+        return skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        changes.Undo();
+        RestoreWrittenBeats();
+    }
+
+    private void RestoreWrittenBeats()
+    {
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        snapshot.Restore();
+        BarRules.Finish(movedBars);
+        NoteCommand.RefreshBars(movedBars);
+    }
+
+    /// <summary>The time moved toward its nearest grid point (never before the bar start) by the strength percent.</summary>
+    internal static double Snapped(double time, int gridTicks, int strength)
+    {
+        double target = Math.Max(0, Math.Round(time / gridTicks, MidpointRounding.AwayFromZero) * gridTicks);
+        return time + ((target - time) * strength / PercentBase);
+    }
+
+    /// <summary>Gives the note the offset (and with ends the sound length) that moves its sound toward the grid; its sound start and length before any written move are given.</summary>
+    private void QuantizeSound(Note note, double oldStart, double oldWrittenLength)
+    {
+        var now = NotePerformances.Get(note) ?? new NotePerformance();
+        double start = note.Beat.PlaybackStart;
+        double oldSoundStart = oldStart + now.OffsetTicks;
+        int offset = (int)Math.Round(Snapped(oldSoundStart, settings.GridTicks, settings.Strength) - start, MidpointRounding.AwayFromZero);
+        int? length = now.LengthTicks;
+        if (settings.IncludeEnds)
+        {
+            double oldEnd = oldSoundStart + (now.LengthTicks ?? oldWrittenLength);
+            length = SoundLength(start + offset, oldEnd, note.Beat.DisplayDuration);
+        }
+
+        changes.Write(note, now with { OffsetTicks = offset, LengthTicks = length });
+    }
+
+    /// <summary>The sound length that puts the end toward the grid point after the start; null when that is the written length.</summary>
+    private int? SoundLength(double soundStart, double oldEnd, double writtenLength)
+    {
+        double target = Math.Round(oldEnd / settings.GridTicks, MidpointRounding.AwayFromZero) * settings.GridTicks;
+        if (target <= soundStart)
+        {
+            target = (Math.Floor(soundStart / settings.GridTicks) + 1) * settings.GridTicks;
+        }
+
+        double end = oldEnd + ((target - oldEnd) * settings.Strength / PercentBase);
+        int length = Math.Max(1, (int)Math.Round(end - soundStart, MidpointRounding.AwayFromZero));
+        return length == (int)Math.Round(writtenLength) ? null : length;
+    }
+
+    /// <summary>Moves the selected beats that start off the grid onto it, in the notation. "" or the refusal sentence; the beats left where they are go in <paramref name="skipped"/>.</summary>
+    private string MoveWrittenBeats(List<Note> notes, List<Beat> skipped)
+    {
+        var beats = notes.Select(note => note.Beat).Distinct()
+            .OrderBy(beat => beat.Voice.Bar.Staff.Track.Index).ThenBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Index).ToList();
+        var written = PlanMoves(beats, skipped);
+        if (written.Count == 0)
+        {
+            return "";
+        }
+
+        snapshot = BeatSnapshot.Take(written.Keys);
+        movedBars = snapshot.Bars.ToList();
+        foreach (var (beat, length) in written)
+        {
+            beat.Duration = length.Duration;
+            beat.Dots = length.Dots;
+        }
+
+        BarRules.Finish(movedBars);
+        string problem = BarRules.Check(movedBars);
+        if (problem.Length > 0)
+        {
+            RestoreWrittenBeats();
+            return problem;
+        }
+
+        NoteCommand.RefreshBars(movedBars);
+        return "";
+    }
+
+    /// <summary>The new written length of every beat that changes: each off-grid beat takes the distance to its grid point from the beat before it. Changes nothing.</summary>
+    private Dictionary<Beat, (Duration Duration, int Dots)> PlanMoves(List<Beat> beats, List<Beat> skipped)
+    {
+        var written = new Dictionary<Beat, (Duration Duration, int Dots)>();
+        var starts = new Dictionary<Beat, double>();
+        var lengths = new Dictionary<Beat, int>();
+        foreach (var beat in beats)
+        {
+            var previous = beat.Index > 0 ? beat.Voice.Beats[(int)beat.Index - 1] : null;
+            double start = starts.GetValueOrDefault(beat, beat.DisplayStart);
+            double distance = start % settings.GridTicks;
+            bool isOffGrid = distance >= OnGridTolerance && settings.GridTicks - distance >= OnGridTolerance;
+            if (!isOffGrid)
+            {
+                continue;
+            }
+
+            int delta = (int)Math.Round((Math.Round(start / settings.GridTicks, MidpointRounding.AwayFromZero) * settings.GridTicks) - start);
+            int beatTicks = lengths.GetValueOrDefault(beat, (int)Math.Round(beat.DisplayDuration)) - delta;
+            int previousTicks = previous is null ? 0 : lengths.GetValueOrDefault(previous, (int)Math.Round(previous.DisplayDuration)) + delta;
+            var beatLength = WrittenLength(beatTicks);
+            var previousLength = WrittenLength(previousTicks);
+            if (previous is null || !IsPlain(beat) || !IsPlain(previous) || beatLength is null || previousLength is null)
+            {
+                skipped.Add(beat);
+                continue;
+            }
+
+            starts[beat] = start + delta;
+            lengths[beat] = beatTicks;
+            lengths[previous] = previousTicks;
+            written[beat] = beatLength.Value;
+            written[previous] = previousLength.Value;
+        }
+
+        return written;
+    }
+
+    private static bool IsPlain(Beat beat) => beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1 && beat.GraceType == GraceType.None;
+
+    /// <summary>The one written length (note value and dots) of exactly this many ticks; null when there is none.</summary>
+    private static (Duration Duration, int Dots)? WrittenLength(int ticks)
+    {
+        var pieces = ticks > 0 ? BeatChunker.RestPieces(ticks) : [];
+        return pieces.Count == 1 && pieces[0].Ticks == ticks ? (pieces[0].Duration, pieces[0].Dots) : null;
+    }
+
+    /// <summary>"Left where they are (no written length fits): bar 2 beat 3, bar 5 beat 1."</summary>
+    private static string SkippedSentence(List<Beat> skipped)
+    {
+        var named = skipped.Take(MostNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
+        string more = skipped.Count > MostNamed ? $" and {skipped.Count - MostNamed} more" : "";
+        return $"Left where {(skipped.Count == 1 ? "it is" : "they are")} (no written length fits): {string.Join(", ", named)}{more}.";
+    }
+}

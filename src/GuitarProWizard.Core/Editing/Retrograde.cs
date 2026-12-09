@@ -369,7 +369,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         }
     }
 
-    private static void ClearLinks(Note note)
+    internal static void ClearLinks(Note note)
     {
         note.SlideTarget = null;
         note.SlideOrigin = null;
