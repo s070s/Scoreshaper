@@ -61,4 +61,56 @@ public class VelocityToolTests
         Assert.Equal([30, 74, 110, 127], VelocityTestSong.Velocities(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void SetVelocity_DialogDefaultIsGood_AndTheToolSetsEveryNoteAsOneUndoStep()
+    {
+        var screen = OpenWithVelocities();
+        var tool = Tool(EditorAction.SetVelocity);
+        Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var values = ToolValues.Defaults(tool.Fields).With("velocity", "64");
+
+        Assert.Equal("4 notes get velocity 64.", tool.Preview!(screen, values));
+        Assert.True(tool.Run(screen, values).Success);
+
+        Assert.Equal([64, 64, 64, 64], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+    }
+
+    [Fact]
+    public void SetVelocity_IsInTheToolsMenuAndTheRightClickWithCtrlShift5_OkSetsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("velocitytool");
+        var screen = OpenWithVelocities();
+        var (barLine, line) = Lines(screen, "Set Velocity...", folder.Path);
+
+        Assert.Equal("Ctrl+Shift+5", barLine.KeyText);
+        Assert.Equal("Ctrl+Shift+5", line.Shortcut);
+        Assert.Equal(EditorAction.SetVelocity, EditorKeys.Find("D5", true, true)!.Action);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(EditorAction.SetVelocity), screen).Success);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([100, 100, 100, 100], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SidePanel_ShowsTheNoteVelocity_AndTypingOneSetsThatNoteOnly()
+    {
+        var screen = OpenWithVelocities();
+        screen.Selection.Clear();
+        var panel = new EditorSidePanel(screen, new EditorToolbar(screen));
+        screen.Cursor.GoToBar(0);
+
+        Assert.Equal("20", panel.Value(PanelField.Velocity));
+        Assert.True(panel.Set(PanelField.Velocity, "77").Success);
+
+        Assert.Equal([77, 64, 100, 120], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }

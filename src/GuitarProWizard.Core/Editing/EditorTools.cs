@@ -173,5 +173,13 @@ public static class EditorTools
         {
             Fields = ChangeVelocityTool.Fields,
             Preview = ChangeVelocityTool.Preview,
+        })
+        // Set Velocity: every selected note gets one velocity 1-127, written as the exact MIDI velocity (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("set-velocity", "Set Velocity", VelocityNotes.Group,
+            Key(EditorAction.SetVelocity, "5", true, true, "Give the notes one velocity"),
+            SetVelocityTool.Run)
+        {
+            Fields = SetVelocityTool.Fields,
+            Preview = SetVelocityTool.Preview,
         });
 }

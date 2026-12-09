@@ -129,4 +129,40 @@ public class VelocityCommandTests
         Assert.Equal([DynamicValue.PP, DynamicValue.MF, DynamicValue.FF, DynamicValue.FFF], VelocityTestSong.ReopenedDynamics(Path.Combine(folder.Path, "song.gp")));
         Assert.Equal([30, 74, 110, 127], VelocityTestSong.Velocities(score));
     }
+
+    [Fact]
+    public void Set_GivesEverySelectedNoteTheSameVelocity_ExactInMidi_AndUndoPutsTheOldOnesBack()
+    {
+        using var folder = new TempFolder("velocity");
+        var score = VelocityTestSong.Make();
+        var factsBefore = EditTestHelper.NoteFacts(score);
+        var command = new SetVelocityCommand(VelocityTestSong.FirstBar(), 99);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal([99, 99, 99, 99], VelocityTestSong.Velocities(score));
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(score));
+        Assert.Equal(7, NotePerformances.Get(ScoreFacts.AllNotes(score).First())!.OffsetTicks);
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "set.mid"), out string warning));
+        Assert.Equal("", warning);
+        Assert.Equal([99, 99, 99, 99], VelocityTestSong.MidiVelocities(Path.Combine(folder.Path, "set.mid")).Take(4));
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "set.gp"), out string gpWarning));
+        Assert.Contains("velocity became dynamics (4 notes)", gpWarning, StringComparison.Ordinal);
+        Assert.All(VelocityTestSong.ReopenedDynamics(Path.Combine(folder.Path, "set.gp")), dynamics => Assert.Equal(DynamicValue.F, dynamics));
+
+        command.Undo(score);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
+        Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 7), NotePerformances.Get(ScoreFacts.AllNotes(score).First()));
+    }
+
+    [Fact]
+    public void Set_SaysWhenEveryNoteAlreadyHasThatVelocity()
+    {
+        var score = VelocityTestSong.Make();
+
+        var result = new SetVelocityCommand([new SelectedItem(Beat(0, 0), null)], VelocityTestSong.Start[0]).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Every selected note already has this velocity.", result.Message);
+    }
 }

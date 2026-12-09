@@ -533,6 +533,7 @@ program uses.
 | `Ctrl+Shift+I` | Mirror the notes around a pitch |
 | `Ctrl+Shift+Y` | Play the selected pitches backwards, rhythm kept |
 | `Ctrl+Shift+4` | Make the notes louder or softer |
+| `Ctrl+Shift+5` | Give the notes one velocity |
 
 <!-- keys:end -->
 

@@ -82,6 +82,16 @@ public abstract class VelocityCommand(IReadOnlyList<SelectedItem> items) : IEdit
     }
 }
 
+/// <summary>Gives every selected note the same velocity.</summary>
+public sealed class SetVelocityCommand(IReadOnlyList<SelectedItem> items, int velocity) : VelocityCommand(items)
+{
+    public override string Description => "Set velocity";
+
+    protected override string NothingChangesSentence => "Every selected note already has this velocity.";
+
+    protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes) => notes.Select(_ => velocity).ToList();
+}
+
 /// <summary>Adds points to the selected velocities, or scales them by a percentage (100 = unchanged).</summary>
 public sealed class ChangeVelocityCommand(IReadOnlyList<SelectedItem> items, int amount, bool isPercent) : VelocityCommand(items)
 {
