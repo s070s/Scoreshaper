@@ -242,4 +242,65 @@ public class VelocityCommandTests
         Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
         Assert.Equal(7, NotePerformances.Get(ScoreFacts.AllNotes(score).First())!.OffsetTicks);
     }
+
+    private static CompressVelocityCommand Compress(int ratio, int? centre = null) => new(VelocityTestSong.FirstBar(), centre, ratio);
+
+    [Fact]
+    public void Compress_BelowAHundredSqueezesAndAboveAHundredWidensAroundTheAverage()
+    {
+        var score = VelocityTestSong.Make();
+
+        // The average of 20, 64, 100 and 120 is 76.
+        Assert.True(Compress(50).Apply(score).Success);
+        Assert.Equal([48, 70, 88, 98], VelocityTestSong.Velocities(score));
+
+        var wide = VelocityTestSong.Make();
+        Assert.True(Compress(200).Apply(wide).Success);
+        Assert.Equal([1, 52, 124, 127], VelocityTestSong.Velocities(wide));
+    }
+
+    [Fact]
+    public void Compress_AroundAChosenCentre_LeavesThatVelocityWhereItIs()
+    {
+        var score = VelocityTestSong.Make();
+
+        Assert.True(Compress(50, 64).Apply(score).Success);
+        Assert.Equal([42, 64, 82, 92], VelocityTestSong.Velocities(score));
+
+        var wide = VelocityTestSong.Make();
+        Assert.True(Compress(200, 64).Apply(wide).Success);
+        Assert.Equal([1, 64, 127, 127], VelocityTestSong.Velocities(wide));
+    }
+
+    [Fact]
+    public void Compress_RatioZeroMovesEveryNoteToTheCentre_AndAHundredChangesNothing()
+    {
+        var score = VelocityTestSong.Make();
+
+        var same = Compress(100).Apply(score);
+        Assert.False(same.Success);
+        Assert.Equal("No selected note changes with this ratio.", same.Message);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
+
+        Assert.True(Compress(0, 90).Apply(score).Success);
+        Assert.Equal([90, 90, 90, 90], VelocityTestSong.Velocities(score));
+    }
+
+    [Fact]
+    public void Compress_UndoPutsEveryNoteBackExactly_AndMidiKeepsTheNewVelocitiesExact()
+    {
+        using var folder = new TempFolder("velocity");
+        var score = VelocityTestSong.Make();
+        var factsBefore = EditTestHelper.NoteFacts(score);
+        var command = Compress(50);
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(score));
+        Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "compress.mid"), out _));
+        Assert.Equal([48, 70, 88, 98], VelocityTestSong.MidiVelocities(Path.Combine(folder.Path, "compress.mid")).Take(4));
+
+        command.Undo(score);
+
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
+        Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 7), NotePerformances.Get(ScoreFacts.AllNotes(score).First()));
+    }
 }

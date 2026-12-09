@@ -152,3 +152,23 @@ public sealed class RampVelocityCommand(IReadOnlyList<SelectedItem> items, int s
         _ => position,
     };
 }
+
+/// <summary>
+/// Squeezes or widens the selected velocities around a centre: each velocity moves to the centre plus its distance from the centre times
+/// the ratio (percent: below 100 compresses, above 100 expands, 100 changes nothing). The centre is the average of the selected velocities
+/// or a chosen velocity.
+/// </summary>
+public sealed class CompressVelocityCommand(IReadOnlyList<SelectedItem> items, int? chosenCentre, int ratioPercent) : VelocityCommand(items)
+{
+    private const int PercentBase = 100;
+
+    public override string Description => "Compress velocity";
+
+    protected override string NothingChangesSentence => "No selected note changes with this ratio.";
+
+    protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes)
+    {
+        double centre = chosenCentre ?? notes.Average(VelocityNotes.Of);
+        return notes.Select(note => (int)Math.Round(centre + ((VelocityNotes.Of(note) - centre) * ratioPercent / PercentBase), MidpointRounding.AwayFromZero)).ToList();
+    }
+}

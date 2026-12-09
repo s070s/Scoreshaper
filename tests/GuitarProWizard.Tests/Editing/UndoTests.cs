@@ -61,6 +61,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new ReversePitchesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)])),
         OnThreeTracks(() => new ChangeVelocityCommand([new SelectedItem(Beat(0, 0), null)], 30, false)),
         OnThreeTracks(() => new SetVelocityCommand([new SelectedItem(Beat(0, 0), null)], 100)),
+        OnThreeTracks(() => new CompressVelocityCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 100, 300)),
         OnThreeTracks(() => new RampVelocityCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 30, 120, RampCurve.Straight, 100)),
         OnThreeTracks(() => new RemapPitchesCommand([new SelectedItem(Beat(0, 0), null)], Remap("E2>F2"))),
         OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
