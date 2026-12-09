@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -8,7 +9,9 @@ namespace GuitarProWizard.Core.Editing;
 /// from its first to its last selected beat (the beats between them are mirrored too). The bar lines and the length of the range stay,
 /// so the mirrored beats are laid into the same bars: a beat that would cross a bar line is cut at it into tied pieces; a tuplet that
 /// would cross one is refused. A tie is turned round with its notes (the note that was tied to the one before it is now the one before);
-/// a tie to a note outside the range is refused. The notes themselves move, so each keeps its per-note MIDI values (<see cref="NotePerformances"/>).
+/// a tie to a note outside the range is refused. Effects that only work forward are dropped and counted in the message: slides, hammer-ons
+/// and pull-offs, bends and whammy bar; a crescendo and a fade-in turn into a decrescendo and a fade-out. The notes themselves move, so
+/// each keeps its per-note MIDI values (<see cref="NotePerformances"/>).
 /// </summary>
 public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
@@ -19,6 +22,13 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 
     /// <summary>A beat of the new order: the original beat it comes from, its written length, and whether it continues a cut beat (tied to the piece before).</summary>
     private sealed record Piece(Beat Source, Duration Duration, int Dots, bool IsContinuation);
+
+    private sealed class Dropped
+    {
+        public int Slides;
+        public int HammerPulls;
+        public int Bends;
+    }
 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
@@ -44,16 +54,18 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             return EditResult.Refused(problem);
         }
 
+        var neighbours = ranges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat }).OfType<Beat>().ToList();
         var voices = ranges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
-        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(neighbours).Distinct());
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
 
+        var dropped = new Dropped();
         var continuations = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
         for (int index = 0; index < ranges.Count; index++)
         {
-            Commit(ranges[index], plans[index], continuations, ref nextBeatId);
+            Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
         }
 
         foreach (var beat in continuations)
@@ -73,7 +85,9 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         }
 
         NoteCommand.RefreshBars(bars);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        string droppedSentence = DroppedSentence(dropped);
+        return droppedSentence.Length == 0 ? result : result with { Message = droppedSentence };
     }
 
     public void Undo(Score score)
@@ -232,16 +246,25 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         return "";
     }
 
-    private static void Commit(VoiceRange range, List<List<Piece>> perBar, List<Beat> continuations, ref double nextBeatId)
+    private static void Commit(VoiceRange range, List<List<Piece>> perBar, Dropped dropped, List<Beat> continuations, ref double nextBeatId)
     {
         var firstVoice = range.Bars[0].Voices[range.VoiceIndex];
         var lastVoice = range.Bars[^1].Voices[range.VoiceIndex];
         var before = firstVoice.Beats.Take((int)range.Beats[0].Index).ToList();
         var after = lastVoice.Beats.Skip((int)range.Beats[^1].Index + 1).ToList();
+        var beforeRange = BarRules.BeatBefore(range.Beats[0]);
+        var afterRange = range.Beats[^1].NextBeat;
+        var inside = range.Beats.ToHashSet();
 
         // A note is tied to the note after it in the old order; in the new order that note comes first, so it is the one that is tied to the other.
         var endsTie = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.TieDestination is not null);
         var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
+        DropOutsideLinks(beforeRange, afterRange, inside, dropped);
+        foreach (var beat in range.Beats)
+        {
+            DropForwardEffects(beat, dropped);
+        }
+
         for (int index = 0; index < range.Bars.Count; index++)
         {
             var voice = range.Bars[index].Voices[range.VoiceIndex];
@@ -283,5 +306,136 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         }
 
         return beat;
+    }
+
+    /// <summary>Slides, hammer-ons, pull-offs, bends and the whammy bar of a beat go (counted); a crescendo and a fade-in turn round.</summary>
+    private static void DropForwardEffects(Beat beat, Dropped dropped)
+    {
+        foreach (var note in beat.Notes)
+        {
+            dropped.Slides += note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? 1 : 0;
+            dropped.HammerPulls += note.IsHammerPullOrigin ? 1 : 0;
+            dropped.Bends += note.BendType != BendType.None || note.BendPoints is { Count: > 0 } ? 1 : 0;
+            ClearLinks(note);
+            note.SlideInType = SlideInType.None;
+            note.SlideOutType = SlideOutType.None;
+            note.IsHammerPullOrigin = false;
+            note.BendType = BendType.None;
+            note.BendStyle = BendStyle.Default;
+            note.BendPoints?.Clear();
+            note.MaxBendPoint = null;
+        }
+
+        if (beat.WhammyBarType != WhammyType.None || beat.WhammyBarPoints is { Count: > 0 })
+        {
+            dropped.Bends++;
+            beat.WhammyBarType = WhammyType.None;
+            beat.WhammyBarPoints?.Clear();
+            beat.MaxWhammyPoint = null;
+            beat.MinWhammyPoint = null;
+        }
+
+        beat.Crescendo = beat.Crescendo switch
+        {
+            CrescendoType.Crescendo => CrescendoType.Decrescendo,
+            CrescendoType.Decrescendo => CrescendoType.Crescendo,
+            _ => beat.Crescendo,
+        };
+        beat.Fade = beat.Fade switch
+        {
+            FadeType.FadeIn => FadeType.FadeOut,
+            FadeType.FadeOut => FadeType.FadeIn,
+            _ => beat.Fade,
+        };
+    }
+
+    /// <summary>The beat before the range may slide or hammer into its first note: that link goes (counted); the note after it forgets what led to it.</summary>
+    private static void DropOutsideLinks(Beat? beforeRange, Beat? afterRange, HashSet<Beat> inside, Dropped dropped)
+    {
+        foreach (var note in beforeRange?.Notes ?? [])
+        {
+            bool slidesIn = note.SlideTarget is { } target && inside.Contains(target.Beat);
+            bool hammersIn = note.HammerPullDestination is { } destination && inside.Contains(destination.Beat);
+            dropped.Slides += slidesIn ? 1 : 0;
+            dropped.HammerPulls += hammersIn ? 1 : 0;
+            note.SlideOutType = slidesIn ? SlideOutType.None : note.SlideOutType;
+            note.IsHammerPullOrigin = hammersIn ? false : note.IsHammerPullOrigin;
+            ClearLinks(note);
+        }
+
+        foreach (var note in afterRange?.Notes ?? [])
+        {
+            ClearLinks(note);
+        }
+    }
+
+    private static void ClearLinks(Note note)
+    {
+        note.SlideTarget = null;
+        note.SlideOrigin = null;
+        note.HammerPullOrigin = null;
+        note.HammerPullDestination = null;
+        note.BendOrigin = null;
+    }
+
+    /// <summary>"Dropped 2 slides, 1 bend: they only work forward." (empty when nothing was dropped).</summary>
+    private static string DroppedSentence(Dropped dropped)
+    {
+        var parts = new List<string>();
+        AddCount(parts, dropped.Slides, "slide", "slides");
+        AddCount(parts, dropped.HammerPulls, "hammer-on or pull-off", "hammer-ons and pull-offs");
+        AddCount(parts, dropped.Bends, "bend", "bends");
+        return parts.Count == 0 ? "" : $"Dropped {string.Join(", ", parts)}: they only work forward.";
+    }
+
+    private static void AddCount(List<string> parts, int count, string singular, string plural)
+    {
+        if (count > 0)
+        {
+            parts.Add($"{count} {(count == 1 ? singular : plural)}");
+        }
+    }
+}
+
+/// <summary>
+/// Retrograde inversion in one step: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>, a beat with no
+/// playable place is skipped and named), then the range is played backwards (<see cref="RetrogradeCommand"/>). When the inversion changes
+/// no pitch it is left out and the range is only played backwards. A refused retrograde undoes the inversion.
+/// </summary>
+public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : IEditCommand
+{
+    private readonly InvertIntervalsCommand invert = new(items, axis, scale, outside);
+    private readonly RetrogradeCommand retrograde = new(items);
+    private bool hasInverted;
+
+    public string Description => "Retrograde inversion";
+
+    public EditResult Apply(Score score)
+    {
+        var inverted = invert.Apply(score);
+        hasInverted = inverted.Success;
+        var played = retrograde.Apply(score);
+        if (!played.Success)
+        {
+            // A refused retrograde changed nothing; only the inversion is put back.
+            if (hasInverted)
+            {
+                invert.Undo(score);
+            }
+
+            return played;
+        }
+
+        string message = string.Join(" ", new[] { inverted.Success ? inverted.Message : "", played.Message }.Where(text => text.Length > 0));
+        return played with { Message = message, ChangedBars = played.ChangedBars.Union(inverted.ChangedBars).Order().ToList() };
+    }
+
+    public void Undo(Score score)
+    {
+        retrograde.Undo(score);
+        if (hasInverted)
+        {
+            invert.Undo(score);
+        }
     }
 }

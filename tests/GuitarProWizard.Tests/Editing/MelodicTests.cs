@@ -244,4 +244,169 @@ public class MelodicTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 12), NotePerformances.Get(BarOf(screen, 0).Voices[0].Beats[0].Notes[0]));
     }
+
+    [Fact]
+    public void Retrograde_DropsSlidesHammerOnsAndBends_NamesThemInTheMessage_AndTurnsACrescendoRound()
+    {
+        const string song = "\\title \"R\" . :4 3.6{ss} 5.6 7.6{h} 8.6{b (0 4) cre} |";
+        var screen = Open(song);
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 slide, 1 hammer-on or pull-off, 1 bend: they only work forward.", result.Message);
+        Assert.Equal([48, 47, 45, 43], PitchesOfBar(screen, 0));
+        var beats = BeatsOfFirstBar(screen);
+        Assert.All(beats.SelectMany(beat => beat.Notes), note =>
+        {
+            Assert.Equal(SlideOutType.None, note.SlideOutType);
+            Assert.False(note.IsHammerPullOrigin);
+            Assert.Empty(note.BendPoints ?? []);
+        });
+        Assert.Equal(CrescendoType.Decrescendo, beats[0].Crescendo);
+
+        Assert.True(screen.Undo().Success);
+        var restored = BeatsOfFirstBar(screen);
+        Assert.Equal(SlideOutType.Shift, restored[0].Notes[0].SlideOutType);
+        Assert.True(restored[2].Notes[0].IsHammerPullOrigin);
+        Assert.Single(restored[3].Notes[0].BendPoints!, point => point.Value == 4);
+        Assert.Equal(CrescendoType.Crescendo, restored[3].Crescendo);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 3)]));
+    }
+
+    [Fact]
+    public void Retrograde_DropsALinkFromTheBeatBeforeTheRange()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6{h} 5.6 7.6 8.6 |");
+        var result = screen.Apply(new RetrogradeCommand([Item(0, 1), Item(0, 3)]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 hammer-on or pull-off: they only work forward.", result.Message);
+        Assert.False(BeatsOfFirstBar(screen)[0].Notes[0].IsHammerPullOrigin);
+        Assert.Equal([43, 48, 47, 45], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void Retrograde_IsInTheToolsMenuAndTheRightClickWithCtrlShiftG_AndRunsAsOneUndoStep()
+    {
+        using var folder = new TempFolder("retrograde");
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Selection");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Retrograde Selection");
+
+        Assert.Equal("Ctrl+Shift+G", barLine.KeyText);
+        Assert.Equal(EditorAction.Retrograde, EditorKeys.Find("G", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+G", line.Shortcut);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([48, 47, 45, 43], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void RetrogradeInversion_MirrorsThePitchesAndThenPlaysThemBackwards_InOneUndoStep()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 52, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([56, 57, 59, 61], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 45, 47, 48], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_SkipsAndNamesAnUnplayableBeat_AndStillPlaysTheRangeBackwards()
+    {
+        var screen = Open("\\title \"R\" . :4 0.6 10.6 0.6 :8 0.6 0.6 |");
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 44, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
+        Assert.Equal([48, 48, 48, 50, 48], PitchesOfBar(screen, 0));
+        Assert.Equal([Duration.Eighth, Duration.Eighth, Duration.Quarter, Duration.Quarter, Duration.Quarter], LengthsOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_IsInTheToolsMenuWithTheInvertSettingsAndCtrlShiftU()
+    {
+        var screen = Open("\\title \"R\" . :4 8.6 7.6 5.6 3.6 |");
+        SelectBar(screen, 0);
+        var tool = Tool(EditorAction.RetrogradeInversion);
+
+        Assert.Equal(InvertTool.Fields, tool.Fields);
+        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Inversion...").KeyText);
+        Assert.Equal(EditorAction.RetrogradeInversion, EditorKeys.Find("U", true, true)!.Action);
+
+        // The first selected note (C3) is the axis, so the notes mirror upwards from it, then play backwards.
+        Assert.True(tool.Run(screen, ToolValues.Defaults(InvertTool.Fields)).Success);
+        Assert.Equal([53, 51, 49, 48], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Rotate_MovesEveryPitchByNPlacesOverTheSameRhythm_AndWrapsAround_AndUndoPutsTheNotesBack()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 :8 5.6 7.6 :4 8.6 :8 0.6 0.6 |");
+        SelectBar(screen, 0);
+        var lengths = LengthsOfBar(screen, 0);
+
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, 1)).Success);
+        Assert.Equal([40, 43, 45, 47, 48, 40], PitchesOfBar(screen, 0));
+        Assert.Equal(lengths, LengthsOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 45, 47, 48, 40, 40], PitchesOfBar(screen, 0));
+
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, -2)).Success);
+        Assert.Equal([47, 48, 40, 40, 43, 45], PitchesOfBar(screen, 0));
+        Assert.True(screen.Undo().Success);
+
+        // Seven places over six beats is one place.
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, 7)).Success);
+        Assert.Equal([40, 43, 45, 47, 48, 40], PitchesOfBar(screen, 0));
+        Assert.Equal(lengths, LengthsOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void Rotate_ChordsMoveAsUnits_AcrossBars()
+    {
+        var screen = Open("\\title \"R\" . :4 (3.6 5.5) (0.6 2.5) (7.6 5.5) 0.6 | 0.6 0.6 0.6 0.6 |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new RotatePitchesCommand([Item(0, 0), Item(0, 1), Item(0, 2)], 1)).Success);
+
+        var beats = BarOf(screen, 0).Voices[0].Beats;
+        Assert.Equal([[47, 50], [43, 50], [40, 47], [40]], beats.Select(beat => beat.Notes.Select(note => (int)note.RealValue).Order().ToArray()).ToArray());
+    }
+
+    [Fact]
+    public void Rotate_IsInTheToolsMenuWithTheNumberOfPlacesAndCtrlShiftQ()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var tool = Tool(EditorAction.RotatePitches);
+
+        Assert.Equal(RotateTool.Fields, tool.Fields);
+        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Rotate Selection...").KeyText);
+        Assert.Equal(EditorAction.RotatePitches, EditorKeys.Find("Q", true, true)!.Action);
+
+        Assert.True(tool.Run(screen, ToolValues.Defaults(RotateTool.Fields)).Success);
+        Assert.Equal([48, 43, 45, 47], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }
