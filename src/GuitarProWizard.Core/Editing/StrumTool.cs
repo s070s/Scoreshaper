@@ -1,0 +1,86 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Chord to Strum tool: an upstroke or downstroke brush with its speed (or none), Let Ring on or off, a strum rhythm such as
+/// D-DU-UDU written over each chord, and the order of the strings within a strum (<see cref="StrumCommand"/>).
+/// </summary>
+public static class StrumTool
+{
+    private const string DirectionKey = "direction";
+    private const string SpeedKey = "speed";
+    private const string RingKey = "ring";
+    private const string RhythmKey = "rhythm";
+    private const string OrderKey = "order";
+
+    private static readonly (string Words, StrumDirection Direction)[] Directions =
+    [
+        ("Downstroke", StrumDirection.Down),
+        ("Upstroke", StrumDirection.Up),
+        ("No brush", StrumDirection.None),
+        ("Keep the brush", StrumDirection.Keep),
+    ];
+
+    private static readonly (string Words, int Ticks)[] Speeds =
+    [
+        ("Fast", StrumSettings.FastTicks),
+        ("Medium", StrumSettings.MediumTicks),
+        ("Slow", StrumSettings.SlowTicks),
+        ("Very slow", StrumSettings.VerySlowTicks),
+    ];
+
+    private static readonly (string Words, LetRingChoice Choice)[] Rings =
+    [
+        ("Leave as it is", LetRingChoice.Leave),
+        ("On", LetRingChoice.On),
+        ("Off", LetRingChoice.Off),
+    ];
+
+    /// <summary>The settings of the Chord to Strum dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]),
+        ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]),
+        ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]),
+        ToolField.Text(RhythmKey, "Strum rhythm (D, U and -, such as D-DU-UDU; empty = one strum)", "", StrumRhythm.Problem),
+        ToolField.Text(OrderKey, "String order (such as 6 5 4 3 2 1; empty = by direction)", "", StrumRhythm.OrderProblem),
+    ];
+
+    /// <summary>Sets the strum of the selected beats with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new StrumCommand(screen.Selection.Items, Read(values)));
+
+    /// <summary>The sentence under the settings: how many chords are selected and what they get.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var beats = new List<Beat>();
+        string problem = ChordWriting.CollectBeats(screen.Score, screen.Selection.Items, beats);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var settings = Read(values);
+        int chords = beats.Count(beat => beat.Notes.Count > 1);
+        int notes = beats.Count(beat => beat.Notes.Count > 0);
+        bool changesRing = settings.LetRing != LetRingChoice.Leave;
+        if (chords == 0 && !(changesRing && notes > 0))
+        {
+            return "No chord is selected: a strum needs a beat with two or more notes.";
+        }
+
+        string what = settings.Rhythm.Trim().Length > 0
+            ? $"the rhythm {settings.Rhythm.Trim()}"
+            : Array.Find(Directions, entry => entry.Direction == settings.Direction).Words.ToLowerInvariant();
+        string order = settings.StringOrder.Trim().Length > 0 ? $", strings in the order {settings.StringOrder.Trim()}" : "";
+        string ring = changesRing ? $", let ring {values.Text(RingKey).ToLowerInvariant()}" : "";
+        return $"{chords} {(chords == 1 ? "chord gets" : "chords get")} {what}{order}{ring}.";
+    }
+
+    private static StrumSettings Read(ToolValues values) => new(
+        Array.Find(Directions, entry => entry.Words == values.Text(DirectionKey)).Direction,
+        Array.Find(Speeds, entry => entry.Words == values.Text(SpeedKey)).Ticks,
+        Array.Find(Rings, entry => entry.Words == values.Text(RingKey)).Choice,
+        values.Text(RhythmKey),
+        values.Text(OrderKey));
+}

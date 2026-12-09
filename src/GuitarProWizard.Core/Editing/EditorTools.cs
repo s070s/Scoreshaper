@@ -257,5 +257,13 @@ public static class EditorTools
         {
             Fields = ArpeggioTool.Fields,
             Preview = ArpeggioTool.Preview,
+        })
+        // Chord to Strum: an upstroke or downstroke brush with a speed (Guitar Pro's brush), or none, Let Ring on or off, a strum rhythm (D-DU-UDU) written as repeated chords that fill the chord's length, and the order of the strings within a strum (exact MIDI timing offsets, dropped with one warning in a Guitar Pro save); a beat that is not a chord is left, one that cannot take the rhythm is skipped and listed. One undo step.
+        .Register(new EditorTool("strum", "Chord to Strum", ArpeggioTool.Group,
+            Key(EditorAction.Strum, "F3", true, true, "Strum the selected chords: brush, rhythm, string order"),
+            StrumTool.Run)
+        {
+            Fields = StrumTool.Fields,
+            Preview = StrumTool.Preview,
         });
 }
