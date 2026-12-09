@@ -112,6 +112,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new HumanizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 10, 20, 7)),
         OnThreeTracks(() => new RandomizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomizeSettings(30, 30), 7)),
         OnThreeTracks(() => new RandomizePitchCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomPitchRange(3), 7)),
+        On(NoteCommandTests.Song("(0.6 2.5 2.4).2 3.6.4 5.6.4 |"), () => new ArpeggioCommand([new SelectedItem(Beat(0, 0), null)], ArpeggioPattern.UpDown, ArpeggioSubdivision.Eighth, [], 1)),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
