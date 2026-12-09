@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// A click on the fretboard or the keyboard: it puts a note at the cursor, or takes it away when the note is there already. A new note is entered
+/// A click on the fretboard, the keyboard or the drum pad: it puts a note at the cursor, or takes it away when the note is there already. A new note is entered
 /// as typing enters it (<see cref="NoteEntry.EnterNote"/>), a removed one by <see cref="RemoveNoteCommand"/>; each is one undo step. Like typing, a click
 /// ends the selection.
 /// </summary>
@@ -37,5 +37,26 @@ public static class PaneEntry
         }
 
         return screen.Finish(screen.Entry.EnterNote(position => new SetPitchCommand(position, pitch, StaffPitch.ChooseString)));
+    }
+
+    /// <summary>
+    /// A click on a drum of the drum pane: the hit of that drum at the cursor is taken off; otherwise the hit is put on the beat (a rest becomes a hit of the
+    /// same length, the beat keeps its other hits). Refused when the cursor is not in a drum track.
+    /// </summary>
+    public static EditResult ToggleDrum(EditorScreen screen, int sound)
+    {
+        screen.Selection.Clear();
+        if (!screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion)
+        {
+            return EditResult.Refused(DrumHits.NotADrumTrack);
+        }
+
+        bool hasHit = screen.Cursor.CurrentBeat is { } beat && DrumHits.Find(beat, sound) is not null;
+        if (hasHit)
+        {
+            return screen.Apply(new RemoveDrumHitCommand(screen.Cursor.Position!, sound));
+        }
+
+        return screen.Finish(screen.Entry.EnterNote(position => new AddDrumHitCommand(position, sound)));
     }
 }
