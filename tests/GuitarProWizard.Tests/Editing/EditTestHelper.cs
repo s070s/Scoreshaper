@@ -85,7 +85,9 @@ public static class EditTestHelper
 
     /// <summary>
     /// The saved Guitar Pro file as its zip entries (name, content). The zip headers hold the save time, so two saves
-    /// of the same song differ in their bytes; the content of the entries is what must stay the same.
+    /// of the same song differ in their bytes; the content of the entries is what must stay the same. The note ids in it come from alphaTab's one
+    /// shared counter, which any test that creates notes at the same moment moves: compare it only with a save of the same song object (before an
+    /// edit and after its undo), and two separately opened songs with <see cref="NoteFacts"/>.
     /// </summary>
     public static Dictionary<string, string> SavedContent(Score score)
     {

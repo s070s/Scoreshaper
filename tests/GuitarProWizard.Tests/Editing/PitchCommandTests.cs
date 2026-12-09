@@ -323,15 +323,16 @@ public class PitchCommandTests
         // E2 would become E-flat 2, below the lowest string: the chord stays as it was, the next beat still changes.
         string song = Song("(0.6 2.5) 5.6 0.6 0.6 |");
         var score = TestSongs.FromAlphaTex(song);
+        var before = EditTestHelper.SavedContent(score);
         var command = Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1));
 
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
-        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(Song("(0.6 2.5) 4.6 0.6 0.6 |"))), EditTestHelper.SavedContent(score));
+        Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(Song("(0.6 2.5) 4.6 0.6 0.6 |"))), EditTestHelper.NoteFacts(score));
         command.Undo(score);
-        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(song)), EditTestHelper.SavedContent(score));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
     [Fact]
@@ -476,7 +477,7 @@ public class PitchCommandTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
-        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(Song("0.6 1.6 0.6 0.6 |"))), EditTestHelper.SavedContent(score));
+        Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(Song("0.6 1.6 0.6 0.6 |"))), EditTestHelper.NoteFacts(score));
         AssertRefused(Song("8.6 0.6 0.6 0.6 |"), Diatonic(CMajor, 0, OutsideDirection.Up, WholeBeat(0, 0)), "No selected note changes with these steps.");
     }
 
