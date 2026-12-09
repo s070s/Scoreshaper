@@ -187,6 +187,27 @@ public class EditorSongsTests
     }
 
     [Fact]
+    public void AddMidiTracks_KeepsTheExactMidiValuesOfTheAddedNotes_AndUndoTakesThemAway()
+    {
+        const int quietVelocity = 40;
+        using var folder = new TempFolder("midi");
+        var source = TestSongs.FromAlphaTex(Header + OneMidiBar);
+        NotePerformances.Set(ScoreFacts.AllNotes(source).First(), new NotePerformance(Velocity: quietVelocity));
+        string path = Write(folder, "values.mid", MidiWriter.ToBytes(source));
+        var song = TestSongs.FromAlphaTex(Header + SongBars);
+        var history = new EditHistory(song);
+
+        Assert.True(EditorSongs.AddMidiTracks(history, path).Success);
+
+        var addedNotes = song.Tracks[1].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
+        Assert.Equal(quietVelocity, NotePerformances.Get(addedNotes[0])!.Velocity);
+
+        history.Undo();
+        Assert.Single(song.Tracks);
+        Assert.All(ScoreFacts.AllNotes(song), note => Assert.Null(NotePerformances.Get(note)));
+    }
+
+    [Fact]
     public void AddMidiTracks_AddsBarsToTheSongWhenTheMidiFileIsLonger()
     {
         using var folder = new TempFolder("midilong");
