@@ -93,6 +93,9 @@ public sealed class EditorScreen : IDisposable
 
     public IReadOnlyList<int> ShownTracks => shownTracks;
 
+    /// <summary>Where New Part saves its song and what happens to it afterwards; the window sets it, null where nothing can be saved (the tool then says so).</summary>
+    public NewPartTarget? PartTarget { get; set; }
+
     /// <summary>"Tracks: all 3" or "Tracks: 2 of 3".</summary>
     public string TracksText => shownTracks.Count == score.Tracks.Count ? $"Tracks: all {score.Tracks.Count}" : $"Tracks: {shownTracks.Count} of {score.Tracks.Count}";
 

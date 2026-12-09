@@ -443,5 +443,13 @@ public static class EditorTools
         // Repeat Last Tool (Duplicate Operations): the tool that ran last (not a cancelled or refused one) runs again with the settings it last ran with, on the selection as it is now, with no dialog; one undo step. It is off until a tool has run in this session. The runner does the work (ToolRunner.RepeatLast).
         .Register(new EditorTool(RepeatLastTool.Id, "Repeat Last Tool", RepeatTool.Group,
             Key(EditorAction.RepeatLast, "6", true, false, "Run the last tool again on the selection"),
-            RepeatLastTool.Run));
+            RepeatLastTool.Run))
+        // New Track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
+        .Register(new EditorTool("new-track", "New Track", TrackTools.Group,
+            Key(EditorAction.NewTrack, "7", true, false, "Copy the selection into a new track"),
+            TrackTools.RunNewTrack))
+        // New Part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
+        .Register(new EditorTool("new-part", "New Part", TrackTools.Group,
+            Key(EditorAction.NewPart, "8", true, false, "Save the selection as a new song"),
+            TrackTools.RunNewPart));
 }

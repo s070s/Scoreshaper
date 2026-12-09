@@ -860,7 +860,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen?.Dispose();
         openSong = result.Song;
         SaveNoticeText = "";
-        screen = new EditorScreen(result.Song);
+        screen = new EditorScreen(result.Song)
+        {
+            // The song opens after the tool has finished, so the window is not replaced while the tool still runs.
+            PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
+                path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
+        };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
         ApplyPlaySettings();

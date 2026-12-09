@@ -570,6 +570,8 @@ program uses.
 | `Ctrl+4` | Fill the empty end of the bars with rests |
 | `Ctrl+5` | Put copies of the selection straight after it |
 | `Ctrl+6` | Run the last tool again on the selection |
+| `Ctrl+7` | Copy the selection into a new track |
+| `Ctrl+8` | Save the selection as a new song |
 
 <!-- keys:end -->
 
