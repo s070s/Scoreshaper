@@ -31,6 +31,11 @@ SCORESHAPER - VERSION HISTORY
   leaves notes outside it warns) and Keyswitch (technique maps for sample libraries).
 - New: a MIDI file opened in the Editor keeps its velocities, timing and note lengths, and a MIDI file made from a MIDI
   file keeps them too. The tools above write exact values into a MIDI file and into a drag.
+- New: the Editor has two panes under the music. Fretboard (View menu, Ctrl+9) draws the strings and frets of the track
+  and a piano keyboard, shows the notes at the cursor, marks the tones of a scale (or the song key) and of a chord, and
+  puts a note at the cursor or takes it away with a click. Percussion (View menu, Ctrl+0) has a button for each drum of a
+  drum track and does the same for drum hits. Both have toolbar buttons beside Files and Details and Previous step and
+  Next step buttons; a click is one undo step and does not play the note.
 - Changed: a new time signature on a bar with notes now lays the music into the new bars (cut and tied at the new bar
   lines, bars added when it is longer) instead of leaving the bar too long. A bar that cannot be laid out again, for
   example with a tuplet, keeps the red over-full mark.

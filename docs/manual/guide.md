@@ -286,6 +286,18 @@ Nothing changes in a song file until you save.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch Range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
+- **Fretboard** (**Ctrl+9**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
+  menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous step** and **Next step**
+  buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing, and does not
+  play the note.
+  - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
+    notes at the cursor. **Scale** and its root drop-down mark the tones of a scale, **Chord** and its root drop-down mark
+    the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
+    of the key the notes suggest. Click a fret or a key to put that note at the cursor; click it again to take it away. A
+    track without strings (drums, for example) has no fretboard and says so, but the keyboard still works.
+  - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
+    is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
+    other track the pane says "The cursor is not in a drum track."
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
   staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
   that are not saved.
