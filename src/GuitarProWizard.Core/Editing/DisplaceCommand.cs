@@ -22,13 +22,13 @@ public enum DisplaceEdge
 /// reaches out of the range, a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
 /// A slide, hammer-on or pull-off whose next note is no longer the next note is dropped and counted in the message. Undo puts every beat back.
 /// </summary>
-public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, DisplaceEdge edge) : IEditCommand
+public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, DisplaceEdge edge) : IEditCommand
 {
     /// <summary>The displaced music of one voice: its bars, and its beats in their original order.</summary>
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
 
     /// <summary>A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks.</summary>
-    private sealed record Span(Beat? Source, int Start, int Length);
+    protected sealed record Span(Beat? Source, int Start, int Length);
 
     /// <summary>A beat of the new order: the beat it comes from (null = a new rest), its written length, and whether it continues a beat cut at a bar line (tied to the piece before).</summary>
     private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation);
@@ -38,13 +38,28 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
     private List<Bar> bars = [];
     private int droppedLinks;
 
-    public string Description => "Rhythmic displacement";
+    public virtual string Description => "Rhythmic displacement";
+
+    /// <summary>The selected items, for a command that builds on this one.</summary>
+    protected IReadOnlyList<SelectedItem> Items => items;
+
+    /// <summary>What a command that builds on this one says after it succeeded (added to the sentence about dropped links).</summary>
+    protected string Note { get; set; } = "";
+
+    /// <summary>Set while the music is laid out: the sentence that refuses the change, "" when all is well.</summary>
+    protected string SpanProblem { get; set; } = "";
+
+    /// <summary>The word the refusals use for what happens to the music.</summary>
+    protected virtual string Verb => "displaced";
 
     public EditResult Apply(Score score)
     {
-        if (shiftTicks == 0)
+        Note = "";
+        SpanProblem = "";
+        string settingsProblem = CheckSettings();
+        if (settingsProblem.Length > 0)
         {
-            return EditResult.Refused("Give a shift of one step or more, later or earlier.");
+            return EditResult.Refused(settingsProblem);
         }
 
         var ranges = new List<VoiceRange>();
@@ -77,17 +92,7 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
             Commit(ranges[index], plans[index], copies, ref nextBeatId);
         }
 
-        // A copy starts with a number from alphaTab's own counter, which would make the next free number depend on how often the song was edited; take that number out first.
-        var copiedNotes = copies.SelectMany(beat => beat.Notes).ToList();
-        foreach (var note in copiedNotes)
-        {
-            note.Id = -1;
-        }
-
-        foreach (var note in copiedNotes)
-        {
-            note.Id = NoteCommand.NextNoteId(note.Beat);
-        }
+        NoteCommand.RenumberCopiedNotes(copies);
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
@@ -99,7 +104,9 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
 
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
-        return droppedLinks == 0 ? result : result with { Message = $"Dropped {droppedLinks} {(droppedLinks == 1 ? "slide or hammer-on" : "slides and hammer-ons")} that lost their next note." };
+        string dropped = droppedLinks == 0 ? "" : $"Dropped {droppedLinks} {(droppedLinks == 1 ? "slide or hammer-on" : "slides and hammer-ons")} that lost their next note.";
+        string message = string.Join(" ", new[] { dropped, Note }.Where(sentence => sentence.Length > 0));
+        return message.Length == 0 ? result : result with { Message = message };
     }
 
     public void Undo(Score score)
@@ -151,8 +158,26 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
         return "";
     }
 
-    private static string CollectRange(Beat first, Beat last, int voiceIndex, List<VoiceRange> ranges)
+    /// <summary>The last beat of the range for the last selected beat: itself here; a command that moves the music after the selection too reaches further.</summary>
+    protected virtual Beat LastBeatOf(Beat lastSelected) => lastSelected;
+
+    /// <summary>"" when the settings can work, else the refusal sentence.</summary>
+    protected virtual string CheckSettings() => shiftTicks == 0 ? "Give a shift of one step or more, later or earlier." : "";
+
+    /// <summary>"" when the shift can work on a range of this many ticks, else the refusal sentence.</summary>
+    protected virtual string CheckShift(int total)
     {
+        if (edge == DisplaceEdge.Cut && Math.Abs(shiftTicks) >= total)
+        {
+            return "The shift is as long as the selection or longer, so nothing would be left. Use a shorter shift, or wrap round.";
+        }
+
+        return edge == DisplaceEdge.Wrap && shiftTicks % total == 0 ? "The shift turns the selection all the way round, so nothing changes." : "";
+    }
+
+    private string CollectRange(Beat first, Beat selectedLast, int voiceIndex, List<VoiceRange> ranges)
+    {
+        var last = LastBeatOf(selectedLast);
         var staffBars = first.Voice.Bar.Staff.Bars;
         var rangeBars = new List<Bar>();
         var beats = new List<Beat>();
@@ -175,16 +200,16 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
     }
 
     /// <summary>Refuses what cannot move whole: tuplets, grace notes, and a tie to a note outside the range.</summary>
-    private static string CheckRange(VoiceRange range)
+    private string CheckRange(VoiceRange range)
     {
         if (range.Beats.Any(beat => beat.TupletNumerator > 1 || beat.TupletDenominator > 1))
         {
-            return "A tuplet cannot be displaced here, so nothing was changed.";
+            return $"A tuplet cannot be {Verb} here, so nothing was changed.";
         }
 
         if (range.Beats.Any(beat => beat.GraceType != GraceType.None))
         {
-            return "A grace note cannot be displaced here, so nothing was changed.";
+            return $"A grace note cannot be {Verb} here, so nothing was changed.";
         }
 
         var inside = range.Beats.ToHashSet();
@@ -200,20 +225,22 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
     {
         var capacities = range.Bars.Select(bar => range.Beats.Where(beat => beat.Voice.Bar == bar).Sum(beat => (int)Math.Round(beat.DisplayDuration))).ToList();
         int total = capacities.Sum();
-        if (edge == DisplaceEdge.Cut && Math.Abs(shiftTicks) >= total)
+        string shiftProblem = CheckShift(total);
+        if (shiftProblem.Length > 0)
         {
-            return "The shift is as long as the selection or longer, so nothing would be left. Use a shorter shift, or wrap round.";
+            return shiftProblem;
         }
 
-        if (edge == DisplaceEdge.Wrap && shiftTicks % total == 0)
+        var allSpans = Spans(range.Beats, total);
+        if (SpanProblem.Length > 0)
         {
-            return "The shift turns the selection all the way round, so nothing changes.";
+            return SpanProblem;
         }
 
         perBar.AddRange(capacities.Select(_ => new List<Piece>()));
         int barIndex = 0;
         int left = capacities[0];
-        foreach (var span in Spans(range.Beats, total))
+        foreach (var span in allSpans)
         {
             bool isFirst = true;
             for (int remaining = span.Length; remaining > 0;)
@@ -245,7 +272,7 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
     }
 
     /// <summary>The moved music in time order with rests in every gap, from 0 to <paramref name="total"/> ticks.</summary>
-    private List<Span> Spans(List<Beat> beats, int total)
+    protected virtual List<Span> Spans(List<Beat> beats, int total)
     {
         var moved = new List<Span>();
         int start = 0;
@@ -293,7 +320,7 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
         }
     }
 
-    private static void AddRest(List<Span> spans, int from, int to)
+    protected static void AddRest(List<Span> spans, int from, int to)
     {
         if (to > from)
         {

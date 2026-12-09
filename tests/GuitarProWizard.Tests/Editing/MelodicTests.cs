@@ -218,6 +218,13 @@ public class MelodicTests
     }
 
     [Fact]
+    public void Retrograde_BarLineCutThenUndoAndRedo_GivesTheSameSongAndNextNoteId()
+    {
+        const string song = "\\title \"R\" . :4 0.6 2.6 3.6 5.6 | :2 7.6 :4 8.6 0.6 |";
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 2), Item(1, 1)]));
+    }
+
+    [Fact]
     public void Retrograde_RefusesATieToANoteOutsideTheRange_AndATupletThatWouldCrossABarLine()
     {
         NoteCommandTests.AssertRefused("\\title \"R\" . :4 0.6 -.6 3.6 0.6 |", new RetrogradeCommand([Item(0, 1), Item(0, 3)]), "A tied note reaches out of the selection, so nothing was changed.");

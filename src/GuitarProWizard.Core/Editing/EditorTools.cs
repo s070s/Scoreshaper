@@ -329,5 +329,21 @@ public static class EditorTools
         {
             Fields = BendRampTool.Fields,
             Preview = BendRampTool.Preview,
+        })
+        // Half/Double Time: every selected length doubles (half time) or halves (double time); the music after the selection is pushed later or pulled earlier and the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces, the opened end gets rests); pushed music may only leave the song's end as rests, else the change is refused; a length that cannot be written stays and is named; tuplets, grace notes and a tie out of the changed range are refused. One undo step.
+        .Register(new EditorTool("half-double", "Half/Double Time", QuantizeTool.Group,
+            Key(EditorAction.HalfDouble, "V", true, true, "Double or halve the lengths of the selection"),
+            HalfDoubleTool.Run)
+        {
+            Fields = HalfDoubleTool.Fields,
+            Preview = HalfDoubleTool.Preview,
+        })
+        // Map to Subdivision: each selected note or chord keeps its pitches and start and becomes one beat of the chosen grid length (1/4 to 1/64, also triplets); the rest of its old length becomes rests of that length, so bars keep their length and later music stays put; a beat the grid does not fit (as long or longer, no whole number of steps, a tie, a tuplet) is left and listed. One undo step.
+        .Register(new EditorTool("map-subdivision", "Map to Subdivision", QuantizeTool.Group,
+            Key(EditorAction.MapSubdivision, "F2", false, true, "Rewrite each note as one short note followed by rests"),
+            MapSubdivisionTool.Run)
+        {
+            Fields = MapSubdivisionTool.Fields,
+            Preview = MapSubdivisionTool.Preview,
         });
 }

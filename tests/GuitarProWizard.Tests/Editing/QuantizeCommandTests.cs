@@ -163,6 +163,14 @@ public class QuantizeCommandTests
     }
 
     [Fact]
+    public void Quantize_WrittenMoveThenUndoAndRedo_GivesTheSameSongAndNextNoteId()
+    {
+        var score = TestSongs.FromAlphaTex(OffGridSong);
+
+        EditTestHelper.AssertRedoRepeatsApply(score, new QuantizeCommand([new SelectedItem(NoteCommandTests.Beat(0, 3), null)], new QuantizeSettings(EighthGrid, 100, MoveWritten: true)));
+    }
+
+    [Fact]
     public void Quantize_WrittenMoveKeepsTheSoundWhereItWas_ThenSnapsItByTheStrength()
     {
         var score = TestSongs.FromAlphaTex(OffGridSong);

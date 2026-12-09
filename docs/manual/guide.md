@@ -553,6 +553,8 @@ program uses.
 | `Ctrl+Shift+2` | Shift the music inside the selection |
 | `Ctrl+Shift+F7` | Bend or vibrato the notes with a pitch-wheel curve |
 | `Ctrl+Shift+F8` | Fade the bend from one amount to another |
+| `Ctrl+Shift+V` | Double or halve the lengths of the selection |
+| `Shift+F2` | Rewrite each note as one short note followed by rests |
 
 <!-- keys:end -->
 

@@ -133,6 +133,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),
         OnThreeTracks(() => new BendRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 0, 300, RampCurve.SlowStart, 80)),
+        On(NoteCommandTests.Song("0.6.4 2.6.4 3.6.2 | r.1 |"), () => new HalfDoubleCommand([new SelectedItem(Beat(0, 2), null)], true)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new MapSubdivisionCommand([Beat(0, 0), Beat(0, 2)], "1/16")),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

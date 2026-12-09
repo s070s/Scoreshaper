@@ -1,0 +1,118 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Half time doubles the length of every selected beat, double time halves it. Each voice is changed on its own: the music after its last selected
+/// beat, up to the next empty bar or the end of the song, is pushed later (half time) or pulled earlier (double time) by the difference, and the
+/// bars are laid out again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces; the space that opens at the end is
+/// filled with rests). Pushed music may only run out of the song's end as rests: music that would not fit refuses the change. A selected beat whose new
+/// length cannot be written stays as long as it was and is named after the run. Pitch, string and fret never change. Refused: a tuplet or a grace
+/// note in the changed range, a tie that reaches out of it. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// </summary>
+public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
+{
+    private const int MostNamed = 5;
+
+    public override string Description => halfTime ? "Slow the music" : "Speed up the music";
+
+    protected override string Verb => "changed";
+
+    protected override string CheckSettings() => "";
+
+    protected override string CheckShift(int total) => "";
+
+    /// <summary>The range goes on over the bars after the selection, while the voice has notes or rests in them.</summary>
+    protected override Beat LastBeatOf(Beat lastSelected)
+    {
+        var bars = lastSelected.Voice.Bar.Staff.Bars;
+        int voiceIndex = (int)lastSelected.Voice.Index;
+        int barIndex = (int)lastSelected.Voice.Bar.Index;
+        while (barIndex + 1 < bars.Count && bars[barIndex + 1].Voices.ElementAtOrDefault(voiceIndex) is { IsEmpty: false })
+        {
+            barIndex++;
+        }
+
+        return bars[barIndex].Voices[voiceIndex].Beats[^1];
+    }
+
+    protected override List<Span> Spans(List<Beat> beats, int total)
+    {
+        var score = beats[0].Voice.Bar.Staff.Track.Score;
+        var selectedBeats = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToHashSet();
+        var skipped = new List<Beat>();
+        var stretched = new List<Span>();
+        int start = 0;
+        foreach (var beat in beats)
+        {
+            int length = (int)Math.Round(beat.DisplayDuration);
+            bool canChange = selectedBeats.Contains(beat) && CanWrite(length);
+            if (selectedBeats.Contains(beat) && !canChange)
+            {
+                skipped.Add(beat);
+            }
+
+            int newLength = canChange ? NewLength(length) : length;
+            stretched.Add(new Span(beat, start, newLength));
+            start += newLength;
+        }
+
+        string skippedSentence = SkippedSentence(skipped);
+        if (skipped.Count == selectedBeats.Count(beat => beats.Contains(beat)))
+        {
+            SpanProblem = skippedSentence;
+            return [];
+        }
+
+        Note = skippedSentence;
+        return FitToRange(stretched, start, total);
+    }
+
+    /// <summary>Cuts what runs past the end of the range (only rests may go) and fills the space that opened at the end with a rest.</summary>
+    private List<Span> FitToRange(List<Span> stretched, int end, int total)
+    {
+        var fitted = new List<Span>();
+        foreach (var span in stretched)
+        {
+            int spanEnd = Math.Min(span.Start + span.Length, total);
+            bool isCut = spanEnd < span.Start + span.Length;
+            if (isCut && span.Source?.Notes.Count > 0)
+            {
+                SpanProblem = "The longer notes need more room than the bars after the selection have, so nothing was changed.";
+                return [];
+            }
+
+            if (spanEnd > span.Start)
+            {
+                fitted.Add(span with { Length = spanEnd - span.Start });
+            }
+        }
+
+        AddRest(fitted, Math.Min(end, total), total);
+        return fitted;
+    }
+
+    private int NewLength(int length) => halfTime ? length * 2 : length / 2;
+
+    /// <summary>The new length must be a whole number of ticks that a written length (whole to 64th, or tied lengths) can give.</summary>
+    private bool CanWrite(int length)
+    {
+        int newLength = NewLength(length);
+        var pieces = BeatChunker.RestPieces(newLength);
+        bool isExact = pieces.Sum(piece => piece.Ticks) == newLength;
+        return (halfTime || newLength * 2 == length) && isExact && pieces.All(piece => piece.Duration <= Duration.SixtyFourth);
+    }
+
+    private static string SkippedSentence(List<Beat> skipped)
+    {
+        if (skipped.Count == 0)
+        {
+            return "";
+        }
+
+        var named = skipped.Take(MostNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
+        string more = skipped.Count > MostNamed ? $" and {skipped.Count - MostNamed} more" : "";
+        return $"Left at their length (the new length cannot be written): {string.Join(", ", named)}{more}.";
+    }
+}

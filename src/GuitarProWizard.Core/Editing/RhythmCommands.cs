@@ -28,7 +28,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
-    public EditResult Apply(Score score)
+    public virtual EditResult Apply(Score score)
     {
         var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))

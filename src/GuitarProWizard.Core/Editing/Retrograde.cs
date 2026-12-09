@@ -68,13 +68,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
         }
 
-        foreach (var beat in continuations)
-        {
-            foreach (var note in beat.Notes)
-            {
-                note.Id = NoteCommand.NextNoteId(beat);
-            }
-        }
+        NoteCommand.RenumberCopiedNotes(continuations);
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);

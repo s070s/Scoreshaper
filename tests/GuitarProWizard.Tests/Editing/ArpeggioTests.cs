@@ -40,6 +40,12 @@ public class ArpeggioTests
     }
 
     [Fact]
+    public void Pattern_UndoAndRedoGiveTheSameSongAndNextNoteId()
+    {
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(Song(Chord)), Arpeggio(ArpeggioPattern.UpDown, ArpeggioSubdivision.Eighth));
+    }
+
+    [Fact]
     public void Custom_RepeatsTheNoteNumbers_AndCountsRoundWhenTheChordIsShorter()
     {
         var (score, result) = Run(Arpeggio(ArpeggioPattern.Custom, ArpeggioSubdivision.Sixteenth, ArpeggioCommand.ParseCustom("1 3-2,5")));
