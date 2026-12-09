@@ -130,11 +130,11 @@ public class StrumPatternTests
     private static List<int> Offsets(Beat beat) => [.. beat.Notes.OrderBy(note => note.RealValue).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
 
     [Theory]
-    [InlineData("6 5 4 3 2 1", StrumDirection.Down, new[] { 0, 120, 240 })]
-    [InlineData("1 2 3 4 5 6", StrumDirection.Down, new[] { 240, 120, 0 })]
-    [InlineData("4 6 5", StrumDirection.Down, new[] { 120, 240, 0 })]
-    [InlineData("4 6 5", StrumDirection.Up, new[] { 120, 0, 240 })]
-    [InlineData("5", StrumDirection.Down, new[] { 120, 0, 240 })]
+    [InlineData("6 5 4 3 2 1", StrumDirection.Down, new[] { 0, 60, 120 })]
+    [InlineData("1 2 3 4 5 6", StrumDirection.Down, new[] { 120, 60, 0 })]
+    [InlineData("4 6 5", StrumDirection.Down, new[] { 60, 120, 0 })]
+    [InlineData("4 6 5", StrumDirection.Up, new[] { 60, 0, 120 })]
+    [InlineData("5", StrumDirection.Down, new[] { 60, 0, 120 })]
     public void StringOrder_SetsWhichStringSoundsFirst_AnUpstrokePlaysItBackwards_AndUnlistedStringsFollowLowToHigh(string order, StrumDirection direction, int[] expectedOffsets)
     {
         var score = TestSongs.FromAlphaTex(Song(HalfChord));
@@ -153,8 +153,8 @@ public class StrumPatternTests
         var before = EditTestHelper.SavedContent(score);
 
         Assert.True(history.Do(Ordered("6 5 4", StrumDirection.Keep, "DU--")).Success);
-        Assert.Equal([0, 120, 240], Offsets(BeatOf(score, 0)));
-        Assert.Equal([240, 120, 0], Offsets(BeatOf(score, 1)));
+        Assert.Equal([0, 60, 120], Offsets(BeatOf(score, 0)));
+        Assert.Equal([120, 60, 0], Offsets(BeatOf(score, 1)));
         Assert.Equal("", StrumRhythm.OrderProblem(""));
         Assert.Equal("String order: type string numbers from 1 to 12, such as 6 5 4 3 2 1 (1 is the highest string).", StrumRhythm.OrderProblem("6 x"));
 

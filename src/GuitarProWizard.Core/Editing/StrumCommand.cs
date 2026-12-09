@@ -27,9 +27,9 @@ public enum LetRingChoice
 }
 
 /// <summary>
-/// What a strum sets on the chord: the direction of the brush, how far apart its notes sound (in ticks; a quarter note is 960), Let Ring, and a strum
+/// What a strum sets on the chord: the direction of the brush, how long the strum takes from its first note to its last (in ticks; a quarter note is 960), Let Ring, and a strum
 /// rhythm (see <see cref="StrumRhythm"/>; empty = the chord stays one strum). A string order (see <see cref="StrumRhythm.ParseOrder"/>) makes each down or
-/// up strum play its strings in that order instead of the brush: the notes get MIDI timing offsets, one speed apart (a Guitar Pro save drops them with its warning).
+/// up strum play its strings in that order instead of the brush: the notes get MIDI timing offsets, evenly spread over that time (a Guitar Pro save drops them with its warning).
 /// </summary>
 public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, LetRingChoice LetRing, string Rhythm = "", string StringOrder = "")
 {
@@ -66,7 +66,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         WriteLetRing(beat);
     }
 
-    /// <summary>The chord's notes play in the listed strings' order (the other strings after them, low to high), reversed for an upstroke: each note starts one speed after the one before.</summary>
+    /// <summary>The chord's notes play in the listed strings' order (the other strings after them, low to high), reversed for an upstroke: the notes start evenly over the strum's time, as alphaTab plays a brush.</summary>
     private void WriteOrder(Beat beat, IReadOnlyList<int> order, int stringCount)
     {
         // The order is written as on the tab (1 = the highest string); alphaTab's string 1 is the lowest.
@@ -81,7 +81,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         for (int position = 0; position < played.Count; position++)
         {
             var now = NotePerformances.Get(played[position]) ?? new NotePerformance();
-            NotePerformances.Set(played[position], now with { OffsetTicks = position * SpeedTicks });
+            NotePerformances.Set(played[position], now with { OffsetTicks = (int)Math.Round((double)position * SpeedTicks / (played.Count - 1)) });
         }
     }
 
