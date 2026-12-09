@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// Writes a library note pattern into the song, note by note, from the first selected beat, in that beat's track and voice (the paste machinery of
 /// <see cref="PasteCommand"/>: the beats it covers are replaced, time the pattern leaves empty becomes rests, bars are added at the end when the song
 /// is too short). The pattern is cut at each bar line, so it follows the bars' own lengths; a note that would pass a bar line, or whose length
-/// has no single written value, is shortened. A melodic pattern moves into <paramref name="target"/> (null = as saved) degree by degree from the scale it was
+/// has no single written value, is shortened (a step with a <see cref="StepTuplet"/> is written as that tuplet note instead, and must end inside its bar). A melodic pattern moves into <paramref name="target"/> (null = as saved) degree by degree from the scale it was
 /// saved in (<see cref="ScaleRemap"/>); a drum pattern never moves, and needs a drum track that has the sounds. A pattern note that has no playable string
 /// and fret (or no such drum sound) is never written: its time stays a rest and the message names it. Undo is the paste's undo.
 /// </summary>
@@ -168,7 +168,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             {
                 string problem = AddRests(beats, step.Start - time);
                 int fitting = Math.Min(length, to - step.Start);
-                var pieces = BeatChunker.RestPieces(fitting);
+                var pieces = BeatChunker.RestPieces(step.Tuplet?.WrittenTicks ?? fitting);
                 if (problem.Length > 0 || pieces.Count == 0)
                 {
                     return problem.Length > 0 ? problem : "A note of the pattern is too short to be written.";
@@ -176,9 +176,16 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
 
                 bool isPlayable = pitches is not null;
                 skippedBars.AddRange(isPlayable ? [] : [group]);
-                shortened += isPlayable && pieces[0].Ticks < step.Length ? 1 : 0;
-                beats.Add(isPlayable ? NoteBeat(step, pitches!, pieces[0]) : RestBeat(pieces[0]));
-                time = step.Start + pieces[0].Ticks;
+                shortened += isPlayable && step.Tuplet is null && pieces[0].Ticks < step.Length ? 1 : 0;
+                var beat = isPlayable ? NoteBeat(step, pitches!, pieces[0]) : RestBeat(pieces[0]);
+                if (step.Tuplet is { } tuplet)
+                {
+                    beat.Copy.TupletNumerator = tuplet.Numerator;
+                    beat.Copy.TupletDenominator = tuplet.Denominator;
+                }
+
+                beats.Add(beat);
+                time = step.Start + (step.Tuplet is null ? pieces[0].Ticks : fitting);
             }
 
             return AddRests(beats, to - time);

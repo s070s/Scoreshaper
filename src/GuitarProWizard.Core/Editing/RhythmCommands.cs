@@ -521,7 +521,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 /// <summary>Makes N notes in the time of M (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8) of the beats: whole groups of N beats of one length in a row.</summary>
 public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int notes, int inTimeOf) : RhythmCommand(positions)
 {
-    private static readonly (int Notes, int InTimeOf)[] Allowed = [(3, 2), (2, 3), (5, 4), (6, 4), (7, 4), (9, 8)];
+    internal static readonly (int Notes, int InTimeOf)[] Allowed = [(3, 2), (2, 3), (5, 4), (6, 4), (7, 4), (9, 8)];
 
     public override string Description => notes switch
     {
