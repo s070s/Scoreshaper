@@ -1,0 +1,112 @@
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class BendToolTests
+{
+    // Two quarter notes on the lowest string, then a half-note rest.
+    private const string Notes = "\\title \"T\" . :4 5.6 7.6 r.2 |";
+    private const int Quarter = 960;
+
+    private static EditorScreen Open()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Notes), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        return screen;
+    }
+
+    private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.Bend)!;
+
+    private static IReadOnlyList<PitchWheelPoint> WheelOf(EditorScreen screen, int note) =>
+        NotePerformances.Get(ScoreFacts.AllNotes(screen.Score).ElementAt(note))?.Wheel ?? [];
+
+    [Fact]
+    public void Dialog_EveryDefaultIsGood_AndOkGivesEachNoteTheCurveAsOneUndoStep_PitchAndRhythmStay()
+    {
+        var screen = Open();
+        var factsBefore = EditTestHelper.NoteFacts(screen.Score);
+        Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var values = ToolValues.Defaults(Tool().Fields).With("shape", "Triangle").With("depth", "150");
+
+        Assert.Equal("2 notes get a triangle bend of 150 cents.", Tool().Preview!(screen, values));
+        Assert.True(Tool().Run(screen, values).Success);
+
+        var expected = new PitchWheelPoint[] { new(0, 0), new(Quarter / 2, 768) };
+        Assert.Equal(expected, WheelOf(screen, 0));
+        Assert.Equal(expected, WheelOf(screen, 1));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Empty(WheelOf(screen, 0));
+        Assert.Empty(WheelOf(screen, 1));
+        Assert.Equal(factsBefore, EditTestHelper.NoteFacts(screen.Score));
+    }
+
+    [Fact]
+    public void Run_RefusesAnOutOfRangeDepth_AndTheSameCurveTwice_ChangingNothing()
+    {
+        var screen = Open();
+        var tooDeep = ToolValues.Defaults(Tool().Fields).With("depth", "300");
+
+        Assert.Equal("The depth is 1 to 200 cents (the bend range is 2 semitones).", Tool().Run(screen, tooDeep).Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields)).Success);
+        Assert.Equal("The selected notes have this bend already.", Tool().Run(screen, ToolValues.Defaults(Tool().Fields)).Message);
+    }
+
+    [Fact]
+    public void Presets_SaveWithOk_LoadWithTheirOwnDepthOrTheDialogsDepth_AndRename()
+    {
+        using var folder = new TempFolder("bendtool");
+        var oldStore = BendTool.Store;
+        BendTool.Store = new BendPresetStore(folder.Path);
+        try
+        {
+            var screen = Open();
+            var defaults = ToolValues.Defaults(Tool().Fields);
+
+            Assert.True(Tool().Run(screen, defaults.With("presetAction", "Save the settings as the preset").With("presetName", "Slow").With("shape", "Triangle").With("depth", "200")).Success);
+            Assert.Equal(1024, WheelOf(screen, 0).Max(point => point.Value));
+
+            var load = defaults.With("presetAction", "Load the saved preset").With("presetName", "slow").With("depth", "50");
+            Assert.Equal("2 notes get a triangle bend of 200 cents. Saved presets: Slow.", Tool().Preview!(screen, load));
+            Assert.True(Tool().Run(screen, load.With("presetAction", "Load the preset, with this depth")).Success);
+            Assert.Equal(256, WheelOf(screen, 0).Max(point => point.Value));
+
+            Assert.True(Tool().Run(screen, defaults.With("presetAction", "Rename the preset").With("presetName", "Slow").With("newName", "Dive")).Success);
+            Assert.Equal(["Dive"], BendTool.Store.Names);
+            Assert.Equal("There is no saved preset called slow.", Tool().Run(screen, load).Message);
+        }
+        finally
+        {
+            BendTool.Store = oldStore;
+        }
+    }
+
+    [Fact]
+    public void Tool_IsInThePitchBendMenusWithCtrlShiftF7_OkRunsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("bendmenu");
+        var screen = Open();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Bend and Vibrato...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == BendTool.Group).Children!.Single(item => item.Label == "Bend and Vibrato...");
+
+        Assert.Equal("Ctrl+Shift+F7", barLine.KeyText);
+        Assert.Equal(EditorAction.Bend, EditorKeys.Find("F7", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+F7", line.Shortcut);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(), screen).Success);
+        Assert.Empty(WheelOf(screen, 0));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(line.Run!().Success);
+        Assert.NotEmpty(WheelOf(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+}

@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// them, so each is rounded to the nearest notation, on the song itself for the moment of the write; <see cref="Restore"/>
 /// then puts every changed field back, so the editor's song (and its exact values) stays as it was.
 /// - velocity: the beat's dynamics, the nearest of ppp to fff (the mean velocity of its valued notes);
-/// - pitch wheel: a bend, or a vibrato when the curve swings up and down;
+/// - pitch wheel: a bend, or a vibrato when the curve swings up and down; a curve that never rises above the note is dropped;
 /// - timing offset: dropped; a keyswitch: dropped;
 /// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
 /// - swing (<see cref="SwingMarks"/>): the bar gets the nearest triplet-feel mark (straight, triplet or dotted).
@@ -33,6 +33,7 @@ internal sealed class NotePerformanceRounding
     {
         public int Velocity;
         public int Wheel;
+        public int WheelDropped;
         public int Offset;
         public int Keyswitch;
         public int Swing;
@@ -174,11 +175,11 @@ internal sealed class NotePerformanceRounding
 
     private void RoundWheel(Note note, NotePerformance values, double noteTicks)
     {
-        counts.Wheel++;
         var points = values.Wheel;
         int reversals = Reversals(points);
         if (reversals >= 2)
         {
+            counts.Wheel++;
             var oldVibrato = note.Vibrato;
             note.Vibrato = points.Max(point => Math.Abs(point.Value)) <= SlightVibratoPeak ? VibratoType.Slight : VibratoType.Wide;
             undo.Add(() => note.Vibrato = oldVibrato);
@@ -188,9 +189,11 @@ internal sealed class NotePerformanceRounding
         var bend = BendPointsOf(points, noteTicks);
         if (bend.Count == 0)
         {
+            counts.WheelDropped++;
             return;
         }
 
+        counts.Wheel++;
         var (oldType, oldStyle, oldPoints) = (note.BendType, note.BendStyle, note.BendPoints);
         note.BendType = BendType.Custom;
         note.BendStyle = BendStyle.Default;
@@ -252,6 +255,7 @@ internal sealed class NotePerformanceRounding
         var parts = new List<string>();
         AddPart(parts, counts.Velocity, "velocity became dynamics");
         AddPart(parts, counts.Wheel, "pitch wheel became bend or vibrato");
+        AddPart(parts, counts.WheelDropped, "pitch wheel dropped, it only goes below the note");
         AddPart(parts, counts.LetRing, "longer sound became let ring");
         AddPart(parts, counts.LengthDropped, "sound length dropped");
         AddPart(parts, counts.Offset, "timing offset dropped");

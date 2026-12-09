@@ -1,0 +1,112 @@
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Pattern Library tool (<see cref="PatternLibraryStore"/>): insert a note pattern at the selection, moved into the song key
+/// or a chosen key (<see cref="InsertPatternCommand"/>), save the selected notes as a pattern (<see cref="PatternCapture"/>), or rename, move to a folder
+/// or delete a pattern. The dialog's preview lists the patterns that match the search text, so the library can be browsed there. Only an insert changes
+/// the song (one undo step); the other actions change the library file only.
+/// </summary>
+public static class PatternLibraryTool
+{
+    /// <summary>The group of the generator tools in the Tools menus.</summary>
+    public const string Group = "Generate";
+
+    private const string ActionKey = "action";
+    private const string NameKey = "name";
+    private const string FolderKey = "folder";
+    private const string NewNameKey = "newName";
+    private const string SearchKey = "search";
+    private const string KeyKey = "key";
+    private const string ScaleKey = "scale";
+    private const string AsSaved = "Leave as saved";
+    private const string InsertAction = "Insert the pattern";
+    private const string SaveAction = "Save the selection as the pattern";
+    private const string RenameAction = "Rename the pattern";
+    private const string MoveAction = "Move the pattern to the folder";
+    private const string DeleteAction = "Delete the pattern";
+    private const int MostListed = 12;
+
+    private static PatternLibraryStore? store;
+
+    /// <summary>The pattern library every tool uses. Tests give it a folder of their own.</summary>
+    public static PatternLibraryStore Store
+    {
+        get => store ??= new PatternLibraryStore();
+        set => store = value;
+    }
+
+    /// <summary>The settings of the Pattern Library dialog.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(ActionKey, "Action", InsertAction, InsertAction, SaveAction, RenameAction, MoveAction, DeleteAction),
+        ToolField.Text(NameKey, "Pattern name", ""),
+        ToolField.Text(FolderKey, "Folder (to save or move to)", ""),
+        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+        ToolField.Text(SearchKey, "Search the library", ""),
+        ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]),
+        ToolField.Choice(ScaleKey, "Scale of that key", "Major", [.. ScaleTable.All.Select(scale => scale.Name)]),
+    ];
+
+    /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        string action = values.Text(ActionKey);
+        string name = values.Text(NameKey);
+        if (action == InsertAction)
+        {
+            return Store.Find(PatternKinds.Notes, name) is { } pattern
+                ? screen.Apply(new InsertPatternCommand(pattern, screen.Selection.Items, Target(screen, values)))
+                : EditResult.Refused($"There is no saved pattern called {name.Trim()}.");
+        }
+
+        string problem = action switch
+        {
+            SaveAction => Save(screen, values),
+            RenameAction => Store.Rename(PatternKinds.Notes, name, values.Text(NewNameKey)),
+            MoveAction => Store.Move(PatternKinds.Notes, name, values.Text(FolderKey)),
+            _ => Store.Delete(PatternKinds.Notes, name),
+        };
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+    }
+
+    /// <summary>The sentence under the settings: what the action does, then the note patterns that match the search.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        string name = values.Text(NameKey).Trim();
+        string what = values.Text(ActionKey) switch
+        {
+            InsertAction => $"Inserts {(name.Length == 0 ? "the pattern" : name)} at the selection, {(Target(screen, values) is null ? "as saved" : "moved into the key")}.",
+            SaveAction => $"Saves the selected notes as {(name.Length == 0 ? "a pattern" : name)}.",
+            RenameAction => $"Renames {name} to {values.Text(NewNameKey).Trim()}.",
+            MoveAction => $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
+            _ => $"Deletes {name} from the library.",
+        };
+        var found = Store.Search(values.Text(SearchKey), PatternKinds.Notes);
+        string listed = string.Join(", ", found.Take(MostListed).Select(pattern => pattern.Folder.Length == 0 ? pattern.Name : $"{pattern.Name} ({pattern.Folder})"));
+        string more = found.Count > MostListed ? $" and {found.Count - MostListed} more" : "";
+        return $"{what} {(found.Count == 0 ? "No pattern matches the search." : $"Patterns: {listed}{more}.")}";
+    }
+
+    private static string Save(EditorScreen screen, ToolValues values)
+    {
+        var notes = PatternCapture.FromSelection(screen.Score, screen.Selection.Items, out string problem);
+        return notes is null
+            ? problem
+            : Store.Save(new LibraryPattern(values.Text(NameKey), values.Text(FolderKey), PatternKinds.Notes, new Dictionary<string, string>(), notes));
+    }
+
+    /// <summary>The key a pattern moves into, or null to keep it as saved.</summary>
+    private static ScaleChoice? Target(EditorScreen screen, ToolValues values)
+    {
+        string root = values.Text(KeyKey);
+        if (root == AsSaved)
+        {
+            return null;
+        }
+
+        int rootClass = root == ScaleRemapTool.SongKeyChoice ? DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root : Array.IndexOf(ScaleRemapTool.RootChoices, root) - 1;
+        return new ScaleChoice(ScaleTable.Find(values.Text(ScaleKey)) ?? ScaleTable.All[0], rootClass);
+    }
+}

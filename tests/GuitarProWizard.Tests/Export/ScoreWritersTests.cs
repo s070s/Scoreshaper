@@ -14,6 +14,10 @@ public sealed class ScoreWritersTests : IDisposable
     private const int Quarter = 960;
     private const int ValuedBeat = 1;
     private const int WheelCentre = 8192;
+    private const int RpnFine = 100;
+    private const int RpnCoarse = 101;
+    private const int DataEntryCoarse = 6;
+    private const int BendRangeSemitones = 16;
 
     private readonly TempFolder temp = new("scorewriters");
 
@@ -86,6 +90,22 @@ public sealed class ScoreWritersTests : IDisposable
         Assert.Contains((Quarter + 480, 12288), wheel);
         Assert.Contains((Quarter + 720, 0), wheel);
         Assert.Contains((2 * Quarter - 1, 8192), wheel);
+    }
+
+    // alphaTab's generator already sets the bend range before any note; the wheel values of the editor's tools count on it (512 per semitone), so a MIDI save and a drag keep it ahead of every wheel event.
+    [Fact]
+    public void PitchWheel_FollowsTheBendRangeOfSixteenSemitonesThatEveryChannelSetsFirst()
+    {
+        var values = new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(480, 4096)]);
+
+        var events = MidiFile.Read(new MemoryStream(WithValues(values))).GetTimedEvents().ToList();
+
+        var wheel = events.First(timed => timed.Event is PitchBendEvent);
+        var range = events.Where(timed => timed.Time <= wheel.Time && timed.Event is ControlChangeEvent change && change.Channel == ((PitchBendEvent)wheel.Event).Channel)
+            .Select(timed => (ControlChangeEvent)timed.Event).ToList();
+        Assert.Contains(range, change => change.ControlNumber == RpnFine && change.ControlValue == 0);
+        Assert.Contains(range, change => change.ControlNumber == RpnCoarse && change.ControlValue == 0);
+        Assert.Contains(range, change => change.ControlNumber == DataEntryCoarse && change.ControlValue == BendRangeSemitones);
     }
 
     [Fact]

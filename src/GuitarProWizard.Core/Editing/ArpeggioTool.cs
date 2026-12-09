@@ -9,9 +9,10 @@ public static class ArpeggioTool
     /// <summary>The group of the playing-technique tools (arpeggio, strum) in the Tools menus.</summary>
     public const string Group = "Techniques";
 
-    private const string PatternKey = "pattern";
-    private const string SubdivisionKey = "subdivision";
-    private const string CustomKey = "custom";
+    internal const string PatternKey = "pattern";
+    internal const string SubdivisionKey = "subdivision";
+    internal const string CustomKey = "custom";
+    private const string LibraryFolder = "Arpeggios";
     private const string DefaultCustom = "1 3 2 3";
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
@@ -40,18 +41,37 @@ public static class ArpeggioTool
         ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]),
         ToolField.Text(CustomKey, $"Custom order (note numbers 1-{ArpeggioCommand.MostCustomNumber}, 1 is the lowest)", DefaultCustom, CheckCustom),
         HumanizeNotes.SeedField,
+        .. ToolLibrary.Fields,
     ];
 
-    /// <summary>Turns the selected chords into arpeggios with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
+    /// <summary>The settings a saved arpeggio pattern holds (the seed belongs to one run, not to the pattern).</summary>
+    private static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey];
+
+    /// <summary>
+    /// Turns the selected chords into arpeggios with the dialog settings (or the library pattern they name), as one undo step; the settings can be saved to the
+    /// Pattern Library first. A success message names the beats that were skipped and left.
+    /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var (pattern, subdivision, custom) = Read(values);
-        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, values.Int(HumanizeNotes.SeedKey)));
+        var (resolved, problem) = ToolLibrary.Resolve(PatternKinds.Arpeggio, LibraryFolder, Fields, SettingKeys, values, saves: true);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var (pattern, subdivision, custom) = Read(resolved);
+        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey)));
     }
 
     /// <summary>The sentence under the settings: how many chords are selected and what they become.</summary>
-    public static string Preview(EditorScreen screen, ToolValues values)
+    public static string Preview(EditorScreen screen, ToolValues dialogValues)
     {
+        var (values, libraryProblem) = ToolLibrary.Resolve(PatternKinds.Arpeggio, LibraryFolder, Fields, SettingKeys, dialogValues, saves: false);
+        if (libraryProblem.Length > 0)
+        {
+            return libraryProblem;
+        }
+
         var beats = new List<AlphaTab.Model.Beat>();
         string problem = ChordWriting.CollectBeats(screen.Score, screen.Selection.Items, beats);
         if (problem.Length > 0)

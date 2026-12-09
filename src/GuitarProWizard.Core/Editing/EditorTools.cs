@@ -314,6 +314,22 @@ public static class EditorTools
             Fields = DisplaceTool.Fields,
             Preview = DisplaceTool.Preview,
         })
+        // Bend and Vibrato: the selected notes get a pitch-wheel curve over their own length (direction up, down or both, bend range, depth in cents, shape sine, triangle, square, saw or envelope, cycle length, repeats, delay), as exact MIDI values: a MIDI save and a drag write the wheel after the bend range, a Guitar Pro save rounds it to the nearest bend or vibrato and warns once. The settings can be saved as a named preset, loaded, loaded with another depth, or renamed. Pitch and rhythm are untouched. One undo step.
+        .Register(new EditorTool("bend-vibrato", "Bend and Vibrato", BendTool.Group,
+            Key(EditorAction.Bend, "F7", true, true, "Bend or vibrato the notes with a pitch-wheel curve"),
+            BendTool.Run)
+        {
+            Fields = BendTool.Fields,
+            Preview = BendTool.Preview,
+        })
+        // Pitch Bend Ramp: a bend amount in cents over the selected notes by their time, from a start to an end value, straight or curved, blended with the bends the notes have now by an influence percent (0 = unchanged, 100 = the pure ramp; a note with a curve keeps its shape scaled to the new amount, a note without gets a bend that holds from the middle of the note); exact in MIDI, rounded to bend or vibrato with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("bend-ramp", "Pitch Bend Ramp", BendTool.Group,
+            Key(EditorAction.BendRamp, "F8", true, true, "Fade the bend from one amount to another"),
+            BendRampTool.Run)
+        {
+            Fields = BendRampTool.Fields,
+            Preview = BendRampTool.Preview,
+        })
         // Half/Double Time: every selected length doubles (half time) or halves (double time); the music after the selection is pushed later or pulled earlier and the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces, the opened end gets rests); pushed music may only leave the song's end as rests, else the change is refused; a length that cannot be written stays and is named; tuplets, grace notes and a tie out of the changed range are refused. One undo step.
         .Register(new EditorTool("half-double", "Half/Double Time", QuantizeTool.Group,
             Key(EditorAction.HalfDouble, "V", true, true, "Double or halve the lengths of the selection"),
@@ -329,6 +345,15 @@ public static class EditorTools
         {
             Fields = MapSubdivisionTool.Fields,
             Preview = MapSubdivisionTool.Preview,
+        })
+        // Pattern Library: insert a saved note pattern (melodic or drums) at the selection, written note by note and moved into the song key or a chosen key degree by degree (drum patterns stay as they are; a note the track cannot play is left out and named); save the selected notes as a pattern in a folder; rename, move or delete a pattern; the preview lists the patterns that match the search. ScoreShaper's own patterns can be inserted but not changed. Only an insert changes the song: one undo step.
+        .Register(new EditorTool("pattern-library", "Pattern Library", PatternLibraryTool.Group,
+            Key(EditorAction.PatternLibrary, "F9", true, true, "Insert or save a pattern from the library"),
+            PatternLibraryTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PatternLibraryTool.Fields,
+            Preview = PatternLibraryTool.Preview,
         })
         // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
         .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,

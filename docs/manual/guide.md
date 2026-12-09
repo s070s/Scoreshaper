@@ -551,8 +551,11 @@ program uses.
 | `Ctrl+Shift+0` | Move the notes onto a grid |
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |
+| `Ctrl+Shift+F7` | Bend or vibrato the notes with a pitch-wheel curve |
+| `Ctrl+Shift+F8` | Fade the bend from one amount to another |
 | `Ctrl+Shift+V` | Double or halve the lengths of the selection |
 | `Shift+F2` | Rewrite each note as one short note followed by rests |
+| `Ctrl+Shift+F9` | Insert or save a pattern from the library |
 | `Shift+F3` | Set or scale how long the notes sound |
 | `Shift+F4` | Stop the notes from ringing past the next note |
 | `Shift+F5` | Make each note last until the next note |
