@@ -1,0 +1,84 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>How the fretboard and the keyboard mark a pitch: a note of the scale, the scale's root, a tone of the chord, the chord's root.</summary>
+public enum PaneMark
+{
+    None,
+    Scale,
+    ScaleRoot,
+    Chord,
+    ChordRoot,
+}
+
+/// <summary>
+/// The scale and the chord the fretboard and the keyboard show (Smart Scale and the chord view). A chord mark wins over a scale mark, and a root
+/// over another tone. The same pitch classes mark every octave.
+/// </summary>
+public sealed class PaneHighlight
+{
+    /// <summary>The "scale" choice that shows no scale (and the "chord" choice that shows no chord).</summary>
+    public const string Off = "Off";
+
+    /// <summary>The scale choice for the song's key: the major scale of the key the notes suggest.</summary>
+    public const string SongKey = "Song key";
+
+    /// <summary>Nothing marked.</summary>
+    public static readonly PaneHighlight None = new(null, null);
+
+    /// <summary>The scale names a drop-down lists: Off, the song's key, then the scale table.</summary>
+    public static IReadOnlyList<string> ScaleChoices { get; } = [Off, SongKey, .. ScaleTable.All.Select(scale => scale.Name)];
+
+    /// <summary>The chord names a drop-down lists: Off, then the chord kinds.</summary>
+    public static IReadOnlyList<string> ChordChoices { get; } = [Off, .. ChordQualities.All.Select(quality => quality.Name)];
+
+    /// <summary>The twelve root notes, C first.</summary>
+    public static IReadOnlyList<string> RootChoices { get; } = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(root => KeyNames.PitchClassName(root, false))];
+
+    private readonly ScaleChoice? scale;
+    private readonly ChordSpec? chord;
+    private readonly HashSet<int> chordClasses;
+
+    private PaneHighlight(ScaleChoice? scale, ChordSpec? chord)
+    {
+        this.scale = scale;
+        this.chord = chord;
+        chordClasses = chord is null ? [] : [.. ChordTones.PitchClasses(chord)];
+    }
+
+    /// <summary>
+    /// The highlight for the choices of the drop-downs. <paramref name="songScale"/> is what "Song key" shows (<see cref="SongScaleOf"/>, worked out
+    /// once, since it reads the whole song). A scale or chord name that is not listed shows nothing.
+    /// </summary>
+    public static PaneHighlight Build(string scaleName, int scaleRoot, ScaleChoice songScale, string chordName, int chordRoot)
+    {
+        ScaleChoice? chosenScale = scaleName == SongKey ? songScale : ScaleTable.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null;
+        var quality = ChordQualities.Find(chordName);
+        return new PaneHighlight(chosenScale, quality is null ? null : new ChordSpec(chordRoot, quality));
+    }
+
+    /// <summary>The scale "Song key" shows: the major scale of the song's key (C major for a song without notes).</summary>
+    public static ScaleChoice SongScaleOf(Score score) => DiatonicStep.DefaultFor(KeyFinder.Find(score));
+
+    /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>; C for any other text.</summary>
+    public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().IndexOf(name));
+
+    public PaneMark MarkOf(int pitch)
+    {
+        int pitchClass = KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
+        if (chord is not null && chordClasses.Contains(pitchClass))
+        {
+            return pitchClass == chord.Root ? PaneMark.ChordRoot : PaneMark.Chord;
+        }
+
+        if (scale is { } choice && choice.Scale.Contains(choice.Root, pitch))
+        {
+            return pitchClass == choice.Root ? PaneMark.ScaleRoot : PaneMark.Scale;
+        }
+
+        return PaneMark.None;
+    }
+}
