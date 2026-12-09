@@ -122,7 +122,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     }
 
     /// <summary>"Skipped 2 beats with a note that cannot be played there: bar 2 beat 3, bar 5 beat 1."</summary>
-    private static string SkippedSentence(List<Beat> skipped)
+    internal static string SkippedSentence(List<Beat> skipped)
     {
         var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
         string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";

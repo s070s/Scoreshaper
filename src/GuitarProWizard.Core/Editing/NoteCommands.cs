@@ -83,7 +83,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     }
 
     /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>
-    protected static void AddNote(Beat beat, int stringNumber, int fret)
+    internal static void AddNote(Beat beat, int stringNumber, int fret)
     {
         var note = new Note { String = stringNumber, Fret = fret, Id = NextNoteId(beat) };
         beat.IsEmpty = false;

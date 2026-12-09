@@ -1,0 +1,140 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What one beat gets: the notes taken out and the notes put in, each on a string and fret.</summary>
+internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add);
+
+/// <summary>What the commands that build chords on beats (Chord Builder, Harmonize) share: the selected beats, the check that a note can go, and the write.</summary>
+internal static class ChordWriting
+{
+    /// <summary>The selected beats, each once, in the order of the selection; "" or the refusal sentence.</summary>
+    public static string CollectBeats(Score score, IReadOnlyList<SelectedItem> items, List<Beat> beats)
+    {
+        if (items.Count == 0)
+        {
+            return "Nothing is selected.";
+        }
+
+        foreach (var item in items)
+        {
+            var beat = Selection.Find(score, item.Position);
+            if (beat is null)
+            {
+                return "A selected note is no longer in the song.";
+            }
+
+            if (!beats.Contains(beat))
+            {
+                beats.Add(beat);
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
+    public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+
+    /// <summary>
+    /// Takes the notes out and puts the new ones in, then checks every new note sounds exactly at its pitch (else puts everything back and
+    /// refuses). <paramref name="snapshot"/> holds the beats as they were, for the undo. <paramref name="alsoChange"/> is more writing of the same
+    /// command, run for each beat after its notes.
+    /// </summary>
+    public static EditResult Write(List<BeatChange> plan, out BeatSnapshot snapshot, Action<Beat>? alsoChange = null)
+    {
+        snapshot = BeatSnapshot.Take(plan.Select(change => change.Beat));
+        foreach (var (beat, remove, add) in plan)
+        {
+            foreach (var note in remove)
+            {
+                beat.RemoveNote(note);
+            }
+
+            foreach (var place in add)
+            {
+                NoteCommand.AddNote(beat, place.String, place.Fret);
+            }
+
+            NoteCommand.NumberNotes(beat);
+            alsoChange?.Invoke(beat);
+        }
+
+        var wrong = plan.SelectMany(change => change.Add.Select(place => (change.Beat, Place: place)))
+            .FirstOrDefault(entry => (int?)entry.Beat.GetNoteOnString(entry.Place.String)?.RealValue != entry.Place.Pitch);
+        if (wrong.Beat is not null)
+        {
+            snapshot.Restore();
+            BarRules.Finish(snapshot.Bars);
+            return EditResult.Refused($"A note in bar {wrong.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
+        }
+
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            NoteCommand.RefreshBars(snapshot.Bars);
+        }
+
+        return result;
+    }
+}
+
+/// <summary>
+/// Builds the chord of a <see cref="ChordSpec"/> on each selected beat: the beat's own notes are taken out and the chord's notes put
+/// in (a rest becomes the chord), the rhythm stays. A beat where the chord cannot be played on the track (no strings, a tied note, no voicing
+/// that fits the tuning) is skipped whole and named in the result's message; the other beats are built. Nothing is written when every beat is skipped.
+/// </summary>
+public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    public string Description => "Build chord";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = spec.Problem();
+        var beats = new List<Beat>();
+        if (problem.Length == 0)
+        {
+            problem = ChordWriting.CollectBeats(score, items, beats);
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var plan = new List<BeatChange>();
+        var skipped = new List<Beat>();
+        foreach (var beat in beats)
+        {
+            var staff = beat.Voice.Bar.Staff;
+            var places = staff.IsStringed && beat.Notes.All(ChordWriting.IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat)) : null;
+            if (places is null)
+            {
+                skipped.Add(beat);
+            }
+            else
+            {
+                plan.Add(new BeatChange(beat, beat.Notes.ToList(), places));
+            }
+        }
+
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(RemapNotesCommand.SkippedSentence(skipped));
+        }
+
+        var result = ChordWriting.Write(plan, out var before);
+        snapshot = before;
+        return result.Success && skipped.Count > 0 ? result with { Message = RemapNotesCommand.SkippedSentence(skipped) } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+}
