@@ -73,18 +73,18 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
             return "The pattern's scale or root note is not known.";
         }
 
-        int earliest = 0;
+        int previousStart = -1;
         foreach (var step in notes.Steps)
         {
-            bool fits = step.Start >= earliest && step.Length > 0 && step.Start + step.Length <= notes.LengthTicks;
+            bool fits = step.Start > previousStart && step.Length > 0 && step.Start + step.Length <= notes.LengthTicks;
             bool pitchesGood = step.Pitches.Count > 0 && step.Pitches.All(pitch => pitch is >= 0 and <= 127);
             bool velocityGood = step.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity);
             if (!fits || !pitchesGood || !velocityGood)
             {
-                return "A pattern's notes must be in time order, inside its length, with pitches 0-127 and velocity 1-127.";
+                return "A pattern's notes must start one after the other, inside its length, with pitches 0-127 and velocity 1-127.";
             }
 
-            earliest = step.Start;
+            previousStart = step.Start;
         }
 
         return "";

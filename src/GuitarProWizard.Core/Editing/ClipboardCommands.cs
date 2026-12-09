@@ -38,6 +38,9 @@ public sealed class ClipboardContent
 
     internal IReadOnlyList<ClipGroup> Groups { get; }
 
+    /// <summary>Content made from beats a command built itself (a library pattern), one group per bar.</summary>
+    internal static ClipboardContent FromGroups(List<ClipGroup> groups) => new(groups);
+
     /// <summary>How many tracks the copied music covers.</summary>
     public int TrackCount => Groups.Max(group => group.TrackOffset) + 1;
 
