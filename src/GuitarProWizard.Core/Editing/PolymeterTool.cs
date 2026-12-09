@@ -6,7 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 /// The settings and the run of the Polymeter tool: a cycle of <c>cycle</c> steps (of one grid length, a quarter note = one beat) repeats from the start of the
 /// selected bars to their end without caring where the bar lines are, so a 5-step cycle over 4/4 shifts against the bar from bar to bar. The cycle comes from a
 /// Euclidean rhythm, a seeded random rhythm or the first steps of the first selected bar (its notes and pitches). A hit is a note of one step; a miss is a rest; a note
-/// stops at its bar line (<see cref="WritePatternCommand"/>), and a step that a bar line cuts counts as a whole step of the cycle.
+/// stops at its bar line, and a step that a bar line cuts counts as a whole step of the cycle. The cycle goes into the selected bars (their music is replaced) or, as the
+/// second of two tracks, into a new track that runs against the first, which stays as it is (<see cref="WritePatternCommand"/>).
 /// </summary>
 public static class PolymeterTool
 {
@@ -23,6 +24,9 @@ public static class PolymeterTool
     private const string DensityKey = "density";
     private const string PitchKey = "pitch";
     private const string DrumKey = "drum";
+    private const string TracksKey = "tracks";
+    private const string OneTrack = "One track (replace the selected bars)";
+    private const string TwoTracks = "Two tracks (cycle on a new track)";
     private const string EuclidSource = "Euclidean rhythm";
     private const string RandomSource = "Random rhythm";
     private const string SelectionSource = "First selected bar";
@@ -43,16 +47,17 @@ public static class PolymeterTool
         ToolField.Number(DensityKey, "Density (random; percent of steps with a note)", DefaultDensity, 1, PercentBase),
         ToolField.Pitch(PitchKey, "Pitch of a hit (not for the bar)", "E2"),
         ToolField.Choice(DrumKey, "Drum sound (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+        ToolField.Choice(TracksKey, "Tracks", OneTrack, OneTrack, TwoTracks),
         HumanizeNotes.SeedField,
     ];
 
-    /// <summary>Writes the cycle over the selected bars (their music is replaced), as one undo step. A success message names what could not be written.</summary>
+    /// <summary>Writes the cycle over the selected bars or into a new track, as one undo step. A success message names what could not be written.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         var plan = Plan(screen, values, out string problem);
         return plan is null
             ? EditResult.Refused(problem)
-            : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, false));
+            : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks));
     }
 
     /// <summary>The sentence under the settings: the cycle drawn with x for a hit and . for a miss, and what goes where.</summary>
@@ -66,7 +71,8 @@ public static class PolymeterTool
 
         int bars = plan.Value.Span.BarTicks.Count;
         int notes = plan.Value.Pattern.Steps.Count;
-        return $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into the selected bars.";
+        string where = values.Text(TracksKey) == TwoTracks ? "a new track" : "the selected bars";
+        return $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
     }
 
     /// <summary>The pattern the settings make over the selected bars, with the cycle drawn, or null with the sentence that says why not.</summary>

@@ -92,6 +92,24 @@ public class PolymeterToolTests
     }
 
     [Fact]
+    public void TwoTracks_WriteTheCycleOnANewTrack_LeaveTheFirstAsItWas_AndUndoRestoresTheFile()
+    {
+        var screen = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(PolymeterTool.Run(screen, Values(("tracks", "Two tracks (cycle on a new track)"))).Success);
+
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.Equal([(960, 40), (960, 42), (960, 43), (960, 45)], Bar(screen, 0, 0));
+        Assert.Equal([(480, 40), (480, -1), (480, 40), (480, -1), (480, 40), (480, 40), (480, -1), (480, 40)], Bar(screen, 1, 0));
+        Assert.Equal([(480, -1), (480, 40), (480, 40), (480, -1), (480, 40), (480, -1), (480, 40), (480, 40)], Bar(screen, 1, 1));
+        Assert.Equal([(3840, -1)], Bar(screen, 1, 2));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void Refused_ForMoreHitsThanTheCycle_OrAPitchTheTrackCannotPlay_AndNothingChanges()
     {
         var screen = Open();
