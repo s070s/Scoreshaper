@@ -106,7 +106,7 @@ public static class EditorKeys
         EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
     ];
 
-    public static readonly IReadOnlyList<EditorKey> All =
+    private static readonly EditorKey[] BaseRows =
     [
         new("0-9", false, false, EditorAction.Fret, NotesGroup, "Fret on the string"),
         new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff"),
@@ -183,6 +183,12 @@ public static class EditorKeys
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
     ];
 
+    /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>
+    public static readonly IReadOnlyList<EditorKey> All = With(EditorTools.Registry);
+
+    /// <summary>The rows above and the key rows of these tools.</summary>
+    public static IReadOnlyList<EditorKey> With(ToolRegistry tools) => [.. BaseRows, .. tools.KeyRows];
+
     /// <summary>The key's own name: digits, minus, plus and dot are the same key on the main keys and the number pad. WPF's Key has two names for the page keys (same value), and ToString gives either.</summary>
     public static string Normalize(string keyName) => keyName switch
     {
@@ -205,7 +211,7 @@ public static class EditorKeys
     }
 
     /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor.</summary>
-    public static bool IsRunByWindow(EditorAction action) => RunByWindow.Contains(action);
+    public static bool IsRunByWindow(EditorAction action) => RunByWindow.Contains(action) || EditorTools.Registry.ForAction(action) is not null;
 
     /// <summary>The words that end the tooltip of a length button: the keys that make a note shorter or longer.</summary>
     public static string LengthKeys() => $"{ShortcutOf(EditorAction.ShorterNote)} shorter, {ShortcutOf(EditorAction.LongerNote)} longer";

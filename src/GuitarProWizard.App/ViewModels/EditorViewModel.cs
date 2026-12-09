@@ -38,6 +38,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorSidePanel? sidePanel;
     private EditorTransport? transport;
     private EditorMenu? menu;
+    private readonly ToolRunner toolRunner = new(new ToolSettingsStore(), Dialogs.AskTool);
     private SongOverview? songOverview;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
@@ -854,7 +855,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         sidePanel = new EditorSidePanel(screen, toolbar);
-        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"));
+        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner);
         songOverview = new SongOverview(screen);
         Overview = songOverview;
         IsGoToOpen = false;

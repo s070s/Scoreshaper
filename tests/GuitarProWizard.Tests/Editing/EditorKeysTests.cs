@@ -356,4 +356,23 @@ public class EditorKeysTests
         Assert.True(result.Success, result.Message);
         Assert.NotEmpty(BeatAt(screen, 0, 0).Notes);
     }
+
+    [Fact]
+    public void RegisteredTool_AddsItsKeyRowOnce_AndNoKeyIsUsedTwice()
+    {
+        var rows = EditorKeys.With(ToolTestSamples.Registry());
+
+        Assert.Equal(EditorKeys.All.Count + 2, rows.Count);
+        Assert.Contains(rows, row => row.Action == ToolTestSamples.Insert.Action && row.Group == EditorTools.KeyGroup && row.Keys == "F5");
+        var used = rows.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+        Assert.Equal(used.Count, used.Distinct().Count());
+    }
+
+    [Fact]
+    public void Registry_RefusesAToolRegisteredTwice()
+    {
+        var registry = ToolTestSamples.Registry();
+
+        Assert.Throws<InvalidOperationException>(() => registry.Register(ToolTestSamples.Mark));
+    }
 }

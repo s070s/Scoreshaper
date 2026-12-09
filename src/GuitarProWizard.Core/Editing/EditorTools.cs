@@ -1,0 +1,49 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The tools that are registered: each one appears in the key list, the Tools menu of the menu bar and the right-click menu.</summary>
+public sealed class ToolRegistry
+{
+    private readonly List<EditorTool> tools = [];
+
+    public IReadOnlyList<EditorTool> All => tools;
+
+    /// <summary>The key rows of the tools, for <see cref="EditorKeys"/>.</summary>
+    public IEnumerable<EditorKey> KeyRows => tools.Select(tool => tool.Key);
+
+    /// <summary>Adds a tool. Its id and its action are its own: a second tool with either one is a mistake in the code, so it throws.</summary>
+    public ToolRegistry Register(EditorTool tool)
+    {
+        if (tools.Any(known => known.Id == tool.Id || known.Action == tool.Action))
+        {
+            throw new InvalidOperationException($"The tool {tool.Id} is registered twice, or shares an action with another tool.");
+        }
+
+        tools.Add(tool);
+        return this;
+    }
+
+    public EditorTool? ForAction(EditorAction action) => tools.FirstOrDefault(tool => tool.Action == action);
+
+    public EditorTool? ForId(string id) => tools.FirstOrDefault(tool => tool.Id == id);
+}
+
+/// <summary>
+/// The one list of score tools. To add a tool: give it a value in <see cref="EditorAction"/> (its key row needs it), then add one
+/// <c>.Register(new EditorTool(...))</c> line in <see cref="Build"/>: its words, group, key (<see cref="Key"/>), settings, preview and
+/// run. The key list, the Tools menu, the right-click menu, the Shortcuts window and the on/off rule follow from that one entry.
+/// </summary>
+public static class EditorTools
+{
+    /// <summary>The heading of the tools' keys in the Shortcuts window.</summary>
+    public const string KeyGroup = "Tools";
+
+    public static readonly ToolRegistry Registry = Build();
+
+    /// <summary>The key row of a tool, in the Shortcuts window's group for tools. <paramref name="keys"/> is a WPF key name (F5, D1).</summary>
+    public static EditorKey Key(EditorAction action, string keys, bool ctrl, bool shift, string words) => new(keys, ctrl, shift, action, KeyGroup, words);
+
+    /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
+    public static bool IsEnabled(EditorTool tool, EditorMenuState state) => state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection);
+
+    private static ToolRegistry Build() => new();
+}

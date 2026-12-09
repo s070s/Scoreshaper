@@ -68,4 +68,24 @@ public class EditorMenuBarTests
         Assert.NotEmpty(lines);
         Assert.All(lines, item => Assert.NotNull(menu.TrackEntry(item.TrackLine)));
     }
+
+    [Fact]
+    public void WithTools_AddsAToolsMenuGroupedBySeparators_NoToolsNoMenu()
+    {
+        var menus = EditorMenuBar.WithTools(ToolTestSamples.Registry());
+        var tools = menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
+
+        Assert.Equal(["Insert bar...", "", "Mark"], tools.Items.Select(item => item.Label));
+        Assert.All(tools.Items.Where(item => !item.IsSeparator), item => Assert.InRange(item.Label.Split(' ').Length, 1, 3));
+        Assert.DoesNotContain(EditorMenuBar.WithTools(new ToolRegistry()), menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
+    }
+
+    [Fact]
+    public void ToolIsEnabled_NeedsASong_AndSelectedMusicUnlessItNeedsOnlyTheSong()
+    {
+        Assert.True(EditorTools.IsEnabled(ToolTestSamples.Insert, OpenSong with { HasSelection = true }));
+        Assert.False(EditorTools.IsEnabled(ToolTestSamples.Insert, OpenSong with { HasSelection = false }));
+        Assert.True(EditorTools.IsEnabled(ToolTestSamples.Mark, OpenSong with { HasSelection = false }));
+        Assert.False(EditorTools.IsEnabled(ToolTestSamples.Mark, OpenSong with { HasSong = false, HasSelection = true }));
+    }
 }

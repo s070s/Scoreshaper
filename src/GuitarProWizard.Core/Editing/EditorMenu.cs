@@ -22,7 +22,9 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// a menu line does exactly what its key does. The window only shows the lines.
 /// </summary>
 /// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null)
+/// <param name="tools">Runs the score tools of the Tools submenu; null leaves the submenu out.</param>
+/// <param name="registry">The tools to list; the registered ones (<see cref="EditorTools.Registry"/>) when null.</param>
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
 
@@ -111,9 +113,27 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
             Key(EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
         ]),
+        .. ToolItems(),
         new("Bar", Children: BarItems()),
         new("Track", Children: TrackItems()),
     ];
+
+    /// <summary>The Tools submenu: one submenu per tool group (as in the menu bar), a line per tool with its key. Nothing when no tool is registered.</summary>
+    private IEnumerable<MenuEntry> ToolItems()
+    {
+        var listed = (registry ?? EditorTools.Registry).All;
+        if (tools is null || listed.Count == 0)
+        {
+            return [];
+        }
+
+        var groups = listed.GroupBy(tool => tool.Group)
+            .Select(group => new MenuEntry(group.Key, Children: group.Select(ToolEntry).ToList()))
+            .ToList();
+        return [new MenuEntry(EditorMenuBar.ToolsMenuTitle, Children: groups)];
+    }
+
+    private MenuEntry ToolEntry(EditorTool tool) => new(tool.MenuLabel, EditorKeys.ShortcutOf(tool.Key), () => tools!.Run(tool, screen), Action: tool.Action);
 
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);

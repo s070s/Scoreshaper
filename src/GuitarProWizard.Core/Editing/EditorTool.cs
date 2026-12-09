@@ -28,4 +28,7 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<EditorScreen, ToolValues, string>? Preview { get; init; }
 
     public EditorAction Action => Key.Action;
+
+    /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>
+    public string MenuLabel => Fields.Count > 0 ? Label + "..." : Label;
 }

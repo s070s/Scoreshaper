@@ -25,7 +25,7 @@ public sealed record MenuBarItem(string Label, EditorAction? Action = null, stri
 /// <summary>One menu of the bar: its title and its lines.</summary>
 public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items);
 
-/// <summary>What decides which lines of the menu bar are on: the same facts the keys and the toolbar buttons use.</summary>
+/// <summary>What decides which lines of the menu bar are on: the same facts the keys and the toolbar buttons use. HasSelection is for the score tools.</summary>
 public sealed record EditorMenuState(
     bool HasSong,
     bool CanSave,
@@ -35,7 +35,8 @@ public sealed record EditorMenuState(
     bool CanRedo,
     bool HasReview,
     bool HasUnsureNote,
-    bool IsStringedTrack);
+    bool IsStringedTrack,
+    bool HasSelection = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -50,11 +51,14 @@ public static class EditorMenuBar
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file...").</summary>
     public const string RenameTrackLine = "Rename track...";
 
+    /// <summary>The title of the menu of the score tools.</summary>
+    public const string ToolsMenuTitle = "Tools";
+
     private static readonly string[] StringedTrackLines = ["Tuning", "Capo", "Tab only", "Staff and tab"];
 
     private static readonly MenuBarItem Separator = new("");
 
-    public static readonly IReadOnlyList<MenuBarMenu> Menus =
+    private static readonly MenuBarMenu[] BaseMenus =
     [
         new("File",
         [
@@ -174,6 +178,31 @@ public static class EditorMenuBar
         ]),
     ];
 
+    /// <summary>The menus of the bar: the fixed ones, then the Tools menu once a score tool is registered (<see cref="EditorTools"/>).</summary>
+    public static readonly IReadOnlyList<MenuBarMenu> Menus = WithTools(EditorTools.Registry);
+
+    /// <summary>The fixed menus and, when the registry holds tools, the Tools menu: a line per tool, a separator between its groups (the tools' menu groups, in the order they were registered).</summary>
+    public static IReadOnlyList<MenuBarMenu> WithTools(ToolRegistry tools)
+    {
+        if (tools.All.Count == 0)
+        {
+            return BaseMenus;
+        }
+
+        var lines = new List<MenuBarItem>();
+        foreach (var group in tools.All.GroupBy(tool => tool.Group))
+        {
+            if (lines.Count > 0)
+            {
+                lines.Add(Separator);
+            }
+
+            lines.AddRange(group.Select(tool => Line(tool.MenuLabel, tool.Action)));
+        }
+
+        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, lines)];
+    }
+
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
     {
@@ -185,6 +214,11 @@ public static class EditorMenuBar
         if (item.Action is not { } action)
         {
             return state.HasSong && (state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine));
+        }
+
+        if (EditorTools.Registry.ForAction(action) is { } tool)
+        {
+            return EditorTools.IsEnabled(tool, state);
         }
 
         return action switch

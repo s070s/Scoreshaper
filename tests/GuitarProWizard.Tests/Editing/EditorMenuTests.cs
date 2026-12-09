@@ -328,4 +328,26 @@ public class EditorMenuTests
         Assert.Equal(EditorAction.ContextMenu, EditorKeys.Find("F10", false, true)?.Action);
         Assert.Null(EditorKeys.Find("F10", false, false));
     }
+
+    [Fact]
+    public void ToolsSubmenu_ListsTheToolsByGroupWithTheirKeys_AndRunsOneAsOneUndoStep()
+    {
+        using var folder = new TempFolder("tools");
+        var (screen, plain) = Open();
+        var toolbar = new EditorToolbar(screen);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner, ToolTestSamples.Registry());
+        int bars = screen.Score.MasterBars.Count;
+
+        var insert = Find(menu.Items(MenuTarget.Note), "Tools", "Bars", "Insert bar...");
+        Assert.Equal("F5", insert.Shortcut);
+        Assert.Equal("Mark", Find(menu.Items(MenuTarget.Note), "Tools", "Marks", "Mark").Label);
+        Assert.False(insert.Run!().Success);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(insert.Run!().Success);
+
+        Assert.Equal(bars + 1, screen.Score.MasterBars.Count);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.DoesNotContain("Tools", Labels(plain.Items(MenuTarget.Note)));
+    }
 }
