@@ -244,4 +244,48 @@ public class MelodicTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 12), NotePerformances.Get(BarOf(screen, 0).Voices[0].Beats[0].Notes[0]));
     }
+
+    [Fact]
+    public void Retrograde_DropsSlidesHammerOnsAndBends_NamesThemInTheMessage_AndTurnsACrescendoRound()
+    {
+        const string song = "\\title \"R\" . :4 3.6{ss} 5.6 7.6{h} 8.6{b (0 4) cre} |";
+        var screen = Open(song);
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 slide, 1 hammer-on or pull-off, 1 bend: they only work forward.", result.Message);
+        Assert.Equal([48, 47, 45, 43], PitchesOfBar(screen, 0));
+        var beats = BeatsOfFirstBar(screen);
+        Assert.All(beats.SelectMany(beat => beat.Notes), note =>
+        {
+            Assert.Equal(SlideOutType.None, note.SlideOutType);
+            Assert.False(note.IsHammerPullOrigin);
+            Assert.Empty(note.BendPoints ?? []);
+        });
+        Assert.Equal(CrescendoType.Decrescendo, beats[0].Crescendo);
+
+        Assert.True(screen.Undo().Success);
+        var restored = BeatsOfFirstBar(screen);
+        Assert.Equal(SlideOutType.Shift, restored[0].Notes[0].SlideOutType);
+        Assert.True(restored[2].Notes[0].IsHammerPullOrigin);
+        Assert.Single(restored[3].Notes[0].BendPoints!, point => point.Value == 4);
+        Assert.Equal(CrescendoType.Crescendo, restored[3].Crescendo);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 3)]));
+    }
+
+    [Fact]
+    public void Retrograde_DropsALinkFromTheBeatBeforeTheRange()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6{h} 5.6 7.6 8.6 |");
+        var result = screen.Apply(new RetrogradeCommand([Item(0, 1), Item(0, 3)]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 hammer-on or pull-off: they only work forward.", result.Message);
+        Assert.False(BeatsOfFirstBar(screen)[0].Notes[0].IsHammerPullOrigin);
+        Assert.Equal([43, 48, 47, 45], PitchesOfBar(screen, 0));
+    }
+
+    private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }
