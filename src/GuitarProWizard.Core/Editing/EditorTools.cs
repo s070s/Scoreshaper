@@ -225,5 +225,13 @@ public static class EditorTools
         {
             Fields = HumanizeTool.Fields,
             Preview = HumanizeTool.Preview,
+        })
+        // Randomize: each property (length, velocity, note starts, note ends, pitch) is on or off with its own amount; the selected notes change inside the amounts, from a seed the dialog's Roll button replaces. Starts, ends, length and velocity are exact MIDI values (rounded with one warning in Guitar Pro); the pitch stays playable, a beat with no playable result is skipped and listed. One undo step.
+        .Register(new EditorTool("randomize", "Randomize", HumanizeNotes.Group,
+            Key(EditorAction.Randomize, "9", true, true, "Randomize length, velocity, timing or pitch"),
+            RandomizeTool.Run)
+        {
+            Fields = RandomizeTool.Fields,
+            Preview = RandomizeTool.Preview,
         });
 }
