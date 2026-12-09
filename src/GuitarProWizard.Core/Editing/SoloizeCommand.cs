@@ -1,0 +1,101 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Which note stays where selected notes sound together.</summary>
+public enum SoloizeKeep
+{
+    Highest,
+    Lowest,
+    Loudest,
+    FirstStarted,
+}
+
+/// <summary>
+/// Soloize: one note at a time. Where selected notes of a staff sound together (a note starts before another one has ended; every voice of the staff counts,
+/// and a note lasts as long as it is written, with the notes tied after it), one stays and the others are taken out: the highest, the lowest, the loudest
+/// (exact MIDI velocity, else the dynamics) or the first started; a tie in that order goes to the first started, then the higher note. Notes are picked
+/// one after the other in that order, and a note goes only when it sounds together with a note already kept, so as few notes as possible are taken out.
+/// A beat that loses all its notes becomes a rest of the same length, so the rhythm
+/// does not change. A tied note is never taken out (and always counts as kept); a grace note and a note that continues a tie are not looked at.
+/// Refused: nothing selected, and a selection where no notes sound together. Undo puts every beat back.
+/// </summary>
+public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKeep keep) : IEditCommand
+{
+    private BeatSnapshot? snapshot;
+
+    public string Description => "Soloize";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = VelocityNotes.Collect(score, items, out var selected);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var removed = NotesToRemove(selected, keep);
+        if (removed.Count == 0)
+        {
+            return EditResult.Refused("No selected notes sound together, so nothing was changed.");
+        }
+
+        var plan = removed.GroupBy(note => note.Beat).Select(group => new BeatChange(group.Key, [.. group], [])).ToList();
+        var result = ChordWriting.Write(plan, out var before);
+        snapshot = before;
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>The notes that go: those of the selected notes that sound together with a note that has a better place in the order of <paramref name="keep"/>.</summary>
+    internal static List<Note> NotesToRemove(IReadOnlyList<Note> selected, SoloizeKeep keep)
+    {
+        var candidates = selected.Where(note => NoteLength.StartsSound(note) && note.Beat.GraceType == GraceType.None).ToList();
+        var removed = new List<Note>();
+        foreach (var staffNotes in candidates.GroupBy(note => note.Beat.Voice.Bar.Staff))
+        {
+            var keptSpans = new List<(double Start, double End)>();
+            foreach (var note in staffNotes.OrderBy(note => IsRemovable(note) ? 1 : 0).ThenBy(note => note, Comparer<Note>.Create((first, second) => Compare(first, second, keep))))
+            {
+                double start = VelocityNotes.StartOf(note);
+                double end = start + NoteLength.WrittenTicks(note);
+                bool isCovered = keptSpans.Any(span => start < span.End && span.Start < end);
+                if (isCovered && IsRemovable(note))
+                {
+                    removed.Add(note);
+                }
+                else
+                {
+                    keptSpans.Add((start, end));
+                }
+            }
+        }
+
+        return removed;
+    }
+
+    private static bool IsRemovable(Note note) => ChordWriting.IsRemovable(note);
+
+    /// <summary>The order the notes are picked in: the one that stays comes first.</summary>
+    private static int Compare(Note first, Note second, SoloizeKeep keep)
+    {
+        int byLoudness = VelocityNotes.Of(second).CompareTo(VelocityNotes.Of(first));
+        int byHeight = second.RealValue.CompareTo(first.RealValue);
+        int byStart = VelocityNotes.StartOf(first).CompareTo(VelocityNotes.StartOf(second));
+        return keep switch
+        {
+            SoloizeKeep.Highest => FirstNonZero(byHeight, byStart),
+            SoloizeKeep.Lowest => FirstNonZero(-byHeight, byStart),
+            SoloizeKeep.Loudest => FirstNonZero(byLoudness, byStart, byHeight),
+            _ => FirstNonZero(byStart, byHeight),
+        };
+    }
+
+    private static int FirstNonZero(params int[] comparisons) => comparisons.FirstOrDefault(comparison => comparison != 0);
+}
