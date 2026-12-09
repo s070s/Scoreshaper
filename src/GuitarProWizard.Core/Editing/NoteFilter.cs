@@ -290,13 +290,11 @@ public sealed record NoteFilter
     public static int VelocityOf(Note note) =>
         NotePerformances.Get(note)?.Velocity ?? PppVelocity + ((int)note.Dynamics * VelocityStep);
 
-    private bool MatchesTechnique(Note note)
-    {
-        if (Techniques == NoteTechnique.None)
-        {
-            return true;
-        }
+    private bool MatchesTechnique(Note note) => Techniques == NoteTechnique.None || (TechniquesOf(note) & Techniques) != NoteTechnique.None;
 
+    /// <summary>Every playing technique and articulation the note has, as flags.</summary>
+    public static NoteTechnique TechniquesOf(Note note)
+    {
         var has = NoteTechnique.None;
         has |= note.IsHammerPullOrigin || note.HammerPullOrigin is not null ? NoteTechnique.HammerOnOrPullOff : NoteTechnique.None;
         has |= note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? NoteTechnique.Slide : NoteTechnique.None;
@@ -310,7 +308,7 @@ public sealed record NoteFilter
         has |= note.IsDead ? NoteTechnique.Dead : NoteTechnique.None;
         has |= note.HarmonicType != HarmonicType.None ? NoteTechnique.Harmonic : NoteTechnique.None;
         has |= note.IsTieDestination ? NoteTechnique.Tie : NoteTechnique.None;
-        return (has & Techniques) != NoteTechnique.None;
+        return has;
     }
 
     private bool MatchesKeyswitch(Note note)

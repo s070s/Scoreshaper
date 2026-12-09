@@ -34,6 +34,7 @@ public static class EditTestHelper
 {
     private const string MidiValuesEntry = "midi-values";
     private const string RangesEntry = "track-ranges";
+    private const string KeyswitchMapsEntry = "keyswitch-maps";
 
     /// <summary>Applies the command, saves as Guitar Pro, reopens, and compares note by note with the expected alphaTex song.</summary>
     public static void AssertSavedAs(Score score, IEditCommand command, string expectedAlphaTex)
@@ -103,6 +104,7 @@ public static class EditTestHelper
             values is null ? "-" : $"{values.Velocity}/{values.OffsetTicks}/{values.LengthTicks}/{values.Keyswitch}/{string.Join(",", values.Wheel)}"));
         // The pitch ranges of the tracks are not in the file either (they are kept beside it), so they are listed too.
         content[RangesEntry] = TrackRanges.Describe(score);
+        content[KeyswitchMapsEntry] = string.Join(";", score.Tracks.Select(track => KeyswitchMaps.Of(track) is { } map ? $"{map.Text}/{map.LeadTicks}" : "-"));
         return content;
     }
 
