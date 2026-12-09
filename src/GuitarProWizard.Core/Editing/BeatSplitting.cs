@@ -28,10 +28,10 @@ internal sealed record BeatSlice(IReadOnlyList<BeatLength> Lengths, IReadOnlyLis
 /// <summary>
 /// What the commands that cut a chord's beat into several beats (Chord to Arpeggio, a strum rhythm) share: the selected chords, the check that a
 /// beat can be cut, the cut, and the undo. The beat keeps its place and its whole length: the new beats fill exactly the time it had. A beat that is
-/// not a chord (fewer than two notes) is left; a beat that cannot be cut (a tied note, a tuplet, a grace note, drums, or a plan the beat's length does
+/// not a chord (fewer than <c>fewestNotes</c> notes, two for chords, one for single notes) is left; a beat that cannot be cut (a tied note, a tuplet, a grace note, drums, or a plan the beat's length does
 /// not allow) is skipped and named. Nothing is written when no beat can be cut.
 /// </summary>
-internal sealed class BeatSplitter
+internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord")
 {
     private const int MostSkippedNamed = 5;
 
@@ -54,7 +54,7 @@ internal sealed class BeatSplitter
         int left = 0;
         foreach (var beat in beats)
         {
-            if (beat.Notes.Count < 2)
+            if (beat.Notes.Count < fewestNotes)
             {
                 left++;
                 continue;
@@ -74,7 +74,7 @@ internal sealed class BeatSplitter
         string sentence = Sentence(skipped, left);
         if (planned.Count == 0)
         {
-            return EditResult.Refused(sentence.Length > 0 ? sentence : "Select chords (beats with two or more notes) first.");
+            return EditResult.Refused(sentence.Length > 0 ? sentence : (fewestNotes > 1 ? "Select chords (beats with two or more notes) first." : "Select notes first."));
         }
 
         voiceSizes = [.. planned.Select(entry => entry.Beat.Voice).Distinct().Select(voice => (voice, voice.Beats.Count))];
@@ -206,7 +206,7 @@ internal sealed class BeatSplitter
         }
     }
 
-    private static string Sentence(List<Beat> skipped, int left)
+    private string Sentence(List<Beat> skipped, int left)
     {
         var sentences = new List<string>();
         if (skipped.Count > 0)
@@ -218,7 +218,7 @@ internal sealed class BeatSplitter
 
         if (left > 0)
         {
-            sentences.Add($"Left {left} {(left == 1 ? "beat" : "beats")} that {(left == 1 ? "is" : "are")} not {(left == 1 ? "a chord" : "chords")}.");
+            sentences.Add($"Left {left} {(left == 1 ? "beat" : "beats")} that {(left == 1 ? "is" : "are")} not {(left == 1 ? "a " + leftNoun : leftNoun + "s")}.");
         }
 
         return string.Join(" ", sentences);
