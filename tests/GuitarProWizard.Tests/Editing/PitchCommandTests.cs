@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -16,6 +17,10 @@ public class PitchCommandTests
     private const int LowE = 40;
     private const int LowA = 45;
     private const int HighE = 64;
+
+    private static readonly ScaleChoice CMajor = new(ScaleTable.Find("Major")!, 0);
+    private static readonly ScaleChoice CMinor = new(ScaleTable.Find("Natural Minor")!, 0);
+    private static readonly ScaleChoice DMajor = new(ScaleTable.Find("Major")!, 2);
 
     private static SelectedItem WholeBeat(int bar, int beat) => new(Beat(bar, beat), null);
 
@@ -259,4 +264,100 @@ public class PitchCommandTests
         Assert.Equal("Move down a semitone", new TransposeSelectionCommand([], -1).Description);
         Assert.Equal("Move by 2 semitones", new TransposeSelectionCommand([], 2).Description);
     }
+
+    // ----- Remap to another scale -----
+
+    private static RemapScaleCommand Remap(ScaleChoice target, OutOfScaleRule rule, params SelectedItem[] items) => new(items, CMajor, target, rule);
+
+    private static SelectedItem[] FourBeats() => [WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2), WholeBeat(0, 3)];
+
+    [Fact]
+    public void Remap_EveryNoteSoundsAtItsMappedPitchAndUndoRestoresTheFile()
+    {
+        // A2 B2 C3 -> A-flat, B-flat, C in C minor; fret 4 is Ab2, fret 6 is Bb2.
+        AssertProven(Song("5.6 7.6 8.6 3.6 |"), () => Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2)), "4.6 6.6 8.6 3.6 |");
+    }
+
+    [Fact]
+    public void Remap_CountsTheCapoAndTheTuningNoteByNote()
+    {
+        string song = "\\title \"T\" . \\tuning E4 B3 G3 D3 A2 D2 \\capo 2 :4 (3.6 3.5 2.4) 0.1 5.2 3.6 |";
+        var score = TestSongs.FromAlphaTex(song);
+        var before = EditTestHelper.NoteFacts(score).Select(fact => (int)fact.Pitch).ToList();
+
+        var result = Remap(DMajor, OutOfScaleRule.Nearest, FourBeats()).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        var expected = before.Select(pitch => ScaleRemap.Map(pitch, CMajor, DMajor, OutOfScaleRule.Nearest)).Order();
+        Assert.Equal(expected, EditTestHelper.NoteFacts(TestSongs.RoundTrip(score)).Select(fact => (int)fact.Pitch).Order());
+    }
+
+    [Fact]
+    public void Remap_ChordNotesAreMappedFromTheirOriginalPitches()
+    {
+        // C3 and D3 in C major to D major: D3 and E3, not E3 twice.
+        var score = TestSongs.FromAlphaTex(Song("(3.5 0.4) 0.6 0.6 0.6 |"));
+
+        Assert.True(Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)).Apply(score).Success);
+
+        Assert.Equal([50, 52], NoteFacts(score, 0).Select(fact => (int)fact.Pitch).Order());
+    }
+
+    [Fact]
+    public void Remap_TwoNotesLandingOnOnePitchStayTwoNotesOnTwoStrings()
+    {
+        // C3 and D3 in C major to C minor pentatonic (C Eb F G Bb): both become C3, each on a string of its own.
+        var score = TestSongs.FromAlphaTex(Song("(3.5 0.4) 0.6 0.6 0.6 |"));
+
+        Assert.True(Remap(new ScaleChoice(ScaleTable.Find("Minor Pentatonic")!, 0), OutOfScaleRule.Nearest, WholeBeat(0, 0)).Apply(score).Success);
+
+        var notes = NoteFacts(score, 0);
+        Assert.Equal([48, 48], notes.Select(fact => (int)fact.Pitch));
+        Assert.Equal(2, notes.Select(fact => fact.String).Distinct().Count());
+    }
+
+    [Fact]
+    public void Remap_ABeatWithAnUnplayableNoteIsSkippedWholeAndListed()
+    {
+        // E2 would become E-flat 2, below the lowest string: the chord stays as it was, the next beat still changes.
+        string song = Song("(0.6 2.5) 5.6 0.6 0.6 |");
+        var score = TestSongs.FromAlphaTex(song);
+        var command = Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
+        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(Song("(0.6 2.5) 4.6 0.6 0.6 |"))), EditTestHelper.SavedContent(score));
+        command.Undo(score);
+        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(song)), EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Remap_NothingIsWrittenWhenEveryBeatIsSkippedOrNothingChanges()
+    {
+        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 3)), "Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 4.");
+        AssertRefused(Song("8.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "No selected note changes with these scales.");
+        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest), "Nothing is selected.");
+    }
+
+    [Fact]
+    public void Remap_TiedNotesWhosePitchChangesAreSkipped()
+    {
+        // G2 held over two beats to A2 in D major: the tie must not break, so both beats stay.
+        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2.");
+    }
+
+    [Fact]
+    public void Remap_AnOutOfScaleNoteFollowsTheRule()
+    {
+        // F-sharp 2 (fret 2) is not in C major: Nearest takes it to F (then F in C minor, fret 1); Keep leaves it. A2 changes either way.
+        string song = Song("2.6 5.6 0.6 0.6 |");
+        AssertProven(song, () => Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "1.6 4.6 0.6 0.6 |");
+        AssertProven(song, () => Remap(CMinor, OutOfScaleRule.Keep, WholeBeat(0, 0), WholeBeat(0, 1)), "2.6 4.6 0.6 0.6 |");
+    }
+
+    private static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score, int beat) =>
+        EditTestHelper.NoteFacts(score).Where(fact => fact.Beat == beat).ToList();
 }

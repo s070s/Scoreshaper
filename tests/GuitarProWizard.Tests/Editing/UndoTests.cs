@@ -52,6 +52,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SpellingCommand(Beat(0, 1), 1, NoteAccidentalMode.ForceFlat)),
         OnThreeTracks(() => new MoveToStringCommand(Beat(1, 0), 1, true)),
         OnThreeTracks(() => new TransposeSelectionCommand([new SelectedItem(Beat(0, 0), null)], 2)),
+        OnThreeTracks(() => new RemapScaleCommand([new SelectedItem(Beat(0, 0), null)], new ScaleChoice(ScaleTable.Find("Major")!, 0), new ScaleChoice(ScaleTable.Find("Major")!, 2), OutOfScaleRule.Nearest)),
         OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6.4{d} 2.6.8 3.6.4 0.6.4 |"), () => new DotCommand(At(0), 0)),
         OnThreeTracks(() => new ScaleLengthsCommand(At(1), false)),

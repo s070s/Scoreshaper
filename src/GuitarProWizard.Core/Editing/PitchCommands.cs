@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using MidiTuning = GuitarProWizard.Core.Midi.Tuning;
 
 namespace GuitarProWizard.Core.Editing;
@@ -224,8 +225,6 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
 /// </summary>
 public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items, int semitones) : IEditCommand
 {
-    private sealed record NoteMove(Note Note, int Pitch, int String, int Fret);
-
     private BeatSnapshot? snapshot;
 
     public string Description => semitones switch
@@ -252,26 +251,8 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
             return EditResult.Refused(problem);
         }
 
-        snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat));
-        foreach (var (beat, moves) in plan)
-        {
-            NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList());
-        }
-
-        var wrong = plan.SelectMany(entry => entry.Moves).FirstOrDefault(move => (int)move.Note.RealValue != move.Pitch);
-        if (wrong is not null)
-        {
-            snapshot.Restore();
-            BarRules.Finish(snapshot.Bars);
-            return EditResult.Refused($"A note in bar {wrong.Note.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
-        }
-
-        var result = BarRules.FinishAndCheck(snapshot);
-        if (result.Success)
-        {
-            NoteCommand.RefreshBars(snapshot.Bars);
-        }
-
+        var result = MovePlanner.Write(plan, out var before);
+        snapshot = before;
         return result;
     }
 
@@ -284,6 +265,115 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
 
     /// <summary>The selected notes by beat (a whole beat means all its notes). "" or the refusal sentence.</summary>
     private string CollectNotes(Score score, Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        return notesByBeat.Values.SelectMany(notes => notes).Select(MovePlanner.CheckMovable).FirstOrDefault(found => found.Length > 0) ?? "";
+    }
+
+    private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
+    {
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            var moves = new List<NoteMove>();
+            var targets = notes.Select(note => (note, (int)note.RealValue + semitones)).ToList();
+            string problem = MovePlanner.PlanBeat(beat, targets, moves);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+
+            plan.Add((beat, moves));
+        }
+
+        return "";
+    }
+}
+
+/// <summary>
+/// Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>). Every new pitch is worked out from the original
+/// pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at the same
+/// time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. A beat where a changed note
+/// has no playable string or fret, or is tied, a harmonic or on a track without strings, is skipped whole (nothing of it is
+/// written) and named in the result's message; the other beats are changed. Nothing is written when every beat is skipped.
+/// </summary>
+public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule) : IEditCommand
+{
+    private const int MostSkippedNamed = 5;
+
+    private BeatSnapshot? snapshot;
+
+    public string Description => "Remap to another scale";
+
+    public EditResult Apply(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
+        var skipped = new List<Beat>();
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            var changing = notes
+                .Select(note => (Note: note, Pitch: ScaleRemap.Map((int)note.RealValue, source, target, rule)))
+                .Where(entry => entry.Pitch != (int)entry.Note.RealValue)
+                .ToList();
+            var moves = new List<NoteMove>();
+            if (changing.Count > 0 && !TryPlan(beat, changing, moves))
+            {
+                skipped.Add(beat);
+            }
+            else if (moves.Count > 0)
+            {
+                plan.Add((beat, moves));
+            }
+        }
+
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : "No selected note changes with these scales.");
+        }
+
+        var result = MovePlanner.Write(plan, out var before);
+        snapshot = before;
+        return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    private static bool TryPlan(Beat beat, IReadOnlyList<(Note Note, int Pitch)> changing, List<NoteMove> moves) =>
+        changing.All(entry => MovePlanner.CheckMovable(entry.Note).Length == 0) && MovePlanner.PlanBeat(beat, changing, moves).Length == 0;
+
+    /// <summary>"Skipped 2 beats with a note that cannot be played there: bar 2 beat 3, bar 5 beat 1."</summary>
+    private static string SkippedSentence(List<Beat> skipped)
+    {
+        var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
+        string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";
+        return $"Skipped {skipped.Count} {(skipped.Count == 1 ? "beat" : "beats")} with a note that cannot be played there: {string.Join(", ", named)}{more}.";
+    }
+}
+
+/// <summary>One note's new place: its pitch, string and fret.</summary>
+internal sealed record NoteMove(Note Note, int Pitch, int String, int Fret);
+
+/// <summary>What the commands that move several selected notes to new pitches share: the selected notes, the plan of strings and frets for a beat, and the write.</summary>
+internal static class MovePlanner
+{
+    /// <summary>The selected notes by beat (a whole beat means all its notes). "" or the refusal sentence.</summary>
+    public static string CollectNotes(Score score, IReadOnlyList<SelectedItem> items, Dictionary<Beat, List<Note>> notesByBeat)
     {
         if (items.Count == 0)
         {
@@ -313,15 +403,11 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
             collected.AddRange(notes.Where(note => !collected.Contains(note)));
         }
 
-        if (notesByBeat.Count == 0)
-        {
-            return "The selection has no note to move.";
-        }
-
-        return notesByBeat.Values.SelectMany(notes => notes).Select(CheckMovable).FirstOrDefault(problem => problem.Length > 0) ?? "";
+        return notesByBeat.Count == 0 ? "The selection has no note to move." : "";
     }
 
-    private static string CheckMovable(Note note)
+    /// <summary>"" when the note's pitch can be changed by moving it, else the sentence that says why not.</summary>
+    public static string CheckMovable(Note note)
     {
         int barNumber = (int)note.Beat.Voice.Bar.Index + 1;
         if (!note.Beat.Voice.Bar.Staff.IsStringed)
@@ -338,30 +424,16 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
         return "";
     }
 
-    private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
-    {
-        foreach (var (beat, notes) in notesByBeat)
-        {
-            var moves = new List<NoteMove>();
-            string problem = PlanBeat(beat, notes, moves);
-            if (problem.Length > 0)
-            {
-                return problem;
-            }
-
-            plan.Add((beat, moves));
-        }
-
-        return "";
-    }
-
-    private string PlanBeat(Beat beat, List<Note> notes, List<NoteMove> moves)
+    /// <summary>
+    /// Plans the new string and fret of these notes of one beat (each with its new pitch): a note keeps its string when the new fret
+    /// fits, else goes to a free string. Notes of the beat that are not listed stay where they are. "" or the refusal sentence.
+    /// </summary>
+    public static string PlanBeat(Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves)
     {
         var staff = beat.Voice.Bar.Staff;
-        var waiting = new List<Note>();
-        foreach (var note in notes)
+        var waiting = new List<(Note Note, int Pitch)>();
+        foreach (var (note, pitch) in targets)
         {
-            int pitch = (int)note.RealValue + semitones;
             int fret = StaffPitch.FretFor(staff, (int)note.String, pitch);
             if (StaffPitch.FretFits(staff, fret))
             {
@@ -369,7 +441,7 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
             }
             else
             {
-                waiting.Add(note);
+                waiting.Add((note, pitch));
             }
         }
 
@@ -379,8 +451,8 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
         }
 
         // Strings of the notes that stay, and of those that keep their string, are not free; the waiting notes' old strings are.
-        var taken = beat.Notes.Except(waiting).Select(note => (int)note.String).ToHashSet();
-        var pitches = waiting.Select(note => (int)note.RealValue + semitones).ToList();
+        var taken = beat.Notes.Except(waiting.Select(entry => entry.Note)).Select(note => (int)note.String).ToHashSet();
+        var pitches = waiting.Select(entry => entry.Pitch).ToList();
         var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat));
         for (int index = 0; index < waiting.Count; index++)
         {
@@ -389,10 +461,39 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
                 return RefusalFor(beat, pitches[index]);
             }
 
-            moves.Add(new NoteMove(waiting[index], pitches[index], stringNumber, StaffPitch.FretFor(staff, stringNumber, pitches[index])));
+            moves.Add(new NoteMove(waiting[index].Note, pitches[index], stringNumber, StaffPitch.FretFor(staff, stringNumber, pitches[index])));
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Writes the planned moves and checks every moved note sounds exactly at its new pitch; one that does not undoes the write and refuses.
+    /// <paramref name="snapshot"/> holds the beats as they were, for the undo.
+    /// </summary>
+    public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot)
+    {
+        snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat));
+        foreach (var (beat, moves) in plan)
+        {
+            NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList());
+        }
+
+        var wrong = plan.SelectMany(entry => entry.Moves).FirstOrDefault(move => (int)move.Note.RealValue != move.Pitch);
+        if (wrong is not null)
+        {
+            snapshot.Restore();
+            BarRules.Finish(snapshot.Bars);
+            return EditResult.Refused($"A note in bar {wrong.Note.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
+        }
+
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
+        {
+            NoteCommand.RefreshBars(snapshot.Bars);
+        }
+
+        return result;
     }
 
     private static string RefusalFor(Beat beat, int pitch)
