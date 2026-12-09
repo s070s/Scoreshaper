@@ -1,4 +1,6 @@
+using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -104,4 +106,125 @@ public static class SelectBy
     /// <summary>Selects the matches in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
     public static string Run(Score score, Selection selection, int activeTrack, SelectByCriteria criteria, PitchSelectScope scope) =>
         selection.CombineByMode(score, Find(score, selection, activeTrack, criteria, scope));
+
+    private const string NotesChoice = "Notes";
+    private const string RestsChoice = "Rests";
+    private const string AnyChoice = "Any";
+    private const string AnyNoteChoice = "Any note";
+    private const string AnyOctaveChoice = "Any octave";
+    private const string NotUsedChoice = "Not used";
+    private const string HasKeyswitchChoice = "Has one";
+    private const string HasNoKeyswitchChoice = "Has none";
+    private const string ThisKeyswitchChoice = "This note";
+    private const string ActiveTrackChoice = "Active track";
+    private const string SelectionChoice = "Selection";
+    private const int LowestOctave = -1;
+    private const int HighestOctave = 9;
+    private const int SemitonesPerOctave = 12;
+
+    // The written lengths a dialog can name: a quarter note is 960 ticks.
+    private static readonly (string Name, int Ticks)[] Lengths =
+    [
+        ("64th", 60), ("32nd", 120), ("16th", 240), ("Eighth", 480), ("Quarter", 960), ("Half", 1920), ("Whole", 3840),
+    ];
+
+    private static readonly (string Name, NoteTechnique Technique)[] Techniques =
+    [
+        ("Hammer-on or pull-off", NoteTechnique.HammerOnOrPullOff), ("Slide", NoteTechnique.Slide), ("Bend", NoteTechnique.Bend),
+        ("Vibrato", NoteTechnique.Vibrato), ("Palm mute", NoteTechnique.PalmMute), ("Let ring", NoteTechnique.LetRing),
+        ("Staccato", NoteTechnique.Staccato), ("Accent", NoteTechnique.Accent), ("Ghost", NoteTechnique.Ghost),
+        ("Dead", NoteTechnique.Dead), ("Harmonic", NoteTechnique.Harmonic), ("Tie", NoteTechnique.Tie),
+    ];
+
+    private static readonly string[] NoteLetters = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    private static readonly string[] IntervalChoices = [NotUsedChoice, nameof(IntervalDirection.Up), nameof(IntervalDirection.Down), "Either way"];
+
+    private static readonly string[] OctaveChoices =
+        [AnyOctaveChoice, .. Enumerable.Range(LowestOctave, HighestOctave - LowestOctave + 1).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
+
+    private static readonly string[] LengthChoices = [AnyChoice, .. Lengths.Select(length => length.Name)];
+
+    private static readonly string[] TechniqueChoices = [AnyChoice, .. Techniques.Select(technique => technique.Name)];
+
+    /// <summary>The settings of the Select by Criteria dialog. Each one left at its default asks nothing: the ends of a range, "Any", "Not used".</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]),
+        ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices),
+        ToolField.Pitch("lowestPitch", "Lowest pitch", NoteNames.ToName(MusicLimits.LowestMidiNumber)),
+        ToolField.Pitch("highestPitch", "Highest pitch", NoteNames.ToName(MusicLimits.HighestMidiNumber)),
+        ToolField.Number("lowestVelocity", "Lowest velocity", NotePerformance.MinVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
+        ToolField.Number("highestVelocity", "Highest velocity", NotePerformance.MaxVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
+        ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices),
+        ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber),
+        ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber),
+        ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices),
+        ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices),
+        ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices),
+        ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice),
+        ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)),
+        ToolField.Choice("scope", "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice),
+    ];
+
+    /// <summary>The criteria a dialog's settings stand for. The ends of a range ask nothing, so they are left out (a rest has no pitch or velocity to compare).</summary>
+    public static SelectByCriteria ReadCriteria(ToolValues values)
+    {
+        int lowestPitch = TypedPitch(values.Text("lowestPitch"));
+        int highestPitch = TypedPitch(values.Text("highestPitch"));
+        int lowestVelocity = values.Int("lowestVelocity");
+        int highestVelocity = values.Int("highestVelocity");
+        int letter = Array.IndexOf(NoteLetters, values.Text("noteName"));
+        string keyswitch = values.Text("keyswitch");
+        return new SelectByCriteria
+        {
+            Target = values.Text("target") == RestsChoice ? NoteFilterTarget.Rests : NoteFilterTarget.Notes,
+            PitchClass = letter >= 0 ? letter : null,
+            Octave = int.TryParse(values.Text("octave"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int octave) ? octave : null,
+            LowestPitch = lowestPitch > MusicLimits.LowestMidiNumber ? lowestPitch : null,
+            HighestPitch = highestPitch < MusicLimits.HighestMidiNumber ? highestPitch : null,
+            LowestVelocity = lowestVelocity > NotePerformance.MinVelocity ? lowestVelocity : null,
+            HighestVelocity = highestVelocity < NotePerformance.MaxVelocity ? highestVelocity : null,
+            Interval = values.Text("interval") switch
+            {
+                NotUsedChoice => null,
+                nameof(IntervalDirection.Up) => IntervalDirection.Up,
+                nameof(IntervalDirection.Down) => IntervalDirection.Down,
+                _ => IntervalDirection.Any,
+            },
+            SmallestInterval = values.Int("smallestInterval"),
+            LargestInterval = values.Int("largestInterval"),
+            ShortestTicks = TicksOf(values.Text("shortest")),
+            LongestTicks = TicksOf(values.Text("longest")),
+            Technique = Techniques.FirstOrDefault(technique => technique.Name == values.Text("technique")).Technique,
+            HasKeyswitch = keyswitch switch
+            {
+                HasKeyswitchChoice => true,
+                HasNoKeyswitchChoice => false,
+                _ => null,
+            },
+            Keyswitch = keyswitch == ThisKeyswitchChoice ? TypedPitch(values.Text("keyswitchNote")) : null,
+        };
+    }
+
+    private static int? TicksOf(string lengthName) => Lengths.Where(length => length.Name == lengthName).Select(length => (int?)length.Ticks).FirstOrDefault();
+
+    /// <summary>The MIDI number of a typed note name; the dialog has checked the name, so the 0 for a bad one is never used.</summary>
+    private static int TypedPitch(string name) => NoteNames.TryParse(name, out int pitch) ? pitch : 0;
+
+    private static PitchSelectScope ScopeOf(ToolValues values) => values.Text("scope") == SelectionChoice ? PitchSelectScope.Selection : PitchSelectScope.ActiveTrack;
+
+    /// <summary>Runs the tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunTool(EditorScreen screen, ToolValues values) =>
+        Run(screen.Score, screen.Selection, screen.ActiveTrack, ReadCriteria(values), ScopeOf(values));
+
+    /// <summary>The sentence under the settings: how many notes (or rests) OK would pick.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var criteria = ReadCriteria(values);
+        int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, criteria, ScopeOf(values)).Count;
+        string noun = criteria.Target == NoteFilterTarget.Rests ? "rest" : "note";
+        return $"{count} {noun}{(count == 1 ? " matches" : "s match")}.";
+    }
 }

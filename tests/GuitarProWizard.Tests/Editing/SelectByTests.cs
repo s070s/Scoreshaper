@@ -156,6 +156,59 @@ public class SelectByTests
     }
 
     [Fact]
+    public void ToolDialog_DefaultsAskNothing_AndEachSettingBecomesItsCriterion()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectByCriteria)!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+
+        Assert.All(SelectBy.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults));
+        Assert.Equal("1 rest matches.", tool.Preview!(screen, defaults.With("target", "Rests")));
+        Assert.Equal("1 note matches.", tool.Preview!(screen, defaults.With("noteName", "C").With("octave", "4")));
+
+        var all = defaults.With("noteName", "E").With("octave", "4").With("lowestPitch", "C4").With("highestPitch", "G4").With("lowestVelocity", "60")
+            .With("highestVelocity", "70").With("interval", "Either way").With("smallestInterval", "0").With("largestInterval", "0")
+            .With("shortest", "Eighth").With("longest", "Quarter").With("technique", "Palm mute").With("keyswitch", "This note").With("keyswitchNote", "C1");
+        var criteria = SelectBy.ReadCriteria(all);
+        Assert.Equal(4, criteria.PitchClass);
+        Assert.Equal(4, criteria.Octave);
+        Assert.Equal((60, 67), (criteria.LowestPitch, criteria.HighestPitch));
+        Assert.Equal((60, 70), (criteria.LowestVelocity, criteria.HighestVelocity));
+        Assert.Equal((IntervalDirection.Any, 0, 0), (criteria.Interval, criteria.SmallestInterval, criteria.LargestInterval));
+        Assert.Equal((480, 960), (criteria.ShortestTicks, criteria.LongestTicks));
+        Assert.Equal((NoteTechnique.PalmMute, 24), (criteria.Technique, criteria.Keyswitch));
+
+        var plain = SelectBy.ReadCriteria(defaults);
+        Assert.Equal(new SelectByCriteria { SmallestInterval = 0, LargestInterval = 127 }, plain);
+    }
+
+    [Fact]
+    public void SelectByCriteriaTool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftH_OkSelectsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("selectby");
+        var screen = Open();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("noteName", "C").With("octave", "4"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select by Criteria...");
+        var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by Criteria...");
+
+        Assert.Equal("Ctrl+Shift+H", barLine.KeyText);
+        Assert.Equal(EditorAction.SelectByCriteria, EditorKeys.Find("H", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+H", line.Shortcut);
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["0.0.1:60"], Describe(screen, screen.Selection.Items));
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        screen.Selection.Clear();
+        Assert.True(cancelled.Run(EditorTools.Registry.ForAction(EditorAction.SelectByCriteria)!, screen).Success);
+        Assert.Empty(screen.Selection.Items);
+    }
+
+    [Fact]
     public void Run_JoinsTheMatchesInTheMode_AndNothingFoundLeavesTheSelection()
     {
         var screen = Open();

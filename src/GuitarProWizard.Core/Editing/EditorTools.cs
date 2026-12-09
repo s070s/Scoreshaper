@@ -69,5 +69,18 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = PitchSelect.Fields,
             Preview = PitchSelect.Preview,
+        })
+        // Select by Criteria: Select All by pitch, octave, interval, length, velocity, technique, keyswitch, rest or note, all of them together, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-by-criteria", "Select by Criteria", "Selection",
+            Key(EditorAction.SelectByCriteria, "H", true, true, "Select the notes that match your criteria"),
+            (screen, values) =>
+            {
+                string message = SelectBy.RunTool(screen, values);
+                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
+            })
+        {
+            Needs = ToolNeeds.Song,
+            Fields = SelectBy.Fields,
+            Preview = SelectBy.Preview,
         });
 }
