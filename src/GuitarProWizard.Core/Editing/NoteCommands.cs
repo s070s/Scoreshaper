@@ -100,6 +100,24 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         return highest + 1;
     }
 
+    /// <summary>
+    /// A copy of a beat starts with note numbers from alphaTab's own counter, which would make the next free number depend on how often the song was edited;
+    /// take those numbers out, then give the copied notes the next free ones.
+    /// </summary>
+    internal static void RenumberCopiedNotes(IEnumerable<Beat> copies)
+    {
+        var copiedNotes = copies.SelectMany(beat => beat.Notes).ToList();
+        foreach (var note in copiedNotes)
+        {
+            note.Id = -1;
+        }
+
+        foreach (var note in copiedNotes)
+        {
+            note.Id = NextNoteId(note.Beat);
+        }
+    }
+
     internal static void NumberNotes(Beat beat)
     {
         for (int index = 0; index < beat.Notes.Count; index++)

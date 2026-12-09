@@ -109,6 +109,12 @@ public class StrumPatternTests
     }
 
     [Fact]
+    public void Rhythm_UndoAndRedoGiveTheSameSongAndNextNoteId()
+    {
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(Song(HalfChord)), Pattern("D-DU-UDU"));
+    }
+
+    [Fact]
     public void Rhythm_SkipsABeatWhoseLengthDoesNotDivide_AndUndoRestoresTheSongExactly()
     {
         // A quarter note cannot be cut into the three slots of D-U.

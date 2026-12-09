@@ -55,6 +55,24 @@ public static class EditTestHelper
         Assert.Equal("", OutputValidator.CheckMidi(MidiWriter.ToBytes(score)));
     }
 
+    /// <summary>Applies, undoes and redoes with a history: the saved content and the next free note id must be the same as after the first apply.</summary>
+    public static void AssertRedoRepeatsApply(Score score, IEditCommand command)
+    {
+        var history = new EditHistory(score);
+        var result = history.Do(command);
+        Assert.True(result.Success, result.Message);
+        var afterApply = SavedContent(score);
+        double nextIdAfterApply = NextNoteId(score);
+
+        history.Undo();
+        Assert.True(history.Redo().Success);
+
+        Assert.Equal(afterApply, SavedContent(score));
+        Assert.Equal(nextIdAfterApply, NextNoteId(score));
+    }
+
+    private static double NextNoteId(Score score) => ScoreFacts.AllNotes(score).Select(note => note.Id).DefaultIfEmpty(-1).Max() + 1;
+
     /// <summary>Applies and undoes the command; the saved Guitar Pro content must be the same as before.</summary>
     public static void AssertUndoRestoresBytes(Score score, IEditCommand command)
     {

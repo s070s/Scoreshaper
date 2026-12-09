@@ -77,17 +77,7 @@ public sealed class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shift
             Commit(ranges[index], plans[index], copies, ref nextBeatId);
         }
 
-        // A copy starts with a number from alphaTab's own counter, which would make the next free number depend on how often the song was edited; take that number out first.
-        var copiedNotes = copies.SelectMany(beat => beat.Notes).ToList();
-        foreach (var note in copiedNotes)
-        {
-            note.Id = -1;
-        }
-
-        foreach (var note in copiedNotes)
-        {
-            note.Id = NoteCommand.NextNoteId(note.Beat);
-        }
+        NoteCommand.RenumberCopiedNotes(copies);
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
