@@ -6,12 +6,13 @@ namespace GuitarProWizard.Core.Editing;
 /// Change Note Durations: sets the sound length of each selected note to a length in ticks, or scales its current sound length by a percentage. Only
 /// the note's exact MIDI sound length changes (<see cref="NotePerformances"/>); the written notation stays as it is, and a length equal to the
 /// written one is stored as none. Choices where the task left room:
-/// - The sound is cut at the start of the next note of the staff in any voice, so it never rings past it; a note with no note after it keeps the length asked for.
+/// - Without overlap the sound is cut at the start of the next note of the staff in any voice, so it never rings past it; a note with no note after it keeps the length asked for.
+/// - With overlap the sound runs as long as asked, even past the next note (a Guitar Pro save turns a sound longer than the written note into let ring and warns once).
 /// - A note tied from another note is left (its origin carries the whole sound); a chord's notes are each changed.
 /// - The percentage is taken of the sound length the note has now (its MIDI sound length, else its written length), at least 1 tick.
 /// Undo puts every note's earlier values back.
 /// </summary>
-public sealed class ChangeDurationCommand(IReadOnlyList<SelectedItem> items, bool isPercent, int amount) : IEditCommand
+public sealed class ChangeDurationCommand(IReadOnlyList<SelectedItem> items, bool isPercent, int amount, bool allowOverlap) : IEditCommand
 {
     private const int PercentBase = 100;
 
@@ -38,7 +39,7 @@ public sealed class ChangeDurationCommand(IReadOnlyList<SelectedItem> items, boo
         {
             int wanted = isPercent ? (int)Math.Round((double)NoteLength.SoundTicks(note) * amount / PercentBase, MidpointRounding.AwayFromZero) : amount;
             wanted = Math.Max(1, wanted);
-            if (onsets.TicksToNext(note) is { } room)
+            if (!allowOverlap && onsets.TicksToNext(note) is { } room)
             {
                 wanted = Math.Min(wanted, room);
             }

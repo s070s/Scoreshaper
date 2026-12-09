@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
@@ -13,9 +14,9 @@ public class ChangeDurationCommandTests
     private const int Quarter = 960;
     private const int Eighth = 480;
 
-    private static ChangeDurationCommand SetLength(int ticks, params int[] beats) => new(Items(beats), false, ticks);
+    private static ChangeDurationCommand SetLength(int ticks, params int[] beats) => new(Items(beats), false, ticks, false);
 
-    private static ChangeDurationCommand Percent(int percent, params int[] beats) => new(Items(beats), true, percent);
+    private static ChangeDurationCommand Percent(int percent, params int[] beats) => new(Items(beats), true, percent, false);
 
     private static List<SelectedItem> Items(int[] beats) => [.. beats.Select(beat => new SelectedItem(Beat(0, beat), null))];
 
@@ -55,7 +56,7 @@ public class ChangeDurationCommandTests
         var wholeNote = new SelectedItem(Beat(0, 0), null);
         var voiceTwoNote = new SelectedItem(new BeatPosition(0, 0, 0, 1, 1), null);
 
-        var result = new ChangeDurationCommand([wholeNote, voiceTwoNote], false, 2 * Quarter).Apply(score);
+        var result = new ChangeDurationCommand([wholeNote, voiceTwoNote], false, 2 * Quarter, false).Apply(score);
 
         Assert.True(result.Success, result.Message);
         var bar = score.Tracks[0].Staves[0].Bars[0];
@@ -92,6 +93,39 @@ public class ChangeDurationCommandTests
         var lengths = MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).Select(note => (int)note.Length).ToList();
 
         Assert.Equal([Quarter, Eighth, Quarter, Quarter], lengths);
+    }
+
+    [Fact]
+    public void WithOverlap_TheSoundRunsPastTheNextNote_ExactInAMidiSave()
+    {
+        var score = TestSongs.FromAlphaTex(Song(FourQuarters));
+
+        Assert.True(new ChangeDurationCommand(Items([0]), false, 3 * Quarter, true).Apply(score).Success);
+
+        Assert.Equal([3 * Quarter, null, null, null], SoundLengths(score));
+        var notes = MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).ToList();
+        Assert.Equal(3 * Quarter, notes[0].Length);
+        Assert.Equal(Quarter, notes[1].Time);
+    }
+
+    [Fact]
+    public void WithOverlap_AGuitarProSaveSetsLetRingAndWarnsOnce_WhileTheEditorKeepsTheExactLength()
+    {
+        using var folder = new TempFolder("changeduration");
+        var score = TestSongs.FromAlphaTex(Song(FourQuarters));
+        Assert.True(new ChangeDurationCommand(Items([0, 1]), false, 3 * Quarter, true).Apply(score).Success);
+        string target = Path.Combine(folder.Path, "song.gp");
+        var saver = new SongSaver(path => { File.Delete(path); return ""; }, _ => true, null, false);
+
+        Assert.Equal("", saver.Save(score, target, null, out string warning));
+
+        var reopened = ScoreFacts.AllNotes(ScoreReader.LoadFile(target)).ToList();
+        Assert.Equal([true, true, false, false], reopened.Select(note => note.IsLetRing));
+        Assert.Equal(1, warning.Split("let ring").Length - 1);
+        Assert.Contains("longer sound became let ring (2 notes)", warning, StringComparison.Ordinal);
+        var first = ScoreFacts.AllNotes(score).First();
+        Assert.Equal(3 * Quarter, NotePerformances.Get(first)!.LengthTicks);
+        Assert.False(first.IsLetRing);
     }
 
     [Fact]
