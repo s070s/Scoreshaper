@@ -266,6 +266,30 @@ public static class EditorTools
             Fields = StrumTool.Fields,
             Preview = StrumTool.Preview,
         })
+        // To Trill: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen fret, on the note's string) and a speed; the MIDI file plays the two notes one after the other; a beat whose second note has no playable fret is skipped and listed. One undo step.
+        .Register(new EditorTool("trill", "To Trill", ArpeggioTool.Group,
+            Key(EditorAction.Trill, "F4", true, true, "Turn the selected notes into trills"),
+            TrillTool.Run)
+        {
+            Fields = TrillTool.Fields,
+            Preview = TrillTool.Preview,
+        })
+        // Convert to Tremolo: the selected beats get Guitar Pro's tremolo picking mark at an eighth, sixteenth or thirty-second speed; the MIDI file repeats the notes at that speed through the beat; a beat as short as the speed (or needing more than 3 strokes) is skipped and listed. One undo step.
+        .Register(new EditorTool("tremolo", "Convert to Tremolo", ArpeggioTool.Group,
+            Key(EditorAction.Tremolo, "F5", true, true, "Turn the selected notes into tremolo picking"),
+            TremoloTool.Run)
+        {
+            Fields = TremoloTool.Fields,
+            Preview = TremoloTool.Preview,
+        })
+        // Slides: the selected notes get a shift, legato, in-from-below, in-from-above, out-down or out-up slide mark, or lose their slides; the marks are saved with the song and the MIDI file plays them as a pitch-wheel glide; a shift or legato slide needs a note after it on the string, else the beat is skipped and listed. One undo step.
+        .Register(new EditorTool("slides", "Slides", ArpeggioTool.Group,
+            Key(EditorAction.Slides, "F6", true, true, "Add or remove slides on the selected notes"),
+            SlideTool.Run)
+        {
+            Fields = SlideTool.Fields,
+            Preview = SlideTool.Preview,
+        })
         // Quantize: the sound of each selected note moves toward the nearest point of a grid (1/4 to 1/64, also triplets) by a strength of 0-100 percent, as the note's MIDI timing offset (so 100 percent clears the offset of a note on the grid); optionally the note ends too (as MIDI sound length) and written notes that sit off the grid (moved onto it in the notation, bar length kept; a beat that cannot be written is left and listed). Exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
         .Register(new EditorTool("quantize", "Quantize", QuantizeTool.Group,
             Key(EditorAction.Quantize, "0", true, true, "Move the notes onto a grid"),

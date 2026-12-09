@@ -1,0 +1,108 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The slide marks Guitar Pro knows on a note.</summary>
+public enum SlideKind
+{
+    /// <summary>Takes every slide off the note.</summary>
+    None,
+
+    /// <summary>Slides to the next note on the string, which is picked again.</summary>
+    Shift,
+
+    /// <summary>Slides to the next note on the string, which is not picked again.</summary>
+    Legato,
+
+    InFromBelow,
+    InFromAbove,
+    OutDown,
+    OutUp,
+}
+
+/// <summary>
+/// Sets one slide mark on the selected notes, or takes the slides off. A shift or legato slide needs a note after it on the same string (alphaTab looks
+/// three bars ahead); a beat where a selected note has none, or is on a track without strings, is skipped and named. A mark that leads into a note
+/// replaces the one the note had (an "in" mark replaces the "in" mark, every other mark the "out" mark). The marks are saved with the song; the MIDI
+/// file plays them as a pitch-wheel glide.
+/// </summary>
+public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind kind) : NoteEffectCommand(items)
+{
+    public override string Description => kind == SlideKind.None ? "Remove slides" : "Set slide";
+
+    protected override string NothingChangesSentence => kind == SlideKind.None ? "The selected notes have no slide." : "The selected notes have this slide already.";
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || Note.NextNoteOnSameLine(note) is not null));
+        if (!isPlayable)
+        {
+            return EffectPlan.Skip;
+        }
+
+        return notes.All(HasKind) ? EffectPlan.Already : EffectPlan.Write;
+    }
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            Write(note);
+        }
+    }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes)
+    {
+        // The notes a slide links to hold the way back (SlideOrigin), so they go back with the note on an undo.
+        var linked = notes.SelectMany(note => new[] { note.SlideTarget, NeedsTarget ? Note.NextNoteOnSameLine(note) : null });
+        return linked.OfType<Note>().Select(target => target.Beat);
+    }
+
+    private bool NeedsTarget => kind is SlideKind.Shift or SlideKind.Legato;
+
+    private bool HasKind(Note note) => kind switch
+    {
+        SlideKind.None => note.SlideInType == SlideInType.None && note.SlideOutType == SlideOutType.None,
+        SlideKind.InFromBelow => note.SlideInType == SlideInType.IntoFromBelow,
+        SlideKind.InFromAbove => note.SlideInType == SlideInType.IntoFromAbove,
+        SlideKind.Shift => note.SlideOutType == SlideOutType.Shift,
+        SlideKind.Legato => note.SlideOutType == SlideOutType.Legato,
+        SlideKind.OutDown => note.SlideOutType == SlideOutType.OutDown,
+        _ => note.SlideOutType == SlideOutType.OutUp,
+    };
+
+    private void Write(Note note)
+    {
+        switch (kind)
+        {
+            case SlideKind.InFromBelow:
+                note.SlideInType = SlideInType.IntoFromBelow;
+                return;
+            case SlideKind.InFromAbove:
+                note.SlideInType = SlideInType.IntoFromAbove;
+                return;
+        }
+
+        // An out mark links the note to its target (and back); the link goes first, so a changed mark starts clean.
+        Unlink(note);
+        note.SlideOutType = kind switch
+        {
+            SlideKind.Shift => SlideOutType.Shift,
+            SlideKind.Legato => SlideOutType.Legato,
+            SlideKind.OutDown => SlideOutType.OutDown,
+            SlideKind.OutUp => SlideOutType.OutUp,
+            _ => SlideOutType.None,
+        };
+        note.SlideInType = kind == SlideKind.None ? SlideInType.None : note.SlideInType;
+    }
+
+    private static void Unlink(Note note)
+    {
+        if (note.SlideTarget is { } target)
+        {
+            target.SlideOrigin = null;
+        }
+
+        note.SlideTarget = null;
+    }
+}

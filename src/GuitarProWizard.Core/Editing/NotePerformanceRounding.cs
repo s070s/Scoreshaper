@@ -12,6 +12,7 @@ namespace GuitarProWizard.Core.Editing;
 /// - timing offset: dropped; a keyswitch: dropped;
 /// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
 /// - swing (<see cref="SwingMarks"/>): the bar gets the nearest triplet-feel mark (straight, triplet or dotted).
+/// - trill speed: Guitar Pro's file writer (alphaTab) keeps the trill mark but not its speed, so a trill faster than a sixteenth plays as one when reopened (nothing is changed, only named);
 /// <see cref="Warning"/> says which of these happened, in one sentence ("" when no note had values).
 /// </summary>
 internal sealed class NotePerformanceRounding
@@ -37,6 +38,7 @@ internal sealed class NotePerformanceRounding
         public int Swing;
         public int LetRing;
         public int LengthDropped;
+        public int TrillSpeed;
     }
 
     private NotePerformanceRounding()
@@ -60,6 +62,7 @@ internal sealed class NotePerformanceRounding
         }
 
         rounding.RoundSwing(score);
+        rounding.CountTrillSpeeds(score);
         rounding.Warning = rounding.Describe();
         return rounding;
     }
@@ -80,6 +83,12 @@ internal sealed class NotePerformanceRounding
             undo.Add(() => bar.TripletFeel = before);
             counts.Swing++;
         }
+    }
+
+    /// <summary>A trill whose speed is not the sixteenth Guitar Pro reads back loses its speed in the file; it is counted for the warning.</summary>
+    private void CountTrillSpeeds(Score score)
+    {
+        counts.TrillSpeed += ScoreFacts.AllNotes(score).Count(note => note.IsTrill && note.TrillSpeed != Duration.Sixteenth);
     }
 
     /// <summary>Puts every changed field back.</summary>
@@ -247,6 +256,7 @@ internal sealed class NotePerformanceRounding
         AddPart(parts, counts.LengthDropped, "sound length dropped");
         AddPart(parts, counts.Offset, "timing offset dropped");
         AddPart(parts, counts.Keyswitch, "keyswitch dropped");
+        AddPart(parts, counts.TrillSpeed, "trill speed dropped, it plays as sixteenths");
         if (counts.Swing > 0)
         {
             parts.Add($"swing became a triplet-feel mark ({counts.Swing} {(counts.Swing == 1 ? "bar" : "bars")})");
