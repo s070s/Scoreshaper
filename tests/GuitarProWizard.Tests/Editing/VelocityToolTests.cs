@@ -113,4 +113,41 @@ public class VelocityToolTests
         Assert.Equal([77, 64, 100, 120], VelocityTestSong.Velocities(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void VelocityRamp_DialogDefaultsAreGood_AndTheToolRampsTheSelectionAsOneUndoStep()
+    {
+        var screen = OpenWithVelocities();
+        var tool = Tool(EditorAction.RampVelocity);
+        Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var values = ToolValues.Defaults(tool.Fields).With("start", "40").With("end", "100").With("curve", "Fast start");
+
+        Assert.Equal("4 notes go up from 40 to 100, 100 percent ramp.", tool.Preview!(screen, values));
+        Assert.True(tool.Run(screen, values).Success);
+
+        Assert.Equal([40, 73, 93, 100], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+    }
+
+    [Fact]
+    public void VelocityRamp_IsInTheToolsMenuAndTheRightClickWithCtrlShift6_OkRampsAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("velocitytool");
+        var screen = OpenWithVelocities();
+        var (barLine, line) = Lines(screen, "Velocity Ramp...", folder.Path);
+
+        Assert.Equal("Ctrl+Shift+6", barLine.KeyText);
+        Assert.Equal("Ctrl+Shift+6", line.Shortcut);
+        Assert.Equal(EditorAction.RampVelocity, EditorKeys.Find("D6", true, true)!.Action);
+
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        Assert.True(cancelled.Run(Tool(EditorAction.RampVelocity), screen).Success);
+        Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([40, 63, 87, 110], VelocityTestSong.Velocities(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }

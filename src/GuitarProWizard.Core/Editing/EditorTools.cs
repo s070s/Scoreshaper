@@ -181,5 +181,13 @@ public static class EditorTools
         {
             Fields = SetVelocityTool.Fields,
             Preview = SetVelocityTool.Preview,
+        })
+        // Velocity Ramp: a crescendo or decrescendo over the selected notes by their time, from a start to an end velocity, straight or curved, blended with the current velocities by an influence percent (0 = unchanged, 100 = the pure ramp); exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("velocity-ramp", "Velocity Ramp", VelocityNotes.Group,
+            Key(EditorAction.RampVelocity, "6", true, true, "Fade the notes from one velocity to another"),
+            RampVelocityTool.Run)
+        {
+            Fields = RampVelocityTool.Fields,
+            Preview = RampVelocityTool.Preview,
         });
 }
