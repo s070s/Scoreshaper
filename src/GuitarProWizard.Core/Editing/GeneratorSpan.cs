@@ -39,6 +39,9 @@ internal sealed record GeneratorSpan(Staff Staff, BeatPosition Start, IReadOnlyL
         return new GeneratorSpan(cursor.Voice.Bar.Staff, new BeatPosition(first.Track, first.Staff, firstBar, first.Voice, 0), barTicks);
     }
 
+    /// <summary>Whether the staff has a string and a fret for the pitch (so a generator never chooses a note the track cannot play).</summary>
+    public static bool IsPlayable(Staff staff, int pitch) => StaffPitch.ChooseStrings(staff, [pitch], new HashSet<int>(), 0)[0] is not null;
+
     /// <summary>The chosen write target is a new track.</summary>
     public static bool IsNewTrack(ToolValues values) => values.Text(TargetKey) == NewTrack;
 }

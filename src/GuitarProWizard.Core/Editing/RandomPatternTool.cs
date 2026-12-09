@@ -127,14 +127,13 @@ public static class RandomPatternTool
         var chords = source == PitchSource.ChordTones
             ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown)
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
-        IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => IsPlayable(span.Staff, pitch));
+        IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
         string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
         return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, notes);
     }
 
-    private static bool IsPlayable(AlphaTab.Model.Staff staff, int pitch) => StaffPitch.ChooseStrings(staff, [pitch], new HashSet<int>(), 0)[0] is not null;
 
     private static string ChordsProblem(string text)
     {
