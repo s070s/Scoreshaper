@@ -257,5 +257,13 @@ public static class EditorTools
         {
             Fields = QuantizeTool.Fields,
             Preview = QuantizeTool.Preview,
+        })
+        // Apply Swing: the off-beat eighths or sixteenths of the selection start later (amount 50-75 percent; 50 = straight) as an added MIDI timing offset, the notation unchanged; a Guitar Pro save gives each swung bar the nearest triplet-feel mark and warns once. Exact in a MIDI save. One undo step.
+        .Register(new EditorTool("swing", "Apply Swing", QuantizeTool.Group,
+            Key(EditorAction.Swing, "1", true, true, "Swing the off-beat notes"),
+            SwingTool.Run)
+        {
+            Fields = SwingTool.Fields,
+            Preview = SwingTool.Preview,
         });
 }

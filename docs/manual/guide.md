@@ -544,6 +544,7 @@ program uses.
 | `Ctrl+Shift+8` | Make velocity and timing slightly random |
 | `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+0` | Move the notes onto a grid |
+| `Ctrl+Shift+1` | Swing the off-beat notes |
 
 <!-- keys:end -->
 
