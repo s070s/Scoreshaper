@@ -356,5 +356,57 @@ public class MelodicTests
         Assert.Equal(1, screen.History.UndoSteps);
     }
 
+    [Fact]
+    public void Rotate_MovesEveryPitchByNPlacesOverTheSameRhythm_AndWrapsAround_AndUndoPutsTheNotesBack()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 :8 5.6 7.6 :4 8.6 :8 0.6 0.6 |");
+        SelectBar(screen, 0);
+        var lengths = LengthsOfBar(screen, 0);
+
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, 1)).Success);
+        Assert.Equal([40, 43, 45, 47, 48, 40], PitchesOfBar(screen, 0));
+        Assert.Equal(lengths, LengthsOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 45, 47, 48, 40, 40], PitchesOfBar(screen, 0));
+
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, -2)).Success);
+        Assert.Equal([47, 48, 40, 40, 43, 45], PitchesOfBar(screen, 0));
+        Assert.True(screen.Undo().Success);
+
+        // Seven places over six beats is one place.
+        Assert.True(screen.Apply(new RotatePitchesCommand(screen.Selection.Items, 7)).Success);
+        Assert.Equal([40, 43, 45, 47, 48, 40], PitchesOfBar(screen, 0));
+        Assert.Equal(lengths, LengthsOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void Rotate_ChordsMoveAsUnits_AcrossBars()
+    {
+        var screen = Open("\\title \"R\" . :4 (3.6 5.5) (0.6 2.5) (7.6 5.5) 0.6 | 0.6 0.6 0.6 0.6 |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new RotatePitchesCommand([Item(0, 0), Item(0, 1), Item(0, 2)], 1)).Success);
+
+        var beats = BarOf(screen, 0).Voices[0].Beats;
+        Assert.Equal([[47, 50], [43, 50], [40, 47], [40]], beats.Select(beat => beat.Notes.Select(note => (int)note.RealValue).Order().ToArray()).ToArray());
+    }
+
+    [Fact]
+    public void Rotate_IsInTheToolsMenuWithTheNumberOfPlacesAndCtrlShiftQ()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var tool = Tool(EditorAction.RotatePitches);
+
+        Assert.Equal(RotateTool.Fields, tool.Fields);
+        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Rotate Selection...").KeyText);
+        Assert.Equal(EditorAction.RotatePitches, EditorKeys.Find("Q", true, true)!.Action);
+
+        Assert.True(tool.Run(screen, ToolValues.Defaults(RotateTool.Fields)).Success);
+        Assert.Equal([48, 43, 45, 47], PitchesOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
     private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }

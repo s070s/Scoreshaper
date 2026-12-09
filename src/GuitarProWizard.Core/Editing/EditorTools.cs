@@ -177,5 +177,13 @@ public static class EditorTools
         {
             Fields = InvertTool.Fields,
             Preview = InvertTool.Preview,
+        })
+        // Rotate Selection: the selected pitches turn round over the rhythm that stays, by a number of places (1 = the last pitch becomes the first, negative = the other way); a chord moves as one unit; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("rotate", "Rotate Selection", Melodic.Group,
+            Key(EditorAction.RotatePitches, "Q", true, true, "Rotate the pitches over the rhythm"),
+            RotateTool.Run)
+        {
+            Fields = RotateTool.Fields,
+            Preview = RotateTool.Preview,
         });
 }

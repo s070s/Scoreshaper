@@ -20,21 +20,20 @@ public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, in
 }
 
 /// <summary>
-/// Writes the selected pitches in the reverse order onto the rhythm that stays: the first selected beat gets the pitches of the last,
-/// the second those of the one before it, and so on, so a chord moves as one unit. Each voice of each staff is reversed on its own. A
-/// beat and its mirror beat that hold a different number of selected notes keep their pitches (the notes of a beat are never added or removed).
+/// What the commands that hand the selected pitches round over the rhythm that stays share: each voice of each staff is a row of units
+/// (a beat with its selected notes, a chord is one unit) and unit n gets the pitches of unit <see cref="SourceUnit"/>. A unit and its
+/// source that hold a different number of selected notes keep their pitches (the notes of a beat are never added or removed).
 /// </summary>
-public sealed class ReversePitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
+public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
 {
-    private readonly Dictionary<Note, int> mirrored = [];
+    private readonly Dictionary<Note, int> handed = [];
 
-    public override string Description => "Reverse pitches";
-
-    protected override string NothingChangesSentence => "No selected note changes when the pitches are reversed.";
+    /// <summary>The 0-based unit whose pitches unit <paramref name="index"/> gets, of <paramref name="count"/> units in the voice.</summary>
+    protected abstract int SourceUnit(int index, int count);
 
     protected override void Prepare(Dictionary<Beat, List<Note>> notesByBeat)
     {
-        mirrored.Clear();
+        handed.Clear();
         var voices = notesByBeat.GroupBy(entry => (entry.Key.Voice.Bar.Staff, entry.Key.Voice.Index));
         foreach (var voice in voices)
         {
@@ -42,17 +41,43 @@ public sealed class ReversePitchesCommand(IReadOnlyList<SelectedItem> items) : R
                 .Select(entry => entry.Value.OrderBy(note => note.RealValue).ToList()).ToList();
             for (int index = 0; index < units.Count; index++)
             {
-                var mirror = units[units.Count - 1 - index];
-                for (int position = 0; position < units[index].Count && mirror.Count == units[index].Count; position++)
+                var source = units[SourceUnit(index, units.Count)];
+                for (int position = 0; position < units[index].Count && source.Count == units[index].Count; position++)
                 {
-                    mirrored[units[index][position]] = (int)mirror[position].RealValue;
+                    handed[units[index][position]] = (int)source[position].RealValue;
                 }
             }
         }
     }
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => mirrored.GetValueOrDefault(note, (int)note.RealValue)).ToList();
+        notes.Select(note => handed.GetValueOrDefault(note, (int)note.RealValue)).ToList();
+}
+
+/// <summary>
+/// Writes the selected pitches in the reverse order onto the rhythm that stays: the first selected beat gets the pitches of the last,
+/// the second those of the one before it, and so on, so a chord moves as one unit.
+/// </summary>
+public sealed class ReversePitchesCommand(IReadOnlyList<SelectedItem> items) : UnitPitchesCommand(items)
+{
+    public override string Description => "Reverse pitches";
+
+    protected override string NothingChangesSentence => "No selected note changes when the pitches are reversed.";
+
+    protected override int SourceUnit(int index, int count) => count - 1 - index;
+}
+
+/// <summary>
+/// Rotates the selected pitches over the rhythm that stays: with 1 place the last pitch becomes the first and every other pitch moves one
+/// beat later; a negative number rotates the other way, and more places than beats wrap round. A chord moves as one unit.
+/// </summary>
+public sealed class RotatePitchesCommand(IReadOnlyList<SelectedItem> items, int places) : UnitPitchesCommand(items)
+{
+    public override string Description => $"Rotate pitches by {places}";
+
+    protected override string NothingChangesSentence => "No selected note changes with this rotation.";
+
+    protected override int SourceUnit(int index, int count) => (((index - places) % count) + count) % count;
 }
 
 /// <summary>What the melodic tools (Invert, Reverse Pitch Only, and the ones that follow) share.</summary>
