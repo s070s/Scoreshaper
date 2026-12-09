@@ -36,7 +36,8 @@ public sealed record EditorMenuState(
     bool HasReview,
     bool HasUnsureNote,
     bool IsStringedTrack,
-    bool HasSelection = false);
+    bool HasSelection = false,
+    bool HasLastTool = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -235,6 +236,10 @@ public static class EditorMenuBar
             _ => state.HasSong,
         };
     }
+
+    /// <summary>The tooltip of a line that is off because no tool has run yet (Repeat Last Tool); "" for every other line.</summary>
+    public static string DisabledTip(MenuBarItem item, EditorMenuState state) =>
+        item.Action == EditorAction.RepeatLast && state.HasSong && !state.HasLastTool ? RepeatLastTool.NoToolYet : "";
 
     /// <summary>The words of the menu bar line that runs this action: the right-click menu uses them too, so both say the same.</summary>
     public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Items).First(item => item.Action == action).Label;

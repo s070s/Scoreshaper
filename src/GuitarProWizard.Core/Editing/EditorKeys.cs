@@ -124,6 +124,7 @@ public enum EditorAction
     ArrangeBars,
     FillRests,
     RepeatSelected,
+    RepeatLast,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>

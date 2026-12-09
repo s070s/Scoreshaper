@@ -569,6 +569,7 @@ program uses.
 | `Shift+F12` | Lay the music out in the bars again |
 | `Ctrl+4` | Fill the empty end of the bars with rests |
 | `Ctrl+5` | Put copies of the selection straight after it |
+| `Ctrl+6` | Run the last tool again on the selection |
 
 <!-- keys:end -->
 

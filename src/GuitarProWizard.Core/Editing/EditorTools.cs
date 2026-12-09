@@ -43,7 +43,8 @@ public static class EditorTools
     public static EditorKey Key(EditorAction action, string keys, bool ctrl, bool shift, string words) => new(keys, ctrl, shift, action, KeyGroup, words);
 
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
-    public static bool IsEnabled(EditorTool tool, EditorMenuState state) => state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection);
+    public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
+        state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool);
 
     private static ToolRegistry Build() => new ToolRegistry()
         // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
@@ -438,5 +439,9 @@ public static class EditorTools
         {
             Fields = RepeatTool.Fields,
             Preview = RepeatTool.Preview,
-        });
+        })
+        // Repeat Last Tool (Duplicate Operations): the tool that ran last (not a cancelled or refused one) runs again with the settings it last ran with, on the selection as it is now, with no dialog; one undo step. It is off until a tool has run in this session. The runner does the work (ToolRunner.RepeatLast).
+        .Register(new EditorTool(RepeatLastTool.Id, "Repeat Last Tool", RepeatTool.Group,
+            Key(EditorAction.RepeatLast, "6", true, false, "Run the last tool again on the selection"),
+            RepeatLastTool.Run));
 }

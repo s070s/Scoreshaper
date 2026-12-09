@@ -102,7 +102,8 @@ public sealed partial class EditorViewModel
         HasReview,
         HasCurrentUnsure,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed,
-        screen is not null && !screen.Selection.IsEmpty);
+        screen is not null && !screen.Selection.IsEmpty,
+        toolRunner.Last.Last is not null);
 
     /// <summary>Whether a checkable line of the Play menu is on.</summary>
     public bool IsSettingOn(MenuSetting setting) => setting switch
