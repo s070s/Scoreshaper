@@ -249,5 +249,13 @@ public static class EditorTools
         {
             Fields = RandomizeTool.Fields,
             Preview = RandomizeTool.Preview,
+        })
+        // Quantize: the sound of each selected note moves toward the nearest point of a grid (1/4 to 1/64, also triplets) by a strength of 0-100 percent, as the note's MIDI timing offset (so 100 percent clears the offset of a note on the grid); optionally the note ends too (as MIDI sound length) and written notes that sit off the grid (moved onto it in the notation, bar length kept; a beat that cannot be written is left and listed). Exact in MIDI, rounded with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("quantize", "Quantize", QuantizeTool.Group,
+            Key(EditorAction.Quantize, "0", true, true, "Move the notes onto a grid"),
+            QuantizeTool.Run)
+        {
+            Fields = QuantizeTool.Fields,
+            Preview = QuantizeTool.Preview,
         });
 }
