@@ -98,8 +98,16 @@ renames or deletes a song, and it keeps no backup copies; the full version does 
 - Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
   ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
 - "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
-  The menu bar (File, Edit, Note, Bar, Track, View, Play, Check) lists every action with its key; right-click a note
+  The menu bar (File, Edit, Note, Bar, Track, View, Play, Check, Tools) lists every action with its key; right-click a note
   for the same menu, with the Bar menu (insert or delete a bar, add a repeat or an ending) and the Track menu inside it.
+- Score tools: the Tools menu (also right-click > Tools) changes many selected notes at once, in groups: Selection, Pitch,
+  Melodic, Harmony, Techniques, Pitch Bend, Velocity, Humanize, Timing, Note Length, Bars, Repeat, Tracks, Generate and
+  Instrument. A tool with "..." opens a dialog: Tab goes from setting to setting, Enter runs the tool, Esc cancels, and
+  the sentence under the settings says what will happen. Your settings are remembered; a Roll button picks a new random
+  seed. Ctrl+6 runs the last tool again. Every tool is one undo step, and a beat a tool cannot play is skipped and named.
+  The Select switch (New, Add, Subtract; F7) decides how selecting joins the old selection.
+- Some tools write exact MIDI values (velocity, timing, sound length, bends, keyswitches). In the full version a MIDI file keeps
+  them and a Guitar Pro save rounds them and warns once.
 - Space plays from the cursor and pauses; Shift+Space stops.
 - Closing a song with changes says the changes are lost, because the Demo cannot save them.
 - F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
