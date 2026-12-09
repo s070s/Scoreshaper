@@ -1,0 +1,287 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Plays the selected music backwards in time: notes, lengths and rests are mirrored. Each voice of each staff is mirrored on its own,
+/// from its first to its last selected beat (the beats between them are mirrored too). The bar lines and the length of the range stay,
+/// so the mirrored beats are laid into the same bars: a beat that would cross a bar line is cut at it into tied pieces; a tuplet that
+/// would cross one is refused. A tie is turned round with its notes (the note that was tied to the one before it is now the one before);
+/// a tie to a note outside the range is refused. The notes themselves move, so each keeps its per-note MIDI values (<see cref="NotePerformances"/>).
+/// </summary>
+public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+{
+    private const double TickTolerance = 1;
+
+    /// <summary>The mirrored music of one voice: its bars, and its beats in their original order.</summary>
+    private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
+
+    /// <summary>A beat of the new order: the original beat it comes from, its written length, and whether it continues a cut beat (tied to the piece before).</summary>
+    private sealed record Piece(Beat Source, Duration Duration, int Dots, bool IsContinuation);
+
+    private BeatSnapshot? snapshot;
+    private List<(Voice Voice, int BeatCount)> voiceSizes = [];
+    private List<Bar> bars = [];
+
+    public string Description => "Retrograde";
+
+    public EditResult Apply(Score score)
+    {
+        var ranges = new List<VoiceRange>();
+        string problem = FindRanges(score, ranges);
+        var plans = new List<List<List<Piece>>>();
+        for (int index = 0; index < ranges.Count && problem.Length == 0; index++)
+        {
+            var perBar = new List<List<Piece>>();
+            problem = CheckTies(ranges[index]);
+            problem = problem.Length > 0 ? problem : Layout(ranges[index], perBar);
+            plans.Add(perBar);
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var voices = ranges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
+        bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
+
+        var continuations = new List<Beat>();
+        double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
+        for (int index = 0; index < ranges.Count; index++)
+        {
+            Commit(ranges[index], plans[index], continuations, ref nextBeatId);
+        }
+
+        foreach (var beat in continuations)
+        {
+            foreach (var note in beat.Notes)
+            {
+                note.Id = NoteCommand.NextNoteId(beat);
+            }
+        }
+
+        BarRules.Finish(bars);
+        string barProblem = BarRules.Check(bars);
+        if (barProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(barProblem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (voice, beatCount) in voiceSizes)
+        {
+            while (voice.Beats.Count > beatCount)
+            {
+                voice.Beats.RemoveAt(voice.Beats.Count - 1);
+            }
+
+            while (voice.Beats.Count < beatCount)
+            {
+                voice.Beats.Add(new Beat());
+            }
+        }
+
+        snapshot!.Restore();
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
+    }
+
+    /// <summary>One range per voice: the beats from its first to its last selected beat, over the bars between.</summary>
+    private string FindRanges(Score score, List<VoiceRange> ranges)
+    {
+        if (items.Count == 0)
+        {
+            return "Select notes or rests first.";
+        }
+
+        var voices = items.Select(item => item.Position).Distinct().GroupBy(position => (position.Track, position.Staff, position.Voice));
+        foreach (var voice in voices)
+        {
+            var ordered = voice.OrderBy(position => position.Bar).ThenBy(position => position.Beat).ToList();
+            var first = Selection.Find(score, ordered[0]);
+            var last = Selection.Find(score, ordered[^1]);
+            if (first is null || last is null)
+            {
+                return "A selected beat is no longer in the song.";
+            }
+
+            string problem = CollectRange(first, last, voice.Key.Voice, ranges);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        bool hasMirror = ranges.Any(range => range.Beats.Count > 1);
+        return hasMirror ? "" : "Select at least two beats to play backwards.";
+    }
+
+    private static string CollectRange(Beat first, Beat last, int voiceIndex, List<VoiceRange> ranges)
+    {
+        var staffBars = first.Voice.Bar.Staff.Bars;
+        var rangeBars = new List<Bar>();
+        var beats = new List<Beat>();
+        for (int barIndex = (int)first.Voice.Bar.Index; barIndex <= last.Voice.Bar.Index; barIndex++)
+        {
+            var voice = staffBars[barIndex].Voices.ElementAtOrDefault(voiceIndex);
+            if (voice is null || voice.IsEmpty)
+            {
+                return $"Bar {barIndex + 1} has no notes or rests in voice {voiceIndex + 1}, so it cannot be played backwards.";
+            }
+
+            int from = barIndex == first.Voice.Bar.Index ? (int)first.Index : 0;
+            int to = barIndex == last.Voice.Bar.Index ? (int)last.Index : voice.Beats.Count - 1;
+            beats.AddRange(voice.Beats.Skip(from).Take(to - from + 1));
+            rangeBars.Add(staffBars[barIndex]);
+        }
+
+        if (beats.Any(beat => beat.GraceType != GraceType.None))
+        {
+            return "A grace note cannot be played backwards here.";
+        }
+
+        ranges.Add(new VoiceRange(rangeBars, voiceIndex, beats));
+        return "";
+    }
+
+    /// <summary>A tie to a note outside the range cannot be turned round.</summary>
+    private static string CheckTies(VoiceRange range)
+    {
+        var inside = range.Beats.ToHashSet();
+        var tied = range.Beats.SelectMany(beat => beat.Notes).SelectMany(note => new[] { note.TieOrigin, note.TieDestination }).OfType<Note>();
+        return tied.Any(partner => !inside.Contains(partner.Beat)) ? "A tied note reaches out of the selection, so nothing was changed." : "";
+    }
+
+    /// <summary>
+    /// Lays the beats in the reverse order into the bars: every bar gets as much time as its selected beats had. Fills <paramref name="perBar"/>
+    /// (one list of pieces per bar of the range); "" or the refusal sentence. Changes nothing.
+    /// </summary>
+    private static string Layout(VoiceRange range, List<List<Piece>> perBar)
+    {
+        var capacities = range.Bars.Select(bar => range.Beats.Where(beat => beat.Voice.Bar == bar).Sum(beat => beat.DisplayDuration)).ToList();
+        perBar.AddRange(range.Bars.Select(_ => new List<Piece>()));
+        int barIndex = 0;
+        double left = capacities[0];
+        foreach (var beat in Enumerable.Reverse(range.Beats))
+        {
+            var segments = new List<(int Bar, double Ticks)>();
+            double ticks = beat.DisplayDuration;
+            while (ticks > TickTolerance)
+            {
+                while (left <= TickTolerance && barIndex < capacities.Count - 1)
+                {
+                    left = capacities[++barIndex];
+                }
+
+                double take = Math.Min(ticks, left);
+                segments.Add((barIndex, take));
+                ticks -= take;
+                left -= take;
+            }
+
+            string problem = AddPieces(beat, segments, perBar);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    private static string AddPieces(Beat beat, List<(int Bar, double Ticks)> segments, List<List<Piece>> perBar)
+    {
+        if (segments.Count <= 1)
+        {
+            perBar[segments.Count == 0 ? 0 : segments[0].Bar].Add(new Piece(beat, beat.Duration, (int)beat.Dots, false));
+            return "";
+        }
+
+        if (beat.TupletNumerator > 1 || beat.TupletDenominator > 1)
+        {
+            return "A tuplet would land across a bar line, so nothing was changed.";
+        }
+
+        bool isFirst = true;
+        foreach (var (barIndex, ticks) in segments)
+        {
+            int wanted = (int)Math.Round(ticks);
+            var lengths = BeatChunker.RestPieces(wanted);
+            if (lengths.Sum(length => length.Ticks) != wanted)
+            {
+                return "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
+            }
+
+            foreach (var length in lengths)
+            {
+                perBar[barIndex].Add(new Piece(beat, length.Duration, length.Dots, !isFirst));
+                isFirst = false;
+            }
+        }
+
+        return "";
+    }
+
+    private static void Commit(VoiceRange range, List<List<Piece>> perBar, List<Beat> continuations, ref double nextBeatId)
+    {
+        var firstVoice = range.Bars[0].Voices[range.VoiceIndex];
+        var lastVoice = range.Bars[^1].Voices[range.VoiceIndex];
+        var before = firstVoice.Beats.Take((int)range.Beats[0].Index).ToList();
+        var after = lastVoice.Beats.Skip((int)range.Beats[^1].Index + 1).ToList();
+
+        // A note is tied to the note after it in the old order; in the new order that note comes first, so it is the one that is tied to the other.
+        var endsTie = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.TieDestination is not null);
+        var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
+        for (int index = 0; index < range.Bars.Count; index++)
+        {
+            var voice = range.Bars[index].Voices[range.VoiceIndex];
+            var placed = perBar[index].Select(piece => MakeBeat(piece, endsTie, continuations)).ToList();
+            var all = (index == 0 ? before : []).Concat(placed).Concat(index == range.Bars.Count - 1 ? after : []).ToList();
+            voice.Beats.Clear();
+            foreach (var beat in all)
+            {
+                voice.Beats.Add(beat);
+                beat.Voice = voice;
+            }
+
+            foreach (var beat in placed)
+            {
+                beat.Id = ids.Count > 0 ? ids.Dequeue() : nextBeatId++;
+            }
+
+            RhythmCommand.Renumber(voice, 0);
+        }
+    }
+
+    /// <summary>The beat of a piece: the original beat for the first piece of it, a copy for the rest; its tie flags are those of the new order.</summary>
+    private static Beat MakeBeat(Piece piece, Dictionary<Note, bool> endsTie, List<Beat> continuations)
+    {
+        var beat = piece.IsContinuation ? BeatSnapshot.Copy(piece.Source) : piece.Source;
+        beat.Duration = piece.Duration;
+        beat.Dots = piece.Dots;
+        if (piece.IsContinuation)
+        {
+            continuations.Add(beat);
+        }
+
+        for (int index = 0; index < beat.Notes.Count; index++)
+        {
+            var note = beat.Notes[index];
+            note.IsTieDestination = piece.IsContinuation || endsTie[piece.Source.Notes[index]];
+            note.TieOrigin = null;
+            note.TieDestination = null;
+        }
+
+        return beat;
+    }
+}

@@ -155,4 +155,93 @@ public class MelodicTests
         Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
         Assert.Equal([48, 50, 48, 48], PitchesOfBar(screen, 0));
     }
+
+    private static SelectedItem Item(int bar, int beat) => new(NoteCommandTests.Beat(bar, beat), null);
+
+    [Fact]
+    public void Retrograde_MirrorsPitchesAndLengthsNoteByNote_InOneBar_AndUndoPutsTheNotesBack()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 :8 5.6 7.6 :4 8.6 :8 0.6 0.6 |");
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([40, 40, 48, 47, 45, 43], PitchesOfBar(screen, 0));
+        Assert.Equal([Duration.Eighth, Duration.Eighth, Duration.Quarter, Duration.Eighth, Duration.Eighth, Duration.Quarter], LengthsOfBar(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 45, 47, 48, 40, 40], PitchesOfBar(screen, 0));
+        Assert.Equal([Duration.Quarter, Duration.Eighth, Duration.Eighth, Duration.Quarter, Duration.Eighth, Duration.Eighth], LengthsOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void Retrograde_AcrossBars_KeepsTheBarLinesAndTheLength_RestsAndChordsMirrorToo()
+    {
+        const string song = "\\title \"R\" . :4 3.6 5.6 7.6 8.6 | :2 0.6 :4 2.6 3.6 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(1, 2)]), NoteCommandTests.Song("3.6 2.6 0.6.2 | 8.6.4 7.6 5.6 3.6 |"));
+        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(1, 2)]));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(1, 2)]));
+
+        const string withRest = "\\title \"R\" . :4 r (0.6 3.5) 2.6 3.6 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(withRest), new RetrogradeCommand([Item(0, 0), Item(0, 3)]), NoteCommandTests.Song("3.6 2.6 (0.6 3.5) r |"));
+    }
+
+    [Fact]
+    public void Retrograde_TurnsATieRound_AlsoAcrossTheBarLine()
+    {
+        const string inBar = "\\title \"R\" . :4 0.6 -.6 3.6 0.6 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(inBar), new RetrogradeCommand([Item(0, 0), Item(0, 3)]), NoteCommandTests.Song("0.6 3.6 0.6 -.6 |"));
+
+        const string acrossBars = "\\title \"R\" . :4 0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(acrossBars), new RetrogradeCommand([Item(0, 0), Item(1, 3)]), NoteCommandTests.Song("0.6 3.6 2.6 5.6 | -.6 3.6 2.6 0.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(acrossBars), new RetrogradeCommand([Item(0, 0), Item(1, 3)]));
+    }
+
+    [Fact]
+    public void Retrograde_KeepsATripletTogether()
+    {
+        const string song = "\\title \"R\" . :4 0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} 0.6.2 0.6.4 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 4)]), NoteCommandTests.Song("0.6.4 0.6.2 3.6.8 {tu 3} 2.6.8 {tu 3} 0.6.8 {tu 3} |"));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 4)]));
+    }
+
+    [Fact]
+    public void Retrograde_CutsABeatAtTheBarLineIntoTiedPieces_WhenTheRangeStartsInTheMiddleOfABar()
+    {
+        // From beat 3 of bar 1 to beat 2 of bar 2 the bars hold 2 and 3 quarters; the half note lands across the bar line.
+        const string song = "\\title \"R\" . :4 0.6 2.6 3.6 5.6 | :2 7.6 :4 8.6 0.6 |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 2), Item(1, 1)]), NoteCommandTests.Song("0.6 2.6 8.6 7.6 | -.6 5.6 3.6 0.6 |"));
+        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 2), Item(1, 1)]));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 2), Item(1, 1)]));
+    }
+
+    [Fact]
+    public void Retrograde_RefusesATieToANoteOutsideTheRange_AndATupletThatWouldCrossABarLine()
+    {
+        NoteCommandTests.AssertRefused("\\title \"R\" . :4 0.6 -.6 3.6 0.6 |", new RetrogradeCommand([Item(0, 1), Item(0, 3)]), "A tied note reaches out of the selection, so nothing was changed.");
+        NoteCommandTests.AssertRefused("\\title \"R\" . :4 0.6 2.6 3.6 5.6 |", new RetrogradeCommand([Item(0, 1)]), "Select at least two beats to play backwards.");
+        NoteCommandTests.AssertRefused(
+            "\\title \"R\" . :4 0.6 2.6 3.6 :8 5.6 5.6 | :4 0.6 2.6 3.6 0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} |",
+            new RetrogradeCommand([Item(0, 4), Item(1, 5)]),
+            "A tuplet would land across a bar line, so nothing was changed.");
+    }
+
+    [Fact]
+    public void Retrograde_MovesEachNotesMidiValuesWithTheNote()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 5.6 7.6 8.6 |");
+        var notes = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(Velocity: 20, OffsetTicks: 12));
+        SelectBar(screen, 0);
+
+        Assert.True(screen.Apply(new RetrogradeCommand(screen.Selection.Items)).Success);
+        var last = BarOf(screen, 0).Voices[0].Beats[3].Notes[0];
+        Assert.Equal(43, (int)last.RealValue);
+        Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 12), NotePerformances.Get(last));
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 12), NotePerformances.Get(BarOf(screen, 0).Voices[0].Beats[0].Notes[0]));
+    }
 }
