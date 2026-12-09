@@ -17,6 +17,14 @@ public static class VelocityNotes
     /// <summary>The song position of the note's beat in ticks: the start of its bar plus the beat's place in the bar.</summary>
     public static double StartOf(Note note) => note.Beat.Voice.Bar.MasterBar.Start + note.Beat.PlaybackStart;
 
+    /// <summary>How far along a ramp (0 to 1) a note is that is <paramref name="position"/> (0 to 1) along the time of the selection (shared by the velocity and the pitch bend ramps).</summary>
+    public static double Shape(RampCurve curve, double position) => curve switch
+    {
+        RampCurve.SlowStart => position * position,
+        RampCurve.FastStart => 1 - ((1 - position) * (1 - position)),
+        _ => position,
+    };
+
     /// <summary>The selected notes in time order (a chord low to high). "" or the refusal sentence.</summary>
     public static string Collect(Score score, IReadOnlyList<SelectedItem> items, out List<Note> notes)
     {
@@ -138,19 +146,11 @@ public sealed class RampVelocityCommand(IReadOnlyList<SelectedItem> items, int s
         return notes.Select(note =>
         {
             double position = span > 0 ? (VelocityNotes.StartOf(note) - first) / span : 0;
-            double ramp = startVelocity + ((endVelocity - startVelocity) * Shape(position));
+            double ramp = startVelocity + ((endVelocity - startVelocity) * VelocityNotes.Shape(curve, position));
             double blended = (ramp * influencePercent / PercentBase) + (VelocityNotes.Of(note) * (PercentBase - influencePercent) / PercentBase);
             return (int)Math.Round(blended, MidpointRounding.AwayFromZero);
         }).ToList();
     }
-
-    /// <summary>How far along the ramp (0 to 1) a note is that is <paramref name="position"/> (0 to 1) along the time of the selection.</summary>
-    private double Shape(double position) => curve switch
-    {
-        RampCurve.SlowStart => position * position,
-        RampCurve.FastStart => 1 - ((1 - position) * (1 - position)),
-        _ => position,
-    };
 }
 
 /// <summary>
