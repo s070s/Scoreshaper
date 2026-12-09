@@ -1,0 +1,90 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class NewPartTests
+{
+    private const string Song = "\\title \"Tune\" . \\track \"Lead\" :4 1.6 2.6 3.6 4.6 | :8 5.6 6.6 7.6 8.6 9.6 10.6 11.6 12.6 | :4 3.6 3.6 3.6 3.6 | \\track \"Bass\" :1 0.1 | 1.1 | 2.1 |";
+
+    private static List<SelectedItem> Beats(int track, int bar, params int[] beats) => [.. beats.Select(beat => new SelectedItem(new BeatPosition(track, 0, bar, 0, beat), null))];
+
+    private static string Voice(Track track, int bar) =>
+        string.Join(" ", track.Staves[0].Bars[bar].Voices[0].Beats.Select(beat => (beat.Notes.Count == 0 ? "r" : $"{(int)beat.Notes[0].Fret}") + "/" + (int)beat.Duration));
+
+    [Fact]
+    public void TheSelectionIsSavedAsANewSongInTheSongsFolder_OnlyItsTrackAndBars_OtherBeatsRests_AndTheOpenSongIsUnchanged()
+    {
+        using var folder = new TempFolder("newpart");
+        var score = TestSongs.FromAlphaTex(Song);
+        var before = EditTestHelper.SavedContent(score);
+
+        string problem = NewPart.Write(score, Beats(0, 1, 1, 2), folder.Path, new SongSaver(isDemo: false), out string path, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Equal("", warning);
+        Assert.Equal(Path.Combine(folder.Path, "Tune part.gp"), path);
+        var part = ScoreReader.LoadFile(path);
+        Assert.Equal(["Lead"], part.Tracks.Select(track => track.Name));
+        Assert.Single(part.MasterBars);
+        Assert.Equal("r/8 6/8 7/8 r/8 r/8 r/8 r/8 r/8", Voice(part.Tracks[0], 0));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Empty(BarRules.FindLengthProblems(part));
+    }
+
+    [Fact]
+    public void AllTheSelectedBarsAndTracksAreKept_WithPitchAndRhythmNoteByNote()
+    {
+        using var folder = new TempFolder("newpartbars");
+        var score = TestSongs.FromAlphaTex(Song);
+        var wholeBars = new List<SelectedItem>();
+        foreach (int track in new[] { 0, 1 })
+        {
+            wholeBars.AddRange(Enumerable.Range(0, track == 0 ? 4 : 1).Select(beat => new SelectedItem(new BeatPosition(track, 0, 0, 0, beat), null)));
+        }
+
+        Assert.Equal("", NewPart.Write(score, wholeBars, folder.Path, new SongSaver(isDemo: false), out string path, out _));
+
+        var part = ScoreReader.LoadFile(path);
+        Assert.Single(part.MasterBars);
+        Assert.Equal(["Lead", "Bass"], part.Tracks.Select(track => track.Name));
+        Assert.Equal("1/4 2/4 3/4 4/4", Voice(part.Tracks[0], 0));
+        Assert.Equal("0/1", Voice(part.Tracks[1], 0));
+        Assert.Equal(ScoreFacts.AllNotes(score).Where(note => note.Beat.Voice.Bar.Index == 0).Select(note => (int)note.RealValue), ScoreFacts.AllNotes(part).Select(note => (int)note.RealValue));
+    }
+
+    [Fact]
+    public void ANameThatIsTakenIsNeverReplaced_TheNextFreeNameIsUsed()
+    {
+        using var folder = new TempFolder("newpartnames");
+        var score = TestSongs.FromAlphaTex(Song);
+        var saver = new SongSaver(isDemo: false);
+
+        Assert.Equal("", NewPart.Write(score, Beats(0, 0, 0), folder.Path, saver, out string first, out _));
+        var firstBytes = File.ReadAllBytes(first);
+        Assert.Equal("", NewPart.Write(score, Beats(0, 2, 0), folder.Path, saver, out string second, out _));
+        Assert.Equal("", NewPart.Write(score, Beats(0, 2, 1), folder.Path, saver, out string third, out _));
+
+        Assert.Equal(["Tune part.gp", "Tune part 2.gp", "Tune part 3.gp"], new[] { first, second, third }.Select(Path.GetFileName));
+        Assert.Equal(firstBytes, File.ReadAllBytes(first));
+    }
+
+    [Fact]
+    public void TheDemoRefusesToSave_NothingIsSelectedOrNoFolderRefuses_AndAGuitarProSaveWarnsOnceAboutRoundedMidiValues()
+    {
+        using var folder = new TempFolder("newpartrefuse");
+        var score = TestSongs.FromAlphaTex(Song);
+
+        string demo = NewPart.Write(score, Beats(0, 0, 0), folder.Path, new SongSaver(isDemo: true), out _, out _);
+        Assert.Contains("Demo does not save", demo);
+        Assert.Empty(Directory.GetFiles(folder.Path));
+        Assert.Equal("Select notes or rests first.", NewPart.Write(score, [], folder.Path, new SongSaver(isDemo: false), out _, out _));
+        Assert.Contains("songs folder", NewPart.Write(score, Beats(0, 0, 0), "", new SongSaver(isDemo: false), out _, out _));
+
+        NotePerformances.Set(ScoreFacts.AllNotes(score).First(), new NotePerformance(Velocity: 93));
+        Assert.Equal("", NewPart.Write(score, Beats(0, 0, 0), folder.Path, new SongSaver(isDemo: false), out _, out string warning));
+        Assert.NotEqual("", warning);
+    }
+}
