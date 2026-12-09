@@ -106,7 +106,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         for (int staying = changing.Count - 1; CanUseSecondVoice && staying >= 0; staying--)
         {
             moves.Clear();
-            if (MovePlanner.PlanBeat(beat, changing.Take(staying).ToList(), moves).Length == 0)
+            if (MovePlanner.PlanBeat(beat, changing.Take(staying).ToList(), moves, changing.Skip(staying).Select(entry => entry.Note).ToList()).Length == 0)
             {
                 return overflow.TryAdd(beat, changing.Skip(staying).ToList());
             }

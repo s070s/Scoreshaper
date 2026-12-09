@@ -411,6 +411,20 @@ public class PitchCommandTests
     }
 
     [Fact]
+    public void RemapPitches_ANoteGoingToVoice2FreesItsStringForTheOtherNotesOfTheBeat()
+    {
+        // A chord of all six strings. E2 (low string) to A-sharp 4 has no free string in voice 1 (the others are taken), so it goes to voice 2;
+        // A2 to F-sharp 2 can only be played on the low string, which E2 leaves: A2 stays in voice 1.
+        var score = TestSongs.FromAlphaTex(Song("(0.5 0.6 0.4 0.3 0.2 0.1) 0.6 0.6 0.6 |"));
+
+        var result = RemapPitches("A2>F#2, E2>A#4", WholeBeat(0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var notes = NoteFacts(score, 0);
+        Assert.Equal([(0, 42.0), (0, 50.0), (0, 55.0), (0, 59.0), (0, 64.0), (1, 70.0)], notes.Select(fact => (fact.Voice, fact.Pitch)).Order());
+    }
+
+    [Fact]
     public void RemapPitches_ABeatWithNoPlaceAtAllIsSkippedAndListed()
     {
         // E2 to E-1 (MIDI 4) is below every string and voice 2 has no string for it either.

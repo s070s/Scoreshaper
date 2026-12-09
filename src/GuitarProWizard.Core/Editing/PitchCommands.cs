@@ -354,9 +354,9 @@ internal static class MovePlanner
 
     /// <summary>
     /// Plans the new string and fret of these notes of one beat (each with its new pitch): a note keeps its string when the new fret
-    /// fits, else goes to a free string. Notes of the beat that are not listed stay where they are. "" or the refusal sentence.
+    /// fits, else goes to a free string. Notes of the beat that are not listed stay where they are, except those in <paramref name="leaving"/> (on their way to another voice), whose strings are free. "" or the refusal sentence.
     /// </summary>
-    public static string PlanBeat(Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves)
+    public static string PlanBeat(Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves, IReadOnlyCollection<Note>? leaving = null)
     {
         var staff = beat.Voice.Bar.Staff;
         var waiting = new List<(Note Note, int Pitch)>();
@@ -379,7 +379,7 @@ internal static class MovePlanner
         }
 
         // Strings of the notes that stay, and of those that keep their string, are not free; the waiting notes' old strings are.
-        var taken = beat.Notes.Except(waiting.Select(entry => entry.Note)).Select(note => (int)note.String).ToHashSet();
+        var taken = beat.Notes.Except(waiting.Select(entry => entry.Note)).Except(leaving ?? []).Select(note => (int)note.String).ToHashSet();
         var pitches = waiting.Select(entry => entry.Pitch).ToList();
         var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat));
         for (int index = 0; index < waiting.Count; index++)
