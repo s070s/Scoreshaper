@@ -524,6 +524,7 @@ program uses.
 | `Ctrl+Shift+P` | Select the notes above, below or between pitches |
 | `Ctrl+Shift+H` | Select the notes that match your criteria |
 | `Ctrl+Shift+O` | Select the notes on odd or even beats |
+| `Ctrl+Shift+L` | Select every second, third ... beat |
 
 <!-- keys:end -->
 

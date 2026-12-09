@@ -45,7 +45,11 @@ public static class GridSelect
     };
 
     /// <summary>The notes or rests on the odd (or even) grid points, in song order.</summary>
-    public static IReadOnlyList<SelectedItem> Find(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target)
+    public static IReadOnlyList<SelectedItem> Find(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target) =>
+        Points(score, selection, activeTrack, unit, target, 2, parity == GridParity.Odd ? 0 : 1);
+
+    /// <summary>Every note or rest on the grid points whose number from the bar start leaves <paramref name="offset"/> when divided by <paramref name="step"/> (step 1 = all points).</summary>
+    private static List<SelectedItem> Points(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int step, int offset)
     {
         bool isSelectionRange = !selection.IsEmpty;
         var found = new List<SelectedItem>();
@@ -55,7 +59,7 @@ public static class GridSelect
         foreach (int denominator in unit == GridUnit.Beat ? bars : [bars.FirstOrDefault(4)])
         {
             int gridTicks = TicksOf(unit, denominator);
-            var filter = new NoteFilter { Target = target, GridTicks = gridTicks, GridStep = 2, GridOffset = parity == GridParity.Odd ? 0 : 1 };
+            var filter = new NoteFilter { Target = target, GridTicks = gridTicks, GridStep = step, GridOffset = offset };
             found.AddRange(filter.Find(score, isSelectionRange ? selection : null).Where(item =>
                 (isSelectionRange || item.Position.Track == activeTrack)
                 && (unit != GridUnit.Beat || TicksOf(unit, (int)score.MasterBars[item.Position.Bar].TimeSignatureDenominator) == gridTicks)));
@@ -69,6 +73,62 @@ public static class GridSelect
     /// <summary>Selects the odd (or even) points in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
     public static string Run(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target) =>
         selection.CombineByMode(score, Find(score, selection, activeTrack, unit, parity, target));
+
+    /// <summary>
+    /// Select Alternating: every <paramref name="every"/>th grid point of the selection, the first one (the first point inside the selection) included. Unlike Odd/Even the
+    /// points are counted from the start of the selection, not of each bar, one count per track, staff and voice; the notes of a chord share one point. Only the picked kind is counted (notes among notes, rests among rests).
+    /// </summary>
+    public static IReadOnlyList<SelectedItem> FindEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every)
+    {
+        var picked = new List<SelectedItem>();
+        var groups = Points(score, selection, activeTrack, unit, target, 1, 0).GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice));
+        foreach (var group in groups)
+        {
+            var beats = group.OrderBy(item => item.Position.Bar).ThenBy(item => item.Position.Beat).GroupBy(item => (item.Position.Bar, item.Position.Beat)).ToList();
+            for (int index = 0; index < beats.Count; index += every)
+            {
+                picked.AddRange(beats[index]);
+            }
+        }
+
+        return picked
+            .OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Bar)
+            .ThenBy(item => item.Position.Voice).ThenBy(item => item.Position.Beat).ToList();
+    }
+
+    /// <summary>Selects every Nth point in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunEvery(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every) =>
+        every < 1
+            ? "Every needs a number from 1 up."
+            : selection.CombineByMode(score, FindEvery(score, selection, activeTrack, unit, target, every));
+
+    private const int LargestEvery = 64;
+
+    /// <summary>The settings of the Select Alternating dialog.</summary>
+    public static IReadOnlyList<ToolField> AlternatingFields { get; } =
+    [
+        ToolField.Number("every", "Every", 2, 1, LargestEvery),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+    ];
+
+    /// <summary>Runs the Select Alternating tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
+    public static string RunAlternating(EditorScreen screen, ToolValues values) =>
+        RunEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), TargetOf(values), values.Int("every"));
+
+    /// <summary>The sentence under the settings of Select Alternating.</summary>
+    public static string PreviewAlternating(EditorScreen screen, ToolValues values)
+    {
+        var target = TargetOf(values);
+        int count = FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, Math.Max(1, values.Int("every"))).Count;
+        return CountSentence(count, target);
+    }
+
+    private static string CountSentence(int count, NoteFilterTarget target)
+    {
+        string noun = target == NoteFilterTarget.Rests ? "rest" : "note";
+        return $"{count} {noun}{(count == 1 ? " matches" : "s match")}.";
+    }
 
     private const string BeatChoice = "Beat";
     private const string EighthChoice = "Eighth";
@@ -110,7 +170,6 @@ public static class GridSelect
     {
         var target = TargetOf(values);
         int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), ParityOf(values), target).Count;
-        string noun = target == NoteFilterTarget.Rests ? "rest" : "note";
-        return $"{count} {noun}{(count == 1 ? " matches" : "s match")}.";
+        return CountSentence(count, target);
     }
 }

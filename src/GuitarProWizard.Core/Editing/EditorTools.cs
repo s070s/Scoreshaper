@@ -95,5 +95,18 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = GridSelect.Fields,
             Preview = GridSelect.Preview,
+        })
+        // Select Alternating: every Nth point of a beat or subdivision grid, counted from the start of the selection (the active track with nothing selected), in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-alternating", "Select Alternating", "Selection",
+            Key(EditorAction.SelectAlternating, "L", true, true, "Select every second, third ... beat"),
+            (screen, values) =>
+            {
+                string message = GridSelect.RunAlternating(screen, values);
+                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
+            })
+        {
+            Needs = ToolNeeds.Song,
+            Fields = GridSelect.AlternatingFields,
+            Preview = GridSelect.PreviewAlternating,
         });
 }

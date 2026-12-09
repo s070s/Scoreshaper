@@ -149,4 +149,86 @@ public class GridSelectTests
 
         static EditorTool tool() => EditorTools.Registry.ForAction(EditorAction.SelectOddEven)!;
     }
+
+    private static string[] FoundEvery(EditorScreen screen, GridUnit unit, int every, NoteFilterTarget target = NoteFilterTarget.Notes) =>
+        Describe(screen, GridSelect.FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, unit, target, every));
+
+    // Two 4/4 bars of eight eighths, frets 0-7 each.
+    private const string TwoBars = "\\ts 4 4 :8 0.6 1.6 2.6 3.6 4.6 5.6 6.6 7.6 | 0.6 1.6 2.6 3.6 4.6 5.6 6.6 7.6 |";
+
+    [Fact]
+    public void Alternating_CountsAcrossBars_NotFromEachBarStart()
+    {
+        var screen = Open(TwoBars);
+
+        // Points 0, 3, 6 ... of sixteen: bar 0 has 0, 3, 6; point 9 is fret 1 of bar 1.
+        Assert.Equal(["0:0", "0:3", "0:6", "1:1", "1:4", "1:7"], FoundEvery(screen, GridUnit.Eighth, 3));
+        Assert.Equal(16, FoundEvery(screen, GridUnit.Eighth, 1).Length);
+    }
+
+    [Fact]
+    public void Alternating_StartsAtTheFirstPointOfTheSelection()
+    {
+        var screen = Open(TwoBars);
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectRange(bars[0].Voices[0].Beats[1], bars[1].Voices[0].Beats[3]);
+
+        // The selection holds fret 1-7 of bar 0 and 0-3 of bar 1; the count starts at fret 1, so it takes 1, 3, 5, 7 and then 1, 3 (bar start counting would take the even frets).
+        Assert.Equal(["0:1", "0:3", "0:5", "0:7", "1:1", "1:3"], FoundEvery(screen, GridUnit.Eighth, 2));
+    }
+
+    [Fact]
+    public void Alternating_ChordNotesShareOnePoint_AndRestsCanBePicked()
+    {
+        var screen = Open("\\ts 4 4 :4 (0.6 0.5) r 2.6 r |");
+
+        // Notes are counted among notes: the chord is point 0 (both notes, "0:0" twice because Describe names a beat by its first note), fret 2 is point 1.
+        Assert.Equal(["0:0", "0:0", "0:2"], FoundEvery(screen, GridUnit.Beat, 1));
+        Assert.Equal(["0:0", "0:0"], FoundEvery(screen, GridUnit.Beat, 2));
+        Assert.Equal(["0:R"], FoundEvery(screen, GridUnit.Beat, 2, NoteFilterTarget.Rests));
+    }
+
+    [Fact]
+    public void AlternatingRun_JoinsInTheMode_RefusesEveryBelowOne_AndNothingFoundKeepsTheSelection()
+    {
+        var screen = Open(TwoBars);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("Every needs a number from 1 up.", GridSelect.RunEvery(screen.Score, screen.Selection, 0, GridUnit.Eighth, NoteFilterTarget.Notes, 0));
+        Assert.Equal(8, screen.Selection.Items.Count);
+
+        Assert.Equal("", GridSelect.RunEvery(screen.Score, screen.Selection, 0, GridUnit.Eighth, NoteFilterTarget.Notes, 4));
+        Assert.Equal(["0:0", "0:4"], Describe(screen, screen.Selection.Items));
+
+        // The song has no rests: nothing is found, the sentence says so and the selection stays.
+        Assert.NotEqual("", GridSelect.RunEvery(screen.Score, screen.Selection, 0, GridUnit.Eighth, NoteFilterTarget.Rests, 2));
+        Assert.Equal(["0:0", "0:4"], Describe(screen, screen.Selection.Items));
+    }
+
+    [Fact]
+    public void SelectAlternatingTool_HasItsDialogPreviewMenuLinesAndCtrlShiftL_OkSelectsWithoutAnUndoStep()
+    {
+        using var folder = new TempFolder("gridalternating");
+        var screen = Open(EighthBars);
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectAlternating)!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+
+        Assert.All(GridSelect.AlternatingFields, field => Assert.Equal("", field.Problem(field.Default)));
+        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults));
+        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults.With("every", "3").With("grid", "Eighth")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
+
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "Eighth"));
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select Alternating...");
+        var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
+            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Alternating...");
+
+        Assert.Equal("Ctrl+Shift+L", barLine.KeyText);
+        Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)!.Action);
+        Assert.Equal("Ctrl+Shift+L", line.Shortcut);
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["0:0", "0:4", "1:0", "1:4"], Describe(screen, screen.Selection.Items));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }
