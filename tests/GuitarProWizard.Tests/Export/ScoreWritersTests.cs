@@ -210,4 +210,23 @@ public sealed class ScoreWritersTests : IDisposable
             Assert.Equal(entry.position % 2 == 0 ? 40 : 41, (int)entry.note.NoteNumber);
         });
     }
+
+    [Theory]
+    [InlineData(Duration.Eighth, 480)]
+    [InlineData(Duration.Sixteenth, 240)]
+    [InlineData(Duration.ThirtySecond, 120)]
+    public void TremoloPicking_RepeatsTheNoteAtTheSpeedThroughTheBeat(Duration speed, int step)
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        Assert.True(new TremoloCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], speed).Apply(score).Success);
+
+        var firstBeat = NotesOf(MidiWriter.ToBytes(score)).Where(note => note.Time < Quarter).OrderBy(note => note.Time).ToList();
+
+        Assert.Equal(Quarter / step, firstBeat.Count);
+        Assert.All(firstBeat.Select((note, position) => (note, position)), entry =>
+        {
+            Assert.Equal(entry.position * step, entry.note.Time);
+            Assert.Equal(40, (int)entry.note.NoteNumber);
+        });
+    }
 }
