@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.App;
 
@@ -65,6 +66,68 @@ public partial class ToolDialog
         };
         Write(text);
         return (slots, add, () => field.TextOfSlots(boxes.Select(box => box.SelectedItem as string ?? "")), Write);
+    }
+
+    /// <summary>A list of notes as rows of a note and an octave, with + (a note more, a fourth above the last) and - (the last note off).</summary>
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeNoteList(ToolField field, string text)
+    {
+        const int FirstNote = 40;
+        const int StepUp = 5;
+        var panel = new StackPanel();
+        var notes = new StackPanel();
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        var add = new Button { Content = "+", MinWidth = 36, Margin = new Thickness(0, 0, 4, 0) };
+        var remove = new Button { Content = "-", MinWidth = 36 };
+        System.Windows.Automation.AutomationProperties.SetName(add, $"{field.Label}: a note more");
+        System.Windows.Automation.AutomationProperties.SetName(remove, $"{field.Label}: the last note off");
+        var reads = new List<Func<string>>();
+
+        void AddNote(string name)
+        {
+            var (picker, _, read, _) = MakePitch(field with { Label = $"{field.Label} note {reads.Count + 1}" }, name);
+            picker.Margin = new Thickness(0, 0, 0, 4);
+            notes.Children.Add(picker);
+            reads.Add(read);
+        }
+
+        void Write(string written)
+        {
+            notes.Children.Clear();
+            reads.Clear();
+            foreach (string name in field.SlotsOf(written))
+            {
+                AddNote(name);
+            }
+
+            OnChanged();
+        }
+
+        add.Click += (sender, eventArgs) =>
+        {
+            if (reads.Count >= field.Max)
+            {
+                return;
+            }
+
+            int next = reads.Count > 0 && NoteNames.TryParse(reads[^1](), out int last) ? last + StepUp : FirstNote;
+            AddNote(NoteNames.ToName(next));
+            OnChanged();
+        };
+        remove.Click += (sender, eventArgs) =>
+        {
+            if (reads.Count > 0)
+            {
+                notes.Children.RemoveAt(notes.Children.Count - 1);
+                reads.RemoveAt(reads.Count - 1);
+                OnChanged();
+            }
+        };
+        buttons.Children.Add(add);
+        buttons.Children.Add(remove);
+        panel.Children.Add(notes);
+        panel.Children.Add(buttons);
+        Write(text);
+        return (panel, add, () => field.TextOfSlots(reads.Select(read => read())), Write);
     }
 
     /// <summary>A new step copies the last one in a pattern; in an order list it is the next number down (6 5 4...), else the first.</summary>

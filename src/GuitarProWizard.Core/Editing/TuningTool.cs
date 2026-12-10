@@ -56,7 +56,7 @@ public static class TuningTool
     [
         ToolField.Number(StringsKey, $"Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})", AsNow, AsNow, Tunings.MostStrings),
         ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd),
-        ToolField.Text(TuningKey, "Tuning (notes, lowest string first; empty = as now)", "", CheckTuning),
+        ToolField.NoteList(TuningKey, "Tuning (a note per string, lowest string first; none = as now)", "", Tunings.MostStrings, CheckTuning),
         ToolField.Choice(KeepKey, "Notes", KeepSound, KeepSound, KeepFrets),
         ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning),
         ToolField.Text(NameKey, "Saved tuning name", ""),

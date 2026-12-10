@@ -1,8 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
-- Changed: Chord to Strum picks its rhythm and string order, and Chord to Arpeggio its custom order, from drop-downs
-  instead of typed text.
+- Changed: Chord to Strum picks its rhythm and string order, Chord to Arpeggio its custom order and the Tuning tool its
+  notes from drop-downs instead of typed text.
 - Changed: Remap Pitches lists each note found in the selection ("D2 becomes ...") with a note and an octave to pick;
   tables saved in 2.1 still load. On drum notes it changes their drums ("Snare becomes Kick").
 - Changed: saved remap tables, bend presets, tunings, keyswitch maps and generator patterns have Load, Save, Rename and

@@ -82,8 +82,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField OrderList(string key, string label, string defaultText, int highest, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.OrderList, defaultText, 1, highest, Check: check);
 
-    public static ToolField NoteList(string key, string label, string defaultText, Func<string, string>? check = null) =>
-        new(key, label, ToolFieldKind.NoteList, defaultText, Check: check);
+    /// <summary>A list of up to <paramref name="mostNotes"/> notes (<see cref="ToolFieldKind.NoteList"/>), kept as note names with spaces between.</summary>
+    public static ToolField NoteList(string key, string label, string defaultText, int mostNotes, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.NoteList, defaultText, 0, mostNotes, Check: check);
 
     public static ToolField PairList(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.PairList, defaultText, Check: check);
@@ -111,7 +112,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>The slots of a step pattern ("D-DU" is D, -, D, U; the longest step that fits is read first) or an order list ("6 5 4").</summary>
     public IReadOnlyList<string> SlotsOf(string text)
     {
-        if (Kind == ToolFieldKind.OrderList)
+        if (Kind is ToolFieldKind.OrderList or ToolFieldKind.NoteList)
         {
             return text.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries);
         }
@@ -129,7 +130,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     }
 
     /// <summary>The text of these slots, as the field keeps it: steps one after the other, numbers with spaces between.</summary>
-    public string TextOfSlots(IEnumerable<string> slots) => string.Join(Kind == ToolFieldKind.OrderList ? " " : "", slots);
+    public string TextOfSlots(IEnumerable<string> slots) => string.Join(Kind == ToolFieldKind.StepPattern ? "" : " ", slots);
 
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch

@@ -38,6 +38,8 @@ public class ToolRunnerTests
         Assert.Equal(["1", "2", "3", "4", "5", "6"], order.SlotChoices);
         Assert.Equal("6 5 4", order.TextOfSlots(order.SlotsOf("6, 5  4")));
         Assert.Empty(order.SlotsOf(""));
+        var tuning = ToolField.NoteList("tuning", "Tuning", "", 12);
+        Assert.Equal("D2 A2 D3", tuning.TextOfSlots(tuning.SlotsOf("D2, A2  D3")));
     }
 
     [Fact]

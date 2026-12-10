@@ -92,6 +92,7 @@ public partial class ToolDialog : Window
             ToolFieldKind.Pitch => MakePitch(field, text),
             ToolFieldKind.SavedName => MakeSavedName(field, text),
             ToolFieldKind.StepPattern or ToolFieldKind.OrderList => MakeSlots(field, text),
+            ToolFieldKind.NoteList => MakeNoteList(field, text),
             ToolFieldKind.PairList when request.Found.Count + request.FoundDrums.Count > 0 => MakePairList(field, text),
             _ => MakeText(text),
         };
