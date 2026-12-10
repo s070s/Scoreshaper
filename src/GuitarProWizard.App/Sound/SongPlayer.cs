@@ -1,0 +1,136 @@
+using System.IO;
+using System.Windows.Threading;
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.App.Sound;
+
+/// <summary>
+/// Plays one MIDI file at a time through the app's playback engine: the notes go straight to Windows' MIDI output, so the
+/// sound starts at once and the last notes ring out. When another player of the app starts, this one stops and says it
+/// finished. Must be used on the window's thread; <see cref="Finished"/> is raised there too.
+/// </summary>
+public sealed class SongPlayer : IDisposable
+{
+    private const string UnreadableSentence = "This sound could not be read. Make the part again and press Play.";
+
+    private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+    private PlayableMidi? current;
+    private bool isOwner;
+    private bool loopsItself;
+    private TimeSpan? loopStart;
+
+    public SongPlayer()
+    {
+        SoundDevice.Engine.Finished += OnEngineFinished;
+    }
+
+    /// <summary>Raised when the sound ended by itself or was taken by another player (""), or could not be played (a plain sentence).</summary>
+    public event Action<string>? Finished;
+
+    /// <summary>True from Play until Stop: a file is loaded (the position means something only then).</summary>
+    public bool HasSound => current != null;
+
+    /// <summary>Where the sound is now (what is heard, the output's delay taken into account).</summary>
+    public TimeSpan Position => isOwner ? TimeSpan.FromMilliseconds(SoundDevice.Engine.Position) : TimeSpan.Zero;
+
+    /// <summary>
+    /// Starts the file at <paramref name="start"/>. With both loop ends the engine plays the loop itself; with only its
+    /// start, <see cref="GoBackToLoopStart"/> goes back. The player owns the file until Stop.
+    /// </summary>
+    public void Play(PlayableMidi midi, TimeSpan start, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
+    {
+        Stop();
+        current = midi;
+        this.loopStart = loopStart;
+        loopsItself = loopStart is not null && loopEnd is not null;
+        if (ReadTimeline(midi.Path) is not { } timeline)
+        {
+            Report(UnreadableSentence);
+            return;
+        }
+
+        if (!SoundDevice.IsAvailable)
+        {
+            Report(SoundDevice.NoOutputSentence);
+            return;
+        }
+
+        var engine = SoundDevice.Claim(this, OnTakenAway);
+        isOwner = true;
+        engine.SetSpeed(speedPercent);
+        engine.SetSilentChunks([]);
+        engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
+        engine.Play(timeline, start.TotalMilliseconds);
+        SoundDevice.Started();
+    }
+
+    /// <summary>Goes on from another place: the sounding notes end and the settings of the new place are sent first.</summary>
+    public void Seek(TimeSpan position)
+    {
+        if (isOwner)
+        {
+            SoundDevice.Engine.Seek(position.TotalMilliseconds);
+        }
+    }
+
+    /// <summary>The loop went round (for a loop whose end the engine does not know): back to its start.</summary>
+    public void GoBackToLoopStart()
+    {
+        if (!loopsItself && loopStart is { } start)
+        {
+            Seek(start);
+        }
+    }
+
+    /// <summary>Stops the sound, lets go of the file and deletes it when it was a temporary one.</summary>
+    public void Stop()
+    {
+        if (isOwner)
+        {
+            SoundDevice.Release(this);
+        }
+
+        isOwner = false;
+        current?.Dispose();
+        current = null;
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        SoundDevice.Engine.Finished -= OnEngineFinished;
+    }
+
+    private static SoundTimeline? ReadTimeline(string path)
+    {
+        try
+        {
+            return SoundTimeline.From(File.ReadAllBytes(path));
+        }
+        catch (Exception)
+        {
+            // A missing or broken file (any reader failure) means this sound cannot be played; the player says so, never a crash.
+            return null;
+        }
+    }
+
+    /// <summary>Another player took the sound: this one stops as if its song had ended.</summary>
+    private void OnTakenAway()
+    {
+        isOwner = false;
+        current?.Dispose();
+        current = null;
+        Report("");
+    }
+
+    /// <summary>Raised on the sound thread: handled on the window's thread, only by the player whose song it was.</summary>
+    private void OnEngineFinished() => dispatcher.BeginInvoke(() =>
+    {
+        if (isOwner && current != null && !SoundDevice.Engine.IsPlaying)
+        {
+            Finished?.Invoke("");
+        }
+    });
+
+    private void Report(string problem) => dispatcher.BeginInvoke(() => Finished?.Invoke(problem));
+}

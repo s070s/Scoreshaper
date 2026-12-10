@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Playback;
@@ -19,7 +20,7 @@ public sealed partial class MainViewModel
     private static readonly string StopText = AppKeys.WithKey("Stop the sound", AppKeyAction.PlayOrStop);
     private static readonly string PlayText = AppKeys.WithKey("Hear the selected part with Windows' simple built-in sound (not Guitar Pro's sound)", AppKeyAction.PlayOrStop);
 
-    private readonly PartPlayer player = new();
+    private readonly SongPlayer player = new();
 
     /// <summary>Counts every Play and Stop, so a part that is still being prepared when the musician clicks again is dropped.</summary>
     private int playRequest;
@@ -215,7 +216,7 @@ public sealed partial class MainViewModel
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
         activeTimeMap = new PracticeTimeMap(practice.SpeedPercent, result!.CountInLength);
         activeLoop = result.Loop;
-        player.Play(midi!, PracticeStart(result, startSeconds), result.Loop?.Start);
+        player.Play(midi!, PracticeStart(result, startSeconds), result.Loop?.Start, result.Loop?.End);
         MarkStarted(GetStartedStep.PlayPart);
     }
 

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
@@ -15,7 +16,7 @@ namespace GuitarProWizard.App;
 public partial class TuningWindow : Window, IDisposable
 {
     private readonly TuningWindowState state;
-    private readonly PartPlayer player = new();
+    private readonly SongPlayer player = new();
     private readonly List<TextBox> boxes = [];
     private bool isRefreshing;
 

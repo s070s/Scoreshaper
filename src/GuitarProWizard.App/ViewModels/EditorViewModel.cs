@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Playback;
@@ -42,8 +43,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private SongOverview? songOverview;
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
-    private readonly PartPlayer player = new();
-    private readonly PartPlayer entryPlayer = new();
+    private readonly SongPlayer player = new();
+    private readonly SongPlayer entryPlayer = new();
     private readonly DispatcherTimer playTimer = new() { Interval = TimeSpan.FromMilliseconds(PlayTickMilliseconds) };
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
@@ -1413,7 +1414,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SaveNoticeText = text;
     }
 
-    // ----- Play from the cursor (EditorTransport has the logic; the sound is PartPlayer, the same player as the results table) -----
+    // ----- Play from the cursor (EditorTransport has the logic; the sound is SongPlayer, the same player as the results table) -----
 
     /// <summary>The '...' menu choices, saved with the other Editor settings: the play line as a highlighted bar, hearing entered notes, muting hidden tracks.</summary>
     public bool IsBarPlayLine
