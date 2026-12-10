@@ -188,7 +188,9 @@ public class SelectionTests
         var score = Song();
         var selection = new Selection();
         selection.SelectBars(score, 0, 0, 0, 0);
-        selection.Toggle(BeatAt(score, 0, 0, 0), BeatAt(score, 0, 0, 0).Notes[1]);
+        // A note item next to its whole chord (an older selection could hold both).
+        var chordBeat = BeatAt(score, 0, 0, 0);
+        selection.Restore(selection.Items.Append(new SelectedItem(BeatPosition.Of(chordBeat), (int)chordBeat.Notes[1].String)).ToList(), selection.Anchor);
         Assert.Equal(5, selection.Items.Count);
 
         var chord = BeatAt(score, 0, 0, 0);

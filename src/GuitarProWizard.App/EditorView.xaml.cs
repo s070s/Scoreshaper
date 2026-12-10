@@ -655,7 +655,8 @@ public partial class EditorView : UserControl
         MusicArea.Focus();
         MusicArea.CaptureMouse();
         var (x, y) = PixelsOf(eventArgs);
-        Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
+            isRepeat: eventArgs.ClickCount > 1);
     }
 
     private void OnMusicMove(object sender, MouseEventArgs eventArgs)

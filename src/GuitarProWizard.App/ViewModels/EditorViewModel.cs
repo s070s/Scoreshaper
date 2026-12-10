@@ -342,7 +342,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// A press on the music: a tempo, signature, capo or repeat mark opens its field in the side panel and the tuning mark the tuning window; otherwise the
     /// clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).
     /// </summary>
-    public void ClickAt(double x, double y, bool add, bool box, bool extend = false)
+    public void ClickAt(double x, double y, bool add, bool box, bool extend = false, bool isRepeat = false)
     {
         // A click is the answer to a refusal line: it goes away (a refusal this click causes shows again below).
         Message = "";
@@ -369,7 +369,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        mouse?.Press(x, y, add, box, extend);
+        mouse?.Press(x, y, add, box, extend, isRepeat);
         UpdateOverlay();
         RestartIfPlaying();
     }

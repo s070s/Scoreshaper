@@ -105,10 +105,21 @@ public sealed class Selection
         SelectNote(note);
     }
 
-    /// <summary>Ctrl click: adds the beat (or one note of it) when it is not selected, takes it out when it is.</summary>
+    /// <summary>
+    /// Ctrl click: adds the beat (or one note of it) when it is not selected, takes it out when it is. A note of a chord that is
+    /// selected as a whole is taken out of it: the chord's other notes stay selected one by one.
+    /// </summary>
     public void Toggle(Beat beat, Note? note = null)
     {
         var item = new SelectedItem(BeatPosition.Of(beat), note is null ? null : NoteKey(note));
+        var wholeBeat = item with { NoteKey = null };
+        if (note is not null && items.Remove(wholeBeat))
+        {
+            items.AddRange(beat.Notes.Where(other => other != note).Select(other => new SelectedItem(item.Position, NoteKey(other))));
+            Anchor = item.Position;
+            return;
+        }
+
         if (!items.Remove(item))
         {
             items.Add(item);

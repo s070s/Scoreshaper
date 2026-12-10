@@ -3,9 +3,9 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// What mouse presses and drags do on the drawn music: a click puts the cursor on what it found and selects the note
-/// (a second click on it the whole chord; Ctrl adds or removes; Shift selects from the cursor to the clicked beat); a drag
-/// selects the range of beats from the press to the pointer; Alt and a drag selects the notes inside a box. The mode switch
+/// What mouse presses and drags do on the drawn music: a click puts the cursor on what it found and selects the note or rest
+/// (a second click on it the whole chord; Ctrl adds or removes; Shift selects from the cursor to the clicked beat); the second
+/// press of a double-click changes nothing; a drag selects the range of beats from the press to the pointer once it reaches another beat; Alt and a drag selects the notes inside a box. The mode switch
 /// (<see cref="Selection.Mode"/>) makes a click, a range or a box join the old selection (Add) or leave it (Subtract) instead of replacing it;
 /// Ctrl and Shift keep their meaning in every mode. Points are pixels in the window's bitmap.
 /// </summary>
@@ -18,6 +18,7 @@ public sealed class EditorMouse(EditorScreen screen)
     private bool isAdding;
     private bool isBox;
     private bool isDragging;
+    private bool hasLeftBeat;
     private List<SelectedItem> selectedBefore = [];
     private BeatPosition? anchorBefore;
 
@@ -25,7 +26,8 @@ public sealed class EditorMouse(EditorScreen screen)
     public SpotBox? DragBox { get; private set; }
 
     /// <param name="extend">Shift: the selection runs from the beat the cursor was on to the clicked beat (as Shift and an arrow do).</param>
-    public void Press(double x, double y, bool add, bool box, bool extend = false)
+    /// <param name="isRepeat">The second press of a double-click: the cursor moves, the selection stays as the first press left it.</param>
+    public void Press(double x, double y, bool add, bool box, bool extend = false, bool isRepeat = false)
     {
         var cursorBeatBefore = screen.Cursor.CurrentBeat;
         selectedBefore = screen.Selection.Items.ToList();
@@ -35,6 +37,7 @@ public sealed class EditorMouse(EditorScreen screen)
         isAdding = add;
         isBox = box;
         isDragging = false;
+        hasLeftBeat = false;
         if (pressed is null)
         {
             return;
@@ -45,7 +48,7 @@ public sealed class EditorMouse(EditorScreen screen)
             screen.Cursor.MoveTo(pressed.Beat, pressed.Kind, pressed.StringNumber, pressed.Pitch);
         }
 
-        if (box)
+        if (box || isRepeat)
         {
             return;
         }
@@ -62,6 +65,10 @@ public sealed class EditorMouse(EditorScreen screen)
         {
             var clicked = new SelectedItem(BeatPosition.Of(pressed.Beat), pressed.Note is null ? null : Selection.NoteKey(pressed.Note));
             screen.Selection.CombineByMode(screen.Score, [clicked]);
+        }
+        else if (pressed.Note is null && pressed.Beat is { Notes.Count: 0, IsEmpty: false })
+        {
+            screen.Selection.SelectBeat(pressed.Beat);
         }
         else if (pressed.Note is null)
         {
@@ -90,8 +97,10 @@ public sealed class EditorMouse(EditorScreen screen)
             return;
         }
 
+        // A small move inside the pressed beat is still a click: the selection grows only once the pointer reaches another beat.
         var target = screen.HitAt(x, y);
-        if (target is not null)
+        hasLeftBeat = hasLeftBeat || (target is not null && target.Beat != pressed!.Beat);
+        if (target is not null && hasLeftBeat)
         {
             SelectDraggedRange(pressed!.Beat, target.Beat);
         }
