@@ -46,6 +46,72 @@ public class EditorTransportTests : IDisposable
         Assert.NotEmpty(start.Sound.Events);
     }
 
+    private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    [Fact]
+    public void Begin_SelectionOnly_PlaysFromTheFirstSelectedBeatToTheEndOfTheLast()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectRange(BeatAt(screen, 1, 1), BeatAt(screen, 1, 2));
+
+        var (start, problem) = transport.Begin(selectionOnly: true);
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - 3000), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs(start.Until!.Value - 5000), 0, TheSameMillisecond);
+        Assert.Null(start.Loop);
+        Assert.Null(start.CountIn);
+    }
+
+    [Fact]
+    public void Begin_SelectionOnly_WithNothingSelectedSaysWhy()
+    {
+        var (_, transport) = Open();
+
+        var (start, problem) = transport.Begin(selectionOnly: true);
+
+        Assert.Null(start);
+        Assert.Equal("Select the notes to play first.", problem);
+        Assert.False(transport.IsPlaying);
+    }
+
+    [Fact]
+    public void Loop_WithoutASelectionGoesRoundTheWholeSong_AndWithOneRoundTheSelection()
+    {
+        var (screen, transport) = Open();
+        transport.Loops = true;
+
+        var (whole, _) = transport.Begin();
+        transport.Pause();
+        screen.Selection.SelectRange(BeatAt(screen, 0, 2), BeatAt(screen, 1, 0));
+        var (selected, _) = transport.Begin(selectionOnly: true);
+
+        Assert.Equal((0, whole!.Sound.LengthMilliseconds), whole.Loop);
+        Assert.Null(whole.Until);
+        Assert.InRange(Math.Abs(selected!.Loop!.Value.Start - 1000), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs(selected.Loop.Value.End - 3000), 0, TheSameMillisecond);
+        Assert.Null(selected.Until);
+    }
+
+    [Fact]
+    public void Metronome_ClicksEveryBeatOfEveryBar_AndCountIn_IsTheBarWherePlayingStarts()
+    {
+        var (screen, transport) = Open();
+        transport.HasMetronome = true;
+        transport.HasCountIn = true;
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+
+        var clicks = start!.Sound.Events.Where(message => message.IsNoteOn && message.Chunk == ClickTrack.ClickChunk).ToList();
+        Assert.Equal(16, clicks.Count);
+        Assert.InRange(Math.Abs(clicks[4].Milliseconds - 2000), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs(start.CountIn!.LengthMilliseconds - 4000), 0, TheSameMillisecond);
+        Assert.Equal(4, start.CountIn.Clicks.Count(click => click.IsNoteOn));
+        transport.HasMetronome = false;
+        Assert.DoesNotContain(transport.SoundNow().Events, message => message.Chunk == ClickTrack.ClickChunk);
+    }
+
     [Fact]
     public void Begin_AtTheEndOfTheSongSaysWhy()
     {

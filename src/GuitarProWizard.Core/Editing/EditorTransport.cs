@@ -21,8 +21,13 @@ public enum PlayStep
     LastBar,
 }
 
-/// <summary>Where the sound starts: the song's sound, the time of the cursor's beat in it, and the MIDI tracks that are silent (muted, not soloed, or hidden).</summary>
-public sealed record PlayStart(SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks);
+/// <summary>
+/// Where the sound starts: the song's sound (with the metronome's clicks when it is on), the time of the cursor's beat in
+/// it, where it stops (the end of the selection; null: the end of the song), the loop (null: no loop), the count-in, and
+/// the MIDI tracks that are silent (muted, not soloed, or hidden).
+/// </summary>
+public sealed record PlayStart(
+    SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks, double? Until = null, (double Start, double End)? Loop = null, CountIn? CountIn = null);
 
 /// <summary>What the overlay draws while playing: the beats that sound in the shown tracks, the bar of the cursor's track, and the beat the play line stands on.</summary>
 public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? LineBeat, IReadOnlyList<BeatPosition> Beats);
@@ -59,6 +64,15 @@ public sealed class EditorTransport : IDisposable
 
     public bool IsPlaying { get; private set; }
 
+    /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
+    public bool Loops { get; set; }
+
+    /// <summary>The metronome clicks every beat while playing.</summary>
+    public bool HasMetronome { get; set; }
+
+    /// <summary>A bar of clicks comes before the music.</summary>
+    public bool HasCountIn { get; set; }
+
     /// <summary>The user scrolled, so the window stays where it is until <see cref="ResumeFollowing"/>.</summary>
     public bool IsFollowPaused { get; private set; }
 
@@ -84,13 +98,21 @@ public sealed class EditorTransport : IDisposable
         return [.. PlaybackMix.SilentChunks(hidden.Union(screen.Mixer.SilentTracks()).Order())];
     }
 
-    /// <summary>Plays from the cursor's beat (the first time its bar is played). Start is null, with a plain sentence, when there is nothing to play there.</summary>
-    public (PlayStart? Start, string Problem) Begin()
+    /// <summary>
+    /// Plays from the cursor's beat (the first time its bar is played), or only the selected beats when
+    /// <paramref name="selectionOnly"/>. Start is null, with a plain sentence, when there is nothing to play there.
+    /// </summary>
+    public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false)
     {
         var cursor = screen.Cursor;
-        if (cursor.IsAtEnd)
+        if (!selectionOnly && cursor.IsAtEnd)
         {
             return (null, "Place the cursor on a note or rest first.");
+        }
+
+        if (selectionOnly && screen.Selection.IsEmpty)
+        {
+            return (null, "Select the notes to play first.");
         }
 
         if (!playback.TryPrepare(out var sound, out string problem))
@@ -98,16 +120,30 @@ public sealed class EditorTransport : IDisposable
             return (null, problem);
         }
 
-        var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
-        if (starts.Count == 0)
+        var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position)) : null;
+        var starts = selectionOnly ? [] : playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+        if (range is null && starts.Count == 0)
         {
             return (null, "This place cannot be played.");
         }
 
+        double from = range?.Start ?? starts[0];
+        var loop = Loops ? range ?? (0, sound!.LengthMilliseconds) : ((double, double)?)null;
         origin = IsPlaying ? origin : cursor.Position;
         IsPlaying = true;
         IsFollowPaused = false;
-        return (new PlayStart(sound!, starts[0], SilentChunks()), "");
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
+        return (start, "");
+    }
+
+    /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
+    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks() : sound!;
+
+    /// <summary>A bar of clicks in the time signature and tempo of the bar where playing starts.</summary>
+    private CountIn? CountInAt(double milliseconds)
+    {
+        var bar = playback.PlayedBars().FirstOrDefault(played => played.EndMilliseconds > milliseconds);
+        return bar is null ? null : ClickTrack.CountInFor(bar);
     }
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>

@@ -27,6 +27,7 @@ public sealed class EditorPlayback(Score score)
     private const int PreviewVelocity = 90;
 
     private SoundTimeline? timeline;
+    private SoundTimeline? withClicks;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
 
@@ -34,6 +35,7 @@ public sealed class EditorPlayback(Score score)
     public void MarkChanged()
     {
         timeline = null;
+        withClicks = null;
         clock = null;
         playedBars = [];
     }
@@ -68,6 +70,36 @@ public sealed class EditorPlayback(Score score)
     /// <summary>Every start of the beat in the MIDI, in milliseconds (one per time its bar is played); empty before <see cref="TryPrepare"/> or when the beat is not there.</summary>
     public IReadOnlyList<double> StartsInMilliseconds(int track, PlayPosition position) =>
         StartTicks(track, position).Select(tick => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond).ToList();
+
+    /// <summary>The song's sound with the metronome's clicks (after <see cref="TryPrepare"/>).</summary>
+    public SoundTimeline WithClicks() => withClicks ??= ClickTrack.WithClicks(timeline!, PlayedBars());
+
+    /// <summary>The bars in play order, in milliseconds, with their time signatures: what the metronome and the count-in click.</summary>
+    public IReadOnlyList<PlayedBar> PlayedBars() =>
+        [.. playedBars.Select(played => new PlayedBar(MillisecondsAt(played.StartTick), MillisecondsAt(played.EndTick), (int)played.Bar.TimeSignatureNumerator, (int)played.Bar.TimeSignatureDenominator))];
+
+    /// <summary>
+    /// From the start of the first beat to the end of the last one, the first time their bars are played (milliseconds);
+    /// null when none of the beats is in the song.
+    /// </summary>
+    public (double Start, double End)? RangeOf(IEnumerable<BeatPosition> positions)
+    {
+        var spans = positions.Select(position => Selection.Find(score, position)).OfType<Beat>()
+            .Select(beat => (Beat: beat, Start: FirstStartTick(beat))).Where(found => found.Start is not null).ToList();
+        if (spans.Count == 0 || clock is null)
+        {
+            return null;
+        }
+
+        double start = spans.Min(found => found.Start!.Value);
+        double end = spans.Max(found => found.Start!.Value + found.Beat.PlaybackDuration);
+        return (MillisecondsAt(start), MillisecondsAt(end));
+    }
+
+    private double? FirstStartTick(Beat beat) =>
+        playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? played.StartTick + beat.PlaybackStart : null;
+
+    private double MillisecondsAt(double tick) => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond;
 
     /// <summary>Every start of the beat in MIDI ticks (one per time its bar is played), in play order.</summary>
     public IReadOnlyList<double> StartTicks(int track, PlayPosition position)
