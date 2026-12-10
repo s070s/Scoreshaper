@@ -1,6 +1,34 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- New: a real menu bar in the Editor: with a menu open, the mouse over another title opens that menu; Left, Right, Esc
+  and Alt+letter work, and long menus scroll.
+- New: the Tools menu has one submenu per group, and Find a tool (Ctrl+Q, the first line of the Tools menu) runs a tool
+  when you type part of its name.
+- Changed: the music is drawn at Guitar Pro's size on a sheet centred in the Editor; the last line keeps its natural
+  width.
+- New: zoom from 30 to 200 % in steps of 10 and Fit width (button, View menu, Ctrl+Plus and Ctrl+Minus); zoom and layout
+  are remembered. A line wider than the music area scrolls sideways.
+- New: in the dark theme the music sits on a dark sheet with light notes; PDF sheets and pictures stay black on white.
+- Changed: a longer note length takes the rests after the note, then pushes the rest of that voice later; a note that
+  no longer fits its bar goes on, tied, into the next bar. A full bar no longer stops a length change.
+- Changed: a tie never blocks a length or note change: the note is untied and changed in one undo step.
+- Changed: selected rests in a row are divided again into the chosen length (four quarter rests become eight eighths).
+- Changed: Delete and Backspace on a rest take its time out of the bar and pull the later notes left; Rest turns every
+  selected beat into a rest; one note of a chord can be removed on its own, on drum and piano tracks too.
+- Changed: a note typed on a rest gets the chosen length, and the lit length button on a rest shows that length; after
+  a length change the selection follows the changed beats.
+- New: Split, Join, halve and double lengths, double dot, 5, 6 and 7 tuplets and Clear bar on the toolbar, in the Note
+  menu and on keys.
+- Changed: one note of a chord can be selected on tab and staff: a double-click or a tiny drag keeps that note, a click
+  selects a rest, Ctrl+click takes one note out of a whole chord, and a click just beside a small note head takes it.
+- Changed: a selected beat is a tinted column and a selected single note has its own stronger mark.
+- Changed: keys are picked as a root and Major or Minor (C Major, A Minor) in Details, New song, the target key setting
+  and the audio result; older C/Am settings still work. "Songs moved to C/Am" is now "Songs moved to C Major".
+- Changed: Play starts at once and the last note rings out: the Editor, the results list and the tuning window play from
+  memory through Windows' own MIDI sound, with no temporary files, and a typed note sounds at once.
+- Fixed: the Scale and Chord lists of the Fretboard pane and the drop-downs in Details open and choose again.
+- Fixed: Retrograde no longer hangs on a selection with rests.
 - Added: a Keyboard shortcuts line in the Editor's View menu; every new Editor action has a key, shown in its menu line and tooltip.
 - Changed: Ostinato, Chord progression and Random pattern pick their chords in rows (root, kind, added note, inversion,
   slash bass) with a list of the chords that fit the scale, instead of typing them.
