@@ -20,6 +20,24 @@ public enum ToolFieldKind
 
     /// <summary>Free text (a text box); the field's own check says whether it is good.</summary>
     Text,
+
+    /// <summary>A row of steps, each one of the Choices (a strum rhythm of D, U and -); kept as the steps written one after the other.</summary>
+    StepPattern,
+
+    /// <summary>The numbers 1 to Max in an order the musician picks (a string order); kept as the numbers with spaces between.</summary>
+    OrderList,
+
+    /// <summary>A list of notes, each a note and an octave (the notes of a tuning); kept as the note names with spaces between.</summary>
+    NoteList,
+
+    /// <summary>Pairs of "from" and "to" (a remap table); kept as the field's own text, which its check reads.</summary>
+    PairList,
+
+    /// <summary>A list of chords (a progression); kept as the chord names with spaces between.</summary>
+    ChordList,
+
+    /// <summary>The name of a saved item (a drop-down of the saved names, where a new name may be typed too).</summary>
+    SavedName,
 }
 
 /// <summary>
@@ -28,6 +46,12 @@ public enum ToolFieldKind
 /// </summary>
 public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, string Default, int Min = 0, int Max = 0, IReadOnlyList<string>? Choices = null, Func<string, string>? Check = null)
 {
+    /// <summary>When the row is shown, from the other settings as chosen now (null: always). A hidden row keeps its value and is not checked.</summary>
+    public Func<ToolValues, bool>? ShownWhen { get; init; }
+
+    /// <summary>The choices of the drop-down read again each time the dialog opens or a saved list changes (the saved names), instead of <see cref="Choices"/>.</summary>
+    public Func<IReadOnlyList<string>>? ChoicesSource { get; init; }
+
     private const string On = "true";
     private const string Off = "false";
 
@@ -50,6 +74,35 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Text(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Text, defaultText, Check: check);
 
+    /// <summary>A row of steps (<see cref="ToolFieldKind.StepPattern"/>), each one of <paramref name="steps"/>, at most <paramref name="mostSteps"/>.</summary>
+    public static ToolField StepPattern(string key, string label, string defaultText, IReadOnlyList<string> steps, int mostSteps, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.StepPattern, defaultText, 0, mostSteps, steps, check);
+
+    /// <summary>The numbers 1 to <paramref name="highest"/> in an order (<see cref="ToolFieldKind.OrderList"/>).</summary>
+    public static ToolField OrderList(string key, string label, string defaultText, int highest, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.OrderList, defaultText, 1, highest, Check: check);
+
+    public static ToolField NoteList(string key, string label, string defaultText, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.NoteList, defaultText, Check: check);
+
+    public static ToolField PairList(string key, string label, string defaultText, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.PairList, defaultText, Check: check);
+
+    public static ToolField ChordList(string key, string label, string defaultText, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.ChordList, defaultText, Check: check);
+
+    /// <summary>A saved item's name: the drop-down lists <paramref name="names"/> (read when the dialog opens); a new name may be typed.</summary>
+    public static ToolField SavedName(string key, string label, Func<IReadOnlyList<string>> names) =>
+        new(key, label, ToolFieldKind.SavedName, "") { ChoicesSource = names };
+
+    /// <summary>This field, shown only while the setting <paramref name="key"/> is one of <paramref name="texts"/>.</summary>
+    public ToolField ShownOnlyWhen(string key, params string[] texts) => this with { ShownWhen = values => texts.Contains(values.Text(key)) };
+
+    public bool IsShown(ToolValues values) => ShownWhen?.Invoke(values) ?? true;
+
+    /// <summary>The drop-down's choices now: the live source when there is one.</summary>
+    public IReadOnlyList<string> CurrentChoices() => ChoicesSource?.Invoke() ?? Choices ?? [];
+
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch
     {
@@ -58,7 +111,8 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: type a note name such as E3 or C#4.",
-        ToolFieldKind.Text => Check?.Invoke(text) ?? "",
+        ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList
+            or ToolFieldKind.ChordList or ToolFieldKind.SavedName => Check?.Invoke(text) ?? "",
         _ => "",
     };
 

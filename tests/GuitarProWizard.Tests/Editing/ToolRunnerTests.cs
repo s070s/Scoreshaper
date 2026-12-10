@@ -28,6 +28,32 @@ public class ToolRunnerTests
     private static int BarCount(EditorScreen screen) => screen.Score.MasterBars.Count;
 
     [Fact]
+    public void AFieldShownOnlyForSomeSettings_IsNotCheckedWhileHidden_AndIsWhenShown()
+    {
+        var mode = ToolField.Choice("mode", "Mode", "Plain", "Plain", "Custom");
+        var custom = ToolField.Number("custom", "Custom amount", 5, 1, 9).ShownOnlyWhen("mode", "Custom");
+        ToolField[] fields = [mode, custom];
+        var plain = new ToolValues(new Dictionary<string, string> { ["mode"] = "Plain", ["custom"] = "99" });
+
+        Assert.False(custom.IsShown(plain));
+        Assert.Equal("", plain.Problem(fields));
+        Assert.True(custom.IsShown(plain.With("mode", "Custom")));
+        Assert.Equal("Custom amount: type a whole number from 1 to 9.", plain.With("mode", "Custom").Problem(fields));
+    }
+
+    [Fact]
+    public void ASavedNameField_ListsTheNamesOfItsSourceEachTimeItIsAsked()
+    {
+        var names = new List<string> { "Riff" };
+        var field = ToolField.SavedName("name", "Name", () => names);
+
+        Assert.Equal(["Riff"], field.CurrentChoices());
+        names.Add("Fill");
+        Assert.Equal(["Riff", "Fill"], field.CurrentChoices());
+        Assert.Equal("", field.Problem("anything typed"));
+    }
+
+    [Fact]
     public void Ok_RunsTheToolAsOneUndoStep_AndUndoRestoresTheSong()
     {
         using var folder = new TempFolder("tools");

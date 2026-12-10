@@ -48,5 +48,6 @@ public sealed class ToolValues
     }
 
     /// <summary>The first plain sentence of a field whose text does not suit it, or "" when all do.</summary>
-    public string Problem(IEnumerable<ToolField> fields) => fields.Select(field => field.Problem(Text(field.Key))).FirstOrDefault(problem => problem.Length > 0) ?? "";
+    public string Problem(IEnumerable<ToolField> fields) =>
+        fields.Where(field => field.IsShown(this)).Select(field => field.Problem(Text(field.Key))).FirstOrDefault(problem => problem.Length > 0) ?? "";
 }
