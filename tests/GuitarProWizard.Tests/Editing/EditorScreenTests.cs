@@ -212,6 +212,28 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void PageLayout_ABarWiderThanTheArea_ScrollsSideways_AndAFittingSheetDoesNot()
+    {
+        string denseBar = ":32 " + string.Join(' ', Enumerable.Repeat("(3.6 5.5 5.4 4.3)", 32)) + " | ";
+        using var screen = OpenScreen("\\title \"Dense\" . \\track \"Guitar\" " + denseBar + denseBar);
+        using var fitting = screen.Draw();
+        Assert.Equal(0, screen.SideScrollPixels);
+
+        screen.SetViewport(300, AreaHeight, 1);
+        screen.SetZoom(2);
+        using var narrow = screen.Draw();
+        Assert.True(screen.SideScrollPixels > 0);
+        double startX = screen.Placed[0].X;
+
+        double offset = screen.SideScrollPixels / 2;
+        screen.ScrollSideways(offset);
+        using var scrolled = screen.Draw();
+        Assert.Equal(startX - offset, screen.Placed[0].X, 0.5);
+        screen.ScrollSideways(1_000_000);
+        Assert.Equal(screen.SideScrollPixels, screen.SideOffsetPixels);
+    }
+
+    [Fact]
     public void FitWidth_KeepsTheZoomInTheOneLineLayout_AndSetZoomStaysInRange()
     {
         using var screen = OpenScreen(Band(8), EditorLayout.HorizontalLine);

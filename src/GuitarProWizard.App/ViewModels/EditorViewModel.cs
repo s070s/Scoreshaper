@@ -199,6 +199,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private int scrollValue;
 
+    /// <summary>The page view's sideways scroll bar (pixels): shown only when a bar is wider than the music area at this zoom.</summary>
+    [ObservableProperty]
+    private double sideScrollMaximum;
+
+    [ObservableProperty]
+    private double sideScrollValue;
+
+    [ObservableProperty]
+    private double sideScrollPage = 1;
+
+    [ObservableProperty]
+    private bool showsSideScroll;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLineLayout))]
     private bool isPageLayout = true;
@@ -893,6 +906,28 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
+    partial void OnSideScrollValueChanged(double value)
+    {
+        if (screen is null || isUpdatingScroll)
+        {
+            return;
+        }
+
+        screen.ScrollSideways(value);
+        ShowFrame();
+    }
+
+    /// <summary>The sideways scroll bar follows the last drawing: hidden while every line fits the area.</summary>
+    private void UpdateSideScroll()
+    {
+        isUpdatingScroll = true;
+        SideScrollMaximum = screen!.SideScrollPixels;
+        SideScrollPage = screen.WidthPixels;
+        SideScrollValue = screen.SideOffsetPixels;
+        ShowsSideScroll = screen.SideScrollPixels > 0;
+        isUpdatingScroll = false;
+    }
+
     private void Show(EditorSongResult result)
     {
         Message = result.Message;
@@ -996,6 +1031,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ScrollValue = screen.FirstBar;
         isUpdatingScroll = false;
         ShowFrame();
+        UpdateSideScroll();
         var placed = screen.Placed;
         BarsInView = placed.Count == 0 ? 1 : placed[^1].Line.LastBar - placed[0].Line.FirstBar + 1;
     }

@@ -271,6 +271,22 @@ public sealed class EditorScreen : IDisposable
         return true;
     }
 
+    /// <summary>In the page layout, how far the last drawn lines reach to the right, in the window's pixels (a bar can be wider than a narrow area at a big zoom); 0 in the one-line layout.</summary>
+    public double WidestLinePixels { get; private set; }
+
+    /// <summary>How far the page layout is scrolled sideways, in pixels (0 = not at all).</summary>
+    public double SideOffsetPixels { get; private set; }
+
+    /// <summary>How far the page layout can be scrolled sideways: the part of the widest line past the area's right edge (0 when everything fits).</summary>
+    public double SideScrollPixels => Math.Max(0, Math.Ceiling(WidestLinePixels - WidthPixels));
+
+    /// <summary>Scrolls the page layout sideways to this offset (kept between 0 and <see cref="SideScrollPixels"/>); the next draw shows it.</summary>
+    public void ScrollSideways(double offsetPixels) => SideOffsetPixels = Math.Clamp(offsetPixels, 0, SideScrollPixels);
+
+    /// <summary>The right edge of a line's last bar plus the sheet's inner margin, in drawing units.</summary>
+    private static double RightEdgeUnits(EditorLine line) =>
+        line.Bars.Select(bar => bar.Box.X + bar.Box.Width).DefaultIfEmpty(line.Width).Max() + EditorSheet.InnerMarginUnits;
+
     /// <summary>The window as one bitmap the size of the area, on a clear background (the window's own colour shows through).</summary>
     public SKBitmap Draw()
     {
@@ -281,8 +297,11 @@ public sealed class EditorScreen : IDisposable
         double scale = DrawScale;
         double margin = MarginPixels * PixelScale;
         // The page layout's sheet sits in the middle of the area, as in Guitar Pro; the one-line layout starts at the left.
-        double left = Layout == EditorLayout.Page ? Math.Max(margin, (WidthPixels - (PageWidthUnits() * scale)) / 2) : margin;
+        double sheetLeft = Layout == EditorLayout.Page ? Math.Max(margin, (WidthPixels - (PageWidthUnits() * scale)) / 2) : margin;
         var lines = page!.Lines;
+        WidestLinePixels = Layout == EditorLayout.Page ? sheetLeft + margin + (lines.Select(RightEdgeUnits).DefaultIfEmpty(0).Max() * scale) : 0;
+        SideOffsetPixels = Math.Clamp(SideOffsetPixels, 0, SideScrollPixels);
+        double left = sheetLeft - SideOffsetPixels;
         // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
         double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
         placed = [];

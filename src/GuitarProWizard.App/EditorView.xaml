@@ -372,6 +372,10 @@
         <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                    SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
                    Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
+        <!-- Page view at a big zoom: a bar wider than the area scrolls sideways (pixels). -->
+        <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding SideScrollMaximum}" Value="{Binding SideScrollValue, Mode=TwoWay}"
+                   SmallChange="40" LargeChange="{Binding SideScrollPage}" ViewportSize="{Binding SideScrollPage}" AutomationProperties.Name="Scroll the page sideways"
+                   Visibility="{Binding ShowsSideScroll, Converter={StaticResource ShowWhenTrue}}" />
       </Grid>
 
       <!-- Under the music: the fretboard and keyboard pane (when shown), then the status line. -->
