@@ -48,13 +48,13 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 
 ## 2. Price
 
-**USD 17, one-time purchase, free updates, 14-day refund.**
+**USD 10.99, one-time purchase, free updates, 14-day refund.**
 
-itch.io **USD 17** minimum since 2026-11-06 (Gumroad was USD 17 from 2026-11-08 until its pages were deleted on
+itch.io **USD 10.99** minimum since 2026-12-11 (owner; USD 17 from 2026-11-06; Gumroad was USD 17 from 2026-11-08 until its pages were deleted on
 2026-11-22).
 
 - **Teacher / school license (optional):** USD 49 for use on up to 5 PCs of one teacher or school.
-- **itch.io:** set USD 17 as the minimum price and leave "Let people pay more" on.
+- **itch.io:** set USD 10.99 as the minimum price and leave "Let people pay more" on.
 
 Why this price:
 
@@ -88,7 +88,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 
 **Long description:**
 
-> **USD 17 once. Free updates. 14-day money-back guarantee: if it does not work with your
+> **USD 10.99 once. Free updates. 14-day money-back guarantee: if it does not work with your
 > songs, write to me and you get all your money back. Works offline, no account, no subscription.**
 >
 > **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
@@ -185,7 +185,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >
 > **Demo or Full?**
 >
-> | | Free Demo | Full version (USD 17) |
+> | | Free Demo | Full version (USD 10.99) |
 > |---|---|---|
 > | Songs saved per Process run | 10 | No limit |
 > | All 40 presets and every setting | Yes | Yes |
@@ -305,7 +305,7 @@ The itch.io page went live on 2026-10-07 (a Gumroad page ran from 2026-10-07 unt
 | Setting | itch.io – s070s.itch.io/scoreshaper |
 |---|---|
 | Name | `ScoreShaper`; tagline as short description |
-| Price | Paid, minimum USD 17 (was USD 19; seen 2026-11-06), buyers may pay more |
+| Price | Paid, minimum USD 10.99 (owner 2026-12-11; was USD 17, before that USD 19), buyers may pay more |
 | Launch price | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A download key (works only when the page is Public; delete it after the test) |
 | License keys | – |
@@ -423,7 +423,7 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 ## 9. Paste-ready texts (written 2026-11-06)
 
 For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3: 40 presets, the demo saves
-10 songs per run, USD 17 on itch.io. Discount: an itch.io sale of 25 % (USD 12.75) for 14 days from the first post; replace `<END DATE>` with that day + 14.
+10 songs per run, USD 10.99 on itch.io. Discount: an itch.io sale of 25 % (USD 8.24) for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page
 
@@ -680,7 +680,7 @@ tags: guitar, midi, tablature, batch-processing, music-practice, transpose):
 > ScoreShaper batch-processes folders of Guitar Pro, MIDI and MusicXML songs: splits them into practice loops,
 > transposes or retunes them with exact pitches, makes practice-speed copies, converts MIDI to tab, finds
 > duplicates, writes a song catalog and prints notes-and-tab PDF sheets. Originals are never changed. Free demo
-> (10 songs per run); full version USD 17 one-time.
+> (10 songs per run); full version USD 10.99 one-time.
 
 **KVR Audio product database** (category: Utility / Music software; format: Standalone, Windows): same text as
 AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
