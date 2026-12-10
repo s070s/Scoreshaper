@@ -28,6 +28,19 @@ public class ToolRunnerTests
     private static int BarCount(EditorScreen screen) => screen.Score.MasterBars.Count;
 
     [Fact]
+    public void AStepPattern_ReadsItsStepsLongestFirst_AndAnOrderList_ItsNumbers_AndBothWriteTheSameTextBack()
+    {
+        var rhythm = ToolField.StepPattern("rhythm", "Rhythm", "", ["D", "U", "-", "D>", "U>"], 32);
+        var order = ToolField.OrderList("order", "Order", "", 6);
+
+        Assert.Equal(["D>", "-", "D", "U"], rhythm.SlotsOf("d>-DU"));
+        Assert.Equal("D>-DU", rhythm.TextOfSlots(rhythm.SlotsOf("D> - D U")));
+        Assert.Equal(["1", "2", "3", "4", "5", "6"], order.SlotChoices);
+        Assert.Equal("6 5 4", order.TextOfSlots(order.SlotsOf("6, 5  4")));
+        Assert.Empty(order.SlotsOf(""));
+    }
+
+    [Fact]
     public void AChangeShownInTheDialog_IsKeptOnOk_AsTheOneUndoStep_WithoutRunningTheToolAgain()
     {
         using var folder = new TempFolder("tools");

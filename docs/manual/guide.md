@@ -572,10 +572,11 @@ These tools turn a melody round. A chord moves as one unit.
 | Slides... | **Ctrl+Shift+F6** | Adds or removes slides. |
 
 - **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Seed**, or **Custom** with
-  **Custom order**, note numbers with 1 the lowest), **Note length** (eighth to thirty-second, also triplets). The notes fill exactly the chord's length. A beat that is not a chord is left alone.
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets). The notes fill exactly the chord's length. A beat that is not a chord is left alone.
 - **Chord to Strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
-  (**Fast** to **Very slow**), **Let ring**, **Strum rhythm** (D, U and -, for example `D-DU-UDU`: the chord is written again for each
-  stroke and fills the chord's length) and **String order** (for example `6 5 4 3 2 1`). Without a rhythm the chord gets one
+  (**Fast** to **Very slow**), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a rest, **D>** and **U>**
+  accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
+  length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
 - **To Trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
   (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the

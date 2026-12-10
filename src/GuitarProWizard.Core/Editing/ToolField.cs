@@ -103,6 +103,34 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>The drop-down's choices now: the live source when there is one.</summary>
     public IReadOnlyList<string> CurrentChoices() => ChoicesSource?.Invoke() ?? Choices ?? [];
 
+    /// <summary>The choices of one slot of a step pattern or an order list (the steps, or the numbers 1 to Max).</summary>
+    public IReadOnlyList<string> SlotChoices => Kind == ToolFieldKind.OrderList
+        ? [.. Enumerable.Range(Min, Max - Min + 1).Select(number => number.ToString(CultureInfo.InvariantCulture))]
+        : Choices ?? [];
+
+    /// <summary>The slots of a step pattern ("D-DU" is D, -, D, U; the longest step that fits is read first) or an order list ("6 5 4").</summary>
+    public IReadOnlyList<string> SlotsOf(string text)
+    {
+        if (Kind == ToolFieldKind.OrderList)
+        {
+            return text.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        var steps = SlotChoices.OrderByDescending(step => step.Length).ToList();
+        var slots = new List<string>();
+        string rest = text.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        while (rest.Length > 0 && steps.FirstOrDefault(step => rest.StartsWith(step, StringComparison.Ordinal)) is { } step)
+        {
+            slots.Add(step);
+            rest = rest[step.Length..];
+        }
+
+        return slots;
+    }
+
+    /// <summary>The text of these slots, as the field keeps it: steps one after the other, numbers with spaces between.</summary>
+    public string TextOfSlots(IEnumerable<string> slots) => string.Join(Kind == ToolFieldKind.OrderList ? " " : "", slots);
+
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch
     {

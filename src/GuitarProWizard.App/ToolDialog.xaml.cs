@@ -91,10 +91,14 @@ public partial class ToolDialog : Window
             ToolFieldKind.Number => MakeNumber(field, text),
             ToolFieldKind.Pitch => MakePitch(field, text),
             ToolFieldKind.SavedName => MakeSavedName(field, text),
+            ToolFieldKind.StepPattern or ToolFieldKind.OrderList => MakeSlots(field, text),
             ToolFieldKind.PairList when request.Found.Count + request.FoundDrums.Count > 0 => MakePairList(field, text),
             _ => MakeText(text),
         };
-        System.Windows.Automation.AutomationProperties.SetName(focus, field.Label);
+        if (string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(focus)))
+        {
+            System.Windows.Automation.AutomationProperties.SetName(focus, field.Label);
+        }
         var row = new StackPanel();
         row.Children.Add(new TextBlock { Text = field.Label, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(seedBox) : element);

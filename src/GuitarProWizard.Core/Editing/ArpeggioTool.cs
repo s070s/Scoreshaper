@@ -39,7 +39,7 @@ public static class ArpeggioTool
     [
         ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]),
         ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]),
-        ToolField.Text(CustomKey, $"Custom order (note numbers 1-{ArpeggioCommand.MostCustomNumber}, 1 is the lowest)", DefaultCustom, CheckCustom),
+        ToolField.OrderList(CustomKey, "Custom order (note numbers, 1 is the lowest)", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom),
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];
