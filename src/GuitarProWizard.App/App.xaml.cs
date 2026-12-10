@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
@@ -26,6 +27,13 @@ public partial class App : Application
     };
 
     private bool isShowingProblem;
+
+    /// <summary>The sound stops and Windows' MIDI output is let go when the app closes.</summary>
+    protected override void OnExit(ExitEventArgs e)
+    {
+        SoundDevice.Close();
+        base.OnExit(e);
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
