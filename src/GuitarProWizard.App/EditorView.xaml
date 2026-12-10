@@ -464,11 +464,11 @@
                   <Button Content="{Binding Name}" MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                           CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track." />
                   <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="Show" ToolTip="Show or hide this track." />
-                  <ToggleButton Content="M" Width="28" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="Mute"
+                  <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="Mute"
                                 ToolTip="Mute: this track is silent when playing (until the song is closed)." />
-                  <ToggleButton Content="S" Width="28" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="Solo"
+                  <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="Solo"
                                 ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
-                  <Button Content="..." Width="28" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="Track menu" ToolTip="The menu of this track." />
+                  <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="Track menu" ToolTip="The menu of this track." />
                 </StackPanel>
               </Border>
               <DataTemplate.Triggers>

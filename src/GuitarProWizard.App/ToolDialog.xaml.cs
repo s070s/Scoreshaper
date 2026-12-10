@@ -105,13 +105,16 @@ public partial class ToolDialog : Window
         }
         var row = new StackPanel();
         row.Children.Add(new TextBlock { Text = field.Label, Margin = new Thickness(0, 8, 0, 4) });
-        row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(seedBox) : element);
+        row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(element, seedBox) : element);
         FieldRows.Children.Add(row);
         return new Row(field, row, focus, read, write);
     }
 
-    /// <summary>The seed box with a Roll button beside it: Roll puts a new random seed in the box, so OK runs the tool on a new roll of the dice.</summary>
-    private static DockPanel WithRollButton(TextBox seedBox)
+    /// <summary>
+    /// The seed row (<paramref name="seedRow"/>, the box itself or the box with its - and + buttons) with a Roll button beside it: Roll puts a new random
+    /// seed in the box, so OK runs the tool on a new roll of the dice.
+    /// </summary>
+    private static DockPanel WithRollButton(FrameworkElement seedRow, TextBox seedBox)
     {
         var button = new Button { Content = "Roll", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(button, "Roll");
@@ -119,7 +122,7 @@ public partial class ToolDialog : Window
         var panel = new DockPanel();
         DockPanel.SetDock(button, Dock.Right);
         panel.Children.Add(button);
-        panel.Children.Add(seedBox);
+        panel.Children.Add(seedRow);
         return panel;
     }
 
