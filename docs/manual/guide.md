@@ -267,7 +267,7 @@ Nothing changes in a song file until you save.
 
 ### The screen
 
-![The Editor with a song open: the files button, the toolbar, the overview strip, the music and the Details panel](images/guide-2.1.0-editor.png)
+![The Editor with a song open: the files button, the toolbar, the overview strip, the music and the Details panel](images/guide-2.1.1-editor.png)
 
 - The main window always opens maximized, on the screen it was last on. The size you had is kept for when you make it smaller.
 - The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
@@ -388,7 +388,7 @@ settings ends in "..." and opens a dialog. A tool is greyed when it cannot work 
 tools, selected music. The tools that only need a song are the ones that select, **Pattern Library**, **Tuning** and **Pitch
 Range**.
 
-![The Tools menu open in the Editor, with the tools in groups with a line between each group](images/guide-2.1.0-tools-menu.png)
+![The Tools menu open in the Editor, with the tools in groups with a line between each group](images/guide-2.1.1-tools-menu.png)
 
 **How a tool works**
 
@@ -408,7 +408,7 @@ Range**.
   does the rest, and the message under the music names the skipped beats. A tool that cannot do its job says why, in a plain
   sentence, and changes nothing.
 
-![The Transpose Selection dialog: a box for each setting, a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.1.0-tool-dialog.png)
+![The Transpose Selection dialog: a box for each setting, a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.1.1-tool-dialog.png)
 
 **Select mode: New, Add or Subtract**
 
@@ -1026,7 +1026,7 @@ ScoreShaper says so too: download the matching one.
 
 The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
 
-![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.1.0-audio.png)
+![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.1.1-audio.png)
 
 1. **Sound file.** Press **Choose a sound file** or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
@@ -1047,7 +1047,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    The song is saved in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
 
-   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.1.0-audio-result.png)
+   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.1.1-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
    **Start over** goes back to the first stage.
 
@@ -1057,7 +1057,7 @@ A song made from audio opens in the Editor with a **check bar** at the top. It s
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
 
-![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.1.0-audio-check.png)
+![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.1.1-audio-check.png)
 
 - **Next to check** (**F8**) jumps to the next note to check; **Previous** goes back.
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
