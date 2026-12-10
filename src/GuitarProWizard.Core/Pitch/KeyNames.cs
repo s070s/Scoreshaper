@@ -73,7 +73,7 @@ public static partial class KeyNames
 
     /// <summary>
     /// Reads "C/Am", "C", "Am", "Gb/Ebm" or "F#m"; "C-Am" (the form file names use) is read as "C/Am". Both halves of "X/Ym"
-    /// must name the same key.
+    /// must name the same key. A picked key ("C Major", "A Minor") reads too: A Minor is the same key as C Major.
     /// </summary>
     public static bool TryParse(string? text, out MusicalKey key)
     {
@@ -81,6 +81,13 @@ public static partial class KeyNames
         if (string.IsNullOrWhiteSpace(text))
         {
             return false;
+        }
+
+        if (KeyPick.IsPickedForm(text, out _, out _))
+        {
+            var pick = KeyPick.Parse(text);
+            key = pick?.Key ?? default;
+            return pick is not null;
         }
 
         string[] halves = text.Replace(" ", "").Replace('-', '/').Split('/');
@@ -144,6 +151,13 @@ public static partial class KeyNames
 
     private static string CapitalizeLetter(string name) =>
         name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
+
+    /// <summary>The pitch class (0-11) of a note name such as "C#" or "Bb"; -1 for a text that is no note name.</summary>
+    public static int PitchClassOf(string noteName)
+    {
+        int sharp = Array.IndexOf(SharpNames, noteName);
+        return sharp >= 0 ? sharp : Array.IndexOf(FlatNames, noteName);
+    }
 
     /// <summary>Note name of a pitch class with sharps or flats, e.g. 10 → "A#" or "Bb".</summary>
     public static string PitchClassName(int pitchClass, bool useFlats) =>
