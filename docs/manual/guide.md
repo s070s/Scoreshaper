@@ -318,8 +318,9 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 - On the staff, type a letter **A** to **G**: the note nearest to the one before it is entered. **Up** and **Down** move
   the cursor to the next higher or lower note, and **Ctrl+Up** and **Ctrl+Down** go an octave.
 - A letter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
-- Typing over a note keeps that note's length, and a rest becomes a note of the rest's length. The length you choose is
-  used for a new beat at the end of the song. Typing also ends the selection.
+- Typing over a note keeps that note's length. A note typed on a rest, or as a new beat at the end of the song, gets the
+  length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
+  longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **-** and **+**
   make it shorter or longer. For example, **1** on the first of eight eighth rests makes one whole rest. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
   that is only needed in part is cut short); it is refused only when a note is in the way. **•** makes it dotted, **3**

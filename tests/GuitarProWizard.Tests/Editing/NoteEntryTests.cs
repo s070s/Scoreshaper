@@ -51,14 +51,14 @@ public class NoteEntryTests
         score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes.Select(note => (note.String, note.Fret)).ToList();
 
     [Fact]
-    public void TypeFret_PutsTheNoteOnTheCursorsStringKeepsTheRestsLengthAndStaysOnTheBeat()
+    public void TypeFret_PutsTheNoteOnTheCursorsStringWithTheEntryLengthAndStaysOnTheBeat()
     {
         var start = Start(TwoEmptyBars);
         var before = EditTestHelper.SavedContent(start.Score);
 
         Assert.True(start.Entry.TypeFret(5).Success);
 
-        AssertSaved(start.Score, Song("5.6.1 | r.1 |"));
+        AssertSaved(start.Score, Song("5.6.4 r.2{d} | r.1 |"));
         Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal("Undo Set fret 5 on string 6", start.History.UndoText);
         start.History.Undo();
@@ -100,14 +100,29 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void TypeFret_OnARestMakesANoteOfTheRestsLengthNotTheChosenLength()
+    public void TypeFret_OnARestMakesANoteOfTheChosenLength_TheRestOfTheTimeStaysARest()
     {
         var start = Start(Song("0.6 r.2 0.6.4 |"), beat: 1);
         ChooseLengthAtTheEnd(start, Duration.Eighth);
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
-        AssertSaved(start.Score, Song("0.6 4.6.2 0.6.4 |"));
+        AssertSaved(start.Score, Song("0.6.4 4.6.8 r.4{d} 0.6.4 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeFret_OnARestShorterThanTheChosenLength_PushesTheMusicOn_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 r.4{d} 0.6.8 0.6.4 |"), beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        AssertSaved(start.Score, Song("0.6.4 4.6.2 0.6.8 0.6.8 | -.6.8 r.2{d} r.8 |"));
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
     }
 
     [Fact]
@@ -119,7 +134,7 @@ public class NoteEntryTests
         start.Clock.Pass(TimeSpan.FromMilliseconds(600));
         Assert.True(start.Entry.TypeFret(2).Success);
 
-        AssertSaved(start.Score, Song("12.6.1 | r.1 |"));
+        AssertSaved(start.Score, Song("12.6.4 r.2{d} | r.1 |"));
         Assert.Equal((1, 0, 0), (start.History.UndoSteps, start.Cursor.Bar, start.Cursor.Beat));
         start.History.Undo();
         Assert.Empty(NotesOfBeat(start.Score, 0, 0));
@@ -133,7 +148,7 @@ public class NoteEntryTests
         late.Clock.Pass(TimeSpan.FromMilliseconds(1100));
         late.Entry.TypeFret(2);
         Assert.Equal([(1d, 2d)], NotesOfBeat(late.Score, 0, 0));
-        Assert.Single(late.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats);
+        Assert.Equal(2, late.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
 
         var tooHigh = Start(Song("r.1 |"));
         tooHigh.Entry.TypeFret(3);
@@ -292,7 +307,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(7).Success);
 
-        AssertSaved(start.Score, Song("(5.6 7.5).1 |"));
+        AssertSaved(start.Score, Song("(5.6 7.5).4 r.2{d} |"));
         Assert.Equal(2, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(oneNote, EditTestHelper.SavedContent(start.Score));

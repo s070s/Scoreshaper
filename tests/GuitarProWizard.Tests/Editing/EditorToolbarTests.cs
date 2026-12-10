@@ -153,6 +153,19 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void LengthToggle_OnARestUnderTheCursor_ShowsTheLengthTheNextTypedNoteGets()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r.2 0.6 |"), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.NextBeat();
+        Assert.Equal(Duration.Quarter, toolbar.Length);
+
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 1));
+
+        Assert.Equal(Duration.Half, toolbar.Length);
+    }
+
+    [Fact]
     public void Rest_WithASelection_TurnsEverySelectedBeatIntoARestOfItsOwnLength()
     {
         var screen = OpenScreen();

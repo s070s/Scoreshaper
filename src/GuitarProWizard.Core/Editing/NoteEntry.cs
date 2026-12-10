@@ -7,10 +7,10 @@ namespace GuitarProWizard.Core.Editing;
 /// Several commands that undo as one step: a note entry is the new bar (at the end of the song), the rest of the
 /// beat's length and the note. A step that is refused takes back the steps before it and the song stays as it was.
 /// </summary>
-public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps) : IEditCommand
+public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand? namedBy = null) : IEditCommand
 {
-    /// <summary>The last step names the entry ("Set fret 5 on string 6").</summary>
-    public string Description => steps[^1].Description;
+    /// <summary>The note's step names the entry ("Set fret 5 on string 6"), else the last step.</summary>
+    public string Description => (namedBy ?? steps[^1]).Description;
 
     public EditResult Apply(Score score)
     {
@@ -373,12 +373,18 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.Add(IsInsertMode && !addsBar ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
         }
 
-        if (makeNote is not null)
+        var note = makeNote?.Invoke(position);
+        if (note is not null)
         {
-            steps.Add(makeNote(position));
+            steps.Add(note);
         }
 
-        var result = history.Do(new EntryCommand(steps));
+        if (note is not null && keepsBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 } rest)
+        {
+            steps.AddRange(EntryLengthSteps(position, rest));
+        }
+
+        var result = history.Do(new EntryCommand(steps, note));
         if (result.Success)
         {
             rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
@@ -395,6 +401,26 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// A note typed on a rest gets the entry length, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
+    /// takes the rests after it and pushes later music on, as a length change does.
+    /// </summary>
+    private List<IEditCommand> EntryLengthSteps(BeatPosition position, Beat rest)
+    {
+        var steps = new List<IEditCommand>();
+        if (rest.Dots > 0)
+        {
+            steps.Add(new DotCommand([position], 0));
+        }
+
+        if (rest.Duration != Length)
+        {
+            steps.Add(new SetLengthCommand([position], Length));
+        }
+
+        return steps;
     }
 
     /// <summary>The last note before the cursor (its sounding pitch), or the cursor's own pitch when the track has none yet.</summary>

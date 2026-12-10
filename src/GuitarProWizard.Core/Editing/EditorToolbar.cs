@@ -32,8 +32,19 @@ public sealed class EditorToolbar(EditorScreen screen)
         }
     }
 
-    /// <summary>The length shown as on: the beat's, or the length the next typed note gets at the end of the song.</summary>
-    public Duration Length => Current?.Duration ?? screen.Entry.Length;
+    /// <summary>
+    /// The length shown as on: the beat's, or the length the next typed note gets at the end of the song and on a rest under the cursor
+    /// (a note typed there gets that length). A selected rest shows its own length: a length button changes the selection.
+    /// </summary>
+    public Duration Length
+    {
+        get
+        {
+            var beat = Current;
+            bool typesOnRest = screen.Selection.IsEmpty && beat is { Notes.Count: 0 };
+            return beat is null || typesOnRest ? screen.Entry.Length : beat.Duration;
+        }
+    }
 
     public bool HasDot => Current?.Dots > 0;
 
