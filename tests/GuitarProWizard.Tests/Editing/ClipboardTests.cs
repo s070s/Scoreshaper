@@ -183,4 +183,31 @@ public class ClipboardTests
         EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand(items), Song("2.5 3.6 r 0.6 | 7.6 7.6 7.6 7.6 |"));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand(items));
     }
+
+    [Fact]
+    public void Delete_ARestTakesItsTimeOut_TheLaterNotesOfTheBarMoveEarlier_AndARestFillsTheEnd()
+    {
+        const string song = Header + ":4 0.6 r 2.6 3.6 | 7.6 7.6 7.6 7.6 |";
+
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 1)]), Song("0.6 2.6 3.6 r | 7.6 7.6 7.6 7.6 |"));
+        // A note and a rest together: the note becomes a rest where it is, the rest's time goes.
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 0), Whole(0, 0, 1)]),
+            Song("r 2.6 3.6 r | 7.6 7.6 7.6 7.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 0), Whole(0, 0, 1)]));
+    }
+
+    [Fact]
+    public void Delete_OneNoteOfADrumChord_LeavesTheOtherHit()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Drums\" \\instrument percussion :4 (36 42) 38 42 38 |");
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        var kept = beat.Notes[0];
+        var removed = beat.Notes[1];
+        var command = new DeleteSelectionCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), (int)removed.RealValue)]);
+
+        Assert.True(command.Apply(score).Success);
+
+        var after = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.Equal([(int)kept.RealValue], after.Notes.Select(note => (int)note.RealValue));
+    }
 }

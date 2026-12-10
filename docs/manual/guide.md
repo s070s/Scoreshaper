@@ -863,6 +863,7 @@ program uses.
 | `Ctrl+X` | Cut |
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
+| `Backspace` | Delete the note or the selection, as Delete does |
 | `Menu key` | Menu of the selected item |
 | `Shift+F10` | Menu of the selected item |
 

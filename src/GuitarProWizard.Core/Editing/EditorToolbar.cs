@@ -82,7 +82,16 @@ public sealed class EditorToolbar(EditorScreen screen)
         return OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOfThree(targets), FirstTupletNotes, FirstTupletInTimeOf));
     }
 
-    public EditResult Rest() => screen.Finish(screen.Entry.EnterRest());
+    /// <summary>With a selection every selected beat becomes a rest of its own length; else a rest of the current length goes in at the cursor.</summary>
+    public EditResult Rest()
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            return screen.Finish(screen.Entry.EnterRest());
+        }
+
+        return screen.Apply(DeleteBeatsCommand.LeaveRests(Targets()));
+    }
 
     /// <summary>Bar and beat, track, string and fret, where typing goes, and the number of undo steps.</summary>
     public StatusLine Status()

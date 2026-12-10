@@ -153,6 +153,19 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void Rest_WithASelection_TurnsEverySelectedBeatIntoARestOfItsOwnLength()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectRange(BeatAt(screen, 1, 1), BeatAt(screen, 1, 2));
+
+        Assert.True(toolbar.Rest().Success);
+
+        Assert.Equal([1, 0, 0, 1], Enumerable.Range(0, 4).Select(beat => BeatAt(screen, 1, beat).Notes.Count));
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.Equal(Duration.Quarter, BeatAt(screen, 1, beat).Duration));
+    }
+
+    [Fact]
     public void Status_NamesBarBeatTrackStringFretTypingAndUndoSteps()
     {
         var screen = OpenScreen();

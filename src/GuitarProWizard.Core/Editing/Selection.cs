@@ -325,6 +325,9 @@ public sealed class Selection
     internal static int NoteKey(Note note) =>
         note.Beat.Voice.Bar.Staff.IsStringed ? (int)note.String : (int)note.RealValue;
 
+    /// <summary>The note of the beat with this <see cref="NoteKey"/>, or null.</summary>
+    internal static Note? NoteByKey(Beat beat, int key) => beat.Notes.FirstOrDefault(note => NoteKey(note) == key);
+
     private static bool Exists(Score score, SelectedItem item)
     {
         var beat = Find(score, item.Position);

@@ -395,15 +395,23 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
             return EditResult.Refused("Nothing is selected.");
         }
 
+        // Single notes go first and whole beats become rests next: neither changes how many beats a bar has, so the
+        // places stay right. Selected rests go last: their time is taken out and the later beats of the bar move earlier.
         var wholeBeats = items.Where(item => item.IsWholeBeat).Select(item => item.Position).Distinct().ToList();
+        var restBeats = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsRemovableRest(beat)).ToList();
+        var noteBeats = wholeBeats.Except(restBeats).ToList();
+        var singleNotes = items.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
-        if (wholeBeats.Count > 0)
+        commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value)));
+        if (noteBeats.Count > 0)
         {
-            commands.Add(DeleteBeatsCommand.LeaveRests(wholeBeats));
+            commands.Add(DeleteBeatsCommand.LeaveRests(noteBeats));
         }
 
-        var singleNotes = items.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
-        commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value)));
+        if (restBeats.Count > 0)
+        {
+            commands.Add(DeleteBeatsCommand.CloseGap(restBeats));
+        }
 
         var changedBars = new SortedSet<int>();
         foreach (var command in commands)
@@ -431,6 +439,10 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
 
         applied = [];
     }
+
+    /// <summary>A rest whose time can be taken out of its bar: not part of a tuplet (that group would break) and not an empty voice.</summary>
+    private static bool IsRemovableRest(Beat beat) =>
+        beat.Notes.Count == 0 && !beat.IsEmpty && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 }
 
 /// <summary>Copy plus delete: Clipboard holds the copy after a successful Apply; the selection becomes rests.</summary>

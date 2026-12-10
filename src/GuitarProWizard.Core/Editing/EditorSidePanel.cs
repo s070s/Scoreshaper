@@ -250,7 +250,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused($"A velocity goes from {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}.");
         }
 
-        return screen.Apply(new SetVelocityCommand([new SelectedItem(BeatPosition.Of(note.Beat), (int)note.String)], velocity));
+        return screen.Apply(new SetVelocityCommand([new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))], velocity));
     }
 
     private EditResult SetInstrument(string text)

@@ -12,7 +12,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 {
     private BeatSnapshot? snapshot;
     private int stringCount;
-    private readonly List<int> untiedStrings = [];
+    private readonly List<Note> untiedNotes = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
@@ -32,7 +32,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         stringCount = staff.Tuning.Count;
-        untiedStrings.Clear();
+        untiedNotes.Clear();
         string problem = Check(beat);
         if (problem.Length > 0)
         {
@@ -40,7 +40,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         // A tied note is untied first (in the same undo step); its partners change too, so they are saved as well.
-        var untied = untiedStrings.Select(stringNumber => beat.GetNoteOnString(stringNumber)).OfType<Note>().Distinct().ToList();
+        var untied = untiedNotes.Distinct().ToList();
         var partners = untied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>().Where(other => other != beat);
         snapshot = BeatSnapshot.Take(partners.Distinct().Prepend(beat));
         untied.ForEach(TieRelease.Release);
@@ -79,17 +79,20 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         beat.GetNoteOnString(stringNumber) is null ? "" : $"String {StringLabel(stringNumber)} already has a note on this beat.";
 
     /// <summary>The note to change: it must exist. A tied note is untied before the change (a tie never blocks a direct edit).</summary>
-    protected string CheckChangeable(Beat beat, int stringNumber)
+    protected string CheckChangeable(Beat beat, int stringNumber) =>
+        CheckChangeable(beat.GetNoteOnString(stringNumber), $"String {StringLabel(stringNumber)} has no note on this beat.");
+
+    /// <summary>The same for a note found another way (by pitch on a track without strings): <paramref name="whenMissing"/> when there is none.</summary>
+    protected string CheckChangeable(Note? note, string whenMissing)
     {
-        var note = beat.GetNoteOnString(stringNumber);
         if (note is null)
         {
-            return $"String {StringLabel(stringNumber)} has no note on this beat.";
+            return whenMissing;
         }
 
         if (TieRelease.IsTied(note))
         {
-            untiedStrings.Add(stringNumber);
+            untiedNotes.Add(note);
         }
 
         return "";
@@ -261,16 +264,27 @@ public sealed class MoveNoteCommand : NoteCommand
     }
 }
 
-/// <summary>Removes one note; a beat left without notes is a rest of the same length.</summary>
-public sealed class RemoveNoteCommand(BeatPosition position, int stringNumber) : NoteCommand(position)
+/// <summary>
+/// Removes one note of a chord, named by its <see cref="Selection.NoteKey"/>: the string on a track with strings, else the pitch
+/// (drums, piano). A beat left without notes is a rest of the same length.
+/// </summary>
+public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : NoteCommand(position)
 {
-    public override string Description => $"Remove note on string {StringLabel(stringNumber)}";
+    private bool isStringed = true;
 
-    protected override string Check(Beat beat) => CheckChangeable(beat, stringNumber);
+    public override string Description => isStringed ? $"Remove note on string {StringLabel(noteKey)}" : "Remove note";
+
+    protected override bool NeedsStrings => false;
+
+    protected override string Check(Beat beat)
+    {
+        isStringed = beat.Voice.Bar.Staff.IsStringed;
+        return isStringed ? CheckChangeable(beat, noteKey) : CheckChangeable(Selection.NoteByKey(beat, noteKey), "This beat has no such note.");
+    }
 
     protected override void Change(Beat beat)
     {
-        beat.RemoveNote(beat.GetNoteOnString(stringNumber)!);
+        beat.RemoveNote(Selection.NoteByKey(beat, noteKey)!);
         NumberNotes(beat);
     }
 }

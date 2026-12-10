@@ -302,6 +302,17 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void Backspace_DeletesAsDeleteDoes_AndIsShownAsBackspace()
+    {
+        var (screen, keys) = Open();
+
+        Assert.True(Press(keys, "Back").Success);
+
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+        Assert.Contains(EditorKeys.All, row => row.Keys == "Back" && row.Action == EditorAction.Delete && EditorKeys.ShortcutOf(row) == "Backspace");
+    }
+
+    [Fact]
     public void CopyCutPasteDeleteUndoRedo_WorkFromTheKeyboard()
     {
         var (screen, keys) = Open();
