@@ -344,6 +344,12 @@ public sealed class EditorSettings
     public bool HearEnteredNotes { get; set; } = true;
     /// <summary>Tracks hidden in the Editor are silent when playing.</summary>
     public bool MuteHiddenTracks { get; set; }
+    /// <summary>The music's size in the Editor, 30 to 200 (100 = Guitar Pro's size); a song opens at the size it was last shown at.</summary>
+    public int ZoomPercent { get; set; } = 100;
+    /// <summary>The page layout's sheet fills the width of the music area (the zoom follows the window).</summary>
+    public bool FitsWidth { get; set; }
+    /// <summary>The music is one long line to scroll sideways instead of wrapped pages.</summary>
+    public bool UsesLineLayout { get; set; }
 }
 
 public sealed class RunSettings

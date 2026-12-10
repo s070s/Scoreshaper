@@ -7,6 +7,7 @@ public enum MenuSetting
     PlayLineAsBar,
     HearEnteredNotes,
     MuteHiddenTracks,
+    FitWidth,
 }
 
 /// <summary>
@@ -184,6 +185,7 @@ public static class EditorMenuBar
         [
             Line("Zoom in", EditorAction.ZoomIn),
             Line("Zoom out", EditorAction.ZoomOut),
+            new("Fit width", Setting: MenuSetting.FitWidth),
             Line("Page or line", EditorAction.ToggleLayout),
             Line("Files panel", EditorAction.ToggleFiles),
             Line("Details panel", EditorAction.ToggleDetails),

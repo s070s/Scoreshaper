@@ -273,7 +273,53 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         screen.StepZoom(steps);
+        RememberView();
         Redraw();
+    }
+
+    /// <summary>Fit width (View menu, the Fit button): the sheet fills the music area's width and follows the window's size. + and - end it.</summary>
+    public bool FitsWidth
+    {
+        get => screen?.FitsWidth ?? editorSettings().FitsWidth;
+        set
+        {
+            if (screen is null || value == screen.FitsWidth)
+            {
+                return;
+            }
+
+            screen.SetFitsWidth(value);
+            RememberView();
+            Redraw();
+        }
+    }
+
+    /// <summary>The zoom, Fit width and layout are saved, so the next song opens the same way.</summary>
+    private void RememberView()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        var settings = editorSettings();
+        settings.ZoomPercent = (int)Math.Round(screen.Zoom * 100);
+        settings.FitsWidth = screen.FitsWidth;
+        settings.UsesLineLayout = screen.Layout == EditorLayout.HorizontalLine;
+        saveSettings();
+        OnPropertyChanged(nameof(FitsWidth));
+    }
+
+    /// <summary>A song opens at the saved zoom (or Fit width) and layout.</summary>
+    private void ShowSavedView()
+    {
+        var settings = editorSettings();
+        bool usesPage = !settings.UsesLineLayout;
+        screen!.SetLayout(usesPage ? EditorLayout.Page : EditorLayout.HorizontalLine);
+        screen.SetZoom(settings.ZoomPercent / 100.0);
+        screen.SetFitsWidth(settings.FitsWidth);
+        IsPageLayout = usesPage;
+        OnPropertyChanged(nameof(FitsWidth));
     }
 
     /// <summary>
@@ -796,7 +842,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     partial void OnIsPageLayoutChanged(bool value)
     {
-        screen?.SetLayout(value ? EditorLayout.Page : EditorLayout.HorizontalLine);
+        var layout = value ? EditorLayout.Page : EditorLayout.HorizontalLine;
+        if (screen is null || screen.Layout == layout)
+        {
+            return;
+        }
+
+        screen.SetLayout(layout);
+        RememberView();
         Redraw();
     }
 
@@ -890,7 +943,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         ShowActiveTrack(0);
-        IsPageLayout = true;
+        ShowSavedView();
         HideEmptyStaves = false;
         ShowFirstUnsureNote();
         OnPropertyChanged(nameof(HasSong));

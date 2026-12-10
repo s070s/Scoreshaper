@@ -167,24 +167,62 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Zoom_StepsFrom50To200PercentAndStopsThere()
+    public void Zoom_StepsInTensFrom30To200PercentAndStopsThere()
     {
         using var screen = OpenScreen(Band(8));
+        Assert.Equal(1, screen.Zoom);
 
-        for (int step = 0; step < 10; step++)
+        screen.StepZoom(1);
+        Assert.Equal(1.1, screen.Zoom);
+        for (int step = 0; step < 20; step++)
         {
             screen.StepZoom(1);
         }
 
         Assert.Equal(2, screen.Zoom);
-        for (int step = 0; step < 10; step++)
+        for (int step = 0; step < 30; step++)
         {
             screen.StepZoom(-1);
         }
 
-        Assert.Equal(0.5, screen.Zoom);
-        screen.StepZoom(2);
+        Assert.Equal(0.3, screen.Zoom);
+        screen.StepZoom(7);
         Assert.Equal(1, screen.Zoom);
+        Assert.Equal(18, EditorScreen.ZoomSteps.Count);
+    }
+
+    [Fact]
+    public void FitWidth_MakesTheSheetFillTheArea_FollowsItsSize_AndAStepEndsIt()
+    {
+        using var screen = OpenScreen(Band(8));
+
+        screen.SetFitsWidth(true);
+        using var first = screen.Draw();
+        double sheetPixels = EditorSheet.WidthUnits * screen.DrawScale;
+        Assert.InRange(sheetPixels, AreaWidth - 40, AreaWidth);
+
+        screen.SetViewport(1600, AreaHeight, 1);
+        Assert.InRange(EditorSheet.WidthUnits * screen.DrawScale, 1560, 1600);
+
+        screen.StepZoom(-1);
+        Assert.False(screen.FitsWidth);
+        Assert.Equal(1.9, screen.Zoom);
+        screen.SetViewport(AreaWidth, AreaHeight, 1);
+        Assert.Equal(1.9, screen.Zoom);
+    }
+
+    [Fact]
+    public void FitWidth_KeepsTheZoomInTheOneLineLayout_AndSetZoomStaysInRange()
+    {
+        using var screen = OpenScreen(Band(8), EditorLayout.HorizontalLine);
+
+        screen.SetFitsWidth(true);
+        Assert.Equal(1, screen.Zoom);
+        screen.SetZoom(5);
+        Assert.Equal(2, screen.Zoom);
+        Assert.False(screen.FitsWidth);
+        screen.SetZoom(0.1);
+        Assert.Equal(0.3, screen.Zoom);
     }
 
     [Fact]
@@ -194,7 +232,7 @@ public class EditorScreenTests(ITestOutputHelper output)
         using var normal = screen.Draw();
         double barsPerLine = screen.Placed[0].Line.LastBar - screen.Placed[0].Line.FirstBar + 1;
 
-        screen.StepZoom(3);
+        screen.StepZoom(10);
         using var big = screen.Draw();
 
         Assert.Equal(2, screen.Zoom);

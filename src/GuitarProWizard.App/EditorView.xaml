@@ -301,6 +301,8 @@
         <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="{local:KeyText Text='Zoom out', Editor=ZoomOut}" />
         <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center" VerticalAlignment="Center" />
         <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="{local:KeyText Text='Zoom in', Editor=ZoomIn}" />
+        <ToggleButton Content="Fit width" Margin="4,0,0,0" IsChecked="{Binding FitsWidth}" IsEnabled="{Binding IsPageLayout}" AutomationProperties.Name="Fit width"
+                      ToolTip="The page fills the width of the music area and follows the window's size. Zoom in or out ends it." />
       </WrapPanel>
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->

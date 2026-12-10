@@ -16,7 +16,13 @@ public sealed record PlacedLine(EditorLine Line, double X, double Y);
 /// </summary>
 public sealed class EditorScreen : IDisposable
 {
-    public static readonly IReadOnlyList<double> ZoomSteps = [0.5, 0.75, 1, 1.25, 1.5, 2];
+    public const double SmallestZoom = 0.3;
+    public const double LargestZoom = 2;
+    private const double ZoomStep = 0.1;
+
+    /// <summary>The zoom steps of + and -: 30 % to 200 % in tens.</summary>
+    public static readonly IReadOnlyList<double> ZoomSteps =
+        [.. Enumerable.Range(0, (int)Math.Round((LargestZoom - SmallestZoom) / ZoomStep) + 1).Select(step => Math.Round(SmallestZoom + (step * ZoomStep), 2))];
 
     private const int MostLinesRedrawnAtOnce = 2;
     private const double MarginPixels = 12;
@@ -69,6 +75,9 @@ public sealed class EditorScreen : IDisposable
     public int FirstBar { get; private set; }
 
     public double Zoom { get; private set; } = 1;
+
+    /// <summary>The page layout's sheet fills the area's width: the zoom follows the area's size (30 % to 200 %). + and - end it.</summary>
+    public bool FitsWidth { get; private set; }
 
     public EditorLayout Layout { get; private set; } = EditorLayout.Page;
 
@@ -125,6 +134,7 @@ public sealed class EditorScreen : IDisposable
         WidthPixels = Math.Max(1, widthPixels);
         HeightPixels = Math.Max(1, heightPixels);
         PixelScale = pixelScale;
+        FitZoomToWidth();
         Forget();
     }
 
@@ -139,6 +149,7 @@ public sealed class EditorScreen : IDisposable
     public void SetLayout(EditorLayout layout)
     {
         Layout = layout;
+        FitZoomToWidth();
         Forget();
     }
 
@@ -154,12 +165,47 @@ public sealed class EditorScreen : IDisposable
         Forget();
     }
 
-    /// <summary>The nearest zoom step up (steps &gt; 0) or down (steps &lt; 0); stays at 50 % and 200 %.</summary>
+    /// <summary>
+    /// The zoom step that many steps up (steps &gt; 0) or down (steps &lt; 0); stays at 30 % and 200 %. From a zoom between two steps
+    /// (Fit width) the first step is the next one in that direction. Fit width ends.
+    /// </summary>
     public void StepZoom(int steps)
     {
-        int index = ZoomSteps.ToList().FindIndex(step => Math.Abs(step - Zoom) < 0.001);
+        FitsWidth = false;
+        int index = steps > 0
+            ? ZoomSteps.ToList().FindLastIndex(step => step <= Zoom + 0.001)
+            : ZoomSteps.ToList().FindIndex(step => step >= Zoom - 0.001);
         Zoom = ZoomSteps[Math.Clamp(index + steps, 0, ZoomSteps.Count - 1)];
         Forget();
+    }
+
+    /// <summary>Sets the zoom (1 = 100 %), kept between 30 % and 200 %; Fit width ends.</summary>
+    public void SetZoom(double zoom)
+    {
+        FitsWidth = false;
+        Zoom = Math.Clamp(zoom, SmallestZoom, LargestZoom);
+        Forget();
+    }
+
+    /// <summary>Fit width on or off. Off keeps the zoom it had.</summary>
+    public void SetFitsWidth(bool fits)
+    {
+        FitsWidth = fits;
+        FitZoomToWidth();
+        Forget();
+    }
+
+    /// <summary>With Fit width on in the page layout, the zoom at which the sheet fills the area's width (whole percents).</summary>
+    private void FitZoomToWidth()
+    {
+        if (!FitsWidth || Layout != EditorLayout.Page)
+        {
+            return;
+        }
+
+        double usablePixels = WidthPixels - (2 * MarginPixels * PixelScale);
+        double fitting = Math.Floor(usablePixels / (EditorSheet.WidthPixels * PixelScale) * 100) / 100;
+        Zoom = Math.Clamp(fitting, SmallestZoom, LargestZoom);
     }
 
     /// <summary>

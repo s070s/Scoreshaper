@@ -120,6 +120,7 @@ public sealed partial class EditorViewModel
         MenuSetting.PlayLineAsBar => IsBarPlayLine,
         MenuSetting.HearEnteredNotes => HearsEnteredNotes,
         MenuSetting.MuteHiddenTracks => MutesHiddenTracks,
+        MenuSetting.FitWidth => FitsWidth,
         _ => false,
     };
 
@@ -152,6 +153,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.MuteHiddenTracks:
                 MutesHiddenTracks = !MutesHiddenTracks;
+                break;
+            case MenuSetting.FitWidth:
+                FitsWidth = !FitsWidth;
                 break;
         }
     }
