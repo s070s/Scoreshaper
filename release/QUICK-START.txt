@@ -69,8 +69,8 @@ EDITOR
 the song file until you save.
 - "Open song..." (Ctrl+O), a double-click on a song in the files panel, or a song dragged onto the Editor opens it. The
   plus icon next to "Find a song" starts a "New song".
-- Type a fret (0-9) on the tab or a note letter (A-G) on the staff; Tab switches between the two. The length buttons,
-  "Dot", "Triplet", "Tie" and "Rest" set the rhythm.
+- Type a fret (0-9) on the tab or a note letter (A-G) on the staff; Tab switches between the two. The length buttons
+  (on a note or a rest), "Dot", "Triplet", "Tie" and "Rest" set the rhythm.
 - Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
   ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
 - "Fretboard" (Ctrl+9) and "Percussion" (Ctrl+0) show panes under the music: click a fret, a key or a drum button to put
