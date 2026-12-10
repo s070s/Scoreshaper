@@ -42,6 +42,18 @@ public sealed class ScoreWritersTests : IDisposable
     }
 
     [Fact]
+    public void EveryTrack_TheTempoTrackToo_EndsWithItsEndMarker()
+    {
+        // Windows' own MIDI player (the Play buttons) refuses a file with a track that has no end marker.
+        var strict = new ReadingSettings { MissedEndOfTrackPolicy = MissedEndOfTrackPolicy.Abort, EndOfTrackStoringPolicy = EndOfTrackStoringPolicy.Store };
+
+        var chunks = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(NewScore())), strict).GetTrackChunks().ToList();
+
+        Assert.Equal(2, chunks.Count);
+        Assert.All(chunks, chunk => Assert.IsType<EndOfTrackEvent>(chunk.Events.Last()));
+    }
+
+    [Fact]
     public void Velocity_IsWrittenExactly_AndOtherNotesKeepTheirs()
     {
         var plain = NotesOf(MidiWriter.ToBytes(NewScore()));

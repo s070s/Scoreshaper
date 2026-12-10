@@ -3,7 +3,8 @@ namespace GuitarProWizard.Core.Export;
 /// <summary>
 /// alphaTab ends each MIDI track at the end of its last bar, but still writes the note-offs of notes that ring on past
 /// it (let ring, long notes) after that end marker. Strict players refuse such a file and lenient ones lose those
-/// note-offs, so the notes would hang. The end marker is moved after the track's last event.
+/// note-offs, so the notes would hang. The end marker is moved after the track's last event. A track with no end marker
+/// at all (the tempo track ScoreShaper adds) gets one: Windows' own MIDI player refuses a file with such a track.
 /// </summary>
 public static class MidiTrackEndFixer
 {
@@ -38,16 +39,19 @@ public static class MidiTrackEndFixer
     {
         int position = 0;
         int status = 0;
+        bool endsWithMarker = false;
         while (position < content.Length)
         {
             int eventStart = position;
             (long delta, position) = ReadVariableLength(content, position);
             if (position >= content.Length)
             {
-                break;
+                // A time with no event after it: the end marker goes in its place, at that time.
+                return EndAt(content[..eventStart], delta);
             }
 
             byte first = content[position];
+            endsWithMarker = false;
             if (first == MetaEvent && position + 1 < content.Length)
             {
                 byte type = content[position + 1];
@@ -59,6 +63,7 @@ public static class MidiTrackEndFixer
                     return MoveToEnd(content, eventStart, delta, position);
                 }
 
+                endsWithMarker = type == EndOfTrack;
                 continue;
             }
 
@@ -80,7 +85,17 @@ public static class MidiTrackEndFixer
             position += kind is 0xC0 or 0xD0 ? 1 : 2;
         }
 
-        return content;
+        return endsWithMarker ? content : EndAt(content, 0);
+    }
+
+    /// <summary>The events, then the end marker after the given time.</summary>
+    private static byte[] EndAt(byte[] events, long delta)
+    {
+        using var output = new MemoryStream();
+        output.Write(events);
+        WriteVariableLength(output, delta);
+        output.Write(EndOfTrackEvent, 1, EndOfTrackEvent.Length - 1);
+        return output.ToArray();
     }
 
     /// <summary>Drops the early end marker (its time moves to the next event) and ends the track after its last event.</summary>
