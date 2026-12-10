@@ -63,6 +63,16 @@ public static class BendTool
         set => store = value;
     }
 
+    /// <summary>The saved presets for the dialog's buttons: Load puts a preset's settings in the rows, Save keeps the rows' settings.</summary>
+    public static ISavedToolItems Saved { get; } = new SavedToolItems(
+        "preset",
+        () => Store.Names,
+        [ActionKey, NameKey, NewNameKey],
+        (name, values) => Store.Find(name) is { } preset ? (WithSettings(values, preset), "") : (values, $"There is no saved preset called {name.Trim()}."),
+        (name, values) => Typed(values) is var typed && typed.Problem() is { Length: > 0 } problem ? problem : Store.Save(name, typed),
+        (name, newName) => Store.Rename(name, newName),
+        name => Store.Delete(name));
+
     /// <summary>The settings of the Bend and Vibrato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
@@ -154,6 +164,20 @@ public static class BendTool
         string problem = settings.Problem();
         return problem.Length == 0 ? (settings, "") : (null, problem);
     }
+
+    /// <summary>The dialog values with a saved preset's settings in their rows.</summary>
+    private static ToolValues WithSettings(ToolValues values, BendSettings preset) => values
+        .With(DirectionKey, Array.Find(Directions, entry => entry.Direction == preset.Direction).Words ?? Directions[0].Words)
+        .With(RangeKey, Text(preset.RangeSemitones))
+        .With(DepthKey, Text(preset.DepthCents))
+        .With(ShapeKey, Array.Find(Shapes, entry => entry.Shape == preset.Shape).Words ?? Shapes[0].Words)
+        .With(CycleKey, Array.Find(Cycles, entry => entry.Ticks == preset.CycleTicks).Words ?? Cycles[2].Words)
+        .With(RepeatsKey, Text(preset.Repeats))
+        .With(DelayKey, Text(preset.DelayPercent))
+        .With(AttackKey, Text(preset.AttackPercent))
+        .With(ReleaseKey, Text(preset.ReleasePercent));
+
+    private static string Text(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static BendSettings Typed(ToolValues values) => new(
         Array.Find(Directions, entry => entry.Words == values.Text(DirectionKey)).Direction,

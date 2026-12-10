@@ -29,6 +29,16 @@ public static class PitchRemapTool
         set => store = value;
     }
 
+    /// <summary>The saved tables for the dialog's buttons: Load puts a table's rules in the Rules row, Save keeps the typed rules.</summary>
+    public static ISavedToolItems Saved { get; } = new SavedToolItems(
+        "table",
+        () => Store.Names,
+        [ActionKey, NameKey, NewNameKey],
+        (name, values) => Store.Find(name) is { } rules ? (values.With(RulesKey, rules), "") : (values, $"There is no saved table called {name.Trim()}."),
+        (name, values) => PitchRemap.TryParse(values.Text(RulesKey), out var table, out string error) ? Store.Save(name, table.Text) : error,
+        (name, newName) => Store.Rename(name, newName),
+        name => Store.Delete(name));
+
     /// <summary>The settings of the Remap Pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [

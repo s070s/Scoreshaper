@@ -27,6 +27,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>One plain sentence that tells what OK would do with these settings ("12 notes, 2 semitones up"); shown under the settings and updated as they change. Null shows none.</summary>
     public Func<EditorScreen, ToolValues, string>? Preview { get; init; }
 
+    /// <summary>The tool's saved items, for the dialog's Load, Save, Rename and Delete buttons (null: none).</summary>
+    public ISavedToolItems? SavedItems { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

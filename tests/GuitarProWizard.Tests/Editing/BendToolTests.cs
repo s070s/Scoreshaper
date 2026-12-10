@@ -85,6 +85,32 @@ public class BendToolTests
     }
 
     [Fact]
+    public void SavedPresets_LoadPutsEverySettingOfThePresetInTheRows_AndDeleteRemovesIt()
+    {
+        using var folder = new TempFolder("bendsaved");
+        var oldStore = BendTool.Store;
+        BendTool.Store = new BendPresetStore(folder.Path);
+        try
+        {
+            var saved = Tool().SavedItems!;
+            var defaults = ToolValues.Defaults(Tool().Fields);
+            var dive = defaults.With("direction", "Down").With("depth", "150").With("shape", "Saw").With("cycle", "Eighth note").With("repeats", "3");
+
+            Assert.Equal("", saved.Save("Dive", dive));
+            var (loaded, problem) = saved.Load("Dive", defaults);
+
+            Assert.Equal("", problem);
+            Assert.All(Tool().Fields.Where(field => !saved.ReplacedKeys.Contains(field.Key)), field => Assert.Equal(dive.Text(field.Key), loaded.Text(field.Key)));
+            Assert.Equal("", saved.Delete("dive"));
+            Assert.Empty(BendTool.Store.Names);
+        }
+        finally
+        {
+            BendTool.Store = oldStore;
+        }
+    }
+
+    [Fact]
     public void Tool_IsInThePitchBendMenusWithCtrlShiftF7_OkRunsAndCancelChangesNothing()
     {
         using var folder = new TempFolder("bendmenu");

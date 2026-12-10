@@ -137,6 +137,7 @@ public static class EditorTools
             PitchRemapTool.Run)
         {
             Fields = PitchRemapTool.Fields,
+            SavedItems = PitchRemapTool.Saved,
             Preview = PitchRemapTool.Preview,
         })
         // Transpose Diatonically: the selected notes move by scale steps (two steps are a third) in the song key or a chosen scale; a note outside the scale first moves up or down to a scale note; a beat with no playable place is skipped and named in the message. One undo step.
@@ -322,6 +323,7 @@ public static class EditorTools
         {
             Fields = BendTool.Fields,
             Preview = BendTool.Preview,
+            SavedItems = BendTool.Saved,
         })
         // Pitch Bend Ramp: a bend amount in cents over the selected notes by their time, from a start to an end value, straight or curved, blended with the bends the notes have now by an influence percent (0 = unchanged, 100 = the pure ramp; a note with a curve keeps its shape scaled to the new amount, a note without gets a bend that holds from the middle of the note); exact in MIDI, rounded to bend or vibrato with one warning in Guitar Pro. One undo step.
         .Register(new EditorTool("bend-ramp", "Pitch Bend Ramp", BendTool.Group,

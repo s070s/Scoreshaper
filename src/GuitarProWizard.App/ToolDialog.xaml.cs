@@ -30,16 +30,21 @@ public partial class ToolDialog : Window
     private readonly ToolRequest request;
     private readonly List<Row> rows = [];
     private readonly DispatcherTimer trialTimer = new() { Interval = TrialWait };
+    private bool isBuilt;
 
     public ToolDialog(ToolRequest request)
     {
         this.request = request;
         InitializeComponent();
         Title = request.Tool.Label;
-        foreach (var field in request.Tool.Fields)
+        var replaced = request.Tool.SavedItems?.ReplacedKeys ?? [];
+        foreach (var field in request.Tool.Fields.Where(field => !replaced.Contains(field.Key)))
         {
             rows.Add(AddRow(field, request.Values.Text(field.Key)));
         }
+
+        AddSavedRow();
+        isBuilt = true;
 
         trialTimer.Tick += (sender, eventArgs) => ShowChange();
         bool hasTrial = request.Trial is not null;
@@ -68,7 +73,7 @@ public partial class ToolDialog : Window
     }
 
     /// <summary>One setting on screen: what comes and goes with its visibility, the control that takes the keyboard, and how its text is read.</summary>
-    private sealed record Row(ToolField Field, FrameworkElement Shown, Control Focus, Func<string> Read);
+    private sealed record Row(ToolField Field, FrameworkElement Shown, Control Focus, Func<string> Read, Action<string> Write);
 
     private Row AddRow(ToolField field, string text)
     {
@@ -77,10 +82,10 @@ public partial class ToolDialog : Window
             var toggle = MakeToggle(field, text);
             toggle.Margin = new Thickness(0, 6, 0, 0);
             FieldRows.Children.Add(toggle);
-            return new Row(field, toggle, toggle, () => ToolField.ToggleText(toggle.IsChecked == true));
+            return new Row(field, toggle, toggle, () => ToolField.ToggleText(toggle.IsChecked == true), text => toggle.IsChecked = text == ToolField.ToggleText(true));
         }
 
-        var (element, focus, read) = field.Kind switch
+        var (element, focus, read, write) = field.Kind switch
         {
             ToolFieldKind.Choice => MakeChoice(field, text),
             ToolFieldKind.Number => MakeNumber(field, text),
@@ -93,7 +98,7 @@ public partial class ToolDialog : Window
         row.Children.Add(new TextBlock { Text = field.Label, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(seedBox) : element);
         FieldRows.Children.Add(row);
-        return new Row(field, row, focus, read);
+        return new Row(field, row, focus, read, write);
     }
 
     /// <summary>The seed box with a Roll button beside it: Roll puts a new random seed in the box, so OK runs the tool on a new roll of the dice.</summary>
@@ -109,15 +114,15 @@ public partial class ToolDialog : Window
         return panel;
     }
 
-    private (FrameworkElement, Control, Func<string>) MakeText(string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeText(string text)
     {
         var box = new TextBox { Text = text };
         box.TextChanged += (sender, eventArgs) => OnChanged();
-        return (box, box, () => box.Text.Trim());
+        return (box, box, () => box.Text.Trim(), text => box.Text = text);
     }
 
     /// <summary>A number box with - and + beside it; the buttons step by one inside the field's range.</summary>
-    private (FrameworkElement, Control, Func<string>) MakeNumber(ToolField field, string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeNumber(ToolField field, string text)
     {
         var box = new TextBox { Text = text };
         box.TextChanged += (sender, eventArgs) => OnChanged();
@@ -132,7 +137,7 @@ public partial class ToolDialog : Window
         }
 
         panel.Children.Add(box);
-        return (panel, box, () => box.Text.Trim());
+        return (panel, box, () => box.Text.Trim(), text => box.Text = text);
     }
 
     private static int Step(string text, int step, ToolField field)
@@ -141,15 +146,15 @@ public partial class ToolDialog : Window
         return Math.Clamp(now + step, field.Min, field.Max);
     }
 
-    private (FrameworkElement, Control, Func<string>) MakeChoice(ToolField field, string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeChoice(ToolField field, string text)
     {
         var box = new ComboBox { ItemsSource = field.CurrentChoices(), SelectedItem = text };
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
-        return (box, box, () => box.SelectedItem as string ?? "");
+        return (box, box, () => box.SelectedItem as string ?? "", text => box.SelectedItem = text);
     }
 
     /// <summary>A note and its octave as two drop-downs (C4 is middle C); kept as the note's name, such as C#4.</summary>
-    private (FrameworkElement, Control, Func<string>) MakePitch(ToolField field, string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakePitch(ToolField field, string text)
     {
         int pitch = NoteNames.TryParse(text, out int parsed) ? parsed : FallbackPitch;
         int pitchClass = ((pitch % PitchClassNames.Length) + PitchClassNames.Length) % PitchClassNames.Length;
@@ -161,16 +166,25 @@ public partial class ToolDialog : Window
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         panel.Children.Add(names);
         panel.Children.Add(octaves);
-        return (panel, names, () => $"{names.SelectedItem}{octaves.SelectedItem}");
+        return (panel, names, () => $"{names.SelectedItem}{octaves.SelectedItem}", text =>
+        {
+            if (NoteNames.TryParse(text, out int written))
+            {
+                string name = NoteNames.ToName(written);
+                names.SelectedIndex = ((written % PitchClassNames.Length) + PitchClassNames.Length) % PitchClassNames.Length;
+                octaves.SelectedItem = name[PitchClassNames[names.SelectedIndex].Length..];
+            }
+        }
+        );
     }
 
     /// <summary>The saved names in a drop-down where a new name can be typed (to save under it).</summary>
-    private (FrameworkElement, Control, Func<string>) MakeSavedName(ToolField field, string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeSavedName(ToolField field, string text)
     {
         var box = new ComboBox { ItemsSource = field.CurrentChoices(), IsEditable = true, Text = text };
         box.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((sender, eventArgs) => OnChanged()));
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
-        return (box, box, () => box.Text.Trim());
+        return (box, box, () => box.Text.Trim(), text => box.Text = text);
     }
 
     private CheckBox MakeToggle(ToolField field, string text)
@@ -180,12 +194,22 @@ public partial class ToolDialog : Window
         return box;
     }
 
-    private ToolValues ReadValues() => new(rows.ToDictionary(row => row.Field.Key, row => row.Read()));
+    /// <summary>The settings as chosen now; the rows the saved-item buttons replace keep their defaults.</summary>
+    private ToolValues ReadValues()
+    {
+        var texts = request.Tool.Fields.ToDictionary(field => field.Key, field => field.Default);
+        foreach (var row in rows)
+        {
+            texts[row.Field.Key] = row.Read();
+        }
+
+        return new ToolValues(texts);
+    }
 
     /// <summary>A setting changed: rows come and go with the settings, and the preview sentence follows (none while a setting does not suit its field).</summary>
     private void OnChanged()
     {
-        if (rows.Count < request.Tool.Fields.Count)
+        if (!isBuilt)
         {
             return;
         }

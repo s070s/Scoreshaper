@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: saved remap tables and bend presets have Load, Save, Rename and Delete buttons in the tool dialog; tables and
+  presets can now be deleted.
 - Added: a tool dialog shows its change in the music while it is open; Cancel puts the music back. Numbers have - and +
   buttons, notes are picked as a note and an octave, and OK and Cancel stay in view on small screens.
 - Changed: tools that move notes in time name the bar of a tuplet, grace note or tie they cannot move and say how to go

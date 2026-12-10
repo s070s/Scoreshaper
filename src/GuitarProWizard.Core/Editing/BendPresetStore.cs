@@ -95,6 +95,19 @@ public sealed class BendPresetStore
         }
     }
 
+    /// <summary>Removes the saved preset. "" or the sentence that says why not.</summary>
+    public string Delete(string name)
+    {
+        if (Find(name) is null)
+        {
+            return $"There is no saved preset called {name.Trim()}.";
+        }
+
+        presets.Remove(name.Trim());
+        Write();
+        return "";
+    }
+
     private void Write()
     {
         try

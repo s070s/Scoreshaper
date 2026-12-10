@@ -510,8 +510,8 @@ then 4, 8 ... up to 2048). Add the values of the notes you want. The starting nu
   goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
 - **Remap Pitches**: **Rules**, separated by commas. `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
   major third up from the note before into a perfect fourth (intervals `m2` to `P8`; for a chord the lowest notes are compared).
-  Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** (**Use the rules**, **Load the saved table**,
-  **Save the rules as the table**, **Rename the table**) with **Table name** and **New name (to rename)** keep a table for next time. A note that lands on a note of the
+  Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** keeps a table for next time: pick or type a name, then
+  **Load** (puts its rules in **Rules**), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. A note that lands on a note of the
   same pitch goes to another string, or to voice 2.
 - **Transpose Diatonically**: **Scale steps (negative = down)**, **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E.
@@ -593,8 +593,8 @@ These tools turn a melody round. A chord moves as one unit.
 - **Bend and Vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Bend range (semitones)** (the range your sound
   expects, 2 is usual), **Depth (cents, 100 = a semitone)**, **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
   **Envelope attack** and **release**), **Cycle length** (**Whole note** to **Thirty-second note**), **Repeats (0 = to the end of the note)** and
-  **Delay (percent of the note)**. **Presets** keeps the settings under a **Preset name**: **Use the settings**, **Load the
-  saved preset**, **Load the preset, with this depth**, **Save the settings as the preset** or **Rename the preset** (with **New name (to rename)**). A deep bend with a slow cycle is a bend; a small one with a fast cycle is vibrato.
+  **Delay (percent of the note)**. **Saved presets** keeps the settings under a name: **Load** puts a preset's settings in the
+  rows (change the depth after it if you like), **Save**, **Rename…** and **Delete** act at once, before OK. A deep bend with a slow cycle is a bend; a small one with a fast cycle is vibrato.
 - **Pitch Bend Ramp**: **Start bend (cents)**, **End bend (cents)**, **Curve** (**Straight**, **Slow start**, **Fast start**) and **Influence
   percent** (0 leaves the notes as they are, 100 is the pure ramp, between blends). A note that already bends keeps its shape at the new amount.
 

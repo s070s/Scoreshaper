@@ -25,6 +25,26 @@ public sealed class PitchRemapToolTests : IDisposable
     private static ToolValues Values(string rules) => ToolValues.Defaults(Tool().Fields).With("rules", rules);
 
     [Fact]
+    public void SavedTables_TheButtonsSaveLoadRenameAndDelete_AndTheOldActionRowsAreReplaced()
+    {
+        var saved = Tool().SavedItems!;
+
+        Assert.Equal(["tableAction", "tableName", "newName"], saved.ReplacedKeys);
+        Assert.Equal("", saved.Save("Drop D", Values("E>D")));
+        Assert.NotEqual("", saved.Save("Bad", Values("X>D")));
+        Assert.DoesNotContain("Bad", saved.Names);
+        var (loaded, problem) = saved.Load("drop d", Values("D>G"));
+        Assert.Equal("", problem);
+        Assert.Equal("E>D", loaded.Text("rules"));
+        Assert.Equal("", saved.Rename("Drop D", "Low"));
+        Assert.Equal(["Low"], saved.Names);
+        Assert.Equal("", saved.Delete("Low"));
+        Assert.Empty(saved.Names);
+        Assert.Equal("There is no saved table called Low.", saved.Delete("Low"));
+        Assert.Equal("There is no saved table called Low.", saved.Load("Low", Values("D>G")).Problem);
+    }
+
+    [Fact]
     public void Dialog_EveryDefaultIsGood_AndABadRuleSaysWhy()
     {
         Assert.All(PitchRemapTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));

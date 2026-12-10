@@ -88,6 +88,19 @@ public sealed class RemapTableStore
         }
     }
 
+    /// <summary>Removes the saved table. "" or the sentence that says why not.</summary>
+    public string Delete(string name)
+    {
+        if (Find(name) is null)
+        {
+            return $"There is no saved table called {name.Trim()}.";
+        }
+
+        tables.Remove(name.Trim());
+        Write();
+        return "";
+    }
+
     private void Write()
     {
         try
