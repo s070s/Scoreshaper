@@ -322,10 +322,18 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **-** and **+**
-  make it shorter or longer. For example, **1** on the first of eight eighth rests makes one whole rest. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
-  that is only needed in part is cut short); it is refused only when a note is in the way. **•** makes it dotted, **3**
-  makes a triplet, **⁀** ties it to the note before (the note takes that note's string and fret; on a chord, only the note
-  on the cursor's string is tied) and **Rest** puts a rest there. The button of the note under the cursor is lit.
+  make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
+  that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
+  to the next empty bar, and a note that no longer fits its bar is tied over the bar line. Several selected rests in a row
+  are divided again: four quarter rests made **1/8** are eight eighth rests. A tied note is untied first, in the same undo
+  step. **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
+  takes that note's string and fret; on a chord, only the note on the cursor's string is tied) and **Rest** puts a rest
+  there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
+  length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
+  one note. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
+  the Bar menu clears a bar. The button of the note under the cursor is lit.
+- **Delete** and **Backspace** take out the selected single notes of a chord, turn whole beats into rests, and take a
+  rest's time out of its bar (the later notes of the bar move earlier and a rest fills the end).
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
@@ -817,6 +825,14 @@ program uses.
 | `.` | Dot |
 | `T` | Triplet |
 | `L` | Tie |
+| `S` | Split the note into two of half the length |
+| `J` | Join the notes in a row into one |
+| `H` | Halve the length of every selected note |
+| `Shift+H` | Double the length of every selected note |
+| `Shift+.` | Double dot |
+| `Shift+5` | Quintuplet: five in the time of four |
+| `Shift+6` | Sextuplet: six in the time of four |
+| `Shift+7` | Septuplet: seven in the time of four |
 | `Insert` | Insert mode on or off |
 | `Ctrl+Shift+3` | Write the note with a sharp |
 | `Ctrl+Shift+B` | Write the note with a flat |
@@ -889,6 +905,7 @@ program uses.
 | `Ctrl+B` | Select the bar |
 | `Ctrl+Insert` | Insert a bar before this one |
 | `Ctrl+Delete` | Delete the bar |
+| `Shift+Delete` | Clear the bar: one whole-bar rest |
 | `Ctrl+E` | First ending on the bar, or take it off |
 | `Ctrl+M` | Time signature of the bar |
 | `Ctrl+K` | Key of the bar |

@@ -15,6 +15,8 @@ public sealed class EditorToolbar(EditorScreen screen)
 {
     private const int FirstTupletNotes = 3;
     private const int FirstTupletInTimeOf = 2;
+    private const int LongTupletInTimeOf = 4;
+    private const int JoinedWithoutSelection = 2;
 
     private const string NoNote = "Place the cursor on a note or rest first.";
 
@@ -69,6 +71,26 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
 
+    public bool HasDoubleDot => Current?.Dots > 1;
+
+    public EditResult ToggleDoubleDot() => OnTargets(targets => new DotCommand(targets, HasDoubleDot ? 0 : 2));
+
+    /// <summary>Each selected note (or the cursor's) becomes two of half its length with the same pitches.</summary>
+    public EditResult Split() => OnTargets(targets => new SplitCommand(targets));
+
+    /// <summary>The selected notes in a row become one; with nothing selected, the cursor's note and the next one.</summary>
+    public EditResult Join() => OnTargets(targets => new JoinCommand(GroupOf(JoinedWithoutSelection, targets)));
+
+    /// <summary>Every selected length halved or doubled; a longer note pushes the music after it on.</summary>
+    public EditResult ScaleLengths(bool longer) => OnTargets(targets => new ScaleLengthsCommand(targets, longer));
+
+    /// <summary>A toggle: the beats from the cursor (or the selection) become a tuplet of <paramref name="notes"/> in the time of four, or stop being one.</summary>
+    public EditResult Tuplet(int notes) =>
+        OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOf(notes, targets), notes, LongTupletInTimeOf));
+
+    /// <summary>The bars of the selection (or the cursor's bar) become whole-bar rests.</summary>
+    public EditResult ClearBar() => OnTargets(targets => new ClearBarsCommand(targets));
+
     /// <summary>A toggle: ties the beat to the note before (the note takes its string and fret), or takes the tie off. On a chord with nothing selected only the cursor's note is tied.</summary>
     public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets, CursorChordString()));
 
@@ -90,7 +112,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return NewTriplet();
         }
 
-        return OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOfThree(targets), FirstTupletNotes, FirstTupletInTimeOf));
+        return OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOf(FirstTupletNotes, targets), FirstTupletNotes, FirstTupletInTimeOf));
     }
 
     /// <summary>With a selection every selected beat becomes a rest of its own length; else a rest of the current length goes in at the cursor.</summary>
@@ -182,14 +204,15 @@ public sealed class EditorToolbar(EditorScreen screen)
         return selected.Count > 0 || screen.Cursor.Position is null ? selected : [screen.Cursor.Position];
     }
 
-    private List<BeatPosition> GroupOfThree(List<BeatPosition> targets)
+    /// <summary>The selection, or with nothing selected the cursor's beat and the beats after it, <paramref name="count"/> in all.</summary>
+    private List<BeatPosition> GroupOf(int count, List<BeatPosition> targets)
     {
         if (!screen.Selection.IsEmpty)
         {
             return targets;
         }
 
-        return Enumerable.Range(0, FirstTupletNotes).Select(offset => targets[0] with { Beat = targets[0].Beat + offset })
+        return Enumerable.Range(0, count).Select(offset => targets[0] with { Beat = targets[0].Beat + offset })
             .Where(position => Selection.Find(screen.Score, position) is not null).ToList();
     }
 

@@ -113,10 +113,10 @@ public class EditorMenuTests
         var items = menu.Items(MenuTarget.Note);
 
         Assert.Equal(
-            ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Insert mode", "Accidental", "Bar", "Track"],
+            ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
-        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Ending", "Time signature...", "Key signature...", "Tempo...", "Repeat..."], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Clear bar", "Ending", "Time signature...", "Key signature...", "Tempo...", "Repeat..."], Find(items, "Bar").Children!.Select(item => item.Label));
         Assert.Contains("Rename track...", Find(items, "Track").Children!.Select(item => item.Label));
         Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);

@@ -77,7 +77,7 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.Dot, EditorKeys.Find("OemPeriod", false, false)?.Action);
         Assert.Equal(EditorAction.OctaveUp, EditorKeys.Find("Up", true, false)?.Action);
         Assert.Null(EditorKeys.Find("Left", true, false));
-        Assert.Null(EditorKeys.Find("H", false, false));
+        Assert.Null(EditorKeys.Find("U", false, false));
     }
 
     [Fact]
@@ -299,6 +299,34 @@ public class EditorKeysTests
         Assert.Equal(3, (int)BeatAt(screen, 1, 0).TupletNumerator);
         Press(keys, "T");
         Assert.False(BeatAt(screen, 1, 0).HasTuplet);
+    }
+
+    [Fact]
+    public void LengthActions_SplitJoinHalveDoubleDoubleDotAndClearBar_WorkFromTheKeyboard()
+    {
+        var (screen, keys) = Open();
+        var lengths = () => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => (beat.Duration, (int)beat.Dots)).ToList();
+
+        Assert.True(Press(keys, "S").Success);
+        Assert.Equal([(Duration.Eighth, 0), (Duration.Eighth, 0), (Duration.Quarter, 0), (Duration.Quarter, 0)], lengths());
+
+        Assert.True(Press(keys, "J").Success);
+        Assert.Equal([(Duration.Quarter, 0), (Duration.Quarter, 0), (Duration.Quarter, 0)], lengths());
+
+        Assert.True(Press(keys, "H").Success);
+        Assert.Equal((Duration.Eighth, 0), lengths()[0]);
+        Assert.True(Press(keys, "H", shift: true).Success);
+        Assert.Equal([(Duration.Quarter, 0), (Duration.Quarter, 0), (Duration.Quarter, 0)], lengths());
+
+        Assert.True(Press(keys, "OemPeriod", shift: true).Success);
+        Assert.Equal((Duration.Quarter, 2), lengths()[0]);
+        Assert.True(Press(keys, "OemPeriod", shift: true).Success);
+        Assert.Equal((Duration.Quarter, 0), lengths()[0]);
+
+        Assert.True(Press(keys, "Delete", shift: true).Success);
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => Assert.Empty(beat.Notes));
+        Assert.Equal(EditorAction.Quintuplet, EditorKeys.Find("D5", false, true)!.Action);
+        Assert.Equal(EditorAction.Septuplet, EditorKeys.Find("D7", false, true)!.Action);
     }
 
     [Fact]

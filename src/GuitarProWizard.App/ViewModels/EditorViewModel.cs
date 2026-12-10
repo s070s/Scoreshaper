@@ -72,8 +72,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         MarkChoices =
         [
             new ToolbarChoice("•", "Dot", EditorKeys.WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
+            new ToolbarChoice("••", "Double dot", EditorKeys.WithKey("Double dotted: one and three quarter times as long", EditorAction.DoubleDot), () => toolbar?.HasDoubleDot == true, () => Run(current => current.ToggleDoubleDot())),
             new ToolbarChoice("3", "Triplet", EditorKeys.WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
             new ToolbarChoice("⁀", "Tie", EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
+            new ToolbarChoice("Split", "Split note", EditorKeys.WithKey("Split the note into two of half the length", EditorAction.SplitNote), () => false, () => Run(current => current.Split())),
+            new ToolbarChoice("Join", "Join notes", EditorKeys.WithKey("Join the selected notes into one", EditorAction.JoinNotes), () => false, () => Run(current => current.Join())),
             new ToolbarChoice("Rest", "Rest", EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
             new ToolbarChoice("Insert", "Insert mode", EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];

@@ -105,6 +105,17 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         Key(EditorAction.Tie, toolbar.Tie, toolbar.IsTied ? "Untie" : null),
         Key(EditorAction.Dot, toolbar.ToggleDot, toolbar.HasDot ? "Remove dot" : null),
         Key(EditorAction.Triplet, toolbar.Triplet, toolbar.IsTuplet ? "Remove triplet" : null),
+        new("Lengths", Children:
+        [
+            Key(EditorAction.SplitNote),
+            Key(EditorAction.JoinNotes),
+            Key(EditorAction.HalveLengths),
+            Key(EditorAction.DoubleLengths),
+            Key(EditorAction.DoubleDot, label: toolbar.HasDoubleDot ? "Remove double dot" : null),
+            Key(EditorAction.Quintuplet),
+            Key(EditorAction.Sextuplet),
+            Key(EditorAction.Septuplet),
+        ]),
         Key(EditorAction.InsertMode),
         new("Accidental", Children:
         [
@@ -153,6 +164,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
             Key(EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
             Key(EditorAction.DeleteBar, () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
+            Key(EditorAction.ClearBar),
             EndingItem(bar),
             Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
             Key(EditorAction.KeySignature, opens: PanelField.Key),
