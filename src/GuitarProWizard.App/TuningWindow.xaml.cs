@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.App.Sound;
@@ -149,7 +148,7 @@ public partial class TuningWindow : Window, IDisposable
         DialogResult = true;
     }
 
-    /// <summary>Plays the string as one note through Windows' own player, from a temporary MIDI that is deleted when the sound ends.</summary>
+    /// <summary>Plays the string as one note through Windows' MIDI output, at once.</summary>
     private void Hear(int index)
     {
         if (!Commit(index))
@@ -164,18 +163,6 @@ public partial class TuningWindow : Window, IDisposable
             return;
         }
 
-        string folder = Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName, Guid.NewGuid().ToString("N"));
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, "string.mid");
-            File.WriteAllBytes(path, bytes);
-            player.Stop();
-            player.Play(new PlayableMidi(path, folder), TimeSpan.Zero);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            ProblemText.Text = $"This string cannot be played: {error.Message}";
-        }
+        player.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
     }
 }

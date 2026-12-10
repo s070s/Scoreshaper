@@ -13,12 +13,12 @@ namespace GuitarProWizard.Core.Editing;
 public sealed record PlayPosition(int Bar, int Beat);
 
 /// <summary>
-/// The edited song as playable MIDI, and the map between cursor positions and MIDI time, so the cursor can follow
-/// playback and playback can start at the cursor. The MIDI is made with the same writer as every export, in the play
-/// temp folder, and made again only after <see cref="MarkChanged"/>. A bar that repeats is played more than once, so a
-/// position has one start tick per time it is played. Only the sound output stays in the app's player.
+/// The edited song as a timeline of sound, and the map between cursor positions and song time, so the cursor can follow
+/// playback and playback can start at the cursor. The MIDI is made in memory with the same writer as every export, and
+/// made again only after <see cref="MarkChanged"/>. A bar that repeats is played more than once, so a position has one
+/// start tick per time it is played. Only the sound output stays in the app's player.
 /// </summary>
-public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisposable
+public sealed class EditorPlayback(Score score)
 {
     private const int PercussionChannel = 9;
     private const int MaxKey = 127;
@@ -26,64 +26,40 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
 
-    private PlayableMidi? playable;
-    private IReadOnlyList<int> mutedTracks = [];
+    private SoundTimeline? timeline;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
 
-    /// <summary>Forget the made MIDI: the next <see cref="TryPrepare"/> writes the song again.</summary>
+    /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again.</summary>
     public void MarkChanged()
     {
-        Dispose();
+        timeline = null;
+        clock = null;
         playedBars = [];
     }
 
-    /// <summary>The tracks (by index) that are silent in the MIDI made next; a change drops the made MIDI. Times stay the same: the notes are only made silent.</summary>
-    public void SetMutedTracks(IReadOnlyList<int> tracks)
+    /// <summary>Makes the song's sound unless it is still there from before. Problem is a short plain sentence when it cannot be played.</summary>
+    public bool TryPrepare(out SoundTimeline? sound, out string problem)
     {
-        if (tracks.Order().SequenceEqual(mutedTracks.Order()))
-        {
-            return;
-        }
-
-        mutedTracks = tracks;
-        Dispose();
-    }
-
-    public void Dispose()
-    {
-        playable?.Dispose();
-        playable = null;
-        clock = null;
-    }
-
-    /// <summary>Writes the song to a temporary MIDI unless it is still there from before. Problem is a short plain sentence when it cannot be played.</summary>
-    public bool TryPrepare(out PlayableMidi? midi, out string problem)
-    {
-        midi = playable;
+        sound = timeline;
         problem = "";
-        if (playable != null)
+        if (timeline != null)
         {
             return true;
         }
 
-        string folder = Path.Combine(tempRoot ?? Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName), Guid.NewGuid().ToString("N"));
         try
         {
-            byte[] bytes = Silenced(MidiWriter.ToBytes(score, out var played));
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, "edited" + MidiWriter.Extension);
-            File.WriteAllBytes(path, bytes);
+            byte[] bytes = MidiWriter.ToBytes(score, out var played);
             clock = new TempoClock(MidiFileReader.Read(bytes));
             playedBars = played;
-            playable = new PlayableMidi(path, folder);
-            midi = playable;
+            timeline = SoundTimeline.From(bytes);
+            sound = timeline;
             return true;
         }
         catch (Exception error)
         {
             // Any reader or writer failure means this song cannot be played now; the editor shows the sentence, never a crash.
-            new PlayableMidi("", folder).Dispose();
             problem = $"This song cannot be played: {error.Message}";
             return false;
         }
@@ -153,48 +129,6 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
         return stream.ToArray();
     }
 
-    /// <summary>Writes a preview MIDI to its own temporary folder; the player that plays it deletes it when it stops. Can throw IOException or UnauthorizedAccessException.</summary>
-    public static PlayableMidi WritePreview(byte[] bytes)
-    {
-        string folder = Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName, Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, "preview" + MidiWriter.Extension);
-        File.WriteAllBytes(path, bytes);
-        return new PlayableMidi(path, folder);
-    }
-
-    // A note that starts with velocity 0 makes no sound, and no time in the file changes.
-    private byte[] Silenced(byte[] bytes)
-    {
-        if (mutedTracks.Count == 0)
-        {
-            return bytes;
-        }
-
-        var channels = mutedTracks.Where(index => index >= 0 && index < score.Tracks.Count).SelectMany(ChannelsOf).ToHashSet();
-        using var input = new MemoryStream(bytes);
-        var file = DryWetFile.Read(input);
-        var starts = file.GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<Melanchall.DryWetMidi.Core.NoteOnEvent>();
-        foreach (var start in starts.Where(note => channels.Contains(note.Channel)))
-        {
-            start.Velocity = (SevenBitNumber)0;
-        }
-
-        using var output = new MemoryStream();
-        file.Write(output);
-        return output.ToArray();
-    }
-
-    private IEnumerable<int> ChannelsOf(int trackIndex)
-    {
-        var track = score.Tracks[trackIndex];
-        yield return (int)track.PlaybackInfo.PrimaryChannel;
-        yield return (int)track.PlaybackInfo.SecondaryChannel;
-        if (track.Staves[0].IsPercussion)
-        {
-            yield return PercussionChannel;
-        }
-    }
 
     private static int? KeyOf(Track track, Note note)
     {

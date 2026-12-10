@@ -21,8 +21,8 @@ public enum PlayStep
     LastBar,
 }
 
-/// <summary>Where the sound starts: the song's MIDI (the caller must not delete it) and the time of the cursor's beat in it.</summary>
-public sealed record PlayStart(PlayableMidi Midi, double Milliseconds);
+/// <summary>Where the sound starts: the song's sound, the time of the cursor's beat in it, and the MIDI tracks that are silent (muted, not soloed, or hidden).</summary>
+public sealed record PlayStart(SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks);
 
 /// <summary>What the overlay draws while playing: the beats that sound in the shown tracks, the bar of the cursor's track, and the beat the play line stands on.</summary>
 public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? LineBeat, IReadOnlyList<BeatPosition> Beats);
@@ -31,7 +31,7 @@ public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? L
 /// The Editor's play controls for one open song: where playing starts (always the cursor), which beats sound at a time of
 /// the sound, whether the window follows the play line, when an entered note is heard, and which tracks are muted. The
 /// cursor moves with the sound, so pause and play again go on from where it stopped; Stop puts it back where playing began.
-/// The sound itself stays with the app's player. Dispose lets go of the song's temporary MIDI.
+/// The sound itself stays with the app's player.
 /// </summary>
 public sealed class EditorTransport : IDisposable
 {
@@ -39,10 +39,10 @@ public sealed class EditorTransport : IDisposable
     private readonly EditorPlayback playback;
     private BeatPosition? origin;
 
-    public EditorTransport(EditorScreen screen, string? tempRoot = null)
+    public EditorTransport(EditorScreen screen)
     {
         this.screen = screen;
-        playback = new EditorPlayback(screen.Score, tempRoot);
+        playback = new EditorPlayback(screen.Score);
         screen.History.Changed += OnSongChanged;
     }
 
@@ -72,7 +72,13 @@ public sealed class EditorTransport : IDisposable
     public void Dispose()
     {
         screen.History.Changed -= OnSongChanged;
-        playback.Dispose();
+    }
+
+    /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
+    public IReadOnlyList<int> SilentChunks()
+    {
+        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => MutesHiddenTracks && !screen.ShownTracks.Contains(track));
+        return [.. PlaybackMix.SilentChunks(hidden.Union(screen.Mixer.SilentTracks()).Order())];
     }
 
     /// <summary>Plays from the cursor's beat (the first time its bar is played). Start is null, with a plain sentence, when there is nothing to play there.</summary>
@@ -84,9 +90,7 @@ public sealed class EditorTransport : IDisposable
             return (null, "Place the cursor on a note or rest first.");
         }
 
-        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => MutesHiddenTracks && !screen.ShownTracks.Contains(track));
-        playback.SetMutedTracks([.. hidden.Union(screen.Mixer.SilentTracks()).Order()]);
-        if (!playback.TryPrepare(out var midi, out string problem))
+        if (!playback.TryPrepare(out var sound, out string problem))
         {
             return (null, problem);
         }
@@ -100,7 +104,7 @@ public sealed class EditorTransport : IDisposable
         origin = IsPlaying ? origin : cursor.Position;
         IsPlaying = true;
         IsFollowPaused = false;
-        return (new PlayStart(midi!, starts[0]), "");
+        return (new PlayStart(sound!, starts[0], SilentChunks()), "");
     }
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>

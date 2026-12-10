@@ -1,6 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
-using Melanchall.DryWetMidi.Core;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -11,17 +11,11 @@ public class EditorTransportTests : IDisposable
     private const string TwoTracks = "\\track \"One\" :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\track \"Two\" :4 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 |";
     private const double TheSameMillisecond = 1;
 
-    private readonly string tempRoot = Path.Combine(Path.GetTempPath(), "ScoreShaperTests", Guid.NewGuid().ToString("N"));
     private readonly List<IDisposable> opened = [];
 
     public void Dispose()
     {
         opened.ForEach(item => item.Dispose());
-        if (Directory.Exists(tempRoot))
-        {
-            Directory.Delete(tempRoot, true);
-        }
-
         GC.SuppressFinalize(this);
     }
 
@@ -30,7 +24,7 @@ public class EditorTransportTests : IDisposable
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
         screen.SetViewport(1100, 700, 1);
         screen.Draw().Dispose();
-        var transport = new EditorTransport(screen, tempRoot);
+        var transport = new EditorTransport(screen);
         opened.Add(transport);
         opened.Add(screen);
         return (screen, transport);
@@ -49,7 +43,7 @@ public class EditorTransportTests : IDisposable
         Assert.Equal("", problem);
         Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 1000 + 1000)), 0, TheSameMillisecond);
         Assert.True(transport.IsPlaying);
-        Assert.True(File.Exists(start.Midi.Path));
+        Assert.NotEmpty(start.Sound.Events);
     }
 
     [Fact]
@@ -224,17 +218,14 @@ public class EditorTransportTests : IDisposable
         Assert.Equal((0, 1), SoundingNotesOfTrack(transport, screen));
     }
 
-    // How many notes of track 0 and of track 1 sound (velocity above 0) in the MIDI that Begin hands to the player.
+    // Whether track 0 and track 1 sound (1) or are silent (0) in what Begin hands to the player; each track has notes of its own MIDI track.
     private static (int First, int Second) SoundingNotesOfTrack(EditorTransport transport, EditorScreen screen)
     {
         var (start, problem) = transport.Begin();
         Assert.NotNull(start);
         Assert.Equal("", problem);
-        using var stream = File.OpenRead(start.Midi.Path);
-        var channels = screen.Score.Tracks.Select(track => (int)track.PlaybackInfo.PrimaryChannel).ToList();
-        Assert.NotEqual(channels[0], channels[1]);
-        var sounding = MidiFile.Read(stream).GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<NoteOnEvent>().Where(note => note.Velocity > 0).ToList();
-        return (sounding.Any(note => note.Channel == channels[0]) ? 1 : 0, sounding.Any(note => note.Channel == channels[1]) ? 1 : 0);
+        Assert.Equal(screen.Score.Tracks.Count, start.Sound.Events.Where(message => message.IsNoteOn).Select(message => message.Chunk).Distinct().Count());
+        return (start.SilentChunks.Contains(PlaybackMix.ChunkOf(0)) ? 0 : 1, start.SilentChunks.Contains(PlaybackMix.ChunkOf(1)) ? 0 : 1);
     }
 
     [Fact]

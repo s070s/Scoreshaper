@@ -13,6 +13,9 @@ public sealed class SongPlayer : IDisposable
 {
     private const string UnreadableSentence = "This sound could not be read. Make the part again and press Play.";
 
+    /// <summary>What <see cref="current"/> holds for a sound made in memory: nothing to delete.</summary>
+    private static readonly PlayableMidi NoFile = new("");
+
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private PlayableMidi? current;
     private bool isOwner;
@@ -40,15 +43,27 @@ public sealed class SongPlayer : IDisposable
     public void Play(PlayableMidi midi, TimeSpan start, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
     {
         Stop();
-        current = midi;
-        this.loopStart = loopStart;
-        loopsItself = loopStart is not null && loopEnd is not null;
         if (ReadTimeline(midi.Path) is not { } timeline)
         {
+            midi.Dispose();
             Report(UnreadableSentence);
             return;
         }
 
+        Play(timeline, start, [], loopStart, loopEnd, speedPercent);
+        current = midi;
+    }
+
+    /// <summary>
+    /// Starts a sound made in memory (the Editor's song, a typed note): no file. <paramref name="silentChunks"/> are the MIDI
+    /// tracks that stay silent; <see cref="SetSilentChunks"/> changes them while playing.
+    /// </summary>
+    public void Play(SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
+    {
+        Stop();
+        current = NoFile;
+        this.loopStart = loopStart;
+        loopsItself = loopStart is not null && loopEnd is not null;
         if (!SoundDevice.IsAvailable)
         {
             Report(SoundDevice.NoOutputSentence);
@@ -58,10 +73,19 @@ public sealed class SongPlayer : IDisposable
         var engine = SoundDevice.Claim(this, OnTakenAway);
         isOwner = true;
         engine.SetSpeed(speedPercent);
-        engine.SetSilentChunks([]);
+        engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
         engine.Play(timeline, start.TotalMilliseconds);
         SoundDevice.Started();
+    }
+
+    /// <summary>Tracks were muted or soloed while playing: their notes stop or come back at once.</summary>
+    public void SetSilentChunks(IEnumerable<int> chunks)
+    {
+        if (isOwner)
+        {
+            SoundDevice.Engine.SetSilentChunks(chunks);
+        }
     }
 
     /// <summary>Goes on from another place: the sounding notes end and the settings of the new place are sent first.</summary>
@@ -91,8 +115,7 @@ public sealed class SongPlayer : IDisposable
         }
 
         isOwner = false;
-        current?.Dispose();
-        current = null;
+        DisposeFile();
     }
 
     public void Dispose()
@@ -118,8 +141,7 @@ public sealed class SongPlayer : IDisposable
     private void OnTakenAway()
     {
         isOwner = false;
-        current?.Dispose();
-        current = null;
+        DisposeFile();
         Report("");
     }
 
@@ -131,6 +153,16 @@ public sealed class SongPlayer : IDisposable
             Finished?.Invoke("");
         }
     });
+
+    private void DisposeFile()
+    {
+        if (!ReferenceEquals(current, NoFile))
+        {
+            current?.Dispose();
+        }
+
+        current = null;
+    }
 
     private void Report(string problem) => dispatcher.BeginInvoke(() => Finished?.Invoke(problem));
 }

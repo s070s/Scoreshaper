@@ -140,7 +140,7 @@ public class CursorTracksTests
     public void SongEndKey_AndTheLastBarButton_GoToTheSamePlace()
     {
         var (screen, keys) = Open();
-        using var transport = new EditorTransport(screen, Path.Combine(Path.GetTempPath(), "ScoreShaperTests", Guid.NewGuid().ToString("N")));
+        using var transport = new EditorTransport(screen);
 
         Press(keys, "End", ctrl: true);
         var byKey = Spot(screen.Cursor);

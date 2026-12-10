@@ -1003,7 +1003,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged));
         }
 
-        screen.Mixer.Changed += (sender, eventArgs) => ShowTrackStates();
+        screen.Mixer.Changed += (sender, eventArgs) =>
+        {
+            ShowTrackStates();
+            UpdateSilentTracks();
+        };
         ShowActiveTrack(0);
         ShowSavedView();
         HideEmptyStaves = false;
@@ -1074,7 +1078,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         screen?.SetTracks(shown);
+        UpdateSilentTracks();
         Redraw();
+    }
+
+    /// <summary>Mute, Solo or a hidden track changed while playing: those notes stop or come back at once.</summary>
+    private void UpdateSilentTracks()
+    {
+        if (transport?.IsPlaying == true)
+        {
+            player.SetSilentChunks(transport.SilentChunks());
+        }
     }
 
     private void OnScoreColoursChanged()
@@ -1509,6 +1523,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.LineStyle = settings.PlayLineIsBar ? PlayLineStyle.Bar : PlayLineStyle.Line;
         transport.HearsEntries = settings.HearEnteredNotes;
         transport.MutesHiddenTracks = settings.MuteHiddenTracks;
+        UpdateSilentTracks();
     }
 
     /// <summary>Starts the sound at the cursor (again when it already plays: a click or a step then restarts it there).</summary>
@@ -1530,8 +1545,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // The transport keeps the song's MIDI until the song closes, so the player gets a copy of the path that it does not delete.
-        player.Play(new PlayableMidi(start.Midi.Path), TimeSpan.FromMilliseconds(start.Milliseconds));
+        player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks);
         playTimer.Start();
         ShowPlayState();
     }
@@ -1615,15 +1629,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        try
-        {
-            entryPlayer.Stop();
-            entryPlayer.Play(EditorPlayback.WritePreview(bytes), TimeSpan.Zero);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            Message = $"This note cannot be played: {error.Message}";
-        }
+        entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
     }
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);

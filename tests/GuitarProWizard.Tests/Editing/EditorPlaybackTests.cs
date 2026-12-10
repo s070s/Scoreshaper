@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 
@@ -14,20 +15,12 @@ public class EditorPlaybackTests
     private const string Repeats = "\\tempo 100 . :4 1.6 1.6 1.6 1.6 | \\ro 2.6 2.6 2.6 2.6 | \\rc 3 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |";
     private const string Endings = "\\tempo 90 . :4 1.6 1.6 1.6 1.6 | \\ro 2.6 2.6 2.6 2.6 | \\ae 1 \\rc 2 3.6 3.6 3.6 3.6 | \\ae 2 4.6 4.6 4.6 4.6 | 5.6 5.6 5.6 5.6 |";
 
-    // The note starts of the MIDI file in milliseconds, read with DryWetMIDI's own tempo map (not ScoreShaper's clock).
-    private static List<double> NoteStarts(byte[] bytes)
+    // The note starts of the sound in milliseconds, timed with DryWetMIDI's own tempo map (not ScoreShaper's clock).
+    private static List<double> Prepared(EditorPlayback playback, out SoundTimeline sound)
     {
-        using var stream = new MemoryStream(bytes);
-        var file = MidiFile.Read(stream);
-        var tempoMap = file.GetTempoMap();
-        return file.GetNotes().OrderBy(note => note.Time).Select(note => note.TimeAs<MetricTimeSpan>(tempoMap).TotalMilliseconds).ToList();
-    }
-
-    private static List<double> Prepared(EditorPlayback playback, out byte[] bytes)
-    {
-        Assert.True(playback.TryPrepare(out var midi, out string problem), problem);
-        bytes = File.ReadAllBytes(midi!.Path);
-        return NoteStarts(bytes);
+        Assert.True(playback.TryPrepare(out var made, out string problem), problem);
+        sound = made!;
+        return sound.Events.Where(message => message.IsNoteOn).Select(message => message.Milliseconds).ToList();
     }
 
     [Theory]
@@ -37,7 +30,7 @@ public class EditorPlaybackTests
     public void CursorTimeMatchesMidiTimeWithinOneMillisecond(string alphaTex, int playedBeats)
     {
         var score = TestSongs.FromAlphaTex(alphaTex);
-        using var playback = new EditorPlayback(score);
+        var playback = new EditorPlayback(score);
         var midiStarts = Prepared(playback, out _);
 
         var cursorStarts = score.Tracks[0].Staves[0].Bars
@@ -61,7 +54,7 @@ public class EditorPlaybackTests
     public void PositionAtFindsTheBeatOfEveryStart(string alphaTex)
     {
         var score = TestSongs.FromAlphaTex(alphaTex);
-        using var playback = new EditorPlayback(score);
+        var playback = new EditorPlayback(score);
         Prepared(playback, out _);
 
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
@@ -80,7 +73,7 @@ public class EditorPlaybackTests
     [Fact]
     public void RepeatedBarHasOneStartPerTimePlayedAndTheFirstStartComesFirst()
     {
-        using var playback = new EditorPlayback(TestSongs.FromAlphaTex(Repeats));
+        var playback = new EditorPlayback(TestSongs.FromAlphaTex(Repeats));
         Prepared(playback, out _);
 
         var starts = playback.StartsInMilliseconds(0, new PlayPosition(1, 0));
@@ -92,7 +85,7 @@ public class EditorPlaybackTests
     [Fact]
     public void UnknownPositionHasNoTimeAndNoTimeBeforeStartOrAfterEnd()
     {
-        using var playback = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
+        var playback = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
         Prepared(playback, out _);
 
         Assert.Empty(playback.StartsInMilliseconds(0, new PlayPosition(9, 0)));
@@ -105,16 +98,14 @@ public class EditorPlaybackTests
     public void MidiIsMadeAgainOnlyAfterAChange()
     {
         var score = TestSongs.FromAlphaTex(Tempos);
-        using var playback = new EditorPlayback(score);
+        var playback = new EditorPlayback(score);
         Assert.True(playback.TryPrepare(out var first, out _));
         Assert.True(playback.TryPrepare(out var second, out _));
         Assert.Same(first, second);
 
-        string firstPath = first!.Path;
         playback.MarkChanged();
-        Assert.False(File.Exists(firstPath));
         Assert.True(playback.TryPrepare(out var third, out _));
-        Assert.True(File.Exists(third!.Path));
+        Assert.NotSame(first, third);
     }
 
     [Fact]
@@ -137,10 +128,9 @@ public class EditorPlaybackTests
     public void PreviewPitchEqualsThePitchTheMidiOfTheSongPlays()
     {
         var score = TestSongs.FromAlphaTex(Tempos);
-        using var playback = new EditorPlayback(score);
-        Prepared(playback, out byte[] bytes);
-        using var stream = new MemoryStream(bytes);
-        var playedKeys = MidiFile.Read(stream).GetNotes().OrderBy(note => note.Time).Select(note => (int)note.NoteNumber).Take(4).ToList();
+        var playback = new EditorPlayback(score);
+        Prepared(playback, out var sound);
+        var playedKeys = sound.Events.Where(message => message.IsNoteOn).Select(message => (int)message.Data1).Take(4).ToList();
 
         var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.Equal(playedKeys, beats.SelectMany(beat => PreviewKeys(EditorPlayback.PreviewMidi(beat)!)).ToList());
