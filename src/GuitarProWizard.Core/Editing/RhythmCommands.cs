@@ -30,6 +30,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
+    /// <summary>Valid after a successful Apply: where the changed beats are now, first to last, so a selection can follow them.</summary>
+    public IReadOnlyList<BeatPosition> ChangedPositions { get; private set; } = [];
+
     /// <summary>A longer length that does not fit its bar pushes the music after it (<see cref="VoiceFlow"/>) instead of being refused.</summary>
     protected virtual bool PushesMusic => false;
 
@@ -40,6 +43,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         flows.Clear();
         tiesBefore = null;
+        ChangedPositions = [];
         var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))
         {
@@ -82,7 +86,19 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         NoteCommand.RefreshBars(bars);
+        RememberChanged(beats.OfType<Beat>().ToList());
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    /// <summary>The beats that stand for the changed ones afterwards; by default the changed beats themselves.</summary>
+    protected virtual IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats;
+
+    private void RememberChanged(List<Beat> beats)
+    {
+        // A beat whose time was taken out is no longer in its voice.
+        ChangedPositions = ResultBeats(beats).Where(beat => beat.Voice.Beats.Contains(beat))
+            .OrderBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index, beat.Voice.Bar.Index, beat.Index))
+            .Select(BeatPosition.Of).ToList();
     }
 
     public void Undo(Score score)
@@ -143,6 +159,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             changed.AddRange(result.ChangedBars);
         }
 
+        RememberChanged(beats);
         return EditResult.Done(changed.Distinct().Order().ToList());
     }
 
@@ -297,6 +314,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
 {
     private readonly Dictionary<Beat, List<Beat>> restRuns = [];
     private readonly HashSet<Beat> inRuns = [];
+    private readonly List<Beat> divided = [];
 
     public override string Description => $"Set length {Name(duration)}";
 
@@ -306,6 +324,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
     {
         restRuns.Clear();
         inRuns.Clear();
+        divided.Clear();
         var chosen = beats.ToHashSet();
         foreach (var voice in beats.Select(beat => beat.Voice).Distinct())
         {
@@ -328,6 +347,8 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
             }
         }
     }
+
+    protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats.Where(beat => !inRuns.Contains(beat)).Concat(divided);
 
     protected override void Change(Beat beat)
     {
@@ -360,6 +381,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         if (total < length)
         {
             InsertRest(voice, first, duration, 0);
+            divided.Add(voice.Beats[first]);
             UseRestsAfter(voice, first + 1, length - total);
             return;
         }
@@ -374,6 +396,8 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         {
             InsertRest(voice, at++, piece.Duration, piece.Dots);
         }
+
+        divided.AddRange(voice.Beats.Skip(first).Take(at - first));
     }
 
     protected override string Check(Beat beat)

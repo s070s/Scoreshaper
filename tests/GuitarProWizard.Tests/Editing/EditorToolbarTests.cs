@@ -166,6 +166,32 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void SetLength_TheSelectionFollowsTheChangedBeats()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectRange(BeatAt(screen, 1, 1), BeatAt(screen, 1, 2));
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+
+        // Each shortened note leaves an eighth rest after it, so the second note is now the fourth beat.
+        Assert.Equal([1, 3], screen.Selection.Items.Where(item => item.Position.Track == 0).Select(item => item.Position.Beat).Distinct());
+        Assert.All(screen.Selection.Items, item => Assert.Equal(Duration.Eighth, screen.Score.Tracks[item.Position.Track].Staves[0].Bars[item.Position.Bar].Voices[0].Beats[item.Position.Beat].Duration));
+    }
+
+    [Fact]
+    public void SetLength_RestsDividedAgain_AreAllSelectedAfterwards()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 r r 0.6 0.6 |"), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 1));
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+
+        Assert.Equal([0, 1, 2, 3], screen.Selection.Items.Select(item => item.Position.Beat));
+    }
+
+    [Fact]
     public void Rest_WithASelection_TurnsEverySelectedBeatIntoARestOfItsOwnLength()
     {
         var screen = OpenScreen();

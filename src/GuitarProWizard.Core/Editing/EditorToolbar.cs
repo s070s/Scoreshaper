@@ -64,7 +64,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return screen.Finish(screen.Entry.SetLength(length));
         }
 
-        return screen.Apply(new SetLengthCommand(Targets(), length));
+        return Follow(new SetLengthCommand(Targets(), length));
     }
 
     public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
@@ -196,6 +196,19 @@ public sealed class EditorToolbar(EditorScreen screen)
     private EditResult OnTargets(Func<List<BeatPosition>, IEditCommand> makeCommand)
     {
         var targets = Targets();
-        return targets.Count == 0 ? EditResult.Refused(NoNote) : screen.Apply(makeCommand(targets));
+        return targets.Count == 0 ? EditResult.Refused(NoNote) : Follow(makeCommand(targets));
+    }
+
+    /// <summary>Applies the command; after a length change the selection follows the changed beats to where they are now (whole beats).</summary>
+    private EditResult Follow(IEditCommand command)
+    {
+        bool hadSelection = !screen.Selection.IsEmpty;
+        var result = screen.Apply(command);
+        if (result.Success && hadSelection && command is RhythmCommand { ChangedPositions.Count: > 0 } rhythm)
+        {
+            screen.Selection.Restore(rhythm.ChangedPositions.Select(position => new SelectedItem(position, null)), rhythm.ChangedPositions[0]);
+        }
+
+        return result;
     }
 }
