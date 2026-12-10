@@ -30,6 +30,20 @@ public class HarmonizeTests
     }
 
     [Fact]
+    public void InAPentatonicScale_ThirdsAreRealThirds_AndChordsStackThem()
+    {
+        var pentatonic = new ScaleChoice(ScaleTable.Find("Major Pentatonic")!, 0);
+        int[] notes = [60, 62, 64, 67, 69];
+
+        // C>E and E>G are real thirds; D, G and A have none in C D E G A, so the nearest note to a third, the wider on a tie (D>G, G>C).
+        Assert.Equal([64, 67, 67, 72, 72], notes.Select(pitch => Harmonize.Added(pitch, pentatonic, HarmonyKind.Third, true, OutsideDirection.Up)[0]));
+        Assert.Equal([57], Harmonize.Added(60, pentatonic, HarmonyKind.Third, false, OutsideDirection.Up));
+        Assert.Equal([64, 67], Harmonize.Added(60, pentatonic, HarmonyKind.Triad, true, OutsideDirection.Up));
+        // A seven-note scale keeps counting scale steps.
+        Assert.Equal([65], Added(C4, HarmonyKind.Fourth));
+    }
+
+    [Fact]
     public void EveryDyadAbove_FromC4InCMajor_IsTheDiatonicInterval()
     {
         Assert.Equal([64], Added(C4, HarmonyKind.Third));
