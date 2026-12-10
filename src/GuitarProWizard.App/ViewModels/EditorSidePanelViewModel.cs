@@ -29,7 +29,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         this.askKeepFrets = askKeepFrets;
         this.showTuningWindow = showTuningWindow;
         this.hearNote = hearNote;
-        NoteFields = [Field(PanelField.String, "String"), Field(PanelField.Fret, "Fret"), Field(PanelField.Length, "Length"), Field(PanelField.Velocity, "Velocity")];
+        NoteFields = [Field(PanelField.String, "String"), Field(PanelField.Fret, "Fret"), Field(PanelField.Pitch, "Pitch"), Field(PanelField.Octave, "Octave"), Field(PanelField.Length, "Length"), Field(PanelField.Velocity, "Velocity")];
         TrackFields = [Field(PanelField.TrackName, "Name"), Field(PanelField.Instrument, "Instrument"), Field(PanelField.Tuning, "Tuning", isReadOnly: true), Field(PanelField.Capo, "Capo")];
         BarFields = [Field(PanelField.TimeSignature, "Time signature"), Field(PanelField.Key, "Key"), Field(PanelField.KeyQuality, "Major/minor"), Field(PanelField.Repeat, "Repeat"), Field(PanelField.Tempo, "Tempo")];
     }

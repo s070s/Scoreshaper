@@ -11,6 +11,12 @@ public enum PanelField
 {
     String,
     Fret,
+
+    /// <summary>The note name ("Bb") as the bar's key spells it, or the drum ("Snare") on a drum track.</summary>
+    Pitch,
+
+    /// <summary>The octave the note sounds in, C4 = middle C; empty on a drum track.</summary>
+    Octave,
     Length,
     Velocity,
     TrackName,
@@ -42,6 +48,11 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private const int NewRepeatPlays = 2;
     private const string TempoFormat = "0.##";
     private const string NoNote = "Place the cursor on a note first.";
+    private const int LowestOctave = 0;
+    private const int HighestOctave = 9;
+
+    private static readonly IReadOnlyList<string> OctaveChoices =
+        [.. Enumerable.Range(LowestOctave, HighestOctave - LowestOctave + 1).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
     private const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
@@ -109,6 +120,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         PanelField.String => CurrentNote is { } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Fret => CurrentNote is { } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Length => Array.Find(Lengths, entry => entry.Length == toolbar.Length).Name ?? "",
+        PanelField.Pitch => CurrentNote is { } note ? PitchName(note) : "",
+        PanelField.Octave => CurrentNote is { } note && !CurrentStaff.IsPercussion ? KeySpelling.OctaveOf((int)note.RealValue).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Velocity => CurrentNote is { } note ? VelocityNotes.Of(note).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.TrackName => CurrentTrack.Name,
         PanelField.Instrument => InstrumentName(),
@@ -126,6 +139,10 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         switch (field)
         {
+            case PanelField.Pitch:
+                return PitchChoices();
+            case PanelField.Octave:
+                return CurrentStaff.IsPercussion ? [] : OctaveChoices;
             case PanelField.Length:
                 return Lengths.Select(entry => entry.Name).ToList();
             case PanelField.Instrument:
@@ -159,6 +176,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.String => SetString(text),
             PanelField.Fret => SetFret(text),
             PanelField.Length => SetLength(text),
+            PanelField.Pitch => SetPitch(text),
+            PanelField.Octave => SetOctave(text),
             PanelField.Velocity => SetVelocity(text),
             PanelField.TrackName => screen.Apply(new SetTrackNameCommand(screen.Cursor.Track, text, "")),
             PanelField.Instrument => SetInstrument(text),
@@ -240,6 +259,78 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         var entry = Array.Find(Lengths, candidate => candidate.Name == text);
         return entry.Name is null ? EditResult.Refused("Choose a length from the list.") : toolbar.SetLength(entry.Length);
+    }
+
+    private string PitchName(Note note) =>
+        CurrentStaff.IsPercussion ? DrumKit.NameOf(MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, note.Beat.Voice.Bar);
+
+    private IReadOnlyList<string> PitchChoices()
+    {
+        if (!CurrentStaff.IsPercussion)
+        {
+            return KeySpelling.Names(CurrentStaff.Bars[Bar]);
+        }
+
+        var names = DrumKit.PiecesOf(CurrentStaff).Select(piece => piece.Name).ToList();
+        string current = CurrentNote is { } note ? PitchName(note) : "";
+        return current.Length == 0 || names.Contains(current) ? names : [.. names, current];
+    }
+
+    /// <summary>The notes a Pitch or Octave change works on: the selection, or the note under the cursor when nothing is selected.</summary>
+    private List<SelectedItem> PitchTargets(Note note) =>
+        screen.Selection.IsEmpty ? [new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))] : [.. screen.Selection.Items];
+
+    private EditResult SetPitch(string text)
+    {
+        if (CurrentNote is not { } note)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        if (CurrentStaff.IsPercussion)
+        {
+            return SetDrum(note, text);
+        }
+
+        int pitchClass = KeyNames.PitchClassOf(text);
+        return pitchClass < 0 ? EditResult.Refused("Choose a note name from the list, like C or F#.") : screen.Apply(new SetNotePitchCommand(PitchTargets(note), pitchClass, null));
+    }
+
+    private EditResult SetOctave(string text)
+    {
+        if (CurrentNote is not { } note)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        if (CurrentStaff.IsPercussion)
+        {
+            return EditResult.Refused("A drum hit has no octave: choose another drum under Pitch.");
+        }
+
+        bool isGood = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int octave) && octave is >= LowestOctave and <= HighestOctave;
+        return isGood ? screen.Apply(new SetNotePitchCommand(PitchTargets(note), null, octave)) : EditResult.Refused($"An octave goes from {LowestOctave} to {HighestOctave}; middle C is C4.");
+    }
+
+    /// <summary>A drum hit becomes a hit of another drum of the kit, in one undo step.</summary>
+    private EditResult SetDrum(Note note, string name)
+    {
+        var piece = DrumKit.PiecesOf(CurrentStaff).FirstOrDefault(candidate => candidate.Name == name);
+        if (piece is null)
+        {
+            return EditResult.Refused("Choose a drum from the list.");
+        }
+
+        var position = BeatPosition.Of(note.Beat);
+        var add = new AddDrumHitCommand(position, piece.Sound);
+        var result = screen.Apply(new EntryCommand([new RemoveDrumHitCommand(position, MusicReader.SoundingPitch(note)), add], add));
+        // The cursor stays on the hit, now of the other drum.
+        if (result.Success && Selection.Find(screen.Score, position) is { } beat && DrumHits.Find(beat, piece.Sound) is { } hit)
+        {
+            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, (int)hit.RealValue);
+        }
+
+        return result;
     }
 
     private EditResult SetVelocity(string text)

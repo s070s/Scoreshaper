@@ -367,7 +367,10 @@ closes, so going down it with the arrow keys and pressing Enter is one change an
 value you typed but did not confirm is taken by **Save**. **Instrument** lists all 128 General MIDI sounds, the common
 ones first; a very long track name ends in "...".
 
-- **This note**: **String**, **Fret** and **Length**.
+- **This note**: **String**, **Fret**, **Pitch**, **Octave** and **Length**. **Pitch** shows the note name as the key
+  spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).
+  Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
+  where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
 - **Track**: **Name**, **Instrument**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
   named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed at the **Low end** or the
   **High end**, then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**

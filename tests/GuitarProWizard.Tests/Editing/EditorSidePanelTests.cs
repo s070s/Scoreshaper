@@ -24,7 +24,7 @@ public class EditorSidePanelTests
 
         var shown = Enum.GetValues<PanelField>().ToDictionary(field => field, panel.Value);
 
-        Assert.Equal(("6", "3", "Quarter"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Length]));
+        Assert.Equal(("6", "3", "A", "2", "Quarter"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Pitch], shown[PanelField.Octave], shown[PanelField.Length]));
         Assert.Equal(("Guitar", "Acoustic guitar", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
         Assert.Equal(("3/4", "D", "Major", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.KeyQuality], shown[PanelField.Repeat], shown[PanelField.Tempo]));
         Assert.Equal("Bar 1 of 4", panel.BarText);
@@ -46,6 +46,37 @@ public class EditorSidePanelTests
     }
 
     [Fact]
+    public void PitchAndOctave_ChangeEverySelectedNote_AndFollowTheKeySpelling()
+    {
+        var (screen, panel) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.True(panel.Set(PanelField.Octave, "3").Success);
+
+        var pitches = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => (int)beat.Notes[0].RealValue);
+        // With the capo on fret 2: A2 B2 F#3 become A3 B3, and F#3 stays.
+        Assert.Equal([57, 59, 54], pitches);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Contains("F#", panel.Choices(PanelField.Pitch));
+        Assert.Equal(10, panel.Choices(PanelField.Octave).Count);
+    }
+
+    [Fact]
+    public void Pitch_OnADrumTrack_NamesTheDrum_AndChoosingAnotherChangesTheHit()
+    {
+        var (screen, panel) = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
+        var kick = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        screen.Cursor.MoveTo(kick, StaffKind.Standard, null, (int)kick.Notes[0].RealValue);
+
+        Assert.Equal(("Kick", ""), (panel.Value(PanelField.Pitch), panel.Value(PanelField.Octave)));
+        Assert.Empty(panel.Choices(PanelField.Octave));
+        Assert.True(panel.Set(PanelField.Pitch, "Snare").Success, panel.Value(PanelField.Pitch));
+
+        Assert.Equal("Snare", panel.Value(PanelField.Pitch));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
     public void Instrument_OffersAll128GeneralMidiNames_ShortListOnTop_AndShowsTheNameNotANumber()
     {
         var general = MidiFileReader.GeneralMidiInstruments;
@@ -64,6 +95,8 @@ public class EditorSidePanelTests
 
     [Theory]
     [InlineData(PanelField.Fret, "5")]
+    [InlineData(PanelField.Pitch, "B")]
+    [InlineData(PanelField.Octave, "3")]
     [InlineData(PanelField.Length, "Eighth")]
     [InlineData(PanelField.Velocity, "100")]
     [InlineData(PanelField.TrackName, "Lead")]
@@ -128,6 +161,9 @@ public class EditorSidePanelTests
     [InlineData(PanelField.String, "9", "This track has strings 1 to 6.")]
     [InlineData(PanelField.Velocity, "128", "A velocity goes from 1 to 127.")]
     [InlineData(PanelField.Velocity, "loud", "A velocity goes from 1 to 127.")]
+    [InlineData(PanelField.Pitch, "H", "Choose a note name from the list, like C or F#.")]
+    [InlineData(PanelField.Octave, "12", "An octave goes from 0 to 9; middle C is C4.")]
+    [InlineData(PanelField.Octave, "1", "The note in bar 1 would be below the lowest string.")]
     [InlineData(PanelField.Key, "H", "Choose a key from the lists, like G and Major.")]
     [InlineData(PanelField.KeyQuality, "Dorian", "Choose a key from the lists, like G and Major.")]
     [InlineData(PanelField.TrackName, "  ", "Give the track a name.")]
