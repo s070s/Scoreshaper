@@ -834,6 +834,28 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Message = NotASong;
     }
 
+    /// <summary>Add track (the Track menu, its key, the plus of the Tracks list): the new track comes at the end and gets the cursor.</summary>
+    [RelayCommand]
+    private void OpenAddTrack()
+    {
+        if (screen is null || Dialogs.AskNewTrack(screen.Score) is not { } command)
+        {
+            return;
+        }
+
+        var current = screen;
+        RunMenu(new MenuEntry("Add track", Run: () =>
+        {
+            var result = current.Apply(command);
+            if (result.Success)
+            {
+                current.Cursor.GoToBar(current.Cursor.Bar, current.Score.Tracks.Count - 1);
+            }
+
+            return result;
+        }));
+    }
+
     [RelayCommand]
     private void NewSong()
     {

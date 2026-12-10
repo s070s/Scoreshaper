@@ -77,6 +77,9 @@ public sealed partial class EditorViewModel
             case EditorAction.FindTool:
                 OpenToolFinder();
                 break;
+            case EditorAction.AddTrack:
+                OpenAddTrack();
+                break;
             default:
                 RunMenuLine(action);
                 break;
@@ -121,6 +124,8 @@ public sealed partial class EditorViewModel
         MenuSetting.HearEnteredNotes => HearsEnteredNotes,
         MenuSetting.MuteHiddenTracks => MutesHiddenTracks,
         MenuSetting.FitWidth => FitsWidth,
+        MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
+        MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
         _ => false,
     };
 
@@ -156,6 +161,12 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.FitWidth:
                 FitsWidth = !FitsWidth;
+                break;
+            case MenuSetting.MuteTrack when screen is not null:
+                screen.Mixer.SetMuted(screen.Cursor.Track, !screen.Mixer.IsMuted(screen.Cursor.Track));
+                break;
+            case MenuSetting.SoloTrack when screen is not null:
+                screen.Mixer.SetSoloed(screen.Cursor.Track, !screen.Mixer.IsSoloed(screen.Cursor.Track));
                 break;
         }
     }

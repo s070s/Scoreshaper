@@ -272,6 +272,7 @@ public class EditorMenuTests
     [Theory]
     [InlineData("Move down")]
     [InlineData("Delete track")]
+    [InlineData("Duplicate track")]
     public void TrackMenu_MovesAndDeletesTheTrack_AndUndoRestoresIt(string label)
     {
         var (screen, menu) = Open();
@@ -282,6 +283,21 @@ public class EditorMenuTests
         Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void TrackMenu_MuteAndSolo_SwitchTheMixer_WithoutAnUndoStep()
+    {
+        var (screen, menu) = Open();
+
+        Assert.True(Find(menu.Items(MenuTarget.Track), "Mute track").Run!().Success);
+        Assert.True(screen.Mixer.IsMuted(screen.Cursor.Track));
+        Assert.True(Find(menu.Items(MenuTarget.Track), "Unmute track").Run!().Success);
+        Assert.True(Find(menu.Items(MenuTarget.Track), "Solo track").Run!().Success);
+
+        Assert.False(screen.Mixer.IsMuted(screen.Cursor.Track));
+        Assert.True(screen.Mixer.IsSoloed(screen.Cursor.Track));
+        Assert.Equal(0, screen.History.UndoSteps);
     }
 
     [Fact]

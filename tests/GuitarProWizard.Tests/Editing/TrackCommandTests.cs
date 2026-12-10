@@ -159,6 +159,38 @@ public class TrackCommandTests
     }
 
     [Fact]
+    public void AddTrackChoices_OfferEveryInstrument_TheTuningsOfGuitarsAndBasses_AndAFreeName()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+
+        // Flute is in both lists.
+        Assert.Equal(NewSongChoices.Instruments.Count + 128 - 1, AddTrackChoices.InstrumentNames.Count);
+        Assert.Equal((InstrumentFamily.Drums, 0), (AddTrackChoices.Find("Drums")!.Family, AddTrackChoices.Find("Drums")!.Program));
+        Assert.Equal((InstrumentFamily.Bass, 33), (AddTrackChoices.Find("Electric Bass (finger)")!.Family, AddTrackChoices.Find("Electric Bass (finger)")!.Program));
+        Assert.Null(AddTrackChoices.Find("Kazoo"));
+        var guitar = AddTrackChoices.TuningsFor(InstrumentFamily.Guitars);
+        Assert.Equal("6 strings: Standard", guitar[0].Name);
+        Assert.Equal([40, 45, 50, 55, 59, 64], guitar[0].LowToHigh);
+        Assert.Contains(guitar, choice => choice.LowToHigh.Length == 8);
+        Assert.Equal([28, 33, 38, 43], AddTrackChoices.TuningsFor(InstrumentFamily.Bass)[0].LowToHigh);
+        Assert.Empty(AddTrackChoices.TuningsFor(InstrumentFamily.Keys));
+        Assert.Equal(("Piano", "B 2"), (AddTrackChoices.FreeName(score, "Piano"), AddTrackChoices.FreeName(score, "B")));
+    }
+
+    [Fact]
+    public void AddTrack_WithATuning_GivesTheNewTrackThoseStrings()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        int[] dropA7 = [33, 40, 45, 50, 55, 59, 64];
+
+        Assert.True(new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Seven", dropA7).Apply(score).Success);
+
+        var staff = Reopened(score).Tracks[1].Staves[0];
+        Assert.Equal(dropA7, staff.Tuning.Reverse().Select(pitch => (int)pitch));
+        Assert.True(staff.ShowTablature);
+    }
+
+    [Fact]
     public void DeleteTrack_TakesTheTrackWithItsMusicAndTheLastTrackStays()
     {
         Prove(ThreeTracks, () => new DeleteTrackCommand(1), Header + TrackA + TrackC);

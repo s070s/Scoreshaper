@@ -62,6 +62,9 @@ public class EditorMenuBarTests
         Assert.True(On("Show in folder", demo));
         Assert.False(On("Tuning", demo with { IsStringedTrack = false }));
         Assert.True(On("Staff only", demo with { IsStringedTrack = false }));
+        Assert.False(On("Mute track", noSong));
+        Assert.True(On("Solo track", demo));
+        Assert.True(On("Add track...", demo));
     }
 
     [Fact]

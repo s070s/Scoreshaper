@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -99,7 +100,8 @@ internal static class TrackLayout
     public static (int Primary, int Secondary)? ChannelsFor(Score score, InstrumentFamily family) =>
         family == InstrumentFamily.Drums ? (PercussionChannel, PercussionChannel) : FreeChannels(score);
 
-    public static Track NewTrack(Score score, InstrumentFamily family, int program, string name, (int Primary, int Secondary) channels)
+    /// <summary>A new track with whole-bar places in every bar; <paramref name="lowToHigh"/> tunes a guitar or bass (its usual tuning when null).</summary>
+    public static Track NewTrack(Score score, InstrumentFamily family, int program, string name, (int Primary, int Secondary) channels, IReadOnlyList<int>? lowToHigh = null)
     {
         bool isDrums = family == InstrumentFamily.Drums;
         var track = new Track { Name = name, ShortName = ShortNameOf(name) };
@@ -110,7 +112,9 @@ internal static class TrackLayout
         staff.ShowTablature = false;
         if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
         {
-            staff.StringTuning = Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!;
+            staff.StringTuning = lowToHigh is null
+                ? Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!
+                : new Tuning(Tunings.NameOf(lowToHigh, family == InstrumentFamily.Bass), lowToHigh.Reverse().Select(pitch => (double)pitch).ToList(), false);
             staff.ShowTablature = true;
         }
 
@@ -159,8 +163,11 @@ internal static class TrackLayout
     }
 }
 
-/// <summary>Adds a track at the end of the song, with whole-bar rests in every bar. Guitar and bass get a standard staff and a tab together; a drum track gets a drum staff with the standard drum kit, on the drum channel.</summary>
-public sealed class AddTrackCommand(InstrumentFamily family, int program, string name) : IEditCommand
+/// <summary>
+/// Adds a track at the end of the song, with whole-bar rests in every bar. Guitar and bass get a standard staff and a tab together, tuned as
+/// <paramref name="lowToHigh"/> says (the usual tuning when null); a drum track gets a drum staff with the standard drum kit, on the drum channel.
+/// </summary>
+public sealed class AddTrackCommand(InstrumentFamily family, int program, string name, IReadOnlyList<int>? lowToHigh = null) : IEditCommand
 {
     private Track? added;
 
@@ -185,7 +192,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
             return EditResult.Refused(problem);
         }
 
-        added = TrackLayout.NewTrack(score, family, program, name.Trim(), channels!.Value);
+        added = TrackLayout.NewTrack(score, family, program, name.Trim(), channels!.Value, lowToHigh);
         score.AddTrack(added);
         var bars = added.Staves[0].Bars;
         InsertBarsCommand.FillWithRests(bars.ToList());

@@ -8,6 +8,12 @@ public enum MenuSetting
     HearEnteredNotes,
     MuteHiddenTracks,
     FitWidth,
+
+    /// <summary>The cursor's track is silent when playing (for this session).</summary>
+    MuteTrack,
+
+    /// <summary>Only soloed tracks sound when playing (for this session).</summary>
+    SoloTrack,
 }
 
 /// <summary>
@@ -93,6 +99,7 @@ public static class EditorMenuBar
 
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file...").</summary>
     public const string RenameTrackLine = "Rename track...";
+    public const string DuplicateTrackLine = "Duplicate track";
 
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
@@ -178,6 +185,11 @@ public static class EditorMenuBar
             Line("Previous track", EditorAction.PreviousTrack),
             Line("Next track", EditorAction.NextTrack),
             Separator,
+            Line("Add track...", EditorAction.AddTrack),
+            TrackLineItem(DuplicateTrackLine, DuplicateTrackLine),
+            new("Mute track", Setting: MenuSetting.MuteTrack),
+            new("Solo track", Setting: MenuSetting.SoloTrack),
+            Separator,
             TrackLineItem(RenameTrackLine, RenameTrackLine, takesKeyboard: true),
             TrackLineItem("Tuning", "Tuning"),
             TrackLineItem("Capo", "Capo", takesKeyboard: true),
@@ -259,6 +271,11 @@ public static class EditorMenuBar
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
     {
+        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack)
+        {
+            return state.HasSong;
+        }
+
         if (item.Setting != MenuSetting.None)
         {
             return true;

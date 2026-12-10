@@ -1,0 +1,26 @@
+<Window x:Class="GuitarProWizard.App.AddTrackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add track"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <StackPanel Margin="20" Width="360">
+    <TextBlock Text="Instrument" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+    <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Instrument"
+              ToolTip="The sound and staff of the new track. Type the first letters to jump in the list." />
+    <TextBlock Text="Name" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+    <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />
+    <StackPanel x:Name="TuningPanel">
+      <TextBlock Text="Tuning" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+      <ComboBox x:Name="TuningBox" MaxDropDownHeight="360" AutomationProperties.Name="Tuning" ToolTip="The strings of the new guitar or bass." />
+    </StackPanel>
+    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Add" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnAddClick" AutomationProperties.Name="Add" />
+      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+    </StackPanel>
+  </StackPanel>
+</Window>

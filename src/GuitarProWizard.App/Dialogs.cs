@@ -79,6 +79,13 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.Result : null;
     }
 
+    /// <summary>The Add track window: the track to add, or null after Cancel.</summary>
+    public static AddTrackCommand? AskNewTrack(AlphaTab.Model.Score score)
+    {
+        var window = new AddTrackWindow(score) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Command : null;
+    }
+
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
     public static bool AskTuning(TuningWindowState state)
     {

@@ -213,7 +213,19 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
         items.Add(new("Delete track", Run: () => DeleteTrack(track)));
+        items.Add(new(EditorMenuBar.DuplicateTrackLine, Run: () => screen.Apply(new DuplicateTrackCommand(track))));
+        bool isMuted = screen.Mixer.IsMuted(track);
+        bool isSoloed = screen.Mixer.IsSoloed(track);
+        items.Add(new(isMuted ? "Unmute track" : "Mute track", Run: () => SwitchMixer(() => screen.Mixer.SetMuted(track, !isMuted))));
+        items.Add(new(isSoloed ? "Unsolo track" : "Solo track", Run: () => SwitchMixer(() => screen.Mixer.SetSoloed(track, !isSoloed))));
         return items;
+    }
+
+    /// <summary>Mute and Solo change no music, so they make no undo step.</summary>
+    private static EditResult SwitchMixer(Action change)
+    {
+        change();
+        return EditResult.Done([]);
     }
 
     /// <summary>The question Delete track asks once, by the track's name.</summary>

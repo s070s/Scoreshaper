@@ -282,7 +282,12 @@ Nothing changes in a song file until you save.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
-  **Hide empty staves** leaves a track out of a line where all its bars are empty.
+  **Hide empty staves** leaves a track out of a line where all its bars are empty. **+ Add track...** opens **Add track**
+  (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Instrument** (any General MIDI sound, or **Drums**), the
+  **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes
+  last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
+  **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
+  Mute and Solo last until the song is closed; they are not saved.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch Range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
@@ -389,8 +394,8 @@ shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, *
 the selection. The **Bar** submenu has **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**, **Key**,
 **Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat; on a bar that has an ending it
 says **Remove ending**). The **Track** submenu has **Rename track...**, **Tuning**, **Capo**, **Show** (**Staff only**,
-**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down** and **Delete track**, which
-asks once first; a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
+**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
+asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file...** (**F2**) in the **File** menu.
 
@@ -893,6 +898,7 @@ program uses.
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
 | `Backspace` | Delete the note or the selection, as Delete does |
+| `Ctrl+Shift+Insert` | Add a track |
 | `Menu key` | Menu of the selected item |
 | `Shift+F10` | Menu of the selected item |
 

@@ -292,6 +292,8 @@
               </ItemsControl>
               <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" Margin="0,0,0,10"
                         AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
+              <Button Content="+ Add track..." HorizontalAlignment="Left" Margin="0,0,0,10" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
+                      ToolTip="{local:KeyText Text='Add a track: choose its instrument, name and tuning', Editor=AddTrack}" />
               <TextBlock Text="Active track" Margin="0,0,0,4" />
               <ComboBox ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
                         PreviewKeyDown="OnActiveTrackKeyDown" AutomationProperties.Name="Active track" ToolTip="The track that edits go to. Choosing one puts the cursor in it, at the same bar. A click on its staff chooses it too." />
