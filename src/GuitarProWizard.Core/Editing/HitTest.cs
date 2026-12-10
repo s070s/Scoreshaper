@@ -34,6 +34,10 @@ public static class HitTest
     private const int SemitonesPerOctave = 12;
     private const int MidiOctaveOffset = 1;
 
+    // A note head is about 9 pixels wide at 100 %: a click a little beside it still takes the note. The height stays, so a
+    // click a staff step above or below a head still means that pitch.
+    private const double LeastNoteWidthPixels = 14;
+
     // Semitones above C of C D E F G A B, and the order sharps and flats join a key signature (as letters: C = 0 ... B = 6).
     private static readonly int[] LetterSemitones = [0, 2, 4, 5, 7, 9, 11];
     private static readonly int[] SharpLetters = [3, 0, 4, 1, 5, 2, 6];
@@ -86,7 +90,7 @@ public static class HitTest
         }
 
         var noteSpot = line.Notes
-            .Where(spot => spot.Note.Beat.Voice.Bar.MasterBar.Index == bar.Bar && spot.Box.Contains(unitsX, unitsY))
+            .Where(spot => spot.Note.Beat.Voice.Bar.MasterBar.Index == bar.Bar && Reachable(spot.Box, scale).Contains(unitsX, unitsY))
             .MinBy(spot => Math.Abs(CenterX(spot.Box) - unitsX) + Math.Abs(CenterY(spot.Box) - unitsY));
         if (noteSpot is not null)
         {
@@ -99,6 +103,13 @@ public static class HitTest
             .MinBy(spot => DistanceToStaff(spot, unitsY));
         var beat = staff is null ? null : NearestBeat(line, staff, unitsX);
         return staff is null || beat is null ? null : OnEmptyStaff(bar.Bar, staff, beat, unitsY);
+    }
+
+    /// <summary>The box a click finds a note head in: at least <see cref="LeastNoteWidthPixels"/> wide on screen, centred on the head.</summary>
+    private static SpotBox Reachable(SpotBox box, double scale)
+    {
+        double width = Math.Max(box.Width, LeastNoteWidthPixels / scale);
+        return box with { X = CenterX(box) - (width / 2), Width = width };
     }
 
     /// <summary>Every beat the rectangle touches and every note whose head centre is inside it, on the one line.</summary>

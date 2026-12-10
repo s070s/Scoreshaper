@@ -69,6 +69,26 @@ public class EditorClickTests
     }
 
     [Fact]
+    public void AClickJustBesideANoteHead_StillTakesTheNote_OnTheStaffAndTheTab()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        foreach (var kind in new[] { StaffKind.Standard, StaffKind.Tab })
+        {
+            var (placed, spot) = screen.Placed.SelectMany(placed => placed.Line.Notes.Select(spot => (placed, spot)))
+                .First(item => item.spot.Kind == kind && item.spot.Note.Beat.Index == 2);
+            double besideX = placed.X + ((spot.Box.X + spot.Box.Width) * screen.DrawScale) + 2;
+            double middleY = placed.Y + ((spot.Box.Y + (spot.Box.Height / 2)) * screen.DrawScale);
+
+            mouse.Press(besideX, middleY, false, false);
+            mouse.Release();
+
+            Assert.Equal([(2, (int?)1)], Selected(screen));
+            screen.Selection.Clear();
+        }
+    }
+
+    [Fact]
     public void AClickOnARest_SelectsTheRest()
     {
         var screen = DrawnScreen();
