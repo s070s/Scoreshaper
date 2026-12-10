@@ -185,6 +185,22 @@ public class NoteEntryTests
     }
 
     [Fact]
+    public void TypeLetter_OnAPianoTrack_EntersTheNotes_AndTheyReopenAtTheSamePitch()
+    {
+        var piano = Start("\\title \"T\" . \\track \"Piano\" \\instrument piano :4 C4 r r r |", StaffKind.Standard);
+        piano.Cursor.NextBeat();
+
+        Assert.True(piano.Entry.TypeLetter('E').Success);
+        Assert.True(piano.Entry.TypeLetter('G').Success);
+
+        var expected = new[] { 60d, 64d, 67d };
+        var beats = piano.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(expected, beats.Take(3).Select(beat => beat.Notes.Single().RealValue));
+        var reopened = TestSongs.RoundTrip(piano.Score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(expected, reopened.Take(3).Select(beat => beat.Notes.Single().RealValue));
+    }
+
+    [Fact]
     public void TypeLetter_TakesTheNoteNearestTheNoteBeforeAndChoosesTheString()
     {
         var start = Start(TwoEmptyBars, StaffKind.Standard);

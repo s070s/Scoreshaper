@@ -62,6 +62,18 @@ public class EditorSidePanelTests
     }
 
     [Fact]
+    public void OnAPianoTrack_StringAndFretAreEmpty_AndPitchAndOctaveShowTheNote()
+    {
+        var (screen, panel) = Open("\\title \"P\" . \\track \"Piano\" \\instrument piano :4 Eb4 r r r |");
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        screen.Cursor.MoveTo(beat, StaffKind.Standard, null, (int)beat.Notes[0].RealValue);
+
+        Assert.Equal(("", "", "D#", "4"), (panel.Value(PanelField.String), panel.Value(PanelField.Fret), panel.Value(PanelField.Pitch), panel.Value(PanelField.Octave)));
+        Assert.True(panel.Set(PanelField.Pitch, "F").Success);
+        Assert.Equal(65, beat.Notes[0].RealValue);
+    }
+
+    [Fact]
     public void Pitch_OnADrumTrack_NamesTheDrum_AndChoosingAnotherChangesTheHit()
     {
         var (screen, panel) = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");

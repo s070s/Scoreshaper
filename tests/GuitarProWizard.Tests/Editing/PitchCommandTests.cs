@@ -70,6 +70,21 @@ public class PitchCommandTests
     }
 
     [Fact]
+    public void SetNotePitch_OnAPianoTrack_ChangesThePitch_AndRefusesTwoNotesOfOnePitch()
+    {
+        const string Piano = "\\title \"T\" . \\track \"Piano\" \\instrument piano :4 (C4 E4) G4 r r |";
+        var score = TestSongs.FromAlphaTex(Piano);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new SetNotePitchCommand([WholeBeat(0, 1)], null, 5);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal(79, TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].RealValue);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        AssertRefused(Piano, new SetNotePitchCommand([WholeBeat(0, 0)], 7, null), "Two notes in bar 1 would have the same pitch, so nothing was changed.");
+    }
+
+    [Fact]
     public void KeySpelling_FollowsTheKeyOfTheBar_AndCountsOctavesFromMiddleC4()
     {
         var score = TestSongs.FromAlphaTex(TwoBars);

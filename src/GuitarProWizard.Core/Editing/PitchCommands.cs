@@ -25,6 +25,14 @@ internal static class StaffPitch
 
     public static bool FretFits(Staff staff, int fret) => fret >= 0 && fret <= BarRules.HighestFret(staff);
 
+    /// <summary>Gives a note of a staff without strings (piano, strings, flute) the pitch: such a note stores the written octave and tone.</summary>
+    public static void SetWrittenPitch(Note note, Staff staff, int pitch)
+    {
+        int written = pitch + (int)staff.TranspositionPitch;
+        note.Octave = written / MusicLimits.SemitonesPerOctave;
+        note.Tone = written % MusicLimits.SemitonesPerOctave;
+    }
+
     /// <summary>A harmonic sounds from its string and harmonic, not from the fret, so a fret change would not give the pitch asked for.</summary>
     public static bool IsPlain(Note note) => note.HarmonicType == HarmonicType.None;
 
@@ -66,7 +74,8 @@ internal static class StaffPitch
 
 /// <summary>
 /// Puts a pitch on the beat: on the given string (replacing its note or adding one), or with string 0 on a free string
-/// that ScoreShaper chooses near the hand. A new or changed note gets the given spelling.
+/// that ScoreShaper chooses near the hand. A new or changed note gets the given spelling. On a track without strings
+/// (piano, strings, flute) the pitch joins the beat's notes; the string is not used there.
 /// </summary>
 public sealed class SetPitchCommand(BeatPosition position, int pitch, int stringNumber, NoteAccidentalMode accidental = NoteAccidentalMode.Default) : NoteCommand(position)
 {
@@ -75,6 +84,8 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
 
     public override string Description => $"Set note {NoteNames.ToName(pitch)}";
 
+    protected override bool NeedsStrings => false;
+
     protected override string Check(Beat beat)
     {
         if (pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber)
@@ -82,11 +93,33 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
             return $"A note must be between {MusicLimits.LowestMidiNumber} and {MusicLimits.HighestMidiNumber}.";
         }
 
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return "This is a drum track: click a drum in the Percussion pane to put a hit in.";
+        }
+
+        if (!staff.IsStringed)
+        {
+            return beat.Notes.Any(note => (int)note.RealValue == pitch) ? $"This beat has the note {NoteNames.ToName(pitch)} already." : "";
+        }
+
         return stringNumber == StaffPitch.ChooseString ? CheckChosenString(beat) : CheckGivenString(beat);
     }
 
     protected override void Change(Beat beat)
     {
+        var staff = beat.Voice.Bar.Staff;
+        if (!staff.IsStringed)
+        {
+            var added = new Note { Id = NextNoteId(beat), AccidentalMode = accidental };
+            StaffPitch.SetWrittenPitch(added, staff, pitch);
+            beat.IsEmpty = false;
+            beat.AddNote(added);
+            NumberNotes(beat);
+            return;
+        }
+
         var note = beat.GetNoteOnString(placedString);
         if (note is null)
         {
@@ -297,11 +330,12 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
 /// <summary>
 /// Gives the selected notes a new note name, a new octave, or both (the Pitch and Octave boxes of the side panel): a new name keeps
 /// the octave number (C4 to B gives B4), a new octave keeps the name. Each note goes to a playable string as in
-/// <see cref="TransposeSelectionCommand"/>; a tied note is untied first (a tie never blocks a direct edit). A note that would
-/// leave the instrument's range refuses the whole change with the reason.
+/// <see cref="TransposeSelectionCommand"/> (on a track without strings the note simply gets the new pitch); a tied note is untied
+/// first (a tie never blocks a direct edit). A note that would leave the instrument's range refuses the whole change with the reason.
 /// </summary>
 public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? pitchClass, int? octave) : IEditCommand
 {
+    private readonly List<(Note Note, int Pitch)> pitchedNotes = [];
     private BeatSnapshot? before;
 
     public string Description => pitchClass is null ? "Change octave" : "Change pitch";
@@ -317,6 +351,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
         }
 
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
+        pitchedNotes.Clear();
         if (problem.Length == 0)
         {
             problem = PlanMoves(notesByBeat, plan);
@@ -332,12 +367,12 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             return EditResult.Done([]);
         }
 
-        var moved = plan.SelectMany(entry => entry.Moves).Select(move => move.Note).ToList();
+        var moved = plan.SelectMany(entry => entry.Moves).Select(move => move.Note).Concat(pitchedNotes.Select(entry => entry.Note)).ToList();
         var tied = moved.Where(TieRelease.IsTied).ToList();
         var partners = tied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>();
         before = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(partners).Distinct());
         tied.ForEach(TieRelease.Release);
-        var result = MovePlanner.Write(plan, out _);
+        var result = MovePlanner.Write(plan, out _, SetPitchedNotes);
         if (!result.Success)
         {
             before.Restore();
@@ -354,6 +389,15 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
         NoteCommand.RefreshBars(before.Bars);
     }
 
+    /// <summary>Notes of tracks without strings keep their place and get the new written pitch.</summary>
+    private void SetPitchedNotes()
+    {
+        foreach (var (note, pitch) in pitchedNotes)
+        {
+            StaffPitch.SetWrittenPitch(note, note.Beat.Voice.Bar.Staff, pitch);
+        }
+    }
+
     /// <summary>The note's pitch after the change.</summary>
     private int NewPitch(Note note)
     {
@@ -365,9 +409,9 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
     private static string CheckSettable(Note note)
     {
         int barNumber = (int)note.Beat.Voice.Bar.Index + 1;
-        if (!note.Beat.Voice.Bar.Staff.IsStringed)
+        if (note.Beat.Voice.Bar.Staff.IsPercussion)
         {
-            return $"The note in bar {barNumber} is on a track without strings: change it on the staff.";
+            return $"The note in bar {barNumber} is a drum hit, so it has no pitch to set.";
         }
 
         return StaffPitch.IsPlain(note) ? "" : $"The note in bar {barNumber} is a harmonic, so its pitch cannot be set here.";
@@ -389,7 +433,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             }
 
             var moves = new List<NoteMove>();
-            string problem = MovePlanner.PlanBeat(beat, targets, moves);
+            string problem = beat.Voice.Bar.Staff.IsStringed ? MovePlanner.PlanBeat(beat, targets, moves) : PlanPitchedBeat(beat, targets);
             if (problem.Length > 0)
             {
                 return problem;
@@ -398,6 +442,20 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             plan.Add((beat, moves));
         }
 
+        return "";
+    }
+
+    /// <summary>A beat of a track without strings: two notes of one beat never get the same pitch. "" or the refusal sentence.</summary>
+    private string PlanPitchedBeat(Beat beat, List<(Note Note, int Pitch)> targets)
+    {
+        var staying = beat.Notes.Except(targets.Select(target => target.Note)).Select(note => (int)note.RealValue);
+        var pitches = targets.Select(target => target.Pitch).Concat(staying).ToList();
+        if (pitches.Distinct().Count() < pitches.Count)
+        {
+            return $"Two notes in bar {beat.Voice.Bar.Index + 1} would have the same pitch, so nothing was changed.";
+        }
+
+        pitchedNotes.AddRange(targets);
         return "";
     }
 }
@@ -419,7 +477,7 @@ internal static class MovePlanner
         foreach (var item in items)
         {
             var beat = Selection.Find(score, item.Position);
-            var notes = beat?.Notes.Where(note => item.IsWholeBeat || note.String == item.NoteKey).ToList();
+            var notes = beat?.Notes.Where(note => item.IsWholeBeat || Selection.NoteKey(note) == item.NoteKey).ToList();
             if (notes is null || (!item.IsWholeBeat && notes.Count == 0))
             {
                 return "A selected note is no longer in the song.";

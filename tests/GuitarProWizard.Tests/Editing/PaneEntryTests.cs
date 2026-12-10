@@ -7,6 +7,7 @@ namespace GuitarProWizard.Tests.Editing;
 public class PaneEntryTests
 {
     private const string Rests = "\\title \"T\" . \\track \"G\" :4 r r r r | 0.6 r r r |";
+    private const string Piano = "\\title \"T\" . \\track \"Piano\" \\instrument piano :4 C4 r r r |";
     private const string Drums = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |";
     private const int Lowest = 1;
     private const int Highest = 6;
@@ -145,14 +146,37 @@ public class PaneEntryTests
     }
 
     [Fact]
-    public void AKeyboardClick_OnADrumTrack_SaysTheTrackHasNoStrings_AndChangesNothing()
+    public void AKeyboardClick_OnADrumTrack_PointsToThePercussionPane_AndChangesNothing()
     {
         var screen = Open(Drums);
 
         var result = PaneEntry.TogglePitch(screen, 40);
 
         Assert.False(result.Success);
-        Assert.Equal("This track has no strings: type a letter A to G, or press Tab to type on the staff.", result.Message);
+        Assert.Equal("This is a drum track: click a drum in the Percussion pane to put a hit in.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AKeyboardClick_OnAPianoTrack_AddsThePitchToTheBeat_ASecondClickRemovesIt_AndTheSongReopensTheSame()
+    {
+        var screen = Open(Piano);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+        Assert.True(PaneEntry.TogglePitch(screen, 64).Success);
+        Assert.True(PaneEntry.TogglePitch(screen, 67).Success);
+
+        Assert.Equal([60, 64, 67], beat.Notes.Select(note => (int)note.RealValue).Order());
+        var reopened = TestSongs.RoundTrip(screen.Score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.Equal([60, 64, 67], reopened.Notes.Select(note => (int)note.RealValue).Order());
+        Assert.True(PaneEntry.TogglePitch(screen, 64).Success);
+        Assert.Equal([60, 67], beat.Notes.Select(note => (int)note.RealValue).Order());
+        while (screen.History.UndoSteps > 0)
+        {
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 }

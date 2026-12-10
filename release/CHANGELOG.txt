@@ -11,6 +11,8 @@ SCORESHAPER - VERSION HISTORY
 - New: Details has Pitch and Octave under This note: choose a note name or an octave (C4 is middle C) and every
   selected note changes, moving to a string where it can be played. On a drum track Pitch names the drum and changes it.
 - Changed: Harmonize in a pentatonic or blues scale adds real thirds (E gets G in C major pentatonic, not A).
+- Fixed: piano, strings, flute and other tracks without strings take notes again: type a letter A to G, click the
+  keyboard of the Fretboard pane, or choose Pitch and Octave in Details.
 - Fixed: "Song key" as the root of a scale tool now starts on the minor key's first note in a song written in a minor
   key: Natural Minor on "Song key" in an A minor song is A natural minor, not C natural minor.
 

@@ -295,7 +295,8 @@ Nothing changes in a song file until you save.
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
     of the key the notes suggest (natural minor when the song is written in that minor key). **My scales…** makes scales of your
     own: a name and the notes above the root, ticked; they are listed after the built-in scales here and in every tool. Click a fret or a key to put that note at the cursor; click it again to take it away. A
-    track without strings (drums, for example) has no fretboard and says so, but the keyboard still works.
+    track without strings (piano, strings, flute) has no fretboard and says so, but its keyboard still puts notes in; a
+    drum track takes its hits from the **Percussion** pane.
   - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
     other track the pane says "The cursor is not in a drum track."

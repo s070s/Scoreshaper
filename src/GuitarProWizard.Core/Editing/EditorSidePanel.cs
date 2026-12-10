@@ -117,8 +117,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>The text of the field for the cursor's note, track and bar; "" when there is none (no note under the cursor, a track without strings).</summary>
     public string Value(PanelField field) => field switch
     {
-        PanelField.String => CurrentNote is { } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
-        PanelField.Fret => CurrentNote is { } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
+        PanelField.String => CurrentNote is { IsStringed: true } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
+        PanelField.Fret => CurrentNote is { IsStringed: true } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Length => Array.Find(Lengths, entry => entry.Length == toolbar.Length).Name ?? "",
         PanelField.Pitch => CurrentNote is { } note ? PitchName(note) : "",
         PanelField.Octave => CurrentNote is { } note && !CurrentStaff.IsPercussion ? KeySpelling.OctaveOf((int)note.RealValue).ToString(CultureInfo.InvariantCulture) : "",

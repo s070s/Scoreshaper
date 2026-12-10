@@ -25,15 +25,15 @@ public static class PaneEntry
 
     /// <summary>
     /// A click on a keyboard key: a note of that pitch at the cursor is removed; otherwise the pitch is entered on a free string that
-    /// ScoreShaper chooses near the hand, as a typed letter does. A track without strings refuses, as typing does.
+    /// ScoreShaper chooses near the hand, as a typed letter does (on a track without strings it joins the beat's notes).
     /// </summary>
     public static EditResult TogglePitch(EditorScreen screen, int pitch)
     {
         screen.Selection.Clear();
-        var existing = screen.Cursor.CurrentBeat?.Notes.FirstOrDefault(note => note.IsStringed && (int)note.RealValue == pitch);
+        var existing = screen.Cursor.CurrentBeat?.Notes.FirstOrDefault(note => !note.IsPercussion && (int)note.RealValue == pitch);
         if (existing is not null)
         {
-            return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, (int)existing.String));
+            return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, Selection.NoteKey(existing)));
         }
 
         return screen.Finish(screen.Entry.EnterNote(position => new SetPitchCommand(position, pitch, StaffPitch.ChooseString)));
