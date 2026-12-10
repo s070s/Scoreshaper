@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: Ostinato, Chord progression and Random pattern pick their chords in rows (root, kind, added note, inversion,
+  slash bass) with a list of the chords that fit the scale, instead of typing them.
 - Changed: tool dialogs show only the rows their settings use, and custom scale notes are twelve buttons instead of a
   number from 1 to 4095.
 - Changed: the Keyswitch map is a row per technique with its note; the Pattern Library dialog lists the saved patterns

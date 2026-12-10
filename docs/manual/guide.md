@@ -773,6 +773,11 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord Builder**).
   The list repeats as the bars need.
 
+The **Chords** of these tools are rows, one per chord: the root (a note name, or a Roman numeral such as **IV** or **bVII**
+in the key), the kind (Major, Minor 7 ...), an added note (such as 9), the inversion and a slash bass. **+ Chord** adds
+a row, **x** takes one off, and **Chords that fit...** lists the chords whose notes are all in the chosen scale; pick
+one to add it. Where a bar may have no chord, the root list starts with **-**.
+
 #### Instrument
 
 These tools change the track under the cursor and need only an open song.
