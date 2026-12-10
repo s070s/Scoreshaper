@@ -74,12 +74,16 @@ public static class ScaleRemapTool
         return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)), match);
     }
 
-    internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
+    internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey) =>
+        ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score));
+
+    /// <summary>The scale and root the values name; <paramref name="songRoot"/> is the root "Song key" stands for.</summary>
+    internal static ScaleChoice ReadChoice(ToolValues values, string scaleKey, string rootKey, string customKey, int songRoot)
     {
         string name = values.Text(scaleKey);
         var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleCatalog.Find(name);
         string rootText = values.Text(rootKey);
-        int root = rootText == SongKeyChoice ? DiatonicStep.SongRoot(screen.Score) : Array.IndexOf(RootChoices, rootText) - 1;
+        int root = rootText == SongKeyChoice ? songRoot : Array.IndexOf(RootChoices, rootText) - 1;
         return new ScaleChoice(scale ?? ScaleTable.All[0], root);
     }
 }

@@ -20,6 +20,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 
     /// <summary>The drum sounds a pair list shows as rows with drum names (found on drum staves when the dialog opened).</summary>
     public IReadOnlyList<int> FoundDrums { get; init; } = [];
+
+    /// <summary>The key note of the song (0-11), which a "Song key" root stands for.</summary>
+    public int SongRoot { get; init; }
 }
 
 /// <summary>
@@ -72,6 +75,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             TrialChanged = TrialChanged,
             Found = tool.Found?.Invoke(screen) ?? [],
             FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
+            SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score),
         });
         if (chosen is null)
         {

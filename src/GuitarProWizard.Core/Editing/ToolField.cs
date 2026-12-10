@@ -105,8 +105,19 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         [.. text.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(part => part.Split('=', StringSplitOptions.TrimEntries)).Where(sides => sides.Length == 2).Select(sides => (sides[0], sides[1]))];
 
-    public static ToolField ChordList(string key, string label, string defaultText, Func<string, string>? check = null) =>
-        new(key, label, ToolFieldKind.ChordList, defaultText, Check: check);
+    /// <summary>
+    /// A chord list (<see cref="ToolFieldKind.ChordList"/>); <paramref name="scaleKeys"/> name the scale, root and custom-notes fields its "Chords that fit"
+    /// follow, and <paramref name="allowsNoChord"/> lets a bar have no chord ("-").
+    /// </summary>
+    public static ToolField ChordList(
+        string key, string label, string defaultText, Func<string, string>? check, (string Scale, string Root, string Custom) scaleKeys, bool allowsNoChord) =>
+        new(key, label, ToolFieldKind.ChordList, defaultText, Check: check) { ChordScaleKeys = scaleKeys, AllowsNoChord = allowsNoChord };
+
+    /// <summary>For a chord list: the scale, root and custom-notes fields that "Chords that fit" follow.</summary>
+    public (string Scale, string Root, string Custom)? ChordScaleKeys { get; init; }
+
+    /// <summary>For a chord list: whether a bar may have no chord.</summary>
+    public bool AllowsNoChord { get; init; }
 
     /// <summary>A saved item's name: the drop-down lists <paramref name="names"/> (read when the dialog opens); a new name may be typed.</summary>
     public static ToolField SavedName(string key, string label, Func<IReadOnlyList<string>> names) =>

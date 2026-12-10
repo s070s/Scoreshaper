@@ -11,9 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class ChordProgression
 {
     private const int DegreesNeeded = 7;
-    private const char DashSeparator = '-';
 
-    private static readonly char[] Separators = [' ', ',', '|', '\t'];
 
     /// <summary>The chords the text names in the key, in order, or null with the sentence that says what is wrong (the words that are no chord are listed).</summary>
     public static List<ChordSpec>? Parse(string typed, ScaleChoice key, out string problem)
@@ -24,7 +22,7 @@ public static class ChordProgression
             return null;
         }
 
-        var words = Words(typed);
+        var words = ChordToken.Words(typed);
         if (words.Count == 0)
         {
             problem = "Type the chords of the progression, such as I-vi-IV-V.";
@@ -52,12 +50,7 @@ public static class ChordProgression
 
     /// <summary>"" when every word of the text is a chord in a major key, else the sentence that names the first that is not (the scale is checked when the tool runs).</summary>
     public static string TypedProblem(string text) =>
-        Words(text).Count == 0 ? "Type the chords of the progression, such as I-vi-IV-V." : BarChords.TypedProblem(string.Join(' ', Words(text)));
-
-    private static List<string> Words(string typed)
-    {
-        var words = typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
-        bool isDashed = words.Length == 1 && words[0].Contains(DashSeparator);
-        return [.. isDashed ? words[0].Split(DashSeparator, StringSplitOptions.RemoveEmptyEntries) : words];
-    }
+        ChordToken.Words(text) is { Count: > 0 } words
+            ? BarChords.TypedProblem(string.Join(' ', words))
+            : "Type the chords of the progression, such as I-vi-IV-V.";
 }

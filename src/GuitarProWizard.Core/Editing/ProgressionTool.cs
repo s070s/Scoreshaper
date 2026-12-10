@@ -39,7 +39,7 @@ public static class ProgressionTool
     /// <summary>The settings of the Chord progression dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Text(ChordsKey, "Chords (Roman numerals such as I-vi-IV-V, or names such as Am F C G)", DefaultProgression, ChordProgression.TypedProblem),
+        ToolField.ChordList(ChordsKey, "Chords", DefaultProgression, ChordProgression.TypedProblem, (ScaleKey, RootKey, CustomKey), false),
         ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),

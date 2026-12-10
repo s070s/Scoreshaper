@@ -31,6 +31,10 @@ public static partial class BarChords
     [GeneratedRegex(@"^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$", RegexOptions.CultureInvariant)]
     private static partial Regex RomanPattern();
 
+    // What may follow the chord kind: one added interval such as "(add9)" and an inversion such as "^1" (1 = the next tone lowest).
+    [GeneratedRegex(@"^(.*?)(?:\(add([#b]?\d+)\))?(?:\^(\d))?$", RegexOptions.CultureInvariant)]
+    private static partial Regex ExtrasPattern();
+
     /// <summary>
     /// The chord a name such as "Am7", "F#m7b5" or "C/E" says, or, when <paramref name="keyClass"/> (the major key's note, 0-11) is given, a Roman numeral in that
     /// key such as "vi" or "V7"; null when it is not a chord ScoreShaper knows.
@@ -48,16 +52,14 @@ public static partial class BarChords
             return null;
         }
 
-        string suffix = match.Groups[2].Value.Trim();
-        var quality = ChordQualities.All.FirstOrDefault(kind => kind.Suffix == suffix)
-            ?? ChordQualities.Find(Aliases.FirstOrDefault(alias => alias.Written == suffix).Quality);
+        var quality = SplitExtras(match.Groups[2].Value.Trim(), out string added, out int inversion) is { } suffix ? NameQuality(suffix) : null;
         if (quality is null)
         {
             return null;
         }
 
         int? bass = match.Groups[3].Success && TryPitchClass(match.Groups[3].Value, out int bassClass) ? bassClass : null;
-        return new ChordSpec(root, quality) { Bass = bass };
+        return Checked(new ChordSpec(root, quality) { Bass = bass, Added = added, Inversion = inversion });
     }
 
     private static ChordSpec? ParseRoman(string? name, int keyClass, IReadOnlyList<int> degreeSteps)
@@ -72,10 +74,52 @@ public static partial class BarChords
         bool isSmall = char.IsLower(numeral[0]);
         int step = degreeSteps[Array.IndexOf(["I", "II", "III", "IV", "V", "VI", "VII"], numeral.ToUpperInvariant())];
         int accidental = match.Groups[1].Value switch { "b" => -1, "#" => 1, _ => 0 };
-        string suffix = match.Groups[3].Value;
-        var quality = ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);
-        return quality is null ? null : new ChordSpec(KeyNames.Modulo(keyClass + step + accidental, MusicLimits.SemitonesPerOctave), quality);
+        var quality = SplitExtras(match.Groups[3].Value, out string added, out int inversion) is { } suffix ? RomanQuality(isSmall, suffix) : null;
+        return quality is null
+            ? null
+            : Checked(new ChordSpec(KeyNames.Modulo(keyClass + step + accidental, MusicLimits.SemitonesPerOctave), quality) { Added = added, Inversion = inversion });
     }
+
+    /// <summary>A typed chord word as its parts (<see cref="ChordToken"/>), or null when it is not a chord ScoreShaper knows.</summary>
+    internal static ChordToken? TokenOf(string? word)
+    {
+        string text = (word ?? "").Trim();
+        if (text == NoChordWord)
+        {
+            return ChordToken.NoChordToken;
+        }
+
+        if (Parse(text, 0) is not { } spec)
+        {
+            return null;
+        }
+
+        var name = NamePattern().Match(text);
+        if (name.Success && TryPitchClass(name.Groups[1].Value, out _))
+        {
+            return new ChordToken(name.Groups[1].Value, spec.Quality.Name, spec.Added, name.Groups[3].Value, spec.Inversion);
+        }
+
+        var roman = RomanPattern().Match(text);
+        return new ChordToken(roman.Groups[1].Value + roman.Groups[2].Value.ToUpperInvariant(), spec.Quality.Name, spec.Added, "", spec.Inversion);
+    }
+
+    private static ChordQuality? NameQuality(string suffix) =>
+        ChordQualities.All.FirstOrDefault(kind => kind.Suffix == suffix) ?? ChordQualities.Find(Aliases.FirstOrDefault(alias => alias.Written == suffix).Quality);
+
+    private static ChordQuality? RomanQuality(bool isSmall, string suffix) =>
+        ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);
+
+    /// <summary>The chord kind's part of a suffix, with the added interval and inversion after it read out; null when the added interval is not one ScoreShaper adds.</summary>
+    private static string? SplitExtras(string suffix, out string added, out int inversion)
+    {
+        var match = ExtrasPattern().Match(suffix);
+        added = match.Groups[2].Success ? match.Groups[2].Value : ChordQualities.NoAddition;
+        inversion = match.Groups[3].Success ? match.Groups[3].Value[0] - '0' : 0;
+        return ChordQualities.AdditionNames.Contains(added) ? match.Groups[1].Value : null;
+    }
+
+    private static ChordSpec? Checked(ChordSpec spec) => spec.Problem().Length == 0 ? spec : null;
 
     /// <summary>"" when every word of a typed progression is a chord name, a Roman numeral or "-", else the sentence that names the first word that is not.</summary>
     public static string TypedProblem(string text)
