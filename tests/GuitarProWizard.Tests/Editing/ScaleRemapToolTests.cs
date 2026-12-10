@@ -26,6 +26,23 @@ public class ScaleRemapToolTests
         Assert.Equal("Song key", defaults.Text("sourceRoot"));
     }
 
+    [Theory]
+    [InlineData("Automatic", new[] { 43, 46, 46, 48 })]
+    [InlineData("Nearest note", new[] { 43, 46, 46, 48 })]
+    [InlineData("Step by step", new[] { 41, 43, 46, 48 })]
+    public void MatchNotesBy_ChoosesHowNotesFindTheirPlaceInAScaleOfAnotherSize(string match, int[] expected)
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        // G2 A2 B2 C3 from C major to C minor pentatonic (C Eb F G Bb).
+        var values = ToolValues.Defaults(Tool().Fields).With("sourceRoot", "C").With("targetScale", "Minor Pentatonic").With("targetRoot", "C").With("match", match);
+
+        Assert.Equal("Automatic", ToolValues.Defaults(Tool().Fields).Text("match"));
+        Assert.True(Tool().Run(screen, values).Success);
+
+        Assert.Equal(expected, PitchesOfBar(screen, 0));
+    }
+
     [Fact]
     public void Run_RemapsFromTheSongKeyInOneUndoStep_AndUndoPutsTheNotesBack()
     {

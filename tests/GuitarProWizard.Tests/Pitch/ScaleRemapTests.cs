@@ -20,6 +20,21 @@ public sealed class ScaleRemapTests
     private static readonly int[] CMajorOctave = [60, 62, 64, 65, 67, 69, 71, 72];
 
     [Fact]
+    public void Map_NearestNote_MovesEachNoteToTheClosestTargetNote_ATieGoesDown()
+    {
+        var minorPentatonic = Choice("Minor Pentatonic", C);
+        int[] expected = [60, 63, 63, 65, 67, 70, 70, 72];
+
+        Assert.Equal(expected, CMajorOctave.Select(pitch => ScaleRemap.Map(pitch, CMajor, minorPentatonic, OutOfScaleRule.Nearest, NoteMatch.NearestNote)));
+        // Automatic: the scales differ in size, so the nearest note; for scales of one size, step by step.
+        Assert.Equal(expected, CMajorOctave.Select(pitch => ScaleRemap.Map(pitch, CMajor, minorPentatonic, OutOfScaleRule.Nearest, NoteMatch.Automatic)));
+        Assert.Equal(Map(CMajorOctave, CMajor, Choice("Natural Minor", C), OutOfScaleRule.Nearest),
+            CMajorOctave.Select(pitch => ScaleRemap.Map(pitch, CMajor, Choice("Natural Minor", C), OutOfScaleRule.Nearest, NoteMatch.Automatic)));
+        // The note moves with the root first: C major to D major pentatonic (D E F# A B).
+        Assert.Equal(66, ScaleRemap.Map(64, CMajor, Choice("Major Pentatonic", D), OutOfScaleRule.Nearest, NoteMatch.NearestNote));
+    }
+
+    [Fact]
     public void Map_MajorToMinor_EveryDegreeBecomesTheSameDegree()
     {
         // C minor: C D Eb F G Ab Bb, so the third, sixth and seventh move down a semitone.

@@ -6,6 +6,8 @@ SCORESHAPER - VERSION HISTORY
   Major, In Sen, Egyptian, Augmented and the Bebop Dominant, Major and Dorian scales.
 - New: My scales (the button next to Scale in the Fretboard pane) saves scales of your own; every scale list offers them
   after the built-in scales.
+- New: Remap to Scale has "Match notes by": Step by step, Nearest note, or Automatic (step by step for scales with as
+  many notes, else the nearest note; the new default).
 - Fixed: "Song key" as the root of a scale tool now starts on the minor key's first note in a song written in a minor
   key: Natural Minor on "Song key" in an A minor song is A natural minor, not C natural minor.
 

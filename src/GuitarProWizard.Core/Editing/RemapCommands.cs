@@ -131,14 +131,15 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 }
 
 /// <summary>Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>).</summary>
-public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule) : RemapNotesCommand(items)
+public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule, NoteMatch match = NoteMatch.StepByStep)
+    : RemapNotesCommand(items)
 {
     public override string Description => "Remap to another scale";
 
     protected override string NothingChangesSentence => "No selected note changes with these scales.";
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target, rule)).ToList();
+        notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target, rule, match)).ToList();
 }
 
 /// <summary>

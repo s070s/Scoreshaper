@@ -484,8 +484,10 @@ on its minor note when the song is written in that minor key. **Custom** as scal
 then 4, 8 ... up to 2048). Add the values of the notes you want. The starting number, 2741, is the major scale.
 
 - **Remap to Scale**: **From scale**, **From root note** (and **From custom notes**), **To scale**, **To root note** (and **To
-  custom notes**), and **Notes outside the scale** (**Nearest** moves them to the nearest scale note, **Keep** leaves them). The
-  fourth note of the old scale becomes the fourth note of the new one. Example: major to natural minor lowers the third, sixth and seventh.
+  custom notes**), **Notes outside the scale** (**Nearest** moves them to the nearest scale note, **Keep** leaves them) and
+  **Match notes by**. **Step by step**: the fourth note of the old scale becomes the fourth note of the new one. Example: major to
+  natural minor lowers the third, sixth and seventh. **Nearest note**: each note moves to the closest note of the new scale (a tie
+  goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
 - **Remap Pitches**: **Rules**, separated by commas. `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
   major third up from the note before into a perfect fourth (intervals `m2` to `P8`; for a chord the lowest notes are compared).
   Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** (**Use the rules**, **Load the saved table**,

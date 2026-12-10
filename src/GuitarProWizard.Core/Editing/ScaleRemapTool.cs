@@ -20,11 +20,15 @@ public static class ScaleRemapTool
     private const string TargetRootKey = "targetRoot";
     private const string TargetCustomKey = "targetCustom";
     private const string RuleKey = "rule";
+    private const string MatchKey = "match";
     internal const int MajorScaleMask = 2741;
     internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
     internal static readonly IReadOnlyList<string> ScaleNames = ScaleCatalog.Listed([], [ScaleTable.CustomName]);
+    /// <summary>The words of the "Match notes by" choices, in the order of <see cref="NoteMatch"/>.</summary>
+    private static readonly string[] MatchNames = ["Automatic", "Step by step", "Nearest note"];
+
     internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
 
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>
@@ -37,13 +41,14 @@ public static class ScaleRemapTool
         ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices),
         ToolField.Number(TargetCustomKey, "To custom notes (1-4095)", MajorScaleMask, 1, HighestCustomMask),
         ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)),
+        ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames),
     ];
 
     /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var (source, target, rule) = Read(screen, values);
-        return screen.Apply(new RemapScaleCommand(screen.Selection.Items, source, target, rule));
+        var (source, target, rule, match) = Read(screen, values);
+        return screen.Apply(new RemapScaleCommand(screen.Selection.Items, source, target, rule, match));
     }
 
     /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
@@ -56,16 +61,17 @@ public static class ScaleRemapTool
             return problem;
         }
 
-        var (source, target, rule) = Read(screen, values);
-        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => ScaleRemap.Map((int)note.RealValue, source, target, rule) != (int)note.RealValue);
+        var (source, target, rule, match) = Read(screen, values);
+        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => ScaleRemap.Map((int)note.RealValue, source, target, rule, match) != (int)note.RealValue);
         return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
     }
 
-    private static (ScaleChoice Source, ScaleChoice Target, OutOfScaleRule Rule) Read(EditorScreen screen, ToolValues values)
+    private static (ScaleChoice Source, ScaleChoice Target, OutOfScaleRule Rule, NoteMatch Match) Read(EditorScreen screen, ToolValues values)
     {
         var source = ReadChoice(screen, values, SourceScaleKey, SourceRootKey, SourceCustomKey);
         var target = ReadChoice(screen, values, TargetScaleKey, TargetRootKey, TargetCustomKey);
-        return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)));
+        var match = (NoteMatch)Math.Max(0, Array.IndexOf(MatchNames, values.Text(MatchKey)));
+        return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)), match);
     }
 
     internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
