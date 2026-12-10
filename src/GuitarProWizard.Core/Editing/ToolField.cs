@@ -89,6 +89,15 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField PairList(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.PairList, defaultText, Check: check);
 
+    /// <summary>A pair list whose left sides are <paramref name="names"/> (a keyswitch map: a technique and its note), kept as "Name=C1, Name=D1".</summary>
+    public static ToolField NamedNotes(string key, string label, string defaultText, IReadOnlyList<string> names, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.PairList, defaultText, Choices: names, Check: check);
+
+    /// <summary>The name and note of each pair of a named-notes text ("Palm Mute=C1, Staccato=D1"); a pair without = is left out.</summary>
+    public static IReadOnlyList<(string Name, string Note)> NamedNotesOf(string text) =>
+        [.. text.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => part.Split('=', StringSplitOptions.TrimEntries)).Where(sides => sides.Length == 2).Select(sides => (sides[0], sides[1]))];
+
     public static ToolField ChordList(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.ChordList, defaultText, Check: check);
 

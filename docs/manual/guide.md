@@ -748,8 +748,8 @@ is a drum sound (**Drum sound (in a drum track)**). In a string track a hit is a
 All of them (except the **Pattern Library** itself) have **Saved patterns**: pick or type a name, then **Load**, **Save**,
 **Rename…** or **Delete**. This keeps your settings under a name in the library; the buttons act at once, before OK.
 
-- **Pattern Library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name**, **Folder (to save or move
-  to)**, **New name (to rename)**, **Search the library** (the sentence under the settings lists the patterns that match) and **Move
+- **Pattern Library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name** (a list of the saved
+  patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Move
   into the key** (with **Scale of that key**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
   with ScoreShaper can be inserted but not changed. Only an insert changes the song.
@@ -786,7 +786,7 @@ These tools change the track under the cursor and need only an open song.
 - **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
-- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (for example `Palm Mute=C1, Staccato=D1`; empty = the track's map), **Lead time (ticks before
+- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: tick it and pick its keyswitch note and octave; none ticked = the track's map), **Lead time (ticks before
   the note)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
 
 #### What a Guitar Pro save keeps

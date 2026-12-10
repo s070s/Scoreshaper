@@ -35,7 +35,7 @@ public static class OstinatoTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(MotifKey, "Motif", FirstBarChoice, FirstBarChoice, LibraryChoice),
-        ToolField.Text(MotifNameKey, "Motif pattern name (for a library motif)", ""),
+        ToolField.SavedName(MotifNameKey, "Motif pattern", () => PatternLibraryTool.Store.Names(PatternKinds.Notes)).ShownOnlyWhen(MotifKey, LibraryChoice),
         ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
         ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),

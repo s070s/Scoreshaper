@@ -41,12 +41,12 @@ public static class PatternLibraryTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Action", InsertAction, InsertAction, SaveAction, RenameAction, MoveAction, DeleteAction),
-        ToolField.Text(NameKey, "Pattern name", ""),
-        ToolField.Text(FolderKey, "Folder (to save or move to)", ""),
-        ToolField.Text(NewNameKey, "New name (to rename)", ""),
-        ToolField.Text(SearchKey, "Search the library", ""),
-        ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]),
-        ToolField.Choice(ScaleKey, "Scale of that key", "Major", ScaleCatalog.Names),
+        ToolField.SavedName(NameKey, "Pattern name", () => Store.Names(PatternKinds.Notes)),
+        ToolField.SavedName(FolderKey, "Folder", () => Store.Folders).ShownOnlyWhen(ActionKey, SaveAction, MoveAction),
+        ToolField.Text(NewNameKey, "New name", "").ShownOnlyWhen(ActionKey, RenameAction),
+        ToolField.Text(SearchKey, "Search the library", "").ShownOnlyWhen(ActionKey, InsertAction),
+        ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]).ShownOnlyWhen(ActionKey, InsertAction),
+        ToolField.Choice(ScaleKey, "Scale of that key", "Major", ScaleCatalog.Names).ShownOnlyWhen(ActionKey, InsertAction),
     ];
 
     /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>

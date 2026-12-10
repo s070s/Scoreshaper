@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: the Keyswitch map is a row per technique with its note; the Pattern Library dialog lists the saved patterns
+  and folders and shows only the rows its action needs; Ostinato lists the library motifs.
 - Changed: Chord to Strum picks its rhythm and string order, Chord to Arpeggio its custom order and the Tuning tool its
   notes from drop-downs instead of typed text.
 - Changed: Remap Pitches lists each note found in the selection ("D2 becomes ...") with a note and an octave to pick;

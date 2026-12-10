@@ -49,7 +49,7 @@ public static class KeyswitchTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly),
-        ToolField.Text(MapKey, "Map (Palm Mute=C1, Staccato=D1; empty = the track's map)", "", CheckMap),
+        ToolField.NamedNotes(MapKey, "Map (tick a technique and pick its keyswitch note; none = the track's map)", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap),
         ToolField.Number(LeadKey, "Lead time (ticks before the note)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks),
         ToolField.Text(NameKey, "Saved map name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
