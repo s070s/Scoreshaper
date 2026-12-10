@@ -266,6 +266,45 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
     }
 
+    /// <summary>
+    /// Puts a copy of the beat (same notes, no text, chord name or lyrics) with this length into the voice. Its notes are tie ends
+    /// when <paramref name="tied"/> (finishing links them to the beat before), else plain notes of the same pitches.
+    /// </summary>
+    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied)
+    {
+        var copy = BeatSnapshot.Copy(source);
+        copy.Automations.Clear();
+        copy.Text = null;
+        copy.ChordId = null;
+        copy.Lyrics = null;
+        copy.Voice = voice;
+        copy.Duration = duration;
+        copy.Dots = dots;
+        copy.Id = NextBeatId(voice);
+        foreach (var note in copy.Notes)
+        {
+            note.IsTieDestination = tied;
+            note.TieOrigin = null;
+            note.TieDestination = null;
+            note.SlideInType = SlideInType.None;
+        }
+
+        voice.Beats.Insert(index, copy);
+        Renumber(voice, index);
+        NoteCommand.RenumberCopiedNotes([copy]);
+        return copy;
+    }
+
+    /// <summary>A hammer-on, pull-off or slide out of a note leads into the next note, so only the last of several pieces keeps it.</summary>
+    protected static void StopLeading(Beat beat)
+    {
+        foreach (var note in beat.Notes)
+        {
+            note.IsHammerPullOrigin = false;
+            note.SlideOutType = SlideOutType.None;
+        }
+    }
+
     protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
     protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
@@ -498,10 +537,21 @@ public sealed class RestCommand : RhythmCommand
     }
 }
 
-/// <summary>Turns each bar of the beats into one whole-bar rest (several rests when the time signature needs them).</summary>
+/// <summary>
+/// Clears each bar of the beats: the first voice becomes one whole-bar rest (several rests when the time signature needs them),
+/// the other voices of the bar are emptied, and ties into or out of the bar go.
+/// </summary>
 public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
 {
     public override string Description => "Clear bars";
+
+    /// <summary>The named beats and, for their bars, the first beat of every other voice that has music.</summary>
+    protected override List<Beat?> TargetBeats(Score score)
+    {
+        var named = base.TargetBeats(score);
+        var otherVoices = named.OfType<Beat>().SelectMany(beat => beat.Voice.Bar.Voices).Where(voice => !voice.IsEmpty && voice.Beats.Count > 0);
+        return named.Concat(otherVoices.Select(voice => (Beat?)voice.Beats[0])).Distinct().ToList();
+    }
 
     protected override string Check(Beat beat)
     {
@@ -520,12 +570,149 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
         }
 
         voice.Beats.Clear();
+        if (voice.Index > 0)
+        {
+            voice.Beats.Add(new Beat { Voice = voice, IsEmpty = true, Duration = Duration.Quarter, Id = NextBeatId(voice) });
+            return;
+        }
+
         foreach (var piece in BeatChunker.RestPieces((int)voice.Bar.MasterBar.CalculateDuration()))
         {
             InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
         }
     }
 
+}
+
+/// <summary>Splits each beat into two of half its length with the same notes (not tied): a quarter becomes two eighths.</summary>
+public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
+{
+    private readonly List<Beat> secondHalves = [];
+
+    public override string Description => "Split notes";
+
+    protected override string Check(Beat beat)
+    {
+        string problem = base.Check(beat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        return beat.Duration == Duration.SixtyFourth ? "This note is already a 64th note, the shortest length, so it cannot be split." : "";
+    }
+
+    protected override void Prepare(List<Beat> beats) => secondHalves.Clear();
+
+    protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats.Concat(secondHalves);
+
+    protected override void Change(Beat beat)
+    {
+        var half = (Duration)((int)beat.Duration * 2);
+        beat.Duration = half;
+        var voice = beat.Voice;
+        secondHalves.Add(InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false));
+        StopLeading(beat);
+    }
+}
+
+/// <summary>
+/// Joins each run of selected beats in a row (one voice, one bar) into one note with the first beat's notes and the time of
+/// them all; a time no single length can write becomes tied pieces, the longest first. Nothing after the run moves.
+/// </summary>
+public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
+{
+    private const string NothingToJoin = "Select two or more notes or rests in a row, in one bar, to join them.";
+
+    private readonly Dictionary<Beat, List<Beat>> runs = [];
+    private readonly HashSet<Beat> inRuns = [];
+
+    public override string Description => "Join notes";
+
+    public override EditResult Apply(Score score)
+    {
+        var beats = TargetBeats(score).OfType<Beat>().ToList();
+        return RunsOf(beats).Count == 0 ? EditResult.Refused(NothingToJoin) : base.Apply(score);
+    }
+
+    protected override void Prepare(List<Beat> beats)
+    {
+        runs.Clear();
+        inRuns.Clear();
+        foreach (var run in RunsOf(beats))
+        {
+            runs[run[0]] = run;
+            inRuns.UnionWith(run);
+        }
+    }
+
+    protected override void Change(Beat beat)
+    {
+        if (runs.TryGetValue(beat, out var run))
+        {
+            Join(run);
+        }
+    }
+
+    /// <summary>The runs of two or more beats that follow each other in their voice.</summary>
+    private static List<List<Beat>> RunsOf(List<Beat> beats)
+    {
+        var found = new List<List<Beat>>();
+        foreach (var voice in beats.GroupBy(beat => beat.Voice))
+        {
+            var run = new List<Beat>();
+            foreach (var beat in voice.OrderBy(beat => beat.Index))
+            {
+                if (run.Count > 0 && beat.Index != run[^1].Index + 1)
+                {
+                    AddRun(found, run);
+                    run = [];
+                }
+
+                run.Add(beat);
+            }
+
+            AddRun(found, run);
+        }
+
+        return found;
+    }
+
+    private static void AddRun(List<List<Beat>> found, List<Beat> run)
+    {
+        if (run.Count > 1)
+        {
+            found.Add(run);
+        }
+    }
+
+    private static void Join(List<Beat> run)
+    {
+        var first = run[0];
+        var voice = first.Voice;
+        int total = run.Sum(beat => Ticks(beat.Duration, (int)beat.Dots));
+        int at = voice.Beats.IndexOf(first);
+        for (int removed = 1; removed < run.Count; removed++)
+        {
+            voice.Beats.RemoveAt(at + 1);
+        }
+
+        Renumber(voice, at);
+        var pieces = BeatChunker.RestPieces(total);
+        first.Duration = pieces[0].Duration;
+        first.Dots = pieces[0].Dots;
+        bool tied = first.Notes.Count > 0;
+        for (int index = 1; index < pieces.Count; index++)
+        {
+            InsertCopy(voice, at + index, first, pieces[index].Duration, pieces[index].Dots, tied);
+        }
+
+        if (pieces.Count > 1)
+        {
+            // The pieces before the last lose what leads into the next note; the last piece keeps it.
+            voice.Beats.Skip(at).Take(pieces.Count - 1).ToList().ForEach(StopLeading);
+        }
+    }
 }
 
 /// <summary>Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests.</summary>

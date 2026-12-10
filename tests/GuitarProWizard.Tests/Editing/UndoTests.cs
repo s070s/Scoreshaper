@@ -97,6 +97,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => RestCommand.ToRest(At(1), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6 2.6 |"), () => RestCommand.Insert(Beat(0, 1), Duration.Eighth)),
         OnThreeTracks(() => new ClearBarsCommand(At(0))),
+        OnThreeTracks(() => new SplitCommand(At(1))),
+        OnThreeTracks(() => new JoinCommand(At(0, 1))),
         OnThreeTracks(() => DeleteBeatsCommand.LeaveRests(At(1))),
         OnThreeTracks(() => DeleteBeatsCommand.CloseGap(At(1))),
         OnThreeTracks(() => new TieCommand([Beat(1, 1)])),
