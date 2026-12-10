@@ -330,6 +330,9 @@
       <SolidColorBrush x:Key="ScoreNoteDarkBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="ScoreStaffLineLightBrush" Color="#9E000000" />
       <SolidColorBrush x:Key="ScoreStaffLineDarkBrush" Color="#C5FFFFFF" />
+      <!-- The sheet behind the music: white in light mode, a dark grey a step above the window in dark mode (light notes on it). -->
+      <SolidColorBrush x:Key="ScoreSheetLightBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="ScoreSheetDarkBrush" Color="#FF2B2B2B" />
       <!-- Unsure notes: the two fixed amber values (light 5.9:1 on white, dark 7.5:1 on its tint). -->
       <SolidColorBrush x:Key="ScoreUnsureLightBrush" Color="#9A5100" />
       <SolidColorBrush x:Key="ScoreUnsureDarkBrush" Color="#FFB547" />

@@ -283,6 +283,22 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Scrolls the page layout sideways to this offset (kept between 0 and <see cref="SideScrollPixels"/>); the next draw shows it.</summary>
     public void ScrollSideways(double offsetPixels) => SideOffsetPixels = Math.Clamp(offsetPixels, 0, SideScrollPixels);
 
+    /// <summary>
+    /// The sheet behind the music in the theme's sheet colour (white, or dark grey in dark mode): in the page layout a page from the top of the
+    /// area to its bottom, as wide as the lines; the whole area in the one-line layout. Nothing when the colours give no sheet.
+    /// </summary>
+    private void DrawSheet(SKCanvas canvas, double left, double pageWidthPixels)
+    {
+        if (Colours?.Sheet is not { } sheet)
+        {
+            return;
+        }
+
+        using var paint = new SKPaint { Color = sheet, IsAntialias = false };
+        var box = Layout == EditorLayout.Page ? SKRect.Create((float)left, 0, (float)pageWidthPixels, HeightPixels) : SKRect.Create(0, 0, WidthPixels, HeightPixels);
+        canvas.DrawRect(box, paint);
+    }
+
     /// <summary>The right edge of a line's last bar plus the sheet's inner margin, in drawing units.</summary>
     private static double RightEdgeUnits(EditorLine line) =>
         line.Bars.Select(bar => bar.Box.X + bar.Box.Width).DefaultIfEmpty(line.Width).Max() + EditorSheet.InnerMarginUnits;
@@ -302,6 +318,7 @@ public sealed class EditorScreen : IDisposable
         WidestLinePixels = Layout == EditorLayout.Page ? sheetLeft + margin + (lines.Select(RightEdgeUnits).DefaultIfEmpty(0).Max() * scale) : 0;
         SideOffsetPixels = Math.Clamp(SideOffsetPixels, 0, SideScrollPixels);
         double left = sheetLeft - SideOffsetPixels;
+        DrawSheet(canvas, left, Math.Max(PageWidthUnits() * scale, WidestLinePixels - margin - sheetLeft));
         // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
         double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
         placed = [];

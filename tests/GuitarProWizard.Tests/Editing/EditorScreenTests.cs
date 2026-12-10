@@ -324,6 +324,54 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void DarkSheet_IsDrawnBehindTheLightNotes_OnlyWhereThePageIs()
+    {
+        var light = new SKColor(255, 255, 255, 255);
+        var dark = new SKColor(43, 43, 43, 255);
+        using var screen = OpenScreen(Band(8));
+        screen.SetViewport(1600, AreaHeight, 1);
+        screen.SetColours(new EditorColours(light, new SKColor(200, 200, 200, 255), dark));
+
+        using var bitmap = screen.Draw();
+
+        double sheetLeft = screen.Placed[0].X;
+        double sheetRight = sheetLeft + (EditorSheet.WidthUnits * screen.DrawScale);
+        Assert.Equal(dark, bitmap.GetPixel((int)sheetLeft + 2, AreaHeight - 2));
+        Assert.Equal(dark, bitmap.GetPixel((int)sheetRight - 2, 2));
+        Assert.Equal(0, bitmap.GetPixel(2, 2).Alpha);
+        Assert.Equal(0, bitmap.GetPixel(1598, 2).Alpha);
+        var onSheet = Enumerable.Range(0, AreaHeight).SelectMany(y => Enumerable.Range((int)sheetLeft, (int)(sheetRight - sheetLeft)).Select(x => bitmap.GetPixel(x, y))).ToList();
+        Assert.Contains(onSheet, pixel => pixel == light);
+    }
+
+    [Fact]
+    public void OneLineLayout_SheetFillsTheArea()
+    {
+        var dark = new SKColor(43, 43, 43, 255);
+        using var screen = OpenScreen(Band(8), EditorLayout.HorizontalLine);
+        screen.SetColours(new EditorColours(SKColors.White, SKColors.Gray, dark));
+
+        using var bitmap = screen.Draw();
+
+        Assert.Equal(dark, bitmap.GetPixel(1, 1));
+        Assert.Equal(dark, bitmap.GetPixel(AreaWidth - 1, AreaHeight - 1));
+    }
+
+    [Fact]
+    public void TheEditorsSizeAndColours_NeverReachExports()
+    {
+        using var screen = OpenScreen(Band(8));
+        screen.SetColours(new EditorColours(SKColors.White, SKColors.Gray, new SKColor(43, 43, 43, 255)));
+        using var bitmap = screen.Draw();
+
+        var exportDefaults = GuitarProWizard.Core.Loading.ScoreReader.CreateAlphaTabSettings().Display;
+        Assert.Equal(13, exportDefaults.Resources.EngravingSettings.TabLineSpacing);
+        Assert.Equal([35.0, 35.0], exportDefaults.Padding);
+        Assert.Equal(10, exportDefaults.SystemPaddingTop);
+        Assert.Equal(1, exportDefaults.StretchForce);
+    }
+
+    [Fact]
     public void RepeatCountAndAlternateEndings_AreDrawn()
     {
         const string repeats = ":4 1.6 1.6 1.6 1.6 | \\ro 2.6 2.6 2.6 2.6 | \\ae 1 \\rc 3 3.6 3.6 3.6 3.6 | \\ae 2 4.6 4.6 4.6 4.6 | 5.6 5.6 5.6 5.6 |";

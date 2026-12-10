@@ -16,8 +16,8 @@ public enum EditorLayout
     HorizontalLine,
 }
 
-/// <summary>The colours the music is drawn in (the score colours of the window's theme); alpha is kept.</summary>
-public readonly record struct EditorColours(SKColor Note, SKColor StaffLine);
+/// <summary>The colours the music is drawn in (the score colours of the window's theme); alpha is kept. <paramref name="Sheet"/>: the sheet behind the music, none when not given.</summary>
+public readonly record struct EditorColours(SKColor Note, SKColor StaffLine, SKColor? Sheet = null);
 
 /// <summary>A box in the line's own drawing units, measured from the line's top left corner.</summary>
 public readonly record struct SpotBox(double X, double Y, double Width, double Height)

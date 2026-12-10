@@ -120,6 +120,7 @@ internal static class AppLook
         string suffix = isDark ? "Dark" : "Light";
         resources["ScoreNoteBrush"] = resources[$"ScoreNote{suffix}Brush"];
         resources["ScoreStaffLineBrush"] = resources[$"ScoreStaffLine{suffix}Brush"];
+        resources["ScoreSheetBrush"] = resources[$"ScoreSheet{suffix}Brush"];
         resources["ScoreUnsureBrush"] = resources[$"ScoreUnsure{suffix}Brush"];
         resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
         resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);

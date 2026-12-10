@@ -1553,7 +1553,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 
     /// <summary>The window's score colours (set in AppLook.cs for the chosen theme and main colour).</summary>
-    private static EditorColours CurrentColours() => new(ColourOf("ScoreNoteBrush"), ColourOf("ScoreStaffLineBrush"));
+    private static EditorColours CurrentColours() => new(ColourOf("ScoreNoteBrush"), ColourOf("ScoreStaffLineBrush"), ColourOf("ScoreSheetBrush"));
 
     private static SKColor ColourOf(string key)
     {
