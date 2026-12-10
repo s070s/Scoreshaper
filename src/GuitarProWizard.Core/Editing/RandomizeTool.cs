@@ -32,7 +32,7 @@ public static class RandomizeTool
     private const int MostPitchRange = 12;
     private const int PercentBase = 100;
 
-    private static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name)];
+    private static readonly string[] ScaleNames = [.. ScaleCatalog.Names];
 
     /// <summary>The settings of the Randomize dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =

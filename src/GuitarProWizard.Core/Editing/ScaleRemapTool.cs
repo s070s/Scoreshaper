@@ -24,7 +24,7 @@ public static class ScaleRemapTool
     internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
-    internal static readonly string[] ScaleNames = [.. ScaleTable.All.Select(scale => scale.Name), ScaleTable.CustomName];
+    internal static readonly string[] ScaleNames = [.. ScaleCatalog.Names, ScaleTable.CustomName];
     internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
 
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>

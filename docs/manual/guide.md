@@ -293,7 +293,7 @@ Nothing changes in a song file until you save.
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
     notes at the cursor. **Scale** and its root drop-down mark the tones of a scale, **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
-    of the key the notes suggest. Click a fret or a key to put that note at the cursor; click it again to take it away. A
+    of the key the notes suggest (natural minor when the song is written in that minor key). Click a fret or a key to put that note at the cursor; click it again to take it away. A
     track without strings (drums, for example) has no fretboard and says so, but the keyboard still works.
   - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
@@ -476,7 +476,9 @@ tools look at the active track.
 | Transpose Diatonically... | **Ctrl+Shift+T** | Moves the notes up or down the steps of a scale. |
 | Transpose Selection... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
 
-Several tools ask for a **Scale** and a **Root note**. **Song key** as root uses the key of the bar. **Custom** as scale uses
+Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
+blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as root uses the key the notes suggest, starting
+on its minor note when the song is written in that minor key. **Custom** as scale uses
 **Custom notes**: a number from 1 to 4095 in which each of the 12 notes of the octave is one value (root 1, the next semitone 2,
 then 4, 8 ... up to 2048). Add the values of the notes you want. The starting number, 2741, is the major scale.
 

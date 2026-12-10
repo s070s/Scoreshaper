@@ -46,7 +46,7 @@ public static class PatternLibraryTool
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
         ToolField.Text(SearchKey, "Search the library", ""),
         ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]),
-        ToolField.Choice(ScaleKey, "Scale of that key", "Major", [.. ScaleTable.All.Select(scale => scale.Name)]),
+        ToolField.Choice(ScaleKey, "Scale of that key", "Major", [.. ScaleCatalog.Names]),
     ];
 
     /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>

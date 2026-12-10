@@ -18,19 +18,36 @@ public sealed class ScaleTableTests
         { "Melodic Minor", [0, 2, 3, 5, 7, 9, 11] },
         { "Harmonic Major", [0, 2, 4, 5, 7, 8, 11] },
         { "Phrygian Dominant", [0, 1, 4, 5, 7, 8, 10] },
+        { "Locrian Natural 6", [0, 1, 3, 5, 6, 9, 10] },
+        { "Ionian Augmented", [0, 2, 4, 5, 8, 9, 11] },
+        { "Dorian Sharp 4", [0, 2, 3, 6, 7, 9, 10] },
+        { "Lydian Sharp 2", [0, 3, 4, 6, 7, 9, 11] },
+        { "Altered Diminished", [0, 1, 3, 4, 6, 8, 9] },
         { "Lydian Dominant", [0, 2, 4, 6, 7, 9, 10] },
         { "Locrian Natural 2", [0, 2, 3, 5, 6, 8, 10] },
         { "Altered", [0, 1, 3, 4, 6, 8, 10] },
+        { "Dorian Flat 2", [0, 1, 3, 5, 7, 9, 10] },
+        { "Lydian Augmented", [0, 2, 4, 6, 8, 9, 11] },
+        { "Mixolydian Flat 6", [0, 2, 4, 5, 7, 8, 10] },
         { "Double Harmonic", [0, 1, 4, 5, 7, 8, 11] },
         { "Hungarian Minor", [0, 2, 3, 6, 7, 8, 11] },
+        { "Hungarian Major", [0, 3, 4, 6, 7, 9, 10] },
+        { "Neapolitan Minor", [0, 1, 3, 5, 7, 8, 11] },
+        { "Neapolitan Major", [0, 1, 3, 5, 7, 9, 11] },
         { "Major Pentatonic", [0, 2, 4, 7, 9] },
         { "Minor Pentatonic", [0, 3, 5, 7, 10] },
         { "Blues", [0, 3, 5, 6, 7, 10] },
         { "Major Blues", [0, 2, 3, 4, 7, 9] },
         { "Hirajoshi", [0, 2, 3, 7, 8] },
+        { "In Sen", [0, 1, 5, 7, 10] },
+        { "Egyptian", [0, 2, 5, 7, 10] },
         { "Whole Tone", [0, 2, 4, 6, 8, 10] },
+        { "Augmented", [0, 3, 4, 7, 8, 11] },
         { "Diminished Whole-Half", [0, 2, 3, 5, 6, 8, 9, 11] },
         { "Diminished Half-Whole", [0, 1, 3, 4, 6, 7, 9, 10] },
+        { "Bebop Dominant", [0, 2, 4, 5, 7, 9, 10, 11] },
+        { "Bebop Major", [0, 2, 4, 5, 7, 8, 9, 11] },
+        { "Bebop Dorian", [0, 2, 3, 4, 5, 7, 9, 10] },
         { "Chromatic", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
     };
 
@@ -45,9 +62,10 @@ public sealed class ScaleTableTests
     }
 
     [Fact]
-    public void Table_HoldsAtLeast25UniqueScalesAndNothingElse()
+    public void Table_Holds42UniqueScalesAndNothingElse()
     {
-        Assert.True(ScaleTable.All.Count >= 25);
+        Assert.Equal(42, ScaleTable.All.Count);
+        Assert.Equal(ScaleTable.All.Count, ScaleTable.All.Select(scale => scale.Mask).Distinct().Count());
         Assert.Equal(ExpectedScales.Count, ScaleTable.All.Count);
         Assert.Equal(ScaleTable.All.Count, ScaleTable.All.Select(scale => scale.Name).Distinct().Count());
         Assert.Equal("Major", ScaleTable.All[0].Name);

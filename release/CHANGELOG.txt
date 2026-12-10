@@ -1,6 +1,9 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- New: 17 more scales in every scale list, 42 in all: Locrian Natural 6, Ionian Augmented, Dorian Sharp 4, Lydian
+  Sharp 2, Altered Diminished, Dorian Flat 2, Lydian Augmented, Mixolydian Flat 6, Hungarian Major, Neapolitan Minor and
+  Major, In Sen, Egyptian, Augmented and the Bebop Dominant, Major and Dorian scales.
 - Fixed: "Song key" as the root of a scale tool now starts on the minor key's first note in a song written in a minor
   key: Natural Minor on "Song key" in an A minor song is A natural minor, not C natural minor.
 

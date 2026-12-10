@@ -30,7 +30,7 @@ public sealed class PaneHighlight
     public static readonly PaneHighlight None = new(null, null);
 
     /// <summary>The scale names a drop-down lists: Off, the song's key, then the scale table.</summary>
-    public static IReadOnlyList<string> ScaleChoices { get; } = [Off, SongKey, .. ScaleTable.All.Select(scale => scale.Name)];
+    public static IReadOnlyList<string> ScaleChoices { get; } = [Off, SongKey, .. ScaleCatalog.Names];
 
     /// <summary>The chord names a drop-down lists: Off, then the chord kinds.</summary>
     public static IReadOnlyList<string> ChordChoices { get; } = [Off, .. ChordQualities.All.Select(quality => quality.Name)];
