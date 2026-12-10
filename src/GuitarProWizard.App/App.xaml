@@ -647,7 +647,9 @@
                   <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False">
                     <Border Padding="0,4" CornerRadius="{StaticResource CardRadius}" BorderThickness="1" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                             Background="{DynamicResource FlyoutBackground}">
-                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                      <ScrollViewer MaxHeight="{x:Static app:MenuSizes.MaxHeight}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                      </ScrollViewer>
                     </Border>
                   </Popup>
                 </Grid>
@@ -680,8 +682,72 @@
             <ControlTemplate TargetType="ContextMenu">
               <Border Padding="0,4" CornerRadius="{StaticResource CardRadius}" BorderThickness="1"
                       BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" Background="{DynamicResource FlyoutBackground}">
-                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                <ScrollViewer MaxHeight="{x:Static app:MenuSizes.MaxHeight}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                </ScrollViewer>
               </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!--
+        Editor menu bar: Style="{StaticResource EditorMenuBar}" on a Menu whose items use MenuBarTopItem. A top item looks like the editor's buttons and opens its
+        lines (IconMenuItem) below it; with a menu open, the mouse over another title opens that one, and Left/Right, Esc and Alt+letter work as in any menu bar.
+        No ItemContainerStyle: each line sets its own style (a container style would land on the Separator lines too, and WPF throws on opening).
+      -->
+      <Style x:Key="EditorMenuBar" TargetType="Menu">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Menu">
+              <ItemsPresenter />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+        <Setter Property="ItemsPanel">
+          <Setter.Value>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="MenuBarTopItem" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="MenuItem">
+              <Grid>
+                <Border x:Name="Surface" Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}" SnapsToDevicePixels="True">
+                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                </Border>
+                <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True"
+                       Focusable="False" VerticalOffset="2">
+                  <Border MinWidth="220" Padding="0,4" CornerRadius="{StaticResource CardRadius}" BorderThickness="1" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                          Background="{DynamicResource FlyoutBackground}">
+                    <ScrollViewer MaxHeight="{x:Static app:MenuSizes.MaxHeight}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsSubmenuOpen" Value="True">
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
         </Setter>

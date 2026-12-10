@@ -35,6 +35,16 @@ public class EditorMenuBarTests
     }
 
     [Fact]
+    public void Menus_EachOpenWithAnAltLetterOfItsOwn_TrackWithRAndToolsWithT()
+    {
+        Assert.Equal(["_File", "_Edit", "_Note", "_Bar", "T_rack", "_View", "_Play", "_Check", "_Tools"], EditorMenuBar.Menus.Select(menu => menu.AccessTitle));
+        var letters = EditorMenuBar.Menus.Select(menu => menu.AccessLetter).ToList();
+        Assert.DoesNotContain(null, letters);
+        Assert.Equal(letters.Count, letters.Distinct().Count());
+        Assert.Equal("Other", new MenuBarMenu("Other", []).AccessTitle);
+    }
+
+    [Fact]
     public void IsEnabled_FollowsTheKeyRules_NoSongOffInTheDemoUndoNeedsAStepCheckingNeedsAReview()
     {
         var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);

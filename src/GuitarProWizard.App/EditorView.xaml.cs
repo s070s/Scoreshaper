@@ -503,50 +503,46 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
-    /// The menu bar is built once from EditorMenuBar (the fixed list): a button per menu that opens a menu like the More button. Which lines are on,
-    /// and the check marks of the Play settings, are set when a menu opens, never while the music is drawn.
+    /// The menu bar is built once from EditorMenuBar (the fixed list): a real menu bar, so the mouse over another title switches menus, and Left/Right,
+    /// Esc and Alt with the title's letter work. Which lines are on, and the check marks of the Play settings, are set when a menu opens, never while
+    /// the music is drawn.
     /// </summary>
     private void BuildMenuBar()
     {
+        var topStyle = (Style)FindResource("MenuBarTopItem");
+        var lineStyle = (Style)FindResource("IconMenuItem");
         foreach (var menuModel in EditorMenuBar.Menus)
         {
-            var button = new Button { Content = menuModel.Title, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 4, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(button, $"{menuModel.Title} menu");
-            // No item container style: the menu style's MenuItem style would be put on the Separator lines too, and WPF throws on opening.
-            // Every MenuItem line below sets that style itself.
-            var menu = new ContextMenu
-            {
-                Style = (Style)FindResource("IconContextMenu"),
-                ItemContainerStyle = null,
-                PlacementTarget = button,
-                Placement = PlacementMode.Bottom,
-            };
+            var top = new MenuItem { Header = menuModel.AccessTitle, Style = topStyle };
+            System.Windows.Automation.AutomationProperties.SetName(top, $"{menuModel.Title} menu");
             var lines = new List<(MenuBarItem Item, MenuItem Line)>();
             foreach (var item in menuModel.Items)
             {
                 if (item.IsSeparator)
                 {
-                    menu.Items.Add(new Separator());
+                    top.Items.Add(new Separator());
                     continue;
                 }
 
-                var line = new MenuItem { Header = item.Label, InputGestureText = item.KeyText, Style = (Style)FindResource("IconMenuItem") };
+                var line = new MenuItem { Header = item.Label, InputGestureText = item.KeyText, Style = lineStyle };
                 line.Click += (sender, eventArgs) => RunMenuBarItem(item);
-                menu.Items.Add(line);
+                top.Items.Add(line);
                 lines.Add((item, line));
             }
 
-            menu.Opened += (sender, eventArgs) => RefreshMenuBar(lines);
-            menu.Closed += OnMenuBarClosed;
-            button.Click += (sender, eventArgs) =>
+            top.SubmenuOpened += (sender, eventArgs) =>
             {
-                menu.IsOpen = true;
-                // Handled: the editor's click handler would give the keys to the music, and the menu closes when it loses them.
-                eventArgs.Handled = true;
+                if (eventArgs.OriginalSource == top)
+                {
+                    RefreshMenuBar(lines);
+                }
             };
-            MenuBarPanel.Children.Add(button);
+            top.SubmenuClosed += OnMenuBarClosed;
+            MenuBar.Items.Add(top);
         }
     }
+
+    private bool IsAnyMenuOpen() => MenuBar.Items.OfType<MenuItem>().Any(top => top.IsSubmenuOpen);
 
     /// <summary>A menu opened: its lines are on or off as their keys and buttons are (EditorMenuBar.IsEnabled), and the Play settings that are on show a check mark.</summary>
     private void RefreshMenuBar(List<(MenuBarItem Item, MenuItem Line)> lines)
@@ -585,15 +581,26 @@ public partial class EditorView : UserControl
         Model?.RunMenuBarItem(item);
     }
 
-    /// <summary>A menu of the bar closed (a line chosen, or Esc): the keyboard is the music's, unless the chosen line puts it in a box.</summary>
+    /// <summary>
+    /// A menu of the bar closed (a line chosen, Esc, or the mouse moved on to another title): once no menu is open and the bar has let go of the
+    /// keyboard, the keyboard is the music's, unless the chosen line puts it in a box. Checked after the bar has finished switching menus.
+    /// </summary>
     private void OnMenuBarClosed(object sender, RoutedEventArgs eventArgs)
     {
-        if (!menuLineTakesKeyboard)
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            MusicArea.Focus();
-        }
+            if (IsAnyMenuOpen() || MenuBar.IsKeyboardFocusWithin)
+            {
+                return;
+            }
 
-        menuLineTakesKeyboard = false;
+            if (!menuLineTakesKeyboard)
+            {
+                MusicArea.Focus();
+            }
+
+            menuLineTakesKeyboard = false;
+        });
     }
 
     private void OnCloseSongClick(object sender, RoutedEventArgs eventArgs) => Model?.CloseSongCommand.Execute(null);
@@ -871,7 +878,7 @@ public partial class EditorView : UserControl
         (UIElement[] Inside, Func<bool> Focus)[] allAreas =
         [
             ([FilesPanel], SongSearchBox.Focus),
-            ([ToolbarFile, ToolbarOptions, MenuBarPanel], OpenSongButton.Focus),
+            ([ToolbarFile, ToolbarOptions, MenuBar], OpenSongButton.Focus),
             ([MusicArea], MusicArea.Focus),
             ([Overview], Overview.Focus),
             ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),

@@ -23,7 +23,35 @@ public sealed record MenuBarItem(string Label, EditorAction? Action = null, stri
 }
 
 /// <summary>One menu of the bar: its title and its lines.</summary>
-public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items);
+public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items)
+{
+    // Alt and this letter open the menu. Track takes R, so T stays with Tools (used far more).
+    private static readonly Dictionary<string, char> AccessLetters = new()
+    {
+        ["File"] = 'F',
+        ["Edit"] = 'E',
+        ["Note"] = 'N',
+        ["Bar"] = 'B',
+        ["Track"] = 'R',
+        ["View"] = 'V',
+        ["Play"] = 'P',
+        ["Check"] = 'C',
+        [EditorMenuBar.ToolsMenuTitle] = 'T',
+    };
+
+    /// <summary>The letter that opens the menu with Alt, or none.</summary>
+    public char? AccessLetter => AccessLetters.TryGetValue(Title, out char letter) ? letter : null;
+
+    /// <summary>The title with an underscore before its access letter ("T_rack"), as WPF marks an access key; the plain title when it has none.</summary>
+    public string AccessTitle
+    {
+        get
+        {
+            int place = AccessLetter is { } letter ? Title.IndexOf(letter.ToString(), StringComparison.OrdinalIgnoreCase) : -1;
+            return place < 0 ? Title : Title.Insert(place, "_");
+        }
+    }
+}
 
 /// <summary>What decides which lines of the menu bar are on: the same facts the keys and the toolbar buttons use. HasSelection is for the score tools.</summary>
 public sealed record EditorMenuState(

@@ -142,7 +142,7 @@
       </Border>
 
       <!-- Menu bar: File, Edit, Note, Bar, Track, View, Play and Check, every action with its key (EditorMenuBar is the list; EditorView.xaml.cs fills it). -->
-      <StackPanel x:Name="MenuBarPanel" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8" AutomationProperties.Name="Menu bar" />
+      <Menu x:Name="MenuBar" Grid.Row="0" Grid.Column="1" Style="{StaticResource EditorMenuBar}" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="Menu bar" />
 
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
       <DockPanel x:Name="ToolbarFile" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
