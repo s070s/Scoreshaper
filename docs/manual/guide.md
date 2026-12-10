@@ -320,8 +320,8 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 - A letter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
 - Typing over a note keeps that note's length, and a rest becomes a note of the rest's length. The length you choose is
   used for a new beat at the end of the song. Typing also ends the selection.
-- The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note, and **-** and **+**
-  make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
+- The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **-** and **+**
+  make it shorter or longer. For example, **1** on the first of eight eighth rests makes one whole rest. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
   that is only needed in part is cut short); it is refused only when a note is in the way. **•** makes it dotted, **3**
   makes a triplet, **⁀** ties it to the note before (the note takes that note's string and fret; on a chord, only the note
   on the cursor's string is tied) and **Rest** puts a rest there. The button of the note under the cursor is lit.

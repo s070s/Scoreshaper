@@ -37,6 +37,16 @@ public class NoteEntryTests
     private static void AssertSaved(Score score, string expected) =>
         EditTestHelper.AssertSavedAs(score, new TestEditCommand(0, 0, 0, _ => { }, "check"), expected);
 
+    /// <summary>Chooses the length at the end of the song (no beat there to change), then puts the cursor back: only the next entry gets the length.</summary>
+    private static void ChooseLengthAtTheEnd(Setup start, Duration length)
+    {
+        var beat = start.Cursor.CurrentBeat!;
+        start.Cursor.LastItem();
+        start.Cursor.NextBeat();
+        Assert.True(start.Entry.SetLength(length).Success);
+        start.Cursor.MoveTo(beat, start.Cursor.Kind, null, null);
+    }
+
     private static List<(double String, double Fret)> NotesOfBeat(Score score, int bar, int beat) =>
         score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes.Select(note => (note.String, note.Fret)).ToList();
 
@@ -91,7 +101,7 @@ public class NoteEntryTests
     public void TypeFret_OnARestMakesANoteOfTheRestsLengthNotTheChosenLength()
     {
         var start = Start(Song("0.6 r.2 0.6.4 |"), beat: 1);
-        start.Entry.SetLength(Duration.Eighth);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
@@ -194,6 +204,47 @@ public class NoteEntryTests
         var result = start.Entry.SetLength(Duration.Half);
 
         Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+        Assert.Equal(0, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Length_OnARestChangesTheRestAndTakesTheRestsAfterItInOneUndoStep()
+    {
+        var start = Start(Song("r.8 r.8 r.8 r.8 r.8 r.8 r.8 r.8 |"));
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.SetLength(Duration.Whole).Success);
+
+        AssertSaved(start.Score, Song("r.1 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void Length_OnARestWithANoteInTheWayIsRefusedAndChangesNothing()
+    {
+        var start = Start(Song("r.8 r.8 0.6.4 r.2 |"));
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.SetLength(Duration.Half);
+
+        Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+        Assert.Equal(0, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Length_AtTheEndOfTheSongOnlyChoosesTheNextLength()
+    {
+        var start = Start(Song("r r r r |"), beat: 3);
+        start.Cursor.NextBeat();
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.SetLength(Duration.Half).Success);
+
+        Assert.Equal(Duration.Half, start.Entry.Length);
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
         Assert.Equal(0, start.History.UndoSteps);
     }
@@ -307,7 +358,7 @@ public class NoteEntryTests
     {
         var start = Start(Song("r.1 | 0.6.4 0.6 0.6 0.6 |"));
         start.Entry.IsInsertMode = true;
-        start.Entry.SetLength(Duration.Half);
+        ChooseLengthAtTheEnd(start, Duration.Half);
 
         Assert.True(start.Entry.TypeFret(5).Success);
 
@@ -366,7 +417,7 @@ public class NoteEntryTests
     public void FillBar_UsesShorterRestsForTheRemainderAndRefusesAFullBar()
     {
         var start = Start(Song("0.6 2.6 r.8 | 5.6.4 5.6 5.6 5.6 |"), beat: 2);
-        start.Entry.SetLength(Duration.Half);
+        ChooseLengthAtTheEnd(start, Duration.Half);
 
         Assert.True(start.Entry.FillBar().Success);
 

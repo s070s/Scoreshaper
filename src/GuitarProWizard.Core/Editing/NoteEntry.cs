@@ -489,7 +489,10 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return EditResult.Done([]);
     }
 
-    /// <summary>Sets the length of the next entry; a note under the cursor gets it too (pitch first).</summary>
+    /// <summary>
+    /// Sets the length of the next entry; the note or rest under the cursor gets it too (pitch first), as in Guitar Pro. At the end of the song
+    /// and in an empty bar there is no beat to change, so only the next entry's length is set.
+    /// </summary>
     public EditResult SetLength(Duration length)
     {
         pending = null;
@@ -499,8 +502,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             return Enter(null);
         }
 
-        bool hasNote = cursor.CurrentBeat?.Notes.Count > 0;
-        return hasNote ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
+        bool hasBeat = cursor.CurrentBeat is { IsEmpty: false };
+        return hasBeat ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
     }
 
     /// <summary>Enters a rest of the current length at the cursor.</summary>
