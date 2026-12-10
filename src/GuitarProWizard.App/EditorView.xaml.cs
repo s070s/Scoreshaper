@@ -309,6 +309,20 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>
+    /// A click on a choice of the Tab/Staff or New/Add/Subtract switch. Their choices cannot take the keyboard (the keys stay with the music), and
+    /// a ListBoxItem only selects itself on a click when it can, so the click selects the choice here.
+    /// </summary>
+    private void OnUnfocusableChoiceMouseDown(object sender, MouseButtonEventArgs eventArgs)
+    {
+        if (sender is ListBox list && eventArgs.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(list, source) is ListBoxItem { IsEnabled: true } choice)
+        {
+            choice.IsSelected = true;
+            eventArgs.Handled = true;
+        }
+    }
+
     private static ButtonBase? ButtonOf(DependencyObject? element)
     {
         while (element is not null and not EditorView)
@@ -474,6 +488,8 @@ public partial class EditorView : UserControl
             menu.PlacementTarget = button;
             menu.Placement = PlacementMode.Bottom;
             menu.IsOpen = true;
+            // Handled: the editor's click handler would give the keys to the music, and the menu closes when it loses them.
+            eventArgs.Handled = true;
         }
     }
 
@@ -513,7 +529,12 @@ public partial class EditorView : UserControl
 
             menu.Opened += (sender, eventArgs) => RefreshMenuBar(lines);
             menu.Closed += OnMenuBarClosed;
-            button.Click += (sender, eventArgs) => menu.IsOpen = true;
+            button.Click += (sender, eventArgs) =>
+            {
+                menu.IsOpen = true;
+                // Handled: the editor's click handler would give the keys to the music, and the menu closes when it loses them.
+                eventArgs.Handled = true;
+            };
             MenuBarPanel.Children.Add(button);
         }
     }

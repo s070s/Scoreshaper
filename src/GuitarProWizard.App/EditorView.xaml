@@ -235,11 +235,13 @@
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
         <ListBox Style="{StaticResource SegmentedControl}" Focusable="False" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
+                 PreviewMouseLeftButtonDown="OnUnfocusableChoiceMouseDown"
                  ToolTip="{local:KeyText Text='Where typing goes; a click on a note on the staff switches to Staff', Editor=SwitchStaff}">
           <ListBoxItem Content="Tab" Focusable="False" AutomationProperties.Name="Tab" />
           <ListBoxItem Content="Staff" Focusable="False" AutomationProperties.Name="Staff" />
         </ListBox>
         <ListBox Style="{StaticResource SegmentedControl}" Focusable="False" SelectedIndex="{Binding SelectModeIndex}" Margin="0,0,10,0" AutomationProperties.Name="Selection mode"
+                 PreviewMouseLeftButtonDown="OnUnfocusableChoiceMouseDown"
                  ToolTip="{local:KeyText Text='How a click or drag joins the old selection: New replaces it, Add joins it, Subtract takes it out', Editor=SelectionMode}">
           <ListBoxItem Content="New" Focusable="False" AutomationProperties.Name="New selection" />
           <ListBoxItem Content="Add" Focusable="False" AutomationProperties.Name="Add to selection" />
