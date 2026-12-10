@@ -34,11 +34,6 @@ public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPos
         if (newTrack)
         {
             var staff = source.Voice.Bar.Staff;
-            if (staff.IsPercussion)
-            {
-                return EditResult.Refused("A drum pattern goes into the bars of a drum track: new drum tracks cannot be added yet.");
-            }
-
             var (family, program) = SoundFor(staff);
             addTrack = new AddTrackCommand(family, program, name);
             var added = addTrack.Apply(score);
@@ -67,6 +62,11 @@ public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPos
     /// <summary>The source track's own sound when it is a guitar or a bass, else a steel guitar (or an electric bass for four strings or fewer).</summary>
     private static (InstrumentFamily Family, int Program) SoundFor(Staff staff)
     {
+        if (staff.IsPercussion)
+        {
+            return (InstrumentFamily.Drums, 0);
+        }
+
         int program = (int)staff.Track.PlaybackInfo.Program;
         var family = InstrumentFamilies.OfProgram(program);
         if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)

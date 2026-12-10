@@ -61,18 +61,14 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             return EditResult.Refused("A selected beat is no longer in the song.");
         }
 
-        if (source.Staves.Any(staff => staff.IsPercussion))
-        {
-            return EditResult.Refused("A drum track cannot be copied to a new track yet: new drum tracks cannot be added yet.");
-        }
-
         if (trackItems.Any(item => item.Position.Staff != 0 || item.Position.Voice != 0))
         {
             return EditResult.Refused("Only the first voice of a track can be copied to a new track.");
         }
 
         int program = (int)source.PlaybackInfo.Program;
-        var add = new AddTrackCommand(InstrumentFamilies.OfProgram(program), program, source.Name + CopyWord);
+        bool isDrums = source.Staves[0].IsPercussion;
+        var add = new AddTrackCommand(isDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program), program, source.Name + CopyWord);
         var adding = add.Apply(score);
         if (!adding.Success)
         {
@@ -81,6 +77,16 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
         this.added.Add(add);
         var target = score.Tracks[^1].Staves[0];
+        if (isDrums)
+        {
+            // The copied hits point into the source's drum kit, so the new track gets the same kit.
+            target.Track.PercussionArticulations.Clear();
+            foreach (var articulation in source.PercussionArticulations)
+            {
+                target.Track.PercussionArticulations.Add(articulation);
+            }
+        }
+
         CopyStaff(source.Staves[0], target);
         var copies = new List<Beat>();
         var bars = new List<Bar>();

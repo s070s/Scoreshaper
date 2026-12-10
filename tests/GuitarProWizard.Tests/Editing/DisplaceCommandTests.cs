@@ -124,7 +124,7 @@ public class DisplaceCommandTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
 
         var tuplets = TestSongs.FromAlphaTex(Header + ":8 1.6 {tu 3} 2.6 3.6 4.6 5.6 r r r |");
-        Assert.Equal("A tuplet cannot be displaced here, so nothing was changed.", Displace(Eighth, DisplaceEdge.Cut, to: 4).Apply(tuplets).Message);
+        Assert.Equal("A tuplet in bar 1 cannot be displaced, so nothing was changed: leave it out of the selection, or make its notes plain first.", Displace(Eighth, DisplaceEdge.Cut, to: 4).Apply(tuplets).Message);
     }
 
     [Fact]

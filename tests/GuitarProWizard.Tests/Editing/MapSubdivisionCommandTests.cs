@@ -79,10 +79,10 @@ public class MapSubdivisionCommandTests
         var result = Map("1/4", 0, 0, 1, 2).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Left as they are (the grid length does not fit the beat, or the beat is tied or a tuplet): bar 1 beat 1, bar 1 beat 2.", result.Message);
+        Assert.Equal("Skipped 2 beats whose length does not divide that way: bar 1 beat 1, bar 1 beat 2. Choose another grid or number of pieces, or a note whose length divides by it.", result.Message);
         var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.Equal([8, 8, 4, 4, 4], beats.Select(beat => (int)beat.Duration));
-        AssertRefused(Header + ":4 1.6 2.6 3.6 4.6 |", Map("1/4 triplet", 0, 0), "Left as it is (the grid length does not fit the beat, or the beat is tied or a tuplet): bar 1 beat 1.");
+        AssertRefused(Header + ":4 1.6 2.6 3.6 4.6 |", Map("1/4 triplet", 0, 0), "Skipped 1 beat whose length does not divide that way: bar 1 beat 1. Choose another grid or number of pieces, or a note whose length divides by it.");
     }
 
     [Fact]

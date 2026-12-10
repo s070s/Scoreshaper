@@ -300,7 +300,7 @@ public class BarCommandTests
         var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("The notes stay where they were: A tuplet cannot be arranged here, so nothing was changed.", result.Message);
+        Assert.Equal("The notes stay where they were: A tuplet in bar 1 cannot be arranged, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
         Assert.Single(score.MasterBars);
     }
 

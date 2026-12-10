@@ -54,6 +54,11 @@ public static class PatternLibraryTool
     {
         string action = values.Text(ActionKey);
         string name = values.Text(NameKey);
+        if (action == InsertAction && name.Trim().Length == 0)
+        {
+            return EditResult.Refused("Choose a saved pattern first, or save the selection as a pattern.");
+        }
+
         if (action == InsertAction)
         {
             return Store.Find(PatternKinds.Notes, name) is { } pattern

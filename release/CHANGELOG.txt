@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: tools that move notes in time name the bar of a tuplet, grace note or tie they cannot move and say how to go
+  on; New Track copies drum tracks too, and a drum pattern can go into a new drum track.
 - Changed: pitch tools (Transpose, Remap, Invert, Harmonize and the others) change tied notes when both notes of the tie
   are selected; velocity tools change the first note of a tie, the one that sounds.
 - Changed: a tool that skips notes says why for each kind (a tie, drums, a track without strings, a harmonic, a length

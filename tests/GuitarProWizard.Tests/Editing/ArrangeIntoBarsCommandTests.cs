@@ -114,7 +114,7 @@ public class ArrangeIntoBarsCommandTests
         var result = Arrange(0, 1).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("A tuplet cannot be arranged here, so nothing was changed.", result.Message);
+        Assert.Equal("A tuplet in bar 1 cannot be arranged, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
         Assert.Equal(2, score.MasterBars.Count);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         AssertRefused(TwoBars, new ArrangeIntoBarsCommand([]), "Select notes or rests first.");

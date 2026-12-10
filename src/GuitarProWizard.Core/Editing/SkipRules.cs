@@ -34,6 +34,9 @@ public enum SkipReason
 
     /// <summary>A slide to the next note, with no next note on that string.</summary>
     NoNoteAfter,
+
+    /// <summary>The new length has no written note value (shorter than a 64th, or not a plain or dotted value).</summary>
+    NoWrittenLength,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -159,6 +162,7 @@ public static class SkipRules
         SkipReason.NoEvenSplit => "whose length does not divide that way",
         SkipReason.LengthDoesNotFit => "whose length does not fit this speed",
         SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
+        SkipReason.NoWrittenLength => "whose new length cannot be written as one note",
         _ => "with a note that cannot be played there",
     };
 
@@ -171,9 +175,10 @@ public static class SkipRules
         SkipReason.Drum => "Drum notes are drum sounds: use Remap Pitches to change them, or choose the notes of a pitched track.",
         SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
         SkipReason.Harmonic => "Take the harmonic off the note first, then run the tool again.",
-        SkipReason.NoEvenSplit => "Choose another number of pieces, or a note whose length divides by it.",
+        SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",
         SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
+        SkipReason.NoWrittenLength => "Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

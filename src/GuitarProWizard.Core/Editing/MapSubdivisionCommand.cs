@@ -12,7 +12,6 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions, string grid) : RhythmCommand(positions)
 {
-    private const int MostNamed = 5;
     private const int TripletNotes = 3;
     private const int TripletInTimeOf = 2;
     private const int NoTuplet = 1;
@@ -113,8 +112,8 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
 
     private string SkippedSentence()
     {
-        var named = skipped.Take(MostNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = skipped.Count > MostNamed ? $" and {skipped.Count - MostNamed} more" : "";
-        return $"Left as {(skipped.Count == 1 ? "it is" : "they are")} (the grid length does not fit the beat, or the beat is tied or a tuplet): {string.Join(", ", named)}{more}.";
+        var report = new SkipReport();
+        skipped.ForEach(beat => report.Add(beat, SkipRules.CutReasonFor(beat) ?? SkipReason.NoEvenSplit));
+        return report.Sentence();
     }
 }

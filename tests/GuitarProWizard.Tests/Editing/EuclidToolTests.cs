@@ -71,7 +71,7 @@ public class EuclidToolTests
     }
 
     [Fact]
-    public void Drums_WriteTheChosenDrumSoundAtTheHits_InTheDrumTrack_ButNeverIntoANewTrack()
+    public void Drums_WriteTheChosenDrumSoundAtTheHits_InTheDrumTrack_OrIntoANewDrumTrack()
     {
         var screen = Open(Drums, 0, 0);
 
@@ -79,9 +79,10 @@ public class EuclidToolTests
 
         Assert.Equal([(480, 38), (480, -1), (480, 38), (480, -1), (480, 38), (480, -1), (480, 38), (480, -1)], Bar(screen, 0, 0));
 
-        var refused = EuclidTool.Run(Open(Drums, 0, 0), Values(("target", "New track")));
-        Assert.False(refused.Success);
-        Assert.Equal("A drum pattern goes into the bars of a drum track: new drum tracks cannot be added yet.", refused.Message);
+        var newTrack = Open(Drums, 0, 0);
+        Assert.True(EuclidTool.Run(newTrack, Values(("drum", "Snare"), ("hits", "4"), ("steps", "8"), ("target", "New track"))).Success);
+        Assert.True(newTrack.Score.Tracks[^1].Staves[0].IsPercussion);
+        Assert.Equal(Bar(screen, 0, 0), Bar(newTrack, newTrack.Score.Tracks.Count - 1, 0));
     }
 
     [Fact]

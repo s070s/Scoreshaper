@@ -13,7 +13,6 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
-    private const int MostNamed = 5;
 
     public override string Description => halfTime ? "Slow the music" : "Speed up the music";
 
@@ -79,7 +78,7 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             bool isCut = spanEnd < span.Start + span.Length;
             if (isCut && span.Source?.Notes.Count > 0)
             {
-                SpanProblem = "The longer notes need more room than the bars after the selection have, so nothing was changed.";
+                SpanProblem = $"The longer notes need more room than the bars after the selection have, so nothing was changed: select fewer notes, or add empty bars after them first ({EditorKeys.ShortcutOf(EditorAction.InsertBar)}).";
                 return [];
             }
 
@@ -111,8 +110,8 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             return "";
         }
 
-        var named = skipped.Take(MostNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = skipped.Count > MostNamed ? $" and {skipped.Count - MostNamed} more" : "";
-        return $"Left at their length (the new length cannot be written): {string.Join(", ", named)}{more}.";
+        var report = new SkipReport();
+        skipped.ForEach(beat => report.Add(beat, SkipReason.NoWrittenLength));
+        return report.Sentence();
     }
 }

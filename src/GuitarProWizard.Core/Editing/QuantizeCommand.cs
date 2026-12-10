@@ -49,7 +49,6 @@ public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeE
 public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeSettings settings) : IEditCommand
 {
     private const int PercentBase = 100;
-    private const int MostNamed = 5;
     private const double OnGridTolerance = 0.5;
 
     private readonly PerformanceChanges changes = new();
@@ -231,11 +230,15 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         return pieces.Count == 1 && pieces[0].Ticks == ticks ? (pieces[0].Duration, pieces[0].Dots) : null;
     }
 
-    /// <summary>"Left where they are (no written length fits): bar 2 beat 3, bar 5 beat 1."</summary>
+    /// <summary>The beats left where they are, by reason (a tuplet, a grace note, or no written length fits), each with its fix.</summary>
     private static string SkippedSentence(List<Beat> skipped)
     {
-        var named = skipped.Take(MostNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = skipped.Count > MostNamed ? $" and {skipped.Count - MostNamed} more" : "";
-        return $"Left where {(skipped.Count == 1 ? "it is" : "they are")} (no written length fits): {string.Join(", ", named)}{more}.";
+        var report = new SkipReport();
+        foreach (var beat in skipped)
+        {
+            report.Add(beat, SkipRules.CutReasonFor(beat) is SkipReason.Tuplet or SkipReason.Grace ? SkipRules.CutReasonFor(beat)!.Value : SkipReason.NoWrittenLength);
+        }
+
+        return report.Sentence();
     }
 }

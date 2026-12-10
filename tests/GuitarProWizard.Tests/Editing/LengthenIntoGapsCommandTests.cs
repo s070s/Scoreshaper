@@ -54,6 +54,6 @@ public class LengthenIntoGapsCommandTests
     [Fact]
     public void RefusesATupletInTheChangedRange()
     {
-        AssertRefused(Song("1.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |"), Lengthen(0, 0), "A tuplet cannot be lengthened here, so nothing was changed.");
+        AssertRefused(Song("1.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |"), Lengthen(0, 0), "A tuplet in bar 1 cannot be lengthened, so nothing was changed: leave it out of the selection, or make its notes plain first.");
     }
 }

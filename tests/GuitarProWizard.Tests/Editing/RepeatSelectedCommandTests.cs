@@ -130,7 +130,7 @@ public class RepeatSelectedCommandTests
         var result = Repeat(1, 0, 0, 0, 3).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("A tuplet cannot be repeated here, so nothing was changed.", result.Message);
+        Assert.Equal("A tuplet in bar 2 cannot be repeated, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
         Assert.Equal(2, score.MasterBars.Count);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.False(new RepeatSelectedCommand([], 1).Apply(score).Success);

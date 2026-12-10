@@ -209,19 +209,22 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>Refuses what cannot move whole: tuplets, grace notes, and a tie to a note outside the range.</summary>
     private string CheckRange(VoiceRange range)
     {
-        if (range.Beats.Any(beat => beat.TupletNumerator > 1 || beat.TupletDenominator > 1))
+        if (range.Beats.FirstOrDefault(beat => beat.TupletNumerator > 1 || beat.TupletDenominator > 1) is { } tuplet)
         {
-            return $"A tuplet cannot be {Verb} here, so nothing was changed.";
+            return $"A tuplet in bar {tuplet.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or make its notes plain first.";
         }
 
-        if (range.Beats.Any(beat => beat.GraceType != GraceType.None))
+        if (range.Beats.FirstOrDefault(beat => beat.GraceType != GraceType.None) is { } grace)
         {
-            return $"A grace note cannot be {Verb} here, so nothing was changed.";
+            return $"A grace note in bar {grace.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or delete the grace note first.";
         }
 
         var inside = range.Beats.ToHashSet();
-        var tied = range.Beats.SelectMany(beat => beat.Notes).SelectMany(note => new[] { note.TieOrigin, note.TieDestination }).OfType<Note>();
-        return tied.Any(partner => !inside.Contains(partner.Beat)) ? "A tied note reaches out of the selection, so nothing was changed." : "";
+        var reaching = range.Beats.SelectMany(beat => beat.Notes)
+            .FirstOrDefault(note => new[] { note.TieOrigin, note.TieDestination }.OfType<Note>().Any(partner => !inside.Contains(partner.Beat)));
+        return reaching is null
+            ? ""
+            : $"A tied note in bar {reaching.Beat.Voice.Bar.Index + 1} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).";
     }
 
     /// <summary>

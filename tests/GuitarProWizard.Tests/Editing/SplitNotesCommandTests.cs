@@ -61,7 +61,7 @@ public class SplitNotesCommandTests
     public void APieceThatCannotBeWrittenSkipsTheBeatAndNamesIt()
     {
         AssertRefused(Song("1.6.1 |"), Split(SplitPlace.Cursor, 0, 2000, 0),
-            "Skipped 1 beat whose length does not divide that way: bar 1 beat 1. Choose another number of pieces, or a note whose length divides by it.");
+            "Skipped 1 beat whose length does not divide that way: bar 1 beat 1. Choose another grid or number of pieces, or a note whose length divides by it.");
     }
 
     [Fact]
