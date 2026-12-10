@@ -135,6 +135,29 @@ public class InsertPushTests
     }
 
     [Fact]
+    public void Insert_InTheSecondVoice_PushesThatVoiceOnly_IntoItsEmptyBarAndAnAddedBar()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice 7.5.2 9.5.2 | 7.5.1 |"));
+        var history = new EditHistory(score);
+        var savedBefore = EditTestHelper.SavedContent(score);
+        var firstVoicePlaces = NotePlaces(score);
+        List<(int Bar, int Start, int Fret)> SecondVoice() => score.Tracks[0].Staves[0].Bars.Where(bar => bar.Voices.Count > 1)
+            .SelectMany(bar => bar.Voices[1].Beats).Where(beat => beat.Notes.Count > 0)
+            .Select(beat => ((int)beat.Voice.Bar.Index, (int)(beat.AbsolutePlaybackStart - beat.Voice.Bar.MasterBar.Start), (int)beat.Notes[0].Fret)).ToList();
+
+        var result = history.Do(new InsertBeatCommand(new BeatPosition(0, 0, 0, 1, 0), Duration.Eighth));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(0, 480, 7), (1, 0, 9), (2, 0, 7)], SecondVoice());
+        Assert.Equal(firstVoicePlaces, NotePlaces(score));
+        Assert.Equal(3, score.Tracks[0].Staves[0].Bars.Count);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+
+        history.Undo();
+        Assert.Equal(savedBefore, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
     public void Insert_ASecondVoiceStaysWhereItIsAndTheFirstVoicePushes()
     {
         var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice 7.5.1 | 9.5.1 |"));

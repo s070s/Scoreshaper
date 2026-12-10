@@ -46,31 +46,16 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps) : IEditComma
 /// fits in its bar moves to the start of the next bar and so on, and a bar is added in all tracks when the last bar
 /// overflows. A note moves whole; a rest may be cut at the bar end. Rests that only fill silent bars are dropped, so
 /// silence never adds bars. A tuplet group moves as one piece (never split by a bar line), a tied note stays next to the
-/// note it is tied to (the pair moves on together, also over a bar line), and a second voice stays where it is: only the
-/// first voice is pushed. Refused: a cursor inside a tuplet or on a tied note, and a piece that cannot fit its bar. The
-/// undo record holds the beats each voice had; the added bars are the command's own InsertBarsCommand.
+/// note it is tied to (the pair moves on together, also over a bar line), and the other voices stay where they are: only
+/// the cursor's voice is pushed (<see cref="VoiceFlow"/>). Refused: a cursor inside a tuplet or on a tied note, and a piece
+/// that cannot fit its bar.
 /// </summary>
 public sealed class InsertBeatCommand(BeatPosition position, Duration length) : IEditCommand
 {
-    private const string NotPushable = "Insert mode cannot push an empty beat here: switch it off.";
     private const string InsideTuplet = "Insert mode cannot split a tuplet: put the cursor on its first note.";
     private const string OnTiedNote = "Insert mode cannot split a tie: put the cursor on the first note of the tie.";
-    private const string TieDoesNotFit = "A tied note cannot be pushed here without a tie over the bar line: switch insert mode off.";
-    private const int TooLongForBar = -1;
-    private const int TieDoesNotFitBar = -2;
 
-    private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
-    private List<Bar> bars = [];
-    private List<(Automation Mark, double Ratio)> automationPlaces = [];
-    private InsertBarsCommand? addedBars;
-
-    /// <summary>A beat of the new layout: a beat that stays in the song, or a rest to make. Slots of one tuplet share a group.</summary>
-    private sealed record Slot(Beat? Old, Duration Duration, int Dots, int Ticks, object? Group = null)
-    {
-        public bool IsRest => Old is null || Old.Notes.Count == 0;
-
-        public bool IsTieDestination => Old is not null && Old.Notes.Any(note => note.IsTieDestination);
-    }
+    private VoiceFlow? flow;
 
     public string Description => $"Insert beat 1/{(int)length}";
 
@@ -87,238 +72,26 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
             return EditResult.Refused("A length goes from a whole note to a 64th note.");
         }
 
-        var staffBars = beat.Voice.Bar.Staff.Bars;
-        int first = (int)beat.Voice.Bar.Index;
-        var layout = Flow(beat, staffBars.Skip(first).ToList(), out string problem);
-        if (layout is null)
+        flow = VoiceFlow.For(beat, out string problem);
+        if (flow is null)
         {
             return EditResult.Refused(problem);
         }
 
-        saved.Clear();
-        saved.AddRange(staffBars.Skip(first).Take(layout.Count).Select(bar => (bar.Voices[0], bar.Voices[0].Beats.ToList())));
-        addedBars = layout.Count > staffBars.Count - first ? new InsertBarsCommand(staffBars.Count, layout.Count - (staffBars.Count - first)) : null;
-        var added = addedBars?.Apply(score);
-        if (added is { Success: false })
+        var start = flow.Start;
+        int cursorIndex = (int)beat.Index;
+        bool isInsideTuplet = cursorIndex > 0 && start[cursorIndex].Group is not null && start[cursorIndex].Group == start[cursorIndex - 1].Group;
+        if (isInsideTuplet || start[cursorIndex].IsTieDestination)
         {
-            return added;
+            return EditResult.Refused(isInsideTuplet ? InsideTuplet : OnTiedNote);
         }
 
-        bars = staffBars.Skip(first).Take(layout.Count).ToList();
-        automationPlaces = saved.SelectMany(entry => entry.Beats).SelectMany(oldBeat => oldBeat.Automations).Select(mark => (mark, mark.RatioPosition)).ToList();
-        Write(bars, layout);
-        BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars);
-        if (barProblem.Length > 0)
-        {
-            Undo(score);
-            return EditResult.Refused(barProblem);
-        }
-
-        NoteCommand.RefreshBars(bars);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        start.Insert(cursorIndex, VoiceFlow.Slot.NewRest(length));
+        problem = flow.Plan();
+        return problem.Length > 0 ? EditResult.Refused(problem) : flow.Apply(score);
     }
 
-    public void Undo(Score score)
-    {
-        foreach (var (voice, beats) in saved)
-        {
-            Fill(voice, beats);
-        }
-
-        addedBars?.Undo(score);
-        var oldBars = saved.Select(entry => entry.Voice.Bar).ToList();
-        BarRules.Finish(oldBars);
-        foreach (var (mark, ratio) in automationPlaces)
-        {
-            mark.RatioPosition = ratio; // a sound or tempo mark on a pushed beat goes back to its place in the bar
-        }
-
-        NoteCommand.RefreshBars(oldBars);
-    }
-
-    /// <summary>The beats of each bar from the cursor's bar on, or null (with the sentence in <paramref name="problem"/>). Changes nothing.</summary>
-    private List<List<Slot>>? Flow(Beat at, List<Bar> from, out string problem)
-    {
-        problem = NotPushable;
-        var layout = new List<List<Slot>>();
-        var queue = new List<Slot>();
-        if (!AddBar(queue, from[0]))
-        {
-            return null;
-        }
-
-        int cursorIndex = (int)at.Index;
-        bool isInsideTuplet = cursorIndex > 0 && queue[cursorIndex].Group is not null && queue[cursorIndex].Group == queue[cursorIndex - 1].Group;
-        if (isInsideTuplet || queue[cursorIndex].IsTieDestination)
-        {
-            problem = isInsideTuplet ? InsideTuplet : OnTiedNote;
-            return null;
-        }
-
-        queue.Insert(cursorIndex, new Slot(null, length, 0, BeatChunker.TicksPerWhole / (int)length));
-        for (int number = 0; queue.Count > 0; number++)
-        {
-            int capacity = (int)from[Math.Min(number, from.Count - 1)].MasterBar.CalculateDuration();
-            var placed = new List<Slot>();
-            int used = Place(queue, placed, capacity);
-            if (used < 0)
-            {
-                problem = used == TieDoesNotFitBar ? TieDoesNotFit : "A note is longer than its bar, so it cannot be pushed here.";
-                return null;
-            }
-
-            if (number >= from.Count && used < capacity)
-            {
-                placed.AddRange(RestSlots(capacity - used)); // a bar added at the end is filled up with rests
-            }
-
-            layout.Add(placed);
-            var next = number + 1 < from.Count ? from[number + 1] : null;
-            bool onlyRestsLeft = queue.All(slot => slot.IsRest) && (next is null || next.Voices[0].Beats.All(other => other.Notes.Count == 0));
-            if (onlyRestsLeft)
-            {
-                break;
-            }
-
-            if (next is not null && !AddBar(queue, next))
-            {
-                return null;
-            }
-        }
-
-        return layout;
-    }
-
-    /// <summary>
-    /// Moves slots from the queue into the bar until it is full; returns the ticks used, or <see cref="TooLongForBar"/> when
-    /// a piece is longer than the whole bar, or <see cref="TieDoesNotFitBar"/> when a tie cannot stay next to its note.
-    /// A piece is one slot, or the slots of one tuplet: it moves whole, and the bar is padded with rests when it does not fit.
-    /// </summary>
-    private static int Place(List<Slot> queue, List<Slot> placed, int capacity)
-    {
-        int used = 0;
-        while (queue.Count > 0 && used < capacity)
-        {
-            var slot = queue[0];
-            int pieceCount = PieceLength(queue);
-            var piece = queue.GetRange(0, pieceCount);
-            int pieceTicks = piece.Sum(part => part.Ticks);
-            if (used + pieceTicks <= capacity)
-            {
-                placed.AddRange(piece);
-                used += pieceTicks;
-                queue.RemoveRange(0, pieceCount);
-            }
-            else if (slot.IsRest && slot.Group is null)
-            {
-                // A rest is cut at the bar end; its rest of the time goes on to the next bar.
-                queue.RemoveAt(0);
-                queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)));
-                placed.AddRange(RestSlots(capacity - used));
-                used = capacity;
-            }
-            else if (used == 0)
-            {
-                return TooLongForBar;
-            }
-            else
-            {
-                used = TakeBackTiedNotes(queue, placed, used);
-                if (placed.Count == 0)
-                {
-                    return TieDoesNotFitBar;
-                }
-
-                placed.AddRange(RestSlots(capacity - used));
-                used = capacity;
-            }
-        }
-
-        return used;
-    }
-
-    /// <summary>How many slots at the front of the queue move together: a tuplet's slots, else one.</summary>
-    private static int PieceLength(List<Slot> queue)
-    {
-        var group = queue[0].Group;
-        return group is null ? 1 : queue.TakeWhile(slot => slot.Group == group).Count();
-    }
-
-    /// <summary>
-    /// A tied note must stay right after the note it is tied to: when the front of the queue is one, the piece before it
-    /// goes back to the queue so both move on together (a longer tie chain goes back whole). Returns the ticks still used.
-    /// </summary>
-    private static int TakeBackTiedNotes(List<Slot> queue, List<Slot> placed, int used)
-    {
-        while (placed.Count > 0 && queue[0].IsTieDestination)
-        {
-            var group = placed[^1].Group;
-            int count = group is null ? 1 : placed.AsEnumerable().Reverse().TakeWhile(slot => slot.Group == group).Count();
-            var back = placed.GetRange(placed.Count - count, count);
-            placed.RemoveRange(placed.Count - count, count);
-            queue.InsertRange(0, back);
-            used -= back.Sum(slot => slot.Ticks);
-        }
-
-        return used;
-    }
-
-    /// <summary>Adds the bar's beats to the queue (the beats of one tuplet share a group); false when the bar cannot be pushed.</summary>
-    private static bool AddBar(List<Slot> queue, Bar bar)
-    {
-        object? group = null;
-        int groupSize = 0;
-        Beat? before = null;
-        foreach (var beat in bar.Voices[0].Beats)
-        {
-            if (!IsTuplet(beat))
-            {
-                group = null;
-            }
-            else if (group is null || groupSize >= beat.TupletNumerator || !IsSameTuplet(before!, beat))
-            {
-                group = new object();
-                groupSize = 0;
-            }
-
-            groupSize++;
-            before = beat;
-            queue.Add(new Slot(beat, beat.Duration, (int)beat.Dots, (int)beat.DisplayDuration, group));
-        }
-
-        return !bar.Voices[0].Beats.Any(beat => beat.IsEmpty);
-    }
-
-    private static bool IsTuplet(Beat beat) => beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
-
-    private static bool IsSameTuplet(Beat first, Beat second) =>
-        first.TupletNumerator == second.TupletNumerator && first.TupletDenominator == second.TupletDenominator;
-
-    private static IEnumerable<Slot> RestSlots(int ticks) =>
-        BeatChunker.RestPieces(ticks).Select(piece => new Slot(null, piece.Duration, piece.Dots, piece.Ticks));
-
-    private static void Write(List<Bar> bars, List<List<Slot>> layout)
-    {
-        double nextId = RhythmCommand.NextBeatId(bars[0].Voices[0]);
-        for (int number = 0; number < layout.Count; number++)
-        {
-            var beats = layout[number].Select(slot => slot.Old ?? new Beat { Duration = slot.Duration, Dots = slot.Dots, Id = nextId++ }).ToList();
-            Fill(bars[number].Voices[0], beats);
-        }
-    }
-
-    private static void Fill(Voice voice, List<Beat> beats)
-    {
-        voice.Beats.Clear();
-        foreach (var beat in beats)
-        {
-            beat.Voice = voice;
-            voice.Beats.Add(beat);
-        }
-
-        RhythmCommand.Renumber(voice, 0);
-    }
+    public void Undo(Score score) => flow!.Undo(score);
 }
 
 /// <summary>
