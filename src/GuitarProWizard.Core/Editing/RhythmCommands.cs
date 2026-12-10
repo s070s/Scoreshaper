@@ -64,6 +64,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
         untied.ForEach(TieRelease.Release);
 
+        Prepare(beats.OfType<Beat>().ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
         foreach (var beat in beats.OfType<Beat>().OrderByDescending(beat => beat.Index))
         {
@@ -183,6 +184,11 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat));
 
+    /// <summary>Called once before the beats change (last to first), with all of them; a command may look at them together here.</summary>
+    protected virtual void Prepare(List<Beat> beats)
+    {
+    }
+
     protected static string CheckLength(Duration duration, int dots)
     {
         if (duration < Duration.Whole || duration > Duration.SixtyFourth)
@@ -195,7 +201,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static string Name(Duration duration) => $"1/{(int)duration}";
 
-    private static void Resize(Beat beat, NewLength length)
+    protected static void Resize(Beat beat, NewLength length)
     {
         int oldTicks = Ticks(beat.Duration, (int)beat.Dots);
         beat.Duration = length.Duration;
@@ -225,7 +231,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// A longer beat takes its extra time from the rests right after it (a rest used only in part is cut short). It stops
     /// at the first note or tuplet beat; when the rests are not enough the bar check refuses the change.
     /// </summary>
-    private static void UseRestsAfter(Voice voice, int index, int neededTicks)
+    protected static void UseRestsAfter(Voice voice, int index, int neededTicks)
     {
         while (neededTicks > 0 && index < voice.Beats.Count && IsPlainRest(voice.Beats[index]))
         {
@@ -243,7 +249,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
     }
 
-    private static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
+    protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
     protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
     {
@@ -283,12 +289,92 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     }
 }
 
-/// <summary>Sets the written length (whole to 64th) of the beats; dots stay as they are.</summary>
+/// <summary>
+/// Sets the written length (whole to 64th) of the beats; dots stay as they are. Two or more selected rests in a row are
+/// divided again into rests of the length (their time stays: four quarter rests made eighths are eight eighth rests).
+/// </summary>
 public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Duration duration) : RhythmCommand(positions)
 {
+    private readonly Dictionary<Beat, List<Beat>> restRuns = [];
+    private readonly HashSet<Beat> inRuns = [];
+
     public override string Description => $"Set length {Name(duration)}";
 
     protected override bool PushesMusic => true;
+
+    protected override void Prepare(List<Beat> beats)
+    {
+        restRuns.Clear();
+        inRuns.Clear();
+        var chosen = beats.ToHashSet();
+        foreach (var voice in beats.Select(beat => beat.Voice).Distinct())
+        {
+            var run = new List<Beat>();
+            foreach (var beat in voice.Beats.Append(null))
+            {
+                if (beat is not null && chosen.Contains(beat) && IsPlainRest(beat))
+                {
+                    run.Add(beat);
+                    continue;
+                }
+
+                if (run.Count > 1)
+                {
+                    restRuns[run[0]] = run;
+                    inRuns.UnionWith(run);
+                }
+
+                run = [];
+            }
+        }
+    }
+
+    protected override void Change(Beat beat)
+    {
+        if (restRuns.TryGetValue(beat, out var run))
+        {
+            Redivide(run);
+        }
+        else if (!inRuns.Contains(beat))
+        {
+            base.Change(beat);
+        }
+    }
+
+    /// <summary>
+    /// The rests of the run become rests of the length for as long as their time lasts (a shorter piece is left at the end);
+    /// a run shorter than the length becomes one rest of it, which takes its extra time from the rests after it like a note.
+    /// </summary>
+    private void Redivide(List<Beat> run)
+    {
+        var voice = run[0].Voice;
+        int total = run.Sum(rest => Ticks(rest.Duration, (int)rest.Dots));
+        int first = voice.Beats.IndexOf(run[0]);
+        for (int count = 0; count < run.Count; count++)
+        {
+            voice.Beats.RemoveAt(first);
+        }
+
+        Renumber(voice, first);
+        int length = Ticks(duration, 0);
+        if (total < length)
+        {
+            InsertRest(voice, first, duration, 0);
+            UseRestsAfter(voice, first + 1, length - total);
+            return;
+        }
+
+        int at = first;
+        for (int count = 0; count < total / length; count++)
+        {
+            InsertRest(voice, at++, duration, 0);
+        }
+
+        foreach (var piece in BeatChunker.RestPieces(total % length))
+        {
+            InsertRest(voice, at++, piece.Duration, piece.Dots);
+        }
+    }
 
     protected override string Check(Beat beat)
     {

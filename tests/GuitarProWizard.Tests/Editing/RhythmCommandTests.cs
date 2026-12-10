@@ -64,6 +64,24 @@ public class RhythmCommandTests
     }
 
     [Fact]
+    public void SetLength_SelectedRestsInARow_AreDividedAgainIntoThatLength()
+    {
+        AssertProven(Song("r r r r |"), () => new SetLengthCommand(At(0, 1, 2, 3), Duration.Eighth), "r.8 r.8 r.8 r.8 r.8 r.8 r.8 r.8 |");
+        // Three quarters of time in halves: one half and a quarter that is left.
+        AssertProven(Song("r r r 0.6 |"), () => new SetLengthCommand(At(0, 1, 2), Duration.Half), "r.2 r.4 0.6.4 |");
+        // A note between the rests makes two runs; each is divided on its own and the note stays.
+        AssertProven(Song("r.8 r.8 0.6.4 r.8 r.8 r.4 |"), () => new SetLengthCommand(At(0, 1, 3, 4), Duration.Sixteenth),
+            "r.16 r.16 r.16 r.16 0.6.4 r.16 r.16 r.16 r.16 r.4 |");
+    }
+
+    [Fact]
+    public void SetLength_RestsInARowShorterThanTheLength_BecomeOneRestThatTakesTheRestsAfterIt()
+    {
+        AssertProven(Song("0.6 r.8 r.8 r.4 2.6.4 |"), () => new SetLengthCommand(At(1, 2), Duration.Half), "0.6.4 r.2 2.6.4 |");
+        AssertRefused(Song("0.6 r.8 r.8 2.6.4 3.6.4 |"), new SetLengthCommand(At(1, 2), Duration.Half), FullBarRefused);
+    }
+
+    [Fact]
     public void SetLength_SeveralBeatsAtOnce()
     {
         AssertProven(Song(FullBar), () => new SetLengthCommand(At(0, 2), Duration.Sixteenth), "0.6.16 r.8{d} 2.6.4 3.6.16 r.8{d} 0.6.4 |");
