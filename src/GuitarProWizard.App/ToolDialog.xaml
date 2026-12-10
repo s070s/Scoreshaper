@@ -19,7 +19,10 @@
     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,4,0">
       <StackPanel x:Name="FieldRows" />
     </ScrollViewer>
-    <TextBlock x:Name="PreviewText" Grid.Row="1" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.Name="Preview" />
+    <StackPanel Grid.Row="1">
+      <CheckBox x:Name="ShowChangeBox" Content="Show the change in the music" Margin="0,12,0,0" AutomationProperties.Name="Show the change in the music" />
+      <TextBlock x:Name="PreviewText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Preview" />
+    </StackPanel>
     <TextBlock x:Name="ProblemText" Grid.Row="2" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,8,0,0" />
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
       <Button Content="OK" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />

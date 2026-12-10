@@ -19,6 +19,11 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     /// <summary>The settings of the change shown now (null: none is shown).</summary>
     public ToolValues? Shown { get; private set; }
 
+    /// <summary>The tool's result of the change kept by <see cref="Keep"/> (its message names what changed and what was skipped).</summary>
+    public EditResult? KeptResult { get; private set; }
+
+    private EditResult? shownResult;
+
     /// <summary>Whether a run with these settings may be shown before OK.</summary>
     public static bool CanTry(EditorTool tool, ToolValues values) =>
         !NeverTried.Contains(tool.Id)
@@ -38,6 +43,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         var result = tool.Run(screen, values);
         shownSteps = screen.History.UndoSteps - stepsBefore;
         Shown = result.Success ? values : null;
+        shownResult = result.Success ? result : null;
         return result;
     }
 
@@ -51,6 +57,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
             return false;
         }
 
+        KeptResult = shownResult;
         shownSteps = 0;
         heldRedo = null;
         return true;

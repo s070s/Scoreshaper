@@ -1,7 +1,20 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What the tool dialog is asked to show: the tool, the settings it opens with, and the preview sentence for any settings.</summary>
-public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolValues, string> Preview);
+public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolValues, string> Preview)
+{
+    /// <summary>Shows the tool's change in the music while the dialog is open (null: the dialog shows only the sentence).</summary>
+    public ToolTrial? Trial { get; init; }
+
+    /// <summary>Whether the change is shown in the music now (the dialog's check box starts so).</summary>
+    public bool ShowsChange { get; init; }
+
+    /// <summary>The check box "Show the change in the music" was changed; the runner remembers it.</summary>
+    public Action<bool>? ShowsChangeSet { get; init; }
+
+    /// <summary>A change was shown or taken back: the window draws the music again.</summary>
+    public Action? TrialChanged { get; init; }
+}
 
 /// <summary>
 /// Runs a tool the one way every tool runs: checks it has what it needs, shows its dialog (when it has settings), and on OK runs it as
@@ -16,6 +29,15 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
     /// <summary>The last tool that ran and its settings.</summary>
     public LastToolStore Last { get; } = new();
+
+    /// <summary>Whether a dialog shows its tool's change in the music while it is open (the musician's setting).</summary>
+    public bool ShowsChange { get; set; } = true;
+
+    /// <summary>The musician turned the showing on or off in a dialog (the window saves it).</summary>
+    public Action<bool>? ShowsChangeSet { get; set; }
+
+    /// <summary>A dialog showed a change or took it back: the window draws the music again.</summary>
+    public Action? TrialChanged { get; set; }
 
     public EditResult Run(EditorTool tool, EditorScreen screen)
     {
@@ -35,13 +57,27 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return RunWith(tool, screen, values);
         }
 
-        var chosen = ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? ""));
+        var trial = new ToolTrial(screen, tool);
+        var chosen = ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
+        {
+            Trial = trial,
+            ShowsChange = ShowsChange,
+            ShowsChangeSet = OnShowsChangeSet,
+            TrialChanged = TrialChanged,
+        });
         if (chosen is null)
         {
+            trial.Cancel();
             return EditResult.Done([]);
         }
 
         settings.Save(tool.Id, chosen);
+        if (trial.Keep(chosen) && trial.KeptResult is { } kept)
+        {
+            Last.Record(tool.Id, chosen);
+            return kept;
+        }
+
         return RunWith(tool, screen, chosen);
     }
 
@@ -54,6 +90,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         return IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, last.Values);
+    }
+
+    private void OnShowsChangeSet(bool isOn)
+    {
+        ShowsChange = isOn;
+        ShowsChangeSet?.Invoke(isOn);
     }
 
     private static bool IsMissingSelection(EditorTool tool, EditorScreen screen) => tool.Needs == ToolNeeds.Selection && screen.Selection.IsEmpty;

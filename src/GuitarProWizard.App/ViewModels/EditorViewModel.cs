@@ -72,6 +72,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
+        toolRunner.ShowsChange = editorSettings().ToolShowsChange;
+        toolRunner.ShowsChangeSet = isOn =>
+        {
+            editorSettings().ToolShowsChange = isOn;
+            saveSettings();
+        };
+        toolRunner.TrialChanged = Redraw;
         playTimer.Tick += (_, _) => OnPlayTick();
         prepareTimer.Tick += (_, _) =>
         {

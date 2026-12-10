@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
@@ -21,12 +22,14 @@ public partial class ToolDialog : Window
     private const double HighestShareOfScreen = 0.9;
     private const double EdgeGap = 16;
     private const double TopGap = 80;
+    private static readonly TimeSpan TrialWait = TimeSpan.FromMilliseconds(250);
 
     private static readonly string[] PitchClassNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] OctaveNames = [.. Enumerable.Range(LowestOctave, OctaveCount).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
 
     private readonly ToolRequest request;
     private readonly List<Row> rows = [];
+    private readonly DispatcherTimer trialTimer = new() { Interval = TrialWait };
 
     public ToolDialog(ToolRequest request)
     {
@@ -38,6 +41,12 @@ public partial class ToolDialog : Window
             rows.Add(AddRow(field, request.Values.Text(field.Key)));
         }
 
+        trialTimer.Tick += (sender, eventArgs) => ShowChange();
+        bool hasTrial = request.Trial is not null;
+        ShowChangeBox.Visibility = hasTrial ? Visibility.Visible : Visibility.Collapsed;
+        ShowChangeBox.IsChecked = hasTrial && request.ShowsChange;
+        ShowChangeBox.Click += (sender, eventArgs) => OnShowChangeClick();
+        Closed += (sender, eventArgs) => trialTimer.Stop();
         OnChanged();
         MaxHeight = SystemParameters.WorkArea.Height * HighestShareOfScreen;
         Loaded += (sender, eventArgs) => PlaceBesideTheMusic();
@@ -190,6 +199,60 @@ public partial class ToolDialog : Window
         bool isReady = values.Problem(request.Tool.Fields).Length == 0;
         PreviewText.Text = isReady ? request.Preview(values) : "";
         ProblemText.Text = "";
+        trialTimer.Stop();
+        trialTimer.Start();
+    }
+
+    /// <summary>The music shows what OK would do with the settings as they are now; nothing while a setting does not suit its field or would save something.</summary>
+    private void ShowChange()
+    {
+        trialTimer.Stop();
+        if (request.Trial is not { } trial || ShowChangeBox.IsChecked != true)
+        {
+            return;
+        }
+
+        var values = ReadValues();
+        if (trial.Shown is { } shown && request.Tool.Fields.All(field => shown.Text(field.Key) == values.Text(field.Key)))
+        {
+            return;
+        }
+
+        bool canTry = values.Problem(request.Tool.Fields).Length == 0 && ToolTrial.CanTry(request.Tool, values);
+        if (!canTry)
+        {
+            TakeBackShown(trial);
+            return;
+        }
+
+        var result = trial.Try(values);
+        request.TrialChanged?.Invoke();
+        ProblemText.Text = result.Success ? "" : result.Message;
+    }
+
+    private void OnShowChangeClick()
+    {
+        bool isOn = ShowChangeBox.IsChecked == true;
+        request.ShowsChangeSet?.Invoke(isOn);
+        if (isOn)
+        {
+            ShowChange();
+        }
+        else if (request.Trial is { } trial)
+        {
+            TakeBackShown(trial);
+        }
+    }
+
+    private void TakeBackShown(ToolTrial trial)
+    {
+        if (trial.Shown is null)
+        {
+            return;
+        }
+
+        trial.Cancel();
+        request.TrialChanged?.Invoke();
     }
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)

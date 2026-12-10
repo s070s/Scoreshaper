@@ -28,6 +28,42 @@ public class ToolRunnerTests
     private static int BarCount(EditorScreen screen) => screen.Score.MasterBars.Count;
 
     [Fact]
+    public void AChangeShownInTheDialog_IsKeptOnOk_AsTheOneUndoStep_WithoutRunningTheToolAgain()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            var values = request.Values.With("bar", "2");
+            request.Trial!.Try(values);
+            return values;
+        });
+
+        Assert.True(runner.Run(Sample, screen).Success);
+
+        Assert.Equal(3, BarCount(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("sample", runner.Last.Last!.ToolId);
+    }
+
+    [Fact]
+    public void AChangeShownInTheDialog_IsTakenBackOnCancel()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            request.Trial!.Try(request.Values);
+            return null;
+        });
+
+        runner.Run(Sample, screen);
+
+        Assert.Equal(2, BarCount(screen));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
     public void AFieldShownOnlyForSomeSettings_IsNotCheckedWhileHidden_AndIsWhenShown()
     {
         var mode = ToolField.Choice("mode", "Mode", "Plain", "Plain", "Custom");

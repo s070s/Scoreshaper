@@ -423,6 +423,10 @@ Range**.
 - The **tool dialog** has one row for each setting and a sentence under them that says what will happen with the settings as
   they are now. **Tab** goes from row to row, **Enter** is OK and **Esc** cancels. A setting that does not suit its row is
   named and the tool does not run.
+- While the dialog is open the music shows what OK would do, a quarter of a second after each change of a setting. **Cancel**
+  puts the music back as it was. Turn this off with **Show the change in the music** in the dialog. Saving, renaming, moving
+  or deleting a saved item, and **New Part**, happen only on OK. Numbers have **-** and **+** buttons, notes are chosen as a
+  note and an octave, and the dialog opens at the right side of the Editor with **OK** and **Cancel** always in view.
 - The dialog opens with the settings you used last time. They are kept in `tool-settings.json` (see below).
 - Where a tool uses chance (**Humanize**, **Randomize**, **Random Pattern**, **Polymeter**, random **Chord to Arpeggio**), the
   row **Seed** has a **Roll** button. **Roll** puts a new number in the box. The same seed on the same notes always gives the

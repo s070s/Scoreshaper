@@ -97,7 +97,14 @@ public static class Dialogs
     public static ToolValues? AskTool(ToolRequest request)
     {
         var window = new ToolDialog(request) { Owner = CurrentOwner() };
-        return window.ShowDialog() == true ? window.Chosen : null;
+        var chosen = window.ShowDialog() == true ? window.Chosen : null;
+        if (chosen is null && request.Trial?.Shown is not null)
+        {
+            request.Trial.Cancel();
+            request.TrialChanged?.Invoke();
+        }
+
+        return chosen;
     }
 
     /// <summary>"Replace your settings with ...?" with the buttons "Save mine first", "Replace" and "Cancel" ("Cancel" is the default).</summary>
