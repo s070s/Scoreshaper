@@ -80,6 +80,24 @@ public sealed partial class EditorViewModel
             case EditorAction.AddTrack:
                 OpenAddTrack();
                 break;
+            case EditorAction.PlaySelection:
+                Play(selectionOnly: true);
+                break;
+            case EditorAction.ToggleLoop:
+                PlayLoops = !PlayLoops;
+                break;
+            case EditorAction.ToggleMetronome:
+                HasMetronome = !HasMetronome;
+                break;
+            case EditorAction.ToggleCountIn:
+                HasCountIn = !HasCountIn;
+                break;
+            case EditorAction.SlowerPlay:
+                StepSpeed(-1);
+                break;
+            case EditorAction.FasterPlay:
+                StepSpeed(1);
+                break;
             default:
                 RunMenuLine(action);
                 break;
@@ -124,6 +142,9 @@ public sealed partial class EditorViewModel
         MenuSetting.HearEnteredNotes => HearsEnteredNotes,
         MenuSetting.MuteHiddenTracks => MutesHiddenTracks,
         MenuSetting.FitWidth => FitsWidth,
+        MenuSetting.PlayLoops => PlayLoops,
+        MenuSetting.Metronome => HasMetronome,
+        MenuSetting.CountIn => HasCountIn,
         MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
         MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
         _ => false,
@@ -161,6 +182,15 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.FitWidth:
                 FitsWidth = !FitsWidth;
+                break;
+            case MenuSetting.PlayLoops:
+                PlayLoops = !PlayLoops;
+                break;
+            case MenuSetting.Metronome:
+                HasMetronome = !HasMetronome;
+                break;
+            case MenuSetting.CountIn:
+                HasCountIn = !HasCountIn;
                 break;
             case MenuSetting.MuteTrack when screen is not null:
                 screen.Mixer.SetMuted(screen.Cursor.Track, !screen.Mixer.IsMuted(screen.Cursor.Track));

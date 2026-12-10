@@ -58,7 +58,9 @@ public sealed class SongPlayer : IDisposable
     /// Starts a sound made in memory (the Editor's song, a typed note): no file. <paramref name="silentChunks"/> are the MIDI
     /// tracks that stay silent; <see cref="SetSilentChunks"/> changes them while playing.
     /// </summary>
-    public void Play(SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
+    public void Play(
+        SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100,
+        TimeSpan? until = null, CountIn? countIn = null)
     {
         Stop();
         current = NoFile;
@@ -75,8 +77,26 @@ public sealed class SongPlayer : IDisposable
         engine.SetSpeed(speedPercent);
         engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
-        engine.Play(timeline, start.TotalMilliseconds);
+        engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn);
         SoundDevice.Started();
+    }
+
+    /// <summary>A new speed (50 to 150 percent) while playing: the music goes on from where it is.</summary>
+    public void SetSpeed(int percent)
+    {
+        if (isOwner)
+        {
+            SoundDevice.Engine.SetSpeed(percent);
+        }
+    }
+
+    /// <summary>The same song with or without the metronome's clicks: it goes on at the same time.</summary>
+    public void ChangeTimeline(SoundTimeline timeline)
+    {
+        if (isOwner)
+        {
+            SoundDevice.Engine.ChangeTimeline(timeline);
+        }
     }
 
     /// <summary>Tracks were muted or soloed while playing: their notes stop or come back at once.</summary>

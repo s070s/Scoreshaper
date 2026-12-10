@@ -145,6 +145,12 @@ public enum EditorAction
     TogglePercussion,
     FindTool,
     AddTrack,
+    PlaySelection,
+    ToggleLoop,
+    ToggleMetronome,
+    ToggleCountIn,
+    SlowerPlay,
+    FasterPlay,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -176,6 +182,7 @@ public static class EditorKeys
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
         EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
         EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool, EditorAction.AddTrack,
+        EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn, EditorAction.SlowerPlay, EditorAction.FasterPlay,
     ];
 
     private static readonly EditorKey[] BaseRows =
@@ -256,6 +263,12 @@ public static class EditorKeys
         new("J", true, false, EditorAction.Follow, PlayGroup, "Follow the play line again"),
         new("Space", false, false, EditorAction.PlayPause, PlayGroup, "Play from the cursor, or pause"),
         new("Space", false, true, EditorAction.StopPlay, PlayGroup, "Stop playing"),
+        new("Space", true, false, EditorAction.PlaySelection, PlayGroup, "Play the selection"),
+        new("F4", false, false, EditorAction.ToggleLoop, PlayGroup, "Loop on or off"),
+        new("F12", false, false, EditorAction.ToggleMetronome, PlayGroup, "Metronome on or off"),
+        new("F11", false, false, EditorAction.ToggleCountIn, PlayGroup, "Count-in on or off"),
+        new("-", true, true, EditorAction.SlowerPlay, PlayGroup, "Play 10 % slower"),
+        new("+", true, true, EditorAction.FasterPlay, PlayGroup, "Play 10 % faster"),
         new("PageUp", true, false, EditorAction.PreviousBar, PlayGroup, "Back one bar"),
         new("PageDown", true, false, EditorAction.NextBar, PlayGroup, "Forward one bar"),
         new("F8", false, false, EditorAction.NextToCheck, CheckGroup, "Next unsure note of a song made from audio"),

@@ -23,6 +23,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
     private const int PlayTickMilliseconds = 40;
+    private const int SpeedStep = 10;
 
     /// <summary>How long after the last edit the song's sound is made ahead, so typing never waits for it.</summary>
     private const int PrepareAfterMilliseconds = 400;
@@ -1462,6 +1463,48 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(MutesHiddenTracks), settings => settings.MuteHiddenTracks = value);
     }
 
+    /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
+    public bool PlayLoops
+    {
+        get => editorSettings().PlayLoops;
+        set => ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: true);
+    }
+
+    public bool HasMetronome
+    {
+        get => editorSettings().Metronome;
+        set => ChangePlaySetting(nameof(HasMetronome), settings => settings.Metronome = value);
+    }
+
+    public bool HasCountIn
+    {
+        get => editorSettings().CountIn;
+        set => ChangePlaySetting(nameof(HasCountIn), settings => settings.CountIn = value);
+    }
+
+    /// <summary>The speed choices: 50 to 150 percent in tens.</summary>
+    public static IReadOnlyList<int> SpeedChoices { get; } =
+        [.. Enumerable.Range(0, ((PlaybackEngine.FastestSpeedPercent - PlaybackEngine.SlowestSpeedPercent) / SpeedStep) + 1).Select(step => PlaybackEngine.SlowestSpeedPercent + (step * SpeedStep))];
+
+    /// <summary>The speed the Editor plays at, in percent of the song's tempo; a change while playing goes on without a jump.</summary>
+    public int PlaySpeedPercent
+    {
+        get => Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
+        set
+        {
+            ChangePlaySetting(nameof(PlaySpeedPercent), settings => settings.PlaySpeedPercent = value);
+            player.SetSpeed(PlaySpeedPercent);
+        }
+    }
+
+    public static string LoopToolTip => EditorKeys.WithKey("Loop: play the selection, or the whole song, again and again", EditorAction.ToggleLoop);
+
+    public static string MetronomeToolTip => EditorKeys.WithKey("Metronome: a click on every beat while playing", EditorAction.ToggleMetronome);
+
+    public static string CountInToolTip => EditorKeys.WithKey("Count-in: one bar of clicks before the music", EditorAction.ToggleCountIn);
+
+    public static string SpeedToolTip => $"Speed of playing, in percent of the song's tempo ({EditorKeys.ShortcutOf(EditorAction.SlowerPlay)} slower, {EditorKeys.ShortcutOf(EditorAction.FasterPlay)} faster)";
+
     public string PlayButtonText => transport?.IsPlaying == true ? "Pause" : "Play";
 
     /// <summary>The Follow button shows while the user's scrolling has stopped the window from following the play line.</summary>
@@ -1516,14 +1559,25 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         EndSound(backToStart: true);
     }
 
-    private void ChangePlaySetting(string name, Action<EditorSettings> change)
+    private void ChangePlaySetting(string name, Action<EditorSettings> change, bool restarts = false)
     {
         change(editorSettings());
         saveSettings();
         OnPropertyChanged(name);
         ApplyPlaySettings();
         RebuildOverlay();
+        if (restarts)
+        {
+            RestartIfPlaying();
+        }
+        else if (transport?.IsPlaying == true && name == nameof(HasMetronome))
+        {
+            player.ChangeTimeline(transport.SoundNow());
+        }
     }
+
+    /// <summary>Slower or faster by one step of 10 percent.</summary>
+    private void StepSpeed(int steps) => PlaySpeedPercent = Math.Clamp(PlaySpeedPercent + (steps * SpeedStep), PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
 
     private void ApplyPlaySettings()
     {
@@ -1536,11 +1590,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.LineStyle = settings.PlayLineIsBar ? PlayLineStyle.Bar : PlayLineStyle.Line;
         transport.HearsEntries = settings.HearEnteredNotes;
         transport.MutesHiddenTracks = settings.MuteHiddenTracks;
+        transport.Loops = settings.PlayLoops;
+        transport.HasMetronome = settings.Metronome;
+        transport.HasCountIn = settings.CountIn;
         UpdateSilentTracks();
     }
 
-    /// <summary>Starts the sound at the cursor (again when it already plays: a click or a step then restarts it there).</summary>
-    private void Play()
+    /// <summary>Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).</summary>
+    private void Play(bool selectionOnly = false)
     {
         if (transport is null)
         {
@@ -1548,7 +1605,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         player.Stop();
-        var (start, problem) = transport.Begin();
+        var (start, problem) = transport.Begin(selectionOnly);
         Message = problem;
         if (start is null)
         {
@@ -1558,10 +1615,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks);
+        player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
+            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn);
         playTimer.Start();
         ShowPlayState();
     }
+
+    private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
 
     private void RestartIfPlaying()
     {

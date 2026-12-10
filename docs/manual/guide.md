@@ -809,6 +809,11 @@ up** and **Ctrl+Page down** go a bar back or forward. **Last bar** and **Ctrl+En
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** you can show the play line as a
 whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.
 
+**Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
+when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
+before the music, and the speed list plays at 50 to 150 % of the song's tempo (**Ctrl+Shift+Minus** slower,
+**Ctrl+Shift+Plus** faster). The Play menu has the same lines; the Editor remembers them.
+
 ### Save, rename and delete
 
 - **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). If the file is already there,
@@ -955,6 +960,12 @@ program uses.
 | `Ctrl+J` | Follow the play line again |
 | `Space` | Play from the cursor, or pause |
 | `Shift+Space` | Stop playing |
+| `Ctrl+Space` | Play the selection |
+| `F4` | Loop on or off |
+| `F12` | Metronome on or off |
+| `F11` | Count-in on or off |
+| `Ctrl+Shift+Minus` | Play 10 % slower |
+| `Ctrl+Shift+Plus` | Play 10 % faster |
 | `Ctrl+Page Up` | Back one bar |
 | `Ctrl+Page Down` | Forward one bar |
 

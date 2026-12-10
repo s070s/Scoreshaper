@@ -344,6 +344,14 @@ public sealed class EditorSettings
     public bool HearEnteredNotes { get; set; } = true;
     /// <summary>Tracks hidden in the Editor are silent when playing.</summary>
     public bool MuteHiddenTracks { get; set; }
+    /// <summary>The Editor plays at this percent of the song's tempo (50 to 150, in tens).</summary>
+    public int PlaySpeedPercent { get; set; } = 100;
+    /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
+    public bool PlayLoops { get; set; }
+    /// <summary>The metronome clicks while the Editor plays.</summary>
+    public bool Metronome { get; set; }
+    /// <summary>A bar of clicks comes before the music.</summary>
+    public bool CountIn { get; set; }
     /// <summary>The music's size in the Editor, 30 to 200 (100 = Guitar Pro's size); a song opens at the size it was last shown at.</summary>
     public int ZoomPercent { get; set; } = 100;
     /// <summary>The page layout's sheet fills the width of the music area (the zoom follows the window).</summary>

@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- New: Play selection (Ctrl+Space), Loop (F4), Metronome (F12), Count-in (F11) and a speed of 50 to 150 % in the
+  Editor's play bar and Play menu, remembered between sessions.
 - New: 17 more scales in every scale list, 42 in all: Locrian Natural 6, Ionian Augmented, Dorian Sharp 4, Lydian
   Sharp 2, Altered Diminished, Dorian Flat 2, Lydian Augmented, Mixolydian Flat 6, Hungarian Major, Neapolitan Minor and
   Major, In Sen, Egyptian, Augmented and the Bebop Dominant, Major and Dorian scales.

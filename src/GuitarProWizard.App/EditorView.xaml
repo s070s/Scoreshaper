@@ -262,6 +262,11 @@
           <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="{local:KeyText Text='Go to the last beat of the song', Editor=SongEnd}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="{local:KeyText Text='Scroll with the play line again', Editor=Follow}" />
+          <ToggleButton Content="Loop" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{x:Static vm:EditorViewModel.LoopToolTip}" />
+          <ToggleButton Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{x:Static vm:EditorViewModel.MetronomeToolTip}" />
+          <ToggleButton Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{x:Static vm:EditorViewModel.CountInToolTip}" />
+          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}{0} %" MinWidth="80" Margin="0,0,4,0"
+                    AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />

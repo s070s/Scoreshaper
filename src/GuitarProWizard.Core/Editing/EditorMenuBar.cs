@@ -12,6 +12,15 @@ public enum MenuSetting
     /// <summary>The cursor's track is silent when playing (for this session).</summary>
     MuteTrack,
 
+    /// <summary>Playing goes round (the selection, or the whole song).</summary>
+    PlayLoops,
+
+    /// <summary>The metronome clicks while playing.</summary>
+    Metronome,
+
+    /// <summary>A bar of clicks before the music.</summary>
+    CountIn,
+
     /// <summary>Only soloed tracks sound when playing (for this session).</summary>
     SoloTrack,
 }
@@ -230,6 +239,7 @@ public static class EditorMenuBar
         new("Play",
         [
             Line("Play or pause", EditorAction.PlayPause),
+            Line("Play selection", EditorAction.PlaySelection),
             Line("Stop", EditorAction.StopPlay),
             Line("Back one bar", EditorAction.PreviousBar),
             Line("Forward one bar", EditorAction.NextBar),
@@ -238,6 +248,12 @@ public static class EditorMenuBar
             new("Line as bar", Setting: MenuSetting.PlayLineAsBar),
             new("Hear entered notes", Setting: MenuSetting.HearEnteredNotes),
             new("Mute hidden tracks", Setting: MenuSetting.MuteHiddenTracks),
+            Separator,
+            new("Loop", EditorAction.ToggleLoop, Setting: MenuSetting.PlayLoops),
+            new("Metronome", EditorAction.ToggleMetronome, Setting: MenuSetting.Metronome),
+            new("Count-in", EditorAction.ToggleCountIn, Setting: MenuSetting.CountIn),
+            Line("Slower", EditorAction.SlowerPlay),
+            Line("Faster", EditorAction.FasterPlay),
         ]),
         new("Check",
         [
