@@ -161,7 +161,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         string text = typed.Length > 0 ? typed : KeyswitchMaps.Of(screen.Score.Tracks[screen.ActiveTrack])?.Text ?? "";
         bool isGood = KeyswitchMap.TryParse(text, values.Int(LeadKey), out _, out string error);
-        return isGood ? "Type a map such as Palm Mute=C1, Staccato=D1: the track has none yet." : error;
+        return isGood ? "Tick a technique under Map and pick its keyswitch note: the track has no map yet." : error;
     }
 
     private static string CheckMap(string text) => KeyswitchMap.TryParse(text, KeyswitchMap.DefaultLeadTicks, out _, out string error) ? "" : error;

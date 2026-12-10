@@ -172,7 +172,7 @@ public static class SkipRules
         SkipReason.Tied => $"Select both notes of the tie, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
         SkipReason.Tuplet => "Select the whole tuplet, or make its notes plain first (the tuplet button again).",
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
-        SkipReason.Drum => "Drum notes are drum sounds: select only drum notes for Remap Pitches to change their drums, or choose the notes of a pitched track.",
+        SkipReason.Drum => "Drum notes are drum sounds, so this tool leaves them: choose the notes of a pitched track (to change which drums play, select only drum notes and use Remap Pitches).",
         SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
         SkipReason.Harmonic => "Take the harmonic off the note first, then run the tool again.",
         SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",

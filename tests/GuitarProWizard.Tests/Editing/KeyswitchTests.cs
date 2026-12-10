@@ -205,7 +205,7 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        Assert.StartsWith("Type a map", Tool().Run(screen, Values("Add keyswitches")).Message);
+        Assert.StartsWith("Tick a technique under Map", Tool().Run(screen, Values("Add keyswitches")).Message);
 
         Assert.Equal("2 notes get a keyswitch 20 ticks before the note.", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));
         Assert.True(Tool().Run(screen, Values("Only set the track's map", "Palm Mute=C1", "20")).Success);

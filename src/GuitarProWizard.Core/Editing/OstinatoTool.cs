@@ -25,6 +25,9 @@ public static class OstinatoTool
     private const string FirstBarChoice = "First selected bar";
     private const string LibraryChoice = "Pattern from the library";
 
+    /// <summary>The most bars without a chord named in the message; the rest are counted.</summary>
+    private const int MostBarsNamed = 5;
+
     /// <summary>The settings a saved ostinato holds: everything.</summary>
     private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
 
@@ -104,7 +107,9 @@ public static class OstinatoTool
         var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
         var sentences = new List<string>();
         AddSentence(sentences, unknown.Count > 0, $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.");
-        AddSentence(sentences, bare.Count > 0, $"No chord before bar {string.Join(", bar ", bare)}: the motif stays as written there.");
+        string bareBars = string.Join(", bar ", bare.Take(MostBarsNamed));
+        string moreBars = bare.Count > MostBarsNamed ? $" and {bare.Count - MostBarsNamed} more" : "";
+        AddSentence(sentences, bare.Count > 0, $"No chord before bar {bareBars}{moreBars}: the motif stays as written there.");
         return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, string.Join(" ", sentences));
     }
 
