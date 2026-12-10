@@ -74,6 +74,9 @@ public sealed class EditorTransport : IDisposable
         screen.History.Changed -= OnSongChanged;
     }
 
+    /// <summary>Makes the song's sound now, while nothing happens (a short wait after the last edit), so Play starts at once. False with no change when it cannot be made.</summary>
+    public bool PrepareAhead() => playback.TryPrepare(out _, out _);
+
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()
     {

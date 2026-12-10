@@ -23,6 +23,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
     private const int PlayTickMilliseconds = 40;
+
+    /// <summary>How long after the last edit the song's sound is made ahead, so typing never waits for it.</summary>
+    private const int PrepareAfterMilliseconds = 400;
     private const string NotASong = "That file is not a song ScoreShaper can read.";
     private static readonly (string Label, string Name)[] LengthWords =
         [("1", "Whole"), ("1/2", "Half"), ("1/4", "Quarter"), ("1/8", "Eighth"), ("1/16", "16th"), ("1/32", "32nd")];
@@ -46,6 +49,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private readonly SongPlayer player = new();
     private readonly SongPlayer entryPlayer = new();
     private readonly DispatcherTimer playTimer = new() { Interval = TimeSpan.FromMilliseconds(PlayTickMilliseconds) };
+    private readonly DispatcherTimer prepareTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(PrepareAfterMilliseconds) };
     private bool isUpdatingScroll;
     private (double Width, double Height, double Scale) viewport = (1000, 600, 1);
 
@@ -66,6 +70,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         playTimer.Tick += (_, _) => OnPlayTick();
+        prepareTimer.Tick += (_, _) =>
+        {
+            prepareTimer.Stop();
+            transport?.PrepareAhead();
+        };
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
         LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length ({EditorKeys.LengthKeys()})",
@@ -111,6 +120,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         AppLook.ScoreColoursChanged -= OnScoreColoursChanged;
         ForgetBackups();
         playTimer.Stop();
+        prepareTimer.Stop();
         player.Dispose();
         entryPlayer.Dispose();
         transport?.Dispose();
@@ -984,6 +994,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
+        screen.History.Changed += prepareTimer.Stop;
+        screen.History.Changed += prepareTimer.Start;
+        prepareTimer.Start();
         ApplyPlaySettings();
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
