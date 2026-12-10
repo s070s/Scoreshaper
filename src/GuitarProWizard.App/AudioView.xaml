@@ -279,7 +279,7 @@
 
           <Border Style="{StaticResource Card}" Margin="0,16,0,0">
             <DockPanel>
-              <ComboBox DockPanel.Dock="Right" Width="120" VerticalAlignment="Center" ItemsSource="{Binding Audio.KeyChoices}" SelectedItem="{Binding Audio.SelectedKey, Mode=TwoWay}" AutomationProperties.Name="Key" />
+              <app:KeyPicker DockPanel.Dock="Right" VerticalAlignment="Center" KeyText="{Binding Audio.SelectedKey, Mode=TwoWay}" />
               <StackPanel>
                 <TextBlock Text="{Binding Audio.KeyLine}" />
                 <TextBlock Style="{StaticResource Caption}" Text="{Binding Audio.KeyHint}" TextWrapping="Wrap" />

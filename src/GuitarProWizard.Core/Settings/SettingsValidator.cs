@@ -286,7 +286,7 @@ public static class SettingsValidator
 
         if (pitch.Mode == TransposeMode.ToKey && !KeyNames.TryParse(pitch.TargetKey, out _))
         {
-            problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C/Am or G/Em."));
+            problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C Major or E Minor."));
         }
 
         if (pitch.Retune == RetuneTarget.Off)

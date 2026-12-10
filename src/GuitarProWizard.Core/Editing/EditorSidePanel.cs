@@ -18,7 +18,9 @@ public enum PanelField
     Tuning,
     Capo,
     TimeSignature,
+    /// <summary>The root of the bar's key ("D"); <see cref="KeyQuality"/> holds Major or Minor.</summary>
     Key,
+    KeyQuality,
     Repeat,
     Tempo,
 }
@@ -113,7 +115,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         PanelField.Tuning => CurrentStaff.IsStringed ? Tunings.NameOf(Tunings.LowToHigh(CurrentStaff), Tunings.IsBass(CurrentTrack)) : "",
         PanelField.Capo => CurrentStaff.Capo > 0 ? ((int)CurrentStaff.Capo).ToString(CultureInfo.InvariantCulture) : NoCapo,
         PanelField.TimeSignature => $"{CurrentMasterBar.TimeSignatureNumerator}/{CurrentMasterBar.TimeSignatureDenominator}",
-        PanelField.Key => KeyText(CurrentMasterBar),
+        PanelField.Key => KeyOf(CurrentMasterBar).Root,
+        PanelField.KeyQuality => KeyOf(CurrentMasterBar).Quality.ToString(),
         PanelField.Repeat => RepeatText(CurrentMasterBar),
         _ => TempoInEffect().ToString(TempoFormat, CultureInfo.InvariantCulture),
     };
@@ -128,7 +131,10 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             case PanelField.Instrument:
                 return InstrumentNames.Contains(InstrumentName()) ? InstrumentNames : [.. InstrumentNames, InstrumentName()];
             case PanelField.Key:
-                return NewSongChoices.Keys.Select(key => key.Text).ToList();
+                string root = KeyOf(CurrentMasterBar).Root;
+                return KeyPick.Roots.Contains(root) ? KeyPick.Roots : [.. KeyPick.Roots, root];
+            case PanelField.KeyQuality:
+                return KeyPick.Qualities.Select(quality => quality.ToString()).ToList();
             case PanelField.Repeat:
                 return RepeatChoices;
             default:
@@ -159,7 +165,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.Tuning => EditResult.Refused("The tuning is changed in the tuning window."),
             PanelField.Capo => SetCapo(text, askKeepFrets),
             PanelField.TimeSignature => SetTimeSignature(text),
-            PanelField.Key => SetKey(text),
+            PanelField.Key => SetKey(KeyPick.Parse(text + " " + KeyOf(CurrentMasterBar).Quality)),
+            PanelField.KeyQuality => SetKey(KeyPick.Parse(KeyOf(CurrentMasterBar).Root + " " + text)),
             PanelField.Repeat => SetRepeat(text),
             _ => SetTempo(text),
         };
@@ -297,14 +304,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return screen.Apply(new TimeSignatureCommand(Bar, int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture)));
     }
 
-    private EditResult SetKey(string text)
+    private EditResult SetKey(KeyPick? pick)
     {
-        if (!KeyNames.TryParse(text, out var key))
+        if (pick is not { } key)
         {
-            return EditResult.Refused("Choose a key from the list, like G/Em.");
+            return EditResult.Refused("Choose a key from the lists, like G and Major.");
         }
 
-        return screen.Apply(new KeySignatureCommand(Bar, key, CurrentMasterBar.KeySignatureType == KeySignatureType.Minor));
+        return screen.Apply(new KeySignatureCommand(Bar, key.Key, key.IsMinor));
     }
 
     private EditResult SetTempo(string text)
@@ -367,11 +374,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return shortName ?? (isGeneralMidi ? MidiFileReader.GeneralMidiInstruments[program] : $"Sound {program}");
     }
 
-    private static string KeyText(MasterBar masterBar)
-    {
-        int signature = (int)masterBar.KeySignature;
-        return new MusicalKey(KeyNames.ClassOfSignature(signature), signature).Text;
-    }
+    private static KeyPick KeyOf(MasterBar masterBar) =>
+        KeyPick.Of((int)masterBar.KeySignature, masterBar.KeySignatureType == KeySignatureType.Minor);
 
     private static string RepeatText(MasterBar masterBar) => (masterBar.IsRepeatStart, masterBar.IsRepeatEnd) switch
     {

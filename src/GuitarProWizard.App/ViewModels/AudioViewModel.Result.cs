@@ -42,7 +42,6 @@ public sealed partial class AudioViewModel
 
     public string SaveLine => Result?.SaveLine ?? "";
 
-    public IReadOnlyList<string> KeyChoices => Result?.KeyChoices ?? [];
 
     /// <summary>0 = Half, 1 = the tempo found, 2 = Double, as the segments are in a row.</summary>
     public int TempoIndex
@@ -63,7 +62,7 @@ public sealed partial class AudioViewModel
     /// <summary>The key shown in the box: the chosen or suggested one, "" when it is not clear.</summary>
     public string SelectedKey
     {
-        get => Result?.Key?.Text ?? "";
+        get => Result?.PickedKey?.Text ?? "";
         set
         {
             // The list of keys is not announced again here: replacing it while the box is choosing from it would break the choice.
@@ -92,7 +91,6 @@ public sealed partial class AudioViewModel
         OnPropertyChanged(nameof(TempoIndex));
         OnPropertyChanged(nameof(KeyLine));
         OnPropertyChanged(nameof(KeyHint));
-        OnPropertyChanged(nameof(KeyChoices));
         OnPropertyChanged(nameof(SelectedKey));
         OnPropertyChanged(nameof(SaveLine));
     }

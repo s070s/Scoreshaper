@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
@@ -86,7 +87,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.True(screen.ChooseKey("D/Bm"));
 
-        Assert.Equal("Key: D/Bm", screen.KeyText);
+        Assert.Equal("Key: D Major", screen.KeyText);
         var reopened = ScoreReader.LoadFile(screen.Leave().Path);
         Assert.Equal(KeyNames.TryParse("D/Bm", out var expected) ? expected.Signature : 99, (int)reopened.MasterBars[0].KeySignature);
     }
@@ -98,7 +99,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.False(screen.ChooseKey("H/Xm"));
         Assert.Equal("Key: G/Em (suggested)", screen.KeyText);
-        Assert.Equal(KeyNames.KeyCount, screen.KeyChoices.Count);
+        Assert.Equal("G Major", screen.PickedKey?.Text);
     }
 
     /// <summary>C D E G A: every note is in C, F and G major, so no key is the best one.</summary>
@@ -120,7 +121,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal("Key: not clear", screen.KeyText);
         Assert.Null(screen.Key);
         Assert.Equal("The song fits C/Am, F/Dm and G/Em equally. Choose one, or leave it to the editor.", screen.KeyHint);
-        Assert.Equal(KeyNames.KeyCount, screen.KeyChoices.Count);
+        Assert.Null(screen.PickedKey);
         Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
     }
 
@@ -131,8 +132,20 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.True(screen.ChooseKey("G/Em"));
 
-        Assert.Equal("Key: G/Em", screen.KeyText);
+        Assert.Equal("Key: G Major", screen.KeyText);
         Assert.Equal(Gmajor, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
+    }
+
+    [Fact]
+    public void Key_ChosenAsAMinorKey_IsWrittenWithItsSignatureAndAsMinor()
+    {
+        var screen = TiedKeyScreen();
+
+        Assert.True(screen.ChooseKey("E Minor"));
+
+        var first = ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0];
+        Assert.Equal("Key: E Minor", screen.KeyText);
+        Assert.Equal((Gmajor, KeySignatureType.Minor), ((int)first.KeySignature, first.KeySignatureType));
     }
 
     [Fact]

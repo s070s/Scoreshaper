@@ -26,19 +26,23 @@ public class EditorSidePanelTests
 
         Assert.Equal(("6", "3", "Quarter"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Length]));
         Assert.Equal(("Guitar", "Acoustic guitar", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
-        Assert.Equal(("3/4", "D/Bm", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.Repeat], shown[PanelField.Tempo]));
+        Assert.Equal(("3/4", "D", "Major", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.KeyQuality], shown[PanelField.Repeat], shown[PanelField.Tempo]));
         Assert.Equal("Bar 1 of 4", panel.BarText);
     }
 
     [Fact]
-    public void Key_IsShownMajorFirstWithItsRelativeMinor()
+    public void Key_IsShownAsItsRootAndMajorOrMinor()
     {
-        var (_, panel) = Open();
+        var (screen, panel) = Open();
 
         panel.StepBar(2);
 
-        Assert.Equal("C/Am", panel.Value(PanelField.Key));
-        Assert.Contains("G/Em", panel.Choices(PanelField.Key));
+        Assert.Equal(("C", "Major"), (panel.Value(PanelField.Key), panel.Value(PanelField.KeyQuality)));
+        Assert.Contains("F#", panel.Choices(PanelField.Key));
+        Assert.Equal(["Major", "Minor"], panel.Choices(PanelField.KeyQuality));
+        Assert.True(panel.Set(PanelField.KeyQuality, "Minor").Success);
+        Assert.Equal(("C", "Minor"), (panel.Value(PanelField.Key), panel.Value(PanelField.KeyQuality)));
+        Assert.Equal(-3, (int)screen.Score.MasterBars[2].KeySignature);
     }
 
     [Fact]
@@ -66,7 +70,8 @@ public class EditorSidePanelTests
     [InlineData(PanelField.Instrument, "Bass")]
     [InlineData(PanelField.Capo, "None")]
     [InlineData(PanelField.TimeSignature, "4/4")]
-    [InlineData(PanelField.Key, "G/Em")]
+    [InlineData(PanelField.Key, "G")]
+    [InlineData(PanelField.KeyQuality, "Minor")]
     [InlineData(PanelField.Repeat, "None")]
     [InlineData(PanelField.Tempo, "140")]
     public void ChangedValue_RunsItsCommand_AndUndoRestoresIt(PanelField field, string text)
@@ -123,7 +128,8 @@ public class EditorSidePanelTests
     [InlineData(PanelField.String, "9", "This track has strings 1 to 6.")]
     [InlineData(PanelField.Velocity, "128", "A velocity goes from 1 to 127.")]
     [InlineData(PanelField.Velocity, "loud", "A velocity goes from 1 to 127.")]
-    [InlineData(PanelField.Key, "H/Gm", "Choose a key from the list, like G/Em.")]
+    [InlineData(PanelField.Key, "H", "Choose a key from the lists, like G and Major.")]
+    [InlineData(PanelField.KeyQuality, "Dorian", "Choose a key from the lists, like G and Major.")]
     [InlineData(PanelField.TrackName, "  ", "Give the track a name.")]
     [InlineData(PanelField.Tuning, "Drop D", "The tuning is changed in the tuning window.")]
     public void BadText_IsRefusedInWords_AndTheSongStays(PanelField field, string text, string sentence)
@@ -263,7 +269,7 @@ public class EditorSidePanelTests
         Assert.Equal(expected, field);
         Assert.Equal(2, screen.Cursor.Bar);
         Assert.True(screen.Selection.IsEmpty);
-        Assert.Equal("C/Am", panel.Value(PanelField.Key));
+        Assert.Equal("C", panel.Value(PanelField.Key));
     }
 
     [Fact]

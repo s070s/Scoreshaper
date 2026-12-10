@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 
@@ -23,7 +24,7 @@ public sealed class AudioResultScreen
     private readonly AudioSongSaver saver;
 
     private AudioSong song;
-    private MusicalKey? chosenKey;
+    private KeyPick? chosenKey;
     private AudioSaveResult? written;
 
     /// <summary>Builds the song for the tempo found; throws <see cref="InvalidDataException"/> (one plain sentence) when no song can be made.</summary>
@@ -76,28 +77,27 @@ public sealed class AudioResultScreen
     public KeyResult Suggestion => song.KeySuggestion;
 
     /// <summary>The key the song gets: the one the user chose, else the suggestion when it is clear; null for a tie nobody has settled.</summary>
-    public MusicalKey? Key => chosenKey ?? Suggestion.Key;
+    public MusicalKey? Key => chosenKey?.Key ?? Suggestion.Key;
+
+    /// <summary>The key as picked ("E Minor"); a suggestion shows as its major key; null for a tie nobody has settled.</summary>
+    public KeyPick? PickedKey => chosenKey ?? (Suggestion.Key is MusicalKey suggested ? KeyPick.Of(suggested.Signature, isMinor: false) : null);
 
     public bool KeyIsChosen => chosenKey is not null;
 
-    public string KeyText => Key is MusicalKey key
-        ? $"Key: {key.Text}{(KeyIsChosen ? "" : " (suggested)")}"
+    public string KeyText => chosenKey is KeyPick chosen
+        ? $"Key: {chosen.Text}"
+        : Key is MusicalKey key
+        ? $"Key: {key.Text} (suggested)"
         : Suggestion.HasNotes ? "Key: not clear" : "Key: not found";
 
     public string KeyHint => Key is not null
         ? "From the notes found. You can change it here or in the editor."
         : Suggestion.HasNotes ? $"The song {Suggestion.FitText}. Choose one, or leave it to the editor." : "Choose a key, or leave it to the editor.";
 
-    /// <summary>The twelve keys to choose from; the suggestion's own spelling (Gb/Ebm) is used where it names the same key.</summary>
-    public IReadOnlyList<string> KeyChoices =>
-        Enumerable.Range(0, KeyNames.KeyCount)
-            .Select(keyClass => Suggestion.Candidates.FirstOrDefault(candidate => candidate.Class == keyClass, KeyNames.UsualKey(keyClass)).Text)
-            .ToList();
-
-    /// <summary>Takes the key the user chose ("G/Em"); false when the text is no key.</summary>
+    /// <summary>Takes the key the user chose ("E Minor", or the older "G/Em"); false when the text is no key.</summary>
     public bool ChooseKey(string? text)
     {
-        if (written is not null || !KeyNames.TryParse(text, out var key))
+        if (written is not null || KeyPick.Parse(text) is not KeyPick key)
         {
             return false;
         }
@@ -140,9 +140,12 @@ public sealed class AudioResultScreen
 
     private AudioSong SongWithKey()
     {
-        if (Key is MusicalKey key && (int)song.Score.MasterBars[0].KeySignature != key.Signature)
+        var first = song.Score.MasterBars[0];
+        bool isMinor = chosenKey?.IsMinor == true;
+        bool typeChanges = isMinor != (first.KeySignatureType == KeySignatureType.Minor);
+        if (Key is MusicalKey key && ((int)first.KeySignature != key.Signature || typeChanges))
         {
-            new KeySignatureCommand(0, key).Apply(song.Score);
+            new KeySignatureCommand(0, key, isMinor).Apply(song.Score);
         }
 
         return song;

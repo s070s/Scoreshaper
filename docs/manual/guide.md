@@ -158,7 +158,7 @@ Similar presets remove the bass or the drums.
 
 ### Move every song to one key
 
-1. **All settings** (the gear) → **Pitch** → **Transpose: To key**, choose the key (for example `G/Em`) and the
+1. **All settings** (the gear) → **Pitch** → **Transpose: To key**, choose the key as its root note and **Major** or **Minor** (for example G and Major) and the
    direction (**Nearest**, **Up** or **Down**).
 2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
    riffs), the song is not moved but listed with all fitting keys. A notice above the results says so; press its button **Choose keys**, pick each song's key and press **Move chosen songs**.
@@ -185,7 +185,7 @@ Process asks before it moves anything. **Skip same music** leaves out songs whos
 file type. **Write catalog** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
 difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
 **Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key can be
-written C/Am or C-Am. A tuning that no song has is named in a notice, with the tunings your songs do have.
+written C Major or A Minor (the same notes, so both match the same songs); the older C/Am and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
 
 ### Practice speeds
 
@@ -262,7 +262,7 @@ Nothing changes in a song file until you save.
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
-  Electric guitar, Bass, Piano, Strings or Flute), a **Key** (tick **Minor** for the minor key), a **Time** and a **Tempo**,
+  Electric guitar, Bass, Piano, Strings or Flute), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
   then press **Create**. A new song has no file yet: you choose its name and place when you save it.
 
 ### The screen
@@ -372,7 +372,7 @@ ones first; a very long track name ends in "...".
   **High end**, then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays where it is and sounds different), and press **Apply**. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead.
-- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key**, **Repeat** (**None**, **Starts here**, **Ends here** or
+- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major or minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
   **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into Bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
@@ -1179,7 +1179,7 @@ track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.
 The tuning and key filters are drop-downs of the values found in your songs, read in the background when the page opens
-("Reading songs…", with a **Stop** button); a typed value still works, and keys are written as C/Am. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
+("Reading songs…", with a **Stop** button); a typed value still works, and keys are written as C Major or A Minor. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
 out from the speed and variety of the busiest track.
 
 ## Presets

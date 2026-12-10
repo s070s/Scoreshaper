@@ -126,7 +126,7 @@ public static partial class KeyNames
         {
             if (!TryParse(part, out MusicalKey key))
             {
-                error = $"\"{part}\" is not a key. Write keys like C/Am, G/Em or Bb/Gm.";
+                error = $"\"{part}\" is not a key. Write keys like C Major, E Minor or Bb Major.";
                 return false;
             }
 

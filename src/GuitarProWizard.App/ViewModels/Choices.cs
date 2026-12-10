@@ -142,10 +142,6 @@ public static class Choices
         new(TransposeDirection.Down, "Down"),
     ];
 
-    /// <summary>The twelve keys in their usual spelling, from C/Am up by semitones.</summary>
-    public static IReadOnlyList<string> Keys { get; } =
-        Enumerable.Range(0, KeyNames.KeyCount).Select(keyClass => KeyNames.UsualKey(keyClass).Text).ToList();
-
     public static IReadOnlyList<Choice<RetuneTarget>> RetuneTargets { get; } =
     [
         new(RetuneTarget.Off, "Off"),

@@ -1,6 +1,7 @@
 <Window x:Class="GuitarProWizard.App.NewSongWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="New song"
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
@@ -13,11 +14,7 @@
     <TextBlock Text="Instrument" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
     <ComboBox x:Name="InstrumentBox" AutomationProperties.Name="Instrument" ToolTip="The sound and staff of the first track." />
     <TextBlock Text="Key" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
-    <StackPanel Orientation="Horizontal">
-      <ComboBox x:Name="KeyBox" Width="140" AutomationProperties.Name="Key" ToolTip="A major key and its relative minor are one key." />
-      <CheckBox x:Name="MinorBox" Content="Minor" Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Minor"
-                ToolTip="Start in the minor key, for example Am in C/Am." />
-    </StackPanel>
+    <app:KeyPicker x:Name="KeyBox" KeyText="C Major" HorizontalAlignment="Left" />
     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
       <StackPanel Margin="0,0,16,0">
         <TextBlock Text="Time" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />

@@ -586,8 +586,8 @@
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Pitch.Semitones" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
               <StackPanel Visibility="{Binding Settings.UsesTargetKey, Converter={StaticResource ShowWhenTrue}}">
-                <app:SettingRow Title="Target key" Description="The key every song moves to. A major key and its relative minor are one key (C/Am)." Error="{Binding Errors[Pitch.TargetKey]}">
-                  <ComboBox ItemsSource="{x:Static viewModels:Choices.Keys}" SelectedItem="{Binding Settings.TargetKey}" />
+                <app:SettingRow Title="Target key" Description="The key every song moves to. A minor key and its relative major use the same notes, so A Minor moves a song as C Major does." Error="{Binding Errors[Pitch.TargetKey]}">
+                  <app:KeyPicker KeyText="{Binding Settings.TargetKey}" HorizontalAlignment="Right" />
                 </app:SettingRow>
                 <app:SettingRow Title="Direction" Description="Nearest: the shorter way (up to 6 semitones), or the other way if a note does not fit. Up or Down: always that way.">
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.Directions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Direction}" />
@@ -823,7 +823,7 @@
                 <app:FilterListBox ListName="tunings" Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundTunings}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>
-              <app:SettingRow Title="Keys" Description="For example: C/Am, G/Em. Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
+              <app:SettingRow Title="Keys" Description="For example: C Major, E Minor. A minor key matches the songs in its relative major (A Minor = C Major). Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
                 <app:FilterListBox ListName="keys" Text="{Binding Settings.FilterKeys, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundKeys}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>
