@@ -293,7 +293,8 @@ Nothing changes in a song file until you save.
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
     notes at the cursor. **Scale** and its root drop-down mark the tones of a scale, **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
-    of the key the notes suggest (natural minor when the song is written in that minor key). Click a fret or a key to put that note at the cursor; click it again to take it away. A
+    of the key the notes suggest (natural minor when the song is written in that minor key). **My scales…** makes scales of your
+    own: a name and the notes above the root, ticked; they are listed after the built-in scales here and in every tool. Click a fret or a key to put that note at the cursor; click it again to take it away. A
     track without strings (drums, for example) has no fretboard and says so, but the keyboard still works.
   - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
@@ -372,7 +373,7 @@ ones first; a very long track name ends in "...".
   **High end**, then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays where it is and sounds different), and press **Apply**. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead.
-- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major or minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
+- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major/minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
   **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into Bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 

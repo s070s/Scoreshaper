@@ -21,7 +21,11 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     private ScaleChoice songScale = new(ScaleTable.All[0], 0);
     private Staff? shownStaff;
 
-    public IReadOnlyList<string> ScaleChoices => PaneHighlight.ScaleChoices;
+    /// <summary>A copy each time, so <see cref="RefreshScaleChoices"/> shows scales saved or deleted in My scales.</summary>
+    public IReadOnlyList<string> ScaleChoices => [.. PaneHighlight.ScaleChoices];
+
+    /// <summary>My scales changed: the Scale list is read again.</summary>
+    public void RefreshScaleChoices() => OnPropertyChanged(nameof(ScaleChoices));
 
     public IReadOnlyList<string> ChordChoices => PaneHighlight.ChordChoices;
 

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
 
@@ -41,6 +42,8 @@ public partial class App : Application
         };
         // The saved look is applied when the window's settings are loaded; until then the defaults show.
         AppLook.Refresh();
+        // "My scales": every scale list offers the saved scales after the built-in ones.
+        ScaleCatalog.UseCustomScales(new CustomScaleStore());
         // The size change, not Loaded: a class handler for Loaded is never called (measured), and a part button is sized when it is drawn.
         EventManager.RegisterClassHandler(typeof(RepeatButton), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(NamePartButton));
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);

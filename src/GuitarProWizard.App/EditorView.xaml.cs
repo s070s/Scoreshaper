@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Layout;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.App;
 
@@ -317,6 +318,19 @@ public partial class EditorView : UserControl
 
     /// <summary>A drop-down of the fretboard pane gives the keyboard back to the music once its list closes.</summary>
     private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+
+    /// <summary>The My scales button of the Fretboard pane: the scales window, then the Scale list read again.</summary>
+    private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (ScaleCatalog.CustomScales is not { } store)
+        {
+            return;
+        }
+
+        new MyScalesWindow(store) { Owner = Window.GetWindow(this) }.ShowDialog();
+        Model?.FretboardPane.RefreshScaleChoices();
+        MusicArea.Focus();
+    }
 
     /// <summary>
     /// A click on a choice of the Tab/Staff or New/Add/Subtract switch. Their choices cannot take the keyboard (the keys stay with the music), and
