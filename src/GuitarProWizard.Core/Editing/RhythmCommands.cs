@@ -19,6 +19,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private readonly List<VoiceFlow> flows = [];
+    private BeatSnapshot? tiesBefore;
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
@@ -32,9 +33,13 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>A longer length that does not fit its bar pushes the music after it (<see cref="VoiceFlow"/>) instead of being refused.</summary>
     protected virtual bool PushesMusic => false;
 
+    /// <summary>A tie never blocks the change: the ties of these beats (by default the changed ones) are taken off first, in the same undo step.</summary>
+    protected virtual IEnumerable<Beat> TiesToRelease(List<Beat> beats) => beats;
+
     public virtual EditResult Apply(Score score)
     {
         flows.Clear();
+        tiesBefore = null;
         var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))
         {
@@ -51,9 +56,13 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         var voices = beats.OfType<Beat>().Select(beat => beat.Voice).Distinct().ToList();
-        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        var untied = TiesToRelease(beats.OfType<Beat>().ToList()).ToList();
+        // A tie partner outside these voices changes too (its tie goes), so it is saved as well.
+        var partners = TieRelease.Partners(untied).Where(partner => !voices.Contains(partner.Voice)).ToList();
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
-        bars = voices.Select(voice => voice.Bar).Distinct().ToList();
+        bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
+        untied.ForEach(TieRelease.Release);
 
         // Last beat first: rests put in after a beat never move the beats still to do.
         foreach (var beat in beats.OfType<Beat>().OrderByDescending(beat => beat.Index))
@@ -77,7 +86,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public void Undo(Score score)
     {
-        if (flows.Count > 0)
+        if (tiesBefore is not null)
         {
             UndoFlows(score);
             return;
@@ -107,7 +116,10 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// </summary>
     private EditResult Push(Score score, List<Beat> beats)
     {
-        var changed = new List<int>();
+        var untied = TiesToRelease(beats).ToList();
+        tiesBefore = BeatSnapshot.Take(untied.Concat(TieRelease.Partners(untied)));
+        untied.ForEach(TieRelease.Release);
+        var changed = new List<int>(tiesBefore.BarIndexes);
         var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key);
         foreach (var voice in voices)
         {
@@ -122,6 +134,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             if (!result.Success)
             {
                 UndoFlows(score);
+                tiesBefore = null;
                 return result;
             }
 
@@ -140,6 +153,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         flows.Clear();
+        tiesBefore!.Restore();
+        BarRules.Finish(tiesBefore.Bars);
+        NoteCommand.RefreshBars(tiesBefore.Bars);
     }
 
     /// <summary>The beats to change (null for a place with no beat): the ones named; a command may widen it.</summary>
@@ -162,25 +178,10 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return "This beat is part of a tuplet, so its length cannot be changed here.";
         }
 
-        return TieRelease.IsTied(beat) ? "This beat has a tied note, so its length cannot be changed here." : "";
+        return "";
     }
 
     protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat));
-
-    /// <summary>A tie links two notes: a note may only go when the note it is tied to goes too (the tied beat is not in <paramref name="goes"/> otherwise).</summary>
-    protected static string CheckTies(Beat beat, Func<Beat, bool> goes)
-    {
-        foreach (var note in beat.Notes)
-        {
-            var partners = new[] { note.TieOrigin, note.TieDestination }.OfType<Note>();
-            if (partners.Any(partner => !goes(partner.Beat)))
-            {
-                return "This note is tied to a note that stays, so it cannot be removed here.";
-            }
-        }
-
-        return "";
-    }
 
     protected static string CheckLength(Duration duration, int dots)
     {
@@ -394,14 +395,11 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
 
     protected override string Check(Beat beat)
     {
-        if (beat.Voice.IsEmpty)
-        {
-            return EmptyBarProblem;
-        }
-
-        // Every beat of the bar goes, so every tie of the bar must stay inside the cleared bars.
-        return beat.Voice.Beats.Select(other => CheckTies(other, IsCleared)).FirstOrDefault(problem => problem.Length > 0) ?? "";
+        return beat.Voice.IsEmpty ? EmptyBarProblem : "";
     }
+
+    /// <summary>Every beat of the bar goes, so a tie into or out of the bar goes too.</summary>
+    protected override IEnumerable<Beat> TiesToRelease(List<Beat> beats) => beats.SelectMany(beat => beat.Voice.Beats).Distinct();
 
     protected override void Change(Beat beat)
     {
@@ -418,11 +416,6 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
         }
     }
 
-    private bool IsCleared(Beat beat)
-    {
-        var place = BeatPosition.Of(beat);
-        return Positions.Any(position => position with { Beat = place.Beat } == place);
-    }
 }
 
 /// <summary>Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests.</summary>
@@ -448,11 +441,10 @@ public sealed class DeleteBeatsCommand : RhythmCommand
         // Taking time out of a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
         if (closeGap)
         {
-            string problem = base.Check(beat);
-            return problem.Length > 0 ? problem : CheckTies(beat, Goes);
+            return base.Check(beat);
         }
 
-        return beat.IsEmpty ? EmptyBarProblem : CheckTies(beat, Goes);
+        return beat.IsEmpty ? EmptyBarProblem : "";
     }
 
     protected override NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, true);
@@ -476,7 +468,6 @@ public sealed class DeleteBeatsCommand : RhythmCommand
         }
     }
 
-    private bool Goes(Beat beat) => Positions.Contains(BeatPosition.Of(beat));
 }
 
 /// <summary>

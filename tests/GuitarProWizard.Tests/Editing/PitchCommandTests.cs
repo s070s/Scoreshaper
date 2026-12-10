@@ -96,10 +96,10 @@ public class PitchCommandTests
     }
 
     [Fact]
-    public void SetPitch_OnAHarmonicOrATiedNoteIsRefused()
+    public void SetPitch_OnAHarmonicIsRefused_AndOnATiedNoteUntiesIt()
     {
         AssertRefused(Song("12.6{nh} 0.6 0.6 0.6 |"), new SetPitchCommand(Beat(0, 0), LowE, LowestString), "The note on string 6 is a harmonic, so its pitch cannot be changed here.");
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), new SetPitchCommand(Beat(0, 1), LowE, LowestString), "The note on string 6 is tied, so it cannot be changed here.");
+        AssertProven(Song("3.6 -.6 0.6 0.6 |"), () => new SetPitchCommand(Beat(0, 1), LowE, LowestString), "3.6 0.6 0.6 0.6 |");
     }
 
     // ----- Spelling -----
@@ -170,7 +170,7 @@ public class PitchCommandTests
         AssertRefused(song, new MoveToStringCommand(Beat(0, 2), HighestString, true), "There is no string above string 1.");
         AssertRefused(song, new MoveToStringCommand(Beat(0, 3), LowestString, false), "There is no string below string 6.");
         AssertRefused(song, new MoveToStringCommand(Beat(0, 3), SecondLowestString, true), "String 5 has no note on this beat.");
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), new MoveToStringCommand(Beat(0, 1), LowestString, true), "The note on string 6 is tied, so it cannot be changed here.");
+        AssertProven(Song("5.6 -.6 0.6 0.6 |"), () => new MoveToStringCommand(Beat(0, 1), LowestString, true), "5.6 0.5 0.6 0.6 |");
         AssertRefused(Song("12.6{nh} 0.6 0.6 0.6 |"), new MoveToStringCommand(Beat(0, 0), LowestString, true), "The note on string 6 is a harmonic, so it cannot be moved here.");
     }
 

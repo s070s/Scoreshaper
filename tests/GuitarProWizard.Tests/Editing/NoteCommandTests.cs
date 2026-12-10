@@ -180,12 +180,12 @@ public class NoteCommandTests
     }
 
     [Fact]
-    public void TiedNotes_AreRefusedBothWaysAndNothingChanges()
+    public void TiedNotes_AreUntiedThenChanged_BothWays()
     {
         string tied = Song("3.6 -.6 0.6 0.6 |");
-        AssertRefused(tied, new SetFretCommand(Beat(0, 0), LowestString, 5), "The note on string 6 is tied, so it cannot be changed here.");
-        AssertRefused(tied, MoveNoteCommand.ByFrets(Beat(0, 1), LowestString, 1), "The note on string 6 is tied, so it cannot be changed here.");
-        AssertRefused(tied, new RemoveNoteCommand(Beat(0, 1), LowestString), "The note on string 6 is tied, so it cannot be changed here.");
+        AssertProven(tied, () => new SetFretCommand(Beat(0, 0), LowestString, 5), "5.6 3.6 0.6 0.6 |");
+        AssertProven(tied, () => MoveNoteCommand.ByFrets(Beat(0, 1), LowestString, 1), "3.6 4.6 0.6 0.6 |");
+        AssertProven(tied, () => new RemoveNoteCommand(Beat(0, 1), LowestString), "3.6 r 0.6 0.6 |");
     }
 
     [Fact]

@@ -12,6 +12,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 {
     private BeatSnapshot? snapshot;
     private int stringCount;
+    private readonly List<int> untiedStrings = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
@@ -31,13 +32,18 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         stringCount = staff.Tuning.Count;
+        untiedStrings.Clear();
         string problem = Check(beat);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
-        snapshot = BeatSnapshot.Take([beat]);
+        // A tied note is untied first (in the same undo step); its partners change too, so they are saved as well.
+        var untied = untiedStrings.Select(stringNumber => beat.GetNoteOnString(stringNumber)).OfType<Note>().Distinct().ToList();
+        var partners = untied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>().Where(other => other != beat);
+        snapshot = BeatSnapshot.Take(partners.Distinct().Prepend(beat));
+        untied.ForEach(TieRelease.Release);
         Change(beat);
         var result = BarRules.FinishAndCheck(snapshot);
         if (result.Success)
@@ -72,7 +78,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     protected string CheckStringFree(Beat beat, int stringNumber) =>
         beat.GetNoteOnString(stringNumber) is null ? "" : $"String {StringLabel(stringNumber)} already has a note on this beat.";
 
-    /// <summary>The note to change: it must exist and must not be tied (a tie keeps the pitch of the note before it).</summary>
+    /// <summary>The note to change: it must exist. A tied note is untied before the change (a tie never blocks a direct edit).</summary>
     protected string CheckChangeable(Beat beat, int stringNumber)
     {
         var note = beat.GetNoteOnString(stringNumber);
@@ -81,8 +87,12 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             return $"String {StringLabel(stringNumber)} has no note on this beat.";
         }
 
-        bool isTied = note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null;
-        return isTied ? $"The note on string {StringLabel(stringNumber)} is tied, so it cannot be changed here." : "";
+        if (TieRelease.IsTied(note))
+        {
+            untiedStrings.Add(stringNumber);
+        }
+
+        return "";
     }
 
     /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>

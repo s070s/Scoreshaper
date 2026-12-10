@@ -245,17 +245,9 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void ClearBars_ABarWithATieToABarThatStaysIsRefused()
+    public void ClearBars_ABarWithATieToABarThatStays_UntiesIt()
     {
-        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 5.6 | 5.6 2.6 3.6 0.6 |"));
-        Assert.True(new TieCommand([Beat(1, 0)]).Apply(score).Success);
-        var before = EditTestHelper.SavedContent(score);
-
-        var result = new ClearBarsCommand(At(0)).Apply(score);
-
-        Assert.False(result.Success);
-        Assert.Equal("This note is tied to a note that stays, so it cannot be removed here.", result.Message);
-        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        AssertProven(Song("0.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 |"), () => new ClearBarsCommand(At(0)), "r.1 | 5.6.4 2.6 3.6 0.6 |");
     }
 
     [Fact]
@@ -276,19 +268,19 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void Delete_ATiedNoteWhoseTieStaysIsRefusedButBothTogetherGo()
+    public void Delete_ATiedNoteUntiesTheNoteThatStays_AndBothTogetherGo()
     {
-        var score = TestSongs.FromAlphaTex(Song("2.6 2.6 3.6 0.6 |"));
-        Assert.True(new TieCommand(At(1)).Apply(score).Success);
-        var before = EditTestHelper.SavedContent(score);
+        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0)), "r 2.6 3.6 0.6 |");
+        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(1)), "2.6 r 3.6 0.6 |");
+        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0, 1)), "r r 3.6 0.6 |");
+        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.CloseGap(At(0)), "2.6 3.6 0.6 r |");
+    }
 
-        var result = DeleteBeatsCommand.LeaveRests(At(0)).Apply(score);
-
-        Assert.False(result.Success);
-        Assert.Equal("This note is tied to a note that stays, so it cannot be removed here.", result.Message);
-        Assert.Equal(before, EditTestHelper.SavedContent(score));
-        Assert.True(DeleteBeatsCommand.LeaveRests(At(0, 1)).Apply(score).Success);
-        Assert.Equal(0, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Sum(beat => beat.Notes.Count(note => note.IsTieDestination)));
+    [Fact]
+    public void Length_OfATiedNote_UntiesItAndChangesItInOneStep()
+    {
+        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => new SetLengthCommand(At(1), Duration.Eighth), "2.6 2.6.8 r.8 3.6.4 0.6.4 |");
+        AssertProven(Song("2.6 -.6 3.6 0.6 | 5.6.1 |"), () => new SetLengthCommand(At(0), Duration.Half), "2.6.2 2.6.4 3.6.4 | 0.6.4 5.6.2{d} | -.6.4 r.2{d} |");
     }
 
     [Fact]
