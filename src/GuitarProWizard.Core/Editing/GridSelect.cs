@@ -142,7 +142,7 @@ public static class GridSelect
     public static IReadOnlyList<ToolField> OffsetFields { get; } =
     [
         ToolField.Choice("pattern", "Pick", OddChoice, OddChoice, EvenChoice, EveryNthChoice),
-        ToolField.Number("every", "Every", 2, 1, LargestEvery),
+        ToolField.Number("every", "Every", 2, 1, LargestEvery).ShownOnlyWhen("pattern", EveryNthChoice),
         ToolField.Number("offset", "Offset", 1, 0, LargestOffset),
         ToolField.Choice("offsetBy", "Offset in", GridStepsChoice, GridStepsChoice, BeatsChoice, EighthsChoice, SixteenthsChoice, EighthTripletsChoice, SixteenthTripletsChoice),
         ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),

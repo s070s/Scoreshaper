@@ -42,7 +42,7 @@ public static class ProgressionTool
         ToolField.Text(ChordsKey, "Chords (Roman numerals such as I-vi-IV-V, or names such as Am F C G)", DefaultProgression, ChordProgression.TypedProblem),
         ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Number(PerBarKey, "Chords per bar", 1, 1, MostChordsPerBar),
         ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat),
         ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]),

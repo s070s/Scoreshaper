@@ -19,7 +19,7 @@ public static class SplitNotesTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(PlaceKey, "Split", CursorChoice, CursorChoice, BeatsChoice, GridChoice),
-        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]),
+        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]).ShownOnlyWhen(PlaceKey, GridChoice),
         ToolField.Choice(PiecesKey, "The pieces are", AttackChoice, AttackChoice, TiedChoice),
     ];
 

@@ -24,7 +24,7 @@ public static class DiatonicTransposeTool
         ToolField.Number(StepsKey, "Scale steps (negative = down)", DefaultSteps, -MostSteps, MostSteps),
         ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)),
     ];
 

@@ -37,18 +37,18 @@ public static class RandomizeTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Toggle(LengthOnKey, "Randomize length", false),
-        ToolField.Number(LengthKey, "Length changes by up to (percent)", DefaultPercent, 1, PercentBase),
+        ToolField.Number(LengthKey, "Length changes by up to (percent)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(LengthOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(VelocityOnKey, "Randomize velocity", true),
-        ToolField.Number(VelocityKey, "Velocity changes by up to (percent)", DefaultPercent, 1, PercentBase),
+        ToolField.Number(VelocityKey, "Velocity changes by up to (percent)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(VelocityOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(StartsOnKey, "Randomize note starts", false),
-        ToolField.Number(StartsKey, "Starts move by up to (ticks)", DefaultTicks, 1, MostTicks),
+        ToolField.Number(StartsKey, "Starts move by up to (ticks)", DefaultTicks, 1, MostTicks).ShownOnlyWhen(StartsOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(EndsOnKey, "Randomize note ends", false),
-        ToolField.Number(EndsKey, "Ends move by up to (ticks)", DefaultTicks, 1, MostTicks),
+        ToolField.Number(EndsKey, "Ends move by up to (ticks)", DefaultTicks, 1, MostTicks).ShownOnlyWhen(EndsOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(PitchOnKey, "Randomize pitch", false),
-        ToolField.Choice(PitchUnitKey, "Pitch range in", SemitonesChoice, SemitonesChoice, ScaleStepsChoice),
-        ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleCatalog.Names),
-        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Choice(PitchUnitKey, "Pitch range in", SemitonesChoice, SemitonesChoice, ScaleStepsChoice).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)),
+        ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)),
+        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleCatalog.Names).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
+        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
         HumanizeNotes.SeedField,
     ];
 

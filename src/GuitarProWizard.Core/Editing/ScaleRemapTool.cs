@@ -36,10 +36,10 @@ public static class ScaleRemapTool
     [
         ToolField.Choice(SourceScaleKey, "From scale", "Major", ScaleNames),
         ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices),
-        ToolField.Number(SourceCustomKey, "From custom notes (1-4095)", MajorScaleMask, 1, HighestCustomMask),
+        ToolField.NoteSet(SourceCustomKey, "From custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(SourceScaleKey, ScaleTable.CustomName),
         ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames),
         ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices),
-        ToolField.Number(TargetCustomKey, "To custom notes (1-4095)", MajorScaleMask, 1, HighestCustomMask),
+        ToolField.NoteSet(TargetCustomKey, "To custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(TargetScaleKey, ScaleTable.CustomName),
         ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)),
         ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames),
     ];

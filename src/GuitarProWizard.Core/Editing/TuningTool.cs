@@ -55,7 +55,7 @@ public static class TuningTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(StringsKey, $"Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})", AsNow, AsNow, Tunings.MostStrings),
-        ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd),
+        ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd).ShownOnlyWhen(values => values.Int(StringsKey) != AsNow),
         ToolField.NoteList(TuningKey, "Tuning (a note per string, lowest string first; none = as now)", "", Tunings.MostStrings, CheckTuning),
         ToolField.Choice(KeepKey, "Notes", KeepSound, KeepSound, KeepFrets),
         ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning),

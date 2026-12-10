@@ -130,6 +130,37 @@ public partial class ToolDialog
         return (panel, add, () => field.TextOfSlots(reads.Select(read => read())), Write);
     }
 
+    /// <summary>A note set as twelve buttons, the steps above the root (1 is the root); kept as the bit mask the field keeps.</summary>
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeNoteSet(ToolField field, string text)
+    {
+        string[] steps = ["1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7"];
+        var panel = new WrapPanel();
+        var buttons = new List<System.Windows.Controls.Primitives.ToggleButton>();
+        foreach (string step in steps)
+        {
+            var button = new System.Windows.Controls.Primitives.ToggleButton { Content = step, MinWidth = 40, Margin = new Thickness(0, 0, 4, 4) };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label}: step {step}");
+            button.Click += (sender, eventArgs) => OnChanged();
+            buttons.Add(button);
+            panel.Children.Add(button);
+        }
+
+        void Write(string written)
+        {
+            int mask = int.TryParse(written, out int parsed) ? parsed : 0;
+            for (int step = 0; step < buttons.Count; step++)
+            {
+                buttons[step].IsChecked = (mask & (1 << step)) != 0;
+            }
+        }
+
+        string Read() => buttons.Select((button, step) => button.IsChecked == true ? 1 << step : 0).Sum()
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        Write(text);
+        return (panel, buttons[0], Read, Write);
+    }
+
     /// <summary>A new step copies the last one in a pattern; in an order list it is the next number down (6 5 4...), else the first.</summary>
     private static string NextSlot(ToolField field, string? last)
     {

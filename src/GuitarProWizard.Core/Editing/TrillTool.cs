@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Pitch;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
@@ -37,11 +38,11 @@ public static class TrillTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(SecondKey, "Second note", Seconds[0].Words, [.. Seconds.Select(entry => entry.Words)]),
-        ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultFret, 0, MusicLimits.HighestFret),
+        ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleRemapTool.ScaleNames),
-        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleRemapTool.ScaleNames).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
     ];
 
     /// <summary>Turns the selected notes into trills with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>

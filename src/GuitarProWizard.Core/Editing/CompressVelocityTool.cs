@@ -19,7 +19,7 @@ public static class CompressVelocityTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice),
-        ToolField.Number(CentreVelocityKey, "Chosen velocity", DefaultCentre, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
+        ToolField.Number(CentreVelocityKey, "Chosen velocity", DefaultCentre, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(CentreKey, ChosenChoice),
         ToolField.Number(RatioKey, "Ratio percent", DefaultRatio, 0, MostRatio),
     ];
 

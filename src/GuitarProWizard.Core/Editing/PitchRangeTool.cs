@@ -16,8 +16,8 @@ public static class PitchRangeTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Range", SetRange, SetRange, UseDefault),
-        ToolField.Pitch(LowKey, "Lowest note", "E2"),
-        ToolField.Pitch(HighKey, "Highest note", "E6"),
+        ToolField.Pitch(LowKey, "Lowest note", "E2").ShownOnlyWhen(ActionKey, SetRange),
+        ToolField.Pitch(HighKey, "Highest note", "E6").ShownOnlyWhen(ActionKey, SetRange),
     ];
 
     /// <summary>Gives the cursor's track the range, or its default, as one undo step.</summary>

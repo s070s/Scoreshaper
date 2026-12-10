@@ -500,8 +500,11 @@ tools look at the active track.
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
 blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as root uses the key the notes suggest, starting
 on its minor note when the song is written in that minor key. **Custom** as scale uses
-**Custom notes**: a number from 1 to 4095 in which each of the 12 notes of the octave is one value (root 1, the next semitone 2,
-then 4, 8 ... up to 2048). Add the values of the notes you want. The starting number, 2741, is the major scale.
+**Custom notes**: twelve buttons, the steps above the root (**1** is the root, **b2** the next semitone, up to **7**); press the
+notes you want. They start as the major scale. The row shows only while **Custom** is the scale.
+
+A dialog shows only the rows its other settings use: for example **Envelope attack** and **release** only for the shape
+**Envelope**, **Fret** only for **Chosen fret**, and the amounts of **Randomize** only when their check box is on.
 
 - **Remap to Scale**: **From scale**, **From root note** (and **From custom notes**), **To scale**, **To root note** (and **To
   custom notes**), **Notes outside the scale** (**Nearest** moves them to the nearest scale note, **Keep** leaves them) and

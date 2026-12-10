@@ -188,7 +188,7 @@ public class PatternInsertTests
         {
             Assert.Equal("", pattern.Problem());
             Assert.All(pattern.Settings, setting => Assert.Equal("", fields.Single(field => field.Key == setting.Key).Problem(setting.Value)));
-            Assert.All(pattern.Settings, setting => Assert.True(fields.Single(field => field.Key == setting.Key).Choices?.Contains(setting.Value) ?? true, $"{pattern.Name}: {setting.Value}"));
+            Assert.All(pattern.Settings, setting => Assert.True(fields.Single(field => field.Key == setting.Key) is not { Kind: ToolFieldKind.Choice } choice || choice.Choices!.Contains(setting.Value), $"{pattern.Name}: {setting.Value}"));
         }
     }
 }

@@ -28,6 +28,22 @@ public class ToolRunnerTests
     private static int BarCount(EditorScreen screen) => screen.Score.MasterBars.Count;
 
     [Fact]
+    public void RowsThatMatterOnlyForSomeSettings_AreShownOnlyThen_InTheRealTools()
+    {
+        static ToolField Field(string toolId, string key) => EditorTools.Registry.ForId(toolId)!.Fields.Single(field => field.Key == key);
+        static ToolValues Defaults(string toolId) => ToolValues.Defaults(EditorTools.Registry.ForId(toolId)!.Fields);
+
+        var custom = Field("transpose-diatonically", "custom");
+        Assert.False(custom.IsShown(Defaults("transpose-diatonically")));
+        Assert.True(custom.IsShown(Defaults("transpose-diatonically").With("scale", GuitarProWizard.Core.Pitch.ScaleTable.CustomName)));
+        Assert.Equal("Custom notes (the steps above the root): pick at least one note.", custom.Problem("0"));
+        Assert.False(Field("bend-vibrato", "attack").IsShown(Defaults("bend-vibrato")));
+        Assert.True(Field("bend-vibrato", "attack").IsShown(Defaults("bend-vibrato").With("shape", "Envelope")));
+        Assert.True(Field("strum", "direction").IsShown(Defaults("strum")));
+        Assert.False(Field("strum", "direction").IsShown(Defaults("strum").With("rhythm", "D-DU")));
+    }
+
+    [Fact]
     public void AStepPattern_ReadsItsStepsLongestFirst_AndAnOrderList_ItsNumbers_AndBothWriteTheSameTextBack()
     {
         var rhythm = ToolField.StepPattern("rhythm", "Rhythm", "", ["D", "U", "-", "D>", "U>"], 32);

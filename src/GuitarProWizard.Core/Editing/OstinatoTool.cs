@@ -38,7 +38,7 @@ public static class OstinatoTool
         ToolField.SavedName(MotifNameKey, "Motif pattern", () => PatternLibraryTool.Store.Names(PatternKinds.Notes)).ShownOnlyWhen(MotifKey, LibraryChoice),
         ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
         ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
+        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Text(ChordsKey, "Chords (such as Am F C G or I V vi IV; empty = the song's chord names)", "", BarChords.TypedProblem),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,

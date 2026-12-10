@@ -27,6 +27,9 @@ public enum ToolFieldKind
     /// <summary>The numbers 1 to Max in an order the musician picks (a string order); kept as the numbers with spaces between.</summary>
     OrderList,
 
+    /// <summary>Some of the twelve notes of an octave counted from a root (a custom scale); kept as the number whose bit n is the note n semitones above the root, 1 to 4095.</summary>
+    NoteSet,
+
     /// <summary>A list of notes, each a note and an octave (the notes of a tuning); kept as the note names with spaces between.</summary>
     NoteList,
 
@@ -74,6 +77,10 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Text(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Text, defaultText, Check: check);
 
+    /// <summary>A set of the twelve notes from a root (<see cref="ToolFieldKind.NoteSet"/>), kept as its bit mask (bit 0 is the root).</summary>
+    public static ToolField NoteSet(string key, string label, int defaultMask) =>
+        new(key, label, ToolFieldKind.NoteSet, defaultMask.ToString(CultureInfo.InvariantCulture), 1, (1 << MusicLimits.SemitonesPerOctave) - 1);
+
     /// <summary>A row of steps (<see cref="ToolFieldKind.StepPattern"/>), each one of <paramref name="steps"/>, at most <paramref name="mostSteps"/>.</summary>
     public static ToolField StepPattern(string key, string label, string defaultText, IReadOnlyList<string> steps, int mostSteps, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.StepPattern, defaultText, 0, mostSteps, steps, check);
@@ -106,7 +113,14 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         new(key, label, ToolFieldKind.SavedName, "") { ChoicesSource = names };
 
     /// <summary>This field, shown only while the setting <paramref name="key"/> is one of <paramref name="texts"/>.</summary>
-    public ToolField ShownOnlyWhen(string key, params string[] texts) => this with { ShownWhen = values => texts.Contains(values.Text(key)) };
+    public ToolField ShownOnlyWhen(string key, params string[] texts) => ShownOnlyWhen(values => texts.Contains(values.Text(key)));
+
+    /// <summary>This field, shown only while the rule holds (and any rule it had already).</summary>
+    public ToolField ShownOnlyWhen(Func<ToolValues, bool> rule)
+    {
+        var before = ShownWhen;
+        return this with { ShownWhen = values => (before?.Invoke(values) ?? true) && rule(values) };
+    }
 
     public bool IsShown(ToolValues values) => ShownWhen?.Invoke(values) ?? true;
 
@@ -144,8 +158,8 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>"" when the text is a good value of this setting, else a plain sentence that says what to type.</summary>
     public string Problem(string text) => Kind switch
     {
-        ToolFieldKind.Number when !int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < Min || number > Max =>
-            $"{Label}: type a whole number from {Min} to {Max}.",
+        ToolFieldKind.Number when !IsWholeNumberInRange(text) => $"{Label}: type a whole number from {Min} to {Max}.",
+        ToolFieldKind.NoteSet when !IsWholeNumberInRange(text) => $"{Label}: pick at least one note.",
         ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: type a note name such as E3 or C#4.",
@@ -153,6 +167,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
             or ToolFieldKind.ChordList or ToolFieldKind.SavedName => Check?.Invoke(text) ?? "",
         _ => "",
     };
+
+    private bool IsWholeNumberInRange(string text) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) && number >= Min && number <= Max;
 
     /// <summary>The text of a toggle's state, as <see cref="ToolValues"/> keeps it.</summary>
     public static string ToggleText(bool isOn) => isOn ? On : Off;

@@ -41,7 +41,7 @@ public static class StrumTool
     /// <summary>The settings of the Chord to Strum dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]),
+        ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]),
         ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]),
         ToolField.StepPattern(RhythmKey, "Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem),

@@ -28,12 +28,12 @@ public static class InvertTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(AxisKey, "Mirror around", FirstNoteChoice, FirstNoteChoice, TypedPitchChoice),
-        ToolField.Pitch(AxisPitchKey, "Typed pitch", "C4"),
+        ToolField.Pitch(AxisPitchKey, "Typed pitch", "C4").ShownOnlyWhen(AxisKey, TypedPitchChoice),
         ToolField.Choice(ModeKey, "Mirror by", ChromaticChoice, ChromaticChoice, DiatonicChoice),
-        ToolField.Choice(ScaleKey, "Scale (Diatonic)", "Major", ScaleRemapTool.ScaleNames),
-        ToolField.Choice(RootKey, "Root note (Diatonic)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Number(CustomKey, "Custom notes (1-4095)", ScaleRemapTool.MajorScaleMask, 1, ScaleRemapTool.HighestCustomMask),
-        ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)),
+        ToolField.Choice(ScaleKey, "Scale (Diatonic)", "Major", ScaleRemapTool.ScaleNames).ShownOnlyWhen(ModeKey, DiatonicChoice),
+        ToolField.Choice(RootKey, "Root note (Diatonic)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).ShownOnlyWhen(ModeKey, DiatonicChoice),
+        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ModeKey, DiatonicChoice).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).ShownOnlyWhen(ModeKey, DiatonicChoice),
     ];
 
     /// <summary>Inverts the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
