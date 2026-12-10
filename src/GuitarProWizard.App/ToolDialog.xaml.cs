@@ -18,6 +18,9 @@ public partial class ToolDialog : Window
     private const int LowestOctave = -1;
     private const int OctaveCount = 11;
     private const int FallbackPitch = 40;
+    private const double HighestShareOfScreen = 0.9;
+    private const double EdgeGap = 16;
+    private const double TopGap = 80;
 
     private static readonly string[] PitchClassNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] OctaveNames = [.. Enumerable.Range(LowestOctave, OctaveCount).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
@@ -36,11 +39,24 @@ public partial class ToolDialog : Window
         }
 
         OnChanged();
+        MaxHeight = SystemParameters.WorkArea.Height * HighestShareOfScreen;
+        Loaded += (sender, eventArgs) => PlaceBesideTheMusic();
         Loaded += (sender, eventArgs) => FocusRow(rows.FirstOrDefault(row => row.Shown.Visibility == Visibility.Visible)?.Focus);
     }
 
     /// <summary>The settings of the OK press; null when the dialog was cancelled.</summary>
     public ToolValues? Chosen { get; private set; }
+
+    /// <summary>At the right edge of the Editor (inside the screen), so the music it changes stays in sight.</summary>
+    private void PlaceBesideTheMusic()
+    {
+        var area = SystemParameters.WorkArea;
+        bool isOwnerMaximized = Owner?.WindowState == WindowState.Maximized;
+        double ownerRight = Owner is null ? area.Right : isOwnerMaximized ? area.Right : Owner.Left + Owner.ActualWidth;
+        double ownerTop = Owner is null || isOwnerMaximized ? area.Top : Owner.Top;
+        Left = Math.Max(area.Left, Math.Min(ownerRight, area.Right) - ActualWidth - EdgeGap);
+        Top = Math.Max(area.Top, Math.Min(ownerTop + TopGap, area.Bottom - ActualHeight));
+    }
 
     /// <summary>One setting on screen: what comes and goes with its visibility, the control that takes the keyboard, and how its text is read.</summary>
     private sealed record Row(ToolField Field, FrameworkElement Shown, Control Focus, Func<string> Read);

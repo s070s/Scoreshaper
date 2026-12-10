@@ -5,16 +5,25 @@
         Width="400"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="Manual"
         Style="{StaticResource WindowStyle}">
-  <!-- The one look of every score tool: a row per setting (made in code from the tool's fields), a preview sentence, OK and Cancel. -->
-  <StackPanel Margin="20">
-    <StackPanel x:Name="FieldRows" />
-    <TextBlock x:Name="PreviewText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.Name="Preview" />
-    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+  <!-- The one look of every score tool: the rows of settings scroll (made in code from the tool's fields); the preview sentence and OK and
+       Cancel stay at the bottom. The window is at most 90 % of the screen high and opens at the right edge of the Editor, beside the music. -->
+  <Grid Margin="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,4,0">
+      <StackPanel x:Name="FieldRows" />
+    </ScrollViewer>
+    <TextBlock x:Name="PreviewText" Grid.Row="1" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.Name="Preview" />
+    <TextBlock x:Name="ProblemText" Grid.Row="2" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
       <Button Content="OK" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />
       <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" AutomationProperties.Name="Cancel" />
     </StackPanel>
-  </StackPanel>
+  </Grid>
 </Window>
