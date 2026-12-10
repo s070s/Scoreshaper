@@ -18,6 +18,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
+    private readonly List<VoiceFlow> flows = [];
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
@@ -28,8 +29,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
+    /// <summary>A longer length that does not fit its bar pushes the music after it (<see cref="VoiceFlow"/>) instead of being refused.</summary>
+    protected virtual bool PushesMusic => false;
+
     public virtual EditResult Apply(Score score)
     {
+        flows.Clear();
         var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))
         {
@@ -61,7 +66,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         if (barProblem.Length > 0)
         {
             Undo(score);
-            return EditResult.Refused(barProblem);
+            // The undo put copies of the beats back, so they are looked up again. Rests alone never push music.
+            var again = TargetBeats(score).OfType<Beat>().ToList();
+            return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(barProblem);
         }
 
         NoteCommand.RefreshBars(bars);
@@ -70,6 +77,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public void Undo(Score score)
     {
+        if (flows.Count > 0)
+        {
+            UndoFlows(score);
+            return;
+        }
+
         foreach (var (voice, beatCount) in voiceSizes)
         {
             while (voice.Beats.Count > beatCount)
@@ -86,6 +99,47 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         snapshot!.Restore();
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
+    }
+
+    /// <summary>
+    /// The lengths go in with a push: each voice (of each track and staff) is laid out again from its first changed beat on,
+    /// first to last; one refusal undoes the voices done before it, so the song is as it was.
+    /// </summary>
+    private EditResult Push(Score score, List<Beat> beats)
+    {
+        var changed = new List<int>();
+        var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key);
+        foreach (var voice in voices)
+        {
+            var lengths = voice.ToDictionary(beat => beat, beat => (LengthFor(beat).Duration, LengthFor(beat).Dots));
+            var flow = VoiceFlow.ForLengths(lengths, out string problem);
+            if (flow is not null)
+            {
+                problem = flow.Plan();
+            }
+
+            var result = problem.Length > 0 ? EditResult.Refused(problem) : flow!.Apply(score);
+            if (!result.Success)
+            {
+                UndoFlows(score);
+                return result;
+            }
+
+            flows.Add(flow!);
+            changed.AddRange(result.ChangedBars);
+        }
+
+        return EditResult.Done(changed.Distinct().Order().ToList());
+    }
+
+    private void UndoFlows(Score score)
+    {
+        for (int index = flows.Count - 1; index >= 0; index--)
+        {
+            flows[index].Undo(score);
+        }
+
+        flows.Clear();
     }
 
     /// <summary>The beats to change (null for a place with no beat): the ones named; a command may widen it.</summary>
@@ -221,7 +275,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
     }
 
-    protected static int Ticks(Duration duration, int dots)
+    protected internal static int Ticks(Duration duration, int dots)
     {
         int plain = BeatChunker.TicksPerWhole / (int)duration;
         return plain * 2 - plain / (1 << dots);
@@ -232,6 +286,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Duration duration) : RhythmCommand(positions)
 {
     public override string Description => $"Set length {Name(duration)}";
+
+    protected override bool PushesMusic => true;
 
     protected override string Check(Beat beat)
     {
@@ -252,6 +308,8 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
         _ => $"Add {dots} dots",
     };
 
+    protected override bool PushesMusic => true;
+
     protected override string Check(Beat beat)
     {
         string problem = CheckLength(beat.Duration, dots);
@@ -265,6 +323,8 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
 public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, bool longer) : RhythmCommand(positions)
 {
     public override string Description => longer ? "Lengthen notes" : "Shorten notes";
+
+    protected override bool PushesMusic => true;
 
     protected override string Check(Beat beat)
     {

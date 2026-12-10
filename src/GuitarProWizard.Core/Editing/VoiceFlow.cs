@@ -7,8 +7,9 @@ namespace GuitarProWizard.Core.Editing;
 /// The push: lays one voice of one staff out again from a bar on, after the caller changed the beats of that bar
 /// (<see cref="Start"/>: a beat put in, a beat made longer). What no longer fits a bar moves on to the next bar, until
 /// only rests are left and the next bar of the voice is silent (an empty voice counts as silent); bars are added at the
-/// song's end when the music runs past it, filled up with rests. A tuplet group moves as one piece (never split by a bar
-/// line) and a tied note stays next to the note it is tied to. Other voices and tracks stay where they are. The undo
+/// song's end when the music runs past it, filled up with rests. A note that no longer fits its bar is cut at the bar line
+/// into tied pieces; a tuplet group moves as one piece (never split by a bar line) and a tied note stays next to the note
+/// it is tied to. Other voices and tracks stay where they are. The undo
 /// record holds the beats each pushed voice had; the added bars are the flow's own InsertBarsCommand.
 /// </summary>
 internal sealed class VoiceFlow
@@ -21,27 +22,38 @@ internal sealed class VoiceFlow
 
     private readonly int voiceIndex;
     private readonly List<Bar> from;
+    private readonly IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> newLengths;
+    private readonly bool cutsNotes;
     private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
     private List<List<Slot>> layout = [];
     private List<Bar> bars = [];
     private List<(Automation Mark, double Ratio)> automationPlaces = [];
     private InsertBarsCommand? addedBars;
+    private BeatSnapshot? changedBeats;
 
-    /// <summary>A beat of the new layout: a beat that stays in the song, or a rest to make. Slots of one tuplet share a group.</summary>
-    internal sealed record Slot(Beat? Old, Duration Duration, int Dots, int Ticks, object? Group = null)
+    /// <summary>
+    /// A beat of the new layout: a beat that stays in the song (<see cref="Old"/>, maybe with a new length), a copy of a beat
+    /// that goes on tied over a bar line (<see cref="CopyOf"/>), or a rest to make (neither). Slots of one tuplet share a group.
+    /// </summary>
+    internal sealed record Slot(Beat? Old, Duration Duration, int Dots, int Ticks, object? Group = null, Beat? CopyOf = null)
     {
-        public bool IsRest => Old is null || Old.Notes.Count == 0;
+        /// <summary>The beat whose notes this slot holds, or null for a rest to make.</summary>
+        public Beat? Source => Old ?? CopyOf;
 
-        public bool IsTieDestination => Old is not null && Old.Notes.Any(note => note.IsTieDestination);
+        public bool IsRest => Source is null || Source.Notes.Count == 0;
+
+        public bool IsTieDestination => CopyOf is not null || (Old is not null && Old.Notes.Any(note => note.IsTieDestination));
 
         /// <summary>A new rest of the length, to make when the layout is written.</summary>
         public static Slot NewRest(Duration length) => new(null, length, 0, BeatChunker.TicksPerWhole / (int)length);
     }
 
-    private VoiceFlow(Voice voice)
+    private VoiceFlow(Voice voice, IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> newLengths, bool cutsNotes)
     {
         voiceIndex = (int)voice.Index;
         from = voice.Bar.Staff.Bars.Skip((int)voice.Bar.Index).ToList();
+        this.newLengths = newLengths;
+        this.cutsNotes = cutsNotes;
     }
 
     /// <summary>The beats of the first bar, in order: the caller changes them before <see cref="Plan"/>.</summary>
@@ -50,7 +62,20 @@ internal sealed class VoiceFlow
     /// <summary>A flow of the beat's voice from the beat's bar on, or null (with the sentence in <paramref name="problem"/>) when that bar's voice is empty.</summary>
     public static VoiceFlow? For(Beat beat, out string problem)
     {
-        var flow = new VoiceFlow(beat.Voice);
+        var flow = new VoiceFlow(beat.Voice, new Dictionary<Beat, (Duration, int)>(), cutsNotes: false);
+        problem = flow.AddBar(flow.Start, flow.from[0], isFirst: true);
+        return problem.Length == 0 ? flow : null;
+    }
+
+    /// <summary>
+    /// A flow that gives beats of one voice new lengths (none of them in a tuplet): a shorter beat leaves rests after it, a
+    /// longer one first takes the rests right after it in its bar, then pushes the music after it. A note that no longer
+    /// fits its bar is cut into tied pieces. Null (with the sentence in <paramref name="problem"/>) when a bar cannot be laid out.
+    /// </summary>
+    public static VoiceFlow? ForLengths(IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> lengths, out string problem)
+    {
+        var first = lengths.Keys.OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index).First();
+        var flow = new VoiceFlow(first.Voice, lengths, cutsNotes: true);
         problem = flow.AddBar(flow.Start, flow.from[0], isFirst: true);
         return problem.Length == 0 ? flow : null;
     }
@@ -64,10 +89,10 @@ internal sealed class VoiceFlow
         {
             int capacity = (int)from[Math.Min(number, from.Count - 1)].MasterBar.CalculateDuration();
             var placed = new List<Slot>();
-            int used = Place(queue, placed, capacity);
+            int used = Place(queue, placed, capacity, cutsNotes);
             if (used < 0)
             {
-                return used == TieDoesNotFitBar ? TieDoesNotFit : "A note is longer than its bar, so it cannot be pushed here.";
+                return used == TieDoesNotFitBar ? TieDoesNotFit : $"{BarName(from[Math.Min(number, from.Count - 1)])}: a tuplet is longer than its bar, so it cannot be pushed here.";
             }
 
             if (number >= from.Count && used < capacity)
@@ -77,7 +102,10 @@ internal sealed class VoiceFlow
 
             layout.Add(placed);
             var next = number + 1 < from.Count ? from[number + 1] : null;
-            bool onlyRestsLeft = queue.All(slot => slot.IsRest) && (next is null || IsSilent(next));
+            bool changesLeft = from.Skip(number + 1).Any(HasNewLength);
+            // A length push ends in the first silent bar it reaches: what is left of that bar's silence is dropped.
+            bool endsInSilentBar = cutsNotes && number > 0 && number < from.Count && IsSilent(from[number]);
+            bool onlyRestsLeft = queue.All(slot => slot.IsRest) && !changesLeft && (next is null || IsSilent(next) || endsInSilentBar);
             if (onlyRestsLeft)
             {
                 break;
@@ -98,7 +126,9 @@ internal sealed class VoiceFlow
     {
         saved.Clear();
         saved.AddRange(from.Take(layout.Count).Select(bar => (bar.Voices[voiceIndex], bar.Voices[voiceIndex].Beats.ToList())));
-        addedBars = layout.Count > from.Count ? new InsertBarsCommand(score.MasterBars.Count, layout.Count - from.Count) : null;
+        // Another flow of the same command may have added bars at the end already.
+        int missingBars = (int)from[0].Index + layout.Count - from[0].Staff.Bars.Count;
+        addedBars = missingBars > 0 ? new InsertBarsCommand(score.MasterBars.Count, missingBars) : null;
         var added = addedBars?.Apply(score);
         if (added is { Success: false })
         {
@@ -108,6 +138,7 @@ internal sealed class VoiceFlow
         var staffBars = from[0].Staff.Bars;
         bars = staffBars.Skip((int)from[0].Index).Take(layout.Count).ToList();
         automationPlaces = saved.SelectMany(entry => entry.Beats).SelectMany(oldBeat => oldBeat.Automations).Select(mark => (mark, mark.RatioPosition)).ToList();
+        changedBeats = BeatSnapshot.Take(ChangedOldBeats());
         Write();
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
@@ -128,6 +159,7 @@ internal sealed class VoiceFlow
             Fill(voice, beats);
         }
 
+        changedBeats?.Restore();
         addedBars?.Undo(score);
         var oldBars = saved.Select(entry => entry.Voice.Bar).ToList();
         BarRules.Finish(oldBars);
@@ -144,7 +176,7 @@ internal sealed class VoiceFlow
     /// a piece is longer than the whole bar, or <see cref="TieDoesNotFitBar"/> when a tie cannot stay next to its note.
     /// A piece is one slot, or the slots of one tuplet: it moves whole, and the bar is padded with rests when it does not fit.
     /// </summary>
-    private static int Place(List<Slot> queue, List<Slot> placed, int capacity)
+    private static int Place(List<Slot> queue, List<Slot> placed, int capacity, bool cutsNotes)
     {
         int used = 0;
         while (queue.Count > 0 && used < capacity)
@@ -165,6 +197,14 @@ internal sealed class VoiceFlow
                 queue.RemoveAt(0);
                 queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)));
                 placed.AddRange(RestSlots(capacity - used));
+                used = capacity;
+            }
+            else if (cutsNotes && slot.Group is null)
+            {
+                // A note is cut at the bar end into tied pieces; the rest of its time goes on to the next bar, tied to it.
+                queue.RemoveAt(0);
+                queue.InsertRange(0, NotePieces(slot, slot.Ticks - (capacity - used), keepsOld: false));
+                placed.AddRange(NotePieces(slot, capacity - used, keepsOld: true));
                 used = capacity;
             }
             else if (used == 0)
@@ -231,6 +271,12 @@ internal sealed class VoiceFlow
             return isFirst ? NotPushable : "";
         }
 
+        if (cutsNotes && beats.Sum(beat => (int)beat.DisplayDuration) != (int)bar.MasterBar.CalculateDuration())
+        {
+            return $"{BarName(bar)} does not fill its bar exactly: use Fill with Rests or fix that bar first.";
+        }
+
+        int firstOfBar = queue.Count;
         object? group = null;
         int groupSize = 0;
         Beat? before = null;
@@ -251,7 +297,54 @@ internal sealed class VoiceFlow
             queue.Add(new Slot(beat, beat.Duration, (int)beat.Dots, (int)beat.DisplayDuration, group));
         }
 
+        GiveNewLengths(queue, firstOfBar);
         return "";
+    }
+
+    /// <summary>
+    /// The beats of the bar (from <paramref name="firstOfBar"/> in the queue) that get a new length: a shorter beat is followed
+    /// by rests for its lost time, a longer one takes its extra time from the plain rests right after it in the bar.
+    /// </summary>
+    private void GiveNewLengths(List<Slot> queue, int firstOfBar)
+    {
+        for (int index = firstOfBar; index < queue.Count; index++)
+        {
+            var slot = queue[index];
+            if (slot.Old is null || !newLengths.TryGetValue(slot.Old, out var length))
+            {
+                continue;
+            }
+
+            int ticks = RhythmCommand.Ticks(length.Duration, length.Dots);
+            queue[index] = slot with { Duration = length.Duration, Dots = length.Dots, Ticks = ticks };
+            int extra = ticks - slot.Ticks;
+            if (extra < 0)
+            {
+                queue.InsertRange(index + 1, RestSlots(-extra));
+            }
+
+            while (extra > 0 && index + 1 < queue.Count && IsFreeRest(queue[index + 1]))
+            {
+                var rest = queue[index + 1];
+                queue.RemoveAt(index + 1);
+                int taken = Math.Min(rest.Ticks, extra);
+                extra -= taken;
+                queue.InsertRange(index + 1, RestSlots(rest.Ticks - taken));
+            }
+        }
+    }
+
+    /// <summary>A rest a longer beat may take time from: a plain rest that is not itself getting a new length.</summary>
+    private bool IsFreeRest(Slot slot) => slot.IsRest && slot.Group is null && (slot.Old is null || !newLengths.ContainsKey(slot.Old));
+
+    private bool HasNewLength(Bar bar) => voiceIndex < bar.Voices.Count && bar.Voices[voiceIndex].Beats.Any(newLengths.ContainsKey);
+
+    /// <summary>"Bar 3 of Guitar": names the place in a refusal.</summary>
+    private static string BarName(Bar bar)
+    {
+        var track = bar.Staff.Track;
+        string trackName = string.IsNullOrWhiteSpace(track.Name) ? $"track {track.Index + 1}" : track.Name;
+        return $"Bar {bar.Index + 1} of {trackName}";
     }
 
     /// <summary>The voice of the bar has no notes (or is an empty voice).</summary>
@@ -265,13 +358,97 @@ internal sealed class VoiceFlow
     private static IEnumerable<Slot> RestSlots(int ticks) =>
         BeatChunker.RestPieces(ticks).Select(piece => new Slot(null, piece.Duration, piece.Dots, piece.Ticks));
 
+    /// <summary>
+    /// The pieces of a note's time (lengths as for rests): with <paramref name="keepsOld"/> the first piece keeps the song's
+    /// own beat (with a new length), every other piece is a copy of it, tied to the piece before.
+    /// </summary>
+    private static List<Slot> NotePieces(Slot slot, int ticks, bool keepsOld)
+    {
+        var pieces = BeatChunker.RestPieces(ticks).Select(piece => new Slot(null, piece.Duration, piece.Dots, piece.Ticks, CopyOf: slot.Source)).ToList();
+        if (keepsOld && slot.Old is not null && pieces.Count > 0)
+        {
+            pieces[0] = pieces[0] with { Old = slot.Old, CopyOf = null };
+        }
+
+        return pieces;
+    }
+
+    /// <summary>The song's own beats the layout changes (a new length, or cut into tied pieces), taken before the change for the undo.</summary>
+    private List<Beat> ChangedOldBeats()
+    {
+        var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
+        return slots.Where((slot, index) => slot.Old is not null
+                && (slot.Old.Duration != slot.Duration || (int)slot.Old.Dots != slot.Dots || GoesOnIn(slot, slots.ElementAtOrDefault(index + 1))))
+            .Select(slot => slot.Old!).ToList();
+    }
+
+    /// <summary>A slot goes on in the next slot: the note is cut there and its pieces are tied.</summary>
+    private static bool GoesOnIn(Slot slot, Slot? next) => next?.CopyOf is not null && next.CopyOf == slot.Source;
+
     private void Write()
     {
         double nextId = RhythmCommand.NextBeatId(bars[0].Voices[voiceIndex]);
+        var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
+        var copies = new List<Beat>();
+        var made = new List<Beat>();
+        foreach (var slot in slots)
+        {
+            var beat = slot.Old ?? (slot.CopyOf is null ? new Beat() : TiedCopy(slot.CopyOf, copies));
+            beat.Duration = slot.Duration;
+            beat.Dots = slot.Dots;
+            if (slot.Old is null)
+            {
+                beat.Id = nextId++;
+            }
+
+            made.Add(beat);
+        }
+
+        for (int index = 0; index + 1 < slots.Count; index++)
+        {
+            if (GoesOnIn(slots[index], slots[index + 1]))
+            {
+                StopLeadingOn(made[index]);
+            }
+        }
+
+        int at = 0;
         for (int number = 0; number < layout.Count; number++)
         {
-            var beats = layout[number].Select(slot => slot.Old ?? new Beat { Duration = slot.Duration, Dots = slot.Dots, Id = nextId++ }).ToList();
-            Fill(bars[number].Voices[voiceIndex], beats);
+            Fill(bars[number].Voices[voiceIndex], made.GetRange(at, layout[number].Count));
+            at += layout[number].Count;
+        }
+
+        NoteCommand.RenumberCopiedNotes(copies);
+    }
+
+    /// <summary>A copy of the beat whose notes are tied from the piece before; marks of the beat (text, chord name, tempo) stay on the first piece only.</summary>
+    private static Beat TiedCopy(Beat source, List<Beat> copies)
+    {
+        var copy = BeatSnapshot.Copy(source);
+        copy.Automations.Clear();
+        copy.Text = null;
+        copy.ChordId = null;
+        copy.Lyrics = null;
+        foreach (var note in copy.Notes)
+        {
+            note.IsTieDestination = true;
+            note.TieOrigin = null;
+            note.TieDestination = null;
+            note.SlideInType = SlideInType.None;
+        }
+
+        copies.Add(copy);
+        return copy;
+    }
+
+    /// <summary>A piece that goes on tied no longer slides or hammers into the next beat: its last piece does.</summary>
+    private static void StopLeadingOn(Beat beat)
+    {
+        foreach (var note in beat.Notes)
+        {
+            note.IsHammerPullOrigin = false;
+            note.SlideOutType = SlideOutType.None;
         }
     }
 

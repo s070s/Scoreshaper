@@ -89,7 +89,9 @@ public class NoteEntryTests
         AssertSaved(half.Score, Song("7.6.2 2.6.4 3.6.4 |"));
 
         var eighth = Start(Song("0.6 2.6 3.6 0.6.8 0.6.8 |"), beat: 3);
-        eighth.Entry.SetLength(Duration.Half);
+        // The note gets longer and pushes the music on; undone, the length for the next typed note stays a half.
+        Assert.True(eighth.Entry.SetLength(Duration.Half).Success);
+        eighth.History.Undo();
         var before = EditTestHelper.SavedContent(eighth.Score);
         Assert.True(eighth.Entry.TypeFret(5).Success);
         AssertSaved(eighth.Score, Song("0.6 2.6 3.6 5.6.8 0.6.8 |"));
@@ -196,16 +198,17 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void Length_ALongerNoteThanTheBarHasRoomForIsRefusedAndChangesNothing()
+    public void Length_ALongerNoteThanTheBarHasRoomForPushesTheMusicOnInOneUndoStep()
     {
         var start = Start(Song("0.6 2.6 3.6 0.6 |"));
         var before = EditTestHelper.SavedContent(start.Score);
 
-        var result = start.Entry.SetLength(Duration.Half);
+        Assert.True(start.Entry.SetLength(Duration.Half).Success);
 
-        Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        AssertSaved(start.Score, Song("0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
-        Assert.Equal(0, start.History.UndoSteps);
     }
 
     [Fact]

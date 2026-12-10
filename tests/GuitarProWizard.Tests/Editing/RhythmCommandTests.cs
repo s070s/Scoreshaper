@@ -21,10 +21,10 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void SetLength_LongerFitsOnlyWhenTheBarHasRoom()
+    public void SetLength_LongerFitsWhenTheBarHasRoom_ElsePushesTheMusicOn()
     {
         AssertProven(Song("0.6 2.6 |"), () => new SetLengthCommand(At(1), Duration.Half), "0.6.4 2.6.2 |");
-        AssertRefused(Song(FullBar), new SetLengthCommand(At(0), Duration.Half), FullBarRefused);
+        AssertProven(Song(FullBar), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |");
     }
 
     [Fact]
@@ -45,10 +45,10 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void SetLength_LongerIsRefusedWhenANoteFollowsAndNothingChanges()
+    public void SetLength_LongerWithANoteAfterIt_PushesThatNoteIntoTheRestsLaterOrOn()
     {
-        AssertRefused(Song("0.6 2.6 r.4 r.4 |"), new SetLengthCommand(At(0), Duration.Half), FullBarRefused);
-        AssertRefused(Song("0.6 r.4 2.6 r.4 |"), new SetLengthCommand(At(0), Duration.Whole), FullBarRefused);
+        AssertProven(Song("0.6 2.6 r.4 r.4 |"), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 2.6.4 r.4 |");
+        AssertProven(Song("0.6 r.4 2.6 r.4 |"), () => new SetLengthCommand(At(0), Duration.Whole), "0.6.1 | 2.6.4 r.4 r.2 |");
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class RhythmCommandTests
         AssertProven(Song("0.6.8 r.8 r.4 3.6.2 |"), () => new DotCommand(At(0), 1), "0.6.8{d} r.16 r.4 3.6.2 |");
         // Two dots over a quarter rest: three quarters of a beat are used, a 16th rest stays.
         AssertProven(Song("0.6.4 r.4 2.6.2 |"), () => new DotCommand(At(0), 2), "0.6.4{dd} r.16 2.6.2 |");
-        AssertRefused(Song("0.6 2.6 r.4 r.4 |"), new DotCommand(At(0), 1), FullBarRefused);
+        AssertProven(Song("0.6 2.6 r.4 r.4 |"), () => new DotCommand(At(0), 1), "0.6.4{d} 2.6.4 r.4 r.8 |");
     }
 
     [Fact]
@@ -95,9 +95,9 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void Dot_OnAFullBarOrMoreThanTwoIsRefused()
+    public void Dot_OnAFullBarPushesAndTiesOverTheBarLine_AndMoreThanTwoIsRefused()
     {
-        AssertRefused(Song(FullBar), new DotCommand(At(0), 1), FullBarRefused);
+        AssertProven(Song(FullBar), () => new DotCommand(At(0), 1), "0.6.4{d} 2.6.4 3.6.4 0.6.8 | -.6.8 r.2{d} r.8 |");
         AssertRefused(Song(FullBar), new DotCommand(At(0), 3), "A note has no dot, one dot or two dots.");
     }
 
@@ -112,7 +112,7 @@ public class RhythmCommandTests
     public void ScaleLengths_DoublesWhenTheBarHasRoomAndRefusesTheLimits()
     {
         AssertProven(Song("0.6 2.6 |"), () => new ScaleLengthsCommand(At(0, 1), true), "0.6.2 2.6.2 |");
-        AssertRefused(Song(FullBar), new ScaleLengthsCommand(At(0), true), FullBarRefused);
+        AssertProven(Song(FullBar), () => new ScaleLengthsCommand(At(0), true), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |");
         AssertRefused(Song("0.6.1 |"), new ScaleLengthsCommand(At(0), true), "This note is already a whole note, the longest length.");
         AssertRefused(Song("0.6.64 r.64 |"), new ScaleLengthsCommand(At(0), false), "This note is already a 64th note, the shortest length.");
     }
@@ -292,9 +292,10 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void ARefusedChangeInASecondBarLeavesTheFirstAsItWas()
+    public void ARefusedPushInASecondTrackLeavesTheFirstAsItWas()
     {
-        AssertRefused(Song("0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |"),
-            new SetLengthCommand([Beat(0, 0), Beat(1, 0)], Duration.Half), FullBarRefused);
+        AssertRefused("\\title \"T\" . \\track \"Guitar\" :4 0.6 2.6 3.6 0.6 | \\track \"Bass\" :4 0.6 2.6 3.6 |",
+            new SetLengthCommand([Beat(0, 0), new BeatPosition(1, 0, 0, 0, 0)], Duration.Half),
+            "Bar 1 of Bass does not fill its bar exactly: use Fill with Rests or fix that bar first.");
     }
 }
