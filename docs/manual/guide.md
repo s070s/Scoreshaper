@@ -929,6 +929,7 @@ program uses.
 
 | Key | What it does |
 |---|---|
+| `Ctrl+Q` | Find a tool by its name |
 | `Ctrl+I` | Select the notes that are not selected |
 | `Ctrl+Shift+P` | Select the notes above, below or between pitches |
 | `Ctrl+Shift+H` | Select the notes that match your criteria |
