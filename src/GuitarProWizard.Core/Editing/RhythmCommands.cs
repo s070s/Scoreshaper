@@ -108,8 +108,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return "This beat is part of a tuplet, so its length cannot be changed here.";
         }
 
-        bool isTied = beat.Notes.Any(note => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
-        return isTied ? "This beat has a tied note, so its length cannot be changed here." : "";
+        return TieRelease.IsTied(beat) ? "This beat has a tied note, so its length cannot be changed here." : "";
     }
 
     protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat));
@@ -611,13 +610,7 @@ public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions) : IEditC
         snapshot = BeatSnapshot.Take(untied.Concat(untied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
         foreach (var note in untied.SelectMany(beat => beat.Notes))
         {
-            if (note.TieOrigin is not null)
-            {
-                note.TieOrigin.TieDestination = null;
-            }
-
-            note.TieOrigin = null;
-            note.IsTieDestination = false;
+            TieRelease.ReleaseFromBefore(note);
         }
 
         var result = BarRules.FinishAndCheck(snapshot);

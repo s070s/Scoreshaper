@@ -1,0 +1,71 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Takes the ties off notes so a direct edit (a new length, a rest, a delete) can change them instead of being refused.
+/// A released note keeps its string and fret, so it sounds the same, only no longer held from or into its partner.
+/// A command saves <see cref="Partners"/> in its undo snapshot as well: their tie links change too.
+/// </summary>
+public static class TieRelease
+{
+    /// <summary>The note is held from the note before or into the note after.</summary>
+    public static bool IsTied(Note note) => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null;
+
+    /// <summary>A note of the beat is tied.</summary>
+    public static bool IsTied(Beat beat) => beat.Notes.Any(IsTied);
+
+    /// <summary>The beats at the other end of the ties of these beats' notes, without the beats themselves (they may be in other bars).</summary>
+    public static List<Beat> Partners(IEnumerable<Beat> beats)
+    {
+        var own = beats.ToHashSet();
+        return own.SelectMany(beat => beat.Notes)
+            .SelectMany(note => new[] { note.TieOrigin, note.TieDestination })
+            .OfType<Note>()
+            .Select(partner => partner.Beat)
+            .Where(partner => !own.Contains(partner))
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>Takes every tie off the beat's notes, on both sides.</summary>
+    public static void Release(Beat beat)
+    {
+        foreach (var note in beat.Notes)
+        {
+            Release(note);
+        }
+    }
+
+    /// <summary>Takes the note's ties off on both sides: from the note before and into the note after.</summary>
+    public static void Release(Note note)
+    {
+        ReleaseFromBefore(note);
+        ReleaseToAfter(note);
+    }
+
+    /// <summary>The note is no longer held from the note before it.</summary>
+    public static void ReleaseFromBefore(Note note)
+    {
+        if (note.TieOrigin is not null)
+        {
+            note.TieOrigin.TieDestination = null;
+        }
+
+        note.TieOrigin = null;
+        note.IsTieDestination = false;
+    }
+
+    /// <summary>The note after is no longer held from this note.</summary>
+    public static void ReleaseToAfter(Note note)
+    {
+        var after = note.TieDestination;
+        if (after is not null)
+        {
+            after.TieOrigin = null;
+            after.IsTieDestination = false;
+        }
+
+        note.TieDestination = null;
+    }
+}
