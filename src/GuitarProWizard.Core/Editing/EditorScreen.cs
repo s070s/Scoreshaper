@@ -351,7 +351,7 @@ public sealed class EditorScreen : IDisposable
         }
 
         Selection.Clear();
-        Cursor.MoveTo(note.Beat, Cursor.Kind, note.IsStringed ? (int)note.String : null, (int)note.RealValue);
+        Cursor.MoveTo(note.Beat, Cursor.Kind, note.IsStringed ? (int)note.String : null, EditorCursor.SoundOf(note));
     }
 
     private AudioReview? StartReview(AudioCheck? check) =>

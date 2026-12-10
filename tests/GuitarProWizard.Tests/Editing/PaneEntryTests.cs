@@ -153,7 +153,7 @@ public class PaneEntryTests
         var result = PaneEntry.TogglePitch(screen, 40);
 
         Assert.False(result.Success);
-        Assert.Equal("This is a drum track: click a drum in the Percussion pane to put a hit in.", result.Message);
+        Assert.Equal("This is a drum track: choose the drum with Up and Down and press a number key, or click it in the Percussion pane.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
 

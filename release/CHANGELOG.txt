@@ -13,6 +13,8 @@ SCORESHAPER - VERSION HISTORY
 - Changed: Harmonize in a pentatonic or blues scale adds real thirds (E gets G in C major pentatonic, not A).
 - New: a new song can start with a drum track (Drums in New song): a drum staff with the standard drum kit, on the
   drum channel.
+- New: drums can be typed: on a drum track Up and Down choose the drum and any number key puts its hit in or takes it
+  out.
 - Fixed: notes written into a newly added track (New Track, a pattern tool writing into a new track, a new song) were
   lost from every bar but one when the song was saved.
 - Fixed: piano, strings, flute and other tracks without strings take notes again: type a letter A to G, click the

@@ -325,9 +325,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         var add = new AddDrumHitCommand(position, piece.Sound);
         var result = screen.Apply(new EntryCommand([new RemoveDrumHitCommand(position, MusicReader.SoundingPitch(note)), add], add));
         // The cursor stays on the hit, now of the other drum.
-        if (result.Success && Selection.Find(screen.Score, position) is { } beat && DrumHits.Find(beat, piece.Sound) is { } hit)
+        if (result.Success && Selection.Find(screen.Score, position) is { } beat && DrumHits.Find(beat, piece.Sound) is not null)
         {
-            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, (int)hit.RealValue);
+            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, piece.Sound);
         }
 
         return result;

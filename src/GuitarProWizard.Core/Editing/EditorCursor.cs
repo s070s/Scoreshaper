@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -23,6 +24,8 @@ public sealed class EditorCursor
 
     private readonly Score score;
     private bool isAtEnd;
+    private int staffPitch;
+    private StaffKind kind;
 
     /// <summary>Starts at the chosen spot (clamped into the song). The staff kind stays until <see cref="SwitchStaff"/>.</summary>
     public EditorCursor(Score score, int track, StaffKind kind, int bar, int beat, int stringNumber = 1, int pitch = MiddleC)
@@ -40,7 +43,12 @@ public sealed class EditorCursor
 
     public int Track { get; private set; }
 
-    public StaffKind Kind { get; private set; }
+    /// <summary>The staff typing goes to; a track that shows only one of the two staves (a drum or piano track has no tab) always uses that one.</summary>
+    public StaffKind Kind
+    {
+        get => ShownKind(kind);
+        private set => kind = value;
+    }
 
     /// <summary>The bar index; the number of bars when the cursor is at the end.</summary>
     public int Bar { get; private set; }
@@ -50,8 +58,15 @@ public sealed class EditorCursor
     /// <summary>The string for the tab (1 = lowest).</summary>
     public int StringNumber { get; private set; }
 
-    /// <summary>The MIDI pitch for the standard staff.</summary>
-    public int Pitch { get; private set; }
+    /// <summary>The MIDI pitch for the standard staff; on a drum track the drum sound typing puts in or takes out (a drum of the kit).</summary>
+    public int Pitch
+    {
+        get => IsOnDrums ? DrumKit.ChosenSound(score.Tracks[Track].Staves[0], staffPitch) : staffPitch;
+        private set => staffPitch = value;
+    }
+
+    /// <summary>The cursor is in a drum track.</summary>
+    public bool IsOnDrums => score.Tracks[Track].Staves[0].IsPercussion;
 
     /// <summary>The position after the last beat of the last bar: typing there adds a bar.</summary>
     public bool IsAtEnd => isAtEnd;
@@ -64,7 +79,10 @@ public sealed class EditorCursor
 
     /// <summary>The note under the cursor (by string on the tab, by pitch on the staff). It is the same note on the other staff of the track, for the highlight there; null when the spot has none.</summary>
     public Note? MatchingNote =>
-        CurrentBeat?.Notes.FirstOrDefault(note => Kind == StaffKind.Tab ? note.String == StringNumber : note.RealValue == Pitch);
+        CurrentBeat?.Notes.FirstOrDefault(note => Kind == StaffKind.Tab ? note.String == StringNumber : SoundOf(note) == Pitch);
+
+    /// <summary>What the cursor's pitch means for a note: its sounding pitch, or its drum sound on a drum track.</summary>
+    public static int SoundOf(Note note) => note.IsPercussion ? MusicReader.SoundingPitch(note) : (int)note.RealValue;
 
     public void NextBeat()
     {
@@ -213,6 +231,18 @@ public sealed class EditorCursor
     /// <summary>Changes where typing goes between the tab and the standard staff; the spot stays.</summary>
     public void SwitchStaff() => Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
 
+    private StaffKind ShownKind(StaffKind wanted)
+    {
+        var staff = score.Tracks[Track].Staves[0];
+        bool hasTab = staff.IsStringed && staff.ShowTablature;
+        if (!hasTab)
+        {
+            return StaffKind.Standard;
+        }
+
+        return staff.ShowStandardNotation ? wanted : StaffKind.Tab;
+    }
+
     public void StringUp() => StringNumber = Math.Min(StringNumber + 1, StringCount());
 
     public void StringDown() => StringNumber = Math.Max(StringNumber - 1, 1);
@@ -226,6 +256,9 @@ public sealed class EditorCursor
 
     /// <summary>The same note an octave higher (direction 1) or lower (direction -1); stays at the end of the MIDI range.</summary>
     public void PitchOctave(int direction) => Pitch = PitchInput.StepOctave(Pitch, direction) ?? Pitch;
+
+    /// <summary>On a drum track: the next drum of the kit (direction 1) or the one before (-1).</summary>
+    public void DrumStep(int direction) => Pitch = DrumKit.StepFrom(score.Tracks[Track].Staves[0], Pitch, direction);
 
     /// <summary>Moves the cursor to the nearest spot that still exists after a change or an undo. A cursor at the end stays at the (new) end.</summary>
     public void Refresh()

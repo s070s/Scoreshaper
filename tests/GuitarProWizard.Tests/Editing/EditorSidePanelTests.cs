@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -78,7 +79,7 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
         var kick = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
-        screen.Cursor.MoveTo(kick, StaffKind.Standard, null, (int)kick.Notes[0].RealValue);
+        screen.Cursor.MoveTo(kick, StaffKind.Standard, null, MusicReader.SoundingPitch(kick.Notes[0]));
 
         Assert.Equal(("Kick", ""), (panel.Value(PanelField.Pitch), panel.Value(PanelField.Octave)));
         Assert.Empty(panel.Choices(PanelField.Octave));

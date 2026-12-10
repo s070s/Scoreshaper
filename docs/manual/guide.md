@@ -299,7 +299,8 @@ Nothing changes in a song file until you save.
     drum track takes its hits from the **Percussion** pane.
   - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
-    other track the pane says "The cursor is not in a drum track."
+    other track the pane says "The cursor is not in a drum track." With the keyboard, **Up** and **Down** choose the drum
+    (the cursor sits on its line of the drum staff) and any number key puts its hit at the cursor or takes it away.
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
   staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
   that are not saved.

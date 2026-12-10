@@ -24,6 +24,39 @@ public static class DrumKit
         return list.Count == 0 ? sound : list.ToList().FindIndex(articulation => (int)articulation.OutputMidiNumber == sound);
     }
 
+    /// <summary>The drum the cursor chooses on the staff: the sound when the kit has it, else the kit's first drum (the sound itself on a track without kit pieces).</summary>
+    public static int ChosenSound(Staff staff, int sound)
+    {
+        var pieces = PiecesOf(staff);
+        return pieces.Count == 0 || pieces.Any(piece => piece.Sound == sound) ? sound : pieces[0].Sound;
+    }
+
+    /// <summary>The kit piece <paramref name="steps"/> places after (or before, when negative) the sound in the kit; stays at the first and the last.</summary>
+    public static int StepFrom(Staff staff, int sound, int steps)
+    {
+        var pieces = PiecesOf(staff);
+        if (pieces.Count == 0)
+        {
+            return sound;
+        }
+
+        int index = pieces.ToList().FindIndex(piece => piece.Sound == sound);
+        return pieces[Math.Clamp(index < 0 ? 0 : index + steps, 0, pieces.Count - 1)].Sound;
+    }
+
+    /// <summary>The place of the drum on the drum staff, in half spaces below the top line; null when the track has no drum list.</summary>
+    public static int? StaffLineOf(Staff staff, int sound)
+    {
+        int index = IndexOf(staff, sound);
+        var list = staff.Track.PercussionArticulations;
+        return list.Count == 0 || index < 0 ? null : (int)list[index].StaffLine;
+    }
+
+    /// <summary>The kit piece drawn nearest to this place on the drum staff (half spaces below the top line); null when the kit has none.</summary>
+    public static int? SoundAt(Staff staff, int halfSpaces) =>
+        PiecesOf(staff).Where(piece => StaffLineOf(staff, piece.Sound) is not null)
+            .MinBy(piece => Math.Abs(StaffLineOf(staff, piece.Sound)!.Value - halfSpaces))?.Sound;
+
     /// <summary>The words of a drum sound ("Snare"), or "Drum 31" for a sound outside the common kit.</summary>
     public static string NameOf(int sound) =>
         EuclidTool.DrumSounds.Where(entry => entry.Sound == sound).Select(entry => entry.Words).FirstOrDefault() ?? $"Drum {sound}";

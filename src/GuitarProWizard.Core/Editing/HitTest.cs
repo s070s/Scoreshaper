@@ -95,7 +95,7 @@ public static class HitTest
         if (noteSpot is not null)
         {
             var note = noteSpot.Note;
-            return new Hit(bar.Bar, noteSpot.Kind, note.Beat, note, (int)note.String, (int)note.RealValue);
+            return new Hit(bar.Bar, noteSpot.Kind, note.Beat, note, (int)note.String, EditorCursor.SoundOf(note));
         }
 
         var staff = line.Staves
@@ -150,7 +150,7 @@ public static class HitTest
         }
         else
         {
-            int? halfSpaces = HalfSpacesOf(staff.Bar, pitch);
+            int? halfSpaces = staff.Bar.Staff.IsPercussion ? DrumKit.StaffLineOf(staff.Bar.Staff, pitch) : HalfSpacesOf(staff.Bar, pitch);
             if (halfSpaces is null)
             {
                 return null;
@@ -186,7 +186,8 @@ public static class HitTest
         }
 
         int halfSpaces = (int)Math.Round((unitsY - staff.Box.Y) / (lineSpacing / StepsPerStaffSpace));
-        return new Hit(bar, staff.Kind, beat.Beat, null, null, PitchOnStaff(staff.Bar, halfSpaces));
+        int? pitch = staff.Bar.Staff.IsPercussion ? DrumKit.SoundAt(staff.Bar.Staff, halfSpaces) : PitchOnStaff(staff.Bar, halfSpaces);
+        return new Hit(bar, staff.Kind, beat.Beat, null, null, pitch);
     }
 
     /// <summary>The sounding pitch <paramref name="halfSpaces"/> below the top line: the clef names the top line, the key adds its sharps and flats, the staff's display shift is taken off again.</summary>

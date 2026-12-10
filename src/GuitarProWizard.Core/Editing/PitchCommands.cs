@@ -96,7 +96,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         var staff = beat.Voice.Bar.Staff;
         if (staff.IsPercussion)
         {
-            return "This is a drum track: click a drum in the Percussion pane to put a hit in.";
+            return "This is a drum track: choose the drum with Up and Down and press a number key, or click it in the Percussion pane.";
         }
 
         if (!staff.IsStringed)

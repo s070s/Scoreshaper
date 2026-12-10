@@ -45,8 +45,8 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.InsertMode => ToggleInsertMode(),
             EditorAction.PreviousBeat => MoveCursor(cursor.PreviousBeat),
             EditorAction.NextBeat => MoveCursor(cursor.NextBeat),
-            EditorAction.Up => MoveCursor(cursor.Kind == StaffKind.Tab ? cursor.StringUp : () => cursor.PitchStep(1)),
-            EditorAction.Down => MoveCursor(cursor.Kind == StaffKind.Tab ? cursor.StringDown : () => cursor.PitchStep(-1)),
+            EditorAction.Up => MoveCursor(UpOrDown(1)),
+            EditorAction.Down => MoveCursor(UpOrDown(-1)),
             EditorAction.OctaveUp => MoveCursor(() => cursor.PitchOctave(1)),
             EditorAction.OctaveDown => MoveCursor(() => cursor.PitchOctave(-1)),
             EditorAction.SwitchStaff => MoveCursor(cursor.SwitchStaff),
@@ -89,9 +89,30 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         return Do(row, EditorKeys.KeysOf(row).First());
     }
 
-    /// <summary>Typing ends the selection (like a move does), so the next dot, tie or length goes to the beat under the cursor. On the staff a digit says where digits go.</summary>
+    /// <summary>Up (1) or Down (-1): the next string on the tab, the next note of the key on the staff, the next drum of the kit on a drum track.</summary>
+    private Action UpOrDown(int direction)
+    {
+        if (screen.Cursor.IsOnDrums)
+        {
+            return () => screen.Cursor.DrumStep(direction);
+        }
+
+        if (screen.Cursor.Kind == StaffKind.Tab)
+        {
+            return direction > 0 ? screen.Cursor.StringUp : screen.Cursor.StringDown;
+        }
+
+        return () => screen.Cursor.PitchStep(direction);
+    }
+
+    /// <summary>Typing ends the selection (like a move does), so the next dot, tie or length goes to the beat under the screen.Cursor. On the staff a digit says where digits go; on a drum track any digit puts the screen.Cursor's drum in or takes it out.</summary>
     private EditResult TypeFret(int fret)
     {
+        if (screen.Cursor.IsOnDrums)
+        {
+            return PaneEntry.ToggleDrum(screen, screen.Cursor.Pitch);
+        }
+
         bool isStringed = screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed;
         if (screen.Cursor.Kind == StaffKind.Standard && isStringed)
         {
