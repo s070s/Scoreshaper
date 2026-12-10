@@ -134,7 +134,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
 
         private List<int>? Moved(Staff staff, PatternStep step)
         {
-            var scale = ScaleTable.Find(notes.Scale);
+            var scale = ScaleCatalog.Find(notes.Scale);
             bool moves = target is { } key && scale is not null && (key.Root != notes.Root || key.Scale.Name != scale.Name);
             var pitches = step.Pitches.Select(pitch => moves ? ScaleRemap.Map(pitch, new ScaleChoice(scale!, notes.Root), target!.Value, OutOfScaleRule.Keep) : pitch).ToList();
             bool inRange = pitches.All(pitch => pitch is >= 0 and <= 127);

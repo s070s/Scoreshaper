@@ -129,7 +129,7 @@ public static class OstinatoTool
             return null;
         }
 
-        var source = new ScaleChoice(ScaleTable.Find(saved.Scale) ?? key.Scale, saved.Root);
+        var source = new ScaleChoice(ScaleCatalog.Find(saved.Scale) ?? key.Scale, saved.Root);
         var steps = saved.Steps.Select(step => step with { Pitches = [.. step.Pitches.Select(pitch => ScaleRemap.Map(pitch, source, key, OutOfScaleRule.Keep))] }).ToList();
         return saved with { Steps = steps };
     }

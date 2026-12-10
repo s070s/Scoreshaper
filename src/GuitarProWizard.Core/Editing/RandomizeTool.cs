@@ -32,7 +32,6 @@ public static class RandomizeTool
     private const int MostPitchRange = 12;
     private const int PercentBase = 100;
 
-    private static readonly string[] ScaleNames = [.. ScaleCatalog.Names];
 
     /// <summary>The settings of the Randomize dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
@@ -48,7 +47,7 @@ public static class RandomizeTool
         ToolField.Toggle(PitchOnKey, "Randomize pitch", false),
         ToolField.Choice(PitchUnitKey, "Pitch range in", SemitonesChoice, SemitonesChoice, ScaleStepsChoice),
         ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleNames),
+        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleCatalog.Names),
         ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
         HumanizeNotes.SeedField,
     ];

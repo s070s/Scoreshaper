@@ -29,8 +29,8 @@ public sealed class PaneHighlight
     /// <summary>Nothing marked.</summary>
     public static readonly PaneHighlight None = new(null, null);
 
-    /// <summary>The scale names a drop-down lists: Off, the song's key, then the scale table.</summary>
-    public static IReadOnlyList<string> ScaleChoices { get; } = [Off, SongKey, .. ScaleCatalog.Names];
+    /// <summary>The scale names a drop-down lists: Off, the song's key, then every scale (the saved ones of My scales last).</summary>
+    public static IReadOnlyList<string> ScaleChoices { get; } = ScaleCatalog.Listed([Off, SongKey], []);
 
     /// <summary>The chord names a drop-down lists: Off, then the chord kinds.</summary>
     public static IReadOnlyList<string> ChordChoices { get; } = [Off, .. ChordQualities.All.Select(quality => quality.Name)];
@@ -55,7 +55,7 @@ public sealed class PaneHighlight
     /// </summary>
     public static PaneHighlight Build(string scaleName, int scaleRoot, ScaleChoice songScale, string chordName, int chordRoot)
     {
-        ScaleChoice? chosenScale = scaleName == SongKey ? songScale : ScaleTable.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null;
+        ScaleChoice? chosenScale = scaleName == SongKey ? songScale : ScaleCatalog.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null;
         var quality = ChordQualities.Find(chordName);
         return new PaneHighlight(chosenScale, quality is null ? null : new ChordSpec(chordRoot, quality));
     }

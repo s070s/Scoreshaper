@@ -37,6 +37,10 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Choice(string key, string label, string defaultChoice, params string[] choices) =>
         new(key, label, ToolFieldKind.Choice, defaultChoice, Choices: choices);
 
+    /// <summary>A drop-down whose choices may change while the program runs (a live list, such as the scale names with the saved scales).</summary>
+    public static ToolField Choice(string key, string label, string defaultChoice, IReadOnlyList<string> choices) =>
+        new(key, label, ToolFieldKind.Choice, defaultChoice, Choices: choices);
+
     public static ToolField Toggle(string key, string label, bool defaultValue) =>
         new(key, label, ToolFieldKind.Toggle, defaultValue ? On : Off);
 

@@ -46,7 +46,7 @@ public static class PatternLibraryTool
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
         ToolField.Text(SearchKey, "Search the library", ""),
         ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]),
-        ToolField.Choice(ScaleKey, "Scale of that key", "Major", [.. ScaleCatalog.Names]),
+        ToolField.Choice(ScaleKey, "Scale of that key", "Major", ScaleCatalog.Names),
     ];
 
     /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>
@@ -107,6 +107,6 @@ public static class PatternLibraryTool
         }
 
         int rootClass = root == ScaleRemapTool.SongKeyChoice ? DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root : Array.IndexOf(ScaleRemapTool.RootChoices, root) - 1;
-        return new ScaleChoice(ScaleTable.Find(values.Text(ScaleKey)) ?? ScaleTable.All[0], rootClass);
+        return new ScaleChoice(ScaleCatalog.Find(values.Text(ScaleKey)) ?? ScaleTable.All[0], rootClass);
     }
 }

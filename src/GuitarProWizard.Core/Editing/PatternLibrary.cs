@@ -92,7 +92,7 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
             return "A pattern is 1 to 16 bars long and has at least one note.";
         }
 
-        if (notes.Root is < 0 or > 11 || ScaleTable.Find(notes.Scale) is null)
+        if (notes.Root is < 0 or > 11 || ScaleCatalog.Find(notes.Scale) is null)
         {
             return "The pattern's scale or root note is not known.";
         }

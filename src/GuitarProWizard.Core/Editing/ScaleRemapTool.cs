@@ -24,7 +24,7 @@ public static class ScaleRemapTool
     internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
-    internal static readonly string[] ScaleNames = [.. ScaleCatalog.Names, ScaleTable.CustomName];
+    internal static readonly IReadOnlyList<string> ScaleNames = ScaleCatalog.Listed([], [ScaleTable.CustomName]);
     internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
 
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>
@@ -71,7 +71,7 @@ public static class ScaleRemapTool
     internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
     {
         string name = values.Text(scaleKey);
-        var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleTable.Find(name);
+        var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleCatalog.Find(name);
         string rootText = values.Text(rootKey);
         int root = rootText == SongKeyChoice ? DiatonicStep.SongRoot(screen.Score) : Array.IndexOf(RootChoices, rootText) - 1;
         return new ScaleChoice(scale ?? ScaleTable.All[0], root);
