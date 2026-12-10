@@ -442,6 +442,37 @@
           </DockPanel>
         </Border>
 
+        <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo and its menu (...). Mute and Solo last for this session. -->
+        <ItemsControl ItemsSource="{Binding TrackChoices}" Margin="0,8,0,0" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border x:Name="TrackCard" Margin="0,0,6,6" Padding="6,4" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                <StackPanel Orientation="Horizontal">
+                  <Button Content="{Binding Name}" MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track." />
+                  <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="Show" ToolTip="Show or hide this track." />
+                  <ToggleButton Content="M" Width="28" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="Mute"
+                                ToolTip="Mute: this track is silent when playing (until the song is closed)." />
+                  <ToggleButton Content="S" Width="28" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="Solo"
+                                ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
+                  <Button Content="..." Width="28" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="Track menu" ToolTip="The menu of this track." />
+                </StackPanel>
+              </Border>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                  <Setter TargetName="TrackCard" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
         <Border Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                 AutomationProperties.Name="Status line">

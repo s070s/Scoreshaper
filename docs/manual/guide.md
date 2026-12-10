@@ -288,6 +288,9 @@ Nothing changes in a song file until you save.
   last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
+- The **track strip** under the music lists every track: a click on its name puts the cursor in it (the track with the
+  cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos it and **...** opens its
+  track menu.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch Range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.

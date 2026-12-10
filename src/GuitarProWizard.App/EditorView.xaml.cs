@@ -826,6 +826,15 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    /// <summary>The "..." of a track in the track strip: the track menu of that track, under the button.</summary>
+    private void OnTrackStripMenuClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is FrameworkElement { DataContext: TrackChoice choice } button && Model is { } model)
+        {
+            ShowMenu(model.TrackMenuOf(choice), new Point(0, button.ActualHeight), button);
+        }
+    }
+
     /// <summary>Opens the menu of the selected item under the cursor (the menu key, Shift+F10).</summary>
     private void ShowMenuAtCursor()
     {

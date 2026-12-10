@@ -999,9 +999,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         TrackChoices.Clear();
         foreach (var track in result.Song.Score.Tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged));
         }
 
+        screen.Mixer.Changed += (sender, eventArgs) => ShowTrackStates();
         ShowActiveTrack(0);
         ShowSavedView();
         HideEmptyStaves = false;
@@ -1012,6 +1013,53 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshSaveState();
         Redraw();
         StartBackups();
+    }
+
+    /// <summary>A Mute or Solo button of the track strip was pressed.</summary>
+    private void OnTrackMixerChanged(TrackChoice changed)
+    {
+        int track = TrackChoices.IndexOf(changed);
+        if (screen is null || track < 0)
+        {
+            return;
+        }
+
+        screen.Mixer.SetMuted(track, changed.IsMuted);
+        screen.Mixer.SetSoloed(track, changed.IsSoloed);
+    }
+
+    /// <summary>The track strip shows which tracks are muted or soloed and which one has the cursor.</summary>
+    private void ShowTrackStates()
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < TrackChoices.Count; index++)
+        {
+            TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track);
+        }
+    }
+
+    /// <summary>A click on a track's name in the track strip: the cursor goes to that track at the same bar.</summary>
+    [RelayCommand]
+    private void ChooseTrack(TrackChoice choice)
+    {
+        int track = TrackChoices.IndexOf(choice);
+        if (track >= 0)
+        {
+            ActiveTrackIndex = track;
+        }
+
+        ShowTrackStates();
+    }
+
+    /// <summary>The lines of the track menu of a track of the track strip (its "..." button); the cursor goes to that track first.</summary>
+    public IReadOnlyList<MenuEntry> TrackMenuOf(TrackChoice choice)
+    {
+        ChooseTrack(choice);
+        return menu?.Items(MenuTarget.Track) ?? [];
     }
 
     private void OnTrackShownChanged(TrackChoice changed)
@@ -1151,17 +1199,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 TrackChoices[index].Rename(tracks[index].Name);
             }
 
+            ShowTrackStates();
             return;
         }
 
         TrackChoices.Clear();
         foreach (var track in tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged));
         }
 
         ShowActiveTrack(Math.Min(screen.ActiveTrack, tracks.Count - 1));
         screen.SetTracks(Enumerable.Range(0, tracks.Count));
+        ShowTrackStates();
         Redraw();
     }
 

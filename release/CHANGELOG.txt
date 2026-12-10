@@ -13,6 +13,7 @@ SCORESHAPER - VERSION HISTORY
 - Changed: Harmonize in a pentatonic or blues scale adds real thirds (E gets G in C major pentatonic, not A).
 - New: a new song can start with a drum track (Drums in New song): a drum staff with the standard drum kit, on the
   drum channel.
+- New: a track strip under the music: every track with its name, Show, Mute (M), Solo (S) and its menu (...).
 - New: changing the instrument of an empty track also changes its strings, tab and clef; a track with notes asks first
   and keeps its strings.
 - New: Add track (Track menu, Ctrl+Shift+Insert, or + Add track in the Tracks list): any General MIDI instrument or
