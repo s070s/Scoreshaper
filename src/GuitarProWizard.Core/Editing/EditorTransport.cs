@@ -84,8 +84,8 @@ public sealed class EditorTransport : IDisposable
             return (null, "Place the cursor on a note or rest first.");
         }
 
-        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => !screen.ShownTracks.Contains(track));
-        playback.SetMutedTracks(MutesHiddenTracks ? hidden.ToList() : []);
+        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => MutesHiddenTracks && !screen.ShownTracks.Contains(track));
+        playback.SetMutedTracks([.. hidden.Union(screen.Mixer.SilentTracks()).Order()]);
         if (!playback.TryPrepare(out var midi, out string problem))
         {
             return (null, problem);

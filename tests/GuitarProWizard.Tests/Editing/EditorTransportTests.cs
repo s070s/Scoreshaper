@@ -211,6 +211,19 @@ public class EditorTransportTests : IDisposable
         Assert.Equal((1, 1), SoundingNotesOfTrack(transport, screen));
     }
 
+    [Fact]
+    public void MutedAndSoloedTracks_AreSilentWhenPlayed()
+    {
+        var (screen, transport) = Open(TwoTracks);
+
+        screen.Mixer.SetMuted(1, true);
+        Assert.Equal((1, 0), SoundingNotesOfTrack(transport, screen));
+
+        transport.Stop();
+        screen.Mixer.SetSoloed(1, true);
+        Assert.Equal((0, 1), SoundingNotesOfTrack(transport, screen));
+    }
+
     // How many notes of track 0 and of track 1 sound (velocity above 0) in the MIDI that Begin hands to the player.
     private static (int First, int Second) SoundingNotesOfTrack(EditorTransport transport, EditorScreen screen)
     {

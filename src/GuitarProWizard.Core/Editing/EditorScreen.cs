@@ -51,9 +51,13 @@ public sealed class EditorScreen : IDisposable
         LengthProblems = BarRules.FindLengthProblems(score);
         Review = StartReview(song.AudioCheck);
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
+        Mixer = new TrackMixer(score);
     }
 
     public EditHistory History { get; }
+
+    /// <summary>Mute and Solo of the tracks, for this session only.</summary>
+    public TrackMixer Mixer { get; }
 
     /// <summary>Checking the unsure notes of a song made from audio; null for any other song, and for one whose notes are all checked.</summary>
     public AudioReview? Review { get; }
