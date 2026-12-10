@@ -1,85 +1,50 @@
 SCORESHAPER - VERSION HISTORY
 
-2.2.0 (unreleased)
-- New: a real menu bar in the Editor: with a menu open, the mouse over another title opens that menu; Left, Right, Esc
-  and Alt+letter work, and long menus scroll.
-- New: the Tools menu has one submenu per group, and Find a tool (Ctrl+Q, the first line of the Tools menu) runs a tool
-  when you type part of its name.
-- Changed: the music is drawn at Guitar Pro's size on a sheet centred in the Editor; the last line keeps its natural
-  width.
-- New: zoom from 30 to 200 % in steps of 10 and Fit width (button, View menu, Ctrl+Plus and Ctrl+Minus); zoom and layout
-  are remembered. A line wider than the music area scrolls sideways.
-- New: in the dark theme the music sits on a dark sheet with light notes; PDF sheets and pictures stay black on white.
-- Changed: a longer note length takes the rests after the note, then pushes the rest of that voice later; a note that
-  no longer fits its bar goes on, tied, into the next bar. A full bar no longer stops a length change.
-- Changed: a tie never blocks a length or note change: the note is untied and changed in one undo step.
-- Changed: selected rests in a row are divided again into the chosen length (four quarter rests become eight eighths).
-- Changed: Delete and Backspace on a rest take its time out of the bar and pull the later notes left; Rest turns every
-  selected beat into a rest; one note of a chord can be removed on its own, on drum and piano tracks too.
-- Changed: a note typed on a rest gets the chosen length, and the lit length button on a rest shows that length; after
-  a length change the selection follows the changed beats.
-- New: Split, Join, halve and double lengths, double dot, 5, 6 and 7 tuplets and Clear bar on the toolbar, in the Note
-  menu and on keys.
-- Changed: one note of a chord can be selected on tab and staff: a double-click or a tiny drag keeps that note, a click
-  selects a rest, Ctrl+click takes one note out of a whole chord, and a click just beside a small note head takes it.
-- Changed: a selected beat is a tinted column and a selected single note has its own stronger mark.
-- Changed: keys are picked as a root and Major or Minor (C Major, A Minor) in Details, New song, the target key setting
-  and the audio result; older C/Am settings still work. "Songs moved to C/Am" is now "Songs moved to C Major".
-- Changed: Play starts at once and the last note rings out: the Editor, the results list and the tuning window play from
-  memory through Windows' own MIDI sound, with no temporary files, and a typed note sounds at once.
-- Fixed: the Scale and Chord lists of the Fretboard pane and the drop-downs in Details open and choose again.
-- Fixed: Retrograde no longer hangs on a selection with rests.
-- Added: a Keyboard shortcuts line in the Editor's View menu; every new Editor action has a key, shown in its menu line and tooltip.
-- Changed: Ostinato, Chord progression and Random pattern pick their chords in rows (root, kind, added note, inversion,
-  slash bass) with a list of the chords that fit the scale, instead of typing them.
-- Changed: tool dialogs show only the rows their settings use, and custom scale notes are twelve buttons instead of a
-  number from 1 to 4095.
-- Changed: the Keyswitch map is a row per technique with its note; the Pattern Library dialog lists the saved patterns
-  and folders and shows only the rows its action needs; Ostinato lists the library motifs.
-- Changed: Chord to Strum picks its rhythm and string order, Chord to Arpeggio its custom order and the Tuning tool its
-  notes from drop-downs instead of typed text.
-- Changed: Remap Pitches lists each note found in the selection ("D2 becomes ...") with a note and an octave to pick;
-  tables saved in 2.1 still load. On drum notes it changes their drums ("Snare becomes Kick").
-- Changed: saved remap tables, bend presets, tunings, keyswitch maps and generator patterns have Load, Save, Rename and
-  Delete buttons in the tool dialog; remap tables and bend presets can now be deleted.
-- Added: a tool dialog shows its change in the music while it is open; Cancel puts the music back. Numbers have - and +
-  buttons, notes are picked as a note and an octave, and OK and Cancel stay in view on small screens.
-- Changed: tools that move notes in time name the bar of a tuplet, grace note or tie they cannot move and say how to go
-  on; New Track copies drum tracks too, and a drum pattern can go into a new drum track.
-- Changed: pitch tools (Transpose, Remap, Invert, Harmonize and the others) change tied notes when both notes of the tie
-  are selected; velocity tools change the first note of a tie, the one that sounds.
-- Changed: a tool that skips notes says why for each kind (a tie, drums, a track without strings, a harmonic, a length
-  that does not fit, no note to slide to) and how to make it work there.
-- New: Play selection (Ctrl+Space), Loop (F4), Metronome (F12), Count-in (F11) and a speed of 50 to 150 % in the
-  Editor's play bar and Play menu, remembered between sessions.
-- New: the play line can be drawn later (Line +0 to +300 ms) when it runs ahead of the sound; sound.log in the logs
-  folder records each play's notes and any that came too late.
-- New: 17 more scales in every scale list, 42 in all: Locrian Natural 6, Ionian Augmented, Dorian Sharp 4, Lydian
-  Sharp 2, Altered Diminished, Dorian Flat 2, Lydian Augmented, Mixolydian Flat 6, Hungarian Major, Neapolitan Minor and
-  Major, In Sen, Egyptian, Augmented and the Bebop Dominant, Major and Dorian scales.
-- New: My scales (the button next to Scale in the Fretboard pane) saves scales of your own; every scale list offers them
-  after the built-in scales.
-- New: Remap to Scale has "Match notes by": Step by step, Nearest note, or Automatic (step by step for scales with as
-  many notes, else the nearest note; the new default).
-- New: Details has Pitch and Octave under This note: choose a note name or an octave (C4 is middle C) and every
-  selected note changes, moving to a string where it can be played. On a drum track Pitch names the drum and changes it.
-- Changed: Harmonize in a pentatonic or blues scale adds real thirds (E gets G in C major pentatonic, not A).
-- New: a new song can start with a drum track (Drums in New song): a drum staff with the standard drum kit, on the
-  drum channel.
-- New: a track strip under the music: every track with its name, Show, Mute (M), Solo (S) and its menu (...).
-- New: changing the instrument of an empty track also changes its strings, tab and clef; a track with notes asks first
-  and keeps its strings.
-- New: Add track (Track menu, Ctrl+Shift+Insert, or + Add track in the Tracks list): any General MIDI instrument or
-  drums, a name, and for a guitar or bass the tuning. Duplicate track copies a whole track; Mute track and Solo track
-  silence tracks while you play (for this session).
-- New: drums can be typed: on a drum track Up and Down choose the drum and any number key puts its hit in or takes it
-  out.
-- Fixed: notes written into a newly added track (New Track, a pattern tool writing into a new track, a new song) were
-  lost from every bar but one when the song was saved.
-- Fixed: piano, strings, flute and other tracks without strings take notes again: type a letter A to G, click the
-  keyboard of the Fretboard pane, or choose Pitch and Octave in Details.
-- Fixed: "Song key" as the root of a scale tool now starts on the minor key's first note in a song written in a minor
-  key: Natural Minor on "Song key" in an A minor song is A natural minor, not C natural minor.
+2.2.0 (2026-12)
+The Editor got a full overhaul.
+
+Editing
+- A longer note takes the rests after it, then pushes the music on; a note that no longer fits goes on, tied, into the
+  next bar. A full bar or a tie no longer stops a change.
+- Selected rests are divided into the chosen length; Delete on a rest closes the gap; Rest turns a selection into rests.
+- One note of a chord can be selected, changed or removed on its own, on tab and staff.
+- Split, Join, halve and double lengths, double dot, 5, 6 and 7 tuplets and Clear bar: toolbar, Note menu and keys.
+- Pitch and Octave under This note in Details (C4 is middle C); on a drum track Pitch picks the drum.
+- Keys are a root and Major or Minor (C Major, A Minor); older C/Am settings still work.
+
+Playback
+- Play starts at once and the last note rings out; typed notes sound at once. No temporary files.
+- Play selection (Ctrl+Space), Loop (F4), Metronome (F12), Count-in (F11), speed 50 to 150 %, remembered.
+- A Line setting (+0 to +300 ms) when the play line runs ahead of the sound; sound.log records each play.
+
+Tracks
+- A track strip under the music with Show, Mute, Solo and a menu for each track.
+- Add track (Ctrl+Shift+Insert): any instrument or drums, a name and a tuning. Duplicate, Mute and Solo track.
+- Drum tracks: make them in New song or Add track, type hits with Up, Down and number keys.
+- A new instrument on an empty track brings its strings, tab and clef; a track with notes asks first.
+
+Tools
+- A real menu bar: move the mouse to the next title, or use Left, Right, Esc and Alt+letter. Long menus scroll.
+- Tools sit in one submenu per group; Find a tool (Ctrl+Q) runs a tool by part of its name.
+- Every dialog uses pickers instead of typed text: notes and octaves, chords in rows with the chords that fit the scale,
+  remap rows from the notes found, rhythms and orders from drop-downs, and only the rows the settings use.
+- A dialog shows its change in the music while it is open; Cancel puts it back.
+- Saved tables, presets, tunings, maps and patterns have Load, Save, Rename and Delete buttons.
+- 42 scales and My scales of your own; Remap to Scale has "Match notes by"; Harmonize uses real thirds.
+- A tool that skips notes says why and how to fix it; tied notes change together when both are selected.
+- Keyboard shortcuts line in the View menu; every new action has a key, shown in its menu line and tooltip.
+
+Look
+- The music at Guitar Pro's size on a centred sheet; zoom 30 to 200 % and Fit width (Ctrl+Plus, Ctrl+Minus).
+- In the dark theme a dark sheet with light notes; PDF sheets stay black on white.
+- A selected beat is a tinted column; a selected single note has its own mark.
+
+Fixed
+- Notes in a newly added track were lost from all bars but one on saving.
+- Piano, strings, flute and other tracks without strings take notes again.
+- "Song key" in a minor song starts the scale on the minor root.
+- The Scale and Chord lists of the Fretboard pane and the Details drop-downs open again.
+- Retrograde no longer hangs on a selection with rests.
 
 2.1.1 (2026-12)
 - Fixed: Play said "Windows could not play the sound" in the Editor, and saved MIDI files could be refused by Windows'
