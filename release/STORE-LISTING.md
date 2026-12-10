@@ -19,6 +19,10 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > maximized main window and the Guitar Pro rounding of MIDI-only values. The itch.io pictures add
 > `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png` (section 4). The itch.io texts carry no price line.
 
+> **2.1.1 texts (2026-12-10).** A bug-fix release: the long description gets a "2.1.1 fixes" line (Editor Play, menus,
+> the selection and typing switches, lengths on rests), the files and checksums name 2.1.1, and devlog 5 (section 9b)
+> tells the fixes. No new pictures.
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
@@ -175,6 +179,10 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > Editor never saves. An optional free Audio Add-on (a separate download on this page) turns a recording into a song
 > you can check in the Editor.
 >
+> **2.1.1 fixes:** Play in the Editor works again (Windows refused the sound), the menus stay open when clicked, the
+> New/Add/Subtract and Tab/Staff switches take clicks, and a length button on a rest changes the rest (eight eighth
+> rests become one whole rest with one click).
+>
 > **Demo or Full?**
 >
 > | | Free Demo | Full version (USD 17) |
@@ -272,8 +280,8 @@ not paste log files or folder names: if I need files, I reply with how to send t
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-2.1.0-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-2.1.0-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-2.1.1-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-2.1.1-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -544,6 +552,19 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > Every tool is one undo step. A Guitar Pro save rounds values only MIDI can hold and tells you once; a MIDI file
 > keeps them all. Buyers get it free (every update is free). The free demo has every setting; its Editor never saves.
 > I made ScoreShaper myself and answer every comment here.
+
+**Devlog 5 – title:** ScoreShaper 2.1.1: Editor fixes
+
+> Version 2.1.1 fixes four things in the Editor:
+> - **Play works again.** Windows refused the sound and said "Windows could not play the sound". MIDI files that
+>   ScoreShaper saves are also fixed; files saved by an earlier 2.x version play again once you make them again.
+> - **The menus stay open** when you click File, Edit, Note and the others, and the "..." menu shows its check marks.
+> - **New, Add, Subtract, Tab and Staff** switch with a click (before, only F7 and Tab did).
+> - **A length button on a rest changes the rest:** click 1 on the first of eight eighth rests and the bar holds one
+>   whole rest.
+>
+> Buyers get it free (every update is free). The free demo has every setting; its Editor never saves. I made
+> ScoreShaper myself and answer every comment here.
 
 ### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
 
