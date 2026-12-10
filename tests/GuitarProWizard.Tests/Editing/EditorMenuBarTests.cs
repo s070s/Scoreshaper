@@ -24,6 +24,16 @@ public class EditorMenuBarTests
     }
 
     [Fact]
+    public void ViewMenu_EndsWithTheKeyboardShortcutsLine_ShowingItsKey()
+    {
+        var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items[^1];
+
+        Assert.Equal("Keyboard shortcuts", line.Label);
+        Assert.Equal(GuitarProWizard.Core.Help.AppKeys.CaptionOf(GuitarProWizard.Core.Help.AppKeyAction.Shortcuts), line.KeyText);
+        Assert.True(EditorMenuBar.IsEnabled(line, OpenSong));
+    }
+
+    [Fact]
     public void Menus_HaveLabelsOfOneToThreeWords_NoUnderscore_AndTheSevenMenusOfTheAudit()
     {
         Assert.All(AllItems(), item =>

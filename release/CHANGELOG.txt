@@ -1,6 +1,7 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Added: a Keyboard shortcuts line in the Editor's View menu; every new Editor action has a key, shown in its menu line and tooltip.
 - Changed: Ostinato, Chord progression and Random pattern pick their chords in rows (root, kind, added note, inversion,
   slash bass) with a list of the chords that fit the scale, instead of typing them.
 - Changed: tool dialogs show only the rows their settings use, and custom scale notes are twelve buttons instead of a

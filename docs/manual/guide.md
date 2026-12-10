@@ -53,6 +53,8 @@ group as cards (described under [Settings reference](#settings-reference)); **Do
 ### Keyboard and screen readers
 
 - **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
+- **Keyboard shortcuts** in the Help menu, and in the Editor's **View** menu, lists every key and lets you search it. Menu lines
+  show their key at the right, and buttons show it in their tooltip.
 - **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Change…** button.
 - **Space** plays the selected part, also when the notes strip has the keyboard focus.
 - Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.

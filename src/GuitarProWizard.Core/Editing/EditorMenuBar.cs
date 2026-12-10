@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Help;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>A setting the Play menu switches on or off (the same three as the "More" menu).</summary>
@@ -37,7 +39,8 @@ public sealed record MenuBarItem(
     string TrackLine = "",
     MenuSetting Setting = MenuSetting.None,
     bool TakesKeyboard = false,
-    IReadOnlyList<MenuBarItem>? Children = null)
+    IReadOnlyList<MenuBarItem>? Children = null,
+    AppKeyAction? App = null)
 {
     public bool IsSeparator => Label.Length == 0;
 
@@ -45,7 +48,7 @@ public sealed record MenuBarItem(
     public bool IsGroup => Children is { Count: > 0 };
 
     /// <summary>The key words shown at the right of the line ("Ctrl+Z"), taken from the key list; "" for a line without a key.</summary>
-    public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : "";
+    public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : App is { } app ? AppKeys.CaptionOf(app) : "";
 }
 
 /// <summary>One menu of the bar: its title and its lines.</summary>
@@ -235,6 +238,8 @@ public static class EditorMenuBar
             Line("Page down", EditorAction.PageDown),
             Line("Fretboard", EditorAction.ToggleFretboard),
             Line("Percussion", EditorAction.TogglePercussion),
+            Separator,
+            new("Keyboard shortcuts", App: AppKeyAction.Shortcuts),
         ]),
         new("Play",
         [
@@ -292,7 +297,7 @@ public static class EditorMenuBar
             return state.HasSong;
         }
 
-        if (item.Setting != MenuSetting.None)
+        if (item.Setting != MenuSetting.None || item.App is not null)
         {
             return true;
         }

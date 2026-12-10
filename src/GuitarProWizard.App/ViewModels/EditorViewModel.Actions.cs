@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Help;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
 
@@ -160,6 +161,10 @@ public sealed partial class EditorViewModel
         else if (item.Action is { } action)
         {
             RunAction(action);
+        }
+        else if (item.App is AppKeyAction.Shortcuts)
+        {
+            Dialogs.ShowShortcuts();
         }
         else if (menu?.TrackEntry(item.TrackLine) is { } entry)
         {
