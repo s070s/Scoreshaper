@@ -66,16 +66,30 @@ public static class OutputFormats
     }
 }
 
+/// <summary>A bar as it is played (a repeat plays its bars again): its start and end in MIDI ticks.</summary>
+public sealed record PlayedMasterBar(double StartTick, double EndTick, MasterBar Bar);
+
 /// <summary>Standard MIDI File type 1 ".mid" bytes with all tracks of the score.</summary>
 public static class MidiWriter
 {
     public const string Extension = ".mid";
 
-    public static byte[] ToBytes(Score score) =>
-        TimeLimit.Run(() => Generate(score), "The MIDI writer (alphaTab) did not finish for this part");
+    private const string WriterStuck = "The MIDI writer (alphaTab) did not finish for this part";
+
+    public static byte[] ToBytes(Score score) => TimeLimit.Run(() => Generate(score), WriterStuck);
+
+    /// <summary>The same bytes, and the bars in the order they are played with their ticks, from one run of the writer (playing needs both).</summary>
+    public static byte[] ToBytes(Score score, out IReadOnlyList<PlayedMasterBar> playedBars)
+    {
+        var (bytes, bars) = TimeLimit.Run(() => GenerateWithBars(score), WriterStuck);
+        playedBars = bars;
+        return bytes;
+    }
 
     /// <summary>Runs alphaTab's MIDI writer on this thread (ToBytes adds the time limit; the warm-up calls this directly).</summary>
-    internal static byte[] Generate(Score score)
+    internal static byte[] Generate(Score score) => GenerateWithBars(score).Bytes;
+
+    private static (byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars) GenerateWithBars(Score score)
     {
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
@@ -86,7 +100,8 @@ public static class MidiWriter
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
         byte[] bytes = MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
-        return MidiTrackNamer.Name(bytes, TrackNamesByChannel(score));
+        var playedBars = generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar)).ToList();
+        return (MidiTrackNamer.Name(bytes, TrackNamesByChannel(score)), playedBars);
     }
 
     /// <summary>

@@ -1,11 +1,9 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
-using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
 using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
-using AlphaMidi = AlphaTab.Midi;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 using DryWetFile = Melanchall.DryWetMidi.Core.MidiFile;
 
@@ -31,7 +29,7 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
     private PlayableMidi? playable;
     private IReadOnlyList<int> mutedTracks = [];
     private TempoClock? clock;
-    private List<(double Start, double End, MasterBar Bar)> playedBars = [];
+    private IReadOnlyList<PlayedMasterBar> playedBars = [];
 
     /// <summary>Forget the made MIDI: the next <see cref="TryPrepare"/> writes the song again.</summary>
     public void MarkChanged()
@@ -72,12 +70,12 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
         string folder = Path.Combine(tempRoot ?? Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName), Guid.NewGuid().ToString("N"));
         try
         {
-            byte[] bytes = Silenced(MidiWriter.ToBytes(score));
+            byte[] bytes = Silenced(MidiWriter.ToBytes(score, out var played));
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "edited" + MidiWriter.Extension);
             File.WriteAllBytes(path, bytes);
             clock = new TempoClock(MidiFileReader.Read(bytes));
-            playedBars = ReadPlayedBars();
+            playedBars = played;
             playable = new PlayableMidi(path, folder);
             midi = playable;
             return true;
@@ -104,7 +102,7 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
             return [];
         }
 
-        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => played.Start + beat.PlaybackStart).ToList();
+        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => played.StartTick + beat.PlaybackStart).ToList();
     }
 
     /// <summary>The beat that sounds at the time (milliseconds from the start of the MIDI) in the track, or null before the start or after the end.</summary>
@@ -116,14 +114,14 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
         }
 
         long tick = clock.TickAt(milliseconds / MillisecondsPerSecond);
-        var played = playedBars.FirstOrDefault(candidate => tick >= candidate.Start && tick < candidate.End);
-        if (played.Bar is null)
+        var played = playedBars.FirstOrDefault(candidate => tick >= candidate.StartTick && tick < candidate.EndTick);
+        if (played is null)
         {
             return null;
         }
 
         var voice = BarOf(track, (int)played.Bar.Index)?.Voices[0];
-        var beat = voice?.Beats.LastOrDefault(candidate => played.Start + candidate.PlaybackStart <= tick);
+        var beat = voice?.Beats.LastOrDefault(candidate => played.StartTick + candidate.PlaybackStart <= tick);
         return beat is null ? null : new PlayPosition((int)played.Bar.Index, (int)beat.Index);
     }
 
@@ -224,14 +222,5 @@ public sealed class EditorPlayback(Score score, string? tempRoot = null) : IDisp
 
         var bars = score.Tracks[track].Staves[0].Bars;
         return bar >= 0 && bar < bars.Count ? bars[bar] : null;
-    }
-
-    // The bars in the order they are played (a repeat plays its bars again) with their start and end tick, from alphaTab's own generator.
-    private List<(double Start, double End, MasterBar Bar)> ReadPlayedBars()
-    {
-        var handler = new AlphaMidi.AlphaSynthMidiFileHandler(new AlphaMidi.MidiFile { Format = AlphaMidi.MidiFileFormat.MultiTrack }, true);
-        var generator = new AlphaMidi.MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
-        generator.Generate();
-        return generator.TickLookup.MasterBars.Select(played => (played.Start, played.End, played.MasterBar)).ToList();
     }
 }
