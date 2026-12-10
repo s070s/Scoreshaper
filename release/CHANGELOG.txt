@@ -1,5 +1,9 @@
 SCORESHAPER - VERSION HISTORY
 
+2.2.0 (unreleased)
+- Fixed: "Song key" as the root of a scale tool now starts on the minor key's first note in a song written in a minor
+  key: Natural Minor on "Song key" in an A minor song is A natural minor, not C natural minor.
+
 2.1.1 (2026-12)
 - Fixed: Play said "Windows could not play the sound" in the Editor, and saved MIDI files could be refused by Windows'
   player: their tempo track had no end mark. Every MIDI file ScoreShaper writes now ends each track properly; MIDI

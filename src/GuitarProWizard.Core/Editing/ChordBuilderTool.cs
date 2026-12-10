@@ -98,7 +98,7 @@ public static class ChordBuilderTool
     private static ChordSpec Read(EditorScreen screen, ToolValues values)
     {
         string rootText = values.Text(RootKey);
-        int root = rootText == ScaleRemapTool.SongKeyChoice ? SongKey(screen.Score).Class : Array.IndexOf(ScaleRemapTool.RootChoices, rootText) - 1;
+        int root = rootText == ScaleRemapTool.SongKeyChoice ? DiatonicStep.SongRoot(screen.Score) : Array.IndexOf(ScaleRemapTool.RootChoices, rootText) - 1;
         string bassText = values.Text(BassKey);
         return new ChordSpec(root, ChordQualities.Find(values.Text(QualityKey)) ?? ChordQualities.All[0])
         {

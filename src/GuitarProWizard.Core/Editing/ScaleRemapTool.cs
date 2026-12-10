@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// The settings and the run of the Remap to Scale tool: the selected notes move from one scale to another (<see cref="ScaleRemap"/>,
 /// <see cref="RemapScaleCommand"/>). A scale is a name from the scale table, or Custom (a number from 1 to 4095 whose bit n is on when
 /// the note n semitones above the root belongs to the scale: 2741 is the major scale). A root is a note name, or the song's key (the
-/// major key the notes suggest, <see cref="DiatonicStep.DefaultFor"/>), which both roots start on.
+/// key the notes suggest, on its minor root when the song is written in that minor key, <see cref="DiatonicStep.SongRoot"/>), which
+/// both roots start on.
 /// </summary>
 public static class ScaleRemapTool
 {
@@ -72,7 +73,7 @@ public static class ScaleRemapTool
         string name = values.Text(scaleKey);
         var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleTable.Find(name);
         string rootText = values.Text(rootKey);
-        int root = rootText == SongKeyChoice ? DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root : Array.IndexOf(RootChoices, rootText) - 1;
+        int root = rootText == SongKeyChoice ? DiatonicStep.SongRoot(screen.Score) : Array.IndexOf(RootChoices, rootText) - 1;
         return new ScaleChoice(scale ?? ScaleTable.All[0], root);
     }
 }

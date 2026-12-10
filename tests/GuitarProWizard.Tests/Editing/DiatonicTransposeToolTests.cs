@@ -1,4 +1,6 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -57,6 +59,22 @@ public class DiatonicTransposeToolTests
 
         Assert.True(Tool().Run(screen, values).Success);
 
+        Assert.Equal([41, 43, 45, 47], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void SongKey_InASongWrittenInAMinor_IsRootedOnA()
+    {
+        var screen = Open(InC);
+        Assert.Equal((0, "Major"), (DiatonicStep.SongRoot(screen.Score), DiatonicStep.SongScaleOf(screen.Score).Scale.Name));
+        screen.Score.MasterBars[0].KeySignatureType = KeySignatureType.Minor;
+        SelectBar(screen, 0);
+        // A natural minor on "Song key", one step down: the same as choosing the root A.
+        var values = ToolValues.Defaults(Tool().Fields).With("steps", "-1").With("scale", "Natural Minor");
+
+        Assert.True(Tool().Run(screen, values).Success);
+
+        Assert.Equal((9, "Natural Minor"), (DiatonicStep.SongRoot(screen.Score), DiatonicStep.SongScaleOf(screen.Score).Scale.Name));
         Assert.Equal([41, 43, 45, 47], PitchesOfBar(screen, 0));
     }
 

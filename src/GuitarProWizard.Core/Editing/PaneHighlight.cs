@@ -60,8 +60,8 @@ public sealed class PaneHighlight
         return new PaneHighlight(chosenScale, quality is null ? null : new ChordSpec(chordRoot, quality));
     }
 
-    /// <summary>The scale "Song key" shows: the major scale of the song's key (C major for a song without notes).</summary>
-    public static ScaleChoice SongScaleOf(Score score) => DiatonicStep.DefaultFor(KeyFinder.Find(score));
+    /// <summary>The scale "Song key" shows: the major scale of the song's key, natural minor for a song written in minor (C major for a song without notes).</summary>
+    public static ScaleChoice SongScaleOf(Score score) => DiatonicStep.SongScaleOf(score);
 
     /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>; C for any other text.</summary>
     public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().IndexOf(name));

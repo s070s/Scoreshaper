@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Pitch;
@@ -19,6 +20,9 @@ public readonly record struct ScaleChoice(Scale Scale, int Root);
 public static class DiatonicStep
 {
     private const int MajorScaleIndex = 0;
+    private const string NaturalMinorName = "Natural Minor";
+    /// <summary>A minor key starts on the sixth note of its relative major: 9 semitones above its root.</summary>
+    private const int MinorAboveRelativeMajor = 9;
 
     /// <summary>
     /// The pitch moved by the given number of scale notes (positive = up, negative = down, 0 = stay). A pitch outside
@@ -57,6 +61,26 @@ public static class DiatonicStep
     {
         MusicalKey? key = found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault();
         return new ScaleChoice(ScaleTable.All[MajorScaleIndex], key?.Class ?? 0);
+    }
+
+    /// <summary>
+    /// The root "Song key" stands for: the first note of the key the notes suggest, or of its relative minor when the song's
+    /// first bar is written as that minor key (A for a song in A minor, so Natural Minor on "Song key" is A natural minor).
+    /// </summary>
+    public static int SongRoot(Score score)
+    {
+        int majorRoot = DefaultFor(KeyFinder.Find(score)).Root;
+        var written = SongKey.Of(score);
+        bool isMinorSong = written.IsMinor && written.Key.Class == majorRoot;
+        return isMinorSong ? KeyNames.Modulo(majorRoot + MinorAboveRelativeMajor, MusicLimits.SemitonesPerOctave) : majorRoot;
+    }
+
+    /// <summary>The scale of the song's key: major, or natural minor for a song written in the minor key (see <see cref="SongRoot"/>).</summary>
+    public static ScaleChoice SongScaleOf(Score score)
+    {
+        var major = DefaultFor(KeyFinder.Find(score));
+        int root = SongRoot(score);
+        return root == major.Root ? major : new ScaleChoice(ScaleTable.Find(NaturalMinorName) ?? major.Scale, root);
     }
 
     /// <summary>The closest scale note above (direction 1) or below (direction -1) the pitch.</summary>
