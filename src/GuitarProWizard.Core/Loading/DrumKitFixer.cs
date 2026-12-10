@@ -60,7 +60,8 @@ public static class DrumKitFixer
         }
     }
 
-    private static void GiveStandardKit(Track track)
+    /// <summary>Gives the track alphaTab's standard drum list (the one Guitar Pro uses), so its notes can name any common drum.</summary>
+    internal static void GiveStandardKit(Track track)
     {
         var kit = new List<InstrumentArticulation>(StandardKit.Value);
         var positionById = new Dictionary<int, int>();

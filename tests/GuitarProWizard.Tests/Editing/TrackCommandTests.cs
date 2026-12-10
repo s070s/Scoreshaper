@@ -77,11 +77,41 @@ public class TrackCommandTests
     }
 
     [Fact]
-    public void AddTrack_RefusesDrumsAWrongSoundAndABlankName()
+    public void AddTrack_RefusesAWrongSoundAndABlankName()
     {
-        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Drums, 0, "Drums"), "Drum tracks can only be shown for now: they cannot be changed yet.");
         AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Bass, OverdrivenGuitar, "Bass"), "Instrument 29 is not a Bass sound.");
         AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, " "), "Give the track a name.");
+    }
+
+    [Fact]
+    public void AddTrack_Drums_GetsADrumStaffWithTheStandardKitOnTheDrumChannel_TakesHits_AndDeletes()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var before = EditTestHelper.SavedContent(score);
+        var add = new AddTrackCommand(InstrumentFamily.Drums, 0, "Drums");
+        Assert.True(add.Apply(score).Success);
+        var hit = new AddDrumHitCommand(new BeatPosition(1, 0, 0, 0, 0), 38);
+        Assert.True(hit.Apply(score).Success, "hit");
+        var kick = new AddDrumHitCommand(new BeatPosition(1, 0, 1, 0, 0), 36);
+        Assert.True(kick.Apply(score).Success, "kick");
+
+        var drums = Reopened(score).Tracks[1];
+        Assert.True(drums.Staves[0].IsPercussion);
+        Assert.Equal((9, 9), ((int)drums.PlaybackInfo.PrimaryChannel, (int)drums.PlaybackInfo.SecondaryChannel));
+        Assert.NotEmpty(drums.PercussionArticulations);
+        // Each bar of the new track keeps its own music when the song is saved.
+        Assert.Equal(38, MusicReader.SoundingPitch(drums.Staves[0].Bars[0].Voices[0].Beats[0].Notes.Single()));
+        Assert.Equal(36, MusicReader.SoundingPitch(drums.Staves[0].Bars[1].Voices[0].Beats[0].Notes.Single()));
+        Assert.Equal(score.MasterBars.Count, drums.Staves[0].Bars.Count);
+
+        var delete = new DeleteTrackCommand(1);
+        Assert.True(delete.Apply(score).Success);
+        Assert.Single(score.Tracks);
+        delete.Undo(score);
+        kick.Undo(score);
+        hit.Undo(score);
+        add.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
     [Fact]
@@ -161,7 +191,7 @@ public class TrackCommandTests
         score.Tracks[1].Staves[0].IsPercussion = true;
         var result = new SetInstrumentCommand(1, OverdrivenGuitar).Apply(score);
         Assert.False(result.Success);
-        Assert.Equal("Drum tracks can only be shown for now: they cannot be changed yet.", result.Message);
+        Assert.Equal("A drum track has no strings, tuning or instrument sound to change.", result.Message);
         Assert.False(new SetStaffViewCommand(1, true, false).Apply(score).Success);
     }
 

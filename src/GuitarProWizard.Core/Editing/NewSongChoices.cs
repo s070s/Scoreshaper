@@ -12,7 +12,6 @@ public sealed record InstrumentChoice(string Name, InstrumentFamily Family, int 
 /// <summary>What the New song dialog offers; the first of each list is the default (EditorSongs.CreateEmpty has the same defaults).</summary>
 public static class NewSongChoices
 {
-    // Drums are not offered: a drum track cannot be added yet (TrackLayout.CheckSound).
     public static IReadOnlyList<InstrumentChoice> Instruments { get; } =
     [
         new("Acoustic guitar", InstrumentFamily.Guitars, 25),
@@ -21,7 +20,11 @@ public static class NewSongChoices
         new("Piano", InstrumentFamily.Keys, 0),
         new("Strings", InstrumentFamily.Strings, 48),
         new("Flute", InstrumentFamily.Winds, 73),
+        new("Drums", InstrumentFamily.Drums, 0),
     ];
+
+    /// <summary>The instruments of the list that sound notes (all but Drums): the sounds a track with notes can switch to.</summary>
+    public static IReadOnlyList<InstrumentChoice> PitchedInstruments { get; } = [.. Instruments.Where(choice => choice.Family != InstrumentFamily.Drums)];
 
     /// <summary>The 15 key signatures, C/Am first, then the sharp keys, then the flat keys; each is one key with its relative minor ("G/Em").</summary>
     public static IReadOnlyList<MusicalKey> Keys { get; } =

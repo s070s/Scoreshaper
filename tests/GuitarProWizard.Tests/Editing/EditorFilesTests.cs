@@ -62,6 +62,7 @@ public class EditorFilesTests
         {
             var result = EditorSongs.CreateEmpty("Test", instrument.Family, instrument.Program, NewSongChoices.Keys[1], true, 3, 4, 90);
             Assert.True(result.Song is not null, instrument.Name + ": " + result.Message);
+            Assert.Equal(instrument.Family == InstrumentFamily.Drums, result.Song!.Score.Tracks[0].Staves[0].IsPercussion);
         }
     }
 }

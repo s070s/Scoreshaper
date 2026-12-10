@@ -12,7 +12,7 @@ namespace GuitarProWizard.Core.Editing;
 internal static class TrackLayout
 {
     private const string NoSuchTrack = "There is no such track in this song.";
-    private const string DrumTrack = "Drum tracks can only be shown for now: they cannot be changed yet.";
+    private const string DrumTrack = "A drum track has no strings, tuning or instrument sound to change.";
     private const int PercussionChannel = 9;
     private const int GuitarStrings = 6;
     private const int BassStrings = 4;
@@ -59,7 +59,7 @@ internal static class TrackLayout
     {
         if (family == InstrumentFamily.Drums)
         {
-            return DrumTrack;
+            return "";
         }
 
         bool inFamily = program >= MusicLimits.LowestMidiNumber && program <= MusicLimits.HighestMidiNumber
@@ -95,13 +95,18 @@ internal static class TrackLayout
         return free.Count == 2 ? (free[0], free[1]) : null;
     }
 
+    /// <summary>The MIDI channels of a new track: a drum track plays on the drum channel, any other on two free channels (null when fewer are free).</summary>
+    public static (int Primary, int Secondary)? ChannelsFor(Score score, InstrumentFamily family) =>
+        family == InstrumentFamily.Drums ? (PercussionChannel, PercussionChannel) : FreeChannels(score);
+
     public static Track NewTrack(Score score, InstrumentFamily family, int program, string name, (int Primary, int Secondary) channels)
     {
+        bool isDrums = family == InstrumentFamily.Drums;
         var track = new Track { Name = name, ShortName = ShortNameOf(name) };
-        track.PlaybackInfo.Program = program;
+        track.PlaybackInfo.Program = isDrums ? 0 : program;
         track.PlaybackInfo.PrimaryChannel = channels.Primary;
         track.PlaybackInfo.SecondaryChannel = channels.Secondary;
-        var staff = new Staff { DisplayTranspositionPitch = DisplayShift(program) };
+        var staff = new Staff { DisplayTranspositionPitch = isDrums ? 0 : DisplayShift(program), IsPercussion = isDrums };
         staff.ShowTablature = false;
         if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
         {
@@ -110,9 +115,18 @@ internal static class TrackLayout
         }
 
         track.AddStaff(staff);
+        // The new bars are not in the song yet, so each takes the next id after the song's highest and the bars before it.
+        var allBars = ScoreFacts.AllBars(score).ToList();
+        double firstBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
+        double firstVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
         for (int barIndex = 0; barIndex < score.MasterBars.Count; barIndex++)
         {
-            staff.AddBar(NewBar(score, barIndex, family));
+            staff.AddBar(NewBar(score, barIndex, family, firstBarId + barIndex, firstVoiceId + barIndex));
+        }
+
+        if (isDrums)
+        {
+            Loading.DrumKitFixer.GiveStandardKit(track);
         }
 
         return track;
@@ -124,26 +138,28 @@ internal static class TrackLayout
     private const int MostShortNameLetters = 10;
     private const string Ellipsis = "...";
 
-    /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller); the ids are the next free ones.</summary>
-    private static Bar NewBar(Score score, int barIndex, InstrumentFamily family)
+    /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller), with these ids.</summary>
+    private static Bar NewBar(Score score, int barIndex, InstrumentFamily family, double barId, double voiceId)
     {
         var reference = score.Tracks[0].Staves[0].Bars[barIndex];
-        var allBars = ScoreFacts.AllBars(score).ToList();
-        double nextBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
-        double nextVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
         var bar = new Bar
         {
-            Id = nextBarId,
-            Clef = family == InstrumentFamily.Bass ? Clef.F4 : Clef.G2,
+            Id = barId,
+            Clef = family switch
+            {
+                InstrumentFamily.Bass => Clef.F4,
+                InstrumentFamily.Drums => Clef.Neutral,
+                _ => Clef.G2,
+            },
             KeySignature = reference.KeySignature,
             KeySignatureType = reference.KeySignatureType,
         };
-        bar.AddVoice(new Voice { Id = nextVoiceId });
+        bar.AddVoice(new Voice { Id = voiceId });
         return bar;
     }
 }
 
-/// <summary>Adds a track at the end of the song, with whole-bar rests in every bar. Guitar and bass get a standard staff and a tab together; drum tracks are not added yet.</summary>
+/// <summary>Adds a track at the end of the song, with whole-bar rests in every bar. Guitar and bass get a standard staff and a tab together; a drum track gets a drum staff with the standard drum kit, on the drum channel.</summary>
 public sealed class AddTrackCommand(InstrumentFamily family, int program, string name) : IEditCommand
 {
     private Track? added;
@@ -158,7 +174,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
             problem = "Give the track a name.";
         }
 
-        var channels = TrackLayout.FreeChannels(score);
+        var channels = TrackLayout.ChannelsFor(score, family);
         if (problem.Length == 0 && channels is null)
         {
             problem = "All MIDI channels of this song are used: delete a track first.";

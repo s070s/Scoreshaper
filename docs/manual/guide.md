@@ -262,7 +262,7 @@ Nothing changes in a song file until you save.
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
-  Electric guitar, Bass, Piano, Strings or Flute), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
+  Electric guitar, Bass, Piano, Strings, Flute or Drums), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
   then press **Create**. A new song has no file yet: you choose its name and place when you save it.
 
 ### The screen

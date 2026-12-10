@@ -59,7 +59,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     /// <summary>The Instrument list: the short list of the New song dialog on top, then all 128 General MIDI sounds.</summary>
     public static readonly IReadOnlyList<string> InstrumentNames =
-        [.. NewSongChoices.Instruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
+        [.. NewSongChoices.PitchedInstruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
 
     private static readonly (string Name, Duration Length)[] Lengths =
         [("Whole", Duration.Whole), ("Half", Duration.Half), ("Quarter", Duration.Quarter), ("Eighth", Duration.Eighth),
@@ -353,7 +353,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult SetInstrument(string text)
     {
-        var choice = NewSongChoices.Instruments.FirstOrDefault(candidate => candidate.Name == text);
+        var choice = NewSongChoices.PitchedInstruments.FirstOrDefault(candidate => candidate.Name == text);
         int program = choice?.Program ?? MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(text);
         return program < 0 ? EditResult.Refused("Choose an instrument from the list.") : screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, program));
     }
@@ -459,8 +459,13 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private string InstrumentName()
     {
+        if (CurrentStaff.IsPercussion)
+        {
+            return "Drums";
+        }
+
         int program = (int)CurrentTrack.PlaybackInfo.Program;
-        string? shortName = NewSongChoices.Instruments.FirstOrDefault(choice => choice.Program == program)?.Name;
+        string? shortName = NewSongChoices.PitchedInstruments.FirstOrDefault(choice => choice.Program == program)?.Name;
         bool isGeneralMidi = program >= 0 && program < MidiFileReader.GeneralMidiInstruments.Count;
         return shortName ?? (isGeneralMidi ? MidiFileReader.GeneralMidiInstruments[program] : $"Sound {program}");
     }

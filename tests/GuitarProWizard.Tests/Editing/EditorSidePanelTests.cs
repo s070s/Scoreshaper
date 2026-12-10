@@ -98,7 +98,8 @@ public class EditorSidePanelTests
 
         Assert.Equal(128, general.Count);
         Assert.Equal(128, general.Distinct().Count());
-        Assert.Equal(NewSongChoices.Instruments.Select(choice => choice.Name), choices.Take(NewSongChoices.Instruments.Count));
+        Assert.Equal(NewSongChoices.PitchedInstruments.Select(choice => choice.Name), choices.Take(NewSongChoices.PitchedInstruments.Count));
+        Assert.DoesNotContain("Drums", choices);
         Assert.Empty(general.Except(choices));
         Assert.Equal(choices.Count, choices.Distinct().Count());
         Assert.True(panel.Set(PanelField.Instrument, "Overdriven Guitar").Success);

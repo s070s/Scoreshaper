@@ -58,9 +58,12 @@ public static class EditorSongs
             }
         }
 
-        // Guitar Pro's first track plays on the first two channels.
-        score.Tracks[0].PlaybackInfo.PrimaryChannel = 0;
-        score.Tracks[0].PlaybackInfo.SecondaryChannel = 1;
+        // Guitar Pro's first track plays on the first two channels (a drum track on the drum channel).
+        if (family != InstrumentFamily.Drums)
+        {
+            score.Tracks[0].PlaybackInfo.PrimaryChannel = 0;
+            score.Tracks[0].PlaybackInfo.SecondaryChannel = 1;
+        }
         return new EditorSongResult(new EditorSong(score, "", SongPlace.New, [], []), "");
     }
 
