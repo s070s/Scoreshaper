@@ -81,8 +81,18 @@ public sealed class SoundTimeline
             chunk++;
         }
 
-        return new SoundTimeline([.. events.OrderBy(item => item.Event.Milliseconds).ThenBy(item => item.Order).ThenBy(item => item.Sequence).Select(item => item.Event)]);
+        return new SoundTimeline(InPlayOrder(events));
     }
+
+    /// <summary>This song with more messages (the metronome's clicks), all in play order.</summary>
+    public SoundTimeline With(IEnumerable<SoundEvent> added)
+    {
+        long sequence = 0;
+        return new SoundTimeline(InPlayOrder([.. Events.Concat(added).Select(message => (message, OrderOf(message), sequence++))]));
+    }
+
+    private static List<SoundEvent> InPlayOrder(List<(SoundEvent Event, int Order, long Sequence)> events) =>
+        [.. events.OrderBy(item => item.Event.Milliseconds).ThenBy(item => item.Order).ThenBy(item => item.Sequence).Select(item => item.Event)];
 
     /// <summary>The index of the first message at or after the time (the count of messages when none is).</summary>
     public int IndexAt(double milliseconds)

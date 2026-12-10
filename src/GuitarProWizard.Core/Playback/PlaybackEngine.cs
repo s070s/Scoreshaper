@@ -7,6 +7,9 @@ public interface ISoundOutput
     void Send(int message);
 }
 
+/// <summary>Clicks played before the song starts (a bar of the metronome): their times count from the start of the count-in.</summary>
+public sealed record CountIn(IReadOnlyList<SoundEvent> Clicks, double LengthMilliseconds);
+
 /// <summary>A clock in milliseconds that only goes forward: a stopwatch in the app, a hand-moved one in the tests.</summary>
 public interface IPlaybackClock
 {
@@ -40,6 +43,13 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     private readonly object gate = new();
     private readonly int[,] sounding = new int[ChannelCount, KeyCount];
+    private readonly int[,] soundingChunk = new int[ChannelCount, KeyCount];
+    private HashSet<int> silentChunks = [];
+    private IReadOnlyList<SoundEvent> countInClicks = [];
+    private int countInNext;
+    private double countInStart;
+    private double floor;
+    private double? rangeEnd;
     private SoundTimeline? timeline;
     private int next;
     private double clockStart;
@@ -70,7 +80,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             {
                 if (IsPlaying)
                 {
-                    lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), 0, endAt);
+                    lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
                 }
 
                 return lastPosition;
@@ -78,17 +88,59 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
     }
 
-    /// <summary>Starts the song at <paramref name="from"/> and plays it to <paramref name="until"/> (the end of the song when null).</summary>
-    public void Play(SoundTimeline song, double from, double? until = null)
+    /// <summary>
+    /// Starts the song at <paramref name="from"/> and plays it to <paramref name="until"/> (the end of the song when null),
+    /// after the clicks of <paramref name="countIn"/> when there is one.
+    /// </summary>
+    public void Play(SoundTimeline song, double from, double? until = null, CountIn? countIn = null)
     {
         lock (gate)
         {
             SilenceAll();
             timeline = song;
-            endAt = Math.Min(until ?? song.LengthMilliseconds, song.LengthMilliseconds);
+            rangeEnd = until;
+            endAt = EndOf(song);
             isAtEnd = false;
             IsPlaying = true;
-            StartAt(Math.Clamp(from, 0, endAt), clock.Milliseconds + LeadMilliseconds);
+            double start = Math.Clamp(from, 0, endAt);
+            StartAt(start, clock.Milliseconds + LeadMilliseconds);
+            if (countIn is not null)
+            {
+                countInClicks = countIn.Clicks;
+                countInStart = start - countIn.LengthMilliseconds;
+                songStart = countInStart;
+            }
+        }
+    }
+
+    /// <summary>The song changed while playing (the metronome was switched): it goes on at the same time, with no chase.</summary>
+    public void ChangeTimeline(SoundTimeline song)
+    {
+        lock (gate)
+        {
+            double songTime = IsPlaying ? SongTimeAt(clock.Milliseconds) : 0;
+            timeline = song;
+            endAt = EndOf(song);
+            next = song.IndexAt(Math.Max(songTime, floor));
+        }
+    }
+
+    /// <summary>The MIDI tracks (chunks) that are silent: their notes are not played, and the ones sounding now end.</summary>
+    public void SetSilentChunks(IEnumerable<int> chunks)
+    {
+        lock (gate)
+        {
+            silentChunks = [.. chunks];
+            for (int channel = 0; channel < ChannelCount; channel++)
+            {
+                for (int key = 0; key < KeyCount; key++)
+                {
+                    if (silentChunks.Contains(soundingChunk[channel, key]))
+                    {
+                        EndNote(channel, key);
+                    }
+                }
+            }
         }
     }
 
@@ -99,11 +151,13 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         {
             if (IsPlaying)
             {
-                lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), 0, endAt);
+                lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
             }
 
             IsPlaying = false;
             SilenceAll();
+            // The channels go back to their plain settings, so a short preview after playing sounds as it should.
+            ResetControllers();
         }
     }
 
@@ -206,6 +260,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         return true;
     }
 
+    private double EndOf(SoundTimeline song) => Math.Min(rangeEnd ?? song.LengthMilliseconds, song.LengthMilliseconds);
+
     private double SongTimeAt(double clockMilliseconds) => songStart + ((clockMilliseconds - clockStart) * speed);
 
     private void StartAt(double from, double clockMilliseconds)
@@ -219,7 +275,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
 
         (songStart, clockStart) = (from, clockMilliseconds);
-        lastPosition = from;
+        (floor, lastPosition) = (from, from);
+        countInClicks = [];
+        countInNext = 0;
     }
 
     /// <summary>
@@ -228,31 +286,42 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     /// </summary>
     private void SendUpTo(double milliseconds, double lateBefore, bool includesLimit = true)
     {
+        for (; countInNext < countInClicks.Count && countInStart + countInClicks[countInNext].Milliseconds <= milliseconds; countInNext++)
+        {
+            Send(countInClicks[countInNext], countInStart + countInClicks[countInNext].Milliseconds < lateBefore);
+        }
+
         var events = timeline!.Events;
         for (; next < events.Count && (events[next].Milliseconds < milliseconds || (includesLimit && events[next].Milliseconds == milliseconds)); next++)
         {
-            var message = events[next];
-            if (message.IsNoteOn)
-            {
-                if (message.Milliseconds < lateBefore)
-                {
-                    continue;
-                }
-
-                sounding[message.Channel, message.Data1]++;
-            }
-            else if (message.IsNoteOff)
-            {
-                if (sounding[message.Channel, message.Data1] == 0)
-                {
-                    continue;
-                }
-
-                sounding[message.Channel, message.Data1]--;
-            }
-
-            output.Send(message.Packed);
+            Send(events[next], events[next].Milliseconds < lateBefore);
         }
+    }
+
+    /// <summary>Sends one message; a late note-on or one of a silent chunk is left out, and so is the note-off of a note that is not sounding.</summary>
+    private void Send(SoundEvent message, bool isLate)
+    {
+        if (message.IsNoteOn)
+        {
+            if (isLate || silentChunks.Contains(message.Chunk))
+            {
+                return;
+            }
+
+            sounding[message.Channel, message.Data1]++;
+            soundingChunk[message.Channel, message.Data1] = message.Chunk;
+        }
+        else if (message.IsNoteOff)
+        {
+            if (sounding[message.Channel, message.Data1] == 0)
+            {
+                return;
+            }
+
+            sounding[message.Channel, message.Data1]--;
+        }
+
+        output.Send(message.Packed);
     }
 
     /// <summary>Ends every note the engine started (a note struck twice gets two note-offs).</summary>
@@ -262,11 +331,16 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         {
             for (int key = 0; key < KeyCount; key++)
             {
-                for (; sounding[channel, key] > 0; sounding[channel, key]--)
-                {
-                    output.Send(SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed);
-                }
+                EndNote(channel, key);
             }
+        }
+    }
+
+    private void EndNote(int channel, int key)
+    {
+        for (; sounding[channel, key] > 0; sounding[channel, key]--)
+        {
+            output.Send(SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed);
         }
     }
 

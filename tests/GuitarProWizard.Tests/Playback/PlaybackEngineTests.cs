@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Playback;
 using Melanchall.DryWetMidi.Common;
 using Dry = Melanchall.DryWetMidi.Core;
@@ -115,6 +116,7 @@ public class PlaybackEngineTests
         engine.Stop();
 
         Assert.Contains("off 60", output.Sent);
+        Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
         Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 123", StringComparison.Ordinal)));
         Assert.False(engine.IsPlaying);
         Assert.Equal(75, engine.Position, 3);
@@ -205,6 +207,67 @@ public class PlaybackEngineTests
 
         Assert.True(finished);
         Assert.Equal(700, engine.Position, 3);
+    }
+
+    [Fact]
+    public void SilentChunks_LeaveTheirNotesOut_AndAMuteWhilePlayingEndsTheirSoundingNotes()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62, 64), 0);
+        PumpAt(engine, clock, 1025);
+        output.Take();
+
+        engine.SetSilentChunks([0]);
+        Assert.Equal(["off 60"], output.Take());
+        PumpAt(engine, clock, 1525);
+        Assert.Empty(output.Take());
+        engine.SetSilentChunks([]);
+        PumpAt(engine, clock, 2025);
+        Assert.Equal(["on 64"], output.Take());
+    }
+
+    [Fact]
+    public void ACountIn_ClicksABarFirst_ThenTheSongStartsWhereThePositionWaited()
+    {
+        var (engine, clock, output) = NewEngine();
+        var countIn = ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4));
+
+        engine.Play(Song(60, 62), 500, countIn: countIn);
+        output.Take();
+        PumpAt(engine, clock, 1025);
+        Assert.Equal(["on 76 ch9"], output.Take());
+        Assert.Equal(500, engine.Position, 3);
+        PumpAt(engine, clock, 1025 + 1500);
+        Assert.Equal(["off 76 ch9", "on 77 ch9"], output.Take());
+        PumpAt(engine, clock, 1025 + 2000);
+        Assert.Equal(["off 77 ch9", "on 62"], output.Take());
+    }
+
+    [Fact]
+    public void Clicks_FallOnEveryBeatOfTheTimeSignature_TheFirstHigher_AndTheMetronomeCanJoinWhilePlaying()
+    {
+        var clicks = ClickTrack.For([new PlayedBar(0, 3000, 6, 8), new PlayedBar(3000, 4000, 2, 4)]);
+        var (engine, clock, output) = NewEngine();
+
+        Assert.Equal([0, 500, 1000, 1500, 2000, 2500, 3000, 3500], clicks.Where(click => click.IsNoteOn).Select(click => click.Milliseconds));
+        Assert.Equal([76, 77, 77, 77, 77, 77, 76, 77], clicks.Where(click => click.IsNoteOn).Select(click => (int)click.Data1));
+        Assert.All(clicks, click => Assert.Equal((ClickTrack.ClickChunk, ClickTrack.DrumChannel), (click.Chunk, click.Channel)));
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1100);
+        output.Take();
+        engine.ChangeTimeline(Song(60, 62).With(clicks));
+        PumpAt(engine, clock, 1525);
+        Assert.Equal(["off 60", "on 62", "on 77 ch9"], output.Take());
+    }
+
+    [Fact]
+    public void EachTrackOfASong_PlaysFromItsOwnChunk_AfterTheTempoTrack()
+    {
+        var timeline = SoundTimeline.From(MidiWriter.ToBytes(TestSongs.FromAlphaTex(
+            "\\track \"A\" :4 1.6 1.6 1.6 1.6 | \\track \"B\" :1 r | \\track \"C\" :4 2.5 2.5 2.5 2.5 |")));
+
+        Assert.Equal([PlaybackMix.ChunkOf(0), PlaybackMix.ChunkOf(2)], timeline.Events.Where(message => message.IsNoteOn).Select(message => message.Chunk).Distinct().Order());
     }
 
     [Fact]
