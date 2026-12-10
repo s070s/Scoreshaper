@@ -17,6 +17,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 
     /// <summary>The pitches a pair list shows as rows (found in the selection when the dialog opened); none: it is typed.</summary>
     public IReadOnlyList<int> Found { get; init; } = [];
+
+    /// <summary>The drum sounds a pair list shows as rows with drum names (found on drum staves when the dialog opened).</summary>
+    public IReadOnlyList<int> FoundDrums { get; init; } = [];
 }
 
 /// <summary>
@@ -68,6 +71,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             ShowsChangeSet = OnShowsChangeSet,
             TrialChanged = TrialChanged,
             Found = tool.Found?.Invoke(screen) ?? [],
+            FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
         });
         if (chosen is null)
         {

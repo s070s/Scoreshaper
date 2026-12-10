@@ -33,6 +33,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The pitches the dialog lists as rows of a pair list (the pitches of the selected notes); null: the pair list is typed.</summary>
     public Func<EditorScreen, IReadOnlyList<int>>? Found { get; init; }
 
+    /// <summary>The drum sounds the dialog lists as rows of a pair list, by drum name (the drums of the selected notes).</summary>
+    public Func<EditorScreen, IReadOnlyList<int>>? FoundDrums { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

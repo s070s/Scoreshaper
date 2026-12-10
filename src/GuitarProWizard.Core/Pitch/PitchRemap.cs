@@ -161,6 +161,9 @@ public sealed partial class PitchRemap
         return true;
     }
 
+    /// <summary>The pitch an exact-pitch rule gives this pitch, or null when no exact rule names it.</summary>
+    public int? ExactTarget(int pitch) => byPitch.TryGetValue(pitch, out int target) ? target : null;
+
     /// <summary>The name of an interval of 1 to 12 semitones (M3).</summary>
     public static string IntervalName(int semitones) => IntervalNames[semitones];
 

@@ -27,11 +27,28 @@ public partial class ToolDialog
             pickers.Add((pitch, focus, read, write));
         }
 
+        foreach (int sound in request.FoundDrums.Where(sound => !request.Found.Contains(sound)))
+        {
+            string from = DrumKit.NameOf(sound);
+            var names = EuclidTool.DrumSounds.Select(entry => entry.Words).Append(from).Distinct().ToList();
+            var box = new ComboBox { ItemsSource = names, SelectedItem = from };
+            System.Windows.Automation.AutomationProperties.SetName(box, $"{from} becomes");
+            box.SelectionChanged += (sender, eventArgs) => OnChanged();
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            var label = new TextBlock { Text = $"{from} becomes", MinWidth = 90, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(label, Dock.Left);
+            row.Children.Add(label);
+            row.Children.Add(box);
+            panel.Children.Add(row);
+            pickers.Add((sound, box, () => NoteNames.ToName(SoundOf(box.SelectedItem as string, sound)), text => box.SelectedItem = NoteNames.TryParse(text, out int to) ? DrumKit.NameOf(to) : from));
+        }
+
         panel.Children.Add(keptText);
+        var found = pickers.Select(picker => picker.From).ToList();
 
         void Write(string rules)
         {
-            var (rows, keptRules) = RemapRows.Read(rules, request.Found);
+            var (rows, keptRules) = RemapRows.Read(rules, found);
             kept = keptRules;
             keptText.Text = kept.Length == 0 ? "" : $"Other rules, kept: {kept}";
             foreach (var (picker, row) in pickers.Zip(rows))
@@ -45,4 +62,8 @@ public partial class ToolDialog
         Write(text);
         return (panel, pickers[0].Focus, Read, Write);
     }
+
+    /// <summary>The sound number of a drum name of the list; the sound itself when the name is not in the common kit.</summary>
+    private static int SoundOf(string? name, int sound) =>
+        EuclidTool.DrumSounds.Where(entry => entry.Words == name).Select(entry => entry.Sound).DefaultIfEmpty(sound).First();
 }

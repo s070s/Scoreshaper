@@ -25,6 +25,24 @@ public sealed class PitchRemapToolTests : IDisposable
     private static ToolValues Values(string rules) => ToolValues.Defaults(Tool().Fields).With("rules", rules);
 
     [Fact]
+    public void DrumNotesOnly_TheToolChangesTheirDrums_ByTheExactRules_AndUndoPutsThemBack()
+    {
+        var screen = Open("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
+        SelectBar(screen, 0);
+        int[] Sounds() => [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(GuitarProWizard.Core.Music.MusicReader.SoundingPitch)];
+
+        Assert.Equal([36, 38, 42], RemapDrumsCommand.FoundSounds(screen.Score, screen.Selection.Items));
+        Assert.Empty(RemapRows.FoundPitches(screen.Score, screen.Selection.Items));
+        Assert.True(Tool().Run(screen, Values("D2>C2, F#2>D2, D>G")).Success);
+
+        Assert.Equal([36, 38, 36, 38], Sounds());
+        screen.Undo();
+        Assert.Equal([36, 42, 38, 42], Sounds());
+        Assert.Equal("No selected drum hit changes with this table.", Tool().Run(screen, Values("D>G")).Message);
+        Assert.StartsWith("Skipped 1 drum hit: bar 1 (Snare). The track's kit has no such drum", Tool().Run(screen, Values("D2>C#1")).Message);
+    }
+
+    [Fact]
     public void Rows_OnePerPitchFound_ShowWhatTheTableGivesThem_AndKeepTheRulesNoRowShows()
     {
         var (rows, kept) = RemapRows.Read("D>G, D2>A2, M3>P4, B5>C6", [38, 40, 50]);

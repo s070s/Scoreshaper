@@ -74,7 +74,10 @@ public static class PitchRemapTool
             }
         }
 
-        return screen.Apply(new RemapPitchesCommand(screen.Selection.Items, table));
+        // Only drum notes selected: their drum sounds change; with pitched notes too, the pitched notes change and the drums are skipped.
+        bool isOnlyDrums = RemapRows.FoundPitches(screen.Score, screen.Selection.Items).Count == 0
+            && RemapDrumsCommand.FoundSounds(screen.Score, screen.Selection.Items).Count > 0;
+        return screen.Apply(isOnlyDrums ? new RemapDrumsCommand(screen.Selection.Items, table) : new RemapPitchesCommand(screen.Selection.Items, table));
     }
 
     /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs), and the saved tables.</summary>

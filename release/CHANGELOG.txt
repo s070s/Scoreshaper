@@ -2,7 +2,7 @@ SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
 - Changed: Remap Pitches lists each note found in the selection ("D2 becomes ...") with a note and an octave to pick;
-  tables saved in 2.1 still load.
+  tables saved in 2.1 still load. On drum notes it changes their drums ("Snare becomes Kick").
 - Changed: saved remap tables, bend presets, tunings, keyswitch maps and generator patterns have Load, Save, Rename and
   Delete buttons in the tool dialog; remap tables and bend presets can now be deleted.
 - Added: a tool dialog shows its change in the music while it is open; Cancel puts the music back. Numbers have - and +
