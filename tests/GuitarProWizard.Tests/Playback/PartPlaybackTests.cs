@@ -8,15 +8,11 @@ namespace GuitarProWizard.Tests.Playback;
 
 public sealed class PartPlaybackTests : IDisposable
 {
-    private const string MidiHeader = "MThd";
-
     private readonly TempFolder temp = new("play");
 
     public void Dispose() => temp.Dispose();
 
     private string root => temp.Path;
-
-    private string TempRoot => Path.Combine(root, "play-temp");
 
     private string Touch(string name, byte[]? bytes = null)
     {
@@ -89,102 +85,36 @@ public sealed class PartPlaybackTests : IDisposable
     }
 
     [Fact]
-    public void TryPrepare_MidiFile_IsPlayedFromATempCopy_SoTheOutputCanBeOverwritten()
-    {
-        string midi = Touch("Song.mid");
-        string before = Fingerprint(Path.Combine(root, "out"));
-
-        bool ok = PartPlayback.TryPrepare([midi], out var playable, out string problem, TempRoot);
-
-        Assert.True(ok);
-        Assert.Equal("", problem);
-        Assert.StartsWith(TempRoot, playable!.Path);
-        Assert.Equal(File.ReadAllBytes(midi), File.ReadAllBytes(playable.Path));
-        playable.Dispose();
-        Assert.Equal(before, Fingerprint(Path.Combine(root, "out")));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(TempRoot));
-    }
-
-    [Fact]
-    public void TryPrepare_GuitarProOnly_MakesATempMidi_ThatDisposeRemoves()
-    {
-        string guitarPro = GuitarProFile("Song - 01.gp");
-        string before = Fingerprint(Path.Combine(root, "out"));
-
-        bool ok = PartPlayback.TryPrepare([guitarPro], out var playable, out string problem, TempRoot);
-
-        Assert.True(ok, problem);
-        Assert.StartsWith(TempRoot, playable!.Path);
-        Assert.Equal(".mid", Path.GetExtension(playable.Path));
-        Assert.Equal(MidiHeader, System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(playable.Path), 0, 4));
-        playable.Dispose();
-        Assert.False(File.Exists(playable.Path));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(TempRoot));
-        Assert.Equal(before, Fingerprint(Path.Combine(root, "out")));
-    }
-
-    [Fact]
-    public void TryPrepare_RemovesTempFoldersLeftByAnEarlierCrash_ButNotRecentOnes()
-    {
-        string old = Path.Combine(TempRoot, "old");
-        string recent = Path.Combine(TempRoot, "recent");
-        Directory.CreateDirectory(old);
-        Directory.CreateDirectory(recent);
-        File.WriteAllBytes(Path.Combine(old, "left.mid"), [1]);
-        Directory.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-2));
-
-        PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out string problem, TempRoot);
-
-        Assert.NotNull(playable);
-        Assert.Equal("", problem);
-        Assert.False(Directory.Exists(old));
-        Assert.True(Directory.Exists(recent));
-        playable.Dispose();
-    }
-
-    [Fact]
-    public void TryPrepare_DisposingTwice_IsHarmless()
-    {
-        PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out _, TempRoot);
-
-        playable!.Dispose();
-        playable.Dispose();
-
-        Assert.False(File.Exists(playable.Path));
-    }
-
-    [Fact]
     public void TryPrepare_ADeletedFile_GivesAPlainMessage()
     {
         string midi = Touch("Song.mid");
         File.Delete(midi);
 
-        bool ok = PartPlayback.TryPrepare([midi], out var playable, out string problem, TempRoot);
+        bool ok = PracticePlayback.TryPrepare([midi], new PracticeRequest(), out var result, out string problem);
 
         Assert.False(ok);
-        Assert.Null(playable);
+        Assert.Null(result);
         Assert.Contains("not there any more", problem);
     }
 
     [Fact]
     public void TryPrepare_AFileWithoutMusic_GivesAPlainMessage()
     {
-        bool ok = PartPlayback.TryPrepare([Touch("Song.pdf")], out var playable, out string problem, TempRoot);
+        bool ok = PracticePlayback.TryPrepare([Touch("Song.pdf")], new PracticeRequest(), out var result, out string problem);
 
         Assert.False(ok);
-        Assert.Null(playable);
+        Assert.Null(result);
         Assert.Contains("no MIDI or Guitar Pro file", problem);
     }
 
     [Fact]
-    public void TryPrepare_ADamagedGuitarProFile_GivesAPlainMessageAndLeavesNothingBehind()
+    public void TryPrepare_ADamagedGuitarProFile_GivesAPlainMessage()
     {
-        bool ok = PartPlayback.TryPrepare([Touch("Song.gp", [9, 9, 9, 9])], out var playable, out string problem, TempRoot);
+        bool ok = PracticePlayback.TryPrepare([Touch("Song.gp", [9, 9, 9, 9])], new PracticeRequest(), out var result, out string problem);
 
         Assert.False(ok);
-        Assert.Null(playable);
-        Assert.Contains("cannot be played", problem);
-        Assert.False(Directory.Exists(TempRoot) && Directory.EnumerateFileSystemEntries(TempRoot).Any());
+        Assert.Null(result);
+        Assert.StartsWith("This part cannot be practised: ", problem);
     }
 
     [Fact]
@@ -199,15 +129,12 @@ public sealed class PartPlaybackTests : IDisposable
         Assert.Equal("", problem);
         Assert.NotEmpty(song!.Parts.SelectMany(part => part.Notes));
         Assert.Equal(before, Fingerprint(Path.Combine(root, "out")));
-        Assert.False(Directory.Exists(TempRoot));
     }
 
     [Fact]
     public void TryReadSong_MidiFile_ReadsItsNotes()
     {
-        PartPlayback.TryPrepare([GuitarProFile("Song.gp")], out var playable, out _, TempRoot);
-        string midi = Touch("Song.mid", File.ReadAllBytes(playable!.Path));
-        playable.Dispose();
+        string midi = Touch("Song.mid", MidiWriter.ToBytes(TestSongs.FromBarFrets(0, 2, 3, 5)));
 
         bool ok = PartPlayback.TryReadSong([midi], out var song, out string problem);
 
@@ -271,13 +198,12 @@ public sealed class PartPlaybackTests : IDisposable
         foreach (var part in parts)
         {
             Assert.Equal("", PartPlayback.WhyNotPlayable(part.Status, part.Outputs));
-            Assert.True(PartPlayback.TryPrepare(part.Outputs, out var playable, out string problem, TempRoot), problem);
-            Assert.DoesNotContain("(70%)", playable!.Path);
-            playable.Dispose();
+            Assert.True(PracticePlayback.TryPrepare(part.Outputs, new PracticeRequest(), out var made, out string problem), problem);
+            Assert.NotEmpty(made!.Midi);
+            Assert.DoesNotContain("(70%)", PartPlayback.ChooseFile(part.Outputs));
         }
 
         Assert.Equal(before, Fingerprint(output));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(TempRoot));
         Assert.Empty(Directory.GetFiles(output, "*.mid", SearchOption.AllDirectories));
     }
 }

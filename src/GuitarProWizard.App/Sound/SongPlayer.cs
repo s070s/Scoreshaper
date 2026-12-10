@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows.Threading;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -6,7 +5,7 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.App.Sound;
 
 /// <summary>
-/// Plays one MIDI file at a time through the app's playback engine: the notes go straight to Windows' MIDI output, so the
+/// Plays one song at a time through the app's playback engine: the notes go straight to Windows' MIDI output, so the
 /// sound starts at once and the last notes ring out. When another player of the app starts, this one stops and says it
 /// finished. Must be used on the window's thread; <see cref="Finished"/> is raised there too.
 /// </summary>
@@ -14,11 +13,8 @@ public sealed class SongPlayer : IDisposable
 {
     private const string UnreadableSentence = "This sound could not be read. Make the part again and press Play.";
 
-    /// <summary>What <see cref="current"/> holds for a sound made in memory: nothing to delete.</summary>
-    private static readonly PlayableMidi NoFile = new("");
-
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
-    private PlayableMidi? current;
+    private bool hasSound;
     private bool isOwner;
     private bool loopsItself;
     private bool isLogged = true;
@@ -47,32 +43,30 @@ public sealed class SongPlayer : IDisposable
         }
     }
 
-    /// <summary>True from Play until Stop: a file is loaded (the position means something only then).</summary>
-    public bool HasSound => current != null;
+    /// <summary>True from Play until Stop: a song is loaded (the position means something only then).</summary>
+    public bool HasSound => hasSound;
 
     /// <summary>Where the sound is now (what is heard, the output's delay taken into account).</summary>
     public TimeSpan Position => isOwner ? TimeSpan.FromMilliseconds(SoundDevice.Engine.Position) : TimeSpan.Zero;
 
     /// <summary>
-    /// Starts the file at <paramref name="start"/>. With both loop ends the engine plays the loop itself; with only its
-    /// start, <see cref="GoBackToLoopStart"/> goes back. The player owns the file until Stop.
+    /// Starts the MIDI bytes at <paramref name="start"/>. With both loop ends the engine plays the loop itself; with only its
+    /// start, <see cref="GoBackToLoopStart"/> goes back.
     /// </summary>
-    public void Play(PlayableMidi midi, TimeSpan start, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
+    public void Play(byte[] midi, TimeSpan start, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100)
     {
         Stop();
-        if (ReadTimeline(midi.Path) is not { } timeline)
+        if (ReadTimeline(midi) is not { } timeline)
         {
-            midi.Dispose();
             Report(UnreadableSentence);
             return;
         }
 
         Play(timeline, start, [], loopStart, loopEnd, speedPercent);
-        current = midi;
     }
 
     /// <summary>
-    /// Starts a sound made in memory (the Editor's song, a typed note): no file. <paramref name="silentChunks"/> are the MIDI
+    /// Starts a sound made in memory (the Editor's song, a typed note). <paramref name="silentChunks"/> are the MIDI
     /// tracks that stay silent; <see cref="SetSilentChunks"/> changes them while playing.
     /// </summary>
     public void Play(
@@ -80,7 +74,7 @@ public sealed class SongPlayer : IDisposable
         TimeSpan? until = null, CountIn? countIn = null)
     {
         Stop();
-        current = NoFile;
+        hasSound = true;
         this.loopStart = loopStart;
         loopsItself = loopStart is not null && loopEnd is not null;
         if (!SoundDevice.IsAvailable)
@@ -155,7 +149,7 @@ public sealed class SongPlayer : IDisposable
         }
 
         isOwner = false;
-        DisposeFile();
+        hasSound = false;
     }
 
     public void Dispose()
@@ -164,15 +158,15 @@ public sealed class SongPlayer : IDisposable
         SoundDevice.Engine.Finished -= OnEngineFinished;
     }
 
-    private static SoundTimeline? ReadTimeline(string path)
+    private static SoundTimeline? ReadTimeline(byte[] midi)
     {
         try
         {
-            return SoundTimeline.From(File.ReadAllBytes(path));
+            return SoundTimeline.From(midi);
         }
         catch (Exception)
         {
-            // A missing or broken file (any reader failure) means this sound cannot be played; the player says so, never a crash.
+            // Broken MIDI (any reader failure) means this sound cannot be played; the player says so, never a crash.
             return null;
         }
     }
@@ -181,29 +175,19 @@ public sealed class SongPlayer : IDisposable
     private void OnTakenAway()
     {
         isOwner = false;
-        DisposeFile();
+        hasSound = false;
         Report("");
     }
 
     /// <summary>Raised on the sound thread: handled on the window's thread, only by the player whose song it was.</summary>
     private void OnEngineFinished() => dispatcher.BeginInvoke(() =>
     {
-        if (isOwner && current != null && !SoundDevice.Engine.IsPlaying)
+        if (isOwner && hasSound && !SoundDevice.Engine.IsPlaying)
         {
             WriteSoundLog();
             Finished?.Invoke("");
         }
     });
-
-    private void DisposeFile()
-    {
-        if (!ReferenceEquals(current, NoFile))
-        {
-            current?.Dispose();
-        }
-
-        current = null;
-    }
 
     /// <summary>One line in the sound log per play, written once when it ends.</summary>
     private void WriteSoundLog()

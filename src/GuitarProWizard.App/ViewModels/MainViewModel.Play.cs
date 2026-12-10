@@ -193,16 +193,15 @@ public sealed partial class MainViewModel
         PlayingRow = row;
         IReadOnlyList<string> outputs = row.OutputPaths;
         PracticeRequest practice = CurrentPracticeRequest();
-        var (prepared, midi, result, problem) = await Task.Run(() =>
+        var (prepared, result, problem) = await Task.Run(() =>
         {
-            bool ok = PracticePlayback.TryPrepare(outputs, practice, out PlayableMidi? playable, out PracticeResult? made, out string reason);
-            return (ok, playable, made, reason);
+            bool ok = PracticePlayback.TryPrepare(outputs, practice, out PracticeResult? made, out string reason);
+            return (ok, made, reason);
         });
 
         if (request != playRequest)
         {
             // The musician stopped or chose another part meanwhile.
-            midi?.Dispose();
             return;
         }
 
@@ -216,7 +215,7 @@ public sealed partial class MainViewModel
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
         activeTimeMap = new PracticeTimeMap(practice.SpeedPercent, result!.CountInLength);
         activeLoop = result.Loop;
-        player.Play(midi!, PracticeStart(result, startSeconds), result.Loop?.Start, result.Loop?.End);
+        player.Play(result.Midi, PracticeStart(result, startSeconds), result.Loop?.Start, result.Loop?.End);
         MarkStarted(GetStartedStep.PlayPart);
     }
 

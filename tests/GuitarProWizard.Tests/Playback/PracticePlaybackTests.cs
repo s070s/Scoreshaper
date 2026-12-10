@@ -18,8 +18,6 @@ public sealed class PracticePlaybackTests : IDisposable
 
     public void Dispose() => temp.Dispose();
 
-    private string TempRoot => Path.Combine(temp.Path, "play-temp");
-
     private static string Bars(int barCount, int beatsPerBar, string length) =>
         string.Join(" | ", Enumerable.Range(0, barCount).Select(_ => $":{length} " + string.Join(" ", Enumerable.Range(0, beatsPerBar).Select(fret => $"{fret}.6"))));
 
@@ -219,17 +217,15 @@ public sealed class PracticePlaybackTests : IDisposable
     }
 
     [Fact]
-    public void TryPrepare_WritesATemporaryMidiThatDisposeDeletes()
+    public void TryPrepare_MakesThePracticeMidiInMemory_AndWritesNothing()
     {
         string midiPath = Path.Combine(temp.Path, "Song.mid");
         File.WriteAllBytes(midiPath, FourFourSong());
 
-        Assert.True(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(85, true, 2, 3), out var playable, out var result, out string problem, TempRoot), problem);
+        Assert.True(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(85, true, 2, 3), out var result, out string problem), problem);
 
-        Assert.Equal(result!.Midi, File.ReadAllBytes(playable!.Path));
-        string folder = Path.GetDirectoryName(playable.Path)!;
-        playable.Dispose();
-        Assert.False(Directory.Exists(folder));
+        Assert.NotEmpty(result!.Midi);
+        Assert.Equal(midiPath, Assert.Single(Directory.GetFileSystemEntries(temp.Path)));
     }
 
     [Fact]
@@ -239,12 +235,9 @@ public sealed class PracticePlaybackTests : IDisposable
         File.WriteAllBytes(guitarProPath, TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 \\track \"Guitar\" {Bars(2, 4, "4")} |")));
         var plain = MidiFileReader.Read(MidiWriter.ToBytes(ScoreReader.LoadFile(guitarProPath)));
 
-        Assert.True(PracticePlayback.TryPrepare([guitarProPath], new PracticeRequest(70, true), out var playable, out var result, out string problem, TempRoot), problem);
+        Assert.True(PracticePlayback.TryPrepare([guitarProPath], new PracticeRequest(70, true), out var result, out string problem), problem);
 
-        using (playable)
-        {
-            Assert.Equal(PitchesPerMelodicPart(plain), PitchesPerMelodicPart(MidiFileReader.Read(File.ReadAllBytes(playable!.Path))));
-        }
+        Assert.Equal(PitchesPerMelodicPart(plain), PitchesPerMelodicPart(MidiFileReader.Read(result!.Midi)));
     }
 
     [Fact]
@@ -253,11 +246,9 @@ public sealed class PracticePlaybackTests : IDisposable
         string midiPath = Path.Combine(temp.Path, "Song.mid");
         File.WriteAllBytes(midiPath, FourFourSong());
 
-        Assert.False(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(60), out var playable, out var result, out string problem, TempRoot));
+        Assert.False(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(60), out var result, out string problem));
 
-        Assert.Null(playable);
         Assert.Null(result);
         Assert.NotEqual("", problem);
-        Assert.False(Directory.Exists(TempRoot));
     }
 }

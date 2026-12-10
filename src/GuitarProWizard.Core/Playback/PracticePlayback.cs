@@ -59,14 +59,9 @@ public static class PracticePlayback
         }
     }
 
-    /// <summary>
-    /// Makes the practice MIDI of the file Play would play and writes it to a temporary file for the player (which
-    /// deletes it when it stops). Nothing is written when the request is refused.
-    /// </summary>
-    public static bool TryPrepare(
-        IReadOnlyList<string> outputs, PracticeRequest request, out PlayableMidi? playable, out PracticeResult? result, out string problem, string? tempRoot = null)
+    /// <summary>Makes the practice MIDI of the file Play would play, in memory (<see cref="PracticeResult.Midi"/>); nothing is written anywhere.</summary>
+    public static bool TryPrepare(IReadOnlyList<string> outputs, PracticeRequest request, out PracticeResult? result, out string problem)
     {
-        playable = null;
         result = null;
         if (!PartPlayback.TryChoose(outputs, out string? chosen, out problem))
         {
@@ -84,14 +79,7 @@ public static class PracticePlayback
             return false;
         }
 
-        if (!TryMake(source, request, out result, out problem))
-        {
-            return false;
-        }
-
-        string root = tempRoot ?? Path.Combine(Path.GetTempPath(), PartPlayback.TempFolderName);
-        string fileName = Path.GetFileNameWithoutExtension(chosen!) + Export.MidiWriter.Extension;
-        return TryWrite(result!.Midi, root, fileName, out playable, out problem);
+        return TryMake(source, request, out result, out problem);
     }
 
     private static string CheckSpeedAndBars(PracticeRequest request)
@@ -232,28 +220,6 @@ public static class PracticePlayback
             long start = beat * beatTicks;
             manager.Objects.Add(new TimedEvent(new NoteOnEvent(key, velocity) { Channel = channel }, start));
             manager.Objects.Add(new TimedEvent(new NoteOffEvent(key, (SevenBitNumber)0) { Channel = channel }, start + clickLength));
-        }
-    }
-
-    private static bool TryWrite(byte[] midi, string tempRoot, string fileName, out PlayableMidi? playable, out string problem)
-    {
-        playable = null;
-        problem = "";
-        string folder = Path.Combine(tempRoot, Guid.NewGuid().ToString("N"));
-        PartPlayback.DeleteStaleFolders(tempRoot);
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, fileName);
-            File.WriteAllBytes(path, midi);
-            playable = new PlayableMidi(path, folder);
-            return true;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            new PlayableMidi("", folder).Dispose();
-            problem = $"This part cannot be practised: {error.Message}";
-            return false;
         }
     }
 }
