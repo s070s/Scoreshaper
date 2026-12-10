@@ -35,7 +35,7 @@ START
    - "Practice loops of 2 beats": very short loops.
    - "Whole songs as MIDI files": converts every song to MIDI.
    - "MIDI backing track without guitars": a play-along track.
-   - "Songs moved to C/Am", "Songs retuned to Drop D": pitch changes (All settings, Pitch).
+   - "Songs moved to C Major", "Songs retuned to Drop D": pitch changes (All settings, Pitch).
    - "Practice loops of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
    - "Catalog of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
    - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;
@@ -86,6 +86,17 @@ the song file until you save.
   The Select switch (New, Add, Subtract; F7) decides how selecting joins the old selection.
 - Some tools write exact MIDI values (velocity, timing, sound length, bends, keyswitches). A MIDI file keeps them; a Guitar
   Pro save rounds them and warns once.
+- New in 2.2: a longer note takes the rests after it and pushes the music after it later, tied over the bar line,
+  so a bar is never "full". Delete on a rest pulls the bar together; S splits a note, J joins notes. Click one note of a
+  chord to change only that note; "Pitch" and "Octave" under "This note" move it.
+- The music is a sheet the size of a Guitar Pro page; zoom from 30 to 200 % (Ctrl+Plus, Ctrl+Minus) or "Fit width". In
+  the dark theme the sheet is dark too.
+- The track strip under the music lists every track with Show and the Mute and Solo buttons; "+" adds a track (Ctrl+Shift+Insert),
+  drums included. Keys are a root and Major or Minor; 42 scales and your own scales ("My scales").
+- Ctrl+Q finds a tool by its name. Tool dialogs use drop-downs and buttons instead of typed codes, show the change in the
+  music while open (Cancel puts it back) and keep saved lists with Load, Save, Rename and Delete.
+- Ctrl+Space plays the selection; F4 loops, F12 is the metronome, F11 the count-in, Ctrl+Shift+Minus and Plus change the
+  speed in steps of 10 %. "Keyboard shortcuts" in the View menu lists every key.
 - Space plays from the cursor and pauses; Shift+Space stops.
 - Ctrl+S saves as Guitar Pro (.gp) or MIDI (.mid); a MIDI file always has its repeats written out. When the file is
   already there, ScoreShaper asks first and the old version goes to the Recycle Bin. "Rename..." (F2) and "Delete..."
@@ -122,7 +133,7 @@ GOOD TO KNOW
 - Settings and your own presets are kept in %AppData%\ScoreShaper\.
 - A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
   run carries on.
-- Keys are found from the notes played and shown major first (C/Am). When several keys fit equally
+- Keys are found from the notes played and shown as a root and major or minor (C Major). When several keys fit equally
   well, the song waits for you: press "Choose keys" in the notice above the results, pick its key and press "Move chosen songs".
 - If the drive of the save folder is nearly full, Process says so before it starts.
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change

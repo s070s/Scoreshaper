@@ -111,7 +111,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - Changes tracks: keep only guitars, remove drums for a backing track, merge or split tracks,
 >   rename and reorder.
 > - Writes out repeats and alternate endings as plain bars.
-> - Transposes, or moves every song to one key (C/Am, G/Em …) – the key is found from the notes played.
+> - Transposes, or moves every song to one key (C Major, G Major …) – the key is found from the notes played.
 >   Retunes guitars and basses (Drop D, Eb standard, your own tuning) while every note keeps its pitch.
 > - Practice speeds: each part at 70 %, 85 %, 100 % … plus a speed-up file that gets faster each round.
 > - Library tools: finds exact copies and songs with the same music, writes a sortable catalog
@@ -593,7 +593,7 @@ The preset names are the 1.2.4 names; if a name changes, change it in the descri
 
 | Name | Title | 3-line description | Tags |
 |---|---|---|---|
-| `howto-transpose` | How to transpose a Guitar Pro file (or a whole folder) | Wrong key for your voice or your band? ScoreShaper moves one song or a whole folder to C/Am, or up and down by any number of semitones.<br>Pick your folder, pick the preset "Songs moved to C/Am", press Process.<br>Every note is checked after the move, and your original files are never changed. | transpose guitar pro, guitar pro transpose, change key guitar tab, transpose tab, guitar pro, guitar tabs, batch transpose |
+| `howto-transpose` | How to transpose a Guitar Pro file (or a whole folder) | Wrong key for your voice or your band? ScoreShaper moves one song or a whole folder to C Major, or up and down by any number of semitones.<br>Pick your folder, pick the preset "Songs moved to C Major", press Process.<br>Every note is checked after the move, and your original files are never changed. | transpose guitar pro, guitar pro transpose, change key guitar tab, transpose tab, guitar pro, guitar tabs, batch transpose |
 | `howto-midi-to-tab` | Convert MIDI to guitar tab (a whole folder at once) | You have MIDI files and want guitar tabs: ScoreShaper turns every MIDI file in a folder into a Guitar Pro file with notes and tab.<br>Pick your folder, pick the preset "Whole songs as Guitar Pro files", press Process.<br>Strings and frets are chosen for you, and your MIDI files are never changed. | midi to guitar tab, midi to guitar pro, convert midi to tab, midi to tablature, guitar pro, guitar tabs |
 | `howto-retune` | Change the tuning of a Guitar Pro tab without changing the notes | Your tab is in E standard but you play in Drop D: ScoreShaper rewrites the frets so every note keeps its pitch.<br>Pick your folder, pick the preset "Songs retuned to Drop D", press Process; Eb standard, Drop C and your own tuning work the same way.<br>A note that cannot be played in the new tuning stops that song instead of being changed. | change tuning guitar pro, retune guitar pro, drop d tab, guitar pro tuning, eb standard, drop c, guitar tabs |
 | `howto-slow-down` | Slow down a Guitar Pro tab for practice (70, 85 and 100% speed) | Learn a hard riff slowly: ScoreShaper cuts every song into 4-bar loops and saves each at 70, 85 and 100 % speed, plus one file that plays the loop at all three speeds.<br>Pick your folder, pick the preset "Practice loops of 4 bars at 70, 85 and 100 percent speed", press Process.<br>Open the files in Guitar Pro or any MIDI player and practise slow to fast. | slow down guitar pro, slow down tab, guitar practice, practice loops, speed trainer, learn riffs, guitar pro |
@@ -604,7 +604,7 @@ sentences, about 15 seconds; every video also works without it, the captions say
 
 | Name | Thumbnail words | Voice-over text (optional) |
 |---|---|---|
-| `howto-transpose` | Whole folder: C/Am | Your tabs are in the wrong key? Pick the folder, pick "Songs moved to C/Am" and press Process: every song is moved and every note is checked. |
+| `howto-transpose` | Whole folder: C Major | Your tabs are in the wrong key? Pick the folder, pick "Songs moved to C Major" and press Process: every song is moved and every note is checked. |
 | `howto-midi-to-tab` | MIDI → guitar tab | Got MIDI files and want tabs? Pick the folder, pick "Whole songs as Guitar Pro files" and press Process: you get a Guitar Pro tab for every song. |
 | `howto-retune` | E standard → Drop D | Playing in Drop D but the tab is in E standard? Pick the folder, pick "Songs retuned to Drop D" and press Process: the frets change, the notes stay the same. |
 | `howto-slow-down` | Practice at 70% speed | Want to learn a fast riff? Pick the folder, pick the 70, 85 and 100 percent preset and press Process: every loop comes at three speeds, slow to fast. |
