@@ -401,10 +401,11 @@ public class PitchCommandTests
     }
 
     [Fact]
-    public void Remap_TiedNotesWhosePitchChangesAreSkipped()
+    public void Remap_ATieWithBothNotesSelectedChangesAsOne_AndHalfATieIsSkippedWithItsFix()
     {
-        // G2 held over two beats to A2 in D major: the tie must not break, so both beats stay.
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "Skipped 2 beats with a tied note: bar 1 beat 1, bar 1 beat 2. Select both notes of the tie, or untie them first (L).");
+        // G2 held over two beats becomes A2 in D major: both notes of the tie move together, on the same string.
+        AssertProven(Song("3.6 -.6 0.6 0.6 |"), () => Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "5.6 -.6 0.6 0.6 |");
+        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "Skipped 1 beat with a tied note: bar 1 beat 1. Select both notes of the tie, or untie them first (L).");
     }
 
     [Fact]

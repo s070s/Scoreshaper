@@ -8,9 +8,11 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// What the commands that give the selected notes new pitches (a scale remap, a pitch remap) share. Every new pitch is worked out from
 /// the original pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at
-/// the same time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. A beat where a changed
-/// note has no playable string or fret, or is tied, a harmonic or on a track without strings, is skipped whole (nothing of it is written)
-/// and named in the result's message; the other beats are changed. Nothing is written when every beat is skipped.
+/// the same time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. Tied notes change only
+/// together: every note of the tie selected, all getting the same pitch on the string they are on. A beat where a changed note has no
+/// playable string or fret, is half of a tie, a harmonic or on a track without strings, is skipped whole (nothing of it is written,
+/// nor of the other beats of its ties) and named with the fix in the result's message; the other beats are changed. Nothing is written
+/// when every beat is skipped.
 /// </summary>
 public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
@@ -41,15 +43,25 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         Prepare(notesByBeat);
+        var pitchesByBeat = notesByBeat.ToDictionary(entry => entry.Key, entry => NewPitches(entry.Key, entry.Value));
+        var newPitches = new Dictionary<Note, int>();
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            for (int index = 0; index < notes.Count; index++)
+            {
+                newPitches[notes[index]] = pitchesByBeat[beat][index];
+            }
+        }
+
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
         var skipped = new List<Beat>();
         var overflow = new SecondVoiceWrite();
         foreach (var (beat, notes) in notesByBeat)
         {
-            var pitches = NewPitches(beat, notes);
+            var pitches = pitchesByBeat[beat];
             var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
             var moves = new List<NoteMove>();
-            if (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow))
+            if (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches))
             {
                 skipped.Add(beat);
             }
@@ -58,6 +70,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
                 plan.Add((beat, moves));
             }
         }
+
+        SkipWholeTies(plan, skipped, notesByBeat);
 
         if (plan.Count == 0)
         {
@@ -94,12 +108,18 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The new pitch of each of these selected notes of the beat (same order), from the original pitches.</summary>
     protected abstract IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes);
 
-    private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow)
+    private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches)
     {
-        bool isPlayable = changing.All(entry => entry.Pitch >= MusicLimits.LowestMidiNumber && entry.Pitch <= MusicLimits.HighestMidiNumber && MovePlanner.CheckMovable(entry.Note).Length == 0);
+        bool isPlayable = changing.All(entry => entry.Pitch >= MusicLimits.LowestMidiNumber && entry.Pitch <= MusicLimits.HighestMidiNumber && IsMovable(entry.Note, entry.Pitch, newPitches));
         if (!isPlayable)
         {
             return false;
+        }
+
+        if (changing.Any(entry => !ChordWriting.IsRemovable(entry.Note)))
+        {
+            // A tied note keeps its string, so every note of the tie gets the same fret; the beat cannot send notes to voice 2.
+            return MovePlanner.PlanBeat(beat, changing, moves).Length == 0;
         }
 
         if (MovePlanner.PlanBeat(beat, changing, moves).Length == 0)
@@ -118,6 +138,44 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether the note can get the new pitch: a plain note on strings; a tied note only when every note of its tie is selected and gets the
+    /// same pitch, which its own string can play.
+    /// </summary>
+    private static bool IsMovable(Note note, int pitch, Dictionary<Note, int> newPitches)
+    {
+        var staff = note.Beat.Voice.Bar.Staff;
+        if (!staff.IsStringed || !StaffPitch.IsPlain(note))
+        {
+            return false;
+        }
+
+        if (ChordWriting.IsRemovable(note))
+        {
+            return true;
+        }
+
+        bool wholeTieMoves = SkipRules.TieOf(note).All(tied => newPitches.TryGetValue(tied, out int tiedPitch) && tiedPitch == pitch);
+        return wholeTieMoves && StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch));
+    }
+
+    /// <summary>A tie never changes in part: a planned beat with a note tied to a note of a skipped beat is skipped too.</summary>
+    private static void SkipWholeTies(List<(Beat Beat, List<NoteMove> Moves)> plan, List<Beat> skipped, Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        bool hasChanged = true;
+        while (hasChanged)
+        {
+            var skippedBeats = skipped.ToHashSet();
+            int index = plan.FindIndex(entry => notesByBeat[entry.Beat].Any(note => SkipRules.TieOf(note).Any(tied => skippedBeats.Contains(tied.Beat))));
+            hasChanged = index >= 0;
+            if (hasChanged)
+            {
+                skipped.Add(plan[index].Beat);
+                plan.RemoveAt(index);
+            }
+        }
     }
 
     /// <summary>The skipped beats by reason, each with its places and its fix (<see cref="SkipReport"/>).</summary>

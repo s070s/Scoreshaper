@@ -25,12 +25,12 @@ public static class VelocityNotes
         _ => position,
     };
 
-    /// <summary>The selected notes in time order (a chord low to high). "" or the refusal sentence.</summary>
+    /// <summary>The selected notes in time order (a chord low to high); a tied note counts as the first note of its tie, the one that sounds. "" or the refusal sentence.</summary>
     public static string Collect(Score score, IReadOnlyList<SelectedItem> items, out List<Note> notes)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
         string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
-        notes = [.. notesByBeat.Values.SelectMany(beatNotes => beatNotes).OrderBy(StartOf).ThenBy(note => note.RealValue)];
+        notes = [.. notesByBeat.Values.SelectMany(beatNotes => beatNotes).Select(SkipRules.FirstOfTie).Distinct().OrderBy(StartOf).ThenBy(note => note.RealValue)];
         return problem;
     }
 }

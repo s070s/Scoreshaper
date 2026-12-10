@@ -166,6 +166,18 @@ public class VelocityCommandTests
         Assert.Equal("Every selected note already has this velocity.", result.Message);
     }
 
+    [Fact]
+    public void SetVelocity_OnTheSecondNoteOfATie_ChangesTheFirstNote_TheOneThatSounds()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("3.6 -.6 0.6 0.6 |"));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+
+        Assert.True(new SetVelocityCommand([new SelectedItem(Beat(0, 1), null)], 99).Apply(score).Success);
+
+        Assert.Equal(99, VelocityNotes.Of(beats[0].Notes[0]));
+        Assert.Null(NotePerformances.Get(beats[1].Notes[0]));
+    }
+
     private static RampVelocityCommand Ramp(int start, int end, RampCurve curve = RampCurve.Straight, int influence = 100, IReadOnlyList<SelectedItem>? items = null) =>
         new(items ?? VelocityTestSong.FirstBar(), start, end, curve, influence);
 

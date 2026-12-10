@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: pitch tools (Transpose, Remap, Invert, Harmonize and the others) change tied notes when both notes of the tie
+  are selected; velocity tools change the first note of a tie, the one that sounds.
 - Changed: a tool that skips notes says why for each kind (a tie, drums, a track without strings, a harmonic, a length
   that does not fit, no note to slide to) and how to make it work there.
 - New: Play selection (Ctrl+Space), Loop (F4), Metronome (F12), Count-in (F11) and a speed of 50 to 150 % in the

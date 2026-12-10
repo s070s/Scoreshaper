@@ -123,6 +123,30 @@ public static class SkipRules
         return beat.Notes.All(ChordWriting.IsRemovable) ? null : SkipReason.Tied;
     }
 
+    /// <summary>The note that starts the tie the note belongs to (the note itself when it is not tied).</summary>
+    public static Note FirstOfTie(Note note)
+    {
+        var first = note;
+        while (first.TieOrigin is { } origin && origin != note)
+        {
+            first = origin;
+        }
+
+        return first;
+    }
+
+    /// <summary>Every note of the tie the note belongs to, first to last (only the note itself when it is not tied).</summary>
+    public static List<Note> TieOf(Note note)
+    {
+        var chain = new List<Note> { FirstOfTie(note) };
+        while (chain[^1].TieDestination is { } next && !chain.Contains(next))
+        {
+            chain.Add(next);
+        }
+
+        return chain;
+    }
+
     /// <summary>The words after "Skipped 2 beats".</summary>
     public static string WhatOf(SkipReason reason) => reason switch
     {
