@@ -294,6 +294,114 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
     }
 }
 
+/// <summary>
+/// Gives the selected notes a new note name, a new octave, or both (the Pitch and Octave boxes of the side panel): a new name keeps
+/// the octave number (C4 to B gives B4), a new octave keeps the name. Each note goes to a playable string as in
+/// <see cref="TransposeSelectionCommand"/>; a tied note is untied first (a tie never blocks a direct edit). A note that would
+/// leave the instrument's range refuses the whole change with the reason.
+/// </summary>
+public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? pitchClass, int? octave) : IEditCommand
+{
+    private BeatSnapshot? before;
+
+    public string Description => pitchClass is null ? "Change octave" : "Change pitch";
+
+    public EditResult Apply(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        var notes = notesByBeat.Values.SelectMany(found => found).ToList();
+        if (problem.Length == 0)
+        {
+            problem = notes.Select(CheckSettable).FirstOrDefault(found => found.Length > 0) ?? "";
+        }
+
+        var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
+        if (problem.Length == 0)
+        {
+            problem = PlanMoves(notesByBeat, plan);
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        if (plan.Count == 0)
+        {
+            return EditResult.Done([]);
+        }
+
+        var moved = plan.SelectMany(entry => entry.Moves).Select(move => move.Note).ToList();
+        var tied = moved.Where(TieRelease.IsTied).ToList();
+        var partners = tied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>();
+        before = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(partners).Distinct());
+        tied.ForEach(TieRelease.Release);
+        var result = MovePlanner.Write(plan, out _);
+        if (!result.Success)
+        {
+            before.Restore();
+            BarRules.Finish(before.Bars);
+        }
+
+        return result;
+    }
+
+    public void Undo(Score score)
+    {
+        before!.Restore();
+        BarRules.Finish(before.Bars);
+        NoteCommand.RefreshBars(before.Bars);
+    }
+
+    /// <summary>The note's pitch after the change.</summary>
+    private int NewPitch(Note note)
+    {
+        int pitch = (int)note.RealValue;
+        int newClass = pitchClass ?? KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
+        return KeySpelling.PitchOf(newClass, octave ?? KeySpelling.OctaveOf(pitch));
+    }
+
+    private static string CheckSettable(Note note)
+    {
+        int barNumber = (int)note.Beat.Voice.Bar.Index + 1;
+        if (!note.Beat.Voice.Bar.Staff.IsStringed)
+        {
+            return $"The note in bar {barNumber} is on a track without strings: change it on the staff.";
+        }
+
+        return StaffPitch.IsPlain(note) ? "" : $"The note in bar {barNumber} is a harmonic, so its pitch cannot be set here.";
+    }
+
+    private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
+    {
+        foreach (var (beat, notes) in notesByBeat)
+        {
+            var targets = notes.Select(note => (Note: note, Pitch: NewPitch(note))).Where(target => target.Pitch != (int)target.Note.RealValue).ToList();
+            if (targets.Count == 0)
+            {
+                continue;
+            }
+
+            if (targets.Any(target => target.Pitch is < 0 or > MusicLimits.HighestMidiNumber))
+            {
+                return $"The note in bar {beat.Voice.Bar.Index + 1} would leave the range of notes.";
+            }
+
+            var moves = new List<NoteMove>();
+            string problem = MovePlanner.PlanBeat(beat, targets, moves);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+
+            plan.Add((beat, moves));
+        }
+
+        return "";
+    }
+}
+
 /// <summary>One note's new place: its pitch, string and fret.</summary>
 internal sealed record NoteMove(Note Note, int Pitch, int String, int Fret);
 

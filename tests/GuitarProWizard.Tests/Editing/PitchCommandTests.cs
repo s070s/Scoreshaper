@@ -39,6 +39,48 @@ public class PitchCommandTests
         Assert.Equal(pitch, NoteOnString(TestSongs.RoundTrip(score), bar, beat, stringNumber).RealValue);
     }
 
+    // ----- SetNotePitch (the Pitch and Octave boxes) -----
+
+    [Fact]
+    public void SetNotePitch_ANewNameKeepsTheOctave_ANewOctaveKeepsTheName()
+    {
+        // E2 > G2 (fret 3); G2 > G3 (fret 15); E2 > C3 (fret 8).
+        AssertProven(TwoBars, () => new SetNotePitchCommand([WholeBeat(0, 0)], 7, null), "3.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => new SetNotePitchCommand([WholeBeat(0, 2)], null, 3), "0.6 2.6 15.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => new SetNotePitchCommand([WholeBeat(0, 0)], 0, 3), "8.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+    }
+
+    [Fact]
+    public void SetNotePitch_ChangesEverySelectedNote()
+    {
+        AssertProven(TwoBars, () => new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2), WholeBeat(0, 3)], null, 3),
+            "12.6 14.6 15.6 12.6 | 5.6 5.6 5.6 5.6 |");
+    }
+
+    [Fact]
+    public void SetNotePitch_ATiedNoteIsUntiedAndChanged_InOneUndoStep()
+    {
+        AssertProven(Song("3.6 -.6 5.6 5.6 |"), () => new SetNotePitchCommand([WholeBeat(0, 0)], 9, null), "5.6 3.6 5.6 5.6 |");
+    }
+
+    [Fact]
+    public void SetNotePitch_OutsideTheInstrument_IsRefusedWithTheReason()
+    {
+        AssertRefused(TwoBars, new SetNotePitchCommand([WholeBeat(0, 0)], null, 1), "The note in bar 1 would be below the lowest string.");
+    }
+
+    [Fact]
+    public void KeySpelling_FollowsTheKeyOfTheBar_AndCountsOctavesFromMiddleC4()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+
+        Assert.Equal("A#", KeySpelling.NameOf(70, bar));
+        score.MasterBars[0].KeySignature = (KeySignature)(-1);
+        Assert.Equal("Bb", KeySpelling.NameOf(70, bar));
+        Assert.Equal((2, 4, 60), (KeySpelling.OctaveOf(LowE), KeySpelling.OctaveOf(60), KeySpelling.PitchOf(0, 4)));
+    }
+
     // ----- SetPitch -----
 
     [Fact]
