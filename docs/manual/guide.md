@@ -581,7 +581,7 @@ These tools turn a melody round. A chord moves as one unit.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
   **Slide out up** or **Remove slides**). A shift or legato slide needs a note after it on the string.
 
-**Chord to Arpeggio** and **Chord to Strum** also have the **Pattern library** rows (see **Generate**) to save their settings and use them again.
+**Chord to Arpeggio** and **Chord to Strum** also have **Saved patterns** (see **Generate**) to save their settings and use them again.
 
 #### Pitch Bend
 
@@ -741,8 +741,8 @@ is a drum sound (**Drum sound (in a drum track)**). In a string track a hit is a
 | Polyrhythm... | **Ctrl+F3** | Writes two lines against each other with tuplets. |
 | Chord progression... | **Ctrl+F5** | Writes a chord progression from Roman numerals. |
 
-All of them (except the **Pattern Library** itself) have the rows **Pattern library** (**Use the settings**, **Load the library
-pattern** or **Save the settings to the library**) and **Library pattern name**. This keeps your settings under a name in the library.
+All of them (except the **Pattern Library** itself) have **Saved patterns**: pick or type a name, then **Load**, **Save**,
+**Rename…** or **Delete**. This keeps your settings under a name in the library; the buttons act at once, before OK.
 
 - **Pattern Library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name**, **Folder (to save or move
   to)**, **New name (to rename)**, **Search the library** (the sentence under the settings lists the patterns that match) and **Move
@@ -777,14 +777,13 @@ These tools change the track under the cursor and need only an open song.
 | Keyswitch... | **Ctrl+F10** | Adds keyswitch notes from a technique map. |
 
 - **Tuning**: **Strings** (as now, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (note names, lowest string first;
-  empty = as now) and **Notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** (**Use the settings**, **Load the saved tuning**, **Save the tuning**, **Rename the saved tuning**, **Delete the saved tuning**)
-  with **Saved tuning name** keeps your own tunings next to the built-in ones. If a note would fit no string, the notes that do not fit are listed and nothing changes.
+  empty = as now) and **Notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
+  **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes typed there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
 - **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
-- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches**, **Only set the track's map**, **Add with the saved map**, **Save the map**, **Rename
-  the saved map**, **Delete the saved map**), **Map** (for example `Palm Mute=C1, Staccato=D1`; empty = the track's map), **Lead time (ticks before
-  the note)** and **Saved map name**. A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
+- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (for example `Palm Mute=C1, Staccato=D1`; empty = the track's map), **Lead time (ticks before
+  the note)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
 
 #### What a Guitar Pro save keeps
 

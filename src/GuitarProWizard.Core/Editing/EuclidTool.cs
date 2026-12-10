@@ -34,6 +34,9 @@ public static class EuclidTool
     /// <summary>The settings a saved Euclidean pattern holds: everything.</summary>
     private static readonly string[] SettingKeys = [HitsKey, StepsKey, RotationKey, GridKey, PitchKey, DrumKey, GeneratorSpan.TargetKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Euclid, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>The settings of the Euclidean Pattern dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [

@@ -31,6 +31,22 @@ public sealed class TuningToolTests : IDisposable
         ToolValues.Defaults(TuningTool.Fields).With("savedAction", action).With("savedName", name).With("newName", newName);
 
     [Fact]
+    public void SavedTunings_TheButtonsSaveTheTypedNotes_LoadThemIntoTheTuningRow_RenameAndDelete()
+    {
+        var saved = EditorTools.Registry.ForId("tuning")!.SavedItems!;
+
+        Assert.Equal("Type the tuning's notes first (lowest string first), then save it.", saved.Save("My D", Values()));
+        Assert.Equal("", saved.Save("My D", Values(tuning: "D2 A2 D3 G3 B3 E4")));
+        var (loaded, problem) = saved.Load("my d", Values(strings: "7"));
+        Assert.Equal("", problem);
+        Assert.Equal("D2 A2 D3 G3 B3 E4", loaded.Text("tuning"));
+        Assert.Equal("0", loaded.Text("strings"));
+        Assert.Equal("", saved.Rename("My D", "Low Mine"));
+        Assert.Equal("", saved.Delete("Low Mine"));
+        Assert.Empty(saved.Names);
+    }
+
+    [Fact]
     public void Dialog_EveryDefaultIsGood_AndABadTuningSaysWhy()
     {
         Assert.All(TuningTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));

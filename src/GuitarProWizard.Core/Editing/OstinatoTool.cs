@@ -28,6 +28,9 @@ public static class OstinatoTool
     /// <summary>The settings a saved ostinato holds: everything.</summary>
     private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Ostinato, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>The settings of the Ostinato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [

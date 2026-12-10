@@ -54,6 +54,9 @@ public static class ProgressionTool
     /// <summary>The settings a saved progression holds: everything.</summary>
     private static readonly string[] SettingKeys = [ChordsKey, ScaleKey, RootKey, CustomKey, PerBarKey, RhythmKey, VoicingKey, OctaveKey, LabelKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>
     /// Writes the progression over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved to
     /// the Pattern Library first. A success message names the chords that could not be played.

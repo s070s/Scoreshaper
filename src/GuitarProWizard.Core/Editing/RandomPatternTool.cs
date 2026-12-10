@@ -56,6 +56,9 @@ public static class RandomPatternTool
     /// <summary>The settings a saved random pattern holds: everything but the seed.</summary>
     private static readonly string[] SettingKeys = [GridKey, DensityKey, LongestKey, LowestKey, HighestKey, SourceKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Random, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>
     /// Writes a random pattern over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
     /// saved to the Pattern Library first. A success message names what could not be written.

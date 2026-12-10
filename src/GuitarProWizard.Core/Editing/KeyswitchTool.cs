@@ -33,10 +33,22 @@ public static class KeyswitchTool
         set => store = value;
     }
 
+    /// <summary>The saved maps for the dialog's buttons: Load puts a map and its lead time in the rows, Save keeps the typed map.</summary>
+    public static ISavedToolItems Saved { get; } = new SavedToolItems(
+        "map",
+        () => Store.Names,
+        [NameKey, NewNameKey],
+        (name, values) => Store.Find(name) is { } map
+            ? (values.With(MapKey, map.Text).With(LeadKey, map.LeadTicks.ToString(System.Globalization.CultureInfo.InvariantCulture)), "")
+            : (values, $"There is no saved map called {name.Trim()}."),
+        SaveTyped,
+        (name, newName) => Store.Rename(name, newName),
+        name => Store.Delete(name));
+
     /// <summary>The settings of the Keyswitch dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly, LoadMap, SaveMap, RenameMap, DeleteMap),
+        ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly),
         ToolField.Text(MapKey, "Map (Palm Mute=C1, Staccato=D1; empty = the track's map)", "", CheckMap),
         ToolField.Number(LeadKey, "Lead time (ticks before the note)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks),
         ToolField.Text(NameKey, "Saved map name", ""),
@@ -104,6 +116,17 @@ public static class KeyswitchTool
 
         int given = notes.Count(note => !note.IsTieDestination && map.PitchFor(note) is not null);
         return $"{given} {(given == 1 ? "note gets a keyswitch" : "notes get a keyswitch")} {map.LeadTicks} ticks before the note.";
+    }
+
+    private static string SaveTyped(string name, ToolValues values)
+    {
+        string typed = values.Text(MapKey).Trim();
+        if (typed.Length == 0)
+        {
+            return "Type the map first, such as Palm Mute=C1, Staccato=D1, then save it.";
+        }
+
+        return KeyswitchMap.TryParse(typed, values.Int(LeadKey), out var map, out string error) ? Store.Save(name, map) : error;
     }
 
     private static EditResult SaveResult(string name, KeyswitchMap map)

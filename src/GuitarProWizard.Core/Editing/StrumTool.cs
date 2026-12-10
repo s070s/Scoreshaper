@@ -52,6 +52,9 @@ public static class StrumTool
     /// <summary>The settings a saved strum pattern holds: the whole strum.</summary>
     private static readonly string[] SettingKeys = [DirectionKey, SpeedKey, RingKey, RhythmKey, OrderKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Strum, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>
     /// Sets the strum of the selected beats with the dialog settings (or the library pattern they name), as one undo step; the settings can be saved to the
     /// Pattern Library first. A success message names the beats that were skipped and left.

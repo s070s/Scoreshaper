@@ -39,6 +39,18 @@ public static class TuningTool
         set => store = value;
     }
 
+    /// <summary>The saved tunings for the dialog's buttons: Load puts a tuning's notes in the Tuning row, Save keeps the typed notes.</summary>
+    public static ISavedToolItems Saved { get; } = new SavedToolItems(
+        "tuning",
+        () => Store.Names,
+        [SavedKey, NameKey, NewNameKey],
+        (name, values) => Store.Find(name) is { } saved
+            ? (values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNow.ToString(System.Globalization.CultureInfo.InvariantCulture)), "")
+            : (values, $"There is no saved tuning called {name.Trim()}."),
+        SaveTyped,
+        (name, newName) => Store.Rename(name, newName),
+        name => Store.Delete(name));
+
     /// <summary>The settings of the Tuning dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
@@ -75,6 +87,17 @@ public static class TuningTool
 
         string saveProblem = Store.Save(name, state.Pitches);
         return saveProblem.Length > 0 ? EditResult.Refused(saveProblem) : EditResult.Done([]);
+    }
+
+    private static string SaveTyped(string name, ToolValues values)
+    {
+        string typed = values.Text(TuningKey).Trim();
+        if (typed.Length == 0)
+        {
+            return "Type the tuning's notes first (lowest string first), then save it.";
+        }
+
+        return Tunings.TryParseCustom(typed, out int[] lowToHigh, out string error) ? Store.Save(name, lowToHigh) : error;
     }
 
     /// <summary>The settings with the saved tuning's notes typed in (load), or the sentence that says there is no such tuning.</summary>

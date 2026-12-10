@@ -22,6 +22,20 @@ internal static class ToolLibrary
         ToolField.Text(NameKey, "Library pattern name", ""),
     ];
 
+    /// <summary>The tool's patterns in the library for the dialog's buttons: Load puts a pattern's settings in the rows, Save keeps the rows' settings.</summary>
+    public static ISavedToolItems Saved(string kind, string folder, IReadOnlyList<ToolField> fields, IReadOnlyList<string> settingKeys) => new SavedToolItems(
+        "pattern",
+        () => PatternLibraryTool.Store.Names(kind),
+        [ActionKey, NameKey],
+        (name, values) =>
+        {
+            var (loaded, problem) = Resolve(kind, folder, fields, settingKeys, values.With(ActionKey, LoadPattern).With(NameKey, name), saves: false);
+            return (loaded.With(ActionKey, UseSettings).With(NameKey, ""), problem);
+        },
+        (name, values) => PatternLibraryTool.Store.Save(new LibraryPattern(name, folder, kind, settingKeys.ToDictionary(key => key, values.Text))),
+        (name, newName) => PatternLibraryTool.Store.Rename(kind, name, newName),
+        name => PatternLibraryTool.Store.Delete(kind, name));
+
     /// <summary>
     /// The values the tool runs with: the dialog values, or those with the saved pattern's settings over them (load). When <paramref name="saves"/> is true a save
     /// action writes the settings to the library in <paramref name="folder"/> now. The sentence that says why not ("" when it worked).

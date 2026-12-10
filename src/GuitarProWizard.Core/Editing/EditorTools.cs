@@ -258,6 +258,7 @@ public static class EditorTools
             ArpeggioTool.Run)
         {
             Fields = ArpeggioTool.Fields,
+            SavedItems = ArpeggioTool.Saved,
             Preview = ArpeggioTool.Preview,
         })
         // Chord to Strum: an upstroke or downstroke brush with a speed (Guitar Pro's brush), or none, Let Ring on or off, a strum rhythm (D-DU-UDU) written as repeated chords that fill the chord's length, and the order of the strings within a strum (exact MIDI timing offsets, dropped with one warning in a Guitar Pro save); a beat that is not a chord is left, one that cannot take the rhythm is skipped and listed. One undo step.
@@ -266,6 +267,7 @@ public static class EditorTools
             StrumTool.Run)
         {
             Fields = StrumTool.Fields,
+            SavedItems = StrumTool.Saved,
             Preview = StrumTool.Preview,
         })
         // To Trill: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen fret, on the note's string) and a speed; the MIDI file plays the two notes one after the other; a beat whose second note has no playable fret is skipped and listed. One undo step.
@@ -364,6 +366,7 @@ public static class EditorTools
             RandomPatternTool.Run)
         {
             Fields = RandomPatternTool.Fields,
+            SavedItems = RandomPatternTool.Saved,
             Preview = RandomPatternTool.Preview,
         })
         // Euclidean Pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern Library. One undo step.
@@ -372,6 +375,7 @@ public static class EditorTools
             EuclidTool.Run)
         {
             Fields = EuclidTool.Fields,
+            SavedItems = EuclidTool.Saved,
             Preview = EuclidTool.Preview,
         })
         // Ostinato: a motif (the first selected bar or a note pattern of the Pattern Library) repeats over the selected bars and, in each bar, moves diatonically in the key to the root of that bar's chord (chord names of the song or a typed progression with names or Roman numerals; a bar without a chord takes the chord before it); written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern Library. One undo step.
@@ -380,6 +384,7 @@ public static class EditorTools
             OstinatoTool.Run)
         {
             Fields = OstinatoTool.Fields,
+            SavedItems = OstinatoTool.Saved,
             Preview = OstinatoTool.Preview,
         })
         // Polymeter: a cycle of steps (1/4 to 1/32) from a Euclidean rhythm, a seeded random rhythm or the first selected bar repeats over the selected bars without regard to the bar lines, so it shifts against the bar; a hit is a note of one step with a chosen pitch (or drum sound in a drum track), a miss a rest; written into the selected bars (replaced) or, as a second track, a new track that leaves the first; the settings can be saved to the Pattern Library. One undo step.
@@ -404,6 +409,7 @@ public static class EditorTools
             ProgressionTool.Run)
         {
             Fields = ProgressionTool.Fields,
+            SavedItems = ProgressionTool.Saved,
             Preview = ProgressionTool.Preview,
         })
         // Tuning: the number of strings (3-10) and the pitch of each string of the cursor's track, or a saved tuning; the notes keep their sound (frets and strings move) or their frets; notes that fit no string are listed and nothing is written; saved tunings are saved, renamed and deleted beside the built-in ones. One undo step.
@@ -413,6 +419,7 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = TuningTool.Fields,
+            SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,
         })
         // Pitch Range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
@@ -430,6 +437,7 @@ public static class EditorTools
             KeyswitchTool.Run)
         {
             Fields = KeyswitchTool.Fields,
+            SavedItems = KeyswitchTool.Saved,
             Preview = KeyswitchTool.Preview,
         })
         // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
