@@ -90,7 +90,7 @@ public sealed class AudioReviewBarTests : IDisposable
         var tabSpots = screen.Placed.SelectMany(placed => placed.Line.Notes.Where(spot => spot.Kind == StaffKind.Tab).Select(spot => (placed, spot)));
         var marked = tabSpots.Where(item => item.spot.Note.Beat.Voice.Bar.Index == 1 && item.spot.Note.Beat.Index == 1).Single();
         Assert.Contains(shapes, shape => shape.Kind == OverlayKind.UnsureTabNote
-            && Math.Abs(shape.X - (marked.placed.X + marked.spot.Box.X)) < 1 && Math.Abs(shape.Y - (marked.placed.Y + marked.spot.Box.Y)) < 1);
+            && Math.Abs(shape.X - (marked.placed.X + (marked.spot.Box.X * screen.DrawScale))) < 1 && Math.Abs(shape.Y - (marked.placed.Y + (marked.spot.Box.Y * screen.DrawScale))) < 1);
 
         screen.Finish(review.Keep(review.UnsureNotes[0]));
 
