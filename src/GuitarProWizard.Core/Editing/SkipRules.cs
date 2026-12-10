@@ -1,0 +1,155 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Why a tool left a beat as it was.</summary>
+public enum SkipReason
+{
+    /// <summary>A tied note: the tool would split the tie or change only half of it.</summary>
+    Tied,
+
+    /// <summary>A beat of a tuplet: cutting or moving it would break the group.</summary>
+    Tuplet,
+
+    /// <summary>A grace note: it takes no time of its own.</summary>
+    Grace,
+
+    /// <summary>A drum track: its notes are drum sounds, not pitches on strings.</summary>
+    Drum,
+
+    /// <summary>A track without strings (piano, flute): the tool moves notes on strings only.</summary>
+    NoStrings,
+
+    /// <summary>A harmonic: its sounding pitch is not the fret's.</summary>
+    Harmonic,
+
+    /// <summary>The new pitch has no free string or is outside the instrument.</summary>
+    NoPlayablePlace,
+
+    /// <summary>The beat's length cannot be cut into the pieces asked for.</summary>
+    NoEvenSplit,
+
+    /// <summary>The beat is too short or too long for the speed asked for (tremolo picking).</summary>
+    LengthDoesNotFit,
+
+    /// <summary>A slide to the next note, with no next note on that string.</summary>
+    NoNoteAfter,
+}
+
+/// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
+public sealed class SkipReport
+{
+    private const int MostPlacesNamed = 5;
+
+    private readonly List<(Beat Beat, SkipReason Reason)> skipped = [];
+
+    public int Count => skipped.Count;
+
+    public bool IsEmpty => skipped.Count == 0;
+
+    public void Add(Beat beat, SkipReason reason) => skipped.Add((beat, reason));
+
+    /// <summary>The beats a pitch tool could not change, each with the reason <see cref="SkipRules.PitchReasonFor"/> finds in it.</summary>
+    public static SkipReport ForPitchChanges(IEnumerable<Beat> beats)
+    {
+        var report = new SkipReport();
+        foreach (var beat in beats)
+        {
+            report.Add(beat, SkipRules.PitchReasonFor(beat));
+        }
+
+        return report;
+    }
+
+    /// <summary>
+    /// "Skipped 1 beat with a tied note: bar 2 beat 3. Select both notes of the tie, or untie them first (L)." One such pair per reason,
+    /// in the order of <see cref="SkipReason"/>; "" when nothing was skipped.
+    /// </summary>
+    public string Sentence() => string.Join(" ", skipped.GroupBy(entry => entry.Reason).OrderBy(group => group.Key)
+        .Select(group => GroupSentence(group.Key, [.. group.Select(entry => entry.Beat)])));
+
+    private static string GroupSentence(SkipReason reason, List<Beat> beats)
+    {
+        var named = beats.Take(MostPlacesNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
+        string more = beats.Count > MostPlacesNamed ? $" and {beats.Count - MostPlacesNamed} more" : "";
+        string what = beats.Count == 1 ? "1 beat" : $"{beats.Count} beats";
+        return $"Skipped {what} {SkipRules.WhatOf(reason)}: {string.Join(", ", named)}{more}. {SkipRules.FixFor(reason)}";
+    }
+}
+
+/// <summary>The reasons a tool skips a beat, and what the musician can do about each.</summary>
+public static class SkipRules
+{
+    /// <summary>Why a pitch tool could not change the beat: the first of drums, no strings, a tie, a harmonic; else no playable place.</summary>
+    public static SkipReason PitchReasonFor(Beat beat)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return SkipReason.Drum;
+        }
+
+        if (!staff.IsStringed)
+        {
+            return SkipReason.NoStrings;
+        }
+
+        if (!beat.Notes.All(ChordWriting.IsRemovable))
+        {
+            return SkipReason.Tied;
+        }
+
+        return beat.Notes.All(StaffPitch.IsPlain) ? SkipReason.NoPlayablePlace : SkipReason.Harmonic;
+    }
+
+    /// <summary>Why a beat cannot be cut into shorter notes: drums, a tuplet, a grace note or a tie; null when it can be.</summary>
+    public static SkipReason? CutReasonFor(Beat beat)
+    {
+        if (beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return SkipReason.Drum;
+        }
+
+        if (beat.TupletNumerator > 1 || beat.TupletDenominator > 1)
+        {
+            return SkipReason.Tuplet;
+        }
+
+        if (beat.GraceType != GraceType.None)
+        {
+            return SkipReason.Grace;
+        }
+
+        return beat.Notes.All(ChordWriting.IsRemovable) ? null : SkipReason.Tied;
+    }
+
+    /// <summary>The words after "Skipped 2 beats".</summary>
+    public static string WhatOf(SkipReason reason) => reason switch
+    {
+        SkipReason.Tied => "with a tied note",
+        SkipReason.Tuplet => "of a tuplet",
+        SkipReason.Grace => "with a grace note",
+        SkipReason.Drum => "on a drum track",
+        SkipReason.NoStrings => "on a track without strings",
+        SkipReason.Harmonic => "with a harmonic",
+        SkipReason.NoEvenSplit => "whose length does not divide that way",
+        SkipReason.LengthDoesNotFit => "whose length does not fit this speed",
+        SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
+        _ => "with a note that cannot be played there",
+    };
+
+    /// <summary>The sentence that says how to make the tool work there.</summary>
+    public static string FixFor(SkipReason reason) => reason switch
+    {
+        SkipReason.Tied => $"Select both notes of the tie, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
+        SkipReason.Tuplet => "Select the whole tuplet, or make its notes plain first (the tuplet button again).",
+        SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
+        SkipReason.Drum => "Drum notes are drum sounds: use Remap Pitches to change them, or choose the notes of a pitched track.",
+        SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
+        SkipReason.Harmonic => "Take the harmonic off the note first, then run the tool again.",
+        SkipReason.NoEvenSplit => "Choose another number of pieces, or a note whose length divides by it.",
+        SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.",
+        SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
+        _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
+    };
+}

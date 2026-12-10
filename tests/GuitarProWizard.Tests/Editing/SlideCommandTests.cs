@@ -79,8 +79,8 @@ public class SlideCommandTests
         var mixed = TestSongs.FromAlphaTex(Song(Notes));
         var partly = Slide(SlideKind.Legato, (0, 0), (1, 0)).Apply(mixed);
         Assert.True(partly.Success, partly.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 2 beat 1.", partly.Message);
-        AssertRefused(Song(Notes), Slide(SlideKind.Shift, (1, 0)), "Skipped 1 beat with a note that cannot be played there: bar 2 beat 1.");
+        Assert.Equal("Skipped 1 beat with no next note on the same string to slide to: bar 2 beat 1. Write the note to slide to after it, or choose a slide in or out.", partly.Message);
+        AssertRefused(Song(Notes), Slide(SlideKind.Shift, (1, 0)), "Skipped 1 beat with no next note on the same string to slide to: bar 2 beat 1. Write the note to slide to after it, or choose a slide in or out.");
         Assert.Equal(SlideOutType.None, NoteAt(mixed, 1, 0).SlideOutType);
     }
 }

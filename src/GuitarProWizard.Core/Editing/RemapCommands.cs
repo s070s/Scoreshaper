@@ -14,7 +14,6 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
-    private const int MostSkippedNamed = 5;
 
     private BeatSnapshot? snapshot;
     private SecondVoiceWrite? secondVoice;
@@ -121,13 +120,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         return false;
     }
 
-    /// <summary>"Skipped 2 beats with a note that cannot be played there: bar 2 beat 3, bar 5 beat 1."</summary>
-    internal static string SkippedSentence(List<Beat> skipped)
-    {
-        var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";
-        return $"Skipped {skipped.Count} {(skipped.Count == 1 ? "beat" : "beats")} with a note that cannot be played there: {string.Join(", ", named)}{more}.";
-    }
+    /// <summary>The skipped beats by reason, each with its places and its fix (<see cref="SkipReport"/>).</summary>
+    internal static string SkippedSentence(List<Beat> skipped) => SkipReport.ForPitchChanges(skipped).Sentence();
 }
 
 /// <summary>Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>).</summary>

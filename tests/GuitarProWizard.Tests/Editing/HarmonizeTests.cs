@@ -158,7 +158,7 @@ public class HarmonizeTests
         var result = Run(screen, HarmonyKind.Third);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Single(BeatOf(screen, 0, 0).Notes);
         Assert.Equal([45, 48], PitchesOf(BeatOf(screen, 0, 2)));
 

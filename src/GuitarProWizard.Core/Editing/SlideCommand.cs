@@ -43,6 +43,9 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         return notes.All(HasKind) ? EffectPlan.Already : EffectPlan.Write;
     }
 
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
+        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteAfter : SkipRules.PitchReasonFor(beat);
+
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
         foreach (var note in notes)

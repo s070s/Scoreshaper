@@ -115,7 +115,7 @@ public class DiatonicTransposeToolTests
         var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("steps", "-2").With("root", "C"));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 3 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 3, bar 1 beat 4.", result.Message);
+        Assert.Equal("Skipped 3 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 3, bar 1 beat 4. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal([40, 41, 40, 40], PitchesOfBar(screen, 0));
     }
 }

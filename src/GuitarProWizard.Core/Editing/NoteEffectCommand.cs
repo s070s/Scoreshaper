@@ -31,6 +31,9 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>Whether this beat (with its selected notes) can take the technique, has it already, or must be skipped.</summary>
     protected abstract EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes);
 
+    /// <summary>Why a beat planned as <see cref="EffectPlan.Skip"/> was skipped, for the sentence that says how to fix it.</summary>
+    protected virtual SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipRules.PitchReasonFor(beat);
+
     /// <summary>Writes the technique on the notes of a beat that was planned as <see cref="EffectPlan.Write"/> (the beat is the song's own beat).</summary>
     protected abstract void Write(Beat beat, IReadOnlyList<Note> notes);
 
@@ -52,13 +55,13 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         var writing = new List<(Beat Beat, List<Note> Notes)>();
-        var skipped = new List<Beat>();
+        var skipped = new SkipReport();
         foreach (var (beat, notes) in notesByBeat)
         {
             var plan = Plan(beat, notes);
             if (plan == EffectPlan.Skip)
             {
-                skipped.Add(beat);
+                skipped.Add(beat, SkipReasonFor(beat, notes));
             }
             else if (plan == EffectPlan.Write)
             {
@@ -68,14 +71,14 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         if (writing.Count == 0)
         {
-            return EditResult.Refused(skipped.Count > 0 ? RemapNotesCommand.SkippedSentence(skipped) : NothingChangesSentence);
+            return EditResult.Refused(skipped.IsEmpty ? NothingChangesSentence : skipped.Sentence());
         }
 
         var touched = writing.SelectMany(entry => AlsoTouched(entry.Beat, entry.Notes).Prepend(entry.Beat)).Distinct();
         snapshot = BeatSnapshot.Take(touched);
         writing.ForEach(entry => Write(entry.Beat, entry.Notes));
         var result = BarRules.FinishAndCheck(snapshot);
-        return result.Success && skipped.Count > 0 ? result with { Message = RemapNotesCommand.SkippedSentence(skipped) } : result;
+        return result.Success && !skipped.IsEmpty ? result with { Message = skipped.Sentence() } : result;
     }
 
     public void Undo(Score score)

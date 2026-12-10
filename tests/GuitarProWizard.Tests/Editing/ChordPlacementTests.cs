@@ -107,7 +107,7 @@ public class ChordPlacementTests
         var result = Build(screen, Spec("Major 13", 0, ChordVoicing.GuitarShape));
 
         Assert.False(result.Success);
-        Assert.Equal("Skipped 4 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4.", result.Message);
+        Assert.Equal("Skipped 4 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
     }
@@ -123,7 +123,7 @@ public class ChordPlacementTests
 
         Assert.True(result.Success, result.Message);
         // The tie joins beats 1 and 2: neither can be rebuilt without breaking it.
-        Assert.Equal("Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2.", result.Message);
+        Assert.Equal("Skipped 2 beats with a tied note: bar 1 beat 1, bar 1 beat 2. Select both notes of the tie, or untie them first (L).", result.Message);
         Assert.Equal([1, 1, 5, 5], Enumerable.Range(0, 4).Select(beat => BeatOf(screen, 0, beat).Notes.Count));
     }
 

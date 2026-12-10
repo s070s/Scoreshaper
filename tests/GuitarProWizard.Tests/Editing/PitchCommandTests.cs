@@ -386,7 +386,7 @@ public class PitchCommandTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(Song("(0.6 2.5) 4.6 0.6 0.6 |"))), EditTestHelper.NoteFacts(score));
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
@@ -395,7 +395,7 @@ public class PitchCommandTests
     [Fact]
     public void Remap_NothingIsWrittenWhenEveryBeatIsSkippedOrNothingChanges()
     {
-        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 3)), "Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 4.");
+        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 3)), "Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 4. Choose a smaller step or another octave, or a track whose strings reach that pitch.");
         AssertRefused(Song("8.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "No selected note changes with these scales.");
         AssertRefused(Song("0.6 0.6 0.6 0.6 |"), Remap(CMinor, OutOfScaleRule.Nearest), "Nothing is selected.");
     }
@@ -404,7 +404,7 @@ public class PitchCommandTests
     public void Remap_TiedNotesWhosePitchChangesAreSkipped()
     {
         // G2 held over two beats to A2 in D major: the tie must not break, so both beats stay.
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "Skipped 2 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2.");
+        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "Skipped 2 beats with a tied note: bar 1 beat 1, bar 1 beat 2. Select both notes of the tie, or untie them first (L).");
     }
 
     [Fact]
@@ -486,7 +486,7 @@ public class PitchCommandTests
     public void RemapPitches_ABeatWithNoPlaceAtAllIsSkippedAndListed()
     {
         // E2 to E-1 (MIDI 4) is below every string and voice 2 has no string for it either.
-        AssertRefused(Song("0.6 0.5 0.6 0.6 |"), RemapPitches("E2>E-1", WholeBeat(0, 0)), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.");
+        AssertRefused(Song("0.6 0.5 0.6 0.6 |"), RemapPitches("E2>E-1", WholeBeat(0, 0)), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.");
     }
 
     // ----- Transpose diatonically -----
@@ -533,7 +533,7 @@ public class PitchCommandTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(Song("0.6 1.6 0.6 0.6 |"))), EditTestHelper.NoteFacts(score));
         AssertRefused(Song("8.6 0.6 0.6 0.6 |"), Diatonic(CMajor, 0, OutsideDirection.Up, WholeBeat(0, 0)), "No selected note changes with these steps.");
     }

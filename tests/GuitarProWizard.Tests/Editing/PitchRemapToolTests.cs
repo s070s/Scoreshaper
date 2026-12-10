@@ -95,6 +95,6 @@ public sealed class PitchRemapToolTests : IDisposable
         // D2 is below the lowest string: the only beat that would change is skipped and named.
         var skipped = Tool().Run(screen, Values("E2>D2"));
         Assert.False(skipped.Success);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", skipped.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.", skipped.Message);
     }
 }

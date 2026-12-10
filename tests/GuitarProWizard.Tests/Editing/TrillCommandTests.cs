@@ -80,7 +80,7 @@ public class TrillCommandTests
         var result = Trill(TrillSecond.SemitoneUp, 0, Duration.ThirtySecond, 0, 1).Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.True(FirstNote(score).IsTrill);
         Assert.False(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].IsTrill);
     }
@@ -88,7 +88,7 @@ public class TrillCommandTests
     [Fact]
     public void Run_RefusesWhenNothingCanChange_AndASecondNoteOnTheSameFretIsNoTrill()
     {
-        AssertRefused(Song(Notes), Trill(TrillSecond.Fret, FretFive), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.");
+        AssertRefused(Song(Notes), Trill(TrillSecond.Fret, FretFive), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.");
 
         var score = TestSongs.FromAlphaTex(Song(Notes));
         Assert.True(Trill(TrillSecond.SemitoneUp).Apply(score).Success);

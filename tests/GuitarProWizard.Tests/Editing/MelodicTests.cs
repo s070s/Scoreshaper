@@ -152,7 +152,7 @@ public class MelodicTests
         var result = screen.Apply(new InvertIntervalsCommand(screen.Selection.Items, 44, null, OutsideDirection.Up));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal([48, 50, 48, 48], PitchesOfBar(screen, 0));
     }
 
@@ -350,7 +350,7 @@ public class MelodicTests
         var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 44, null, OutsideDirection.Up));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2.", result.Message);
+        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 2. Choose a smaller step or another octave, or a track whose strings reach that pitch.", result.Message);
         Assert.Equal([48, 48, 48, 50, 48], PitchesOfBar(screen, 0));
         Assert.Equal([Duration.Eighth, Duration.Eighth, Duration.Quarter, Duration.Quarter, Duration.Quarter], LengthsOfBar(screen, 0));
     }

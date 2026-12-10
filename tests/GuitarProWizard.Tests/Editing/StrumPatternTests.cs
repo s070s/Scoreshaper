@@ -119,7 +119,7 @@ public class StrumPatternTests
     {
         // A quarter note cannot be cut into the three slots of D-U.
         AssertRefused(Song("(0.6 2.5 2.4).4 3.6.4 5.6.4 3.6.4 |"), Pattern("D-U"),
-            "Skipped 1 beat that cannot be cut this way (a tied note, a tuplet, drums, or a length that does not divide): bar 1 beat 1.");
+            "Skipped 1 beat whose length does not divide that way: bar 1 beat 1. Choose another number of pieces, or a note whose length divides by it.");
 
         var score = TestSongs.FromAlphaTex(Song(HalfChord));
         var history = new EditHistory(score);

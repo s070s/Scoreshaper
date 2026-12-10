@@ -1,0 +1,49 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class SkipRulesTests
+{
+    private static List<Beat> Beats(string alphaTex, int track = 0) =>
+        [.. TestSongs.FromAlphaTex(alphaTex).Tracks[track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)];
+
+    [Fact]
+    public void PitchReasonFor_FindsDrumsTiesHarmonicsAndOtherwiseNoPlace()
+    {
+        var guitar = Beats(":4 3.6 -.6 5.6{nh} 7.6 |");
+        var drums = Beats("\\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
+
+        Assert.Equal(SkipReason.Tied, SkipRules.PitchReasonFor(guitar[0]));
+        Assert.Equal(SkipReason.Tied, SkipRules.PitchReasonFor(guitar[1]));
+        Assert.Equal(SkipReason.Harmonic, SkipRules.PitchReasonFor(guitar[2]));
+        Assert.Equal(SkipReason.NoPlayablePlace, SkipRules.PitchReasonFor(guitar[3]));
+        Assert.Equal(SkipReason.Drum, SkipRules.PitchReasonFor(drums[0]));
+    }
+
+    [Fact]
+    public void CutReasonFor_FindsTupletsAndTies_AndNullForAPlainBeat()
+    {
+        var beats = Beats(":8 3.6 {tu 3} 5.6 {tu 3} 7.6 {tu 3} :4 3.6 -.6 5.6 |");
+
+        Assert.Equal(SkipReason.Tuplet, SkipRules.CutReasonFor(beats[0]));
+        Assert.Equal(SkipReason.Tied, SkipRules.CutReasonFor(beats[3]));
+        Assert.Null(SkipRules.CutReasonFor(beats[5]));
+    }
+
+    [Fact]
+    public void Sentence_GivesOneSentenceAndFixPerReason_NamingAtMostFivePlaces()
+    {
+        var beats = Beats(":16 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 |");
+        var report = new SkipReport();
+        beats.Take(7).ToList().ForEach(beat => report.Add(beat, SkipReason.NoPlayablePlace));
+        report.Add(beats[8], SkipReason.Tied);
+
+        Assert.Equal(
+            "Skipped 1 beat with a tied note: bar 1 beat 9. Select both notes of the tie, or untie them first (L). "
+            + "Skipped 7 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4, bar 1 beat 5 and 2 more. "
+            + "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
+            report.Sentence());
+        Assert.Equal("", new SkipReport().Sentence());
+    }
+}

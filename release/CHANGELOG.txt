@@ -1,6 +1,8 @@
 SCORESHAPER - VERSION HISTORY
 
 2.2.0 (unreleased)
+- Changed: a tool that skips notes says why for each kind (a tie, drums, a track without strings, a harmonic, a length
+  that does not fit, no note to slide to) and how to make it work there.
 - New: Play selection (Ctrl+Space), Loop (F4), Metronome (F12), Count-in (F11) and a speed of 50 to 150 % in the
   Editor's play bar and Play menu, remembered between sessions.
 - New: the play line can be drawn later (Line +0 to +300 ms) when it runs ahead of the sound; sound.log in the logs

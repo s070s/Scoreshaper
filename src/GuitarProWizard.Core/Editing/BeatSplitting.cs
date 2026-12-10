@@ -33,8 +33,6 @@ internal sealed record BeatSlice(IReadOnlyList<BeatLength> Lengths, IReadOnlyLis
 /// </summary>
 internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord")
 {
-    private const int MostSkippedNamed = 5;
-
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
@@ -121,11 +119,7 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
         NoteCommand.RefreshBars(bars);
     }
 
-    private static bool CanCut(Beat beat) =>
-        beat.Voice.Bar.Staff is { IsPercussion: false }
-        && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1
-        && beat.GraceType == GraceType.None
-        && beat.Notes.All(ChordWriting.IsRemovable);
+    private static bool CanCut(Beat beat) => SkipRules.CutReasonFor(beat) is null;
 
     private static void Cut(Beat beat, IReadOnlyList<BeatSlice> slices, ref double nextBeatId, ref double nextNoteId)
     {
@@ -211,9 +205,9 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
         var sentences = new List<string>();
         if (skipped.Count > 0)
         {
-            var named = skipped.Take(MostSkippedNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-            string more = skipped.Count > MostSkippedNamed ? $" and {skipped.Count - MostSkippedNamed} more" : "";
-            sentences.Add($"Skipped {skipped.Count} {(skipped.Count == 1 ? "beat" : "beats")} that cannot be cut this way (a tied note, a tuplet, drums, or a length that does not divide): {string.Join(", ", named)}{more}.");
+            var report = new SkipReport();
+            skipped.ForEach(beat => report.Add(beat, SkipRules.CutReasonFor(beat) ?? SkipReason.NoEvenSplit));
+            sentences.Add(report.Sentence());
         }
 
         if (left > 0)

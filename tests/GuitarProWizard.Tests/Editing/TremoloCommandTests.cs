@@ -42,10 +42,10 @@ public class TremoloCommandTests
         var result = Tremolo(Duration.Eighth, 0, 2).Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1 beat 3.", result.Message);
+        Assert.Equal("Skipped 1 beat whose length does not fit this speed: bar 1 beat 3. Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.", result.Message);
         Assert.True(BeatOf(score, 0).IsTremolo);
         Assert.False(BeatOf(score, 2).IsTremolo);
-        AssertRefused(Song(Notes), Tremolo(Duration.Eighth, 2), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 3.");
+        AssertRefused(Song(Notes), Tremolo(Duration.Eighth, 2), "Skipped 1 beat whose length does not fit this speed: bar 1 beat 3. Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.");
     }
 
     [Fact]

@@ -29,6 +29,8 @@ public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration s
         return beat.TremoloPicking?.Marks == strokes ? EffectPlan.Already : EffectPlan.Write;
     }
 
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipReason.LengthDoesNotFit;
+
     protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
         beat.TremoloPicking = new TremoloPickingEffect { Marks = StrokesFor(beat)!.Value };
 
