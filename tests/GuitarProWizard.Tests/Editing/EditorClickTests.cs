@@ -89,6 +89,24 @@ public class EditorClickTests
     }
 
     [Fact]
+    public void ASelectedNote_IsMarkedApartFromAWholeSelectedBeat()
+    {
+        var screen = DrawnScreen();
+        var chord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+        screen.Selection.SelectNote(chord.Notes[1]);
+        var noteShapes = EditorOverlay.Build(screen);
+        screen.Selection.SelectBeat(chord);
+        var beatShapes = EditorOverlay.Build(screen);
+
+        // The note is drawn on the staff and in the tab.
+        Assert.Equal(2, noteShapes.Count(shape => shape.Kind == OverlayKind.SelectedNote));
+        Assert.DoesNotContain(noteShapes, shape => shape.Kind == OverlayKind.Selected);
+        Assert.Contains(beatShapes, shape => shape.Kind == OverlayKind.Selected);
+        Assert.DoesNotContain(beatShapes, shape => shape.Kind == OverlayKind.SelectedNote);
+    }
+
+    [Fact]
     public void AClickOnARest_SelectsTheRest()
     {
         var screen = DrawnScreen();

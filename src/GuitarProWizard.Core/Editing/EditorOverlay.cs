@@ -10,7 +10,12 @@ namespace GuitarProWizard.Core.Editing;
 public enum OverlayKind
 {
     BarProblem,
+
+    /// <summary>A whole selected beat (chord or rest): a column over every staff.</summary>
     Selected,
+
+    /// <summary>One selected note of a chord, marked apart from a whole selected beat.</summary>
+    SelectedNote,
     CursorColumn,
     CursorNote,
     MatchingNote,
@@ -211,7 +216,8 @@ public static class EditorOverlay
     {
         var beatSpots = placed.Line.Beats.Where(spot => wholeBeats.Count > 0 && wholeBeats.Contains(BeatPosition.Of(spot.Beat)));
         var noteSpots = placed.Line.Notes.Where(spot => notes.Count > 0 && notes.Contains((BeatPosition.Of(spot.Note.Beat), Selection.NoteKey(spot.Note))));
-        return beatSpots.Select(spot => spot.Box).Concat(noteSpots.Select(spot => spot.Box)).Select(box => Shape(OverlayKind.Selected, placed, box, scale));
+        return beatSpots.Select(spot => Shape(OverlayKind.Selected, placed, spot.Box, scale))
+            .Concat(noteSpots.Select(spot => Shape(OverlayKind.SelectedNote, placed, spot.Box, scale)));
     }
 
     /// <summary>Where a note head of the beat stands on this staff (the other notes of the chord), so the empty box lines up with them; the middle of the beat's box when it has none (a rest).</summary>

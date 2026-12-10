@@ -25,6 +25,9 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double UnsureFillOpacity = 0.22;
     private const double UnsureThickness = 1.5;
     private const double UnsureRingGrowth = 3;
+    private const double SelectedBeatOpacity = 0.22;
+    private const double SelectedNoteOpacity = 0.4;
+    private const double SelectedNoteGrowth = 2;
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
@@ -104,6 +107,22 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(critical, null, area);
                     drawingContext.Pop();
                     drawingContext.DrawRectangle(null, new Pen(critical, OutlineThickness), area);
+                    break;
+                case OverlayKind.Selected:
+                    // A whole beat: a tinted column with an outline.
+                    drawingContext.PushOpacity(SelectedBeatOpacity);
+                    drawingContext.DrawRectangle(box, null, area);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);
+                    break;
+                case OverlayKind.SelectedNote:
+                    // One note: a stronger, slightly larger mark of its own, so it stands apart from a whole selected chord.
+                    var head = area;
+                    head.Inflate(SelectedNoteGrowth, SelectedNoteGrowth);
+                    drawingContext.PushOpacity(SelectedNoteOpacity);
+                    drawingContext.DrawRectangle(box, null, head);
+                    drawingContext.Pop();
+                    drawingContext.DrawRectangle(null, new Pen(box, CursorNoteThickness), head);
                     break;
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);
