@@ -1,5 +1,16 @@
 SCORESHAPER - VERSION HISTORY
 
+Next version
+- Fixed: Play said "Windows could not play the sound" in the Editor, and saved MIDI files could be refused by Windows'
+  player: their tempo track had no end mark. Every MIDI file ScoreShaper writes now ends each track properly; MIDI
+  files saved by earlier 2.x versions play again once they are made again.
+- Fixed: the More menu showed no check mark on "Play line as a bar", "Hear notes as I enter them" and "Mute tracks I
+  hide" when they were on.
+- Fixed: the Editor's menus (File to Tools, and More) closed the moment they opened when clicked with the mouse.
+- Fixed: a click on New, Add or Subtract, or on Tab or Staff, did not switch them (only F7 and the keys did).
+- Fixed: a length button on a rest now changes the rest, as on a note: 1 on the first of eight eighth rests makes one
+  whole rest.
+
 2.1.0 (2026-12)
 - New: score tools in the Editor. A new Tools menu (after Check) and a Tools entry in the right-click menu hold tools
   that change many notes at once, in groups, each with its own key (all in the guide and the shortcuts window). A tool
