@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -99,7 +100,7 @@ public static class ResultSentences
         }
         else if (pitch.Mode == TransposeMode.ToKey)
         {
-            parts.Add($"every song moves to {pitch.TargetKey}");
+            parts.Add($"every song moves to {KeyPick.Parse(pitch.TargetKey)?.Text ?? pitch.TargetKey}");
         }
 
         string retune = RetuneText(pitch.Retune);

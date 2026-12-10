@@ -1232,7 +1232,8 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Split track by pitch | Tracks split into low and high at middle C |
 | Merge tracks | Guitar tracks merged into one track |
 | Standard track order | Tracks in standard order |
-| Move every song to C/Am | Songs moved to C/Am |
+| Move every song to C/Am | Songs moved to C Major |
+| Songs moved to C/Am | Songs moved to C Major |
 | Retune to standard | Songs retuned to standard tuning |
 | Retune to Drop D | Songs retuned to Drop D |
 | Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
@@ -1296,7 +1297,7 @@ per run. Move the finished songs out of the songs folder, then press **Process**
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
 
-**Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
+**Why does Retune or Move to C Major refuse so many songs?** Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. Try **Same frets** under
 **Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).

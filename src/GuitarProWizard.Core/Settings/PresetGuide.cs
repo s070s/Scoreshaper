@@ -71,7 +71,7 @@ public static class PresetGuide
         ["Tracks split into low and high at middle C"] = (TrackChanges, "Splits guitar and keyboard tracks into a low and a high track at middle C."),
         ["Guitar tracks merged into one track"] = (TrackChanges, "Joins all guitar tracks into one track."),
         ["Tracks in standard order"] = (TrackChanges, "Puts the tracks in the order vocals, guitars, keys, bass, drums."),
-        ["Songs moved to C/Am"] = (KeyAndTuning,
+        ["Songs moved to C Major"] = (KeyAndTuning,
             "Moves every song to C major / A minor. The key is found from the notes; songs that fit several keys wait for you to pick one."),
         ["Songs retuned to standard tuning"] = (KeyAndTuning, "Rewrites guitar and bass parts for standard tuning; every note sounds the same."),
         ["Songs retuned to Drop D"] = (KeyAndTuning, "Rewrites guitar and bass parts for Drop D; every note sounds the same."),

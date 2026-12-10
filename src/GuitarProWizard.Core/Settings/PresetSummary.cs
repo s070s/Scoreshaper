@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Pitch;
+
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>One line with the main choices of saved settings, like "Every 8 bars, PDF sheets, Drop D", so saved presets can be told apart.</summary>
@@ -55,7 +57,7 @@ public static class PresetSummary
         }
         else if (pitch.Mode == TransposeMode.ToKey)
         {
-            choices.Add($"moved to {pitch.TargetKey}");
+            choices.Add($"moved to {KeyPick.Parse(pitch.TargetKey)?.Text ?? pitch.TargetKey}");
         }
 
         string retune = RetuneText(pitch);

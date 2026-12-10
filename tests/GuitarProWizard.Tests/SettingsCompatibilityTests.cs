@@ -105,7 +105,7 @@ public class SettingsCompatibilityTests
     public void SavedPreset_WithTheNameOfANewBuiltInPreset_IsKeptUnderANameWithSaved()
     {
         using var temp = new TempFolder("compat");
-        const string taken = "Songs moved to C/Am";
+        const string taken = "Songs moved to C Major";
         File.WriteAllText(Path.Combine(temp.Path, "presets.json"),
             "{ \"" + taken + "\": { \"PresetName\": \"" + taken + "\", \"Split\": { \"BarsPerPart\": 7 } }, \"" + taken + " (saved)\": { \"PresetName\": \"x\" }, \"Mine\": { \"PresetName\": \"Mine\" } }");
 

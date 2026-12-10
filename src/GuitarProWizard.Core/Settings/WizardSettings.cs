@@ -233,7 +233,7 @@ public sealed class PitchSettings
     public TransposeMode Mode { get; set; } = TransposeMode.Off;
     /// <summary>BySemitones: -24 to 24, not 0.</summary>
     public int Semitones { get; set; } = 2;
-    /// <summary>ToKey: the key every song moves to, like "C/Am".</summary>
+    /// <summary>ToKey: the key every song moves to, like "C Major" (older settings hold "C/Am", read as C Major).</summary>
     public string TargetKey { get; set; } = "C/Am";
     public TransposeDirection Direction { get; set; } = TransposeDirection.Nearest;
     public RetuneTarget Retune { get; set; } = RetuneTarget.Off;

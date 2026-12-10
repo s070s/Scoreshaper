@@ -57,7 +57,8 @@ public static class BuiltInPresets
         ["Split track by pitch"] = "Tracks split into low and high at middle C",
         ["Merge tracks"] = "Guitar tracks merged into one track",
         ["Standard track order"] = "Tracks in standard order",
-        ["Move every song to C/Am"] = "Songs moved to C/Am",
+        ["Move every song to C/Am"] = "Songs moved to C Major",
+        ["Songs moved to C/Am"] = "Songs moved to C Major",
         ["Retune to standard"] = "Songs retuned to standard tuning",
         ["Retune to Drop D"] = "Songs retuned to Drop D",
         ["Practice loops at 70, 85 and 100%"] = "Practice loops of 4 bars at 70, 85 and 100 percent speed",
@@ -190,11 +191,11 @@ public static class BuiltInPresets
         },
 
         // ----- Pitch, practice speeds and library -----
-        ["Songs moved to C/Am"] = settings =>
+        ["Songs moved to C Major"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Pitch.Mode = TransposeMode.ToKey;
-            settings.Pitch.TargetKey = "C/Am";
+            settings.Pitch.TargetKey = "C Major";
         },
         ["Songs retuned to standard tuning"] = settings =>
         {
