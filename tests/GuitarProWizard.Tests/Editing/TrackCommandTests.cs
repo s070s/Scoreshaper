@@ -114,6 +114,50 @@ public class TrackCommandTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
+    /// <summary>The notes of one track as (bar, voice, beat, string, fret, pitch, length, tied), for comparing a copy with its source.</summary>
+    private static List<(int Bar, int Voice, int Beat, double String, double Fret, double Pitch, double Length, bool Tied)> MusicOf(Track track) =>
+        [.. track.Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes.Select(note =>
+            ((int)beat.Voice.Bar.Index, (int)beat.Voice.Index, (int)beat.Index, note.String, note.Fret, note.RealValue, beat.PlaybackDuration, note.IsTieDestination)))];
+
+    [Fact]
+    public void DuplicateTrack_PutsAFullCopyRightAfterTheTrack_TiesAndTupletsIncluded_AndUndoTakesItOut()
+    {
+        const string Song = Header + "\\track \"A\" \\tuning D2 A2 D3 G3 B3 E4 :4 0.6 -.6 :8 3.5 {tu 3} 3.5 {tu 3} 3.5 {tu 3} :4 0.6 | 5.6 5.6 5.6 5.6 | " + TrackC;
+        var score = TestSongs.FromAlphaTex(Song);
+        score.Tracks[0].Staves[0].Capo = 2;
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DuplicateTrackCommand(0);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["A", "A copy", "C"], Names(score));
+        var reopened = Reopened(score);
+        Assert.Equal(MusicOf(reopened.Tracks[0]), MusicOf(reopened.Tracks[1]));
+        Assert.Contains(MusicOf(reopened.Tracks[1]), note => note.Tied);
+        Assert.Equal(3, reopened.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.Count(beat => beat.TupletNumerator == 3));
+        Assert.Equal(reopened.Tracks[0].Staves[0].Tuning, reopened.Tracks[1].Staves[0].Tuning);
+        Assert.Equal(2, reopened.Tracks[1].Staves[0].Capo);
+        Assert.NotEqual(score.Tracks[0].PlaybackInfo.PrimaryChannel, score.Tracks[1].PlaybackInfo.PrimaryChannel);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void DuplicateTrack_OfADrumTrack_KeepsTheDrumsOnTheDrumChannel()
+    {
+        var score = TestSongs.FromAlphaTex(Header + TrackA + "\\track \"Drums\" \\instrument percussion :4 36 42 38 42 | 36 36 38 r | ");
+
+        Assert.True(new DuplicateTrackCommand(1).Apply(score).Success);
+
+        var reopened = Reopened(score);
+        Assert.Equal(3, reopened.Tracks.Count);
+        Assert.True(reopened.Tracks[2].Staves[0].IsPercussion);
+        Assert.Equal(9, (int)reopened.Tracks[2].PlaybackInfo.PrimaryChannel);
+        var sounds = (Track track) => track.Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => string.Join(",", beat.Notes.Select(MusicReader.SoundingPitch))).ToList();
+        Assert.Equal(sounds(reopened.Tracks[1]), sounds(reopened.Tracks[2]));
+    }
+
     [Fact]
     public void DeleteTrack_TakesTheTrackWithItsMusicAndTheLastTrackStays()
     {

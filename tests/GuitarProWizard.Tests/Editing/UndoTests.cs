@@ -123,6 +123,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new EndingCommand(1, 1, 1), SetUpRepeat),
         OnThreeTracks(() => new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead")),
         OnThreeTracks(() => new DeleteTrackCommand(2)),
+        OnThreeTracks(() => new DuplicateTrackCommand(1)),
         OnThreeTracks(() => new MoveTrackCommand(2, -1)),
         OnThreeTracks(() => new SetTrackNameCommand(1, "Rhythm", "Rh")),
         OnThreeTracks(() => new SetInstrumentCommand(1, OverdrivenGuitar)),
