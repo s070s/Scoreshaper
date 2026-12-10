@@ -102,7 +102,7 @@ public static class EditorMenuBar
     private static readonly MenuBarItem Separator = new("");
 
     /// <summary>The first line of the Tools menu: a box to find a tool by its name (it takes the keyboard).</summary>
-    private static readonly MenuBarItem FindToolLine = new("Find a tool...", EditorAction.FindTool, TakesKeyboard: true);
+    private static readonly MenuBarItem FindToolLine = Line("Find a tool...", EditorAction.FindTool, takesKeyboard: true);
 
     private static readonly MenuBarMenu[] BaseMenus =
     [
