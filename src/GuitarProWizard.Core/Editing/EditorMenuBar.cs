@@ -100,6 +100,9 @@ public static class EditorMenuBar
 
     private static readonly MenuBarItem Separator = new("");
 
+    /// <summary>The first line of the Tools menu: a box to find a tool by its name (it takes the keyboard).</summary>
+    private static readonly MenuBarItem FindToolLine = new("Find a tool...", EditorAction.FindTool, TakesKeyboard: true);
+
     private static readonly MenuBarMenu[] BaseMenus =
     [
         new("File",
@@ -238,9 +241,8 @@ public static class EditorMenuBar
         }
 
         var groups = tools.All.GroupBy(tool => tool.Group)
-            .Select(group => new MenuBarItem(group.Key, Children: group.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList()))
-            .ToList();
-        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, groups)];
+            .Select(group => new MenuBarItem(group.Key, Children: group.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList()));
+        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, [FindToolLine, Separator, .. groups])];
     }
 
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>

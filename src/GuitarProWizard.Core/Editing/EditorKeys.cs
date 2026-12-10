@@ -134,6 +134,7 @@ public enum EditorAction
     NewPart,
     ToggleFretboard,
     TogglePercussion,
+    FindTool,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -164,7 +165,7 @@ public static class EditorKeys
         EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
         EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
-        EditorAction.ToggleFretboard, EditorAction.TogglePercussion,
+        EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool,
     ];
 
     private static readonly EditorKey[] BaseRows =
@@ -245,6 +246,7 @@ public static class EditorKeys
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
         new("9", true, false, EditorAction.ToggleFretboard, ViewGroup, "Show or hide the fretboard and keyboard"),
         new("0", true, false, EditorAction.TogglePercussion, ViewGroup, "Show or hide the percussion pane"),
+        new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
     ];
 
     /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>

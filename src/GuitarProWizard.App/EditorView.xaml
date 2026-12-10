@@ -144,6 +144,37 @@
       <!-- Menu bar: File, Edit, Note, Bar, Track, View, Play and Check, every action with its key (EditorMenuBar is the list; EditorView.xaml.cs fills it). -->
       <Menu x:Name="MenuBar" Grid.Row="0" Grid.Column="1" Style="{StaticResource EditorMenuBar}" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="Menu bar" />
 
+      <!-- Find a tool (Ctrl+Q): typing narrows the list, Up and Down choose, Enter runs, Esc closes. -->
+      <Popup x:Name="ToolFinderPopup" IsOpen="{Binding IsToolFinderOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MenuBar}" Placement="Bottom"
+             StaysOpen="False" Opened="OnToolFinderOpened" Closed="OnToolFinderClosed">
+        <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                Background="{DynamicResource FlyoutBackground}">
+          <StackPanel Width="380">
+            <TextBlock Text="Find a tool by its name" Margin="0,0,0,4" />
+            <TextBox x:Name="ToolFinderBox" Text="{Binding ToolFinderText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnToolFinderKeyDown"
+                     AutomationProperties.Name="Tool name" />
+            <ListBox x:Name="ToolFinderList" ItemsSource="{Binding FoundTools}" SelectedItem="{Binding ChosenFoundTool}" MaxHeight="360" Margin="0,8,0,0"
+                     HorizontalContentAlignment="Stretch" AutomationProperties.Name="Tools found" MouseDoubleClick="OnFoundToolDoubleClick" KeyDown="OnToolFinderKeyDown">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel AutomationProperties.Name="{Binding Label}">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="ToolName" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                      <Setter TargetName="ToolName" Property="Opacity" Value="0.5" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="{Binding ToolFinderMessage}" Style="{StaticResource ErrorText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Popup>
+
       <!-- Toolbar, first row: the file name (a blue dot while it has unsaved changes), where it lives, Undo, Redo and the more menu. -->
       <DockPanel x:Name="ToolbarFile" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">

@@ -85,24 +85,37 @@ public class EditorMenuBarTests
         var menus = EditorMenuBar.WithTools(ToolTestSamples.Registry());
         var tools = menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
 
-        Assert.Equal(["Bars", "Marks"], tools.Items.Select(item => item.Label));
-        Assert.All(tools.Items, item => Assert.True(item.IsGroup));
-        Assert.Equal(["Insert bar...", "Mark"], tools.Lines.Select(item => item.Label));
+        Assert.Equal(["Find a tool...", "", "Bars", "Marks"], tools.Items.Select(item => item.Label));
+        Assert.All(tools.Items.Skip(2), item => Assert.True(item.IsGroup));
+        Assert.Equal(["Find a tool...", "Insert bar...", "Mark"], tools.Lines.Select(item => item.Label));
         Assert.All(tools.Lines, item => Assert.InRange(item.Label.Split(' ').Length, 1, 3));
         Assert.DoesNotContain(EditorMenuBar.WithTools(new ToolRegistry()), menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
+    }
+
+    [Fact]
+    public void ToolsMenu_StartsWithFindATool_OnCtrlQ_WhichTakesTheKeyboard()
+    {
+        var first = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle).Items[0];
+
+        Assert.Equal(EditorAction.FindTool, first.Action);
+        Assert.Equal("Ctrl+Q", first.KeyText);
+        Assert.True(first.TakesKeyboard);
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.FindTool));
+        Assert.Equal(EditorAction.FindTool, EditorKeys.Find("Q", ctrl: true, shift: false)?.Action);
     }
 
     [Fact]
     public void ToolsMenu_FitsOnASmallScreen_AndAGroupIsOnWhileAnyOfItsToolsIs()
     {
         var tools = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
+        var groups = tools.Items.Where(item => item.IsGroup).ToList();
         // 1366x768: about 20 lines of 32 px fit under the menu bar.
         Assert.InRange(tools.Items.Count, 1, 20);
-        Assert.All(tools.Items, group => Assert.InRange(group.Children!.Count, 1, 20));
+        Assert.All(groups, group => Assert.InRange(group.Children!.Count, 1, 20));
 
         var withSelection = new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true);
         var songOnly = withSelection with { HasSelection = false };
-        var selectionGroup = tools.Items.First(group => group.Children!.All(line => EditorTools.Registry.ForAction(line.Action!.Value)!.Needs == ToolNeeds.Selection));
+        var selectionGroup = groups.First(group => group.Children!.All(line => EditorTools.Registry.ForAction(line.Action!.Value)!.Needs == ToolNeeds.Selection));
         Assert.True(EditorMenuBar.IsEnabled(selectionGroup, withSelection));
         Assert.False(EditorMenuBar.IsEnabled(selectionGroup, songOnly));
     }

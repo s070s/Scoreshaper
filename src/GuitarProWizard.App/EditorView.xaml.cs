@@ -744,6 +744,52 @@ public partial class EditorView : UserControl
             GoToBox.SelectAll();
         });
 
+    /// <summary>The Find a tool box opened: the keyboard goes into it.</summary>
+    private void OnToolFinderOpened(object sender, EventArgs eventArgs) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ToolFinderBox.Focus());
+
+    /// <summary>The Find a tool box closed: the keyboard goes back to the music (a tool's dialog, opened after, takes it from there).</summary>
+    private void OnToolFinderClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+
+    /// <summary>In the box or the list: Up and Down choose a tool, Enter runs it, Esc closes the box.</summary>
+    private void OnToolFinderKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (Model is null)
+        {
+            return;
+        }
+
+        switch (eventArgs.Key)
+        {
+            case Key.Down:
+                Model.MoveFoundToolChoice(1);
+                break;
+            case Key.Up:
+                Model.MoveFoundToolChoice(-1);
+                break;
+            case Key.Enter:
+                RunFoundToolLater();
+                break;
+            case Key.Escape:
+                Model.IsToolFinderOpen = false;
+                break;
+            default:
+                return;
+        }
+
+        if (Model.ChosenFoundTool is { } chosen)
+        {
+            ToolFinderList.ScrollIntoView(chosen);
+        }
+
+        eventArgs.Handled = true;
+    }
+
+    private void OnFoundToolDoubleClick(object sender, MouseButtonEventArgs eventArgs) => RunFoundToolLater();
+
+    /// <summary>Runs the chosen tool after this key or click is done, so its Enter never reaches the dialog the tool opens.</summary>
+    private void RunFoundToolLater() => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Model?.RunFoundTool());
+
     /// <summary>The Go to box closed: the keyboard goes back to the music.</summary>
     private void OnGoToClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
 

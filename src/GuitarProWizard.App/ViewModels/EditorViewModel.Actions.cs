@@ -74,6 +74,9 @@ public sealed partial class EditorViewModel
             case EditorAction.AcceptAllUnsure:
                 AcceptAllUnsure();
                 break;
+            case EditorAction.FindTool:
+                OpenToolFinder();
+                break;
             default:
                 RunMenuLine(action);
                 break;
