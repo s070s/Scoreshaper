@@ -381,6 +381,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Takes back the last change. An undo does not name its bars, so the whole window is drawn again.</summary>
     public EditResult Undo() => FinishWholeSong(History.Undo());
 
+    /// <summary>Takes back the last changes and forgets them (<see cref="EditHistory.Withdraw"/>); the whole window is drawn again.</summary>
+    public EditResult Withdraw(int steps) => FinishWholeSong(History.Withdraw(steps));
+
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
     public EditResult Redo() => FinishWholeSong(History.Redo());
 

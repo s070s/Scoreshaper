@@ -1,0 +1,83 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Shows what a tool would do while its dialog is open: <see cref="Try"/> runs it on the song as one undo step, taking back the change shown
+/// before; <see cref="Keep"/> (OK with the same settings) leaves the change as the tool's undo step; <see cref="Cancel"/> takes it back and
+/// puts the selection and the redo list back as they were. A run that would write saved items or files (Save, Rename, Delete, Move, New
+/// Part) is never tried: it runs only on OK.
+/// </summary>
+public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
+{
+    private static readonly string[] SavingWords = ["Save ", "Rename ", "Delete ", "Move "];
+    private static readonly HashSet<string> NeverTried = ["new-part", "pitch-range"];
+
+    private readonly List<SelectedItem> selection = [.. screen.Selection.Items];
+    private readonly BeatPosition? anchor = screen.Selection.Anchor;
+    private IReadOnlyList<IEditCommand>? heldRedo;
+    private int shownSteps;
+
+    /// <summary>The settings of the change shown now (null: none is shown).</summary>
+    public ToolValues? Shown { get; private set; }
+
+    /// <summary>Whether a run with these settings may be shown before OK.</summary>
+    public static bool CanTry(EditorTool tool, ToolValues values) =>
+        !NeverTried.Contains(tool.Id)
+        && !tool.Fields.Any(field => SavingWords.Any(word => values.Text(field.Key).StartsWith(word, StringComparison.Ordinal)));
+
+    /// <summary>Shows the change of these settings instead of the one shown before. The tool's result; nothing is shown when it is refused.</summary>
+    public EditResult Try(ToolValues values)
+    {
+        TakeBack();
+        if (!CanTry(tool, values))
+        {
+            return EditResult.Refused("");
+        }
+
+        heldRedo ??= screen.History.HoldRedo();
+        int stepsBefore = screen.History.UndoSteps;
+        var result = tool.Run(screen, values);
+        shownSteps = screen.History.UndoSteps - stepsBefore;
+        Shown = result.Success ? values : null;
+        return result;
+    }
+
+    /// <summary>OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown).</summary>
+    public bool Keep(ToolValues values)
+    {
+        bool isShown = Shown is { } shown && SameValues(shown, values);
+        if (!isShown)
+        {
+            TakeBack();
+            return false;
+        }
+
+        shownSteps = 0;
+        heldRedo = null;
+        return true;
+    }
+
+    /// <summary>Cancel: the song, the selection and the redo list are as they were before the dialog opened.</summary>
+    public void Cancel()
+    {
+        TakeBack();
+        if (heldRedo is not null)
+        {
+            screen.History.RestoreRedo(heldRedo);
+            heldRedo = null;
+        }
+    }
+
+    private void TakeBack()
+    {
+        if (shownSteps > 0)
+        {
+            screen.Withdraw(shownSteps);
+            shownSteps = 0;
+        }
+
+        Shown = null;
+        screen.Selection.Restore(selection, anchor);
+    }
+
+    private bool SameValues(ToolValues first, ToolValues second) => tool.Fields.All(field => first.Text(field.Key) == second.Text(field.Key));
+}

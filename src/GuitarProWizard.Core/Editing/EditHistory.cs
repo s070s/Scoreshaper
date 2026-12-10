@@ -99,6 +99,40 @@ public sealed class EditHistory(Score score)
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Takes back the last <paramref name="steps"/> changes and forgets them: they go to neither list (a change shown for a moment, such as
+    /// a tool's preview). Refused when there are fewer steps.
+    /// </summary>
+    public EditResult Withdraw(int steps)
+    {
+        if (steps < 1 || steps > undoList.Count)
+        {
+            return EditResult.Refused("There is nothing to take back.");
+        }
+
+        for (int step = 0; step < steps; step++)
+        {
+            var command = undoList[^1];
+            command.Undo(score);
+            LastMovedPlace = PlaceOf(command);
+            undoList.RemoveAt(undoList.Count - 1);
+        }
+
+        Changed?.Invoke();
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The redo list as it is now, to give back with <see cref="RestoreRedo"/> after changes that were only shown.</summary>
+    public IReadOnlyList<IEditCommand> HoldRedo() => [.. redoList];
+
+    /// <summary>Puts back a redo list kept with <see cref="HoldRedo"/> (the song is as it was then).</summary>
+    public void RestoreRedo(IReadOnlyList<IEditCommand> held)
+    {
+        redoList.Clear();
+        redoList.AddRange(held);
+        Changed?.Invoke();
+    }
+
     /// <summary>Takes back the last change; refused when there is none.</summary>
     public EditResult Undo()
     {
