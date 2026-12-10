@@ -303,11 +303,20 @@ public partial class EditorView : UserControl
     private void GiveKeyboardToMusic(object source)
     {
         bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton;
-        if (source is ButtonBase && !takesKeyboardItself)
+        if (source is ButtonBase button && !takesKeyboardItself && !IsPartOfAControl(button))
         {
             MusicArea.Focus();
         }
     }
+
+    /// <summary>
+    /// A button inside another control (the arrow of a drop-down list, a scroll bar's arrows, an expander's toggle) belongs to that control:
+    /// taking the keyboard away on its click would close the list it just opened.
+    /// </summary>
+    private static bool IsPartOfAControl(ButtonBase button) => button.TemplatedParent is Control;
+
+    /// <summary>A drop-down of the fretboard pane gives the keyboard back to the music once its list closes.</summary>
+    private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
 
     /// <summary>
     /// A click on a choice of the Tab/Staff or New/Add/Subtract switch. Their choices cannot take the keyboard (the keys stay with the music), and
@@ -327,7 +336,7 @@ public partial class EditorView : UserControl
     {
         while (element is not null and not EditorView)
         {
-            if (element is ButtonBase button)
+            if (element is ButtonBase button && !IsPartOfAControl(button))
             {
                 return button;
             }
