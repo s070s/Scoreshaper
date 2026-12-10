@@ -36,11 +36,12 @@
           <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelChoiceKeyDown"
                     DropDownClosed="OnPanelChoiceClosed" LostKeyboardFocus="OnPanelChoiceFocusLost"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
-          <DockPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
-            <Button DockPanel.Dock="Right" Tag="{Binding Field}" Content="Change" Margin="8,0,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
-                    ToolTip="Change the tuning of this track." />
+          <!-- The text gets the whole width and the button goes under it, so a name such as "Standard" is never broken inside a word. -->
+          <StackPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Text}" AutomationProperties.Name="{Binding Label}" />
-          </DockPanel>
+            <Button Tag="{Binding Field}" Content="Change" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
+                    ToolTip="Change the tuning of this track." />
+          </StackPanel>
         </Grid>
       </DockPanel>
     </DataTemplate>
