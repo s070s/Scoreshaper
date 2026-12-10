@@ -161,9 +161,10 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     /// <summary>
     /// Runs the command a new value of the field needs. A capo that cannot keep the sound of every note comes back as a
-    /// question: <paramref name="askKeepFrets"/> gets it, and on yes the capo is set again keeping the frets.
+    /// question: <paramref name="askKeepFrets"/> gets it, and on yes the capo is set again keeping the frets. A new instrument for a
+    /// track with notes changes only its sound, so <paramref name="confirm"/> asks first (null asks nothing and says yes).
     /// </summary>
-    public EditResult Set(PanelField field, string text, Func<string, bool>? askKeepFrets = null)
+    public EditResult Set(PanelField field, string text, Func<string, bool>? askKeepFrets = null, Func<string, bool>? confirm = null)
     {
         text = text.Trim();
         if (text == Value(field))
@@ -180,7 +181,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.Octave => SetOctave(text),
             PanelField.Velocity => SetVelocity(text),
             PanelField.TrackName => screen.Apply(new SetTrackNameCommand(screen.Cursor.Track, text, "")),
-            PanelField.Instrument => SetInstrument(text),
+            PanelField.Instrument => SetInstrument(text, confirm),
             PanelField.Tuning => EditResult.Refused("The tuning is changed in the tuning window."),
             PanelField.Capo => SetCapo(text, askKeepFrets),
             PanelField.TimeSignature => SetTimeSignature(text),
@@ -351,12 +352,27 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return screen.Apply(new SetVelocityCommand([new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))], velocity));
     }
 
-    private EditResult SetInstrument(string text)
+    private EditResult SetInstrument(string text, Func<string, bool>? confirm)
     {
         var choice = NewSongChoices.PitchedInstruments.FirstOrDefault(candidate => candidate.Name == text);
         int program = choice?.Program ?? MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(text);
-        return program < 0 ? EditResult.Refused("Choose an instrument from the list.") : screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, program));
+        if (program < 0)
+        {
+            return EditResult.Refused("Choose an instrument from the list.");
+        }
+
+        bool asks = confirm is not null && !CurrentStaff.IsPercussion && SetInstrumentCommand.HasNotes(CurrentTrack);
+        if (asks && !confirm!(InstrumentQuestion(CurrentTrack.Name, text)))
+        {
+            return EditResult.Done([]);
+        }
+
+        return screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, program));
     }
+
+    /// <summary>The question a new instrument asks for a track with notes: its strings and staff stay, only the sound changes.</summary>
+    public static string InstrumentQuestion(string trackName, string instrument) =>
+        $"The track {trackName} has notes, so its strings, tuning and staff stay as they are and only its sound becomes {instrument}. Change the sound?";
 
     private EditResult SetCapo(string text, Func<string, bool>? askKeepFrets)
     {

@@ -15,15 +15,18 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     private readonly Func<string, bool> askKeepFrets;
     private readonly Func<TuningWindowState, bool> showTuningWindow;
     private readonly Action hearNote;
+    private readonly Func<string, bool> confirm;
 
     /// <param name="run">Runs a change on the song and shows the result (a refusal as a plain sentence).</param>
     /// <param name="stepBar">Moves the cursor to the bar before (-1) or after (+1).</param>
     /// <param name="askKeepFrets">Asks the capo or tuning question (the sound cannot be kept) and says whether to keep the frets instead.</param>
     /// <param name="showTuningWindow">Shows the tuning window and says whether Apply was pressed.</param>
+    /// <param name="confirm">Asks a yes or no question before a change (a new instrument for a track with notes).</param>
     /// <param name="hearNote">Plays the note under the cursor after a change of its string, fret or length (when the "Hear notes as I enter them" switch is on).</param>
     public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Action<int> stepBar, Func<string, bool> askKeepFrets, Func<TuningWindowState, bool> showTuningWindow,
-        Action hearNote)
+        Action hearNote, Func<string, bool> confirm)
     {
+        this.confirm = confirm;
         this.run = run;
         this.stepBar = stepBar;
         this.askKeepFrets = askKeepFrets;
@@ -85,7 +88,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     private void ChangeTuning() => run(current => current.ChangeTuning(showTuningWindow, askKeepFrets));
 
     private PanelFieldViewModel Field(PanelField field, string label, bool isReadOnly = false) =>
-        new(field, label, isReadOnly, (changed, text) => run(current => HearIfNote(changed, current.Set(changed, text, askKeepFrets))));
+        new(field, label, isReadOnly, (changed, text) => run(current => HearIfNote(changed, current.Set(changed, text, askKeepFrets, confirm))));
 
     private EditResult HearIfNote(PanelField field, EditResult result)
     {

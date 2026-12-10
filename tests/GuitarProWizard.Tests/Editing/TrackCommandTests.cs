@@ -122,7 +122,7 @@ public class TrackCommandTests
     [Fact]
     public void DuplicateTrack_PutsAFullCopyRightAfterTheTrack_TiesAndTupletsIncluded_AndUndoTakesItOut()
     {
-        const string Song = Header + "\\track \"A\" \\tuning D2 A2 D3 G3 B3 E4 :4 0.6 -.6 :8 3.5 {tu 3} 3.5 {tu 3} 3.5 {tu 3} :4 0.6 | 5.6 5.6 5.6 5.6 | " + TrackC;
+        const string Song = Header + "\\track \"A\" \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 -.6 :8 3.5 {tu 3} 3.5 {tu 3} 3.5 {tu 3} :4 0.6 | 5.6 5.6 5.6 5.6 | " + TrackC;
         var score = TestSongs.FromAlphaTex(Song);
         score.Tracks[0].Staves[0].Capo = 2;
         var before = EditTestHelper.SavedContent(score);
@@ -188,6 +188,41 @@ public class TrackCommandTests
         var staff = Reopened(score).Tracks[1].Staves[0];
         Assert.Equal(dropA7, staff.Tuning.Reverse().Select(pitch => (int)pitch));
         Assert.True(staff.ShowTablature);
+    }
+
+    [Fact]
+    public void SetInstrument_OnAnEmptyTrack_GivesItTheStaffOfTheNewInstrument_AndUndoPutsTheOldOneBack()
+    {
+        var score = TestSongs.FromAlphaTex(Header + TrackA + "\\track \"E\" \\tuning E4 B3 G3 D3 A2 D2 :1 r | r | ");
+        var before = EditTestHelper.SavedContent(score);
+        var staff = score.Tracks[1].Staves[0];
+
+        var toPiano = new SetInstrumentCommand(1, Piano);
+        Assert.True(toPiano.Apply(score).Success);
+        Assert.Equal((false, false, true), (staff.IsStringed, staff.ShowTablature, staff.ShowStandardNotation));
+        var toBass = new SetInstrumentCommand(1, ElectricBass);
+        Assert.True(toBass.Apply(score).Success);
+        Assert.Equal([28, 33, 38, 43], staff.Tuning.Reverse().Select(pitch => (int)pitch));
+        Assert.Equal((true, Clef.F4), (staff.ShowTablature, staff.Bars[1].Clef));
+        Assert.True(Reopened(score).Tracks[1].Staves[0].IsStringed);
+
+        toBass.Undo(score);
+        toPiano.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SetInstrument_KeepsTheStringsOfAnEmptyGuitarThatStaysAGuitar_AndOfATrackWithNotes()
+    {
+        var score = TestSongs.FromAlphaTex(Header + TrackA + "\\track \"E\" \\tuning E4 B3 G3 D3 A2 D2 :1 r | r | ");
+        int[] dropD = [38, 45, 50, 55, 59, 64];
+
+        Assert.True(new SetInstrumentCommand(1, OverdrivenGuitar).Apply(score).Success);
+        Assert.True(new SetInstrumentCommand(0, Piano).Apply(score).Success);
+
+        Assert.Equal(dropD, score.Tracks[1].Staves[0].Tuning.Reverse().Select(pitch => (int)pitch));
+        Assert.True(score.Tracks[0].Staves[0].IsStringed);
+        Assert.Equal(Piano, (int)score.Tracks[0].PlaybackInfo.Program);
     }
 
     [Fact]

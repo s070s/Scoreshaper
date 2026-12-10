@@ -63,6 +63,25 @@ public class EditorSidePanelTests
     }
 
     [Fact]
+    public void Instrument_OfATrackWithNotes_AsksFirst_AndNoChangesNothing()
+    {
+        var (screen, panel) = Open();
+        var questions = new List<string>();
+
+        var result = panel.Set(PanelField.Instrument, "Piano", confirm: question =>
+        {
+            questions.Add(question);
+            return false;
+        });
+
+        Assert.True(result.Success);
+        Assert.Equal([EditorSidePanel.InstrumentQuestion(screen.Score.Tracks[0].Name, "Piano")], questions);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(panel.Set(PanelField.Instrument, "Piano", confirm: _ => true).Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
     public void OnAPianoTrack_StringAndFretAreEmpty_AndPitchAndOctaveShowTheNote()
     {
         var (screen, panel) = Open("\\title \"P\" . \\track \"Piano\" \\instrument piano :4 Eb4 r r r |");

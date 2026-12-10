@@ -96,6 +96,9 @@ internal static class TrackLayout
         return free.Count == 2 ? (free[0], free[1]) : null;
     }
 
+    /// <summary>Six guitar strings in standard tuning, or four bass strings.</summary>
+    public static Tuning UsualTuning(InstrumentFamily family) => Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!;
+
     /// <summary>The MIDI channels of a new track: a drum track plays on the drum channel, any other on two free channels (null when fewer are free).</summary>
     public static (int Primary, int Secondary)? ChannelsFor(Score score, InstrumentFamily family) =>
         family == InstrumentFamily.Drums ? (PercussionChannel, PercussionChannel) : FreeChannels(score);
@@ -113,7 +116,7 @@ internal static class TrackLayout
         if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
         {
             staff.StringTuning = lowToHigh is null
-                ? Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!
+                ? UsualTuning(family)
                 : new Tuning(Tunings.NameOf(lowToHigh, family == InstrumentFamily.Bass), lowToHigh.Reverse().Select(pitch => (double)pitch).ToList(), false);
             staff.ShowTablature = true;
         }
@@ -315,6 +318,10 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     private double oldProgram;
     private double oldShift;
     private List<(Automation Automation, double Value)> oldFirstSounds = [];
+    private StaffLook? oldLook;
+
+    /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
+    private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<Clef> Clefs);
 
     public string Description => "Change instrument";
 
@@ -338,13 +345,52 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         oldFirstSounds = FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
         Set(track, program, TrackLayout.DisplayShift(program));
         oldFirstSounds.ForEach(old => old.Automation.Value = program);
-        return EditResult.Done([]);
+        oldLook = HasNotes(track) ? null : LookOf(track.Staves[0]);
+        if (oldLook is not null)
+        {
+            Restring(track.Staves[0], InstrumentFamilies.OfProgram((int)oldProgram), InstrumentFamilies.OfProgram(program));
+        }
+
+        return EditResult.Done(oldLook is null ? [] : [.. Enumerable.Range(0, track.Staves[0].Bars.Count)]);
     }
 
     public void Undo(Score score)
     {
-        Set(score.Tracks[trackIndex], oldProgram, oldShift);
+        var track = score.Tracks[trackIndex];
+        Set(track, oldProgram, oldShift);
         oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
+        if (oldLook is not null)
+        {
+            SetLook(track.Staves[0], oldLook);
+        }
+    }
+
+    /// <summary>The track has a note somewhere: then only its sound changes, the strings and staves stay.</summary>
+    public static bool HasNotes(Track track) => ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Count > 0);
+
+    private static StaffLook LookOf(Staff staff) =>
+        new(staff.StringTuning, staff.Capo, staff.ShowTablature, staff.ShowStandardNotation, [.. staff.Bars.Select(bar => bar.Clef)]);
+
+    /// <summary>An empty track takes the new instrument's staff: a guitar or bass gets its usual strings (a track of the same kind keeps its own) and the tab, any other instrument loses its strings; bass reads the bass clef.</summary>
+    private static void Restring(Staff staff, InstrumentFamily oldFamily, InstrumentFamily family)
+    {
+        bool hasStrings = family is InstrumentFamily.Guitars or InstrumentFamily.Bass;
+        bool keepsStrings = hasStrings && staff.IsStringed && oldFamily == family;
+        var tuning = !hasStrings ? new Tuning(string.Empty, [], false) : keepsStrings ? staff.StringTuning : TrackLayout.UsualTuning(family);
+        var clef = family == InstrumentFamily.Bass ? Clef.F4 : Clef.G2;
+        SetLook(staff, new StaffLook(tuning, hasStrings ? staff.Capo : 0, hasStrings, true, [.. staff.Bars.Select(_ => clef)]));
+    }
+
+    private static void SetLook(Staff staff, StaffLook look)
+    {
+        staff.StringTuning = look.Tuning;
+        staff.Capo = look.Capo;
+        staff.ShowTablature = look.ShowsTab;
+        staff.ShowStandardNotation = look.ShowsStandard;
+        for (int index = 0; index < staff.Bars.Count; index++)
+        {
+            staff.Bars[index].Clef = look.Clefs[index];
+        }
     }
 
     private static IEnumerable<Automation> FirstSounds(Track track) =>

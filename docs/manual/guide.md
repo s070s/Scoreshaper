@@ -372,7 +372,10 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 The **Details** panel has three groups. Change a value and press Enter, or choose from the list (a list applies when it
 closes, so going down it with the arrow keys and pressing Enter is one change and one Undo; Esc leaves it as it was). A
 value you typed but did not confirm is taken by **Save**. **Instrument** lists all 128 General MIDI sounds, the common
-ones first; a very long track name ends in "...".
+ones first; a very long track name ends in "...". On a track without notes a new instrument also brings its staff:
+a guitar or bass gets its usual strings and the tab (a guitar that stays a guitar keeps its tuning), bass reads the bass
+clef, any other instrument a standard staff without strings. On a track with notes ScoreShaper asks first, and only the
+sound changes.
 
 - **This note**: **String**, **Fret**, **Pitch**, **Octave** and **Length**. **Pitch** shows the note name as the key
   spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).

@@ -60,7 +60,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
-            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position));
+            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
