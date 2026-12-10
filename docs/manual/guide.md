@@ -508,7 +508,9 @@ then 4, 8 ... up to 2048). Add the values of the notes you want. The starting nu
   **Match notes by**. **Step by step**: the fourth note of the old scale becomes the fourth note of the new one. Example: major to
   natural minor lowers the third, sixth and seventh. **Nearest note**: each note moves to the closest note of the new scale (a tie
   goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
-- **Remap Pitches**: **Rules**, separated by commas. `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
+- **Remap Pitches**: the dialog lists each note found in the selection once (`D2 becomes`, then a note and an octave);
+  change the ones that should change. A saved table of rules from 2.1 still loads: its rules for every octave or for
+  intervals are named under the rows and kept. The rules are written as text, separated by commas: `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
   major third up from the note before into a perfect fourth (intervals `m2` to `P8`; for a chord the lowest notes are compared).
   Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** keeps a table for next time: pick or type a name, then
   **Load** (puts its rules in **Rules**), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. A note that lands on a note of the

@@ -14,6 +14,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 
     /// <summary>A change was shown or taken back: the window draws the music again.</summary>
     public Action? TrialChanged { get; init; }
+
+    /// <summary>The pitches a pair list shows as rows (found in the selection when the dialog opened); none: it is typed.</summary>
+    public IReadOnlyList<int> Found { get; init; } = [];
 }
 
 /// <summary>
@@ -64,6 +67,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             ShowsChange = ShowsChange,
             ShowsChangeSet = OnShowsChangeSet,
             TrialChanged = TrialChanged,
+            Found = tool.Found?.Invoke(screen) ?? [],
         });
         if (chosen is null)
         {

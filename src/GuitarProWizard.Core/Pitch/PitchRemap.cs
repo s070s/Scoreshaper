@@ -161,6 +161,9 @@ public sealed partial class PitchRemap
         return true;
     }
 
+    /// <summary>The name of an interval of 1 to 12 semitones (M3).</summary>
+    public static string IntervalName(int semitones) => IntervalNames[semitones];
+
     private static string NameOf(RemapRule rule) => rule.Kind switch
     {
         RemapRuleKind.Interval => $"{IntervalNames[rule.From]}>{IntervalNames[rule.To]}",

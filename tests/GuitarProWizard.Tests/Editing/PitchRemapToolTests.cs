@@ -25,6 +25,27 @@ public sealed class PitchRemapToolTests : IDisposable
     private static ToolValues Values(string rules) => ToolValues.Defaults(Tool().Fields).With("rules", rules);
 
     [Fact]
+    public void Rows_OnePerPitchFound_ShowWhatTheTableGivesThem_AndKeepTheRulesNoRowShows()
+    {
+        var (rows, kept) = RemapRows.Read("D>G, D2>A2, M3>P4, B5>C6", [38, 40, 50]);
+
+        Assert.Equal([new RemapRow(38, 45), new RemapRow(40, 40), new RemapRow(50, 55)], rows);
+        Assert.Equal("D>G, M3>P4, B5>C6", kept);
+        Assert.Equal("D2>A2, E2>F2, D>G, M3>P4, B5>C6", RemapRows.Write([rows[0], new RemapRow(40, 41), rows[2]], kept));
+        Assert.Equal("D3>D3, D>G", RemapRows.Write([new RemapRow(50, 50)], "D>G"));
+        Assert.Equal("", RemapRows.Write([new RemapRow(50, 50)], ""));
+    }
+
+    [Fact]
+    public void Rows_FoundPitches_AreTheSelectedNotesLowestFirst_EachOnce()
+    {
+        var screen = Open(FourNotes);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        Assert.Equal([40, 45, 50, 55], RemapRows.FoundPitches(screen.Score, screen.Selection.Items));
+    }
+
+    [Fact]
     public void SavedTables_TheButtonsSaveLoadRenameAndDelete_AndTheOldActionRowsAreReplaced()
     {
         var saved = Tool().SavedItems!;

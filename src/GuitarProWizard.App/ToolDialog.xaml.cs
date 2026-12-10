@@ -91,6 +91,7 @@ public partial class ToolDialog : Window
             ToolFieldKind.Number => MakeNumber(field, text),
             ToolFieldKind.Pitch => MakePitch(field, text),
             ToolFieldKind.SavedName => MakeSavedName(field, text),
+            ToolFieldKind.PairList when request.Found.Count > 0 => MakePairList(field, text),
             _ => MakeText(text),
         };
         System.Windows.Automation.AutomationProperties.SetName(focus, field.Label);

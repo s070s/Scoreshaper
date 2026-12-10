@@ -30,6 +30,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The tool's saved items, for the dialog's Load, Save, Rename and Delete buttons (null: none).</summary>
     public ISavedToolItems? SavedItems { get; init; }
 
+    /// <summary>The pitches the dialog lists as rows of a pair list (the pitches of the selected notes); null: the pair list is typed.</summary>
+    public Func<EditorScreen, IReadOnlyList<int>>? Found { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>
