@@ -1,6 +1,6 @@
 SCORESHAPER - VERSION HISTORY
 
-Next version
+2.1.1 (2026-12)
 - Fixed: Play said "Windows could not play the sound" in the Editor, and saved MIDI files could be refused by Windows'
   player: their tempo track had no end mark. Every MIDI file ScoreShaper writes now ends each track properly; MIDI
   files saved by earlier 2.x versions play again once they are made again.
