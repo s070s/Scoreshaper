@@ -189,6 +189,15 @@ public class MelodicTests
     }
 
     [Fact]
+    public void Retrograde_NotesBeforeTwoRests_PutsTheRestsFirst_AndFinishes()
+    {
+        // The rests used to keep their old links to each other, and alphaTab walked back over them for ever.
+        const string song = "\\title \"R\" . :4 3.6 5.6 r r |";
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 3)]), NoteCommandTests.Song("r r 5.6 3.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RetrogradeCommand([Item(0, 0), Item(0, 3)]));
+    }
+
+    [Fact]
     public void Retrograde_TurnsATieRound_AlsoAcrossTheBarLine()
     {
         const string inBar = "\\title \"R\" . :4 0.6 -.6 3.6 0.6 |";

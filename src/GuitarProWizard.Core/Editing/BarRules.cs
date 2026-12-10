@@ -21,11 +21,62 @@ public static class BarRules
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         var barList = bars.ToList();
+        foreach (var voice in barList.SelectMany(bar => bar.Voices))
+        {
+            ChainBeats(voice);
+        }
+
         LinkTies(barList);
         foreach (var voice in barList.SelectMany(bar => bar.Voices))
         {
             voice.Finish(settings);
         }
+    }
+
+    /// <summary>
+    /// Links the beats of the voice to each other in their order, and its first and last beat to the beats of the same voice in the bars
+    /// around it. alphaTab walks these links while it finishes a beat (back over the rests before it) and does not set them all again itself,
+    /// so the old links of beats a command put in a new order could form a loop that never ends.
+    /// </summary>
+    private static void ChainBeats(Voice voice)
+    {
+        var beats = voice.Beats;
+        if (beats.Count == 0)
+        {
+            return;
+        }
+
+        for (int index = 0; index < beats.Count; index++)
+        {
+            beats[index].PreviousBeat = index > 0 ? beats[index - 1] : null;
+            beats[index].NextBeat = index < beats.Count - 1 ? beats[index + 1] : null;
+        }
+
+        if (LastBeatBefore(voice) is { } before)
+        {
+            beats[0].PreviousBeat = before;
+            before.NextBeat = beats[0];
+        }
+
+        if (FirstBeatAfter(voice) is { } after)
+        {
+            beats[^1].NextBeat = after;
+            after.PreviousBeat = beats[^1];
+        }
+    }
+
+    private static Beat? LastBeatBefore(Voice voice)
+    {
+        var barBefore = voice.Bar.PreviousBar;
+        bool hasVoice = barBefore is not null && voice.Index < barBefore.Voices.Count;
+        return hasVoice ? barBefore!.Voices[(int)voice.Index].Beats.LastOrDefault() : null;
+    }
+
+    private static Beat? FirstBeatAfter(Voice voice)
+    {
+        var barAfter = voice.Bar.NextBar;
+        bool hasVoice = barAfter is not null && voice.Index < barAfter.Voices.Count;
+        return hasVoice ? barAfter!.Voices[(int)voice.Index].Beats.FirstOrDefault() : null;
     }
 
     /// <summary>The beat before in the same voice, in the bar before when this is the first beat (alphaTab links this only when it finishes).</summary>
