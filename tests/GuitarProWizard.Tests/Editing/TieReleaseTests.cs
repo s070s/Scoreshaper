@@ -23,7 +23,7 @@ public class TieReleaseTests
         Assert.False(TieRelease.IsTied(BeatAt(score, 0, 0)));
         Assert.False(TieRelease.IsTied(middle));
         Assert.False(TieRelease.IsTied(BeatAt(score, 0, 2)));
-        Assert.Equal(EditTestHelper.SavedContent(TestSongs.FromAlphaTex(NoteCommandTests.Song("1.6 1.6 1.6 4.6 |"))), EditTestHelper.SavedContent(score));
+        EditTestHelper.AssertSavedAs(score, new TestEditCommand(0, 0, 0, _ => { }, "check"), NoteCommandTests.Song("1.6 1.6 1.6 4.6 |"));
     }
 
     [Fact]
