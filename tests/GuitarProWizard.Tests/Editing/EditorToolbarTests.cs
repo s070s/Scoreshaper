@@ -244,8 +244,8 @@ public class EditorToolbarTests
         var placed = screen.Placed[0];
         var staff = placed.Line.Staves.First(spot => spot.Kind == StaffKind.Tab && spot.Bar.Index == 0 && spot.Bar.Staff.Track.Index == 0);
         var beat = placed.Line.Beats.First(spot => spot.Kind == StaffKind.Tab && spot.Beat == BeatAt(screen, 0, 0));
-        double x = placed.X + beat.Box.X + (beat.Box.Width / 2);
-        double topLineY = placed.Y + staff.Box.Y;
+        double x = placed.X + ((beat.Box.X + (beat.Box.Width / 2)) * screen.DrawScale);
+        double topLineY = placed.Y + (staff.Box.Y * screen.DrawScale);
 
         var shapes = EditorOverlay.Build(screen, null, (x, topLineY + 2));
 
@@ -261,7 +261,8 @@ public class EditorToolbarTests
         var placed = screen.Placed[0];
         var note = placed.Line.Notes.First(spot => spot.Kind == StaffKind.Tab);
 
-        var shapes = EditorOverlay.Build(screen, null, (placed.X + note.Box.X + (note.Box.Width / 2), placed.Y + note.Box.Y + (note.Box.Height / 2)));
+        double scale = screen.DrawScale;
+        var shapes = EditorOverlay.Build(screen, null, (placed.X + ((note.Box.X + (note.Box.Width / 2)) * scale), placed.Y + ((note.Box.Y + (note.Box.Height / 2)) * scale)));
 
         Assert.DoesNotContain(shapes, shape => shape.Kind == OverlayKind.HoverNote);
     }

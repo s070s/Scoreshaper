@@ -50,7 +50,7 @@ public static class EditorOverlay
         IReadOnlyList<NoteMark>? unsure = null)
     {
         var shapes = new List<OverlayShape>();
-        double scale = screen.Zoom * screen.PixelScale;
+        double scale = screen.DrawScale;
         var selected = screen.Selection.Items;
         var wholeBeats = selected.Where(item => item.IsWholeBeat).Select(item => item.Position).ToHashSet();
         var notes = selected.Where(item => !item.IsWholeBeat).Select(item => (item.Position, item.NoteKey)).ToHashSet();

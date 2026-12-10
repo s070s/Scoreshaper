@@ -106,6 +106,9 @@ public sealed class EditorScreen : IDisposable
 
     public double PixelScale { get; private set; } = 1;
 
+    /// <summary>Window pixels per drawing unit: the zoom, the screen's pixel scale and the Guitar Pro size at 100 % (<see cref="EditorSheet.BaseScale"/>).</summary>
+    public double DrawScale => Zoom * PixelScale * EditorSheet.BaseScale;
+
     /// <summary>The lines in the last drawn bitmap, with their places in it.</summary>
     public IReadOnlyList<PlacedLine> Placed => placed;
 
@@ -229,8 +232,10 @@ public sealed class EditorScreen : IDisposable
         var bitmap = new SKBitmap(WidthPixels, HeightPixels, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.Transparent);
-        double scale = Zoom * PixelScale;
+        double scale = DrawScale;
         double margin = MarginPixels * PixelScale;
+        // The page layout's sheet sits in the middle of the area, as in Guitar Pro; the one-line layout starts at the left.
+        double left = Layout == EditorLayout.Page ? Math.Max(margin, (WidthPixels - (PageWidthUnits() * scale)) / 2) : margin;
         var lines = page!.Lines;
         // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
         double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
@@ -244,11 +249,11 @@ public sealed class EditorScreen : IDisposable
             }
 
             canvas.Save();
-            canvas.Translate((float)margin, (float)y);
+            canvas.Translate((float)left, (float)y);
             canvas.Scale((float)scale);
             canvas.DrawPicture(line.Picture);
             canvas.Restore();
-            placed.Add(new PlacedLine(line, margin, y));
+            placed.Add(new PlacedLine(line, left, y));
         }
 
         return bitmap;
@@ -309,7 +314,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The track whose staff is at the point of the last drawn bitmap, or null when the point is not on a staff.</summary>
     public int? TrackAt(double x, double y)
     {
-        double scale = Zoom * PixelScale;
+        double scale = DrawScale;
         foreach (var spot in placed)
         {
             double lineX = (x - spot.X) / scale;
@@ -327,7 +332,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>What is under the point of the last drawn bitmap (a note head, or an empty string or staff pitch), or null.</summary>
     public Hit? HitAt(double x, double y)
     {
-        double scale = Zoom * PixelScale;
+        double scale = DrawScale;
         var spot = placed.FirstOrDefault(candidate => y >= candidate.Y && y < candidate.Y + (candidate.Line.Height * scale));
         return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale);
     }
@@ -335,7 +340,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The mark (tempo, time or key signature, tuning, capo, repeat dots) at the point of the last drawn bitmap, or null.</summary>
     public FieldHit? FieldAt(double x, double y)
     {
-        double scale = Zoom * PixelScale;
+        double scale = DrawScale;
         return placed.Select(spot => HitTest.FindField(spot.Line, (x - spot.X) / scale, (y - spot.Y) / scale)).FirstOrDefault(found => found is not null);
     }
 
@@ -414,13 +419,21 @@ public sealed class EditorScreen : IDisposable
         }
     }
 
+    /// <summary>
+    /// The page width in drawing units: Guitar Pro's sheet, or the area's width when the area is narrower (the bars then wrap sooner).
+    /// The one-line layout draws as long as the bars need; this width only sets its first piece.
+    /// </summary>
+    private double PageWidthUnits()
+    {
+        double areaUnits = (WidthPixels - (2 * MarginPixels * PixelScale)) / DrawScale;
+        return Layout == EditorLayout.Page ? Math.Min(EditorSheet.WidthUnits, areaUnits) : areaUnits;
+    }
+
     private EditorPage EnsurePage()
     {
         if (page is null)
         {
-            double scale = Zoom * PixelScale;
-            double widthUnits = (WidthPixels - (2 * MarginPixels * PixelScale)) / scale;
-            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, widthUnits, HideEmptyStaves, Colours);
+            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours);
             windowStart = -1;
         }
 

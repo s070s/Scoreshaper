@@ -298,7 +298,7 @@ public class EditorSidePanelTests
     public void FieldAt_FindsEveryMarkOnTheDrawnMusic_AndNoNoteHead()
     {
         var (screen, _) = Open();
-        double scale = screen.Zoom * screen.PixelScale;
+        double scale = screen.DrawScale;
         var spot = screen.Placed[0];
         var found = new List<FieldKind>();
 

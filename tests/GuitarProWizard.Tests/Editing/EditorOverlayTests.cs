@@ -23,8 +23,10 @@ public class EditorOverlayTests
     private static List<(PlacedLine Line, NoteSpot Spot)> NoteSpots(EditorScreen screen) =>
         screen.Placed.SelectMany(placed => placed.Line.Notes.Select(spot => (placed, spot))).ToList();
 
+    /// <summary>The note head's centre in the window's pixels; the screens here draw at 100 % on a 1x screen, so a drawing unit is <see cref="EditorSheet.BaseScale"/> pixels.</summary>
     private static (double X, double Y) Centre((PlacedLine Line, NoteSpot Spot) note) =>
-        (note.Line.X + note.Spot.Box.X + (note.Spot.Box.Width / 2), note.Line.Y + note.Spot.Box.Y + (note.Spot.Box.Height / 2));
+        (note.Line.X + ((note.Spot.Box.X + (note.Spot.Box.Width / 2)) * EditorSheet.BaseScale),
+         note.Line.Y + ((note.Spot.Box.Y + (note.Spot.Box.Height / 2)) * EditorSheet.BaseScale));
 
     private static (PlacedLine Line, NoteSpot Spot) TabNote(EditorScreen screen, int track, int bar, int beat) =>
         NoteSpots(screen).First(note => note.Spot.Kind == StaffKind.Tab && note.Spot.Note.Beat.Voice.Bar.Staff.Track.Index == track
@@ -302,7 +304,7 @@ public class EditorOverlayTests
     public void HoverOverAnEmptyString_TheGhostNoteHasTheTooltipThatSaysWhatAClickDoes()
     {
         var screen = DrawnChordScreen();
-        double scale = screen.Zoom * screen.PixelScale;
+        double scale = screen.DrawScale;
         var (x, y) = Centre(TabNote(screen, 0, 1, 1));
         const double TwoStringsInUnits = 26;
 
@@ -317,7 +319,7 @@ public class EditorOverlayTests
     public void FieldAt_TheCentreOfTheDrawnTempoAndTimeSignatureGivesThatField()
     {
         var screen = DrawnChordScreen();
-        double scale = screen.Zoom * screen.PixelScale;
+        double scale = screen.DrawScale;
         var placed = screen.Placed[0];
 
         foreach (var kind in new[] { FieldKind.Tempo, FieldKind.TimeSignature })

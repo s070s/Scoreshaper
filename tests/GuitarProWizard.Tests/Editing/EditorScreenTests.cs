@@ -210,7 +210,7 @@ public class EditorScreenTests(ITestOutputHelper output)
 
         var line = Assert.Single(screen.Placed).Line;
         Assert.Equal(0, line.FirstBar);
-        Assert.True(line.Width * screen.Zoom > AreaWidth);
+        Assert.True(line.Width * screen.DrawScale > AreaWidth);
     }
 
     [Fact]
@@ -240,8 +240,8 @@ public class EditorScreenTests(ITestOutputHelper output)
         var line = screen.Placed[0];
         foreach (var staff in line.Line.Staves.Where(spot => spot.Bar.MasterBar.Index == 0))
         {
-            double x = line.X + ((staff.Box.X + (staff.Box.Width / 2)) * screen.Zoom);
-            double y = line.Y + ((staff.Box.Y + (staff.Box.Height / 2)) * screen.Zoom);
+            double x = line.X + ((staff.Box.X + (staff.Box.Width / 2)) * screen.DrawScale);
+            double y = line.Y + ((staff.Box.Y + (staff.Box.Height / 2)) * screen.DrawScale);
             Assert.Equal((int)staff.Bar.Staff.Track.Index, screen.TrackAt(x, y));
         }
 

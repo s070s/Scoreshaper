@@ -199,7 +199,10 @@ public sealed class EditorPage : IDisposable
         settings.Display.StartBar = firstBar + 1;
         settings.Display.BarCount = barCount;
         settings.Display.BarsPerRow = barsPerRow;
-        settings.Display.JustifyLastSystem = true;
+        settings.Display.StretchForce = EditorSheet.StretchForce;
+        EditorSheet.Tighten(settings.Display);
+        // A window is drawn bar by bar, so its last line is cut short: it fills the width like the others, unless it is the song's own last line (Guitar Pro leaves that one at its natural width).
+        settings.Display.JustifyLastSystem = firstBar + barCount < score.MasterBars.Count;
         // The print settings leave out repeat counts and the text of alternate endings; the editor shows both.
         settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
         settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);

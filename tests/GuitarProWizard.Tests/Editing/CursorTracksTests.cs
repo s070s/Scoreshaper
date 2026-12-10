@@ -190,7 +190,7 @@ public class CursorTracksTests
         var shapes = EditorOverlay.Build(screen);
 
         var lastBarEnd = screen.Placed.SelectMany(placed => placed.Line.Staves.Where(staff => staff.Bar.Staff.Track.Index == 0 && staff.Bar.Index == 2)
-            .Select(staff => placed.X + staff.Box.X + staff.Box.Width)).Max();
+            .Select(staff => placed.X + ((staff.Box.X + staff.Box.Width) * screen.DrawScale))).Max();
         var column = shapes.Where(shape => shape.Kind == OverlayKind.CursorColumn).ToList();
         Assert.NotEmpty(column);
         Assert.All(column, shape => Assert.True(shape.X >= lastBarEnd - 0.001));

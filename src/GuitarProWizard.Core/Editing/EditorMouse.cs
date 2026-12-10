@@ -147,7 +147,7 @@ public sealed class EditorMouse(EditorScreen screen)
 
     private List<Note> NotesInside(SpotBox box)
     {
-        double scale = screen.Zoom * screen.PixelScale;
+        double scale = screen.DrawScale;
         var notes = new List<Note>();
         foreach (var spot in screen.Placed)
         {
