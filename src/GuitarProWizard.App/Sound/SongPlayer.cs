@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Threading;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.Sound;
 
@@ -20,6 +21,8 @@ public sealed class SongPlayer : IDisposable
     private PlayableMidi? current;
     private bool isOwner;
     private bool loopsItself;
+    private bool isLogged = true;
+    private double lineDelay;
     private TimeSpan? loopStart;
 
     public SongPlayer()
@@ -29,6 +32,20 @@ public sealed class SongPlayer : IDisposable
 
     /// <summary>Raised when the sound ended by itself or was taken by another player (""), or could not be played (a plain sentence).</summary>
     public event Action<string>? Finished;
+
+    /// <summary>How much later the play line is drawn than the notes are sent (the sound reaches the ears late); also while playing.</summary>
+    public double LineDelayMilliseconds
+    {
+        get => lineDelay;
+        set
+        {
+            lineDelay = value;
+            if (isOwner)
+            {
+                SoundDevice.Engine.OutputDelayMilliseconds = value;
+            }
+        }
+    }
 
     /// <summary>True from Play until Stop: a file is loaded (the position means something only then).</summary>
     public bool HasSound => current != null;
@@ -75,6 +92,8 @@ public sealed class SongPlayer : IDisposable
         var engine = SoundDevice.Claim(this, OnTakenAway);
         isOwner = true;
         engine.SetSpeed(speedPercent);
+        engine.OutputDelayMilliseconds = lineDelay;
+        isLogged = false;
         engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
         engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn);
@@ -131,6 +150,7 @@ public sealed class SongPlayer : IDisposable
     {
         if (isOwner)
         {
+            WriteSoundLog();
             SoundDevice.Release(this);
         }
 
@@ -170,6 +190,7 @@ public sealed class SongPlayer : IDisposable
     {
         if (isOwner && current != null && !SoundDevice.Engine.IsPlaying)
         {
+            WriteSoundLog();
             Finished?.Invoke("");
         }
     });
@@ -182,6 +203,18 @@ public sealed class SongPlayer : IDisposable
         }
 
         current = null;
+    }
+
+    /// <summary>One line in the sound log per play, written once when it ends.</summary>
+    private void WriteSoundLog()
+    {
+        if (isLogged)
+        {
+            return;
+        }
+
+        isLogged = true;
+        SoundLog.Write(CrashLog.Folder, SoundDevice.Engine.Report, lineDelay);
     }
 
     private void Report(string problem) => dispatcher.BeginInvoke(() => Finished?.Invoke(problem));

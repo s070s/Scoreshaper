@@ -24,6 +24,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private const string NewSongTitle = "Untitled";
     private const int PlayTickMilliseconds = 40;
     private const int SpeedStep = 10;
+    private const int LineDelayStep = 25;
+    private const int MostLineDelay = 300;
 
     /// <summary>How long after the last edit the song's sound is made ahead, so typing never waits for it.</summary>
     private const int PrepareAfterMilliseconds = 400;
@@ -1497,6 +1499,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>How much later the play line may be drawn: 0 to 300 ms in steps of 25.</summary>
+    public static IReadOnlyList<int> LineDelayChoices { get; } = [.. Enumerable.Range(0, (MostLineDelay / LineDelayStep) + 1).Select(step => step * LineDelayStep)];
+
+    /// <summary>The play line is drawn this much later than the notes are sent, for sound that reaches the ears late.</summary>
+    public int LineDelayMilliseconds
+    {
+        get => Math.Clamp(editorSettings().LineDelayMilliseconds, 0, MostLineDelay);
+        set => ChangePlaySetting(nameof(LineDelayMilliseconds), settings => settings.LineDelayMilliseconds = value);
+    }
+
+    public const string LineDelayToolTip = "Play line timing: when the line runs ahead of the sound you hear, draw it later.";
+
     public static string LoopToolTip => EditorKeys.WithKey("Loop: play the selection, or the whole song, again and again", EditorAction.ToggleLoop);
 
     public static string MetronomeToolTip => EditorKeys.WithKey("Metronome: a click on every beat while playing", EditorAction.ToggleMetronome);
@@ -1593,6 +1607,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.Loops = settings.PlayLoops;
         transport.HasMetronome = settings.Metronome;
         transport.HasCountIn = settings.CountIn;
+        player.LineDelayMilliseconds = LineDelayMilliseconds;
         UpdateSilentTracks();
     }
 

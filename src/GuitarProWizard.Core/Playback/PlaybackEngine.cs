@@ -59,6 +59,19 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private bool isAtEnd;
     private (double Start, double End)? loop;
     private double lastPosition;
+    private PlayReport report = new(0, 0, 0);
+
+    /// <summary>How the notes went out since the last Play: for the sound log.</summary>
+    public PlayReport Report
+    {
+        get
+        {
+            lock (gate)
+            {
+                return report;
+            }
+        }
+    }
 
     /// <summary>Raised once when the song (or the played range) has ended by itself, on the thread that called <see cref="Pump"/>.</summary>
     public event Action? Finished;
@@ -97,6 +110,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lock (gate)
         {
             SilenceAll();
+            report = new PlayReport(0, 0, 0);
             timeline = song;
             rangeEnd = until;
             endAt = EndOf(song);
@@ -295,7 +309,21 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         for (; next < events.Count && (events[next].Milliseconds < milliseconds || (includesLimit && events[next].Milliseconds == milliseconds)); next++)
         {
             Send(events[next], events[next].Milliseconds < lateBefore);
+            Count(events[next], lateBefore + LateLimitMilliseconds - events[next].Milliseconds);
         }
+    }
+
+    /// <summary>Counts a note-on of the song: sent (with how long after its time) or skipped as late.</summary>
+    private void Count(SoundEvent message, double lateness)
+    {
+        if (!message.IsNoteOn || silentChunks.Contains(message.Chunk))
+        {
+            return;
+        }
+
+        report = lateness > LateLimitMilliseconds
+            ? report with { SkippedLate = report.SkippedLate + 1 }
+            : report with { Played = report.Played + 1, MostLateMilliseconds = Math.Max(report.MostLateMilliseconds, lateness) };
     }
 
     /// <summary>Sends one message; a late note-on or one of a silent chunk is left out, and so is the note-off of a note that is not sounding.</summary>

@@ -267,6 +267,8 @@
           <ToggleButton Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{x:Static vm:EditorViewModel.CountInToolTip}" />
           <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}{0} %" MinWidth="80" Margin="0,0,4,0"
                     AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
+          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.LineDelayChoices}" SelectedItem="{Binding LineDelayMilliseconds}" ItemStringFormat="Line +{0} ms" MinWidth="110" Margin="0,0,4,0"
+                    AutomationProperties.Name="Play line timing" ToolTip="{x:Static vm:EditorViewModel.LineDelayToolTip}" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />

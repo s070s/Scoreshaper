@@ -812,7 +812,9 @@ whole bar, hear notes as you enter them, and silence the tracks you hide. A chan
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
 before the music, and the speed list plays at 50 to 150 % of the song's tempo (**Ctrl+Shift+Minus** slower,
-**Ctrl+Shift+Plus** faster). The Play menu has the same lines; the Editor remembers them.
+**Ctrl+Shift+Plus** faster). The Play menu has the same lines; the Editor remembers them. When the play line runs ahead
+of the sound you hear (wireless headphones, some sound cards), choose a later **Line** timing next to the speed. Each play
+adds a line to sound.log in the logs folder: how many notes were played and how many came too late on a busy PC.
 
 ### Save, rename and delete
 

@@ -352,6 +352,8 @@ public sealed class EditorSettings
     public bool Metronome { get; set; }
     /// <summary>A bar of clicks comes before the music.</summary>
     public bool CountIn { get; set; }
+    /// <summary>The play line is drawn this much later (0 to 300 ms), for sound that reaches the ears late.</summary>
+    public int LineDelayMilliseconds { get; set; }
     /// <summary>The music's size in the Editor, 30 to 200 (100 = Guitar Pro's size); a song opens at the size it was last shown at.</summary>
     public int ZoomPercent { get; set; } = 100;
     /// <summary>The page layout's sheet fills the width of the music area (the zoom follows the window).</summary>

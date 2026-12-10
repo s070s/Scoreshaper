@@ -74,6 +74,21 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void Report_CountsTheNotesSent_TheLateOnesSkipped_AndTheLatestNoteThatWentOut()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60, 62, 64), 0);
+
+        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1525 + 80);
+        PumpAt(engine, clock, 2025 + 500 + 250);
+
+        Assert.Equal(new PlayReport(2, 1, 80), engine.Report);
+        engine.Play(Song(60), 0);
+        Assert.True(engine.Report.IsEmpty);
+    }
+
+    [Fact]
     public void Play_ResetsTheChannels_ThenStartsTheNotesAfterTheLead_ByTheClock()
     {
         var (engine, clock, output) = NewEngine();
