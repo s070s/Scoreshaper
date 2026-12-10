@@ -131,7 +131,7 @@ public class GridSelectTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("steps", "Even").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select Odd/Even Beats...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select Odd/Even Beats...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Odd/Even Beats...");
 
@@ -220,7 +220,7 @@ public class GridSelectTests
 
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select Alternating...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select Alternating...");
         var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
             .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Alternating...");
 
@@ -296,7 +296,7 @@ public class GridSelectTests
 
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("offset", "15").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select with Offset...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select with Offset...");
         var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
             .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with Offset...");
 

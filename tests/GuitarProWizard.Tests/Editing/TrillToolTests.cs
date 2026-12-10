@@ -41,7 +41,7 @@ public class TrillToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "To Trill...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "To Trill...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Techniques").Children!.Single(item => item.Label == "To Trill...");
 

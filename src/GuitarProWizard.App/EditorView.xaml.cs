@@ -516,20 +516,7 @@ public partial class EditorView : UserControl
             var top = new MenuItem { Header = menuModel.AccessTitle, Style = topStyle };
             System.Windows.Automation.AutomationProperties.SetName(top, $"{menuModel.Title} menu");
             var lines = new List<(MenuBarItem Item, MenuItem Line)>();
-            foreach (var item in menuModel.Items)
-            {
-                if (item.IsSeparator)
-                {
-                    top.Items.Add(new Separator());
-                    continue;
-                }
-
-                var line = new MenuItem { Header = item.Label, InputGestureText = item.KeyText, Style = lineStyle };
-                line.Click += (sender, eventArgs) => RunMenuBarItem(item);
-                top.Items.Add(line);
-                lines.Add((item, line));
-            }
-
+            AddMenuBarLines(top, menuModel.Items, lineStyle, lines);
             top.SubmenuOpened += (sender, eventArgs) =>
             {
                 if (eventArgs.OriginalSource == top)
@@ -539,6 +526,32 @@ public partial class EditorView : UserControl
             };
             top.SubmenuClosed += OnMenuBarClosed;
             MenuBar.Items.Add(top);
+        }
+    }
+
+    /// <summary>Adds the lines of a menu (and of its submenus) under <paramref name="parent"/>; every line is kept in <paramref name="lines"/> for the on/off check.</summary>
+    private void AddMenuBarLines(MenuItem parent, IEnumerable<MenuBarItem> items, Style lineStyle, List<(MenuBarItem Item, MenuItem Line)> lines)
+    {
+        foreach (var item in items)
+        {
+            if (item.IsSeparator)
+            {
+                parent.Items.Add(new Separator());
+                continue;
+            }
+
+            var line = new MenuItem { Header = item.Label, InputGestureText = item.KeyText, Style = lineStyle };
+            if (item.IsGroup)
+            {
+                AddMenuBarLines(line, item.Children!, lineStyle, lines);
+            }
+            else
+            {
+                line.Click += (sender, eventArgs) => RunMenuBarItem(item);
+            }
+
+            parent.Items.Add(line);
+            lines.Add((item, line));
         }
     }
 

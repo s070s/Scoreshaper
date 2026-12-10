@@ -17,7 +17,7 @@ public class VelocityToolTests
     {
         var runner = new ToolRunner(new ToolSettingsStore(folderPath), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == label);
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == label);
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         return (barLine, tools.Children!.Single(group => group.Label == "Velocity").Children!.Single(item => item.Label == label));
     }

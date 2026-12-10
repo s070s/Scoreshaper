@@ -169,7 +169,7 @@ public class PolyrhythmToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Polyrhythm...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Polyrhythm...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == PolyrhythmTool.Group).Children!.Single(item => item.Label == "Polyrhythm...");
 

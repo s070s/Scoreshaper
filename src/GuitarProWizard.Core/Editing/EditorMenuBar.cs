@@ -13,10 +13,20 @@ public enum MenuSetting
 /// One line of the menu bar: its words, and what it does. It runs a key action (<paramref name="Action"/>), a line of the track menu
 /// (<paramref name="TrackLine"/>, the label EditorMenu gives it) or switches a setting. A line with no words is a separator.
 /// <paramref name="TakesKeyboard"/>: the line puts the keyboard in a box (a side-panel field, the Go to box), so the music must not take it back.
+/// A line with <paramref name="Children"/> opens a submenu of those lines and does nothing itself.
 /// </summary>
-public sealed record MenuBarItem(string Label, EditorAction? Action = null, string TrackLine = "", MenuSetting Setting = MenuSetting.None, bool TakesKeyboard = false)
+public sealed record MenuBarItem(
+    string Label,
+    EditorAction? Action = null,
+    string TrackLine = "",
+    MenuSetting Setting = MenuSetting.None,
+    bool TakesKeyboard = false,
+    IReadOnlyList<MenuBarItem>? Children = null)
 {
     public bool IsSeparator => Label.Length == 0;
+
+    /// <summary>Whether the line opens a submenu.</summary>
+    public bool IsGroup => Children is { Count: > 0 };
 
     /// <summary>The key words shown at the right of the line ("Ctrl+Z"), taken from the key list; "" for a line without a key.</summary>
     public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : "";
@@ -25,6 +35,9 @@ public sealed record MenuBarItem(string Label, EditorAction? Action = null, stri
 /// <summary>One menu of the bar: its title and its lines.</summary>
 public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items)
 {
+    /// <summary>Every line that does something, the lines of its submenus included (no separators, no submenu titles).</summary>
+    public IEnumerable<MenuBarItem> Lines => Items.SelectMany(item => item.IsGroup ? item.Children! : [item]).Where(item => !item.IsSeparator);
+
     // Alt and this letter open the menu. Track takes R, so T stays with Tools (used far more).
     private static readonly Dictionary<string, char> AccessLetters = new()
     {
@@ -213,7 +226,10 @@ public static class EditorMenuBar
     /// <summary>The menus of the bar: the fixed ones, then the Tools menu once a score tool is registered (<see cref="EditorTools"/>).</summary>
     public static readonly IReadOnlyList<MenuBarMenu> Menus = WithTools(EditorTools.Registry);
 
-    /// <summary>The fixed menus and, when the registry holds tools, the Tools menu: a line per tool, a separator between its groups (the tools' menu groups, in the order they were registered).</summary>
+    /// <summary>
+    /// The fixed menus and, when the registry holds tools, the Tools menu: a submenu per group of tools (the groups of the right-click menu, in the
+    /// order they were registered), so the menu stays short enough for any screen.
+    /// </summary>
     public static IReadOnlyList<MenuBarMenu> WithTools(ToolRegistry tools)
     {
         if (tools.All.Count == 0)
@@ -221,18 +237,10 @@ public static class EditorMenuBar
             return BaseMenus;
         }
 
-        var lines = new List<MenuBarItem>();
-        foreach (var group in tools.All.GroupBy(tool => tool.Group))
-        {
-            if (lines.Count > 0)
-            {
-                lines.Add(Separator);
-            }
-
-            lines.AddRange(group.Select(tool => Line(tool.MenuLabel, tool.Action)));
-        }
-
-        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, lines)];
+        var groups = tools.All.GroupBy(tool => tool.Group)
+            .Select(group => new MenuBarItem(group.Key, Children: group.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList()))
+            .ToList();
+        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, groups)];
     }
 
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
@@ -241,6 +249,11 @@ public static class EditorMenuBar
         if (item.Setting != MenuSetting.None)
         {
             return true;
+        }
+
+        if (item.IsGroup)
+        {
+            return item.Children!.Any(child => IsEnabled(child, state));
         }
 
         if (item.Action is not { } action)
@@ -272,7 +285,7 @@ public static class EditorMenuBar
         item.Action == EditorAction.RepeatLast && state.HasSong && !state.HasLastTool ? RepeatLastTool.NoToolYet : "";
 
     /// <summary>The words of the menu bar line that runs this action: the right-click menu uses them too, so both say the same.</summary>
-    public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Items).First(item => item.Action == action).Label;
+    public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Lines).First(item => item.Action == action).Label;
 
     private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false) => new(label, action, TakesKeyboard: takesKeyboard);
 

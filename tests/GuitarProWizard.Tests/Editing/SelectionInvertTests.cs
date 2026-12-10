@@ -93,7 +93,7 @@ public class SelectionInvertTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Invert Selection");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Invert Selection");
         var noSelection = new EditorMenuState(true, true, true, true, false, false, false, false, true);
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Invert Selection");

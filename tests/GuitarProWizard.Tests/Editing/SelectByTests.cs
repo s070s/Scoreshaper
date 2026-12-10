@@ -191,7 +191,7 @@ public class SelectByTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("noteName", "C").With("octave", "4"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Select by Criteria...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select by Criteria...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by Criteria...");
 

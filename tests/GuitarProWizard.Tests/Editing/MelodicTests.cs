@@ -129,7 +129,7 @@ public class MelodicTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Reverse Pitch Only");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Reverse Pitch Only");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Reverse Pitch Only");
 
@@ -312,7 +312,7 @@ public class MelodicTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Selection");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde Selection");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Retrograde Selection");
 
@@ -363,7 +363,7 @@ public class MelodicTests
         var tool = Tool(EditorAction.RetrogradeInversion);
 
         Assert.Equal(InvertTool.Fields, tool.Fields);
-        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Retrograde Inversion...").KeyText);
+        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde Inversion...").KeyText);
         Assert.Equal(EditorAction.RetrogradeInversion, EditorKeys.Find("U", true, true)!.Action);
 
         // The first selected note (C3) is the axis, so the notes mirror upwards from it, then play backwards.
@@ -416,7 +416,7 @@ public class MelodicTests
         var tool = Tool(EditorAction.RotatePitches);
 
         Assert.Equal(RotateTool.Fields, tool.Fields);
-        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Items.Single(item => item.Label == "Rotate Selection...").KeyText);
+        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Rotate Selection...").KeyText);
         Assert.Equal(EditorAction.RotatePitches, EditorKeys.Find("Q", true, true)!.Action);
 
         Assert.True(tool.Run(screen, ToolValues.Defaults(RotateTool.Fields)).Success);
