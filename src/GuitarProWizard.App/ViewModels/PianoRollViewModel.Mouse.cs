@@ -110,7 +110,7 @@ public sealed partial class PianoRollViewModel
     private bool IsDrumTrack => screen is not null && modelTrack >= 0 && modelTrack < screen.Score.Tracks.Count && screen.Score.Tracks[modelTrack].IsPercussion;
 
     /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
-    public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive;
+    public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive || IsLaneActive;
 
     private void ChooseTool(RollTool tool, bool isOn)
     {
@@ -129,6 +129,7 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(IsPencilTool));
         OnPropertyChanged(nameof(IsSelectTool));
         OnPropertyChanged(nameof(IsEraseTool));
+        OnPropertyChanged(nameof(IsStampTool));
     }
 
     // ----- Mouse -----
@@ -147,6 +148,14 @@ public sealed partial class PianoRollViewModel
             return RulerMouseDown(x, button);
         }
 
+        lastPoint = (x, y);
+        lastModifiers = modifiers;
+        if (!IsGestureActive && LaneMouseDown(RollHitTest.At(model, View, x, y), x, y, button, modifiers))
+        {
+            gestureButton = button;
+            return true;
+        }
+
         var roll = ReadyGestures();
         if (!roll.IsActive)
         {
@@ -154,8 +163,6 @@ public sealed partial class PianoRollViewModel
             gestureButton = button;
         }
 
-        lastPoint = (x, y);
-        lastModifiers = modifiers;
         roll.Press(x, y, button, modifiers, clickCount);
         if (!roll.IsActive)
         {
@@ -189,6 +196,11 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
+        if (gestures?.IsActive != true && LaneMouseMove(RollHitTest.At(model, View, x, y), x, y, modifiers))
+        {
+            return;
+        }
+
         var roll = ReadyGestures();
         roll.Move(x, y, modifiers);
         ShowFeedback(roll.Feedback);
@@ -211,6 +223,13 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
+        if (IsLaneActive && gestureButton == button)
+        {
+            gestureButton = null;
+            LaneMouseUp(x, y);
+            return;
+        }
+
         if (gestures is not { IsActive: true } roll || gestureButton != button)
         {
             return;
@@ -230,6 +249,12 @@ public sealed partial class PianoRollViewModel
         if (rulerDrag.IsActive)
         {
             CancelRulerDrag();
+            return;
+        }
+
+        if (CancelLaneDrag())
+        {
+            gestureButton = null;
             return;
         }
 
@@ -268,6 +293,7 @@ public sealed partial class PianoRollViewModel
         gestures.GridStepTicks = step.Ticks;
         gestures.TripletGrid = step.IsTriplet;
         gestures.PencilTicks = host.PencilTicks;
+        ShareStampWith(gestures);
         return gestures;
     }
 

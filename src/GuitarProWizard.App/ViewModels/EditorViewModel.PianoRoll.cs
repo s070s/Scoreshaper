@@ -17,6 +17,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     [
         EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
+        EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
     ];
 
     /// <summary>The piano roll: its model and picture follow the open song and its active track.</summary>
@@ -83,6 +84,22 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Clear();
         ChangeSelection(command.Placed, SelectionMode.Add);
         Finished(result);
+    }
+
+    /// <summary>A drag in the roll's velocity lane runs like any other edit; the selection is not changed.</summary>
+    public void ApplyRollVelocity(SetVelocitiesCommand command)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        var result = screen.Apply(command);
+        Message = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            Finished(result);
+        }
     }
 
     public void ShowMessage(string message) => Message = message;
@@ -209,7 +226,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     /// <summary>
     /// The note menu is the Editor's own lines for a note (Delete, Copy, Cut, Paste, Select all), the roll's note tools (FR-E36) and the Tools submenu;
-    /// the empty menu is Paste, Select all and Remove duplicate notes (the whole track). The roll swaps Copy, Cut, Paste and Select all for its own.
+    /// the empty menu is Paste, Select all, Remove duplicate notes (the whole track) and Chord progression. Set Velocity, Build chord, Chord progression and Harmonize are the tools of FR-E45, B22 and I18. The roll swaps Copy, Cut, Paste and Select all for its own.
     /// </summary>
     public IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote)
     {
@@ -220,7 +237,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         EditorAction[] actions = onNote
             ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. RollNoteMenuTools]
-            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates];
+            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression];
         var entries = actions.Select(menu.EntryFor).OfType<MenuEntry>().ToList();
         if (!onNote)
         {

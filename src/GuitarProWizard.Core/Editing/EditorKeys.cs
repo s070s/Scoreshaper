@@ -175,6 +175,9 @@ public enum EditorAction
     SetLength,
     RemoveDuplicates,
     SelectUnderneath,
+    RollStamp,
+    RollStampPlace,
+    BuildChord,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
@@ -326,6 +329,8 @@ public static class EditorKeys
         new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
         new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
         new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
+        new("S", false, false, EditorAction.RollStamp, RollGroup, "Stamp tool: click to place a whole chord", EditorKeyScope.Roll),
+        new("Enter", false, false, EditorAction.RollStampPlace, RollGroup, "Stamp tool: place the chord at the mouse (Esc cancels)", EditorKeyScope.Roll),
         new("X", false, false, EditorAction.RollErase, RollGroup, "Erase tool while the key is held; the tool you had comes back when you let go", EditorKeyScope.Roll),
         new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: show all the notes of the track", EditorKeyScope.Roll),
         new("Up", false, false, EditorAction.RollUp, RollGroup, "Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up", EditorKeyScope.Roll),
@@ -350,6 +355,7 @@ public static class EditorKeys
     {
         "Prior" => "PageUp",
         "Next" => "PageDown",
+        "Return" => "Enter",
         "OemMinus" or "Subtract" => "-",
         "OemPlus" or "Add" => "+",
         "OemPeriod" or "Decimal" => ".",

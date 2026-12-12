@@ -69,6 +69,9 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.RollPencil, EditorKeys.Find("V", false, false, EditorKeyScope.Roll)?.Action);
         Assert.Equal(EditorAction.RollSelect, EditorKeys.Find("E", false, false, EditorKeyScope.Roll)?.Action);
         Assert.Equal(EditorAction.RollErase, EditorKeys.Find("X", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollStamp, EditorKeys.Find("S", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollStampPlace, EditorKeys.Find("Return", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.SplitNote, EditorKeys.Find("S", false, false)?.Action);
         Assert.Equal(EditorAction.RollZoomFit, EditorKeys.Find("Z", false, false, EditorKeyScope.Roll)?.Action);
         Assert.Equal(EditorAction.RollBeatLeft, EditorKeys.Find("Left", false, true, EditorKeyScope.Roll)?.Action);
         Assert.Equal(EditorAction.RollLeft, EditorKeys.Find("Left", false, false, EditorKeyScope.Roll)?.Action);

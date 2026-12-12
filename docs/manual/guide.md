@@ -1070,6 +1070,8 @@ program uses.
 |---|---|
 | `V` | Pencil tool |
 | `E` | Select tool |
+| `S` | Stamp tool: click to place a whole chord |
+| `Enter` | Stamp tool: place the chord at the mouse (Esc cancels) |
 | `X` | Erase tool while the key is held; the tool you had comes back when you let go |
 | `Z` | Zoom to fit: show all the notes of the track |
 | `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
@@ -1087,6 +1089,7 @@ program uses.
 | `No key` | Cut notes that run into the next note of the same pitch |
 | `No key` | Give the selected notes one exact length |
 | `No key` | Type an exact pitch for the selected notes |
+| `No key` | Turn each selected note into a chord with it as the root |
 | `No key` | Delete notes that sit exactly on top of another of the same pitch |
 | `No key` | Pick the hidden note under the selected one |
 

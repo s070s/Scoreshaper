@@ -566,6 +566,15 @@ public static class EditorTools
             Fields = RollNoteTools.PitchFields,
             Preview = RollNoteTools.PreviewPitch,
         })
+        // Stamp: build a chord on a selected note: each selected note becomes the root of the chosen chord (type, inversion, voicing); a note that cannot take it is left and named.
+        .Register(new EditorTool("build-chord", "Stamp: build chord", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.BuildChord, "Turn each selected note into a chord with it as the root"),
+            RollNoteTools.BuildChord)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollNoteTools.ChordFields,
+            Preview = RollNoteTools.PreviewChord,
+        })
         // Remove duplicate notes: of notes on top of each other (same pitch, same start) one is kept; the selected notes, or the whole track when nothing is selected.
         .Register(new EditorTool("remove-duplicates", "Remove duplicate notes", RollNoteTools.EditGroup,
             RollNoKey(EditorAction.RemoveDuplicates, "Delete notes that sit exactly on top of another of the same pitch"),

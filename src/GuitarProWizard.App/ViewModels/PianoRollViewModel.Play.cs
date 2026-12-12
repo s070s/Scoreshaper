@@ -97,6 +97,7 @@ public sealed partial class PianoRollViewModel
         double? startX = playTick is null ? StartMarkerX() : null;
         PlayMarks = new RollPlayMarks(line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX);
         ShowTempo();
+        ShowIdleStatus();
     }
 
     private (Rect? Line, Rect? Band, IReadOnlyList<Rect> Lit) PlayLineMarks(long tick, Rect grid)

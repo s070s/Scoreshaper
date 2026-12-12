@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -377,6 +378,24 @@ public sealed class EditorSettings
     public string RollGridStep { get; set; } = RollChoices.DefaultGridStepName;
     /// <summary>The piano roll's notes snap to the grid.</summary>
     public bool RollSnaps { get; set; } = true;
+    /// <summary>The piano roll shows the velocity lane under the notes.</summary>
+    public bool RollLaneShown { get; set; } = true;
+    /// <summary>The height of the roll's lane panel in pixels (40 to 240).</summary>
+    public double RollLaneHeight { get; set; } = RollLane.DefaultHeight;
+    /// <summary>Which scale the roll lights up: none, the song's key, or the chosen scale.</summary>
+    public RollScaleMode RollScaleMode { get; set; } = RollScaleMode.Off;
+    /// <summary>The chosen scale's root note, 0 (C) to 11 (B).</summary>
+    public int RollScaleRoot { get; set; }
+    /// <summary>The chosen scale's name in the scale list.</summary>
+    public string RollScaleName { get; set; } = ScaleTable.All[0].Name;
+    /// <summary>Scale Lock: new and moved notes in the roll snap to the lit scale.</summary>
+    public bool RollScaleLock { get; set; }
+    /// <summary>The chord type the Stamp tool places, by its name in the chord list.</summary>
+    public string RollStampChord { get; set; } = RollChordStamp.DefaultType.Name;
+    /// <summary>The Stamp tool's inversion: 0 is the root lowest.</summary>
+    public int RollStampInversion { get; set; }
+    /// <summary>The Stamp tool's voicing; the guitar shape is the nearest one the strings can play.</summary>
+    public ChordVoicing RollStampVoicing { get; set; } = ChordVoicing.GuitarShape;
 }
 
 /// <summary>What the Editor's music area shows: only the score, only the piano roll, or the score with the roll under it.</summary>

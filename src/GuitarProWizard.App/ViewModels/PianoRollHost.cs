@@ -12,6 +12,9 @@ public interface IPianoRollHost
     /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollEdit(RollChangeCommand command);
 
+    /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
+    void ApplyRollVelocity(SetVelocitiesCommand command);
+
     /// <summary>Changes the Editor's selection, which the score shares.</summary>
     void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode);
 

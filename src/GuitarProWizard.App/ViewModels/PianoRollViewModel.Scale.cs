@@ -1,0 +1,319 @@
+using System.ComponentModel;
+using System.Windows.Data;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>One chord type of the Stamp tool's drop-down, with the family it is listed under (FR-I14).</summary>
+public sealed record StampChordItem(string Family, string Name);
+
+/// <summary>
+/// The scale, the chord stamp and the chord names of the piano roll (FR-I01 to I03, FR-B16, FR-B20, FR-B32, FR-I12 to I16): the choices are kept in the
+/// settings, the scale is lit by the painter, Scale Lock and the stamp's chord go to <see cref="RollGestures"/> (which hold the rules), and the status line names chords.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const string ScaleOffChoice = "No scale";
+    private const string ScaleFollowChoice = "Song key";
+    private const string ChordNameStart = "Chord ";
+    private const string SelectionChordEnd = " (selected notes)";
+    private const string StampHint = "Click to place the chord. Enter places it at the mouse, Esc cancels";
+
+    private static readonly IReadOnlyList<string> RootNames = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(root => KeyNames.PitchClassName(root, false))];
+
+    private RollScaleView? scaleView;
+    private bool isScaleViewStale = true;
+
+    // ----- Scale -----
+
+    /// <summary>The words of the Scale drop-down: no scale, the song's key, then every scale of the list (the built-in ones and "My scales").</summary>
+    public IReadOnlyList<string> ScaleChoices => [ScaleOffChoice, ScaleFollowChoice, .. ScaleCatalog.Names];
+
+    public IReadOnlyList<string> ScaleRoots => RootNames;
+
+    public string ScaleChoice
+    {
+        get => editorSettings().RollScaleMode switch
+        {
+            RollScaleMode.Off => ScaleOffChoice,
+            RollScaleMode.FollowSong => ScaleFollowChoice,
+            _ => editorSettings().RollScaleName,
+        };
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            var settings = editorSettings();
+            settings.RollScaleMode = value == ScaleOffChoice ? RollScaleMode.Off : value == ScaleFollowChoice ? RollScaleMode.FollowSong : RollScaleMode.Chosen;
+            if (settings.RollScaleMode == RollScaleMode.Chosen)
+            {
+                settings.RollScaleName = value;
+            }
+
+            ScaleChanged();
+        }
+    }
+
+    /// <summary>The root note of a chosen scale, by its name (C, C#, ...).</summary>
+    public string ScaleRoot
+    {
+        get => RootNames[KeyNames.Modulo(editorSettings().RollScaleRoot, KeyNames.KeyCount)];
+        set
+        {
+            int root = RootNames.ToList().IndexOf(value);
+            if (root >= 0)
+            {
+                editorSettings().RollScaleRoot = root;
+                ScaleChanged();
+            }
+        }
+    }
+
+    /// <summary>The root drop-down shows only for a chosen scale; the song's key brings its own root.</summary>
+    public bool ShowsScaleRoot => editorSettings().RollScaleMode == RollScaleMode.Chosen;
+
+    public bool CanUseScale => !IsDrumTrack;
+
+    /// <summary>Scale Lock needs a scale to lock to (BR-GC19: not on drums).</summary>
+    public bool CanLockScale => !IsDrumTrack && editorSettings().RollScaleMode != RollScaleMode.Off;
+
+    public bool IsScaleLocked
+    {
+        get => editorSettings().RollScaleLock;
+        set
+        {
+            editorSettings().RollScaleLock = value;
+            saveSettings();
+            OnPropertyChanged();
+        }
+    }
+
+    private void ScaleChanged()
+    {
+        saveSettings();
+        isScaleViewStale = true;
+        OnPropertyChanged(nameof(ScaleChoice));
+        OnPropertyChanged(nameof(ScaleRoot));
+        OnPropertyChanged(nameof(ShowsScaleRoot));
+        OnPropertyChanged(nameof(CanLockScale));
+        needsPaint = true;
+        Update();
+    }
+
+    /// <summary>What the painter lights up: nothing on a drum staff (BR-GC19) or without a scale; the scale of the song's key bar by bar, or the chosen one.</summary>
+    private RollScaleView? CurrentScaleView()
+    {
+        if (isScaleViewStale)
+        {
+            isScaleViewStale = false;
+            scaleView = BuildScaleView();
+        }
+
+        return IsDrumTrack ? null : scaleView;
+    }
+
+    private RollScaleView? BuildScaleView()
+    {
+        var settings = editorSettings();
+        if (screen is null)
+        {
+            return null;
+        }
+
+        if (settings.RollScaleMode == RollScaleMode.FollowSong)
+        {
+            return RollScaleView.Following(screen.Score);
+        }
+
+        var chosen = settings.RollScaleMode == RollScaleMode.Chosen ? RollScale.FromName(settings.RollScaleName, settings.RollScaleRoot) : null;
+        return chosen is null ? null : RollScaleView.Of(chosen);
+    }
+
+    /// <summary>The scale Scale Lock keeps notes in at a tick: the lit scale there; null when the lock is off, nothing is lit or the staff is a drum staff.</summary>
+    private RollScale? ScaleLockAt(long tick)
+    {
+        if (!IsScaleLocked || IsDrumTrack || model is null)
+        {
+            return null;
+        }
+
+        return CurrentScaleView()?.ScaleAt(model.Time.BarAt(tick));
+    }
+
+    /// <summary>Up and Down (Ctrl: an octave): the selected notes move; with Scale Lock on they go to the next scale note (FR-I03, BR-GL40).</summary>
+    private RollKeyEdit MoveInPitch(int semitones)
+    {
+        var selection = SelectedNotes();
+        var first = selection.Select(model!.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
+        var scale = first is null ? null : ScaleLockAt(first.Start);
+        if (scale is null)
+        {
+            return RollKeyEdits.MoveInPitch(model, selection, KeyContext(), semitones);
+        }
+
+        var made = RollOperations.Transpose(screen!.Score, model, selection, semitones, scale);
+        return made.Command is null ? RollKeyEdit.Refused(made.Refusal) : new RollKeyEdit(made.Command, "");
+    }
+
+    // ----- Stamp -----
+
+    /// <summary>The chord types of the Stamp drop-down, grouped by family (FR-I14).</summary>
+    public ICollectionView StampChordItems { get; } = StampChordView();
+
+    public IReadOnlyList<string> StampInversions => RollStampChoices.InversionNames;
+
+    public IReadOnlyList<string> StampVoicings { get; } = [.. RollStampChoices.Voicings.Select(entry => entry.Name)];
+
+    public string StampChordName
+    {
+        get => RollStampChoices.TypeNamed(editorSettings().RollStampChord).Name;
+        set
+        {
+            editorSettings().RollStampChord = RollStampChoices.TypeNamed(value).Name;
+            StampChanged(nameof(StampChordName));
+        }
+    }
+
+    public string StampInversion
+    {
+        get => RollStampChoices.InversionNames[Math.Clamp(editorSettings().RollStampInversion, 0, RollStampChoices.InversionNames.Count - 1)];
+        set
+        {
+            editorSettings().RollStampInversion = RollStampChoices.InversionNamed(value);
+            StampChanged(nameof(StampInversion));
+        }
+    }
+
+    public string StampVoicing
+    {
+        get => RollStampChoices.NameOf(editorSettings().RollStampVoicing);
+        set
+        {
+            editorSettings().RollStampVoicing = RollStampChoices.VoicingNamed(value);
+            StampChanged(nameof(StampVoicing));
+        }
+    }
+
+    public bool IsStampTool
+    {
+        get => Tool == RollTool.Stamp;
+        set => ChooseTool(RollTool.Stamp, value);
+    }
+
+    /// <summary>The Stamp places chords of pitches; a drum staff has none, so its button is off (BR-GC19 style).</summary>
+    public bool CanUseStamp => !IsDrumTrack;
+
+    public string StampToolTip => IsDrumTrack
+        ? "Stamp: chords cannot be placed on a drum track"
+        : "Stamp: click to place a whole chord. Pick its type, inversion and voicing next to the tools";
+
+    private static ListCollectionView StampChordView()
+    {
+        var items = RollChordStamp.Families.SelectMany(family => family.Types.Select(type => new StampChordItem(family.Name, type.Name))).ToList();
+        var view = new ListCollectionView(items);
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(StampChordItem.Family)));
+        return view;
+    }
+
+    private void StampChanged(string name)
+    {
+        saveSettings();
+        OnPropertyChanged(name);
+    }
+
+    /// <summary>The chord, inversion, voicing and the guitar's strings for the stamp, and the scale the lock keeps notes in (BR-GL39).</summary>
+    private void ShareStampWith(RollGestures roll)
+    {
+        var settings = editorSettings();
+        roll.StampChord = RollStampChoices.TypeNamed(settings.RollStampChord);
+        roll.StampInversion = settings.RollStampInversion;
+        roll.StampVoicing = settings.RollStampVoicing;
+        roll.StampStaff = screen!.Score.Tracks[modelTrack].Staves[StaffIndex];
+        roll.ScaleLock = ScaleLockAt(RollHitTest.At(model!, View, lastPoint.X, lastPoint.Y).Tick);
+    }
+
+    /// <summary>S: the Stamp tool, unless the track is a drum track.</summary>
+    private bool ChooseStampByKey()
+    {
+        if (CanUseStamp)
+        {
+            ChooseTool(RollTool.Stamp, true);
+        }
+
+        return true;
+    }
+
+    /// <summary>Enter with the Stamp tool: the chord is placed where the mouse is (FR-B32). False with another tool, so the Editor may use the key.</summary>
+    private bool PlaceStampByKey()
+    {
+        if (Tool != RollTool.Stamp)
+        {
+            return false;
+        }
+
+        if (ReadyGestures().PlaceStampAtPointer() is { } edit)
+        {
+            host.ApplyRollEdit(edit.Command);
+        }
+
+        return true;
+    }
+
+    /// <summary>Esc: with the Stamp tool the chord outline goes away until the mouse moves (FR-B32); then the selection is cleared as usual.</summary>
+    private bool CancelByKey()
+    {
+        bool isStamping = Tool == RollTool.Stamp && !IsDrumTrack;
+        if (isStamping)
+        {
+            var roll = ReadyGestures();
+            roll.CancelStamp();
+            ShowFeedback(roll.Feedback);
+        }
+
+        return ClearSelectionByKey() || isStamping;
+    }
+
+    // ----- Chord names -----
+
+    /// <summary>The name of the chord of the selected notes, else of the notes at the play line (or the cursor), for the status line (FR-I12, FR-I13); "" when there is none.</summary>
+    private string ChordStatusText()
+    {
+        if (model is null || screen is null)
+        {
+            return "";
+        }
+
+        var selected = SelectedNotes();
+        if (selected.Count > 1)
+        {
+            long start = selected.Select(model.Find).OfType<RollNote>().Min(note => note.Start);
+            string selectionName = RollChordNames.NameOfSelection(model, selected, KeySignatureAt(start));
+            return selectionName.Length == 0 ? "" : ChordNameStart + selectionName + SelectionChordEnd;
+        }
+
+        long tick = playTick ?? CursorTick();
+        string name = RollChordNames.NameAt(model, tick, KeySignatureAt(tick));
+        return name.Length == 0 ? "" : ChordNameStart + name;
+    }
+
+    /// <summary>The key signature (sharps +, flats -) of the bar at the tick, so a chord is spelled with flats in a key with flats.</summary>
+    private int KeySignatureAt(long tick)
+    {
+        var bars = screen!.Score.MasterBars;
+        int bar = model!.Time.BarAt(tick);
+        return bar >= 0 && bar < bars.Count ? (int)bars[bar].KeySignature : 0;
+    }
+
+    private void NotifyTrackKindChanged()
+    {
+        OnPropertyChanged(nameof(CanUseStamp));
+        OnPropertyChanged(nameof(StampToolTip));
+        OnPropertyChanged(nameof(CanUseScale));
+        OnPropertyChanged(nameof(CanLockScale));
+    }
+}

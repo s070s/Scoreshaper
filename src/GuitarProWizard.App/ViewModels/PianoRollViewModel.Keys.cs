@@ -24,16 +24,18 @@ public sealed partial class PianoRollViewModel
         {
             EditorAction.RollPencil => ChoosePencilByKey(),
             EditorAction.RollSelect => ChooseToolByKey(RollTool.Select),
+            EditorAction.RollStamp => ChooseStampByKey(),
+            EditorAction.RollStampPlace => PlaceStampByKey(),
             EditorAction.RollErase => HoldErase(),
             EditorAction.RollZoomFit => ZoomToFit(),
-            EditorAction.RollUp => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInPitch(rollModel, SelectedNotes(), KeyContext(), 1)),
-            EditorAction.RollDown => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInPitch(rollModel, SelectedNotes(), KeyContext(), -1)),
+            EditorAction.RollUp => MoveNotesOrCursor(row, () => MoveInPitch(1)),
+            EditorAction.RollDown => MoveNotesOrCursor(row, () => MoveInPitch(-1)),
             EditorAction.RollLeft => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), -1, byBeat: false)),
             EditorAction.RollRight => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), 1, byBeat: false)),
             EditorAction.RollBeatLeft => MoveNotesOrScroll(-1),
             EditorAction.RollBeatRight => MoveNotesOrScroll(1),
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
-            EditorAction.RollCancel => ClearSelectionByKey(),
+            EditorAction.RollCancel => CancelByKey(),
             EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks)),
             _ => RunToolKey(row.Action),
         };
@@ -65,7 +67,7 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
-        return ApplyKeyEdit(RollKeyEdits.MoveInPitch(model, SelectedNotes(), KeyContext(), direction * RollKeyEdits.OctaveSemitones));
+        return ApplyKeyEdit(MoveInPitch(direction * RollKeyEdits.OctaveSemitones));
     }
 
     /// <summary>Ctrl+A: every note of the active track is selected (BR-GE38).</summary>

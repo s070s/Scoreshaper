@@ -155,6 +155,7 @@ public sealed partial class EditorViewModel
         MenuSetting.CountIn => HasCountIn,
         MenuSetting.PianoRoll => MusicView == MusicViewKind.Roll,
         MenuSetting.PianoRollSplit => MusicView == MusicViewKind.Split,
+        MenuSetting.VelocityLane => PianoRoll.IsLaneShown,
         MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
         MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
         _ => false,
@@ -211,6 +212,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.PianoRollSplit:
                 ToggleSplitPianoRoll();
+                break;
+            case MenuSetting.VelocityLane:
+                PianoRoll.IsLaneShown = !PianoRoll.IsLaneShown;
                 break;
             case MenuSetting.MuteTrack when screen is not null:
                 screen.Mixer.SetMuted(screen.Cursor.Track, !screen.Mixer.IsMuted(screen.Cursor.Track));

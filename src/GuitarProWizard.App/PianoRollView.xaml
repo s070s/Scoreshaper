@@ -16,7 +16,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <!-- The tools (the letter in the corner is the key that picks it), then Snap and the grid step. -->
-    <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,4">
+    <WrapPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,4">
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPencil}" IsChecked="{Binding IsPencilTool}" IsEnabled="{Binding CanUsePencil}" Focusable="False"
                     ToolTip="{Binding PencilToolTip}" AutomationProperties.Name="Pencil tool">
         <ToggleButton.ContentTemplate>
@@ -56,13 +56,56 @@
           </DataTemplate>
         </ToggleButton.ContentTemplate>
       </ToggleButton>
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollStamp}" IsChecked="{Binding IsStampTool}" IsEnabled="{Binding CanUseStamp}" Focusable="False" Margin="2,0,0,0"
+                    ToolTip="{Binding StampToolTip}" AutomationProperties.Name="Stamp tool">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Grid Width="26" Height="26">
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M3,2.5 H13 V5.5 H3 Z M3,6.5 H13 V9.5 H3 Z M3,10.5 H13 V13.5 H3 Z" />
+              <TextBlock Text="{Binding}" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Snap" IsChecked="{Binding SnapsToGrid}" Focusable="False" Margin="12,0,0,0"
                     ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid" AutomationProperties.Name="Snap to the grid" />
       <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
                 ToolTip="The grid step: where notes snap to, and the lines the roll draws" AutomationProperties.Name="Grid step" />
+      <!-- The Stamp's chord: its type (grouped in families), inversion and voicing; shown while the Stamp tool is chosen. -->
+      <ComboBox ItemsSource="{Binding StampChordItems}" SelectedValue="{Binding StampChordName}" SelectedValuePath="Name" DisplayMemberPath="Name" MinWidth="110" Margin="12,0,0,0"
+                VerticalAlignment="Center" Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
+                ToolTip="The chord the Stamp places, by family" AutomationProperties.Name="Stamp chord type">
+        <ComboBox.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,2" />
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </ComboBox.GroupStyle>
+      </ComboBox>
+      <ComboBox ItemsSource="{Binding StampInversions}" SelectedItem="{Binding StampInversion}" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
+                Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
+                ToolTip="Which tone of the chord is the lowest" AutomationProperties.Name="Stamp inversion" />
+      <ComboBox ItemsSource="{Binding StampVoicings}" SelectedItem="{Binding StampVoicing}" MinWidth="100" Margin="6,0,0,0" VerticalAlignment="Center"
+                Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
+                ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play" AutomationProperties.Name="Stamp voicing" />
+      <!-- The scale the roll lights up, and Scale Lock. -->
+      <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleChoice}" IsEnabled="{Binding CanUseScale}" MinWidth="110" Margin="12,0,0,0" VerticalAlignment="Center"
+                ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list" AutomationProperties.Name="Scale" />
+      <ComboBox ItemsSource="{Binding ScaleRoots}" SelectedItem="{Binding ScaleRoot}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
+                Visibility="{Binding ShowsScaleRoot, Converter={StaticResource ShowWhenTrue}}"
+                ToolTip="The first note of the scale" AutomationProperties.Name="Scale root" />
+      <ToggleButton Style="{StaticResource TextToggle}" Content="Scale Lock" IsChecked="{Binding IsScaleLocked}" IsEnabled="{Binding CanLockScale}" Focusable="False" Margin="6,0,0,0"
+                    ToolTip="New and moved notes snap to the lit scale. Hold Ctrl to place a note off the scale" AutomationProperties.Name="Scale Lock" />
+      <ToggleButton Style="{StaticResource TextToggle}" Content="Velocity lane" IsChecked="{Binding IsLaneShown}" Focusable="False" Margin="12,0,0,0"
+                    ToolTip="Show how loud each note is, under the notes. Drag the bars to change it" AutomationProperties.Name="Velocity lane" />
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
               ToolTip="The tempo at the play line (or at the cursor). Click to change the tempo of the bar: the song's tempo marks do the rest" AutomationProperties.Name="Tempo" />
-    </StackPanel>
+    </WrapPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
           MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture">
       <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />

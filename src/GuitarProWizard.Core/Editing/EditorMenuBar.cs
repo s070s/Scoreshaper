@@ -31,6 +31,9 @@ public enum MenuSetting
 
     /// <summary>The music area shows the piano roll under the score.</summary>
     PianoRollSplit,
+
+    /// <summary>The piano roll shows its velocity lane under the notes.</summary>
+    VelocityLane,
 }
 
 /// <summary>
@@ -246,6 +249,7 @@ public static class EditorMenuBar
             Line("Percussion", EditorAction.TogglePercussion),
             Line("Piano roll", EditorAction.SwitchPianoRoll, setting: MenuSetting.PianoRoll),
             Line("Split view", EditorAction.SplitPianoRoll, setting: MenuSetting.PianoRollSplit),
+            new("Velocity lane", Setting: MenuSetting.VelocityLane),
             Separator,
             new("Keyboard shortcuts", App: AppKeyAction.Shortcuts),
         ]),

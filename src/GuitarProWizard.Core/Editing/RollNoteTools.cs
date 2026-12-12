@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -24,12 +25,23 @@ public static class RollNoteTools
     private const string DefaultPitch = "C4";
     private const string GridStepChoice = "The grid step";
     private const string PitchNotUnderstood = "Type a note name such as C4 or F#3.";
+    private const string ChordKey = "chord";
+    private const string InversionKey = "inversion";
+    private const string VoicingKey = "voicing";
     private const string NothingUnderneath = "No other note lies under this one.";
 
     private static readonly string[] LengthChoices = [GridStepChoice, .. RollGrid.Steps.Select(step => step.Name)];
 
     /// <summary>The settings of Set pitch: the pitch as a note name (middle C is C4).</summary>
     public static IReadOnlyList<ToolField> PitchFields { get; } = [ToolField.Pitch(PitchKey, "Pitch", DefaultPitch)];
+
+    /// <summary>The settings of Stamp: build a chord on a selected note (FR-B22): the chord type, its inversion and its voicing.</summary>
+    public static IReadOnlyList<ToolField> ChordFields { get; } =
+    [
+        ToolField.Choice(ChordKey, "Chord", RollChordStamp.DefaultType.Name, RollStampChoices.AllTypes.Select(type => type.Name).ToArray()),
+        ToolField.Choice(InversionKey, "Inversion", RollStampChoices.InversionNames[0], RollStampChoices.InversionNames.ToArray()),
+        ToolField.Choice(VoicingKey, "Voicing", RollStampChoices.NameOf(ChordVoicing.GuitarShape), RollStampChoices.Voicings.Select(entry => entry.Name).ToArray()),
+    ];
 
     /// <summary>The settings of Set length: the roll's grid step, or one of the grid steps by name.</summary>
     public static IReadOnlyList<ToolField> LengthFields { get; } = [ToolField.Choice(LengthKey, "Length", GridStepChoice, LengthChoices)];
@@ -66,6 +78,23 @@ public static class RollNoteTools
         }
 
         return Run(screen, (model, selection) => RollOperations.SetPitch(screen.Score, model, selection, pitch));
+    }
+
+    /// <summary>Stamp: build a chord on a selected note (FR-B22): each selected note becomes the root of the chosen chord.</summary>
+    public static EditResult BuildChord(EditorScreen screen, ToolValues values)
+    {
+        var type = RollStampChoices.TypeNamed(values.Text(ChordKey));
+        int inversion = RollStampChoices.InversionNamed(values.Text(InversionKey));
+        var voicing = RollStampChoices.VoicingNamed(values.Text(VoicingKey));
+        return Run(screen, (model, selection) =>
+            RollChordStamp.BuildChordOn(screen.Score, model, selection, type, inversion, voicing, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+    }
+
+    /// <summary>The sentence under the chord settings: how many notes become the root of which chord.</summary>
+    public static string PreviewChord(EditorScreen screen, ToolValues values)
+    {
+        int count = SelectedNoteCount(screen);
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} become the root of a {values.Text(ChordKey)} chord.";
     }
 
     /// <summary>Select note underneath (FR-C16): the next note down a stack of notes on top of each other becomes the selection. Only the selection changes.</summary>

@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
@@ -17,6 +18,20 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(RollTool.Pencil, editor.RollTool);
         Assert.Equal("1/16", editor.RollGridStep);
         Assert.True(editor.RollSnaps);
+        AssertLaneScaleAndStampDefaults(editor);
+    }
+
+    private static void AssertLaneScaleAndStampDefaults(EditorSettings editor)
+    {
+        Assert.True(editor.RollLaneShown);
+        Assert.Equal(120, editor.RollLaneHeight);
+        Assert.Equal(RollScaleMode.Off, editor.RollScaleMode);
+        Assert.Equal(0, editor.RollScaleRoot);
+        Assert.Equal("Major", editor.RollScaleName);
+        Assert.False(editor.RollScaleLock);
+        Assert.Equal("Major", editor.RollStampChord);
+        Assert.Equal(0, editor.RollStampInversion);
+        Assert.Equal(ChordVoicing.GuitarShape, editor.RollStampVoicing);
     }
 
     [Fact]
@@ -35,6 +50,7 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(RollTool.Pencil, editor.RollTool);
         Assert.Equal("1/16", editor.RollGridStep);
         Assert.True(editor.RollSnaps);
+        AssertLaneScaleAndStampDefaults(editor);
     }
 
     [Fact]
@@ -49,6 +65,15 @@ public sealed class PianoRollSettingsTests
         settings.Editor.RollTool = RollTool.Erase;
         settings.Editor.RollGridStep = "1/8 triplet";
         settings.Editor.RollSnaps = false;
+        settings.Editor.RollLaneShown = false;
+        settings.Editor.RollLaneHeight = 180;
+        settings.Editor.RollScaleMode = RollScaleMode.Chosen;
+        settings.Editor.RollScaleRoot = 9;
+        settings.Editor.RollScaleName = "Natural Minor";
+        settings.Editor.RollScaleLock = true;
+        settings.Editor.RollStampChord = "Minor 7";
+        settings.Editor.RollStampInversion = 2;
+        settings.Editor.RollStampVoicing = ChordVoicing.Drop2;
 
         new SettingsStore(temp.Path).SaveLast(settings);
         var editor = new SettingsStore(temp.Path).LoadLast().Editor;
@@ -60,5 +85,14 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(RollTool.Erase, editor.RollTool);
         Assert.Equal("1/8 triplet", editor.RollGridStep);
         Assert.False(editor.RollSnaps);
+        Assert.False(editor.RollLaneShown);
+        Assert.Equal(180, editor.RollLaneHeight);
+        Assert.Equal(RollScaleMode.Chosen, editor.RollScaleMode);
+        Assert.Equal(9, editor.RollScaleRoot);
+        Assert.Equal("Natural Minor", editor.RollScaleName);
+        Assert.True(editor.RollScaleLock);
+        Assert.Equal("Minor 7", editor.RollStampChord);
+        Assert.Equal(2, editor.RollStampInversion);
+        Assert.Equal(ChordVoicing.Drop2, editor.RollStampVoicing);
     }
 }

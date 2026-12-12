@@ -108,6 +108,10 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         FlushZoom();
         CancelGesture();
         gestures = null;
+        laneGestures = null;
+        lanePreview = [];
+        dynamics = [];
+        isScaleViewStale = true;
         rulerDrag.Cancel();
         TimeSelection = null;
         loopRange = null;
@@ -203,6 +207,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ApplyLaneHeight();
         if (needsCentering)
         {
             CenterOnCursor();
@@ -306,7 +311,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         string place = model.Time.BarBeatText(hit.Tick);
         bool isRuler = hit.Kind == RollHitKind.Ruler;
+        string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
+        text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
         StatusText = model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
     }
 
@@ -376,6 +383,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         AfterRead();
         OnPropertyChanged(nameof(CanUsePencil));
         OnPropertyChanged(nameof(PencilToolTip));
+        NotifyTrackKindChanged();
     }
 
     private void AfterRead()
@@ -391,6 +399,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         marks = RollRulerMarks.From(screen!.Score);
+        dynamics = RollDynamicsMark.From(screen.Score, model);
+        isScaleViewStale = true;
         View.SetSong(model.Time);
     }
 
@@ -467,8 +477,10 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         needsPaint = false;
         paintedSelection = selection;
+        ApplyLaneHeight();
         var track = screen!.Score.Tracks[modelTrack];
-        var input = new RollPaintInput(model!, View, colours, selection, GridStep.Ticks, marks, track.IsPercussion, TrackRanges.Of(track));
+        var input = new RollPaintInput(
+            model!, View, colours, selection, GridStep.Ticks, marks, track.IsPercussion, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView());
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
@@ -534,7 +546,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
-        StatusText = model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
+        string hint = model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
+        string chord = ChordStatusText();
+        StatusText = chord.Length == 0 ? hint : $"{chord}   {hint}";
     }
 
     private string PitchName(int pitch)

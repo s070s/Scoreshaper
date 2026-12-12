@@ -30,6 +30,7 @@ public sealed class RollNoteToolsTests
     [InlineData("shorten-overlaps", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
     [InlineData("set-length", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
     [InlineData("set-pitch", "Pitch", "No key", EditorKeyScope.Roll)]
+    [InlineData("build-chord", "Pitch", "No key", EditorKeyScope.Roll)]
     [InlineData("remove-duplicates", "Edit", "No key", EditorKeyScope.Roll)]
     [InlineData("select-underneath", "Selection", "No key", EditorKeyScope.Roll)]
     public void RollTools_AreRegistered_WithTheirGroupKeyAndScope(string toolId, string group, string keyWords, EditorKeyScope scope)
@@ -60,6 +61,7 @@ public sealed class RollNoteToolsTests
     [InlineData("shorten-overlaps")]
     [InlineData("set-length")]
     [InlineData("set-pitch")]
+    [InlineData("build-chord")]
     [InlineData("select-underneath")]
     public void WithNothingSelected_ARollTool_SaysSelectNotesFirst_AndChangesNothing(string toolId)
     {
@@ -132,6 +134,36 @@ public sealed class RollNoteToolsTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(52, NotesOf(screen)[0].Pitch);
         Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void BuildChord_TurnsTheSelectedNoteIntoTheChosenChord_AsOneUndoStep()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectSong(screen.Score);
+        var fields = EditorTools.Registry.ForId("build-chord")!.Fields;
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Run(screen, "build-chord", ToolValues.Defaults(fields).With("chord", "Minor"));
+
+        Assert.True(result.Success, result.Message);
+        var pitches = NotesOf(screen).Select(note => note.Pitch).Order().ToList();
+        Assert.Equal([pitches[0], pitches[0] + 3, pitches[0] + 7], pitches);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void StampChoices_FindATypeAndAVoicingByName_AndFallBackToTheFirstChoice()
+    {
+        Assert.Equal("Minor 7", RollStampChoices.TypeNamed("minor 7").Name);
+        Assert.Equal(RollChordStamp.DefaultType, RollStampChoices.TypeNamed("no such chord"));
+        Assert.Equal(GuitarProWizard.Core.Pitch.ChordVoicing.Drop3, RollStampChoices.VoicingNamed("Drop 3"));
+        Assert.Equal(GuitarProWizard.Core.Pitch.ChordVoicing.GuitarShape, RollStampChoices.VoicingNamed("nothing"));
+        Assert.Equal(2, RollStampChoices.InversionNamed("2nd inversion"));
+        Assert.Equal(0, RollStampChoices.InversionNamed("nothing"));
+        Assert.All(RollChordStamp.Families.SelectMany(family => family.Types), type => Assert.Contains(type, RollStampChoices.AllTypes));
     }
 
     [Fact]
