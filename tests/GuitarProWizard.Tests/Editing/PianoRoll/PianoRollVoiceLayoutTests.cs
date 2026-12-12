@@ -194,6 +194,27 @@ public class PianoRollVoiceLayoutTests
     }
 
     [Fact]
+    public void Write_AStrummedChordThatDidNotChange_StaysOneBeatWithItsOffsetsWhenAnotherNoteIsAdded()
+    {
+        var score = Song("(0.6 0.5 0.4 0.3) r r r |");
+        var strummed = BeatStartingAt(score, 0, 0).Notes.OrderBy(note => note.RealValue).ToList();
+        for (int index = 0; index < strummed.Count; index++)
+        {
+            NotePerformances.Set(strummed[index], new NotePerformance(OffsetTicks: index * 20));
+        }
+
+        var layout = ReadAll(score);
+        layout.Notes.Add(PlacedNote.New(2 * Quarter, Quarter, SomeHigherPitch));
+
+        var result = layout.Write(score);
+
+        Assert.True(result.Success, result.Problem);
+        Assert.Equal("0+960:40,45,50,55 960+960:r 1920+960:52 2880+960:r", Describe(score, 0));
+        var offsets = BeatStartingAt(score, 0, 0).Notes.OrderBy(note => note.RealValue).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0);
+        Assert.Equal([0, 20, 40, 60], offsets);
+    }
+
+    [Fact]
     public void Write_ANoteStartedOverASamePitchNote_ShortensTheEarlierOne()
     {
         var score = Song("0.6 r r r |");

@@ -104,7 +104,7 @@ public static class BarRules
             .Where(note => note.IsTieDestination);
         foreach (var note in tied)
         {
-            var origin = BeatBefore(note.Beat)?.GetNoteOnString(note.String);
+            var origin = TieOriginOf(note);
             note.IsTieDestination = origin is not null;
             note.TieOrigin = origin;
             if (origin is null)
@@ -117,6 +117,19 @@ public static class BarRules
             note.Octave = origin.Octave;
             note.Tone = origin.Tone;
         }
+    }
+
+    /// <summary>The note a tied note continues: on a stringed staff the note on the same string in the beat before, else (a keyboard) the note of the same pitch.</summary>
+    private static Note? TieOriginOf(Note note)
+    {
+        var before = BeatBefore(note.Beat);
+        if (before is null)
+        {
+            return null;
+        }
+
+        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed;
+        return isStringed ? before.GetNoteOnString(note.String) : before.Notes.FirstOrDefault(candidate => candidate.RealValue == note.RealValue);
     }
 
     /// <summary>

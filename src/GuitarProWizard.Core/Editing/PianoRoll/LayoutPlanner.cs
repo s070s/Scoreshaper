@@ -38,6 +38,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
 
+    /// <summary>The notes that start together: the first note's start, the 64th they are written on, and the notes.</summary>
+    private sealed record StartGroup(long FirstKey, long Slot, List<PlacedNote> Notes);
+
+    private HashSet<PlacedNote> unchangedNotes = [];
+    private List<StartGroup> cutGroups = [];
+
     public List<PlacedNote> CutNotes { get; private set; } = [];
 
     public List<LayoutBeat> Beats { get; private set; } = [];
@@ -46,9 +52,13 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     private long RangeEnd => bars[^1].End;
 
-    /// <summary>"" when the notes can be written, else the refusal sentence. <paramref name="firstBeat"/> is the first beat of the range (for the hand position before it).</summary>
-    public string Plan(IEnumerable<PlacedNote> notes, Beat? firstBeat)
+    /// <summary>
+    /// "" when the notes can be written, else the refusal sentence. <paramref name="firstBeat"/> is the first beat of the range (for the hand position before it).
+    /// <paramref name="notesAsRead"/> are the notes as they were read: a note still the same keeps its written start (and so its timing offset).
+    /// </summary>
+    public string Plan(IEnumerable<PlacedNote> notes, Beat? firstBeat, IEnumerable<PlacedNote>? notesAsRead = null)
     {
+        unchangedNotes = [.. notesAsRead ?? []];
         string problem = CheckBarLengths();
         if (problem.Length > 0)
         {
@@ -103,47 +113,60 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     // ----- Overlaps -----
 
     /// <summary>Every note ends where the next beat starts (same pitch or not): one voice never holds two overlapping notes.</summary>
-    private static List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
+    private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
     {
         var groups = GroupByStart(notes);
-        var cut = new List<PlacedNote>();
+        cutGroups = [];
         for (int index = 0; index < groups.Count; index++)
         {
-            long nextStart = index + 1 < groups.Count ? groups[index + 1][0].Start : long.MaxValue;
-            cut.AddRange(groups[index].Select(note => CutAt(note, nextStart)));
+            long nextStart = index + 1 < groups.Count ? groups[index + 1].Slot : long.MaxValue;
+            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), nextStart)).ToList();
+            cutGroups.Add(groups[index] with { Notes = cutNotes });
         }
 
-        return cut;
+        return [.. cutGroups.SelectMany(group => group.Notes)];
     }
 
-    private static PlacedNote CutAt(PlacedNote note, long nextStart)
+    /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
+    private static PlacedNote CutAt(PlacedNote note, long writtenStart, long nextStart)
     {
-        long room = nextStart - note.Start;
-        if (room >= note.WrittenTicks && room >= note.SoundTicks)
+        long writtenRoom = Math.Max(nextStart - writtenStart, 1);
+        long soundRoom = Math.Max(nextStart - note.Start, 1);
+        if (writtenRoom >= note.WrittenTicks && soundRoom >= note.SoundTicks)
         {
             return note;
         }
 
-        return note with { WrittenTicks = (int)Math.Min(note.WrittenTicks, room), SoundTicks = (int)Math.Min(note.SoundTicks, room) };
+        return note with { WrittenTicks = (int)Math.Min(note.WrittenTicks, writtenRoom), SoundTicks = (int)Math.Min(note.SoundTicks, soundRoom) };
     }
 
-    /// <summary>Notes whose starts differ from the first of their group by at most two ticks start together (a chord).</summary>
-    private static List<List<PlacedNote>> GroupByStart(IEnumerable<PlacedNote> notes)
+    /// <summary>
+    /// Notes whose starts differ from the first of their group by at most two ticks start together (a chord), and so do notes written on the
+    /// same 64th. A note that did not change counts at its written start, so a strummed chord (timing offsets) stays one beat.
+    /// </summary>
+    private List<StartGroup> GroupByStart(IEnumerable<PlacedNote> notes)
     {
-        var groups = new List<List<PlacedNote>>();
-        foreach (var note in notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch))
+        var groups = new List<StartGroup>();
+        foreach (var note in notes.OrderBy(StartKeyOf).ThenBy(note => note.Pitch))
         {
-            bool joinsLast = groups.Count > 0 && note.Start - groups[^1][0].Start <= SameStartTicks;
+            long key = StartKeyOf(note);
+            bool joinsLast = groups.Count > 0 && (key - groups[^1].FirstKey <= SameStartTicks || OnGrid(key) == groups[^1].Slot);
             if (joinsLast)
             {
-                groups[^1].Add(note);
+                groups[^1].Notes.Add(note);
                 continue;
             }
 
-            groups.Add([note]);
+            groups.Add(new StartGroup(key, OnGrid(key), [note]));
         }
 
         return groups;
+    }
+
+    private long StartKeyOf(PlacedNote note)
+    {
+        long offset = unchangedNotes.Contains(note) ? NotePerformances.Get(note.Template)?.OffsetTicks ?? 0 : 0;
+        return note.Start - offset;
     }
 
     // ----- Beats -----
@@ -154,20 +177,16 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     private string BuildBeats()
     {
         Beats = [];
-        foreach (var group in GroupByStart(CutNotes))
+        foreach (var group in cutGroups)
         {
-            long start = OnGrid(group[0].Start);
+            long start = group.Slot;
             if (start < RangeStart || start >= RangeEnd)
             {
-                return $"The note {Describe(group[0])} starts outside bars {bars[0].Index + 1} to {bars[^1].Index + 1}, so it cannot be written there.";
+                return $"The note {Describe(group.Notes[0])} starts outside bars {bars[0].Index + 1} to {bars[^1].Index + 1}, so it cannot be written there.";
             }
 
-            if (Beats.Count == 0 || Beats[^1].Start != start)
-            {
-                Beats.Add(new LayoutBeat(start));
-            }
-
-            Beats[^1].Placed.AddRange(group);
+            Beats.Add(new LayoutBeat(start));
+            Beats[^1].Placed.AddRange(group.Notes);
         }
 
         return SetSpans();
@@ -180,7 +199,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         {
             var beat = Beats[index];
             long nextStart = index + 1 < Beats.Count ? Beats[index + 1].Start : long.MaxValue;
-            long longestEnd = beat.Placed.Max(note => OnGrid(note.Start + note.WrittenTicks));
+            long longestEnd = beat.Placed.Max(note => OnGrid(StartKeyOf(note) + note.WrittenTicks));
             beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, longestEnd) - beat.Start);
             if (beat.End > RangeEnd)
             {

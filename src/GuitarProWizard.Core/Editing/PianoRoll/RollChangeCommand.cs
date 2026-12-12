@@ -1,0 +1,289 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// One note the piano roll makes: where it starts and how long it is (ticks, a quarter note is 960), its pitch and, on a stringed track, its string
+/// (null = chosen by the fret choice). <paramref name="From"/> names the existing note it comes from (a move, a resize or a copy): its techniques,
+/// effects and exact values travel with it; null = a brand-new note. <paramref name="Velocity"/> is the exact MIDI velocity (1-127) it must get;
+/// null = a moved or copied note keeps its own, a new note takes the velocity of the note before it.
+/// </summary>
+public sealed record RollNoteChange(long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null);
+
+/// <summary>
+/// Any time edit of the piano roll as one undo step: it removes the notes in <paramref name="removals"/> (a tie chain is addressed by its first
+/// note) and adds the notes in <paramref name="additions"/> to one voice, and <see cref="VoiceLayout"/> writes the bars again. A move lists the note
+/// in both; a copy lists it in additions only. A refused change (a tuplet or grace note in the bars, a pitch outside 0-127, a note no string can play,
+/// a full bar) leaves the song as it was. No Beat or Note is kept between Apply and Undo, so Redo (Apply again) works.
+/// </summary>
+public sealed class RollChangeCommand(
+    int trackIndex, int staffIndex, int voiceIndex,
+    IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) : IEditCommand
+{
+    private sealed record Plan(PlacedNote Note, int? Velocity);
+
+    private BeatSnapshot? snapshot;
+    private List<(Voice Voice, int BeatCount)> voiceSizes = [];
+    private List<Bar> bars = [];
+    private List<SelectedItem> placed = [];
+
+    public string Description => description;
+
+    /// <summary>Valid after Apply: the selection items of the notes the command made or moved, in the order of the additions.</summary>
+    public IReadOnlyList<SelectedItem> Placed => placed;
+
+    public EditResult Apply(Score score)
+    {
+        snapshot = null;
+        placed = [];
+        var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(staffIndex);
+        if (staff is null || voiceIndex < 0)
+        {
+            return EditResult.Refused("There is no such track or voice in this song.");
+        }
+
+        if (removals.Count == 0 && additions.Count == 0)
+        {
+            return EditResult.Refused("There is no note to change.");
+        }
+
+        var (firstBar, lastBar) = BarRange(staff);
+        var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
+        if (layout.Refusal is not null)
+        {
+            return EditResult.Refused(layout.Write(score).Problem);
+        }
+
+        string problem = ChangeNotes(layout, out var plans);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var voices = Enumerable.Range(layout.FirstBar, layout.LastBar - layout.FirstBar + 1)
+            .Select(index => staff.Bars[index].Voices.ElementAtOrDefault(voiceIndex)).OfType<Voice>().ToList();
+        var startsWithNotes = StartsWithNotes(voices);
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
+        bars = voices.Select(voice => voice.Bar).ToList();
+
+        var written = layout.Write(score);
+        if (!written.Success)
+        {
+            snapshot = null;
+            return EditResult.Refused(written.Problem);
+        }
+
+        SetPlacedAndDynamics(score, plans, written, startsWithNotes);
+        BarRules.Finish(bars);
+        problem = BarRules.Check(bars);
+        if (problem.Length > 0)
+        {
+            Undo(score);
+            snapshot = null;
+            placed = [];
+            return EditResult.Refused(problem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done(written.ChangedBars);
+    }
+
+    public void Undo(Score score)
+    {
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        // The command may have made more or fewer beats in a voice: bring the counts back, then put every saved beat in its place.
+        foreach (var (voice, beatCount) in voiceSizes)
+        {
+            while (voice.Beats.Count > beatCount)
+            {
+                voice.Beats.RemoveAt(voice.Beats.Count - 1);
+            }
+
+            while (voice.Beats.Count < beatCount)
+            {
+                voice.Beats.Add(new Beat());
+            }
+        }
+
+        snapshot.Restore();
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
+    }
+
+    // ----- Bars -----
+
+    /// <summary>The bars of every removal and every addition (start to end), one more on each side so chains and notes crossing an edge are inside.</summary>
+    private (int First, int Last) BarRange(Staff staff)
+    {
+        var touched = removals.Select(item => item.Position.Bar).ToList();
+        foreach (var change in additions)
+        {
+            long end = change.Start + Math.Max(Math.Max(change.WrittenTicks, change.SoundTicks), 1);
+            touched.Add(BarAt(staff, change.Start));
+            touched.Add(BarAt(staff, end - 1));
+            if (change.From is not null)
+            {
+                touched.Add(change.From.Position.Bar);
+            }
+        }
+
+        int lastIndex = staff.Bars.Count - 1;
+        var inSong = touched.Select(bar => Math.Clamp(bar, 0, lastIndex)).ToList();
+        return (Math.Max(inSong.Min() - 1, 0), Math.Min(inSong.Max() + 1, lastIndex));
+    }
+
+    /// <summary>The bar that holds the tick (the first bar for a tick before the song, the last one for a tick after it).</summary>
+    private static int BarAt(Staff staff, long tick) => Math.Max(staff.Bars.Count(bar => bar.MasterBar.Start <= tick) - 1, 0);
+
+    /// <summary>The ticks where a beat with notes starts in the voices now: a note added there joins a beat that has its own dynamic.</summary>
+    private static HashSet<long> StartsWithNotes(List<Voice> voices)
+    {
+        var starts = new HashSet<long>();
+        foreach (var voice in voices)
+        {
+            long barStart = (long)Math.Round(voice.Bar.MasterBar.Start);
+            starts.UnionWith(VoiceLayout.BeatsByStart(voice, barStart).Where(entry => entry.Value.Notes.Count > 0).Select(entry => entry.Key));
+        }
+
+        return starts;
+    }
+
+    // ----- Notes -----
+
+    /// <summary>Removes and adds the notes in the layout. "" or the refusal sentence.</summary>
+    private string ChangeNotes(VoiceLayout layout, out List<Plan> plans)
+    {
+        plans = [];
+        var badVelocity = additions.FirstOrDefault(change => change.Velocity is < NotePerformance.MinVelocity or > NotePerformance.MaxVelocity);
+        if (badVelocity is not null)
+        {
+            return $"A velocity must be {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}: {badVelocity.Velocity} is not.";
+        }
+
+        var removed = new List<PlacedNote>();
+        foreach (var item in removals)
+        {
+            var note = layout.NoteOf(item);
+            if (note is null)
+            {
+                return $"There is no note to remove in bar {item.Position.Bar + 1}.";
+            }
+
+            removed.Add(note);
+        }
+
+        var sources = new List<PlacedNote?>();
+        foreach (var change in additions)
+        {
+            var source = change.From is null ? null : layout.NoteOf(change.From);
+            if (change.From is not null && source is null)
+            {
+                return $"There is no note to take from in bar {change.From.Position.Bar + 1}.";
+            }
+
+            sources.Add(source);
+        }
+
+        removed.ForEach(note => layout.Notes.Remove(note));
+        for (int index = 0; index < additions.Count; index++)
+        {
+            var plan = PlanAddition(additions[index], sources[index], layout.Notes);
+            plans.Add(plan);
+        }
+
+        layout.Notes.AddRange(plans.Select(plan => plan.Note));
+        return "";
+    }
+
+    /// <summary>The placed note of an addition, and the velocity its beat's dynamic follows (null = leave the beat as it is).</summary>
+    private static Plan PlanAddition(RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow)
+    {
+        if (source is not null)
+        {
+            // A moved note keeps its string when its pitch stays, else the fret choice picks one (unless the caller names a string).
+            int? stringNumber = change.StringNumber ?? (change.Pitch == source.Pitch ? source.StringNumber : null);
+            var copy = source with
+            {
+                Start = change.Start,
+                WrittenTicks = change.WrittenTicks,
+                SoundTicks = change.SoundTicks,
+                Pitch = change.Pitch,
+                StringNumber = stringNumber,
+                Template = NoteCopies.Clone(source.Template),
+            };
+            if (change.Velocity is { } exact)
+            {
+                SetExactVelocity(copy.Template, exact);
+            }
+
+            return new Plan(copy, change.Velocity ?? NoteFilter.VelocityOf(source.Template));
+        }
+
+        var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note());
+        if (change.Velocity is { } given)
+        {
+            SetExactVelocity(fresh.Template, given);
+            return new Plan(fresh, given);
+        }
+
+        var before = notesNow.Where(note => note.Start < change.Start).OrderByDescending(note => note.Start).ThenBy(note => note.Pitch).FirstOrDefault();
+        if (before is null)
+        {
+            return new Plan(fresh, null);
+        }
+
+        // A new note sounds like the note written before it: an exact velocity travels, a dynamic alone is followed by the new beat's dynamic.
+        if (NotePerformances.Get(before.Template)?.Velocity is { } beforeExact)
+        {
+            SetExactVelocity(fresh.Template, beforeExact);
+        }
+
+        return new Plan(fresh, NoteFilter.VelocityOf(before.Template));
+    }
+
+    private static void SetExactVelocity(Note template, int velocity) =>
+        NotePerformances.Set(template, (NotePerformances.Get(template) ?? new NotePerformance()) with { Velocity = velocity });
+
+    // ----- After the write -----
+
+    /// <summary>
+    /// Names the written notes in <see cref="Placed"/> and gives a beat that is new (no beat with notes started there before) the dynamic
+    /// nearest to its note's velocity.
+    /// </summary>
+    private void SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> startsWithNotes)
+    {
+        var items = new SelectedItem?[plans.Count];
+        foreach (var result in written.Placed)
+        {
+            int index = plans.FindIndex(plan => ReferenceEquals(plan.Note.Template, result.Note.Template));
+            if (index < 0)
+            {
+                continue;
+            }
+
+            items[index] = new SelectedItem(result.Position, result.NoteKey);
+            var beat = Selection.Find(score, result.Position);
+            long start = beat is null ? 0 : (long)Math.Round(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
+            if (beat is not null && plans[index].Velocity is { } velocity && !startsWithNotes.Contains(start))
+            {
+                SetDynamics(beat, NotePerformanceRounding.NearestDynamics(velocity));
+            }
+        }
+
+        placed = [.. items.OfType<SelectedItem>()];
+    }
+
+    private static void SetDynamics(Beat beat, DynamicValue dynamics)
+    {
+        beat.Dynamics = dynamics;
+        foreach (var note in beat.Notes)
+        {
+            note.Dynamics = dynamics;
+        }
+    }
+}
