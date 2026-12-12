@@ -30,6 +30,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         ResizeEnd,
         Forbidden,
         Stamp,
+        Paint,
     }
 
     private enum ClickKind
@@ -48,6 +49,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private RollButton pressedButton;
     private RollTool pressedTool;
     private bool pressedOnDrums;
+    private RollDrumRows? pressedRows;
     private int pressedTrack;
     private int pressedStaff;
     private int pressedVoice;
@@ -92,6 +94,10 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     public int VoiceIndex { get; set; }
 
+    /// <summary>
+    /// True on a drum staff (BR-GC13, BR-GC28): hits instead of notes, no chord stamp, no Scale Lock. The hit rows come from <see cref="RollViewport.DrumRows"/>,
+    /// which the App sets on the view together with this flag; without them a drum staff stays read-only.
+    /// </summary>
     public bool IsDrumStaff { get; set; }
 
     public bool Snaps { get; set; } = true;
@@ -201,6 +207,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         pressedButton = button;
         pressedTool = Tool;
         pressedOnDrums = IsDrumStaff;
+        pressedRows = IsDrumStaff ? View.DrumRows : null;
         pressedTrack = TrackIndex;
         pressedStaff = StaffIndex;
         pressedVoice = VoiceIndex;
@@ -275,11 +282,11 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         clickKind = note is null ? ClickKind.Empty : ClickKind.Note;
         if (note is null)
         {
-            dragKind = pressedTool == RollTool.Select ? DragKind.Box : (pressedOnDrums ? DragKind.Forbidden : DragKind.NewNote);
+            dragKind = pressedTool == RollTool.Select ? DragKind.Box : EmptySpaceDragWithPencil();
             return;
         }
 
-        if (pressedOnDrums)
+        if (pressedOnDrums && pressedRows is null)
         {
             dragKind = DragKind.Forbidden;
             return;
@@ -315,6 +322,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     private void EndPress()
     {
+        pressedRows = null;
+        paintTicks = [];
         isPressed = false;
         isDragging = false;
         eraseImmediate = false;
@@ -354,6 +363,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             case DragKind.NewNote:
                 UpdateNewNote(x);
                 break;
+            case DragKind.Paint:
+                UpdatePaint(x);
+                break;
             case DragKind.Move:
                 UpdateMove(x, y);
                 break;
@@ -388,15 +400,20 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         long wantedTicks = SnappedMoveTicks(View.TickAt(x) - anchorTick);
         moveTicks = Math.Max(wantedTicks, -movingNotes.Min(note => note.Start));
 
-        int wantedPitch = Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch)) - anchorPitch;
-        int lowest = movingNotes.Min(note => note.Pitch);
-        int highest = movingNotes.Max(note => note.Pitch);
-        int newMovePitch = Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
+        int newMovePitch = pressedRows is { } rows ? RowsMoved(rows, y) : PitchesMoved(y);
         if (newMovePitch != movePitch && pressHit.Note is { } anchor)
         {
             pitchesToHear = [MovedPitch(anchor, newMovePitch)];
         }
         movePitch = newMovePitch;
+    }
+
+    private int PitchesMoved(double y)
+    {
+        int wantedPitch = Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch)) - anchorPitch;
+        int lowest = movingNotes.Min(note => note.Pitch);
+        int highest = movingNotes.Max(note => note.Pitch);
+        return Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
     }
 
     /// <summary>A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid.</summary>
@@ -472,11 +489,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return Tool switch
         {
             RollTool.Erase => RollPointer.Erase,
-            RollTool.Pencil or RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Pencil when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
             RollTool.Stamp => RollPointer.Pencil,
             RollTool.Pencil when hit.Kind is RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge => RollPointer.ResizeLeftRight,
             RollTool.Pencil => onNote ? RollPointer.Move : RollPointer.Pencil,
-            _ => onNote && !IsDrumStaff ? RollPointer.Move : RollPointer.Arrow,
+            _ => onNote && (!IsDrumStaff || View.DrumRows is not null) ? RollPointer.Move : RollPointer.Arrow,
         };
     }
 
@@ -507,9 +525,10 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return dragKind switch
         {
             DragKind.NewNote => [new RollGhost(draftStart, draftTicks, Locked(anchorPitch), false)],
-            DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, MovedPitch(moving, movePitch), false)).ToList(),
+            DragKind.Paint => paintTicks.Select(tick => new RollGhost(tick, DrumHitTicks, anchorPitch, false, IsHit: true)).ToList(),
+            DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, MovedPitch(moving, movePitch), false, pressedRows is not null)).ToList(),
             DragKind.ResizeStart or DragKind.ResizeEnd when note is not null => [new RollGhost(draftStart, draftTicks, note.Pitch, false)],
-            DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true)).ToList(),
+            DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true, pressedRows is not null)).ToList(),
             _ => [],
         };
     }
@@ -521,6 +540,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return dragKind switch
         {
             DragKind.NewNote => StatusText(Locked(anchorPitch), draftStart),
+            DragKind.Paint when paintTicks.Count > 0 => StatusText(anchorPitch, paintTicks[0]),
             DragKind.Move when note is not null => StatusText(MovedPitch(note, movePitch), note.Start + moveTicks),
             DragKind.ResizeStart when note is not null => StatusText(note.Pitch, draftStart),
             DragKind.ResizeEnd when note is not null => StatusText(note.Pitch, draftStart + draftTicks),
@@ -529,7 +549,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         };
     }
 
-    private string StatusText(int pitch, long tick) => $"{NoteNames.ToName(pitch)} {Model.Time.BarBeatText(tick)}";
+    private string StatusText(int pitch, long tick) =>
+        $"{(pressedRows is null ? NoteNames.ToName(pitch) : RollDrumRows.NameOf(pitch))} {Model.Time.BarBeatText(tick)}";
 
     /// <summary>True when the pointer is within a few pixels of an edge of the grid, or beyond it (BR-GE25).</summary>
     private bool IsNearEdge(double x, double y) =>

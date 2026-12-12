@@ -1,7 +1,11 @@
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>What the keys of the roll need to know about the edited voice and the grid (the App fills it from its settings).</summary>
-public sealed record RollKeyContext(int TrackIndex, int StaffIndex, int VoiceIndex, bool IsDrumStaff, int GridStepTicks, bool TripletGrid);
+/// <summary>
+/// What the keys of the roll need to know about the edited voice and the grid (the App fills it from its settings). <paramref name="DrumRows"/> are the rows
+/// of a drum staff (the same ones the viewport has): on a drum staff the pitch keys move hits between those rows.
+/// </summary>
+public sealed record RollKeyContext(
+    int TrackIndex, int StaffIndex, int VoiceIndex, bool IsDrumStaff, int GridStepTicks, bool TripletGrid, RollDrumRows? DrumRows = null);
 
 /// <summary>The place the notes of a key edit end up: ticks and pitches, ends included. The roll scrolls to it (FR-E08).</summary>
 public sealed record RollArea(long FromTick, long ToTick, int LowPitch, int HighPitch);
@@ -26,8 +30,10 @@ public static class RollKeyEdits
 {
     public const int OctaveSemitones = 12;
 
-    private const string DrumsCannotMove = "Drum notes cannot be moved in the piano roll yet.";
-    private const string DrumsCannotBeAdded = "Drum notes cannot be added in the piano roll yet.";
+    private const string DrumsHaveNoRows = "This drum track has no rows in the piano roll yet.";
+    private const string NoSuchDrum = "This drum track has no such drum.";
+    private const string AtTheTopRow = "The hits are already on the top row.";
+    private const string AtTheBottomRow = "The hits are already on the bottom row.";
     private const string AtTheStart = "The notes are already at the start of the song.";
     private const string AtTheEnd = "The notes are already at the end of the song.";
     private const string AtTheTop = "The notes are already at the highest pitch.";
@@ -82,12 +88,20 @@ public static class RollKeyEdits
         return new RollKeyEdit(command, "");
     }
 
-    /// <summary>Insert adds a note of <paramref name="ticks"/> at the cursor's tick and pitch row (BR-GE33, BR-GE34).</summary>
+    /// <summary>
+    /// Insert adds a note of <paramref name="ticks"/> at the cursor's tick and pitch row (BR-GE33, BR-GE34). On a drum staff <paramref name="pitch"/> is the drum
+    /// sound (a row of the staff) and the hit is one grid step long (BR-GC17); a Percussion pane pad adds its hit this way (FR-R14).
+    /// </summary>
     public static RollKeyEdit Insert(RollModel model, RollKeyContext context, long tick, int pitch, int ticks)
     {
         if (context.IsDrumStaff)
         {
-            return RollKeyEdit.Refused(DrumsCannotBeAdded);
+            string problem = WhyNotADrumRow(context, pitch);
+            ticks = context.GridStepTicks > 0 ? context.GridStepTicks : ticks;
+            if (problem.Length > 0)
+            {
+                return RollKeyEdit.Refused(problem);
+            }
         }
 
         if (pitch < 0 || pitch > RollViewport.MaxPitch)
@@ -111,23 +125,25 @@ public static class RollKeyEdits
     /// <summary>All the notes move by the same ticks and semitones, cut back so none leaves the song or the pitch range.</summary>
     private static RollKeyEdit Move(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
     {
-        if (context.IsDrumStaff)
+        if (context.IsDrumStaff && context.DrumRows is null)
         {
-            return RollKeyEdit.Refused(DrumsCannotMove);
+            return RollKeyEdit.Refused(DrumsHaveNoRows);
         }
 
         long movedTicks = ClampTicks(model, notes, ticks);
-        int movedSemitones = Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
+        int movedSemitones = context.DrumRows is { } rows ? ClampRows(rows, notes, semitones) : Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
         if (movedTicks == 0 && movedSemitones == 0)
         {
-            return RollKeyEdit.Refused(WhyNotMoved(ticks, semitones));
+            return RollKeyEdit.Refused(WhyNotMoved(ticks, semitones, context.IsDrumStaff));
         }
 
-        var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones)).ToList();
+        var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones, context.DrumRows)).ToList();
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
         long firstTick = additions.Min(note => note.Start);
         long lastTick = additions.Max(note => note.Start + note.SoundTicks);
-        var area = new RollArea(firstTick, lastTick, additions.Min(note => note.Pitch), additions.Max(note => note.Pitch));
+        var lowest = additions.MinBy(note => context.DrumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
+        var highest = additions.MaxBy(note => context.DrumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
+        var area = new RollArea(firstTick, lastTick, lowest.Pitch, highest.Pitch);
         return new RollKeyEdit(command, "", area, additions[0].Pitch);
     }
 
@@ -142,19 +158,42 @@ public static class RollKeyEdits
         return Math.Clamp(ticks, 0, Math.Max(0, room));
     }
 
-    private static string WhyNotMoved(long ticks, int semitones)
+    /// <summary>On a drum staff a pitch key moves the hits by rows (up = one row up), cut back so none leaves the rows.</summary>
+    private static int ClampRows(RollDrumRows rows, List<RollNote> notes, int steps)
+    {
+        var slots = notes.Select(note => rows.SlotOf(note.Pitch) ?? 0).ToList();
+        return Math.Clamp(steps, -slots.Min(), rows.Count - 1 - slots.Max());
+    }
+
+    private static string WhyNotADrumRow(RollKeyContext context, int sound)
+    {
+        if (context.DrumRows is null)
+        {
+            return DrumsHaveNoRows;
+        }
+
+        return context.DrumRows.SlotOf(sound) is null ? NoSuchDrum : "";
+    }
+
+    private static string WhyNotMoved(long ticks, int semitones, bool isDrumStaff)
     {
         if (ticks != 0)
         {
             return ticks < 0 ? AtTheStart : AtTheEnd;
         }
 
+        if (isDrumStaff)
+        {
+            return semitones > 0 ? AtTheTopRow : AtTheBottomRow;
+        }
+
         return semitones > 0 ? AtTheTop : AtTheBottom;
     }
 
-    private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones)
+    /// <summary>The note moved by ticks and by semitones (by rows on a drum staff: its drum is then the one of the row it lands on).</summary>
+    private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones, RollDrumRows? drumRows)
     {
-        int pitch = note.Pitch + semitones;
+        int pitch = drumRows is null ? note.Pitch + semitones : drumRows.SoundAtSlot((drumRows.SlotOf(note.Pitch) ?? 0) + semitones) ?? note.Pitch;
         return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, RollGestures.StringFor(note, pitch));
     }
 

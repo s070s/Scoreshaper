@@ -181,7 +181,7 @@ public class PianoRollKeyEditTests
     }
 
     [Fact]
-    public void DrumNotes_AreNotMovedByKeys()
+    public void DrumNotes_AreNotMovedByKeys_WhenTheViewHasNoDrumRows()
     {
         var rig = new Rig(Drums, isDrumStaff: true);
         var hit = RollKeyEdits.EditedNotes(rig.Model)[0];
@@ -189,7 +189,7 @@ public class PianoRollKeyEditTests
         var edit = RollKeyEdits.MoveInPitch(rig.Model, [hit.Item], rig.Context, Semitone);
 
         Assert.Null(edit.Command);
-        Assert.Equal("Drum notes cannot be moved in the piano roll yet.", edit.Message);
+        Assert.Equal("This drum track has no rows in the piano roll yet.", edit.Message);
     }
 
     [Fact]
@@ -247,11 +247,11 @@ public class PianoRollKeyEditTests
     }
 
     [Fact]
-    public void Insert_OnADrumStaff_IsRefused()
+    public void Insert_OnADrumStaffWithoutDrumRows_IsRefused()
     {
         var rig = new Rig(Drums, isDrumStaff: true);
 
-        Assert.Equal("Drum notes cannot be added in the piano roll yet.", RollKeyEdits.Insert(rig.Model, rig.Context, Quarter, 38, Quarter).Message);
+        Assert.Equal("This drum track has no rows in the piano roll yet.", RollKeyEdits.Insert(rig.Model, rig.Context, Quarter, 38, Quarter).Message);
     }
 
     [Fact]

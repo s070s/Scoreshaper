@@ -5,6 +5,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// (a quarter note is 960); the painter multiplies by <see cref="Scale"/> for device pixels. Plain math, no WPF types.
 /// The roll area is: the ruler on top, the key column on the left, the note grid in the middle, the lane panel at the bottom.
 /// A pitch row covers the pitch values (pitch - 1, pitch]; <see cref="TopPitch"/> is the value at the top edge of the grid.
+/// On a drum staff (<see cref="DrumRows"/> set) the vertical values are the slots of the drum rows (0 = bottom row) instead of pitches, so the
+/// pitch-based methods take and give drum sounds and every method keeps working in rows.
 /// </summary>
 public sealed class RollViewport
 {
@@ -20,6 +22,7 @@ public sealed class RollViewport
     private const int EmptySongBars = 4;
     private const int MiddleC = 60;
     private const double TinyAmount = 1e-9;
+    private const int NoRow = -1;
 
     private double width;
     private double height;
@@ -29,6 +32,7 @@ public sealed class RollViewport
     private long scrollTick;
     private double topPitch = MaxPitch;
     private RollTimeMap time = RollTimeMap.From(new AlphaTab.Model.Score());
+    private RollDrumRows? drumRows;
 
     /// <summary>The whole roll area, key column and ruler included.</summary>
     public double Width
@@ -47,6 +51,20 @@ public sealed class RollViewport
         set
         {
             height = Math.Max(0, value);
+            ClampAll();
+        }
+    }
+
+    /// <summary>
+    /// The rows of a drum staff (FR-R01), or null on a staff with pitches. While set, the vertical axis counts rows (slots) and <see cref="YOf"/> and
+    /// <see cref="PitchAt"/> turn drum sounds into rows and back. Set it again with new rows after an edit.
+    /// </summary>
+    public RollDrumRows? DrumRows
+    {
+        get => drumRows;
+        set
+        {
+            drumRows = value;
             ClampAll();
         }
     }
@@ -98,7 +116,7 @@ public sealed class RollViewport
         }
     }
 
-    /// <summary>The pitch value at the top edge of the grid (rows go from 127 at the top down to 0).</summary>
+    /// <summary>The value at the top edge of the grid (rows go from 127 at the top down to 0; on a drum staff from the top slot down to 0).</summary>
     public double TopPitch
     {
         get => topPitch;
@@ -121,13 +139,16 @@ public sealed class RollViewport
     /// <summary>The ticks from the left to the right edge of the grid.</summary>
     public (long From, long To) VisibleTicks => (scrollTick, scrollTick + (long)Math.Ceiling(GridWidth / PixelsPerTick));
 
-    /// <summary>The lowest and highest pitch row that shows (at least in part), kept inside 0 to 127.</summary>
+    /// <summary>The highest value of the vertical axis: 127, or the top slot of the drum rows.</summary>
+    public int HighestValue => drumRows is null ? MaxPitch : Math.Max(0, drumRows.Count - 1);
+
+    /// <summary>The lowest and highest row that shows (at least in part), kept inside the axis: pitches 0 to 127, or the slots of the drum rows.</summary>
     public (int Low, int High) VisiblePitches
     {
         get
         {
-            int high = Math.Min(MaxPitch, PitchAt(RulerHeight));
-            int low = Math.Max(0, PitchAt(RulerHeight + GridHeight - TinyAmount));
+            int high = Math.Min(HighestValue, ValueAt(RulerHeight));
+            int low = Math.Max(0, ValueAt(RulerHeight + GridHeight - TinyAmount));
             return (low, Math.Max(low, high));
         }
     }
@@ -143,11 +164,20 @@ public sealed class RollViewport
 
     public long TickAt(double x) => scrollTick + (long)Math.Round((x - KeyColumnWidth) / PixelsPerTick);
 
-    /// <summary>The y of the top of the pitch's row.</summary>
-    public double YOf(int pitch) => RulerHeight + ((topPitch - pitch) * rowHeight);
+    /// <summary>The y of the top of the pitch's row (a drum sound's row on a drum staff; a sound without a row is below the grid).</summary>
+    public double YOf(int pitch) => YOfValue(ValueOf(pitch));
 
-    /// <summary>The pitch whose row holds y (not limited to 0 to 127).</summary>
-    public int PitchAt(double y) => (int)Math.Ceiling(topPitch - ((y - RulerHeight) / rowHeight) - TinyAmount);
+    /// <summary>The y of the top of the row of a value of the vertical axis (pitch, or slot on a drum staff).</summary>
+    public double YOfValue(int value) => RulerHeight + ((topPitch - value) * rowHeight);
+
+    /// <summary>The pitch whose row holds y (not limited to 0 to 127); on a drum staff the drum of the row, or -1 where there is no row.</summary>
+    public int PitchAt(double y) => drumRows is null ? ValueAt(y) : drumRows.SoundAtSlot(ValueAt(y)) ?? NoRow;
+
+    /// <summary>The value of the vertical axis (pitch, or slot on a drum staff) whose row holds y, not limited to the rows.</summary>
+    public int ValueAt(double y) => (int)Math.Ceiling(topPitch - ((y - RulerHeight) / rowHeight) - TinyAmount);
+
+    /// <summary>The value of the vertical axis a pitch has: the pitch itself, or its slot on a drum staff (-1 for a sound without a row).</summary>
+    public int ValueOf(int pitch) => drumRows is null ? pitch : drumRows.SlotOf(pitch) ?? NoRow;
 
     /// <summary>Zooms in time by the factor (above 1 = wider beats) and keeps the tick under x where it is.</summary>
     public void ZoomTimeAt(double x, double factor)
@@ -204,8 +234,8 @@ public sealed class RollViewport
 
         long firstTick = noteList.Min(note => note.Start);
         long lastTick = noteList.Max(note => note.Start + note.SoundTicks);
-        int lowPitch = noteList.Min(note => note.Pitch);
-        int highPitch = noteList.Max(note => note.Pitch);
+        int lowPitch = noteList.Min(note => ValueOf(note.Pitch));
+        int highPitch = noteList.Max(note => ValueOf(note.Pitch));
         FitToRange(firstTick - TicksPerBeat, lastTick + TicksPerBeat, lowPitch - 1, highPitch + 1);
     }
 
@@ -213,7 +243,7 @@ public sealed class RollViewport
     public void CenterOn(long tick, int pitch)
     {
         scrollTick = tick - (long)Math.Round(GridWidth / PixelsPerTick / 2);
-        topPitch = pitch - 0.5 + (GridHeight / rowHeight / 2);
+        topPitch = ValueOf(pitch) - 0.5 + (GridHeight / rowHeight / 2);
         ClampAll();
     }
 
@@ -224,7 +254,7 @@ public sealed class RollViewport
         long startTick = time.BarCount == 0 ? 0 : time.BarStart(0);
         beatWidth = GridWidth / ((endTick - startTick) / (double)TicksPerBeat);
         ClampBeatWidth();
-        CenterOn((startTick + endTick) / 2, MiddleC);
+        CenterOn((startTick + endTick) / 2, drumRows?.SoundAtSlot(HighestValue / 2) ?? MiddleC);
     }
 
     /// <summary>Zooms so the tick range and the pitch range (both ends included) fill the grid, and centres them.</summary>
@@ -285,11 +315,11 @@ public sealed class RollViewport
     private long LastBarTicks() =>
         time.BarCount == 0 ? 4L * TicksPerBeat : time.BarEnd(time.BarCount - 1) - time.BarStart(time.BarCount - 1);
 
-    /// <summary>Rows 127 down to 0 cover the values from 127 to -1; the grid never shows more than that.</summary>
+    /// <summary>Rows 127 down to 0 cover the values from 127 to -1 (on a drum staff the top slot down to 0); the grid never shows more than that.</summary>
     private void ClampTopPitch()
     {
         double visibleRows = GridHeight / rowHeight;
-        double lowest = Math.Min(MaxPitch, visibleRows - 1);
-        topPitch = Math.Clamp(topPitch, lowest, MaxPitch);
+        double lowest = Math.Min(HighestValue, visibleRows - 1);
+        topPitch = Math.Clamp(topPitch, lowest, HighestValue);
     }
 }

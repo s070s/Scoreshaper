@@ -34,6 +34,7 @@ public static class RollPainter
         canvas.ClipRect(GridArea(input.View));
         PaintBlackKeyRows(canvas, input);
         PaintScaleRows(canvas, input);
+        PaintDrumRowLines(canvas, input, scale);
         PaintGridLines(canvas, input, scale);
         RollNotePainter.Paint(canvas, input, scale);
         canvas.Restore();
@@ -56,7 +57,7 @@ public static class RollPainter
     /// <summary>The rows of the black piano keys get a tint (FR-A10); a drum staff has none.</summary>
     private static void PaintBlackKeyRows(SKCanvas canvas, RollPaintInput input)
     {
-        if (input.IsDrumStaff)
+        if (input.IsDrumStaff || input.View.DrumRows is not null)
         {
             return;
         }
@@ -77,7 +78,7 @@ public static class RollPainter
     /// <summary>The rows of the scale's notes get a light tint, bar by bar so a key change shows from its bar on (FR-I01, GL41); a drum staff has none (GC19).</summary>
     private static void PaintScaleRows(SKCanvas canvas, RollPaintInput input)
     {
-        if (input.IsDrumStaff || input.ScaleView is not { Mode: not RollScaleMode.Off } scaleView || input.Model.Time.BarCount == 0)
+        if (input.IsDrumStaff || input.View.DrumRows is not null || input.ScaleView is not { Mode: not RollScaleMode.Off } scaleView || input.Model.Time.BarCount == 0)
         {
             return;
         }
@@ -105,6 +106,27 @@ public static class RollPainter
                 }
             }
         }
+    }
+
+    /// <summary>A line under every drum row, so the hits of a row read along it (FR-R01).</summary>
+    private static void PaintDrumRowLines(SKCanvas canvas, RollPaintInput input, float scale)
+    {
+        var view = input.View;
+        if (view.DrumRows is null)
+        {
+            return;
+        }
+
+        using var lines = new SKPathBuilder();
+        var (low, high) = view.VisiblePitches;
+        for (int slot = low; slot <= high; slot++)
+        {
+            float y = RollDrawing.Snap(view.YOfValue(slot) + view.RowHeight, scale);
+            lines.MoveTo((float)RollViewport.KeyColumnWidth, y);
+            lines.LineTo((float)view.Width, y);
+        }
+
+        DrawLines(canvas, lines, input.Colours.GridBeat, scale);
     }
 
     /// <summary>Vertical lines for the visible ticks only (BR-GF7): grid steps lightest, beats lighter, bar lines strongest (FR-A09).</summary>
