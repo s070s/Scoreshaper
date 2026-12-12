@@ -70,6 +70,29 @@ public sealed partial class PianoRollViewModel
         set => ChooseTool(RollTool.Erase, value);
     }
 
+    public bool IsCutTool
+    {
+        get => Tool == RollTool.Cut;
+        set => ChooseTool(RollTool.Cut, value);
+    }
+
+    public bool IsBrushTool
+    {
+        get => Tool == RollTool.Brush;
+        set => ChooseTool(RollTool.Brush, value);
+    }
+
+    /// <summary>Cut and Brush work on pitched notes; a drum staff shows hits, so both buttons are off there (the pointer is Forbidden).</summary>
+    public bool CanUseCutAndBrush => !IsDrumTrack;
+
+    public string CutToolTip => IsDrumTrack
+        ? "Cut: notes cannot be cut on a drum track"
+        : "Cut: click a note to split it, drag across notes to slice them. Ctrl on release deletes the part after the cut, Shift the part before";
+
+    public string BrushToolTip => IsDrumTrack
+        ? "Brush: notes cannot be painted on a drum track"
+        : "Brush: drag across rows to paint notes of the grid step";
+
     public string PencilToolTip => IsDrumTrack
         ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it"
         : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it";
@@ -131,6 +154,8 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(IsSelectTool));
         OnPropertyChanged(nameof(IsEraseTool));
         OnPropertyChanged(nameof(IsStampTool));
+        OnPropertyChanged(nameof(IsCutTool));
+        OnPropertyChanged(nameof(IsBrushTool));
     }
 
     // ----- Mouse -----
@@ -434,6 +459,8 @@ public sealed partial class PianoRollViewModel
         RollPointer.Erase => Cursors.Cross,
         RollPointer.Pan => Cursors.Hand,
         RollPointer.Copy => Cursors.ScrollAll,
+        RollPointer.Cut => Cursors.IBeam,
+        RollPointer.Brush => Cursors.Pen,
         RollPointer.Forbidden => Cursors.No,
         _ => Cursors.Arrow,
     };
