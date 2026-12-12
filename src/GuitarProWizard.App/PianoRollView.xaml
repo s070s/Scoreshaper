@@ -132,13 +132,20 @@
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="260">
-            <Button Content="Snap all into the scale" HorizontalAlignment="Left" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back"
-                    AutomationProperties.Name="Snap all notes into the scale" />
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Snap all into the scale" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back"
+                      AutomationProperties.Name="Snap all notes into the scale" />
+              <Button Content="Delete all" Margin="6,0,0,0" Command="{Binding DeleteAllOutOfScaleCommand}" ToolTip="Delete every note on the list. One undo takes it back"
+                      AutomationProperties.Name="Delete all notes off the scale" />
+            </StackPanel>
             <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
               <ItemsControl ItemsSource="{Binding OutOfScaleRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <DockPanel Margin="0,2,0,0">
+                      <Button DockPanel.Dock="Right" Content="Delete" Margin="6,0,0,0" MinWidth="56"
+                              Command="{Binding DataContext.DeleteOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                              ToolTip="Delete this note" AutomationProperties.Name="Delete this note" />
                       <Button DockPanel.Dock="Right" Content="Snap" Margin="12,0,0,0" MinWidth="56"
                               Command="{Binding DataContext.SnapOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                               ToolTip="Move this note to its nearest scale note" AutomationProperties.Name="Snap this note" />

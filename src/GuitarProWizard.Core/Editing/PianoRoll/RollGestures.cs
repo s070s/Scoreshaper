@@ -376,7 +376,10 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         }
     }
 
-    /// <summary>The exact tick and pitch value under a point of the roll (the view's own maths, without rounding).</summary>
+    /// <summary>
+    /// The exact tick and pitch value under a point of the roll (the view's own maths, without rounding). The value is the view's vertical axis: a pitch, or with
+    /// folded rows (FR-I10) or drum rows the number of the row, so the box keeps its place on the rows it was drawn over when the view scrolls.
+    /// </summary>
     private (double Tick, double Pitch) TickAndPitchAt(double x, double y) =>
         (View.ScrollTick + ((x - RollViewport.KeyColumnWidth) / View.PixelsPerTick), View.TopPitch - ((y - RollViewport.RulerHeight) / View.RowHeight));
 

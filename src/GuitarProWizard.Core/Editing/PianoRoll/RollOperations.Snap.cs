@@ -34,6 +34,30 @@ public static partial class RollOperations
     }
 
     /// <summary>
+    /// Delete off-scale notes (FR-I09): each of the given notes that is outside the lit scale is removed, as one undo step. Notes that are already in the scale are left alone.
+    /// </summary>
+    public static RollOperationResult DeleteOutOfScale(Score score, RollModel model, IReadOnlyCollection<SelectedItem> items, RollScaleView scaleView)
+    {
+        var wanted = items.ToHashSet();
+        var outsideItems = RollOutOfScale.Find(model, scaleView)
+            .Where(outside => wanted.Contains(outside.Note.Item))
+            .Select(outside => outside.Note.Item)
+            .ToList();
+        if (outsideItems.Count == 0)
+        {
+            return RollOperationResult.Refused("No note is outside the scale, so nothing was deleted.");
+        }
+
+        var chosen = RollOperationSupport.Choose(score, outsideItems, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        return RollOperationSupport.Make(model, chosen, [.. chosen.Notes.Select(note => note.Item)], [], "Delete notes outside the scale");
+    }
+
+    /// <summary>
     /// The string a snapped note keeps (null = the fret choice picks the nearest fret). When one note of a chord needs the fret choice, every snapped note of that
     /// chord gets it, so the choice can share the strings among them.
     /// </summary>

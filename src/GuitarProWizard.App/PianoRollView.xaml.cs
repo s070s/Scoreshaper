@@ -391,7 +391,7 @@ public partial class PianoRollView : UserControl
 
     private MenuItem MenuItemOf(RollMenuLine line)
     {
-        var item = new MenuItem { Header = line.Label, InputGestureText = line.Shortcut, IsChecked = line.IsChecked, Style = (Style)FindResource("IconMenuItem") };
+        var item = new MenuItem { Header = line.Label, InputGestureText = line.Shortcut, IsChecked = line.IsChecked, IsEnabled = line.IsEnabled, Style = (Style)FindResource("IconMenuItem") };
         if (line.Children is null)
         {
             item.Click += (sender, eventArgs) => Model?.RunMenuLine(line);

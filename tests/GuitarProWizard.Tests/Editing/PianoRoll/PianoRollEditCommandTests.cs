@@ -718,5 +718,11 @@ public class PianoRollEditCommandTests
         public EditResult StopAllSound() => EditResult.Done([]);
 
         public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+
+        public EditResult ShowKeyGuesses() => EditResult.Done([]);
+
+        public EditResult ShowOutOfScaleList() => EditResult.Done([]);
+
+        public EditResult ToggleFoldToScale() => EditResult.Done([]);
     }
 }

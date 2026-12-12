@@ -84,7 +84,7 @@ public interface IPianoRollHost
 /// One line of a menu of the roll: either a line of the Editor's own menu (<paramref name="Editor"/>, run by the Editor), or the roll's own line
 /// (<paramref name="Run"/>), or a submenu (<paramref name="Children"/>). <paramref name="IsChecked"/> shows a check mark.
 /// </summary>
-public sealed record RollMenuLine(string Label, string Shortcut = "", bool IsChecked = false, Action? Run = null, MenuEntry? Editor = null, IReadOnlyList<RollMenuLine>? Children = null)
+public sealed record RollMenuLine(string Label, string Shortcut = "", bool IsChecked = false, Action? Run = null, MenuEntry? Editor = null, IReadOnlyList<RollMenuLine>? Children = null, bool IsEnabled = true)
 {
     public static RollMenuLine From(MenuEntry entry) =>
         new(entry.Label, entry.Shortcut, Editor: entry.Children is null ? entry : null, Children: entry.Children?.Select(From).ToList());

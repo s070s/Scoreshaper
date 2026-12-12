@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -14,6 +15,11 @@ public sealed record OutOfScaleRow(string Text, SelectedItem Item);
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
+    private const string KeyListLabel = "Likeliest keys";
+    private const string OffScaleLabel = "Notes off the scale";
+    private const string FoldLabel = "Fold to scale";
+    private const string DrumTrackHasNoScale = "A drum track has no keys or scales.";
+    private const string NoScaleLit = "Choose a scale in the Scale box first.";
     private const string NoKeyGuessHeader = "No notes to guess a key from";
     private const string SelectedBarsHeader = "Likeliest keys in the selected bars";
     private const string WholeTrackHeader = "Likeliest keys in the whole track";
@@ -223,14 +229,31 @@ public sealed partial class PianoRollViewModel
     [RelayCommand]
     private void SnapAllOutOfScale() => SnapToScale([.. outOfScaleRows.Select(row => row.Item)]);
 
-    private void SnapToScale(IReadOnlyCollection<SelectedItem> items)
+    /// <summary>The Delete button of one line: that note is removed, one undo step.</summary>
+    [RelayCommand]
+    private void DeleteOutOfScaleNote(OutOfScaleRow? row)
+    {
+        if (row is not null)
+        {
+            ChangeOutOfScale([row.Item], RollOperations.DeleteOutOfScale);
+        }
+    }
+
+    /// <summary>The Delete all button: every note outside the scale is removed, one undo step.</summary>
+    [RelayCommand]
+    private void DeleteAllOutOfScale() => ChangeOutOfScale([.. outOfScaleRows.Select(row => row.Item)], RollOperations.DeleteOutOfScale);
+
+    private void SnapToScale(IReadOnlyCollection<SelectedItem> items) => ChangeOutOfScale(items, RollOperations.SnapToScale);
+
+    private void ChangeOutOfScale(
+        IReadOnlyCollection<SelectedItem> items, Func<AlphaTab.Model.Score, RollModel, IReadOnlyCollection<SelectedItem>, RollScaleView, RollOperationResult> operation)
     {
         if (screen is null || Model is null || CurrentScaleView() is not { } scaleView)
         {
             return;
         }
 
-        var made = RollOperations.SnapToScale(screen.Score, Model, items, scaleView);
+        var made = operation(screen.Score, Model, items, scaleView);
         if (made.Command is not { } command)
         {
             host.ShowMessage(made.Refusal);
@@ -238,6 +261,69 @@ public sealed partial class PianoRollViewModel
         }
 
         ApplyToEditor(command);
+    }
+
+    // ----- The tools of the Tools menu, Find a tool and the roll's menu (IRollViewHost) -----
+
+    EditResult IRollViewHost.ShowKeyGuesses() => OpenPopup(RollKeyToolsRefusal(needsLitScale: false), () => IsKeyListOpen = true);
+
+    EditResult IRollViewHost.ShowOutOfScaleList() => OpenPopup(RollKeyToolsRefusal(needsLitScale: true), () => IsOutOfScaleListOpen = true);
+
+    EditResult IRollViewHost.ToggleFoldToScale()
+    {
+        string refusal = RollKeyToolsRefusal(needsLitScale: true);
+        if (refusal.Length > 0)
+        {
+            return EditResult.Refused(refusal);
+        }
+
+        IsFolded = !IsFolded;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Why the key and scale tools cannot run now, or "": no roll shown, a drum track (no keys or scales there, BR-GC19), or (for the tools that need one) no lit scale.</summary>
+    private string RollKeyToolsRefusal(bool needsLitScale)
+    {
+        if (Model is null || !isShown)
+        {
+            return NoRollShown;
+        }
+
+        if (IsDrumTrack)
+        {
+            return DrumTrackHasNoScale;
+        }
+
+        return needsLitScale && !HasLitScale ? NoScaleLit : "";
+    }
+
+    /// <summary>Opens a popup of the roll's tool bar a moment later, so the closing menu or tool finder does not take it down again (the popups close when focus moves).</summary>
+    private static EditResult OpenPopup(string refusal, Action open)
+    {
+        if (refusal.Length > 0)
+        {
+            return EditResult.Refused(refusal);
+        }
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Input, open);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The roll's own menu lines for the keys, the off-scale list and the fold; they are greyed out on a drum track, and the last two without a lit scale.</summary>
+    private void AddKeyAndScaleLines(List<RollMenuLine> lines)
+    {
+        lines.Add(new RollMenuLine(KeyListLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowKeyGuesses), IsEnabled: !IsDrumTrack));
+        lines.Add(new RollMenuLine(OffScaleLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowOutOfScaleList), IsEnabled: HasLitScale));
+        lines.Add(new RollMenuLine(FoldLabel, IsChecked: IsFolded, Run: () => RunKeyTool(((IRollViewHost)this).ToggleFoldToScale), IsEnabled: HasLitScale));
+    }
+
+    private void RunKeyTool(Func<EditResult> tool)
+    {
+        var result = tool();
+        if (!result.Success)
+        {
+            host.ShowMessage(result.Message);
+        }
     }
 
     /// <summary>The scale or the song changed: the fold and the out-of-scale list follow, and the buttons that need a lit scale are enabled or not.</summary>

@@ -1118,6 +1118,9 @@ program uses.
 | `No key` | Take the loop away |
 | `No key` | Stop every hanging note at once |
 | `No key` | Hide the drum rows that have no hits, or show them again |
+| `No key` | Show the three likeliest keys of the notes and how sure each is |
+| `No key` | List the notes outside the lit scale, to snap them in or delete them |
+| `No key` | Show only the rows of the lit scale, or every row again |
 
 <!-- keys:end -->
 
@@ -1250,6 +1253,14 @@ is a small diamond.
   **Erase** tool to remove it.
 - **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **View**).
 
+### Keys and scales
+
+- The first time you open a song in the roll with no scale chosen, the roll guesses the scale from the notes and lights it. Change it in the **Scale** box.
+- **Keys** (or **Key detection top three** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
+- **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
+- **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
+- **Fold** (or **Fold to scale**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
+
 ### Guitar and bass
 
 On a track with strings, each note shows its fret, and the rows the strings can play are marked.
@@ -1274,12 +1285,12 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Tie to next** and **Untie**, and **Let ring**.
-- **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**
-  and **Set fret**.
+- **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**,
+  **Set fret** and **Notes off the scale** (lists the notes outside the lit scale, to snap them into it or delete them; not on a drum track).
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
   **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
 - **Selection**: **Select note underneath**.
-- **View**: **Loop selection**, **Clear the loop**, **Stop all sound** and **Hide empty rows**. They change what the roll
+- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three** and **Fold to scale**. They change what the roll
   shows or plays, never the song.
 
 The score tools (**Transpose**, **Humanize**, **Quantize** and the others under **Score tools**) work on the same selection.

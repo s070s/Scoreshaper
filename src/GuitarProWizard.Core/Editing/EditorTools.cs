@@ -749,5 +749,24 @@ public static class EditorTools
             RollViewTools.HideEmptyDrumRows)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Keys and scales (FR-I05, FR-I09, FR-I10): the roll opens its key list and its off-scale list, and folds its rows to the scale; no song change.
+        .Register(new EditorTool("key-detection-top-three", "Key detection top three", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.KeyGuesses, "Show the three likeliest keys of the notes and how sure each is"),
+            RollViewTools.ShowKeyGuesses)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("out-of-scale-notes", "Notes off the scale", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.OutOfScaleNotes, "List the notes outside the lit scale, to snap them in or delete them"),
+            RollViewTools.ShowOutOfScaleList)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("fold-to-scale", "Fold to scale", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.FoldToScale, "Show only the rows of the lit scale, or every row again"),
+            RollViewTools.ToggleFoldToScale)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

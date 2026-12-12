@@ -253,7 +253,69 @@ public class PianoRollKeysScalesTests
         Assert.True(RollOperations.SnapToScale(screen.Score, model, [inScale.Item], RollScaleView.Off).IsRefused);
     }
 
+    [Fact]
+    public void DeleteOutOfScale_RemovesEveryNoteOutsideAsOneUndoStepAndUndoRestoresTheExactSong()
+    {
+        var screen = Screen(CWithOneSharp);
+        var model = ModelOf(screen);
+        var items = RollOutOfScale.Find(model, RollScaleView.Of(CMajor)).Select(outside => outside.Note.Item).ToList();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var made = RollOperations.DeleteOutOfScale(screen.Score, model, items, RollScaleView.Of(CMajor));
+
+        Assert.NotNull(made.Command);
+        AssertDone(screen.Apply(made.Command!));
+        Assert.Equal("48 50", Pitches(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Empty(RollOutOfScale.Find(ModelOf(screen), RollScaleView.Of(CMajor)));
+
+        AssertDone(screen.Undo());
+        Assert.Equal("48 49 50", Pitches(screen));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void DeleteOutOfScale_OneNoteOfTheListOrNoneOutside_DeletesOnlyThatNoteOrIsRefused()
+    {
+        var screen = Screen(TwoOutside);
+        var model = ModelOf(screen);
+        var outside = RollOutOfScale.Find(model, RollScaleView.Of(CMajor));
+
+        var made = RollOperations.DeleteOutOfScale(screen.Score, model, [outside[1].Note.Item], RollScaleView.Of(CMajor));
+        AssertDone(screen.Apply(made.Command!));
+
+        Assert.Equal("49", Pitches(screen));
+        var inScale = Screen(CWithOneSharp);
+        var inScaleModel = ModelOf(inScale);
+        var refused = RollOperations.DeleteOutOfScale(inScale.Score, inScaleModel, [inScaleModel.NotesIn(0, 1, 0, 127).Single().Item], RollScaleView.Of(CMajor));
+        Assert.True(refused.IsRefused);
+        Assert.True(RollOperations.DeleteOutOfScale(inScale.Score, inScaleModel, [], RollScaleView.Off).IsRefused);
+    }
+
     // ----- Fold to scale (FR-I10) -----
+
+    [Fact]
+    public void FoldedViewport_BoxSelectTakesTheNotesOnTheRowsUnderTheBox_NotHiddenNotesBetweenThem()
+    {
+        var screen = Screen(Header + ":4 3.5 4.5 0.4 2.4 | r r r r |");
+        var model = ModelOf(screen);
+        var view = ViewOf(model);
+        view.FoldTo(RollFold.Of(CMajor));
+        var gestures = new RollGestures(model, view) { Tool = RollTool.Select, GridStepTicks = Quarter / 2 };
+        double fromX = view.XOf(BarTicks + Quarter);
+        double fromY = view.YOf(48) + view.RowHeight - 1;
+        double toX = view.XOf(0) + 1;
+        double toY = view.YOf(52) + 1;
+
+        gestures.Press(fromX, fromY, RollButton.Left, RollModifiers.None, 1);
+        gestures.Move((fromX + toX) / 2, (fromY + toY) / 2, RollModifiers.None);
+        gestures.Move(toX, toY, RollModifiers.None);
+        gestures.Release(toX, toY);
+
+        var select = Assert.IsType<RollSelect>(gestures.Finished);
+        var picked = select.Items.Select(model.Find).Select(note => note!.Pitch).Order().ToList();
+        Assert.Equal([48, 50, 52], picked);
+    }
 
     [Fact]
     public void Fold_MapsEveryScaleRowToASlotAndBack_AndHidesTheOthers()

@@ -20,6 +20,15 @@ public interface IRollViewHost
     /// <summary>Hides the rows of a drum track that have no hits, or shows them again (FR-R16).</summary>
     EditResult ToggleHideEmptyDrumRows();
 
+    /// <summary>Opens the list of the three likeliest keys of the notes, to pick one (FR-I05).</summary>
+    EditResult ShowKeyGuesses();
+
+    /// <summary>Opens the list of the notes outside the lit scale, with its Snap and Delete buttons (FR-I09); refused on a drum track.</summary>
+    EditResult ShowOutOfScaleList();
+
+    /// <summary>Folds the rows to the lit scale, or shows every row again (FR-I10).</summary>
+    EditResult ToggleFoldToScale();
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -42,6 +51,12 @@ public static class RollViewTools
     public static EditResult StopAllSound(EditorScreen screen, ToolValues values) => Run(screen, host => host.StopAllSound());
 
     public static EditResult HideEmptyDrumRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleHideEmptyDrumRows());
+
+    public static EditResult ShowKeyGuesses(EditorScreen screen, ToolValues values) => Run(screen, host => host.ShowKeyGuesses());
+
+    public static EditResult ShowOutOfScaleList(EditorScreen screen, ToolValues values) => Run(screen, host => host.ShowOutOfScaleList());
+
+    public static EditResult ToggleFoldToScale(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleFoldToScale());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

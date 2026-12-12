@@ -268,6 +268,9 @@ public sealed class RollGuitarToolsTests
     [InlineData("clear-loop")]
     [InlineData("stop-all-sound")]
     [InlineData("hide-empty-drum-rows")]
+    [InlineData("key-detection-top-three")]
+    [InlineData("out-of-scale-notes")]
+    [InlineData("fold-to-scale")]
     public void AViewTool_WithoutARoll_RefusesInPlainWords_AndMakesNoUndoStep(string toolId)
     {
         var screen = Open(NoteOnAString);
@@ -284,6 +287,9 @@ public sealed class RollGuitarToolsTests
     [InlineData("clear-loop", "ClearLoop")]
     [InlineData("stop-all-sound", "StopAllSound")]
     [InlineData("hide-empty-drum-rows", "ToggleHideEmptyDrumRows")]
+    [InlineData("key-detection-top-three", "ShowKeyGuesses")]
+    [InlineData("out-of-scale-notes", "ShowOutOfScaleList")]
+    [InlineData("fold-to-scale", "ToggleFoldToScale")]
     public void AViewTool_AsksTheRoll_AndChangesNoMusic(string toolId, string expectedCall)
     {
         var screen = Open(NoteOnAString);
@@ -336,6 +342,12 @@ public sealed class RollGuitarToolsTests
         public EditResult StopAllSound() => Answer(nameof(StopAllSound));
 
         public EditResult ToggleHideEmptyDrumRows() => Answer(nameof(ToggleHideEmptyDrumRows));
+
+        public EditResult ShowKeyGuesses() => Answer(nameof(ShowKeyGuesses));
+
+        public EditResult ShowOutOfScaleList() => Answer(nameof(ShowOutOfScaleList));
+
+        public EditResult ToggleFoldToScale() => Answer(nameof(ToggleFoldToScale));
 
         private EditResult Answer(string call)
         {

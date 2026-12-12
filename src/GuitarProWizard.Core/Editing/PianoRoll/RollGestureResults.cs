@@ -199,10 +199,13 @@ public sealed partial class RollGestures
         int highPitch = pressedRows is null ? Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch) : int.MaxValue;
         int lowPitch = pressedRows is null ? Math.Clamp(View.PitchAt(y + height), 0, RollViewport.MaxPitch) : int.MinValue;
         return Model.NotesIn(fromTick, toTick, lowPitch, highPitch)
-            .Where(note => !note.IsFaint && (inRows is null || inRows.Contains(note.Pitch)) && TouchesBox(note, x, width))
+            .Where(note => !note.IsFaint && (inRows is null || inRows.Contains(note.Pitch)) && IsOnAShownRow(note) && TouchesBox(note, x, width))
             .Select(note => note.Item)
             .ToList();
     }
+
+    /// <summary>With folded rows (FR-I10) a note outside the scale has no row: it is hidden, so a box over the rows around it does not take it. Drum rows are checked by their sounds.</summary>
+    private bool IsOnAShownRow(RollNote note) => pressedRows is not null || View.ValueOf(note.Pitch) >= 0;
 
     private bool TouchesBox(RollNote note, double boxX, double boxWidth)
     {
