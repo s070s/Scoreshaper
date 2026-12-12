@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -9,10 +10,13 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats, double firstBeatId)
 {
+    private const int TupletNotes = 3; // a triplet is 3 notes in the time of 2
+    private const int TupletInTimeOf = 2;
+
     private double nextBeatId = firstBeatId;
 
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
-    private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast);
+    private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, bool InTuplet = false);
 
     /// <summary>The new beats of the bar, in order. <paramref name="oldBeats"/> are the bar's beats now, by their start tick.</summary>
     public List<Beat> BuildBar(BarSpan bar, Voice voice, IReadOnlyDictionary<long, Beat> oldBeats)
@@ -32,6 +36,12 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             oldBeats.TryGetValue(piece.Start, out var old);
             var beat = NewBeat(voice, StyleFor(piece, old, ref continuationStyle), piece.Duration, piece.Dots);
             AddNotes(beat, piece);
+            if (piece.InTuplet)
+            {
+                beat.TupletNumerator = TupletNotes;
+                beat.TupletDenominator = TupletInTimeOf;
+            }
+
             made.Add(beat);
         }
 
@@ -49,7 +59,15 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             int from = (int)(Math.Max(beat.Start, bar.Start) - bar.Start);
             int to = (int)(Math.Min(beat.End, bar.End) - bar.Start);
             AddRests(pieces, bar, cursor, from);
-            AddNotePieces(pieces, bar, beat, from, to);
+            if (beat.TupletUnit > 0)
+            {
+                AddTupletPiece(pieces, beat);
+            }
+            else
+            {
+                AddNotePieces(pieces, bar, beat, from, to);
+            }
+
             cursor = to;
         }
 
@@ -76,6 +94,14 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             pieces.Add(new Piece(start, value.Duration, value.Dots, beat, start == beat.Start, start + value.Ticks == beat.End));
             position += value.Ticks;
         }
+    }
+
+    /// <summary>A beat of a 3:2 tuplet is one beat (never tied): its written value is its length times 3/2, and a beat without notes is a tuplet rest.</summary>
+    private static void AddTupletPiece(List<Piece> pieces, LayoutBeat beat)
+    {
+        var written = MeterGrid.LengthOf(beat.Span * TupletNotes / TupletInTimeOf)!;
+        var holder = beat.Notes.Count > 0 ? beat : null;
+        pieces.Add(new Piece(beat.Start, written.Duration, written.Dots, holder, IsFirst: true, IsLast: true, InTuplet: true));
     }
 
     // ----- Beats -----
