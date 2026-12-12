@@ -100,6 +100,35 @@ public sealed class SetVelocityCommand(IReadOnlyList<SelectedItem> items, int ve
     protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes) => notes.Select(_ => velocity).ToList();
 }
 
+/// <summary>
+/// Gives each listed note its own exact velocity in one undo step (the piano roll's velocity lane and typed velocity). A note the
+/// list does not name keeps its velocity; tied notes are addressed by the first note of the tie, as everywhere else.
+/// </summary>
+public sealed class SetVelocitiesCommand(IReadOnlyList<(SelectedItem Item, int Velocity)> entries) : VelocityCommand([.. entries.Select(entry => entry.Item)])
+{
+    public override string Description => "Set velocities";
+
+    protected override string NothingChangesSentence => "Every note already has this velocity.";
+
+    protected override IReadOnlyList<int> NewVelocities(IReadOnlyList<Note> notes)
+    {
+        var velocityByItem = new Dictionary<SelectedItem, int>();
+        foreach (var (item, velocity) in entries)
+        {
+            velocityByItem[item] = velocity;
+        }
+
+        return notes.Select(note =>
+        {
+            // An item without a note key addresses every note of its beat.
+            var position = BeatPosition.Of(note.Beat);
+            bool isListed = velocityByItem.TryGetValue(new SelectedItem(position, Selection.NoteKey(note)), out int velocity)
+                || velocityByItem.TryGetValue(new SelectedItem(position, null), out velocity);
+            return isListed ? velocity : VelocityNotes.Of(note);
+        }).ToList();
+    }
+}
+
 /// <summary>Adds points to the selected velocities, or scales them by a percentage (100 = unchanged).</summary>
 public sealed class ChangeVelocityCommand(IReadOnlyList<SelectedItem> items, int amount, bool isPercent) : VelocityCommand(items)
 {

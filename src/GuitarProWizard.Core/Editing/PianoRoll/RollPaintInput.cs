@@ -56,7 +56,9 @@ public sealed record RollRulerMarks(
 /// <summary>
 /// Everything one paint of the roll needs. <paramref name="GridStepTicks"/> is the grid step in ticks (0 draws no step lines);
 /// <paramref name="IsDrumStaff"/> turns off the black-key rows and shows drum names on the key column;
-/// <paramref name="Range"/> is the track's pitch range (<see cref="TrackRanges.Of"/>), null when it has none.
+/// <paramref name="Range"/> is the track's pitch range (<see cref="TrackRanges.Of"/>), null when it has none;
+/// <paramref name="Dynamics"/> are the written dynamics marks for the velocity lane's faint band (<see cref="RollDynamicsMark.From"/>);
+/// <paramref name="LanePreview"/> are the velocities a lane drag would set, drawn instead of the notes' own.
 /// </summary>
 public sealed record RollPaintInput(
     RollModel Model,
@@ -66,7 +68,9 @@ public sealed record RollPaintInput(
     int GridStepTicks,
     RollRulerMarks Marks,
     bool IsDrumStaff = false,
-    PitchRange? Range = null)
+    PitchRange? Range = null,
+    IReadOnlyList<RollDynamicsMark>? Dynamics = null,
+    IReadOnlyList<(SelectedItem Item, int Velocity)>? LanePreview = null)
 {
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);

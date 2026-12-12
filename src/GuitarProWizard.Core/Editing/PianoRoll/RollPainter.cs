@@ -38,6 +38,7 @@ public static class RollPainter
         canvas.Restore();
 
         RollKeyColumnPainter.Paint(canvas, input, scale);
+        RollLanePainter.Paint(canvas, input, scale);
         RollRulerPainter.Paint(canvas, input, scale);
         canvas.Restore();
     }

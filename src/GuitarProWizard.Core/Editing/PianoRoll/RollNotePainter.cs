@@ -77,11 +77,14 @@ internal static class RollNotePainter
     }
 
     /// <summary>The note colour mixed with the sheet: a louder note has more of the note colour, so it is darker (BR-GF8); red when out of range.</summary>
-    private static SKColor FillColour(RollPaintInput input, RollNote note)
+    private static SKColor FillColour(RollPaintInput input, RollNote note) => FillColour(input, note, note.Velocity);
+
+    /// <summary>The same colour for another velocity (the velocity lane draws a stem in the colour of its note).</summary>
+    internal static SKColor FillColour(RollPaintInput input, RollNote note, int velocity)
     {
         var colours = input.Colours;
         var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : colours.Note;
-        float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
+        float loudness = Math.Clamp(velocity, 0, MaxVelocity) / (float)MaxVelocity;
         return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
     }
 

@@ -63,6 +63,9 @@ public abstract record RollAction;
 /// <summary>One song edit (one undo step).</summary>
 public sealed record RollEdit(RollChangeCommand Command) : RollAction;
 
+/// <summary>A velocity-lane edit (one undo step): the exact velocities of several notes.</summary>
+public sealed record RollVelocityEdit(SetVelocitiesCommand Command) : RollAction;
+
 /// <summary>Change the selection: New replaces it, Add joins it, Subtract takes the items out.</summary>
 public sealed record RollSelect(IReadOnlyList<SelectedItem> Items, SelectionMode Mode) : RollAction;
 
