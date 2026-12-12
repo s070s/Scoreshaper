@@ -36,6 +36,7 @@ internal static class RollNotePainter
         var (fromTick, toTick) = view.VisibleTicks;
         var (lowPitch, highPitch) = view.VisiblePitches;
         using var paints = new NotePaints(scale);
+        RollOtherTracksPainter.Paint(canvas, input, scale);
         if (view.DrumRows is not null)
         {
             // A hit is drawn around its start, so hits just outside the window can reach into it; the rows are looked up by sound.
@@ -83,7 +84,7 @@ internal static class RollNotePainter
         }
     }
 
-    private static SKPath DiamondPath(float centerX, float centerY, float radius)
+    internal static SKPath DiamondPath(float centerX, float centerY, float radius)
     {
         using var builder = new SKPathBuilder();
         builder.MoveTo(centerX, centerY - radius);

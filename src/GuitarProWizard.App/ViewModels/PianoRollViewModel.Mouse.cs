@@ -111,7 +111,7 @@ public sealed partial class PianoRollViewModel
     private bool IsDrumTrack => View.DrumRows is not null;
 
     /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
-    public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive || IsLaneActive;
+    public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive || IsLaneActive || IsExtrasActive;
 
     private void ChooseTool(RollTool tool, bool isOn)
     {
@@ -146,11 +146,21 @@ public sealed partial class PianoRollViewModel
         if (!IsGestureActive && IsOnRuler(x, y))
         {
             lastModifiers = modifiers;
-            return RulerMouseDown(x, button);
+            return RulerMouseDown(x, y, button, clickCount);
         }
 
         lastPoint = (x, y);
         lastModifiers = modifiers;
+        if (!IsGestureActive && button == RollButton.Left && StartBoxDrag(x, y))
+        {
+            return true;
+        }
+
+        if (!IsGestureActive && button == RollButton.Left && clickCount == 2 && SelectPitchByDoubleClick(x, y))
+        {
+            return false;
+        }
+
         if (!IsGestureActive && HearKeyAt(x, y, button))
         {
             return false;
@@ -160,6 +170,11 @@ public sealed partial class PianoRollViewModel
         {
             gestureButton = button;
             return true;
+        }
+
+        if (!IsGestureActive && SwitchToFaintTrack(x, y, button, modifiers))
+        {
+            return false;
         }
 
         var roll = ReadyGestures();
@@ -180,6 +195,27 @@ public sealed partial class PianoRollViewModel
         return roll.IsActive;
     }
 
+    /// <summary>
+    /// A plain left click of the Select tool on a faint note of another track makes that track active (FR-S06): no edit, no undo step. The drawing tools keep
+    /// their own click, so drawing over faint notes still draws. True when the click was used for the switch.
+    /// </summary>
+    private bool SwitchToFaintTrack(double x, double y, RollButton button, RollModifiers modifiers)
+    {
+        if (button != RollButton.Left || modifiers != RollModifiers.None || Tool != RollTool.Select || sync is null)
+        {
+            return false;
+        }
+
+        var faintNote = RollHitTest.OtherTrackNoteAt(Model!, sync.OtherTracks, View, x, y);
+        if (faintNote is null)
+        {
+            return false;
+        }
+
+        host.ActivateTrackFromRoll(faintNote.Position.Track);
+        return true;
+    }
+
     /// <summary>The mouse moved: with a gesture under way it drags, else it only shows the pointer and the pitch and bar.beat under it.</summary>
     public void MouseMove(double x, double y, RollModifiers modifiers)
     {
@@ -190,21 +226,33 @@ public sealed partial class PianoRollViewModel
 
         lastPoint = (x, y);
         lastModifiers = modifiers;
+        if (IsExtrasActive)
+        {
+            ExtrasMouseMove(x, y);
+            return;
+        }
+
         if (rulerDrag.IsActive)
         {
-            RulerMouseMove(x, modifiers);
+            RulerMouseMove(x, y, modifiers);
             return;
         }
 
         if (gestures?.IsActive != true && IsOnRuler(x, y))
         {
-            RulerMouseMove(x, modifiers);
+            RulerMouseMove(x, y, modifiers);
             HoverAt(x, y);
             return;
         }
 
         if (gestures?.IsActive != true && LaneMouseMove(RollHitTest.At(Model, View, x, y), x, y, modifiers))
         {
+            return;
+        }
+
+        if (gestures?.IsActive != true && ExtrasHoverCursor(x, y) is { } extrasCursor)
+        {
+            PointerCursor = extrasCursor;
             return;
         }
 
@@ -233,6 +281,16 @@ public sealed partial class PianoRollViewModel
     /// <summary>A mouse button went up. Only the button that started the gesture ends it (BR-GL50).</summary>
     public void MouseUp(double x, double y, RollButton button)
     {
+        if (IsExtrasActive)
+        {
+            if (button == RollButton.Left)
+            {
+                ExtrasMouseUp();
+            }
+
+            return;
+        }
+
         if (rulerDrag.IsActive)
         {
             if (button == RollButton.Left)
@@ -266,6 +324,11 @@ public sealed partial class PianoRollViewModel
     /// <summary>Esc, Ctrl+Z, a right-click during the drag, or the window losing the mouse or the keyboard: nothing is done (BR-GE43, GE44, GL49).</summary>
     public void CancelGesture()
     {
+        if (CancelExtrasDrag())
+        {
+            return;
+        }
+
         if (rulerDrag.IsActive)
         {
             CancelRulerDrag();

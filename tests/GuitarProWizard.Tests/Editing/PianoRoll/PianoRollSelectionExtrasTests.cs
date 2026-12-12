@@ -1,0 +1,480 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using SkiaSharp;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>The selection extras of the roll (SS-PR-S2-04): time selection handles (FR-D08), the selection box (FR-D10), the repeat button (FR-D11), double-click on a key (FR-D17) and on a bar (FR-D18).</summary>
+public class PianoRollSelectionExtrasTests
+{
+    private const int Quarter = 960;
+    private const int BarTicks = 3840;
+    private const double Close = 8;
+    private const double RulerRowMiddle = RollViewport.SectionRowHeight + 6;
+
+    private const string TwoNotes = ":4 0.6 2.6 r r | r r r r | r r r r | r r r r |";
+    private const string ShiftedNotes = ":4 r 0.6 2.6 r | r r r r | r r r r | r r r r |";
+
+    private static EditorScreen Open(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + alphaTex), "", SongPlace.New, [], []));
+
+    private static RollModel ModelOf(Score score) => RollModel.Build(score, 0, 0);
+
+    private static List<RollNote> Sorted(RollModel model) =>
+        [.. model.NotesIn(0, model.Time.SongEnd + 1, 0, 127).OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey)];
+
+    /// <summary>Every note as "start+soundLength:pitch", in time order, so a test checks note by note.</summary>
+    private static string Text(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}"));
+
+    private static List<SelectedItem> PickAll(Score score) => [.. Sorted(ModelOf(score)).Select(note => note.Item)];
+
+    private static void AssertDone(EditorScreen screen, RollOperationResult result)
+    {
+        Assert.False(result.IsRefused, result.Refusal);
+        var applied = screen.Apply(result.Command!);
+        Assert.True(applied.Success, applied.Message);
+    }
+
+    private static RollViewport ViewOf(RollModel model)
+    {
+        var view = new RollViewport { Width = 848, Height = 424 };
+        view.FitTo(Sorted(model), model.Time);
+        return view;
+    }
+
+    private static RollViewport RulerView(RollTimeMap time)
+    {
+        var view = new RollViewport { Width = RollViewport.KeyColumnWidth + 960, Height = 400, BeatWidth = 60 };
+        view.SetSong(time);
+        return view;
+    }
+
+    // ----- FR-D08: time selection handles -----
+
+    [Fact]
+    public void TimeHandleAt_FindsTheArrowAtEachEndAndTheClearX()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var view = RulerView(time);
+        var selection = new RollTimeRange(Quarter, 3 * Quarter);
+
+        Assert.Equal(RollTimeHandle.Start, RollSelectionExtras.TimeHandleAt(view, selection, view.XOf(Quarter) - 4, RulerRowMiddle));
+        Assert.Equal(RollTimeHandle.End, RollSelectionExtras.TimeHandleAt(view, selection, view.XOf(3 * Quarter) + 4, RulerRowMiddle));
+        var clear = RollSelectionExtras.TimeHandleArea(view, selection, RollTimeHandle.Clear);
+        Assert.Equal(RollTimeHandle.Clear, RollSelectionExtras.TimeHandleAt(view, selection, clear.MiddleX, RulerRowMiddle));
+    }
+
+    [Fact]
+    public void TimeHandleAt_InsideTheSelectionOrWithoutOne_IsNone()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var view = RulerView(time);
+        var selection = new RollTimeRange(Quarter, 3 * Quarter);
+
+        Assert.Equal(RollTimeHandle.None, RollSelectionExtras.TimeHandleAt(view, selection, view.XOf(2 * Quarter), RulerRowMiddle));
+        Assert.Equal(RollTimeHandle.None, RollSelectionExtras.TimeHandleAt(view, selection, view.XOf(Quarter) - 4, RollViewport.SectionRowHeight - 2));
+        Assert.Equal(RollTimeHandle.None, RollSelectionExtras.TimeHandleAt(view, null, view.XOf(Quarter) - 4, RulerRowMiddle));
+    }
+
+    [Fact]
+    public void TimeHandleAt_ASelectionDraggedBackwards_HasTheSameArrows()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var view = RulerView(time);
+
+        var handle = RollSelectionExtras.TimeHandleAt(view, new RollTimeRange(3 * Quarter, Quarter), view.XOf(Quarter) - 4, RulerRowMiddle);
+
+        Assert.Equal(RollTimeHandle.Start, handle);
+    }
+
+    [Fact]
+    public void ResizeTime_EachArrowMovesItsOwnEnd_SnappedToTheGrid()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var selection = new RollTimeRange(Quarter, 3 * Quarter);
+
+        var start = RollSelectionExtras.ResizeTime(selection, RollTimeHandle.Start, 100, time, Quarter, snaps: true);
+        var end = RollSelectionExtras.ResizeTime(selection, RollTimeHandle.End, 3 * Quarter + 600, time, Quarter, snaps: true);
+        var free = RollSelectionExtras.ResizeTime(selection, RollTimeHandle.End, 3 * Quarter + 600, time, Quarter, snaps: false);
+
+        Assert.Equal(new RollTimeRange(0, 3 * Quarter), start);
+        Assert.Equal(new RollTimeRange(Quarter, 4 * Quarter), end);
+        Assert.Equal(new RollTimeRange(Quarter, 3 * Quarter + 600), free);
+    }
+
+    [Fact]
+    public void ResizeTime_PastTheOtherEndOrTheSong_IsHeldBack()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var selection = new RollTimeRange(Quarter, 3 * Quarter);
+
+        var pastEnd = RollSelectionExtras.ResizeTime(selection, RollTimeHandle.Start, 5 * Quarter, time, Quarter, snaps: true);
+        var pastSong = RollSelectionExtras.ResizeTime(selection, RollTimeHandle.End, 100 * BarTicks, time, Quarter, snaps: true);
+
+        Assert.Equal(selection, pastEnd);
+        Assert.Equal(new RollTimeRange(Quarter, time.SongEnd), pastSong);
+    }
+
+    // ----- FR-D10: the selection box and its handles -----
+
+    [Fact]
+    public void Chrome_HasHandlesFromTwoNotes_AndNoneOnADrumStaffOrWithoutNotes()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var both = PickAll(screen.Score);
+
+        var chrome = RollSelectionExtras.ChromeOf(model, view, both, isDrumStaff: false);
+        var single = RollSelectionExtras.ChromeOf(model, view, both.Take(1), isDrumStaff: false);
+
+        Assert.True(chrome!.HasHandles);
+        Assert.Equal(new RollNoteBox(0, 2 * Quarter, 40, 42), chrome.Box);
+        Assert.False(single!.HasHandles);
+        Assert.Null(RollSelectionExtras.ChromeOf(model, view, both, isDrumStaff: true));
+        Assert.Null(RollSelectionExtras.ChromeOf(model, view, [], isDrumStaff: false));
+    }
+
+    [Fact]
+    public void HandleAt_EachOfTheEightHandlesIsHitAtItsMiddle_AndNothingElseIs()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var area = RollSelectionExtras.AreaOf(ViewOf(model), RollNoteBox.Of(Sorted(model))!);
+
+        foreach (var handle in Enum.GetValues<RollBoxHandle>())
+        {
+            var (x, y) = RollSelectionExtras.HandleCentre(area, handle);
+            Assert.Equal(handle, RollSelectionExtras.HandleAt(area, x + 2, y - 2));
+        }
+
+        Assert.Null(RollSelectionExtras.HandleAt(area, area.MiddleX, area.MiddleY));
+        Assert.Null(RollSelectionExtras.HandleAt(area, area.Left - 30, area.Top - 30));
+    }
+
+    [Fact]
+    public void Dragged_MovesOnlyTheEdgesOfTheHandle()
+    {
+        var box = new RollNoteBox(960, 2880, 40, 50);
+
+        Assert.Equal(new RollNoteBox(960, 3840, 40, 50), RollSelectionExtras.Dragged(box, RollBoxHandle.Right, 3840, 20));
+        Assert.Equal(new RollNoteBox(480, 2880, 40, 50), RollSelectionExtras.Dragged(box, RollBoxHandle.Left, 480, 20));
+        Assert.Equal(new RollNoteBox(960, 2880, 40, 55), RollSelectionExtras.Dragged(box, RollBoxHandle.Top, 0, 55));
+        Assert.Equal(new RollNoteBox(960, 2880, 36, 50), RollSelectionExtras.Dragged(box, RollBoxHandle.Bottom, 0, 36));
+        Assert.Equal(new RollNoteBox(960, 3840, 40, 55), RollSelectionExtras.Dragged(box, RollBoxHandle.TopRight, 3840, 55));
+        Assert.Equal(new RollNoteBox(480, 2880, 36, 50), RollSelectionExtras.Dragged(box, RollBoxHandle.BottomLeft, 480, 36));
+    }
+
+    [Fact]
+    public void Dragged_NeverMakesTheBoxSmallerThanAQuarterBeatByOneSemitone()
+    {
+        var box = new RollNoteBox(960, 2880, 40, 50);
+
+        var narrow = RollSelectionExtras.Dragged(box, RollBoxHandle.Right, 0, 0);
+        var flat = RollSelectionExtras.Dragged(box, RollBoxHandle.TopRight, 3000, 10);
+        var onePitch = RollSelectionExtras.Dragged(new RollNoteBox(0, 960, 40, 40), RollBoxHandle.Top, 960, 60);
+
+        Assert.Equal(960 + RollSelectionExtras.SmallestBoxTicks, narrow.EndTick);
+        Assert.Equal(41, flat.HighPitch);
+        Assert.Equal(40, onePitch.HighPitch);
+    }
+
+    [Fact]
+    public void StretchBox_InTime_KeepsTheAnchoredEdgeAndScalesStartsAndLengths()
+    {
+        var screen = Open(ShiftedNotes);
+        var model = ModelOf(screen.Score);
+        var box = RollNoteBox.Of(Sorted(model))!;
+
+        var result = RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), RollSelectionExtras.Dragged(box, RollBoxHandle.Right, box.StartTick + (2 * (box.EndTick - box.StartTick)), 0));
+        AssertDone(screen, result);
+
+        Assert.Equal($"{Quarter}+{2 * Quarter}:40 {3 * Quarter}+{2 * Quarter}:42", Text(screen.Score));
+        Assert.Equal(2, result.Command!.Placed.Count);
+    }
+
+    [Fact]
+    public void StretchBox_InPitch_SpreadsThePitchesBetweenTheEdges()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var box = RollNoteBox.Of(Sorted(model))!;
+
+        AssertDone(screen, RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), box with { HighPitch = 46 }));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:46", Text(screen.Score));
+    }
+
+    [Fact]
+    public void StretchBox_CornerStretchesBothWays_AndTheStringStaysWhenItFits()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var box = RollNoteBox.Of(Sorted(model))!;
+
+        AssertDone(screen, RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), new RollNoteBox(0, 4 * Quarter, 40, 44)));
+
+        Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{2 * Quarter}:44", Text(screen.Score));
+        Assert.All(Sorted(ModelOf(screen.Score)), note => Assert.Equal(1, note.StringNumber));
+    }
+
+    [Fact]
+    public void StretchBox_IsOneUndoStepThatRestoresTheBytes_AndRedoRepeatsIt()
+    {
+        var score = Open(TwoNotes).Score;
+        var model = ModelOf(score);
+        var result = RollOperations.StretchBox(score, model, PickAll(score), new RollNoteBox(0, 4 * Quarter, 40, 44));
+
+        EditTestHelper.AssertUndoRestoresBytes(score, result.Command!);
+        EditTestHelper.AssertRedoRepeatsApply(score, result.Command!);
+    }
+
+    [Fact]
+    public void StretchBox_SavedAndReopened_HasTheStretchedNotes()
+    {
+        var screen = Open(TwoNotes);
+        AssertDone(screen, RollOperations.StretchBox(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollNoteBox(0, 4 * Quarter, 40, 44)));
+
+        Assert.Equal(Text(screen.Score), Text(TestSongs.RoundTrip(screen.Score)));
+    }
+
+    [Fact]
+    public void StretchBox_NothingSelectedSameBoxDrumsAndPastTheSongEnd_AreRefusedWithAReason()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var box = RollNoteBox.Of(Sorted(model))!;
+        var drums = Open("\\track \"Drums\" \\instrument percussion :4 36 38 r r | r r r r |");
+        var drumModel = ModelOf(drums.Score);
+
+        var none = RollOperations.StretchBox(screen.Score, model, [], box);
+        var same = RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), box);
+        var pastEnd = RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), box with { EndTick = 10 * BarTicks });
+        var drum = RollOperations.StretchBox(drums.Score, drumModel, PickAll(drums.Score), RollNoteBox.Of(Sorted(drumModel))! with { EndTick = 4 * Quarter });
+
+        Assert.Equal("Select notes first", none.Refusal);
+        Assert.True(same.IsRefused);
+        Assert.Contains("Add", pastEnd.Refusal);
+        Assert.True(drum.IsRefused);
+        Assert.NotEqual("", drum.Refusal);
+    }
+
+    // ----- FR-D11: the repeat button -----
+
+    [Fact]
+    public void RepeatButton_SitsRightOfTheBox_AndIsHitThere()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var area = RollSelectionExtras.AreaOf(ViewOf(model), RollNoteBox.Of(Sorted(model))!);
+        var button = RollSelectionExtras.RepeatButtonArea(area);
+
+        Assert.True(button.Left > area.Right);
+        Assert.Equal(area.MiddleY, button.MiddleY, 3);
+        Assert.True(RollSelectionExtras.IsOnRepeatButton(area, button.MiddleX, button.MiddleY));
+        Assert.False(RollSelectionExtras.IsOnRepeatButton(area, area.MiddleX, area.MiddleY));
+    }
+
+    [Fact]
+    public void Repeat_OneCopy_IsTheSameAsDuplicateAfter()
+    {
+        var repeated = Open(TwoNotes);
+        var duplicated = Open(TwoNotes);
+
+        AssertDone(repeated, RollOperations.Repeat(repeated.Score, ModelOf(repeated.Score), PickAll(repeated.Score), 1, Quarter));
+        AssertDone(duplicated, RollOperations.DuplicateAfter(duplicated.Score, ModelOf(duplicated.Score), PickAll(duplicated.Score), Quarter));
+
+        Assert.Equal(Text(duplicated.Score), Text(repeated.Score));
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(repeated.Score));
+    }
+
+    [Fact]
+    public void Repeat_ManyCopies_FollowEachOtherAndTheSelectionBecomesTheCopies()
+    {
+        var screen = Open(TwoNotes);
+
+        var result = RollOperations.Repeat(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 3, Quarter);
+        AssertDone(screen, result);
+
+        Assert.Equal(6, result.Command!.Placed.Count);
+        Assert.Equal(8, Sorted(ModelOf(screen.Score)).Count);
+        Assert.Equal(7 * Quarter, Sorted(ModelOf(screen.Score))[^1].Start);
+    }
+
+    [Fact]
+    public void Repeat_IsOneUndoStepThatRestoresTheBytes_AndSavesAndReopens()
+    {
+        var screen = Open(TwoNotes);
+        var result = RollOperations.Repeat(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 2, Quarter);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+        AssertDone(screen, result);
+        Assert.Equal(Text(screen.Score), Text(TestSongs.RoundTrip(screen.Score)));
+    }
+
+    [Fact]
+    public void Repeat_NoCopiesNothingSelectedOrPastTheSongEnd_AreRefused()
+    {
+        var screen = Open(":4 0.6 2.6 r r |");
+        var model = ModelOf(screen.Score);
+
+        var none = RollOperations.Repeat(screen.Score, model, PickAll(screen.Score), 0, Quarter);
+        var nothing = RollOperations.Repeat(screen.Score, model, [], 1, Quarter);
+        var pastEnd = RollOperations.Repeat(screen.Score, model, PickAll(screen.Score), 2, Quarter);
+
+        Assert.True(none.IsRefused);
+        Assert.Equal("Select notes first", nothing.Refusal);
+        Assert.Contains("Add 1 bar at the end", pastEnd.Refusal);
+    }
+
+    [Fact]
+    public void RepeatCount_IsOneForAClickAndGrowsWithTheDrag_UpToTheMost()
+    {
+        var box = new RollNoteBox(0, 1920, 40, 42);
+
+        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 500));
+        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 3840));
+        Assert.Equal(2, RollSelectionExtras.RepeatCount(box, 3841));
+        Assert.Equal(3, RollSelectionExtras.RepeatCount(box, 5760 + 1));
+        Assert.Equal(RollSelectionExtras.MostRepeats, RollSelectionExtras.RepeatCount(box, 1_000_000_000));
+    }
+
+    [Fact]
+    public void RepeatGhosts_ShowTheCopiesWhereRepeatPutsThem()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+
+        var ghosts = RollOperations.RepeatGhosts(screen.Score, model, PickAll(screen.Score), 2, Quarter);
+
+        Assert.Equal([2 * Quarter, 3 * Quarter, 4 * Quarter, 5 * Quarter], ghosts.Select(ghost => ghost.Start));
+        Assert.Empty(RollOperations.RepeatGhosts(screen.Score, model, [], 2, Quarter));
+    }
+
+    // ----- FR-D17, FR-D18: double-click a key, double-click a bar -----
+
+    [Fact]
+    public void NotesOfPitch_SelectsEveryNoteOfThatPitchInTheWholeTrack()
+    {
+        var screen = Open(":4 0.6 2.6 0.6 r | 0.6 r r r | r r r 2.6 |");
+        var model = ModelOf(screen.Score);
+
+        var low = RollSelectionExtras.NotesOfPitch(model, 40);
+        var none = RollSelectionExtras.NotesOfPitch(model, 41);
+
+        Assert.Equal(3, low.Count);
+        Assert.All(low, item => Assert.Equal(40, model.Find(item)!.Pitch));
+        Assert.Empty(none);
+        Assert.Equal(2, RollSelectionExtras.NotesOfPitch(model, 42).Count);
+    }
+
+    [Fact]
+    public void NotesOfBarAt_SelectsTheNotesThatStartInThatBarOnly()
+    {
+        var screen = Open(":4 0.6 2.6 r r | 3.6 r r r | r r r 0.6 |");
+        var model = ModelOf(screen.Score);
+
+        var first = RollSelectionExtras.NotesOfBarAt(model, 100);
+        var second = RollSelectionExtras.NotesOfBarAt(model, BarTicks + 2000);
+        var third = RollSelectionExtras.NotesOfBarAt(model, (2 * BarTicks) + 5);
+
+        Assert.Equal([40, 42], first.Select(item => model.Find(item)!.Pitch).Order());
+        Assert.Equal([43], second.Select(item => model.Find(item)!.Pitch));
+        Assert.Equal([40], third.Select(item => model.Find(item)!.Pitch));
+    }
+
+    [Fact]
+    public void NotesOfBarAt_OutsideTheSongOrAnEmptyBar_IsNothing()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+        var model = ModelOf(screen.Score);
+
+        Assert.Empty(RollSelectionExtras.NotesOfBarAt(model, BarTicks + 10));
+        Assert.Empty(RollSelectionExtras.NotesOfBarAt(model, model.Time.SongEnd + 10));
+        Assert.Empty(RollSelectionExtras.NotesOfBarAt(model, -5));
+    }
+
+    // ----- Painting -----
+
+    private static double Distance(SKColor first, SKColor second) =>
+        Math.Sqrt(Math.Pow(first.Red - second.Red, 2) + Math.Pow(first.Green - second.Green, 2) + Math.Pow(first.Blue - second.Blue, 2));
+
+    private static bool HasColourNear(SKBitmap bitmap, double x, double y, SKColor colour)
+    {
+        for (int dx = -3; dx <= 3; dx++)
+        {
+            for (int dy = -3; dy <= 3; dy++)
+            {
+                if (Distance(bitmap.GetPixel((int)x + dx, (int)y + dy), colour) < Close)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    [Fact]
+    public void Paint_TwoSelectedNotes_ShowTheBoxHandlesAndTheRepeatButton()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var colours = RollColours.Light;
+        var area = RollSelectionExtras.AreaOf(view, RollNoteBox.Of(Sorted(model))!);
+        var handle = RollSelectionExtras.HandleCentre(area, RollBoxHandle.Right);
+        var button = RollSelectionExtras.RepeatButtonArea(area);
+        var selected = new HashSet<SelectedItem>(PickAll(screen.Score));
+
+        using var plain = RollPainter.Render(new RollPaintInput(model, view, colours, new HashSet<SelectedItem>(), 0, RollRulerMarks.None));
+        using var boxed = RollPainter.Render(new RollPaintInput(model, view, colours, selected, 0, RollRulerMarks.None));
+
+        Assert.True(HasColourNear(boxed, handle.X - 4, handle.Y, colours.Selected), "The handle has no selected-colour edge.");
+        Assert.False(HasColourNear(plain, handle.X - 4, handle.Y, colours.Selected));
+        Assert.True(Distance(boxed.GetPixel((int)(button.Left + 2), (int)button.MiddleY), colours.Selected) < Close, "The repeat button is not painted.");
+        Assert.False(Distance(plain.GetPixel((int)(button.Left + 2), (int)button.MiddleY), colours.Selected) < Close);
+    }
+
+    [Fact]
+    public void Paint_OneSelectedNote_HasTheRepeatButtonButNoHandles()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var colours = RollColours.Light;
+        var note = Sorted(model)[1];
+        var area = RollSelectionExtras.AreaOf(view, RollNoteBox.Of([note])!);
+        var button = RollSelectionExtras.RepeatButtonArea(area);
+        var handle = RollSelectionExtras.HandleCentre(area, RollBoxHandle.Right);
+
+        using var bitmap = RollPainter.Render(new RollPaintInput(model, view, colours, new HashSet<SelectedItem> { note.Item }, 0, RollRulerMarks.None));
+
+        Assert.True(Distance(bitmap.GetPixel((int)(button.Left + 2), (int)button.MiddleY), colours.Selected) < Close);
+        Assert.False(Distance(bitmap.GetPixel((int)handle.X + 3, (int)handle.Y - 3), colours.Selected) < Close);
+    }
+
+    [Fact]
+    public void Paint_TimeSelection_ShowsAnArrowAtEachEndAndTheX()
+    {
+        var screen = Open(TwoNotes);
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var colours = RollColours.Light;
+        var selection = new RollTimeRange(Quarter, 3 * Quarter);
+
+        using var plain = RollPainter.Render(new RollPaintInput(model, view, colours, new HashSet<SelectedItem>(), 0, RollRulerMarks.None));
+        using var marked = RollPainter.Render(new RollPaintInput(model, view, colours, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, TimeSelection: selection));
+
+        foreach (var handle in new[] { RollTimeHandle.Start, RollTimeHandle.End })
+        {
+            var area = RollSelectionExtras.TimeHandleArea(view, selection, handle);
+            Assert.True(Distance(marked.GetPixel((int)area.MiddleX, (int)area.MiddleY), colours.Selected) < Close, $"No arrow for {handle}.");
+            Assert.False(Distance(plain.GetPixel((int)area.MiddleX, (int)area.MiddleY), colours.Selected) < Close);
+        }
+
+        var clear = RollSelectionExtras.TimeHandleArea(view, selection, RollTimeHandle.Clear);
+        Assert.True(HasColourNear(marked, clear.Left, clear.MiddleY, colours.Selected), "No outline of the x.");
+    }
+}

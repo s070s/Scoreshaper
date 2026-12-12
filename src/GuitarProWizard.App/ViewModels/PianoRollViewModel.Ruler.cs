@@ -17,11 +17,22 @@ public sealed partial class PianoRollViewModel
         y >= 0 && y < RollViewport.RulerHeight && x >= RollViewport.KeyColumnWidth && x < View.Width;
 
     /// <summary>A button went down on the ruler. True when a drag is under way, so the view keeps the mouse captured; the right button opens the loop menu instead.</summary>
-    private bool RulerMouseDown(double x, RollButton button)
+    private bool RulerMouseDown(double x, double y, RollButton button, int clickCount)
     {
         if (button == RollButton.Right)
         {
             OpenRulerMenu(x);
+            return false;
+        }
+
+        if (button == RollButton.Left && TimeHandleMouseDown(x, y, out bool keepsMouse))
+        {
+            return keepsMouse;
+        }
+
+        if (button == RollButton.Left && clickCount == 2)
+        {
+            SelectBarByDoubleClick(x);
             return false;
         }
 
@@ -31,7 +42,7 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The mouse moved over the ruler or during a ruler drag: the selection or the flag follows it, the pointer shows a flag that can be dragged.</summary>
-    private void RulerMouseMove(double x, RollModifiers modifiers)
+    private void RulerMouseMove(double x, double y, RollModifiers modifiers)
     {
         if (rulerDrag.IsActive)
         {
@@ -41,8 +52,16 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        PointerCursor = RollRulerDrag.IsOnFlag(View, EffectiveLoop(), x) ? Cursors.SizeWE : Cursors.Arrow;
+        PointerCursor = RulerCursorAt(x, y);
     }
+
+    /// <summary>The arrows of the time selection and the loop flags resize (the x clears), anything else on the ruler is the plain arrow.</summary>
+    private Cursor RulerCursorAt(double x, double y) => RollSelectionExtras.TimeHandleAt(View, TimeSelection, x, y) switch
+    {
+        RollTimeHandle.Start or RollTimeHandle.End => Cursors.SizeWE,
+        RollTimeHandle.Clear => Cursors.Hand,
+        _ => RollRulerDrag.IsOnFlag(View, EffectiveLoop(), x) ? Cursors.SizeWE : Cursors.Arrow,
+    };
 
     private void RulerMouseUp(double x)
     {
@@ -97,6 +116,7 @@ public sealed partial class PianoRollViewModel
     {
         TimeSelection = range;
         host.SelectFromRoll(RollLoopRules.NotesIn(Model!, range), SelectionMode.New);
+        Repaint();
     }
 
     /// <summary>Esc: the time selection goes away with the note selection. True when there was something to clear.</summary>

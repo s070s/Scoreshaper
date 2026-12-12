@@ -21,6 +21,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
         EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
+        EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
+        EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
     ];
 
     /// <summary>The roll's own lines for Quantize, Strum and Arpeggio (<see cref="EditorMenu.RollEntryFor"/>), listed after the lines above.</summary>
@@ -256,6 +258,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         ChangeSelection(items, mode);
         UpdateOverlay();
     }
+
+    public void ActivateTrackFromRoll(int track) => ActiveTrackIndex = track;
 
     public void ClearSelectionFromRoll()
     {

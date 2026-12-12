@@ -47,6 +47,7 @@ public sealed class RollSync : IDisposable
     private int staffIndex;
     private int voiceIndex;
     private RollModel? model;
+    private readonly RollOtherTracks otherTracks = new();
     private int builtTrack = -1;
     private int builtStaff = -1;
     private int builtVoice = -1;
@@ -74,6 +75,16 @@ public sealed class RollSync : IDisposable
         {
             CatchUp();
             return model;
+        }
+    }
+
+    /// <summary>The notes of the other visible tracks, drawn faintly behind the roll's notes (FR-A29); always as the song is now.</summary>
+    public RollOtherTracks OtherTracks
+    {
+        get
+        {
+            CatchUp();
+            return otherTracks;
         }
     }
 
@@ -167,7 +178,15 @@ public sealed class RollSync : IDisposable
         return isWhole ? new RollRefresh(RollRefreshKind.Whole, []) : new RollRefresh(RollRefreshKind.Bars, [.. first.Bars.Union(second.Bars).Order()]);
     }
 
+    /// <summary>Reads the edited track if it is stale, and brings the faint notes of the other tracks in step with what that read did (and with the shown tracks).</summary>
     private RollRefresh ReadIfStale()
+    {
+        var refresh = ReadEditedTrackIfStale();
+        otherTracks.Refresh(screen.Score, screen.ShownTracks, screen.ActiveTrack, staffIndex, refresh);
+        return refresh;
+    }
+
+    private RollRefresh ReadEditedTrackIfStale()
     {
         var score = screen.Score;
         int track = screen.ActiveTrack;

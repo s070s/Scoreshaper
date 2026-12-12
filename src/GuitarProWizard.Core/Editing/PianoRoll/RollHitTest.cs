@@ -79,17 +79,49 @@ public static class RollHitTest
     /// <summary>The note of the edited voice at the point; of overlapping notes the one that starts latest (drawn on top).</summary>
     private static RollNote? NoteUnder(RollModel model, RollViewport view, double x, int pitch)
     {
-        // A short note is drawn wider than it sounds, so the search starts a few pixels before the point; a drum hit is drawn around its start.
+        var (fromTick, toTick) = SearchWindow(view, x);
+        return TopNoteAt(model.NotesIn(fromTick, toTick, pitch, pitch).Where(note => !note.IsFaint), view, x);
+    }
+
+    /// <summary>
+    /// The faint note of another track under the point (FR-S06), or null when there is none, the point is not on the note grid, or a note of the edited
+    /// voice is there (that one is hit first). Of overlapping notes the one drawn on top: the later track, then the one that starts latest.
+    /// </summary>
+    public static RollNote? OtherTrackNoteAt(RollModel model, RollOtherTracks others, RollViewport view, double x, double y)
+    {
+        if (HitOfArea(view, x, y) is not null)
+        {
+            return null;
+        }
+
+        int pitch = view.DrumRows is null ? Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch) : view.PitchAt(y);
+        if (pitch < 0 || NoteUnder(model, view, x, pitch) is not null)
+        {
+            return null;
+        }
+
+        var (fromTick, toTick) = SearchWindow(view, x);
+        var candidates = others.NotesIn(fromTick, toTick, pitch, pitch);
+        return candidates
+            .Where(note => IsInsideDrawnNote(view, note, x))
+            .OrderBy(note => note.Position.Track)
+            .ThenBy(note => note.Start)
+            .LastOrDefault();
+    }
+
+    /// <summary>The ticks to search for a note under x: a short note is drawn wider than it sounds, so the search starts a few pixels before the point; a drum hit is drawn around its start.</summary>
+    private static (long From, long To) SearchWindow(RollViewport view, double x)
+    {
         bool isDrumHit = view.DrumRows is not null;
         double reachBefore = isDrumHit ? DrumHitWidth(view) : MinNoteWidth;
-        long fromTick = view.TickAt(x - reachBefore);
-        long toTick = view.TickAt(x + 1 + (isDrumHit ? reachBefore : 0));
-        var candidates = model.NotesIn(fromTick, toTick, pitch, pitch).Where(note => !note.IsFaint);
-        return candidates
+        return (view.TickAt(x - reachBefore), view.TickAt(x + 1 + (isDrumHit ? reachBefore : 0)));
+    }
+
+    private static RollNote? TopNoteAt(IEnumerable<RollNote> candidates, RollViewport view, double x) =>
+        candidates
             .Where(note => IsInsideDrawnNote(view, note, x))
             .OrderBy(note => note.Start)
             .LastOrDefault();
-    }
 
     private static bool IsInsideDrawnNote(RollViewport view, RollNote note, double x)
     {

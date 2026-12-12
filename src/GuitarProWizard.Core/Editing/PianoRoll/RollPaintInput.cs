@@ -3,13 +3,14 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The marks of the ruler: tempo and time-signature changes and repeat signs, each at its bar (counted from 0).</summary>
+/// <summary>The marks of the ruler: tempo and time-signature changes, repeat signs and the song's section names (FR-A33), each at its bar (counted from 0).</summary>
 public sealed record RollRulerMarks(
     IReadOnlyList<(int Bar, string Text)> Tempos,
     IReadOnlyList<(int Bar, string Text)> TimeSignatures,
-    IReadOnlyList<(int Bar, bool IsStart)> Repeats)
+    IReadOnlyList<(int Bar, bool IsStart)> Repeats,
+    IReadOnlyList<(int Bar, string Text)> Sections)
 {
-    public static RollRulerMarks None { get; } = new([], [], []);
+    public static RollRulerMarks None { get; } = new([], [], [], []);
 
     /// <summary>Reads the marks from the master bars: a tempo is marked where it differs from the one before, a time signature where it differs from the previous bar's (and in the first bar).</summary>
     public static RollRulerMarks From(Score score)
@@ -17,6 +18,7 @@ public sealed record RollRulerMarks(
         var tempos = new List<(int Bar, string Text)>();
         var signatures = new List<(int Bar, string Text)>();
         var repeats = new List<(int Bar, bool IsStart)>();
+        var sections = new List<(int Bar, string Text)>();
         double? lastTempo = null;
         (int Numerator, int Denominator)? lastSignature = null;
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
@@ -47,9 +49,26 @@ public sealed record RollRulerMarks(
             {
                 repeats.Add((bar, false));
             }
+
+            string sectionName = SectionName(masterBar.Section);
+            if (sectionName.Length > 0)
+            {
+                sections.Add((bar, sectionName));
+            }
         }
 
-        return new RollRulerMarks(tempos, signatures, repeats);
+        return new RollRulerMarks(tempos, signatures, repeats, sections);
+    }
+
+    /// <summary>The name of a section as the score shows it: its text, else its short marker (A, B, Verse); "" when it has neither.</summary>
+    private static string SectionName(Section? section)
+    {
+        if (section is null)
+        {
+            return "";
+        }
+
+        return !string.IsNullOrWhiteSpace(section.Text) ? section.Text.Trim() : (section.Marker ?? "").Trim();
     }
 }
 
@@ -61,7 +80,9 @@ public sealed record RollRulerMarks(
 /// <paramref name="LanePreview"/> are the velocities a lane drag would set, drawn instead of the notes' own;
 /// <paramref name="ScaleView"/> says which scale's rows are tinted (null = none; never on a drum staff);
 /// <paramref name="Strings"/> are the strings of a guitar or bass staff (<see cref="RollStrings.ViewOf"/>, null = none): they shade the rows no string can
-/// play (FR-Q06), mark the open strings and the capo on the key column (FR-Q05, Q07) and number the strings inside the notes as Guitar Pro does.
+/// play (FR-Q06), mark the open strings and the capo on the key column (FR-Q05, Q07) and number the strings inside the notes as Guitar Pro does;
+/// <paramref name="OtherTracks"/> are the notes of the other visible tracks, drawn faintly behind the notes in their track's colour (FR-A29, FR-A30; null = none);
+/// <paramref name="TimeSelection"/> is the stretch of time chosen on the ruler, whose arrows and x the ruler shows (FR-D08; null = none).
 /// </summary>
 public sealed record RollPaintInput(
     RollModel Model,
@@ -75,7 +96,9 @@ public sealed record RollPaintInput(
     IReadOnlyList<RollDynamicsMark>? Dynamics = null,
     IReadOnlyList<(SelectedItem Item, int Velocity)>? LanePreview = null,
     RollScaleView? ScaleView = null,
-    RollStringView? Strings = null)
+    RollStringView? Strings = null,
+    RollOtherTracks? OtherTracks = null,
+    RollTimeRange? TimeSelection = null)
 {
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);

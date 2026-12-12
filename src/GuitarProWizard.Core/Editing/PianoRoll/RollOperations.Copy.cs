@@ -79,6 +79,58 @@ public static partial class RollOperations
         return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate into the time selection", stepTicks, tripletGrid);
     }
 
+    /// <summary>
+    /// Repeat (FR-D11): <paramref name="copies"/> copies of the selected notes, one after the other, the first right after the selection (as far on as the
+    /// selection is long, rounded up to the grid, like Duplicate after); the originals are kept. A click on the repeat button makes one copy.
+    /// </summary>
+    public static RollOperationResult Repeat(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, bool tripletGrid = false)
+    {
+        if (copies < 1)
+        {
+            return RollOperationResult.Refused("Choose how many copies to make.");
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        if (copies * chosen.Notes.Count > MostNotesIntoTime)
+        {
+            return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select fewer notes or make fewer copies.");
+        }
+
+        long span = RoundedSpan(model, chosen.Notes, stepTicks);
+        long selectionEnd = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        long copiesEnd = selectionEnd + (span * copies);
+        if (copiesEnd > model.Time.SongEnd)
+        {
+            return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, copiesEnd));
+        }
+
+        var made = new List<RollNoteChange>();
+        for (int round = 1; round <= copies; round++)
+        {
+            made.AddRange(chosen.Notes.Select(note => CopyMovedBy(note, span * round)));
+        }
+
+        return RollOperationSupport.Make(model, chosen, [], made, "Repeat", stepTicks, tripletGrid);
+    }
+
+    /// <summary>The faint marks of the copies <see cref="Repeat"/> would make, to show while the repeat button is dragged; none when the selection cannot be repeated.</summary>
+    public static IReadOnlyList<RollGhost> RepeatGhosts(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0 || copies * chosen.Notes.Count > MostNotesIntoTime)
+        {
+            return [];
+        }
+
+        long span = RoundedSpan(model, chosen.Notes, stepTicks);
+        return [.. Enumerable.Range(1, copies).SelectMany(round => chosen.Notes.Select(note => new RollGhost(note.Start + (span * round), note.SoundTicks, note.Pitch, IsErase: false)))];
+    }
+
     // ----- Helpers -----
 
     /// <summary>How far the selection reaches from its first start to its last end, rounded up to the grid: the distance between a note and its copy.</summary>
