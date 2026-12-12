@@ -1,0 +1,646 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+public class PianoRollGestureTests
+{
+    private const int Quarter = 960;
+    private const int FretThreeOnA = 48;
+
+    private const string FourBars = "r r r r | r r r r | r r r r | r r r r |";
+    private const string Header = "\\title \"T\" . ";
+
+    private const string Empty = Header + ":4 " + FourBars;
+    private const string OneNote = Header + ":4 r 3.5 r r | r r r r | r r r r | r r r r |";
+    private const string TwoSamePitch = Header + ":4 r 3.5 r 3.5 | r r r r | r r r r | r r r r |";
+    private const string ThreeNotes = Header + ":4 3.5 5.4 3.5 r | r r r r | r r r r | r r r r |";
+    private const string FaintSecondVoice =
+        Header + "\\track \"A\" :4 r r r r | r r r r | r r r r | r r r r | \\voice :4 r r r 0.3 | r r r r | r r r r | r r r r |";
+    private const string Drums = Header + "\\track \"Drums\" \\instrument percussion :4 36 38 42 49 | r r r r | r r r r | r r r r |";
+
+    /// <summary>A screen, the roll model of its first staff, a viewport with 0.1 pixel per tick (a quarter is 96 px) and the gesture machine.</summary>
+    private sealed class Rig
+    {
+        public Rig(string alphaTex, RollTool tool = RollTool.Pencil)
+        {
+            Screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+            Model = RollModel.Build(Screen.Score, 0, 0);
+            View = new RollViewport { Width = 900, Height = 400 };
+            View.SetSong(Model.Time);
+            View.BeatWidth = 96;
+            View.RowHeight = 14;
+            View.TopPitch = 70;
+            Gestures = new RollGestures(Model, View) { Tool = tool, GridStepTicks = 480, PencilTicks = Quarter };
+        }
+
+        public EditorScreen Screen { get; }
+
+        public RollModel Model { get; private set; }
+
+        public RollViewport View { get; }
+
+        public RollGestures Gestures { get; }
+
+        public double X(long tick) => View.XOf(tick) + 1;
+
+        public double Y(int pitch) => View.YOf(pitch) + (View.RowHeight / 2);
+
+        public RollAction? Click(long tick, int pitch, RollButton button = RollButton.Left, RollModifiers modifiers = RollModifiers.None, int clickCount = 1)
+        {
+            Gestures.Press(X(tick), Y(pitch), button, modifiers, clickCount);
+            Gestures.Release(X(tick), Y(pitch));
+            return Gestures.Finished;
+        }
+
+        /// <summary>Presses at the first point, moves through the middle to the second point and releases there.</summary>
+        public RollAction? Drag(double fromX, double fromY, double toX, double toY, RollButton button = RollButton.Left, RollModifiers modifiers = RollModifiers.None)
+        {
+            Gestures.Press(fromX, fromY, button, modifiers, 1);
+            Gestures.Move((fromX + toX) / 2, (fromY + toY) / 2, modifiers);
+            Gestures.Move(toX, toY, modifiers);
+            Gestures.Release(toX, toY);
+            return Gestures.Finished;
+        }
+
+        /// <summary>Applies the finished edit to the song and reads the model again; returns the edit.</summary>
+        public RollEdit Apply(RollAction? action)
+        {
+            var edit = Assert.IsType<RollEdit>(action);
+            var result = Screen.Apply(edit.Command);
+            Assert.True(result.Success, result.Message);
+            Model = RollModel.Build(Screen.Score, 0, 0);
+            Gestures.Model = Model;
+            return edit;
+        }
+
+        /// <summary>The notes of the edited voice as "start+length:pitch", in time order.</summary>
+        public string Notes() => string.Join(
+            " ",
+            Enumerable.Range(0, Model.Time.BarCount)
+                .SelectMany(Model.NotesInBar)
+                .Where(note => !note.IsFaint)
+                .Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}"));
+
+        public SelectedItem ItemAt(long start, int pitch) =>
+            Model.NotesIn(start, start + 1, pitch, pitch).Single(note => note.Start == start && !note.IsFaint).Item;
+    }
+
+    [Fact]
+    public void Pencil_ClickOnEmptySpace_AddsANoteAtTheSnappedPlace()
+    {
+        var rig = new Rig(Empty);
+
+        var edit = rig.Apply(rig.Click(1100, 60));
+
+        Assert.Equal("960+960:60", rig.Notes());
+        Assert.Equal("Add note", edit.Command.Description);
+        Assert.Equal([60], rig.Gestures.Feedback.PitchesToHear);
+    }
+
+    [Fact]
+    public void Pencil_DragRight_SetsTheSnappedLengthOfTheNewNote()
+    {
+        var rig = new Rig(Empty);
+
+        rig.Apply(rig.Drag(rig.X(960), rig.Y(60), rig.X(2880), rig.Y(60)));
+
+        Assert.Equal("960+1920:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragRight_ShowsAGhostAndTheTargetInTheStatus()
+    {
+        var rig = new Rig(Empty);
+
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(2880), rig.Y(60), RollModifiers.None);
+
+        var ghost = Assert.Single(rig.Gestures.Feedback.Ghosts);
+        Assert.Equal(new RollGhost(960, 1920, 60, false), ghost);
+        Assert.Equal("C4 1.2", rig.Gestures.Feedback.Status);
+        Assert.Equal(RollPointer.Pencil, rig.Gestures.Feedback.Pointer);
+    }
+
+    [Fact]
+    public void Pencil_DragLeftOfTheStart_MakesTheShortestNote()
+    {
+        var rig = new Rig(Empty);
+
+        rig.Gestures.Press(rig.X(1920), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(1000), rig.Y(60), RollModifiers.None);
+
+        Assert.Equal(60, Assert.Single(rig.Gestures.Feedback.Ghosts).Ticks);
+    }
+
+    [Fact]
+    public void Pencil_WithAlt_KeepsTheExactTick()
+    {
+        var rig = new Rig(Empty);
+
+        var edit = rig.Apply(rig.Click(1100, 60, modifiers: RollModifiers.Alt));
+
+        Assert.Equal("Add note", edit.Command.Description);
+        Assert.Equal("1110+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragOnANote_MovesItInTimeAndPitchKeepingItsString()
+    {
+        var rig = new Rig(OneNote);
+        var before = rig.ItemAt(Quarter, FretThreeOnA);
+        int stringBefore = rig.Model.Find(before)!.StringNumber!.Value;
+
+        var edit = rig.Apply(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48 + 96, rig.Y(FretThreeOnA + 2)));
+
+        Assert.Equal("Move notes", edit.Command.Description);
+        Assert.Equal("1920+960:50", rig.Notes());
+        Assert.Equal(stringBefore, rig.Model.NotesInBar(0).Single().StringNumber);
+    }
+
+    [Fact]
+    public void Pencil_NearlyVerticalDrag_KeepsTheStartExactly()
+    {
+        var rig = new Rig(OneNote);
+
+        rig.Apply(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48 + 7, rig.Y(FretThreeOnA + 3)));
+
+        Assert.Equal("960+960:51", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragOnANoteOffTheGrid_KeepsItsPlaceInsideTheGrid()
+    {
+        var rig = new Rig(Empty);
+        rig.Apply(rig.Click(1100, 60, modifiers: RollModifiers.Alt));
+
+        rig.Apply(rig.Drag(rig.X(1100) + 40, rig.Y(60), rig.X(1100) + 40 + 96, rig.Y(60)));
+
+        Assert.Equal("2070+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_ShiftDrag_CopiesTheNoteAndKeepsTheOriginal()
+    {
+        var rig = new Rig(OneNote);
+
+        var edit = rig.Apply(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48 + 96, rig.Y(FretThreeOnA), modifiers: RollModifiers.Shift));
+
+        Assert.Equal("Copy notes", edit.Command.Description);
+        Assert.Equal("960+960:48 1920+960:48", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_ShiftDrag_ShowsTheCopyPointer()
+    {
+        var rig = new Rig(OneNote);
+
+        rig.Gestures.Press(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), RollButton.Left, RollModifiers.Shift, 1);
+        rig.Gestures.Move(rig.X(Quarter) + 48 + 96, rig.Y(FretThreeOnA), RollModifiers.Shift);
+
+        Assert.Equal(RollPointer.Copy, rig.Gestures.Feedback.Pointer);
+    }
+
+    [Fact]
+    public void Pencil_DragOnASelectedNote_MovesEverySelectedNote()
+    {
+        var rig = new Rig(TwoSamePitch);
+        rig.Gestures.Selection = new HashSet<SelectedItem> { rig.ItemAt(Quarter, FretThreeOnA), rig.ItemAt(3 * Quarter, FretThreeOnA) };
+
+        rig.Apply(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48, rig.Y(FretThreeOnA + 1)));
+
+        Assert.Equal("960+960:49 2880+960:49", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragOnTheStartEdge_MovesTheStartAndKeepsTheEnd()
+    {
+        var rig = new Rig(OneNote);
+
+        var edit = rig.Apply(rig.Drag(rig.X(Quarter), rig.Y(FretThreeOnA), rig.X(1440), rig.Y(FretThreeOnA)));
+
+        Assert.Equal("Resize note", edit.Command.Description);
+        Assert.Equal("1440+480:48", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragOnTheEndEdge_ChangesTheLength()
+    {
+        var rig = new Rig(OneNote);
+
+        rig.Apply(rig.Drag(rig.View.XOf(2 * Quarter) - 2, rig.Y(FretThreeOnA), rig.X(3 * Quarter), rig.Y(FretThreeOnA)));
+
+        Assert.Equal("960+1920:48", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_OverAnEdge_ShowsTheResizePointer()
+    {
+        var rig = new Rig(OneNote);
+
+        rig.Gestures.Move(rig.View.XOf(2 * Quarter) - 2, rig.Y(FretThreeOnA), RollModifiers.None);
+
+        Assert.Equal(RollPointer.ResizeLeftRight, rig.Gestures.Feedback.Pointer);
+    }
+
+    [Fact]
+    public void Select_DragOnEmptySpace_SelectsTheNotesTheBoxTouches()
+    {
+        var rig = new Rig(TwoSamePitch, RollTool.Select);
+
+        var action = rig.Drag(rig.X(200), rig.Y(52), rig.X(3300), rig.Y(45));
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal(SelectionMode.New, select.Mode);
+        Assert.Equal([rig.ItemAt(Quarter, FretThreeOnA), rig.ItemAt(3 * Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void Select_BoxWithShift_AddsToTheSelection()
+    {
+        var rig = new Rig(TwoSamePitch, RollTool.Select);
+
+        var action = rig.Drag(rig.X(200), rig.Y(52), rig.X(1500), rig.Y(45), modifiers: RollModifiers.Shift);
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal(SelectionMode.Add, select.Mode);
+        Assert.Equal([rig.ItemAt(Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void Select_BoxOverNoNote_TouchesNothing()
+    {
+        var rig = new Rig(TwoSamePitch, RollTool.Select);
+
+        var action = rig.Drag(rig.X(200), rig.Y(66), rig.X(3300), rig.Y(60));
+
+        Assert.Empty(Assert.IsType<RollSelect>(action).Items);
+    }
+
+    [Fact]
+    public void Pencil_CtrlDrag_DrawsABoxInsteadOfAddingANote()
+    {
+        var rig = new Rig(TwoSamePitch);
+
+        rig.Gestures.Press(rig.X(200), rig.Y(52), RollButton.Left, RollModifiers.Ctrl, 1);
+        rig.Gestures.Move(rig.X(1500), rig.Y(45), RollModifiers.Ctrl);
+        var box = rig.Gestures.Feedback.Box;
+        rig.Gestures.Release(rig.X(1500), rig.Y(45));
+
+        Assert.NotNull(box);
+        Assert.Equal(rig.X(1500) - rig.X(200), box.Value.Width, 3);
+        var select = Assert.IsType<RollSelect>(rig.Gestures.Finished);
+        Assert.Equal([rig.ItemAt(Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void Select_ShiftClickOnANote_AddsItOrTakesItOut()
+    {
+        var rig = new Rig(OneNote, RollTool.Select);
+        var item = rig.ItemAt(Quarter, FretThreeOnA);
+
+        var added = Assert.IsType<RollSelect>(rig.Click(Quarter + 480, FretThreeOnA, modifiers: RollModifiers.Shift));
+        rig.Gestures.Selection = new HashSet<SelectedItem> { item };
+        var removed = Assert.IsType<RollSelect>(rig.Click(Quarter + 480, FretThreeOnA, modifiers: RollModifiers.Shift));
+
+        Assert.Equal(SelectionMode.Add, added.Mode);
+        Assert.Equal(SelectionMode.Subtract, removed.Mode);
+        Assert.Equal([item], removed.Items);
+    }
+
+    [Fact]
+    public void Pencil_CtrlClickOnANote_TogglesItWithoutAddingANote()
+    {
+        var rig = new Rig(OneNote);
+
+        var action = rig.Click(Quarter + 480, FretThreeOnA, modifiers: RollModifiers.Ctrl);
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal(SelectionMode.Add, select.Mode);
+        Assert.Equal([rig.ItemAt(Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void Pencil_ClickOnANote_SelectsItAndAddsNothing()
+    {
+        var rig = new Rig(OneNote);
+
+        var action = rig.Click(Quarter + 480, FretThreeOnA);
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal(SelectionMode.New, select.Mode);
+        Assert.Equal([rig.ItemAt(Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void Select_ClickOnEmptySpace_ClearsTheSelection()
+    {
+        var rig = new Rig(OneNote, RollTool.Select);
+
+        Assert.IsType<RollClearSelection>(rig.Click(2000, 60));
+    }
+
+    [Fact]
+    public void Select_DragOnANoteBody_MovesIt()
+    {
+        var rig = new Rig(OneNote, RollTool.Select);
+
+        rig.Apply(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48 + 96, rig.Y(FretThreeOnA)));
+
+        Assert.Equal("1920+960:48", rig.Notes());
+    }
+
+    [Fact]
+    public void RightDrag_OverTwoNotes_ErasesBothInOneCommand()
+    {
+        var rig = new Rig(TwoSamePitch);
+
+        var edit = rig.Apply(rig.Drag(rig.X(100), rig.Y(FretThreeOnA), rig.X(3500), rig.Y(FretThreeOnA), RollButton.Right));
+
+        Assert.Equal("Erase notes", edit.Command.Description);
+        Assert.Equal("", rig.Notes());
+    }
+
+    [Fact]
+    public void RightDrag_MarksTheNotesWithEraseGhosts()
+    {
+        var rig = new Rig(TwoSamePitch);
+
+        rig.Gestures.Press(rig.X(100), rig.Y(FretThreeOnA), RollButton.Right, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(2000), rig.Y(FretThreeOnA), RollModifiers.None);
+
+        Assert.Equal(RollPointer.Erase, rig.Gestures.Feedback.Pointer);
+        Assert.Equal(new RollGhost(Quarter, Quarter, FretThreeOnA, true), Assert.Single(rig.Gestures.Feedback.Ghosts));
+    }
+
+    [Fact]
+    public void EraseTool_ClickOnANote_ErasesIt()
+    {
+        var rig = new Rig(TwoSamePitch, RollTool.Erase);
+
+        rig.Apply(rig.Click(Quarter + 480, FretThreeOnA));
+
+        Assert.Equal("2880+960:48", rig.Notes());
+    }
+
+    [Fact]
+    public void RightClick_OnANote_OpensItsMenu()
+    {
+        var rig = new Rig(OneNote);
+
+        var action = rig.Click(Quarter + 480, FretThreeOnA, RollButton.Right);
+
+        Assert.Equal(new RollOpenNoteMenu(rig.ItemAt(Quarter, FretThreeOnA)), action);
+        Assert.Equal("960+960:48", rig.Notes());
+    }
+
+    [Fact]
+    public void RightClick_OnEmptySpace_OpensTheEmptyMenuAndErasesNothing()
+    {
+        var rig = new Rig(OneNote);
+
+        Assert.IsType<RollOpenEmptyMenu>(rig.Click(2400, 60, RollButton.Right));
+    }
+
+    [Fact]
+    public void DoubleClick_OnEmptySpace_AddsANoteWithTheSelectTool()
+    {
+        var rig = new Rig(Empty, RollTool.Select);
+        rig.Click(2000, 60);
+
+        rig.Apply(rig.Click(2000, 60, clickCount: 2));
+
+        Assert.Equal("1920+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void DoubleClick_OnANote_SelectsEveryNoteOfThatPitchInTheBar()
+    {
+        var rig = new Rig(ThreeNotes);
+
+        var action = rig.Click(480, FretThreeOnA, clickCount: 2);
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal(SelectionMode.New, select.Mode);
+        Assert.Equal([rig.ItemAt(0, FretThreeOnA), rig.ItemAt(2 * Quarter, FretThreeOnA)], select.Items);
+    }
+
+    [Fact]
+    public void QuickDoubleClick_WithThePencil_AddsOnlyOneNote()
+    {
+        var rig = new Rig(Empty);
+        rig.Apply(rig.Click(1100, 60));
+
+        var second = rig.Click(1100, 60, clickCount: 2);
+
+        Assert.IsNotType<RollEdit>(second);
+        Assert.Equal("960+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void QuickDoubleClick_BeforeTheModelIsRead_DoesNotAddASecondNote()
+    {
+        var rig = new Rig(Empty);
+        var first = rig.Click(1100, 60);
+
+        var second = rig.Click(1100, 60, clickCount: 2);
+
+        Assert.IsType<RollEdit>(first);
+        Assert.Null(second);
+    }
+
+    [Fact]
+    public void Press_MovedUnderTheThreshold_IsStillAClick()
+    {
+        var rig = new Rig(Empty);
+
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(960) + 3, rig.Y(60), RollModifiers.None);
+        var ghostsWhileSmall = rig.Gestures.Feedback.Ghosts;
+        rig.Gestures.Release(rig.X(960) + 3, rig.Y(60));
+
+        Assert.Empty(ghostsWhileSmall);
+        rig.Apply(rig.Gestures.Finished);
+        Assert.Equal("960+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Press_MovedPastTheThreshold_IsADrag()
+    {
+        var rig = new Rig(Empty);
+
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(960) + 5, rig.Y(60), RollModifiers.None);
+
+        Assert.Single(rig.Gestures.Feedback.Ghosts);
+    }
+
+    [Fact]
+    public void Cancel_DuringADrag_GivesNothing()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(2880), rig.Y(60), RollModifiers.None);
+
+        rig.Gestures.Cancel();
+        rig.Gestures.Release(rig.X(2880), rig.Y(60));
+
+        Assert.Null(rig.Gestures.Finished);
+        Assert.Empty(rig.Gestures.Feedback.Ghosts);
+        Assert.False(rig.Gestures.IsActive);
+    }
+
+    [Fact]
+    public void RightPress_DuringALeftDrag_CancelsIt()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(2880), rig.Y(60), RollModifiers.None);
+
+        rig.Gestures.Press(rig.X(2880), rig.Y(60), RollButton.Right, RollModifiers.None, 1);
+
+        Assert.False(rig.Gestures.IsActive);
+        Assert.Null(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void SecondButton_BeforeTheFirstIsReleased_IsIgnored()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+
+        rig.Gestures.Press(rig.X(2880), rig.Y(60), RollButton.Middle, RollModifiers.None, 1);
+        rig.Gestures.Release(rig.X(960), rig.Y(60));
+
+        Assert.IsType<RollEdit>(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void FaintNote_IsNotPicked()
+    {
+        var rig = new Rig(FaintSecondVoice);
+
+        var action = rig.Click(3 * Quarter + 480, 55);
+
+        Assert.Equal("Add note", Assert.IsType<RollEdit>(action).Command.Description);
+    }
+
+    [Fact]
+    public void DrumStaff_Pencil_IsForbiddenAndAddsNothing()
+    {
+        var rig = new Rig(Drums);
+        rig.Gestures.IsDrumStaff = true;
+
+        rig.Gestures.Move(rig.X(2000), rig.Y(60), RollModifiers.None);
+        var hoverPointer = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Press(rig.X(2000), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        var pressPointer = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Release(rig.X(2000), rig.Y(60));
+
+        Assert.Equal(RollPointer.Forbidden, hoverPointer);
+        Assert.Equal(RollPointer.Forbidden, pressPointer);
+        Assert.Null(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void DrumStaff_DragOnANote_DoesNotMoveIt()
+    {
+        var rig = new Rig(Drums, RollTool.Select);
+        rig.Gestures.IsDrumStaff = true;
+        var note = rig.Model.NotesInBar(0)[0];
+
+        var action = rig.Drag(rig.X(note.Start) + 20, rig.Y(note.Pitch), rig.X(note.Start) + 120, rig.Y(note.Pitch + 2));
+
+        Assert.Null(action);
+    }
+
+    [Fact]
+    public void MiddleDrag_PansInAnyTool()
+    {
+        var rig = new Rig(Empty, RollTool.Erase);
+
+        rig.Gestures.Press(300, 200, RollButton.Middle, RollModifiers.None, 1);
+        rig.Gestures.Move(260, 230, RollModifiers.None);
+
+        Assert.Equal((40.0, -30.0), rig.Gestures.Feedback.Pan);
+        Assert.Equal(RollPointer.Pan, rig.Gestures.Feedback.Pointer);
+        rig.Gestures.Release(260, 230);
+        Assert.Null(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void Drag_NearAnEdgeOrBeyondIt_WantsAutoScroll()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.Press(rig.X(960), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+
+        rig.Gestures.Move(rig.X(1500), rig.Y(60), RollModifiers.None);
+        bool inMiddle = rig.Gestures.Feedback.WantsAutoScroll;
+        rig.Gestures.Move(rig.View.Width - 5, rig.Y(60), RollModifiers.None);
+        bool atRightEdge = rig.Gestures.Feedback.WantsAutoScroll;
+        rig.Gestures.Move(rig.View.Width + 200, rig.Y(60), RollModifiers.None);
+        bool beyond = rig.Gestures.Feedback.WantsAutoScroll;
+
+        Assert.False(inMiddle);
+        Assert.True(atRightEdge);
+        Assert.True(beyond);
+    }
+
+    [Fact]
+    public void MoveDrag_ChangingRows_AsksToHearTheNewPitchAndShowsItInTheStatus()
+    {
+        var rig = new Rig(OneNote);
+
+        rig.Gestures.Press(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(Quarter) + 48, rig.Y(FretThreeOnA + 2), RollModifiers.None);
+        var heard = rig.Gestures.Feedback.PitchesToHear;
+        rig.Gestures.Move(rig.X(Quarter) + 48, rig.Y(FretThreeOnA + 2), RollModifiers.None);
+
+        Assert.Equal([50], heard);
+        Assert.Empty(rig.Gestures.Feedback.PitchesToHear);
+        Assert.Equal("D3 1.2", rig.Gestures.Feedback.Status);
+        Assert.Equal(new RollGhost(Quarter, Quarter, 50, false), Assert.Single(rig.Gestures.Feedback.Ghosts));
+    }
+
+    [Fact]
+    public void Move_AllTheWayToTheLowestRow_KeepsEveryPitchInRange()
+    {
+        var rig = new Rig(ThreeNotes);
+        rig.Gestures.Selection = new HashSet<SelectedItem> { rig.ItemAt(0, FretThreeOnA), rig.ItemAt(Quarter, 55) };
+
+        rig.Gestures.Press(rig.X(0) + 48, rig.Y(FretThreeOnA), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(0) + 48 - 300, rig.Y(FretThreeOnA - 10), RollModifiers.None);
+
+        Assert.All(rig.Gestures.Feedback.Ghosts, ghost => Assert.True(ghost.Start >= 0));
+    }
+
+    [Fact]
+    public void HoverPointers_FollowTheTool()
+    {
+        var rig = new Rig(OneNote, RollTool.Select);
+
+        rig.Gestures.Move(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), RollModifiers.None);
+        var selectOnNote = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Move(rig.X(2400), rig.Y(60), RollModifiers.None);
+        var selectOnEmpty = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Tool = RollTool.Erase;
+        rig.Gestures.Move(rig.X(2400), rig.Y(60), RollModifiers.None);
+        var erase = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Tool = RollTool.Pencil;
+        rig.Gestures.Move(rig.X(2400), rig.Y(60), RollModifiers.None);
+        var pencil = rig.Gestures.Feedback.Pointer;
+
+        Assert.Equal([RollPointer.Move, RollPointer.Arrow, RollPointer.Erase, RollPointer.Pencil], [selectOnNote, selectOnEmpty, erase, pencil]);
+    }
+
+    [Fact]
+    public void Pencil_ClickAddsANoteTheLengthOfThePencil()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.PencilTicks = 480;
+
+        rig.Apply(rig.Click(100, 60));
+
+        Assert.Equal("0+480:60", rig.Notes());
+    }
+}
