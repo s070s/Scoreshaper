@@ -517,7 +517,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             RollTool.Erase => RollPointer.Erase,
             RollTool.Cut when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Cut => RollPointer.Cut,
-            RollTool.Brush when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
+            RollTool.Brush when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Brush => RollPointer.Brush,
             RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Pencil when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
@@ -562,7 +562,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             DragKind.ResizeStart or DragKind.ResizeEnd when note is not null => [new RollGhost(draftStart, draftTicks, note.Pitch, false)],
             DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true, pressedRows is not null)).ToList(),
             DragKind.Cut => CutGhosts(),
-            DragKind.Brush => brushCells.Select(cell => new RollGhost(cell.Tick, cell.Ticks, cell.Pitch, false, IsHit: pressedRows is not null)).ToList(),
+            DragKind.Brush => brushCells.Select(cell => new RollGhost(cell.Tick, cell.Ticks, cell.Pitch, false)).ToList(),
             _ => [],
         };
     }

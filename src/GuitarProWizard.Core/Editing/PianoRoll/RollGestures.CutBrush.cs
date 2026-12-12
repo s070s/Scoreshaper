@@ -3,7 +3,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>
 /// The Cut tool (FR-B08, FR-B10, FR-B35) and the Brush tool (FR-B11, FR-B34) of the mouse state machine. Cut: a click splits the note under the pointer at the
 /// snapped mouse time, a drag slices every note the pointer's path crosses; Ctrl when the button is released deletes the part after the cut, Shift the part before.
-/// Brush: a drag paints a note of the grid step's length on every grid cell the path crosses, on a drum staff a hit. Each gesture is one undo step.
+/// Brush: a drag paints a note of the grid step's length on every grid cell the path crosses; it is greyed out on a drum staff (FR-B11). Each gesture is one undo step.
 /// </summary>
 public sealed partial class RollGestures
 {
@@ -139,14 +139,13 @@ public sealed partial class RollGestures
 
     // ----- Brush -----
 
-    /// <summary>The length of a brush note: the grid step; the Editor's note length when the grid is free. A drum hit has the length of a hit.</summary>
-    private int BrushStepTicks => pressedRows is not null ? DrumHitTicks : GridStepTicks > 0 ? GridStepTicks : Math.Max(MinimumTicks, PencilTicks);
+    /// <summary>The length of a brush note: the grid step; the Editor's note length when the grid is free.</summary>
+    private int BrushStepTicks => GridStepTicks > 0 ? GridStepTicks : Math.Max(MinimumTicks, PencilTicks);
 
     private void StartBrush()
     {
         clickKind = ClickKind.Brush;
-        bool hasNoRows = pressedOnDrums && pressedRows is null;
-        dragKind = hasNoRows ? DragKind.Forbidden : DragKind.Brush;
+        dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Brush;
         brushCells.Clear();
         brushSeen.Clear();
         brushLastPitch = -1;
@@ -181,12 +180,8 @@ public sealed partial class RollGestures
         pathFromY = y;
     }
 
-    /// <summary>The pitch of the row under the pointer, kept inside the roll while the pointer is above or below it (Scale Lock applies); a drum row, or -1 where there is none.</summary>
-    private int BrushPitchAt(double y)
-    {
-        int pitch = View.PitchAt(y);
-        return pressedRows is not null ? pitch : Locked(Math.Clamp(pitch, 0, RollViewport.MaxPitch));
-    }
+    /// <summary>The pitch of the row under the pointer, kept inside the roll while the pointer is above or below it (Scale Lock applies).</summary>
+    private int BrushPitchAt(double y) => Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch));
 
     /// <summary>The start of the grid cell the tick is in: the grid line at or before it (counted from the start of its bar).</summary>
     private long BrushCellStart(long tick)
@@ -198,13 +193,13 @@ public sealed partial class RollGestures
     private void AddBrushCell(long tick, int pitch)
     {
         long start = BrushCellStart(tick);
-        if (pitch < 0 || start >= Model.Time.SongEnd || !brushSeen.Add((start, pitch)))
+        if (start >= Model.Time.SongEnd || !brushSeen.Add((start, pitch)))
         {
             return;
         }
 
-        // A cell at the end of a bar is cut short so a brush note never crosses a bar line; a hit has the same size everywhere.
-        int ticks = pressedRows is not null ? BrushStepTicks : (int)Math.Min(BrushStepTicks, Model.Time.BarEnd(Model.Time.BarAt(start)) - start);
+        // A cell at the end of a bar is cut short so a brush note never crosses a bar line.
+        int ticks = (int)Math.Min(BrushStepTicks, Model.Time.BarEnd(Model.Time.BarAt(start)) - start);
         if (ticks <= 0 || HasNoteInCell(start, ticks, pitch))
         {
             return;
@@ -218,14 +213,9 @@ public sealed partial class RollGestures
         }
     }
 
-    /// <summary>True when a note of the pitch already sounds in the cell (a hit starting on the cell's start, on a drum staff): the brush leaves that cell alone.</summary>
+    /// <summary>True when a note of the pitch already sounds in the cell: the brush leaves that cell alone.</summary>
     private bool HasNoteInCell(long start, int ticks, int pitch)
     {
-        if (pressedRows is not null)
-        {
-            return HasHitAt(pitch, start);
-        }
-
         long end = start + ticks;
         return Model.NotesIn(start, end, pitch, pitch)
             .Any(note => !note.IsFaint && note.Start < end && note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks) > start);
@@ -240,7 +230,6 @@ public sealed partial class RollGestures
 
         pitchesToHear = [brushCells[^1].Pitch];
         var notes = brushCells.Select(cell => new RollNoteChange(cell.Tick, cell.Ticks, cell.Ticks, cell.Pitch)).ToList();
-        string noun = pressedRows is not null ? "hit" : "note";
-        return Edit([], notes, notes.Count == 1 ? $"Add {noun}" : $"Paint {noun}s");
+        return Edit([], notes, notes.Count == 1 ? "Add note" : "Paint notes");
     }
 }

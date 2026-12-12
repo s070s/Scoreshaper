@@ -224,7 +224,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>
     /// One voice never holds two overlapping notes, but only a new, moved or resized note cuts others (D-overlap): a changed note ends where the next beat
     /// starts. A note that did not change is cut only by a later beat that holds a changed note it clashes with: one of its pitch or string, one that
-    /// starts where none of the note's own written pieces start (the note would sound under it), or a tuplet. Otherwise it is never cut: it is written
+    /// starts where none of the note's own written pieces start (the note would sound under it) unless it goes on a chord mate, or a tuplet. Otherwise it is never cut: it is written
     /// on as tied pieces in each later beat it spans.
     /// </summary>
     private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
@@ -251,7 +251,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         for (int position = found >= 0 ? found + 1 : ~found; position < cuttingGroups.Count; position++)
         {
             var group = groups[cuttingGroups[position]];
-            if (CutsHeldNote(note, group))
+            if (CutsHeldNote(note, group, groups))
             {
                 return group.Slot;
             }
@@ -261,10 +261,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// A group cuts an unchanged note when it is a tuplet, or holds a changed note of the same pitch (or the same string), or starts where none of the note's
-    /// own written pieces started; a changed note on another pitch and string that starts at one of the note's pieces lets it go on.
+    /// A group cuts an unchanged note when it is a tuplet, or holds a changed note of the same pitch (or the same string), or a changed note that starts in the
+    /// middle of the note and is not the next piece of a chord mate. A changed note on another pitch and string that starts at one of the note's pieces lets it go on.
+    /// A group that holds the next piece of a changed note that began with this note (the cut of one note of a chord) lets it go on too, as tied pieces
+    /// across the new beat, so cutting one note of a chord keeps the others held.
     /// </summary>
-    private bool CutsHeldNote(PlacedNote note, StartGroup group)
+    private bool CutsHeldNote(PlacedNote note, StartGroup group, List<StartGroup> groups)
     {
         if (TupletCellAt(group.Slot) is not null)
         {
@@ -274,8 +276,16 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         bool clashes = group.Notes.Any(other => !unchangedNotes.Contains(other)
             && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
         bool startsAtOwnPiece = note.Pieces?.Any(piece => OnGrid(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
-        return clashes || (HasChangedNote(group) && !startsAtOwnPiece);
+        return clashes || (HasChangedNote(group) && !startsAtOwnPiece && !ContinuesChordMate(note, group, groups));
     }
+
+    /// <summary>True when a changed note of the group is the next piece (same pitch) of a changed note that started with the held note and ends where the group starts.</summary>
+    private bool ContinuesChordMate(PlacedNote held, StartGroup group, List<StartGroup> groups) =>
+        group.Notes.Where(next => !unchangedNotes.Contains(next)).Any(next => groups
+            .Where(earlier => earlier.Slot < group.Slot)
+            .SelectMany(earlier => earlier.Notes)
+            .Any(mate => !unchangedNotes.Contains(mate) && mate.Pitch == next.Pitch && StartKeyOf(mate) == StartKeyOf(held)
+                && OnGrid(StartKeyOf(mate) + mate.WrittenTicks) == group.Slot));
 
     /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
     private static PlacedNote CutAt(PlacedNote note, long writtenStart, long nextStart)

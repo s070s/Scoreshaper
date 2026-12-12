@@ -163,17 +163,6 @@ public class PianoRollCutBrushTests
     }
 
     [Fact]
-    public void Cut_ANoteOfAChord_SplitsOnlyThatNote()
-    {
-        var rig = new Rig(ChordNote, RollTool.Cut);
-
-        rig.Apply(rig.Click(Quarter, A3));
-
-        // The voice never holds a note under a new beat that is not one of its own pieces (D-overlap), so the other note of the chord ends at the cut.
-        Assert.Equal($"0+{Quarter}:48 0+{Quarter}:55 {Quarter}+{Quarter}:48", rig.Notes());
-    }
-
-    [Fact]
     public void Cut_DragAcrossSeveralNotes_SlicesEveryNoteTheLineCrosses_AsOneUndoStep()
     {
         var rig = new Rig(Header + ":4 3.5 5.5 7.5 r " + RestBars, RollTool.Cut);
@@ -448,39 +437,48 @@ public class PianoRollCutBrushTests
         Assert.Equal("", rig.Notes());
     }
 
-    // ----- Brush on drums -----
+    // ----- Brush on drums (FR-B11: greyed out) -----
 
     [Fact]
-    public void Brush_OnADrumRow_PaintsHitsOnEveryCellAndSkipsTheHitsThatAreThere()
+    public void Brush_OnADrumStaff_IsForbidden_AndMakesNoEdit()
     {
         var rig = new Rig(Drums, RollTool.Brush, isDrums: true);
 
-        var edit = rig.Apply(rig.Stroke(RollModifiers.None, (0, Kick), (1500, Kick)));
+        Assert.Null(rig.Click(480, Kick));
+        Assert.Null(rig.Stroke(RollModifiers.None, (0, Kick), (1500, Kick)));
+        Assert.Null(rig.Stroke(RollModifiers.None, (1920, Kick), (1920, Crash)));
 
-        // A hit has no length of its own, so only where each one is: the kick hit that was there at 0 stays, and so does every other hit.
-        Assert.Equal("0:36 480:36 960:36 960:38 1440:36 1920:42 2880:49", string.Join(" ", rig.NoteList().Select(note => $"{note.Start}:{note.Pitch}")));
-        Assert.Equal("Paint hits", edit.Command.Description);
+        rig.Gestures.Move(rig.X(480), rig.Y(Kick), RollModifiers.None);
+        Assert.Equal(RollPointer.Forbidden, rig.Gestures.Feedback.Pointer);
+        Assert.Equal("0:36 960:38 1920:42 2880:49", string.Join(" ", rig.NoteList().Select(note => $"{note.Start}:{note.Pitch}")));
     }
 
-    [Fact]
-    public void Brush_AcrossDrumRows_PaintsAHitOnEachRowItCrosses()
-    {
-        var rig = new Rig(Drums, RollTool.Brush, isDrums: true);
-
-        rig.Apply(rig.Stroke(RollModifiers.None, (1920, Kick), (1920, Crash)));
-
-        var sounds = rig.NoteList().Where(note => note.Start == 1920).Select(note => note.Pitch).ToList();
-        Assert.Contains(Kick, sounds);
-        Assert.Contains(Snare, sounds);
-        Assert.Contains(Crash, sounds);
-    }
+    // ----- A chord keeps its other notes held (FR-B35 and the voice rule) -----
 
     [Fact]
-    public void Brush_OnADrumStaff_IsOneUndoStepThatRestoresTheExactSong()
+    public void Cut_OneNoteOfAChord_LeavesTheOtherNotesSoundingToTheirOwnEnd_AsTiedPieces()
     {
-        var rig = new Rig(Drums, RollTool.Brush, isDrums: true);
-        var edit = Assert.IsType<RollEdit>(rig.Stroke(RollModifiers.None, (480, Kick), (1500, Kick)));
-
+        var rig = new Rig(ChordNote, RollTool.Cut);
+        var edit = Assert.IsType<RollEdit>(rig.Click(Quarter, A3));
         EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, edit.Command);
+
+        rig.Apply(edit);
+
+        Assert.Equal($"0+{Quarter}:48 0+1920:55 {Quarter}+{Quarter}:48", rig.Notes());
+    }
+
+    [Fact]
+    public void SplitAtGrid_OnOneNoteOfAChord_LeavesTheOtherNoteHeld()
+    {
+        var rig = new Rig(ChordNote, RollTool.Cut);
+        var selection = new List<SelectedItem> { rig.NoteList().Single(note => note.Pitch == A3).Item };
+        var result = RollOperations.SplitAtGrid(rig.Screen.Score, rig.Model, selection, Quarter);
+        Assert.False(result.IsRefused, result.Refusal);
+        EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, result.Command!);
+
+        Assert.True(rig.Screen.Apply(result.Command!).Success);
+        rig.Reload();
+
+        Assert.Equal($"0+{Quarter}:48 0+1920:55 {Quarter}+{Quarter}:48", rig.Notes());
     }
 }
