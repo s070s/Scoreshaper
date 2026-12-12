@@ -26,6 +26,9 @@ public interface IPianoRollHost
     /// <summary>A line of the Editor's own menu was chosen.</summary>
     void RunMenu(MenuEntry entry);
 
+    /// <summary>Shows a sentence in the Editor's message line (a key of the roll that could not do its job).</summary>
+    void ShowMessage(string message);
+
     /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
     bool PressKey(string keyName, bool ctrl, bool shift);
 }

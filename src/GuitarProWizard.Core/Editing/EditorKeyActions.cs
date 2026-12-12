@@ -77,6 +77,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.NextBar => MoveCursor(cursor.NextBar),
             EditorAction.PreviousTrack => MoveCursor(cursor.PreviousTrack),
             EditorAction.NextTrack => MoveCursor(cursor.NextTrack),
+            _ when key.Scope == EditorKeyScope.Roll => EditResult.Done([]), // the piano roll runs it (RollKeyEdits and the roll's view model)
             _ when EditorKeys.IsRunByWindow(key.Action) => EditResult.Done([]), // the window runs it (files, bars, spelling, view, checking)
             _ => throw new ArgumentOutOfRangeException(nameof(key), key.Action, "This key has no command."),
         };

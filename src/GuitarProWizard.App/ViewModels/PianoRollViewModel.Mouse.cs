@@ -28,6 +28,7 @@ public sealed partial class PianoRollViewModel
     private RollButton? gestureButton;
     private (double X, double Y) lastPoint;
     private RollModifiers lastModifiers;
+    private RollTool? heldTool;
 
     /// <summary>The faint notes and erase marks of the drag now, in the roll's DIPs.</summary>
     [ObservableProperty]
@@ -45,7 +46,8 @@ public sealed partial class PianoRollViewModel
 
     // ----- Tool bar -----
 
-    public RollTool Tool => editorSettings().RollTool;
+    /// <summary>The tool now: the one held with its key (X for Erase), else the chosen one.</summary>
+    public RollTool Tool => heldTool ?? editorSettings().RollTool;
 
     public bool IsPencilTool
     {
@@ -113,10 +115,16 @@ public sealed partial class PianoRollViewModel
     {
         if (isOn)
         {
+            heldTool = null;
             editorSettings().RollTool = tool;
             saveSettings();
         }
 
+        NotifyToolChanged();
+    }
+
+    private void NotifyToolChanged()
+    {
         OnPropertyChanged(nameof(IsPencilTool));
         OnPropertyChanged(nameof(IsSelectTool));
         OnPropertyChanged(nameof(IsEraseTool));
@@ -362,17 +370,23 @@ public sealed partial class PianoRollViewModel
             host.SelectFromRoll([item], SelectionMode.New);
         }
 
-        MenuRequested?.Invoke(host.RollMenuEntries(onNote: true).Select(RollMenuLine.From).ToList());
+        var lines = host.RollMenuEntries(onNote: true).Select(RollMenuLine.From).ToList();
+        lines.Add(ZoomToFitLine());
+        MenuRequested?.Invoke(lines);
     }
 
     private void OpenEmptyMenu()
     {
         var lines = host.RollMenuEntries(onNote: false).Select(RollMenuLine.From).ToList();
+        lines.Add(ZoomToFitLine());
         lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();
         lines.Add(new RollMenuLine(GridStepMenuTitle, Children: steps));
         MenuRequested?.Invoke(lines);
     }
+
+    /// <summary>The roll's own menu line for Z (FR-A18); it shows its key (FR-P25).</summary>
+    private RollMenuLine ZoomToFitLine() => new("Zoom to fit", EditorKeys.ShortcutOf(EditorAction.RollZoomFit), Run: () => ZoomToFit());
 
     /// <summary>A line of a menu of the roll was chosen: the roll's own lines run here, the Editor's lines run in the Editor.</summary>
     public void RunMenuLine(RollMenuLine line)

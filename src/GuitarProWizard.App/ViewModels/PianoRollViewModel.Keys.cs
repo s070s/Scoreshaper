@@ -1,0 +1,230 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The keyboard of the piano roll: the view passes a key of the roll's scope (<see cref="EditorKeys"/> rows with <see cref="EditorKeyScope.Roll"/>) here.
+/// The rules of the edits are in <see cref="RollKeyEdits"/>; this part picks the selection, hands the edit to the Editor, scrolls to the moved notes and
+/// plays them. With nothing selected the arrows move the Editor's cursor and the roll follows it (BR-GE19).
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    /// <summary>The key of a row of the roll's scope was pressed. False when the key is not used now (Esc with nothing selected), so the Editor may use it.</summary>
+    public bool RunRollKey(EditorKey row)
+    {
+        var rollModel = model;
+        var editor = screen;
+        if (rollModel is null || editor is null)
+        {
+            return false;
+        }
+
+        return row.Action switch
+        {
+            EditorAction.RollPencil => ChoosePencilByKey(),
+            EditorAction.RollSelect => ChooseToolByKey(RollTool.Select),
+            EditorAction.RollErase => HoldErase(),
+            EditorAction.RollZoomFit => ZoomToFit(),
+            EditorAction.RollUp => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInPitch(rollModel, SelectedNotes(), KeyContext(), 1)),
+            EditorAction.RollDown => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInPitch(rollModel, SelectedNotes(), KeyContext(), -1)),
+            EditorAction.RollLeft => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), -1, byBeat: false)),
+            EditorAction.RollRight => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), 1, byBeat: false)),
+            EditorAction.RollBeatLeft => MoveNotesOrScroll(-1),
+            EditorAction.RollBeatRight => MoveNotesOrScroll(1),
+            EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
+            EditorAction.RollCancel => ClearSelectionByKey(),
+            EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks)),
+            _ => false,
+        };
+    }
+
+    /// <summary>Ctrl+Up or Ctrl+Down: the selected notes an octave up or down; with nothing selected the Editor's cursor goes an octave (FR-E02).</summary>
+    public bool MoveByOctave(int direction)
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        if (SelectedNotes().Count == 0)
+        {
+            host.PressKey(direction > 0 ? "Up" : "Down", ctrl: true, shift: false);
+            RevealCursor(includePitch: true);
+            return true;
+        }
+
+        return ApplyKeyEdit(RollKeyEdits.MoveInPitch(model, SelectedNotes(), KeyContext(), direction * RollKeyEdits.OctaveSemitones));
+    }
+
+    /// <summary>Ctrl+A: every note of the active track is selected (BR-GE38).</summary>
+    public bool SelectAllNotes()
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        host.SelectFromRoll(RollKeyEdits.SelectAll(model), SelectionMode.New);
+        return true;
+    }
+
+    /// <summary>The key of the held tool went up, or the keyboard left the roll: the tool before it comes back.</summary>
+    public void ReleaseHeldTool()
+    {
+        if (heldTool is null)
+        {
+            return;
+        }
+
+        heldTool = null;
+        NotifyToolChanged();
+    }
+
+    private RollKeyContext KeyContext()
+    {
+        var step = GridStep;
+        return new RollKeyContext(modelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid && step.IsTriplet);
+    }
+
+    // ----- Tools -----
+
+    private bool ChoosePencilByKey()
+    {
+        if (CanUsePencil)
+        {
+            ChooseTool(RollTool.Pencil, true);
+        }
+
+        return true;
+    }
+
+    private bool ChooseToolByKey(RollTool tool)
+    {
+        ChooseTool(tool, true);
+        return true;
+    }
+
+    /// <summary>X held: Erase works while the key is down (FR-B14); the chosen tool is not changed, so it is back when the key goes up.</summary>
+    private bool HoldErase()
+    {
+        if (heldTool != RollTool.Erase)
+        {
+            heldTool = RollTool.Erase;
+            NotifyToolChanged();
+        }
+
+        return true;
+    }
+
+    /// <summary>Z: shows all the notes of the track, or the selected ones (FR-A18).</summary>
+    private bool ZoomToFit()
+    {
+        var selected = SelectedNotes().Select(model!.Find).OfType<RollNote>().ToList();
+        View.FitTo(selected.Count > 0 ? selected : RollKeyEdits.EditedNotes(model), model.Time);
+        RememberZoom();
+        Repaint();
+        return true;
+    }
+
+    // ----- Edits and moves -----
+
+    /// <summary>With notes selected the edit moves them; with none the key is the Editor's own arrow and the roll follows the cursor.</summary>
+    private bool MoveNotesOrCursor(EditorKey row, Func<RollKeyEdit> moveNotes)
+    {
+        if (SelectedNotes().Count > 0)
+        {
+            return ApplyKeyEdit(moveNotes());
+        }
+
+        host.PressKey(EditorKeys.KeysOf(row).First(), ctrl: false, shift: false);
+        bool movesUpOrDown = row.Action is EditorAction.RollUp or EditorAction.RollDown;
+        RevealCursor(includePitch: movesUpOrDown);
+        return true;
+    }
+
+    /// <summary>Shift+Left or Shift+Right: the selected notes a beat; with none selected the roll scrolls a bar (FR-E05, FR-E07).</summary>
+    private bool MoveNotesOrScroll(int direction)
+    {
+        if (SelectedNotes().Count > 0)
+        {
+            return ApplyKeyEdit(RollKeyEdits.MoveInTime(model!, SelectedNotes(), KeyContext(), direction, byBeat: true));
+        }
+
+        var time = model!.Time;
+        if (time.BarCount == 0)
+        {
+            return true;
+        }
+
+        int bar = time.BarAt(View.ScrollTick);
+        bool isInsideBar = View.ScrollTick > time.BarStart(bar);
+        int target = direction < 0 && isInsideBar ? bar : Math.Clamp(bar + direction, 0, time.BarCount - 1);
+        View.ScrollTick = time.BarStart(target);
+        Repaint();
+        return true;
+    }
+
+    private bool ClearSelectionByKey()
+    {
+        if (SelectedNotes().Count == 0)
+        {
+            return false;
+        }
+
+        host.ClearSelectionFromRoll();
+        return true;
+    }
+
+    /// <summary>Gives the edit to the Editor (one undo step), then scrolls to the moved notes and plays one of them. A key that has nothing to do is still the roll's.</summary>
+    private bool ApplyKeyEdit(RollKeyEdit edit)
+    {
+        if (edit.Command is not { } command)
+        {
+            if (edit.Message.Length > 0)
+            {
+                host.ShowMessage(edit.Message);
+            }
+
+            return true;
+        }
+
+        host.ApplyRollEdit(command);
+        if (command.Placed.Count == 0)
+        {
+            return true;
+        }
+
+        if (edit.Area is { } area)
+        {
+            RollFollow.Reveal(View, area);
+            Repaint();
+        }
+
+        if (edit.PitchToHear is { } pitch)
+        {
+            host.HearPitch(modelTrack, pitch);
+        }
+
+        return true;
+    }
+
+    /// <summary>After the Editor moved its cursor: scrolls so the cursor shows, and its pitch row too when it moved up or down.</summary>
+    private void RevealCursor(bool includePitch)
+    {
+        if (model is null || screen is null || model.Time.BarCount == 0)
+        {
+            return;
+        }
+
+        long tick = CursorTick();
+        RollFollow.RevealTicks(View, tick, tick);
+        bool hasPitchRow = screen.Cursor.Kind == StaffKind.Standard || screen.Cursor.IsOnDrums;
+        if (includePitch && hasPitchRow)
+        {
+            RollFollow.RevealPitches(View, screen.Cursor.Pitch, screen.Cursor.Pitch);
+        }
+
+        Repaint();
+    }
+}

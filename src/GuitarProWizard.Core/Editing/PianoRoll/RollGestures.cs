@@ -64,6 +64,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private ClickKind clickKind;
 
     private (double X, double Y, double Width, double Height)? box;
+
+    /// <summary>Where a box select began, as a tick and a pitch value (not pixels), so it stays on the music when the roll scrolls during the drag.</summary>
+    private (double Tick, double Pitch) boxAnchor;
     private readonly List<RollNote> erased = [];
     private double eraseFromX;
     private double eraseFromY;
@@ -200,6 +203,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         lastX = x;
         lastY = y;
         pressHit = hit;
+        boxAnchor = TickAndPitchAt(x, y);
         anchorTick = hit.Tick;
         anchorPitch = hit.Pitch;
         pressClickCount = clickCount;
@@ -329,7 +333,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         switch (dragKind)
         {
             case DragKind.Box:
-                box = (Math.Min(pressX, x), Math.Min(pressY, y), Math.Abs(x - pressX), Math.Abs(y - pressY));
+                box = BoxTo(x, y);
                 break;
             case DragKind.Erase:
                 MarkErased(x, y);
@@ -345,6 +349,18 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
                 UpdateResize(x);
                 break;
         }
+    }
+
+    /// <summary>The exact tick and pitch value under a point of the roll (the view's own maths, without rounding).</summary>
+    private (double Tick, double Pitch) TickAndPitchAt(double x, double y) =>
+        (View.ScrollTick + ((x - RollViewport.KeyColumnWidth) / View.PixelsPerTick), View.TopPitch - ((y - RollViewport.RulerHeight) / View.RowHeight));
+
+    /// <summary>The box from its anchor, turned into pixels with the view as it is now, to the pointer.</summary>
+    private (double X, double Y, double Width, double Height) BoxTo(double x, double y)
+    {
+        double anchorX = RollViewport.KeyColumnWidth + ((boxAnchor.Tick - View.ScrollTick) * View.PixelsPerTick);
+        double anchorY = RollViewport.RulerHeight + ((View.TopPitch - boxAnchor.Pitch) * View.RowHeight);
+        return (Math.Min(anchorX, x), Math.Min(anchorY, y), Math.Abs(x - anchorX), Math.Abs(y - anchorY));
     }
 
     private void UpdateNewNote(double x)

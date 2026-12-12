@@ -16,7 +16,7 @@ public class EditorMenuBarTests
     public void Menus_HaveEveryActionOfTheKeyListOnce_AndEachShowsItsKey()
     {
         var actions = AllItems().Where(item => item.Action is not null).Select(item => item.Action!.Value).ToList();
-        var expected = EditorKeys.All.Select(row => row.Action).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();
+        var expected = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor).Select(row => row.Action).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();
 
         Assert.Equal(expected.OrderBy(action => action), actions.OrderBy(action => action));
         Assert.All(AllItems().Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.KeyText));

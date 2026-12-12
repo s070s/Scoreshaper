@@ -1,0 +1,163 @@
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>What the keys of the roll need to know about the edited voice and the grid (the App fills it from its settings).</summary>
+public sealed record RollKeyContext(int TrackIndex, int StaffIndex, int VoiceIndex, bool IsDrumStaff, int GridStepTicks, bool TripletGrid);
+
+/// <summary>The place the notes of a key edit end up: ticks and pitches, ends included. The roll scrolls to it (FR-E08).</summary>
+public sealed record RollArea(long FromTick, long ToTick, int LowPitch, int HighPitch);
+
+/// <summary>
+/// What a key of the roll asks for. <paramref name="Command"/> is the edit (null when nothing is to be done, then <paramref name="Message"/> may say why
+/// in plain words), <paramref name="Area"/> where the notes end up and <paramref name="PitchToHear"/> the pitch to play (FR-C11).
+/// </summary>
+public sealed record RollKeyEdit(RollChangeCommand? Command, string Message, RollArea? Area = null, int? PitchToHear = null)
+{
+    public static RollKeyEdit Nothing { get; } = new(null, "");
+
+    public static RollKeyEdit Refused(string message) => new(null, message);
+}
+
+/// <summary>
+/// The rules of the roll's keyboard edits (FR-E01, E02, E04, E05, E16, BR-GE33, GE34, GE38), without any window: each key press makes one
+/// <see cref="RollChangeCommand"/> (one undo step), so a held key repeats it step by step (BR-GE42). A moved note keeps its string when its new
+/// pitch still fits on it, else the fret choice picks one (the same rule as a drag).
+/// </summary>
+public static class RollKeyEdits
+{
+    public const int OctaveSemitones = 12;
+
+    private const string DrumsCannotMove = "Drum notes cannot be moved in the piano roll yet.";
+    private const string DrumsCannotBeAdded = "Drum notes cannot be added in the piano roll yet.";
+    private const string AtTheStart = "The notes are already at the start of the song.";
+    private const string AtTheEnd = "The notes are already at the end of the song.";
+    private const string AtTheTop = "The notes are already at the highest pitch.";
+    private const string AtTheBottom = "The notes are already at the lowest pitch.";
+    private const string NoteIsThere = "There is already a note here.";
+    private const string OutOfRange = "That pitch is outside the range of MIDI notes.";
+    private const int DefaultStepTicks = 240;
+
+    /// <summary>Every note of the edited voice, in time order: what Ctrl+A selects (BR-GE38).</summary>
+    public static IReadOnlyList<SelectedItem> SelectAll(RollModel model) => EditedNotes(model).Select(note => note.Item).ToList();
+
+    /// <summary>The notes of the edited voice (faint notes of other voices left out), by start and then pitch.</summary>
+    public static IReadOnlyList<RollNote> EditedNotes(RollModel model) =>
+        Enumerable.Range(0, model.Time.BarCount)
+            .SelectMany(model.NotesInBar)
+            .Where(note => !note.IsFaint)
+            .OrderBy(note => note.Start)
+            .ThenBy(note => note.Pitch)
+            .ToList();
+
+    /// <summary>Left or Right (direction -1 or 1): one grid step; with <paramref name="byBeat"/> one beat of the bar of the first selected note (FR-E04, FR-E05).</summary>
+    public static RollKeyEdit MoveInTime(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int direction, bool byBeat)
+    {
+        var notes = SelectedNotes(model, selection);
+        if (notes.Count == 0)
+        {
+            return RollKeyEdit.Nothing;
+        }
+
+        int gridTicks = context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
+        int stepTicks = byBeat ? model.Time.BeatTicks(model.Time.BarAt(notes[0].Start)) : gridTicks;
+        return Move(model, notes, context, direction * (long)stepTicks, 0);
+    }
+
+    /// <summary>Up or Down by <paramref name="semitones"/> (1, -1, or 12 and -12 for an octave): FR-E01, FR-E02.</summary>
+    public static RollKeyEdit MoveInPitch(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int semitones)
+    {
+        var notes = SelectedNotes(model, selection);
+        return notes.Count == 0 ? RollKeyEdit.Nothing : Move(model, notes, context, 0, semitones);
+    }
+
+    /// <summary>Delete takes the selected notes out (FR-E16); with nothing selected it does nothing (BR-GE18).</summary>
+    public static RollKeyEdit Delete(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context)
+    {
+        var notes = SelectedNotes(model, selection);
+        if (notes.Count == 0)
+        {
+            return RollKeyEdit.Nothing;
+        }
+
+        var command = NewCommand(context, notes.Select(note => note.Item).ToList(), [], "Delete notes");
+        return new RollKeyEdit(command, "");
+    }
+
+    /// <summary>Insert adds a note of <paramref name="ticks"/> at the cursor's tick and pitch row (BR-GE33, BR-GE34).</summary>
+    public static RollKeyEdit Insert(RollModel model, RollKeyContext context, long tick, int pitch, int ticks)
+    {
+        if (context.IsDrumStaff)
+        {
+            return RollKeyEdit.Refused(DrumsCannotBeAdded);
+        }
+
+        if (pitch < 0 || pitch > RollViewport.MaxPitch)
+        {
+            return RollKeyEdit.Refused(OutOfRange);
+        }
+
+        if (EditedNotes(model).Any(note => note.Start == tick && note.Pitch == pitch))
+        {
+            return RollKeyEdit.Refused(NoteIsThere);
+        }
+
+        var added = new RollNoteChange(tick, ticks, ticks, pitch);
+        var command = NewCommand(context, [], [added], "Add note");
+        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
+    }
+
+    private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>
+        selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
+
+    /// <summary>All the notes move by the same ticks and semitones, cut back so none leaves the song or the pitch range.</summary>
+    private static RollKeyEdit Move(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
+    {
+        if (context.IsDrumStaff)
+        {
+            return RollKeyEdit.Refused(DrumsCannotMove);
+        }
+
+        long movedTicks = ClampTicks(model, notes, ticks);
+        int movedSemitones = Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
+        if (movedTicks == 0 && movedSemitones == 0)
+        {
+            return RollKeyEdit.Refused(WhyNotMoved(ticks, semitones));
+        }
+
+        var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones)).ToList();
+        var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
+        long firstTick = additions.Min(note => note.Start);
+        long lastTick = additions.Max(note => note.Start + note.SoundTicks);
+        var area = new RollArea(firstTick, lastTick, additions.Min(note => note.Pitch), additions.Max(note => note.Pitch));
+        return new RollKeyEdit(command, "", area, additions[0].Pitch);
+    }
+
+    private static long ClampTicks(RollModel model, List<RollNote> notes, long ticks)
+    {
+        if (ticks < 0)
+        {
+            return Math.Max(ticks, -notes.Min(note => note.Start));
+        }
+
+        long room = model.Time.SongEnd - notes.Max(note => note.Start + note.SoundTicks);
+        return Math.Clamp(ticks, 0, Math.Max(0, room));
+    }
+
+    private static string WhyNotMoved(long ticks, int semitones)
+    {
+        if (ticks != 0)
+        {
+            return ticks < 0 ? AtTheStart : AtTheEnd;
+        }
+
+        return semitones > 0 ? AtTheTop : AtTheBottom;
+    }
+
+    private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones)
+    {
+        int pitch = note.Pitch + semitones;
+        return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, RollGestures.StringFor(note, pitch));
+    }
+
+    private static RollChangeCommand NewCommand(RollKeyContext context, IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>
+        new(context.TrackIndex, context.StaffIndex, context.VoiceIndex, removals, additions, description, context.GridStepTicks, context.TripletGrid);
+}

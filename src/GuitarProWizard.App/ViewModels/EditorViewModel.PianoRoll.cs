@@ -78,6 +78,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         Finished(result);
     }
 
+    public void ShowMessage(string message) => Message = message;
+
     public void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode)
     {
         if (screen is null)

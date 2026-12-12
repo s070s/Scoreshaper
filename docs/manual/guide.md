@@ -1063,6 +1063,24 @@ program uses.
 | `Ctrl+7` | Copy the selection into a new track |
 | `Ctrl+8` | Save the selection as a new song |
 
+**Piano roll**
+
+| Key | What it does |
+|---|---|
+| `V` | Pencil tool |
+| `E` | Select tool |
+| `X` | Erase tool while the key is held; the tool you had comes back when you let go |
+| `Z` | Zoom to fit: show all the notes of the track |
+| `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
+| `Down` | Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down |
+| `Left` | Selected notes one grid step earlier; with none selected, the cursor one beat back |
+| `Right` | Selected notes one grid step later; with none selected, the cursor one beat on |
+| `Shift+Left` | Selected notes one beat earlier; with none selected, scroll one bar back |
+| `Shift+Right` | Selected notes one beat later; with none selected, scroll one bar on |
+| `Delete` | Delete the selected notes |
+| `Escape` | Cancel the drag, else clear the selection |
+| `Insert` | Add a note of the current length at the cursor |
+
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.

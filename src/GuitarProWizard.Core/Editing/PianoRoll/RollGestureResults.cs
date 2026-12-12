@@ -142,7 +142,8 @@ public sealed partial class RollGestures
         return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch));
     }
 
-    private static int? StringFor(RollNote note, int newPitch)
+    /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it (0 to 24), else null and the fret choice picks one.</summary>
+    internal static int? StringFor(RollNote note, int newPitch)
     {
         if (note.StringNumber is null || note.Fret is null)
         {

@@ -28,11 +28,65 @@ public class EditorKeysTests
     private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
 
     [Fact]
-    public void KeyList_UsesNoKeyTwice()
+    public void KeyList_UsesNoKeyTwice_InEachScope()
     {
-        var used = EditorKeys.All.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+        foreach (var scope in Enum.GetValues<EditorKeyScope>())
+        {
+            var used = EditorKeys.All.Where(row => row.Scope == scope)
+                .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
 
-        Assert.Equal(used.Count, used.Distinct().Count());
+            Assert.Equal(used.Count, used.Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void RollKeys_TakeNoCtrlKeyAndNoFKeyThatTheEditorUses()
+    {
+        var editorKeys = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor)
+            .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+
+        foreach (var row in EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Roll))
+        {
+            bool isFunctionKey = row.Keys.Length > 1 && row.Keys[0] == 'F' && char.IsDigit(row.Keys[1]);
+            if (!row.Ctrl && !isFunctionKey)
+            {
+                continue;
+            }
+
+            Assert.DoesNotContain(EditorKeys.KeysOf(row), key => editorKeys.Contains((key, row.Ctrl, row.Shift)));
+        }
+    }
+
+    [Fact]
+    public void RollKeys_LeaveTheCtrlKeysToTheEditor()
+    {
+        Assert.All(EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Roll), row => Assert.False(row.Ctrl, $"{row.Action} uses Ctrl."));
+    }
+
+    [Fact]
+    public void RollKeys_AreFoundInTheirOwnScopeOnly_AndWinInTheRoll()
+    {
+        Assert.Equal(EditorAction.RollPencil, EditorKeys.Find("V", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollSelect, EditorKeys.Find("E", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollErase, EditorKeys.Find("X", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollZoomFit, EditorKeys.Find("Z", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollBeatLeft, EditorKeys.Find("Left", false, true, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollLeft, EditorKeys.Find("Left", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollDelete, EditorKeys.Find("Delete", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.Delete, EditorKeys.Find("Delete", false, false)?.Action);
+        Assert.Equal(EditorAction.PreviousBeat, EditorKeys.Find("Left", false, false)?.Action);
+        Assert.Null(EditorKeys.Find("V", false, false));
+        Assert.Null(EditorKeys.Find("Left", true, false, EditorKeyScope.Roll));
+    }
+
+    [Fact]
+    public void RollKeys_ShowUnderAPianoRollHeading_InTheHelpText()
+    {
+        string help = EditorKeys.HelpText();
+
+        Assert.Contains("\n\nPiano roll\nV  Pencil tool", help);
+        Assert.Contains("X  Erase tool while the key is held", help);
+        Assert.Equal("Z", EditorKeys.ShortcutOf(EditorAction.RollZoomFit));
     }
 
     [Fact]
@@ -41,7 +95,7 @@ public class EditorKeysTests
         Assert.All(Enum.GetValues<EditorAction>(), action => Assert.Contains(EditorKeys.All, row => row.Action == action));
         foreach (var row in EditorKeys.All)
         {
-            Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift)));
+            Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift, row.Scope)));
         }
     }
 
@@ -450,7 +504,7 @@ public class EditorKeysTests
 
         Assert.Equal(EditorKeys.With(new ToolRegistry()).Count + 2, rows.Count);
         Assert.Contains(rows, row => row.Action == ToolTestSamples.Insert.Action && row.Group == EditorTools.KeyGroup && row.Keys == "F5");
-        var used = rows.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+        var used = rows.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift, row.Scope))).ToList();
         Assert.Equal(used.Count, used.Distinct().Count());
     }
 

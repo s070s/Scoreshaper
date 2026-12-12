@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.App;
@@ -19,13 +20,20 @@ public partial class PianoRollView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        KeyUp += OnRollKeyUp;
     }
+
+    /// <summary>The Editor's keys that also work while the roll has the keyboard: undo and redo (FR-E17), and the length keys, which change the selected notes (BR-GE36).</summary>
+    private static readonly HashSet<EditorAction> EditorKeysInRoll =
+        [EditorAction.Undo, EditorAction.Redo, EditorAction.ShorterNote, EditorAction.LongerNote];
 
     private PianoRollViewModel? Model => DataContext as PianoRollViewModel;
 
     /// <summary>
     /// The roll's own keys while it has the keyboard. During a drag: Esc and Ctrl+Z cancel it (BR-GE43, GE44) and Space plays while the drag goes on
-    /// (BR-GE20). Else Ctrl+Plus and Ctrl+Minus zoom the roll in time (BR-GA42). False when the key is not one of the roll's.
+    /// (BR-GE20). Else the rows of EditorKeys with the Roll scope win over the Editor's keys (BR-GE1, GE4), Ctrl+Plus and Ctrl+Minus zoom the roll in
+    /// time (BR-GA42), Ctrl+Up, Ctrl+Down and Ctrl+A act on the roll's notes, and undo, redo and the length keys are the Editor's. False when the key is
+    /// not one of these, so the Editor's other keys go on as before.
     /// </summary>
     public bool HandleKey(KeyEventArgs eventArgs)
     {
@@ -39,20 +47,66 @@ public partial class PianoRollView : UserControl
             return HandleKeyDuringDrag(eventArgs, model);
         }
 
+        return HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
+    }
+
+    /// <summary>A row of the roll's scope: a plain key, or Shift with an arrow. A key held down repeats it (one undo step each, BR-GE42), except the tools.</summary>
+    private static bool HandleRollScopeKey(KeyEventArgs eventArgs, PianoRollViewModel model)
+    {
+        var modifiers = Keyboard.Modifiers;
+        if (modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
+        {
+            return false;
+        }
+
+        var row = EditorKeys.Find(eventArgs.Key.ToString(), ctrl: false, shift: modifiers == ModifierKeys.Shift, EditorKeyScope.Roll);
+        return row is not null && row.Shift == (modifiers == ModifierKeys.Shift) && model.RunRollKey(row);
+    }
+
+    private static bool HandleControlKey(KeyEventArgs eventArgs, PianoRollViewModel model)
+    {
         if (Keyboard.Modifiers != ModifierKeys.Control)
         {
             return false;
         }
 
-        bool zoomsIn = eventArgs.Key is Key.OemPlus or Key.Add;
-        bool zoomsOut = eventArgs.Key is Key.OemMinus or Key.Subtract;
-        if (!zoomsIn && !zoomsOut)
+        switch (eventArgs.Key)
         {
-            return false;
+            case Key.OemPlus or Key.Add:
+                model.ZoomTime(true);
+                return true;
+            case Key.OemMinus or Key.Subtract:
+                model.ZoomTime(false);
+                return true;
+            case Key.Up:
+                return model.MoveByOctave(1);
+            case Key.Down:
+                return model.MoveByOctave(-1);
+            case Key.A:
+                return model.SelectAllNotes();
+            default:
+                return false;
         }
+    }
 
-        model.ZoomTime(zoomsIn);
-        return true;
+    private static bool HandleEditorKey(KeyEventArgs eventArgs, PianoRollViewModel model)
+    {
+        var modifiers = Keyboard.Modifiers;
+        bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
+        bool shift = modifiers.HasFlag(ModifierKeys.Shift);
+        string keyName = eventArgs.Key.ToString();
+        var row = EditorKeys.Find(keyName, ctrl, shift);
+        return row is not null && EditorKeysInRoll.Contains(row.Action) && model.PressEditorKey(keyName, ctrl, shift);
+    }
+
+    /// <summary>The key of a held tool went up (X: Erase is over and the tool before it is back).</summary>
+    private void OnRollKeyUp(object sender, KeyEventArgs eventArgs)
+    {
+        var heldRow = EditorKeys.Find(eventArgs.Key.ToString(), ctrl: false, shift: false, EditorKeyScope.Roll);
+        if (heldRow?.Action == EditorAction.RollErase)
+        {
+            Model?.ReleaseHeldTool();
+        }
     }
 
     private bool HandleKeyDuringDrag(KeyEventArgs eventArgs, PianoRollViewModel model)
@@ -218,6 +272,11 @@ public partial class PianoRollView : UserControl
     /// <summary>The keyboard left the roll during a drag (Alt+Tab): the drag is cancelled (BR-GL49).</summary>
     private void OnKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
+        if (!IsKeyboardFocusWithin)
+        {
+            Model?.ReleaseHeldTool();
+        }
+
         if (!IsKeyboardFocusWithin && Model is { IsGestureActive: true } model)
         {
             model.CancelGesture();

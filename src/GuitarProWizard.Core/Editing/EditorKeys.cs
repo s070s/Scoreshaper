@@ -153,10 +153,30 @@ public enum EditorAction
     FasterPlay,
     SwitchPianoRoll,
     SplitPianoRoll,
+    RollPencil,
+    RollSelect,
+    RollErase,
+    RollZoomFit,
+    RollUp,
+    RollDown,
+    RollLeft,
+    RollRight,
+    RollBeatLeft,
+    RollBeatRight,
+    RollDelete,
+    RollCancel,
+    RollInsertNote,
 }
 
-/// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
-public sealed record EditorKey(string Keys, bool Ctrl, bool Shift, EditorAction Action, string Group, string Words);
+/// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
+public enum EditorKeyScope
+{
+    Editor,
+    Roll,
+}
+
+/// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words. <paramref name="Scope"/> says where it works; a row without one is the Editor's.</summary>
+public sealed record EditorKey(string Keys, bool Ctrl, bool Shift, EditorAction Action, string Group, string Words, EditorKeyScope Scope = EditorKeyScope.Editor);
 
 /// <summary>
 /// ScoreShaper's own key list for the Editor (UX-PROPOSAL 3.5): the one place that says which key does what. The window
@@ -174,6 +194,9 @@ public static class EditorKeys
     private const string BarGroup = "Bar";
     private const string ViewGroup = "View";
     private const string CheckGroup = "Check";
+
+    /// <summary>The heading of the piano roll's keys in the shortcuts window and the guide (BR-GI32).</summary>
+    public const string RollGroup = "Piano roll";
 
     /// <summary>The key of a row for an action that has no key (it is run from its menu line or button): not the name of any key, so no key press finds it.</summary>
     private const string NoKey = "NoKey";
@@ -290,6 +313,19 @@ public static class EditorKeys
         new("F3", false, false, EditorAction.SwitchPianoRoll, ViewGroup, "Piano roll: switch the music area between the score and the piano roll"),
         new(NoKey, false, false, EditorAction.SplitPianoRoll, ViewGroup, "Piano roll under the score (split view)"),
         new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
+        new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
+        new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
+        new("X", false, false, EditorAction.RollErase, RollGroup, "Erase tool while the key is held; the tool you had comes back when you let go", EditorKeyScope.Roll),
+        new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: show all the notes of the track", EditorKeyScope.Roll),
+        new("Up", false, false, EditorAction.RollUp, RollGroup, "Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up", EditorKeyScope.Roll),
+        new("Down", false, false, EditorAction.RollDown, RollGroup, "Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down", EditorKeyScope.Roll),
+        new("Left", false, false, EditorAction.RollLeft, RollGroup, "Selected notes one grid step earlier; with none selected, the cursor one beat back", EditorKeyScope.Roll),
+        new("Right", false, false, EditorAction.RollRight, RollGroup, "Selected notes one grid step later; with none selected, the cursor one beat on", EditorKeyScope.Roll),
+        new("Left", false, true, EditorAction.RollBeatLeft, RollGroup, "Selected notes one beat earlier; with none selected, scroll one bar back", EditorKeyScope.Roll),
+        new("Right", false, true, EditorAction.RollBeatRight, RollGroup, "Selected notes one beat later; with none selected, scroll one bar on", EditorKeyScope.Roll),
+        new("Delete", false, false, EditorAction.RollDelete, RollGroup, "Delete the selected notes", EditorKeyScope.Roll),
+        new("Escape", false, false, EditorAction.RollCancel, RollGroup, "Cancel the drag, else clear the selection", EditorKeyScope.Roll),
+        new("Insert", false, false, EditorAction.RollInsertNote, RollGroup, "Add a note of the current length at the cursor", EditorKeyScope.Roll),
     ];
 
     /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>
@@ -311,12 +347,13 @@ public static class EditorKeys
         _ => keyName,
     };
 
-    /// <summary>The row for a pressed key, or null when the key does nothing here. Ctrl must match; Shift must match for named keys (arrows, Home) and is free for characters (a plus is Shift and the equals key).</summary>
-    public static EditorKey? Find(string keyName, bool ctrl, bool shift)
+    /// <summary>The row of the scope for a pressed key, or null when the key does nothing here. Ctrl must match; Shift must match for named keys (arrows, Home) and is free for characters (a plus is Shift and the equals key).</summary>
+    public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor)
     {
         string key = Normalize(keyName);
-        var exact = All.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && row.Shift == shift);
-        return exact ?? (key.Length == 1 ? All.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
+        var rows = All.Where(row => row.Scope == scope).ToList();
+        var exact = rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && row.Shift == shift);
+        return exact ?? (key.Length == 1 ? rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
 
     /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor.</summary>

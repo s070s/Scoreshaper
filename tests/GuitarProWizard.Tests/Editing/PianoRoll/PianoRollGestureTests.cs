@@ -294,6 +294,27 @@ public class PianoRollGestureTests
     }
 
     [Fact]
+    public void Select_BoxStaysOnTheMusic_WhenTheRollScrollsDuringTheDrag()
+    {
+        var rig = new Rig(TwoSamePitch, RollTool.Select);
+        double startX = rig.X(200);
+        double startY = rig.Y(52);
+        const double ScrolledPixels = 192;
+        const double ScrolledRows = 28;
+
+        rig.Gestures.Press(startX, startY, RollButton.Left, RollModifiers.None, 1);
+        rig.View.ScrollBy(ScrolledPixels, ScrolledRows);
+        rig.Gestures.Move(startX + 300, startY + 100, RollModifiers.None);
+        var box = rig.Gestures.Feedback.Box;
+
+        Assert.NotNull(box);
+        Assert.Equal(startX - ScrolledPixels, box.Value.X, 3);
+        Assert.Equal(startY - ScrolledRows, box.Value.Y, 3);
+        Assert.Equal(300 + ScrolledPixels, box.Value.Width, 3);
+        Assert.Equal(100 + ScrolledRows, box.Value.Height, 3);
+    }
+
+    [Fact]
     public void Select_ShiftClickOnANote_AddsItOrTakesItOut()
     {
         var rig = new Rig(OneNote, RollTool.Select);
