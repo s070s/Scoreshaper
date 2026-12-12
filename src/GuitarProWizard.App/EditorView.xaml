@@ -404,7 +404,11 @@
           <local:PianoRollView x:Name="RollView" Grid.Row="2" DataContext="{Binding PianoRoll}" Visibility="Collapsed" />
           <TextBlock Grid.RowSpan="3" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
-          <TextBlock Grid.RowSpan="3" Text="{Binding Message}" Style="{StaticResource ErrorText}" local:LiveText.Announces="True" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
+          <!-- On its own background: in the piano roll alone it sits over the roll's tool bar, which would show through plain text. -->
+          <Border Grid.RowSpan="3" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}" CornerRadius="4" Padding="8,4" HorizontalAlignment="Center" VerticalAlignment="Top"
+                  Margin="0,8,0,0" Visibility="{Binding Visibility, ElementName=EditorMessage}">
+            <TextBlock x:Name="EditorMessage" Text="{Binding Message}" Style="{StaticResource ErrorText}" Margin="0" local:LiveText.Announces="True" />
+          </Border>
         </Grid>
       </Grid>
 
