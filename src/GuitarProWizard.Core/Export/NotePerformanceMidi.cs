@@ -12,7 +12,8 @@ namespace GuitarProWizard.Core.Export;
 /// bar it is played, so a repeat gives every pass the values) and its events are changed:
 /// velocity = the note-on and note-off velocity; offset = the whole note moves by it; length = the note-off comes this long
 /// after the note-on; wheel = pitch-bend events over the note (centre again just before its end); keyswitch = a short
-/// note-on/off of that key just before the note, on the note's channel.
+/// note-on/off of that key just before the note, on the note's channel. All notes of a track share one channel and so one wheel: when a newer bent note
+/// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13).
 /// A song without values is not touched at all (same bytes as before).
 /// </summary>
 internal static class NotePerformanceMidi
@@ -27,6 +28,9 @@ internal static class NotePerformanceMidi
     private const int NoteOnRank = 2;
 
     private sealed record Match(NoteOnEvent On, NoteOffEvent? Off, NotePerformance Values, int LeadTicks);
+
+    /// <summary>The wheel events of one bent note: the channel they are on, where the note starts, and the events in time order.</summary>
+    private sealed record WheelRun(double Channel, double Start, List<PitchBendEvent> Events);
 
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
@@ -153,10 +157,13 @@ internal static class NotePerformanceMidi
     private static void ChangeTrack(MidiTrack track, List<Match> matches)
     {
         var added = new List<MidiEvent>();
+        var wheelRuns = new List<WheelRun>();
         foreach (var match in matches)
         {
-            Change(match, added);
+            Change(match, added, wheelRuns);
         }
+
+        added.AddRange(NewestWheelOnly(wheelRuns));
 
         var all = track.Events.Concat(added).ToList();
         var sorted = all.OrderBy(midiEvent => midiEvent.Tick).ThenBy(Rank).ToList();
@@ -174,7 +181,24 @@ internal static class NotePerformanceMidi
         _ => OtherRank,
     };
 
-    private static void Change(Match match, List<MidiEvent> added)
+    /// <summary>The wheel events that stay: those of a note that start before the next bent note of its channel starts (the newest bent note takes the wheel).</summary>
+    private static IEnumerable<PitchBendEvent> NewestWheelOnly(List<WheelRun> wheelRuns)
+    {
+        foreach (var channelRuns in wheelRuns.GroupBy(run => run.Channel))
+        {
+            var inOrder = channelRuns.OrderBy(run => run.Start).ToList();
+            for (int index = 0; index < inOrder.Count; index++)
+            {
+                double cutoff = index + 1 < inOrder.Count ? inOrder[index + 1].Start : double.MaxValue;
+                foreach (var midiEvent in inOrder[index].Events.Where(midiEvent => midiEvent.Tick < cutoff))
+                {
+                    yield return midiEvent;
+                }
+            }
+        }
+    }
+
+    private static void Change(Match match, List<MidiEvent> added, List<WheelRun> wheelRuns)
     {
         var (on, off, values, leadTicks) = match;
         double oldStart = on.Tick;
@@ -197,7 +221,7 @@ internal static class NotePerformanceMidi
         }
 
         double end = start + length;
-        AddWheel(match, start, end, added);
+        AddWheel(match, start, end, wheelRuns);
         if (values.Keyswitch is { } keyswitch)
         {
             double keyswitchOff = Math.Max(start - 1, 0);
@@ -207,7 +231,7 @@ internal static class NotePerformanceMidi
         }
     }
 
-    private static void AddWheel(Match match, double start, double end, List<MidiEvent> added)
+    private static void AddWheel(Match match, double start, double end, List<WheelRun> wheelRuns)
     {
         var points = match.Values.Wheel;
         if (points.Count == 0)
@@ -215,13 +239,11 @@ internal static class NotePerformanceMidi
             return;
         }
 
-        foreach (var point in points)
-        {
-            added.Add(new PitchBendEvent(match.On.Track, start + point.Tick, match.On.Channel, point.Value + WheelCentre));
-        }
+        var events = points.Select(point => new PitchBendEvent(match.On.Track, start + point.Tick, match.On.Channel, point.Value + WheelCentre)).ToList();
 
         // The wheel belongs to the channel, so it goes back to the centre before the next note on that channel.
         double reset = Math.Max(end - 1, start + points[^1].Tick);
-        added.Add(new PitchBendEvent(match.On.Track, reset, match.On.Channel, WheelCentre));
+        events.Add(new PitchBendEvent(match.On.Track, reset, match.On.Channel, WheelCentre));
+        wheelRuns.Add(new WheelRun(match.On.Channel, start, events));
     }
 }
