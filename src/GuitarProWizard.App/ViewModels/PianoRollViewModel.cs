@@ -242,9 +242,24 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         View.Scale = scale;
         View.Width = width;
-        View.Height = height;
+        KeepingMiddleRow(() => View.Height = height);
         needsPaint = true;
         Update();
+    }
+
+    /// <summary>
+    /// Runs a change of the grid's height and keeps the row in its middle where it was, so the notes the roll centred on stay in view when the window
+    /// or the lane grows or shrinks (the top row alone would push them out at the bottom).
+    /// </summary>
+    private void KeepingMiddleRow(Action changeHeight)
+    {
+        double oldGridHeight = View.GridHeight;
+        double middle = View.TopPitch - (oldGridHeight / 2 / View.RowHeight);
+        changeHeight();
+        if (oldGridHeight > 0 && View.GridHeight != oldGridHeight)
+        {
+            View.TopPitch = middle + (View.GridHeight / 2 / View.RowHeight);
+        }
     }
 
     /// <summary>Brings the roll in step with the Editor: the track, the notes, the selection and the cursor line. Cheap when nothing changed.</summary>

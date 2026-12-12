@@ -49,7 +49,7 @@ public sealed partial class PianoRollViewModel
         double height = !IsLaneShown || room < RollLane.MinHeight ? 0 : Math.Min(wanted, room);
         if (View.LaneHeight != height)
         {
-            View.LaneHeight = height;
+            KeepingMiddleRow(() => View.LaneHeight = height);
         }
     }
 
