@@ -13,10 +13,7 @@ public sealed partial class RollGestures
             return Math.Max(0, tick);
         }
 
-        long barStart = Model.Time.BarStart(Model.Time.BarAt(tick));
-        double steps = (tick - barStart) / (double)GridStepTicks;
-        double wholeSteps = roundToNearest ? Math.Round(steps, MidpointRounding.AwayFromZero) : Math.Floor(steps);
-        return Math.Max(0, barStart + ((long)wholeSteps * GridStepTicks));
+        return roundToNearest ? RollGrid.Snap(Model.Time, tick, GridStepTicks) : RollGrid.SnapDown(Model.Time, tick, GridStepTicks);
     }
 
     private RollAction? DragResult() => dragKind switch
@@ -101,7 +98,7 @@ public sealed partial class RollGestures
     // ----- Edits -----
 
     private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>
-        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description));
+        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid));
 
     private RollEdit? AddNoteResult(long start, int ticks)
     {

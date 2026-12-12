@@ -94,6 +94,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     /// <summary>The grid step in ticks, counted from the start of each bar.</summary>
     public int GridStepTicks { get; set; } = 960;
 
+    /// <summary>True when the grid step is a triplet step: the edits then write a beat filled on that grid as a tuplet (BR-GB5).</summary>
+    public bool TripletGrid { get; set; }
+
     /// <summary>The length of a note the Pencil adds by a click: the Editor's current note length.</summary>
     public int PencilTicks { get; set; } = 960;
 
@@ -382,7 +385,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             return rawTicks;
         }
 
-        return (long)Math.Round(rawTicks / (double)GridStepTicks, MidpointRounding.AwayFromZero) * GridStepTicks;
+        return RollGrid.SnapDelta(rawTicks, GridStepTicks);
     }
 
     private void UpdateResize(double x)

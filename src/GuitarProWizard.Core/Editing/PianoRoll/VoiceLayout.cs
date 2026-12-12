@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// so a strummed chord keeps its timing offsets; a note ends where the next beat starts, so there is never a second voice; each beat
 /// starts on the nearest 64th, keeping the exact start as a timing offset; its length runs to the next beat or its longest note, is cut at bar
 /// lines into tied notes and into plain or dotted values (<see cref="LayoutPieces"/>), and the gaps become rests grouped by the bar's meter
-/// (<see cref="RestGrouping"/>). Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
+/// (<see cref="RestGrouping"/>). On a triplet grid, a stretch of three grid steps filled exactly is written as a 3:2 tuplet instead. Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
 /// writing without a change changes nothing. No undo here: the command that uses this takes the <see cref="BeatSnapshot"/>.
 /// </summary>
 public sealed class VoiceLayout
@@ -45,6 +45,12 @@ public sealed class VoiceLayout
     /// <summary>Write every bar of the range again even when its notes did not change (for a caller that wants the beats made fresh).</summary>
     public bool RewriteEveryBar { get; set; }
 
+    /// <summary>The grid step in ticks the notes were placed on (0 = none or free).</summary>
+    public int GridStepTicks { get; set; }
+
+    /// <summary>True when the grid step is a triplet step: a stretch of three steps that the notes and rests fill exactly is written as a 3:2 tuplet (BR-GB5).</summary>
+    public bool TripletGrid { get; set; }
+
     /// <summary>Reads the notes of the voice in the bars (0-based, ends included), widened to whole tie chains.</summary>
     public static VoiceLayout Read(Score score, int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
     {
@@ -78,7 +84,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars);
+        var planner = new LayoutPlanner(staff, bars) { TripletStepTicks = TripletGrid ? GridStepTicks : 0 };
         string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), notesAsRead);
         if (problem.Length > 0)
         {

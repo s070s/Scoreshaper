@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -20,6 +21,9 @@ internal sealed class LayoutBeat(long start)
 
     public int Span { get; set; }
 
+    /// <summary>The ticks of one tuplet step when the beat is written in a 3:2 tuplet (its <see cref="Span"/> is whole steps); 0 = a plain beat.</summary>
+    public int TupletUnit { get; set; }
+
     public long End => Start + Span;
 
     /// <summary>The notes that start in this beat, in time then pitch order, before their places are chosen.</summary>
@@ -37,12 +41,27 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     private const int GridTicks = 60; // a 64th note
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
+    private const int TupletNotes = 3; // a triplet is 3 notes in the time of 2
+    private const int TupletInTimeOf = 2;
 
     /// <summary>The notes that start together: the first note's start, the 64th they are written on, and the notes.</summary>
     private sealed record StartGroup(long FirstKey, long Slot, List<PlacedNote> Notes);
 
+    /// <summary>A stretch written as a 3:2 tuplet: three steps of <paramref name="Unit"/> ticks from <paramref name="Start"/>.</summary>
+    private sealed record TupletCell(long Start, int Unit)
+    {
+        public long End => Start + (TupletNotes * Unit);
+    }
+
     private HashSet<PlacedNote> unchangedNotes = [];
     private List<StartGroup> cutGroups = [];
+    private List<TupletCell> tupletCells = [];
+
+    /// <summary>
+    /// The triplet grid step in ticks when the notes were placed on a triplet grid (BR-GB5), else 0. A stretch of three such steps that the notes
+    /// and rests fill exactly is written as a 3:2 tuplet; a step that has no written value as a tuplet note makes no tuplet.
+    /// </summary>
+    public int TripletStepTicks { get; init; }
 
     public List<PlacedNote> CutNotes { get; private set; } = [];
 
@@ -72,9 +91,21 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return problem;
         }
 
+        tupletCells = FindTupletCells(all);
         CutNotes = CutOverlaps(all);
         problem = BuildBeats();
-        return problem.Length > 0 ? problem : ResolveNotes(firstBeat);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        problem = ResolveNotes(firstBeat);
+        if (problem.Length == 0)
+        {
+            AddTupletRests();
+        }
+
+        return problem;
     }
 
     /// <summary>The bars whose notes differ between the notes as read and the notes now (or every bar when asked), in bar order.</summary>
@@ -150,14 +181,14 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         foreach (var note in notes.OrderBy(StartKeyOf).ThenBy(note => note.Pitch))
         {
             long key = StartKeyOf(note);
-            bool joinsLast = groups.Count > 0 && (key - groups[^1].FirstKey <= SameStartTicks || OnGrid(key) == groups[^1].Slot);
+            bool joinsLast = groups.Count > 0 && (key - groups[^1].FirstKey <= SameStartTicks || SlotOf(key) == groups[^1].Slot);
             if (joinsLast)
             {
                 groups[^1].Notes.Add(note);
                 continue;
             }
 
-            groups.Add(new StartGroup(key, OnGrid(key), [note]));
+            groups.Add(new StartGroup(key, SlotOf(key), [note]));
         }
 
         return groups;
@@ -173,6 +204,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     /// <summary>The nearest 64th from the start of the range.</summary>
     private long OnGrid(long tick) => RangeStart + (long)Math.Floor((tick - RangeStart) / (double)GridTicks + 0.5) * GridTicks;
+
+    /// <summary>Where a beat starting at this start key is written: exactly, inside a tuplet stretch, else on the nearest 64th.</summary>
+    private long SlotOf(long key) => TupletCellAt(key) is null ? OnGrid(key) : key;
+
+    private TupletCell? TupletCellAt(long tick) => tupletCells.FirstOrDefault(cell => tick >= cell.Start && tick < cell.End);
 
     private string BuildBeats()
     {
@@ -199,6 +235,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         {
             var beat = Beats[index];
             long nextStart = index + 1 < Beats.Count ? Beats[index + 1].Start : long.MaxValue;
+            if (TupletCellAt(beat.Start) is { } cell)
+            {
+                SetTupletSpan(beat, nextStart, cell);
+                continue;
+            }
+
             long longestEnd = beat.Placed.Max(note => OnGrid(StartKeyOf(note) + note.WrittenTicks));
             beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, longestEnd) - beat.Start);
             if (beat.End > RangeEnd)
@@ -208,6 +250,105 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return "";
+    }
+
+    // ----- Tuplets (BR-GB5) -----
+
+    /// <summary>True when the triplet step can be written: its tuplet note (a step and a half) and twice that are written values.</summary>
+    private bool TripletStepIsWritable() =>
+        TripletStepTicks > 0 && TripletStepTicks * TupletNotes % TupletInTimeOf == 0
+        && MeterGrid.LengthOf(TripletStepTicks * TupletNotes / TupletInTimeOf) is not null
+        && MeterGrid.LengthOf(TripletStepTicks * TupletNotes) is not null;
+
+    /// <summary>The stretches of three triplet steps (counted from their bar's start, inside the bar) that the notes fill exactly on the triplet grid.</summary>
+    private List<TupletCell> FindTupletCells(List<PlacedNote> notes)
+    {
+        var cells = new List<TupletCell>();
+        if (!TripletStepIsWritable())
+        {
+            return cells;
+        }
+
+        int cellLength = TripletStepTicks * TupletNotes;
+        var keyed = notes.Select(note => (Note: note, Key: StartKeyOf(note))).ToList();
+        foreach (var bar in bars)
+        {
+            for (long start = bar.Start; start + cellLength <= bar.End; start += cellLength)
+            {
+                var cell = new TupletCell(start, TripletStepTicks);
+                if (NotesFillExactly(cell, keyed))
+                {
+                    cells.Add(cell);
+                }
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// A stretch is a tuplet when a note starts on its second or third step, every note starting in it starts exactly on a step, no note from before
+    /// runs into it unless a note starts at its first step (that note cuts it), and the last note of the stretch does not run past its end.
+    /// </summary>
+    private static bool NotesFillExactly(TupletCell cell, List<(PlacedNote Note, long Key)> keyed)
+    {
+        var inside = keyed.Where(entry => entry.Key >= cell.Start && entry.Key < cell.End).ToList();
+        bool onSteps = inside.All(entry => (entry.Key - cell.Start) % cell.Unit == 0);
+        bool usesLaterStep = inside.Any(entry => entry.Key != cell.Start);
+        if (!onSteps || !usesLaterStep)
+        {
+            return false;
+        }
+
+        bool startsAtFirstStep = inside.Any(entry => entry.Key == cell.Start);
+        bool runsIn = keyed.Any(entry => entry.Key < cell.Start && entry.Key + entry.Note.WrittenTicks > cell.Start);
+        if (runsIn && !startsAtFirstStep)
+        {
+            return false;
+        }
+
+        long lastKey = inside.Max(entry => entry.Key);
+        long lastEnd = inside.Where(entry => entry.Key == lastKey).Max(entry => entry.Key + entry.Note.WrittenTicks);
+        long nextKey = keyed.Where(entry => entry.Key >= cell.End).Select(entry => entry.Key).DefaultIfEmpty(long.MaxValue).Min();
+        return Math.Min(lastEnd, nextKey) <= cell.End;
+    }
+
+    /// <summary>A beat in a tuplet lasts whole steps, to the next beat or the end of its longest note (to a step), and never past the stretch.</summary>
+    private void SetTupletSpan(LayoutBeat beat, long nextStart, TupletCell cell)
+    {
+        long longestEnd = beat.Placed.Max(note => StartKeyOf(note) + note.WrittenTicks);
+        long wantedEnd = Math.Min(Math.Min(nextStart, cell.End), longestEnd);
+        long steps = Math.Max(1, (long)Math.Round((wantedEnd - beat.Start) / (double)cell.Unit, MidpointRounding.AwayFromZero));
+        beat.Span = (int)Math.Min(steps * cell.Unit, cell.End - beat.Start);
+        beat.TupletUnit = cell.Unit;
+    }
+
+    /// <summary>The steps of a tuplet stretch that no note holds become tuplet rests, so the stretch is whole.</summary>
+    private void AddTupletRests()
+    {
+        var rests = new List<LayoutBeat>();
+        foreach (var cell in tupletCells)
+        {
+            long cursor = cell.Start;
+            var inCell = Beats.Where(beat => beat.Start >= cell.Start && beat.Start < cell.End).OrderBy(beat => beat.Start).ToList();
+            foreach (var beat in inCell)
+            {
+                AddTupletRest(rests, cell, cursor, beat.Start);
+                cursor = beat.End;
+            }
+
+            AddTupletRest(rests, cell, cursor, cell.End);
+        }
+
+        Beats = [.. Beats.Concat(rests).OrderBy(beat => beat.Start)];
+    }
+
+    private static void AddTupletRest(List<LayoutBeat> rests, TupletCell cell, long from, long to)
+    {
+        if (to > from)
+        {
+            rests.Add(new LayoutBeat(from) { Span = (int)(to - from), TupletUnit = cell.Unit });
+        }
     }
 
     // ----- Places and MIDI values -----

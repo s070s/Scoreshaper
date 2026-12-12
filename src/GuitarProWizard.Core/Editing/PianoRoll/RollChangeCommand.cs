@@ -15,10 +15,13 @@ public sealed record RollNoteChange(long Start, int WrittenTicks, int SoundTicks
 /// note) and adds the notes in <paramref name="additions"/> to one voice, and <see cref="VoiceLayout"/> writes the bars again. A move lists the note
 /// in both; a copy lists it in additions only. A refused change (a tuplet or grace note in the bars, a pitch outside 0-127, a note no string can play,
 /// a full bar) leaves the song as it was. No Beat or Note is kept between Apply and Undo, so Redo (Apply again) works.
+/// <paramref name="gridStepTicks"/> and <paramref name="tripletGrid"/> tell <see cref="VoiceLayout"/> the grid the notes were placed on: on a triplet
+/// grid a stretch filled exactly on that grid is written as a tuplet (BR-GB5). The default (0, false) writes no tuplet.
 /// </summary>
 public sealed class RollChangeCommand(
     int trackIndex, int staffIndex, int voiceIndex,
-    IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) : IEditCommand
+    IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
+    int gridStepTicks = 0, bool tripletGrid = false) : IEditCommand
 {
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
@@ -54,6 +57,8 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(layout.Write(score).Problem);
         }
 
+        layout.GridStepTicks = gridStepTicks;
+        layout.TripletGrid = tripletGrid;
         string problem = ChangeNotes(layout, out var plans);
         if (problem.Length > 0)
         {
