@@ -1,0 +1,504 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+public class PianoRollOperationsTests
+{
+    private const int Quarter = 960;
+    private const int Eighth = 480;
+    private const int BarTicks = 3840;
+    private const int LowestString = 1;
+    private const int OpenLowE = 40;
+    private const int OpenLowA = 45;
+    private const int NoStringCanPlay = 20;
+
+    private static EditorScreen Open(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + alphaTex), "", SongPlace.New, [], []));
+
+    private static RollModel ModelOf(Score score) => RollModel.Build(score, 0, 0);
+
+    private static List<RollNote> Sorted(RollModel model) =>
+        [.. model.NotesIn(0, model.Time.SongEnd + 1, 0, 127).OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey)];
+
+    /// <summary>Every note as "start+soundLength:pitch", in time order, so a test checks note by note.</summary>
+    private static string Text(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}"));
+
+    private static List<SelectedItem> Pick(Score score, params int[] noteNumbers)
+    {
+        var notes = Sorted(ModelOf(score));
+        return [.. noteNumbers.Select(number => notes[number].Item)];
+    }
+
+    private static List<SelectedItem> PickAll(Score score) => [.. Sorted(ModelOf(score)).Select(note => note.Item)];
+
+    private static void AssertDone(EditorScreen screen, RollOperationResult result)
+    {
+        Assert.False(result.IsRefused, result.Refusal);
+        var applied = screen.Apply(result.Command!);
+        Assert.True(applied.Success, applied.Message);
+    }
+
+    private static void SetSoundTicks(Score score, int beatIndex, int stringNumber, int ticks)
+    {
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beatIndex].Notes.Single(candidate => (int)candidate.String == stringNumber);
+        NotePerformances.Set(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { LengthTicks = ticks });
+    }
+
+    /// <summary>Two eighth notes of one pitch whose sound lengths run into each other (960 from 0, then 1440 from 480), as a MIDI import makes them.</summary>
+    private static EditorScreen OverlappingPair()
+    {
+        var screen = Open(":8 0.6 0.6 r r r r r r |");
+        SetSoundTicks(screen.Score, 0, LowestString, Quarter);
+        SetSoundTicks(screen.Score, 1, LowestString, Quarter + Eighth);
+        return screen;
+    }
+
+    // ----- Nothing selected -----
+
+    [Fact]
+    public void EveryOperation_WithNothingSelected_SaysSelectNotesFirst()
+    {
+        var score = Open(":4 0.6 2.6 r r |").Score;
+        var model = ModelOf(score);
+        var nothing = new List<SelectedItem>();
+        var results = new[]
+        {
+            RollOperations.DuplicateAfter(score, model, nothing, Quarter),
+            RollOperations.Join(score, model, nothing),
+            RollOperations.SetPitch(score, model, nothing, OpenLowA),
+            RollOperations.SplitAtGrid(score, model, nothing, Quarter),
+            RollOperations.Legato(score, model, nothing),
+            RollOperations.ShortenOverlaps(score, model, nothing),
+            RollOperations.SetLength(score, model, nothing, Eighth),
+        };
+
+        Assert.All(results, result => Assert.Equal("Select notes first", result.Refusal));
+        Assert.All(results, result => Assert.Null(result.Command));
+    }
+
+    // ----- Duplicate after -----
+
+    [Fact]
+    public void DuplicateAfter_CopiesTheSelectionRightAfterItself_AndKeepsTheOriginals()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var result = RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(screen.Score));
+        Assert.Equal(2, result.Command!.Placed.Count);
+    }
+
+    [Fact]
+    public void DuplicateAfter_RoundsTheSelectionEndUpToTheGridStep()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+
+        AssertDone(screen, RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 2 * Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void DuplicateAfter_IsOneUndoStepThatRestoresTheBytes()
+    {
+        var score = Open(":4 0.6 2.6 r r | r r r r |").Score;
+        var result = RollOperations.DuplicateAfter(score, ModelOf(score), PickAll(score), Quarter);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, result.Command!);
+    }
+
+    [Fact]
+    public void DuplicateAfter_SavedAndReopened_HasTheCopies()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        AssertDone(screen, RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal(Text(screen.Score), Text(TestSongs.RoundTrip(screen.Score)));
+    }
+
+    [Fact]
+    public void DuplicateAfter_PastTheSongEnd_IsRefusedWithTheBarsNeeded()
+    {
+        var oneBar = Open(":4 r r r 0.6 |").Score;
+        var refusedOne = RollOperations.DuplicateAfter(oneBar, ModelOf(oneBar), PickAll(oneBar), Quarter);
+        var twoBars = Open(":1 0.6 | 0.6 |").Score;
+        var refusedTwo = RollOperations.DuplicateAfter(twoBars, ModelOf(twoBars), PickAll(twoBars), BarTicks);
+
+        Assert.True(refusedOne.IsRefused);
+        Assert.Contains("Add 1 bar at the end", refusedOne.Refusal);
+        Assert.Contains("Add 2 bars at the end", refusedTwo.Refusal);
+    }
+
+    // ----- Join -----
+
+    [Fact]
+    public void Join_NotesOfTheSamePitchThatTouch_BecomeOneNote()
+    {
+        var screen = Open(":8 0.6 0.6 2.6 r r r r r |");
+
+        AssertDone(screen, RollOperations.Join(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Eighth}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void Join_NotesThatOverlap_RunFromTheFirstStartToTheLastEnd()
+    {
+        var screen = OverlappingPair();
+        Assert.Equal($"0+{Quarter}:40 {Eighth}+{Quarter + Eighth}:40", Text(screen.Score));
+
+        AssertDone(screen, RollOperations.Join(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{2 * Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void Join_NotesWithAGap_AreRefused()
+    {
+        var score = Open(":4 0.6 r 0.6 r |").Score;
+
+        var result = RollOperations.Join(score, ModelOf(score), PickAll(score));
+
+        Assert.StartsWith("Nothing to join", result.Refusal);
+    }
+
+    [Fact]
+    public void Join_IsOneUndoStepThatRestoresTheBytes()
+    {
+        var score = Open(":8 0.6 0.6 2.6 r r r r r |").Score;
+
+        EditTestHelper.AssertUndoRestoresBytes(score, RollOperations.Join(score, ModelOf(score), PickAll(score)).Command!);
+    }
+
+    // ----- Set pitch -----
+
+    [Fact]
+    public void SetPitch_GivesEverySelectedNoteThePitch_AndLeavesTheOthers()
+    {
+        var screen = Open(":4 0.6 2.6 3.6 r |");
+
+        AssertDone(screen, RollOperations.SetPitch(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1), OpenLowA));
+
+        Assert.Equal($"0+{Quarter}:45 {Quarter}+{Quarter}:45 {2 * Quarter}+{Quarter}:43", Text(screen.Score));
+        var strings = Sorted(ModelOf(screen.Score)).Take(2).Select(note => note.Pitch);
+        Assert.All(strings, pitch => Assert.Equal(OpenLowA, pitch));
+    }
+
+    [Fact]
+    public void SetPitch_OnDrums_OrToAPitchNoStringPlays_IsRefusedAndNamed()
+    {
+        var drums = Open("\\track \"Drums\" \\instrument percussion :4 36 38 r r |").Score;
+        var guitar = Open(":4 0.6 r r r |").Score;
+
+        var drumResult = RollOperations.SetPitch(drums, ModelOf(drums), PickAll(drums), 40);
+        var guitarResult = RollOperations.SetPitch(guitar, ModelOf(guitar), PickAll(guitar), NoStringCanPlay);
+
+        Assert.Contains("on a drum track", drumResult.Refusal);
+        Assert.Contains("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1", guitarResult.Refusal);
+        Assert.StartsWith("A pitch must be 0 to 127", RollOperations.SetPitch(guitar, ModelOf(guitar), PickAll(guitar), 128).Refusal);
+    }
+
+    // ----- Split at the grid -----
+
+    [Fact]
+    public void SplitAtGrid_CutsANoteAtEveryGridLineItCrosses()
+    {
+        var screen = Open(":2 0.6 r | :4 r r r r |");
+
+        AssertDone(screen, RollOperations.SplitAtGrid(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Eighth));
+
+        Assert.Equal($"0+{Eighth}:40 {Eighth}+{Eighth}:40 {2 * Eighth}+{Eighth}:40 {3 * Eighth}+{Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SplitAtGrid_CountsTheGridFromTheBarStart_InAThreeFourBar()
+    {
+        var screen = Open("\\ts 3 4 :4 0.6 r r | r r r |");
+        AssertDone(screen, RollOperations.SetLength(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 3 * Quarter));
+        Assert.Equal($"0+{3 * Quarter}:40", Text(screen.Score));
+
+        AssertDone(screen, RollOperations.SplitAtGrid(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:40 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SplitAtGrid_ANoteNotLongerThanTheStep_IsRefused()
+    {
+        var score = Open(":4 0.6 r r r |").Score;
+
+        Assert.StartsWith("Nothing to split", RollOperations.SplitAtGrid(score, ModelOf(score), PickAll(score), Quarter).Refusal);
+    }
+
+    [Fact]
+    public void SplitAtGrid_IsOneUndoStepThatRestoresTheBytes()
+    {
+        var score = Open(":2 0.6 r | :4 r r r r |").Score;
+
+        EditTestHelper.AssertUndoRestoresBytes(score, RollOperations.SplitAtGrid(score, ModelOf(score), PickAll(score), Eighth).Command!);
+    }
+
+    [Fact]
+    public void SplitAtGrid_ANoteInATuplet_IsLeftAndNamed()
+    {
+        var score = Open(":8 3.6 {tu 3} 5.6 {tu 3} 7.6 {tu 3} r r r r r |").Score;
+
+        var result = RollOperations.SplitAtGrid(score, ModelOf(score), PickAll(score), 60);
+
+        Assert.True(result.IsRefused);
+        Assert.Contains("Skipped 3 beats of a tuplet: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3", result.Refusal);
+    }
+
+    // ----- Legato -----
+
+    [Fact]
+    public void Legato_LengthensANoteToTheNextNote_AndTheLastNoteToTheSongEnd()
+    {
+        var screen = Open(":4 0.6 r 2.6 r |");
+
+        AssertDone(screen, RollOperations.Legato(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{2 * Quarter}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void Legato_ANoteThatAlreadyReachesTheNextNote_IsRefused()
+    {
+        var score = Open(":4 0.6 2.6 3.6 0.6 |").Score;
+
+        Assert.StartsWith("Nothing to lengthen", RollOperations.Legato(score, ModelOf(score), Pick(score, 0, 1, 2)).Refusal);
+    }
+
+    [Fact]
+    public void Legato_IsOneUndoStepThatRestoresTheBytes()
+    {
+        var score = Open(":4 0.6 r 2.6 r |").Score;
+
+        EditTestHelper.AssertUndoRestoresBytes(score, RollOperations.Legato(score, ModelOf(score), PickAll(score)).Command!);
+    }
+
+    // ----- Shorten overlaps -----
+
+    [Fact]
+    public void ShortenOverlaps_EndsTheNoteWhereTheNextNoteOfTheSamePitchStarts()
+    {
+        var screen = OverlappingPair();
+
+        AssertDone(screen, RollOperations.ShortenOverlaps(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0)));
+
+        Assert.Equal($"0+{Eighth}:40 {Eighth}+{Quarter + Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void ShortenOverlaps_NotesThatDoNotOverlap_AreRefused()
+    {
+        var score = Open(":4 0.6 0.6 r r |").Score;
+
+        Assert.StartsWith("Nothing to shorten", RollOperations.ShortenOverlaps(score, ModelOf(score), PickAll(score)).Refusal);
+    }
+
+    // ----- Set length -----
+
+    [Fact]
+    public void SetLength_GivesEverySelectedNoteTheLength()
+    {
+        var screen = Open(":4 0.6 2.6 r r |");
+
+        AssertDone(screen, RollOperations.SetLength(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0), Eighth));
+
+        Assert.Equal($"0+{Eighth}:40 {Quarter}+{Quarter}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetLength_AnOddLength_KeepsTheExactSoundLength()
+    {
+        const int oddTicks = 600;
+        var screen = Open(":4 0.6 r r r |");
+
+        AssertDone(screen, RollOperations.SetLength(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), oddTicks));
+
+        Assert.Equal($"0+{oddTicks}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetLength_RunningIntoALaterNoteOfTheSamePitch_ShortensTheEarlierNote()
+    {
+        var screen = Open(":4 0.6 r 0.6 r |");
+
+        AssertDone(screen, RollOperations.SetLength(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0), BarTicks));
+
+        Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    // ----- Remove duplicates -----
+
+    /// <summary>One chord of two notes of the same pitch (low E string fret 5 and the A string open): the first sounds 480 ticks, the second 960.</summary>
+    private static EditorScreen DuplicatePair()
+    {
+        var screen = Open(":4 (5.6 0.5) r r r |");
+        SetSoundTicks(screen.Score, 0, LowestString, Eighth);
+        Assert.Equal(2, Sorted(ModelOf(screen.Score)).Count);
+        return screen;
+    }
+
+    [Fact]
+    public void RemoveDuplicates_KeepsTheLongestOfNotesOnTopOfEachOther_OnTheWholeTrackWhenNothingIsSelected()
+    {
+        var screen = DuplicatePair();
+
+        var result = RollOperations.RemoveDuplicates(screen.Score, ModelOf(screen.Score), []);
+        AssertDone(screen, result);
+
+        var kept = Sorted(ModelOf(screen.Score)).Single();
+        Assert.Equal(Quarter, kept.SoundTicks);
+        Assert.Contains("whole track", result.Command!.Description);
+    }
+
+    [Fact]
+    public void RemoveDuplicates_OnASelection_SaysSoAndLeavesOtherNotes()
+    {
+        var screen = DuplicatePair();
+        var selection = PickAll(screen.Score);
+
+        var result = RollOperations.RemoveDuplicates(screen.Score, ModelOf(screen.Score), selection);
+        AssertDone(screen, result);
+
+        Assert.Contains("selected notes", result.Command!.Description);
+        Assert.Single(Sorted(ModelOf(screen.Score)));
+    }
+
+    [Fact]
+    public void RemoveDuplicates_WithoutDuplicates_IsRefused()
+    {
+        var score = Open(":4 0.6 2.6 r r |").Score;
+
+        Assert.StartsWith("No duplicate notes on this track", RollOperations.RemoveDuplicates(score, ModelOf(score), []).Refusal);
+    }
+
+    // ----- Note underneath -----
+
+    [Fact]
+    public void NoteUnderneath_GoesDownTheStackAndBackToTheTop()
+    {
+        var score = Open(":4 (5.6 0.5) r r r |").Score;
+        var model = ModelOf(score);
+        var stack = Sorted(model);
+        Assert.Equal(2, stack.Count);
+        Assert.Equal(OpenLowA, stack[0].Pitch);
+        Assert.Equal(OpenLowA, stack[1].Pitch);
+
+        var below = RollOperations.NoteUnderneath(model, stack[1].Item);
+        var belowThat = RollOperations.NoteUnderneath(model, below!);
+
+        Assert.Equal(stack[0].Item, below);
+        Assert.Equal(stack[1].Item, belowThat);
+    }
+
+    [Fact]
+    public void NoteUnderneath_ALoneNote_HasNothingUnderIt()
+    {
+        var score = Open(":4 0.6 0.6 r r |").Score;
+        var model = ModelOf(score);
+
+        Assert.Null(RollOperations.NoteUnderneath(model, Sorted(model)[0].Item));
+    }
+
+    // ----- Copy and paste -----
+
+    [Fact]
+    public void PasteAt_PlacesTheCopiedNotesByTimeFromTheTick()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        Assert.Equal([0L, Quarter], clipboard.Select(note => note.Offset));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks + Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {BarTicks + Quarter}+{Quarter}:40 {BarTicks + (2 * Quarter)}+{Quarter}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void PasteAt_WithAPitchShift_MovesEveryPitch()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks, 5));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {BarTicks}+{Quarter}:45 {BarTicks + Quarter}+{Quarter}:47", Text(screen.Score));
+    }
+
+    [Fact]
+    public void PasteAt_IsOneUndoStepThatRestoresTheBytes()
+    {
+        var score = Open(":4 0.6 2.6 r r | r r r r |").Score;
+        var clipboard = RollOperations.Copy(score, ModelOf(score), PickAll(score));
+
+        EditTestHelper.AssertUndoRestoresBytes(score, RollOperations.PasteAt(ModelOf(score), clipboard, BarTicks).Command!);
+    }
+
+    [Fact]
+    public void PasteAt_SavedAndReopened_HasThePastedNotes()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks));
+
+        Assert.Equal(Text(screen.Score), Text(TestSongs.RoundTrip(screen.Score)));
+    }
+
+    [Fact]
+    public void PasteAt_AcrossAFourFourToThreeFourBarLine_TiesTheNote()
+    {
+        var screen = Open(":4 0.6 r r r | \\ts 3 4 r r r |");
+        var wholeNote = new RollClipboardNote(0, BarTicks, BarTicks, OpenLowE, null);
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), [wholeNote], 2 * Quarter + Quarter));
+
+        var pasted = Sorted(ModelOf(screen.Score)).Single(note => note.Start == 3 * Quarter);
+        Assert.True(pasted.IsTiedChain);
+        Assert.Equal(BarTicks, pasted.WrittenTicks);
+        var secondBar = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0];
+        Assert.True(secondBar.Notes[0].IsTieDestination);
+    }
+
+    [Fact]
+    public void PasteAt_PastTheSongEnd_IsRefusedWithTheBarsNeeded()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        var result = RollOperations.PasteAt(ModelOf(screen.Score), clipboard, (2 * BarTicks) - Quarter);
+
+        Assert.True(result.IsRefused);
+        Assert.Contains("Add 1 bar at the end", result.Refusal);
+    }
+
+    [Fact]
+    public void PasteAt_OnTheSameSong_CarriesTheNotesTechniques_AndAnotherSongKeepsPitchAndTimingOnly()
+    {
+        var screen = Open(":4 0.6{v} r r r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks));
+        var other = Open(":4 r r r r | r r r r |");
+        AssertDone(other, RollOperations.PasteAt(ModelOf(other.Score), clipboard, BarTicks, isSameSong: false));
+
+        Assert.True(Sorted(ModelOf(screen.Score)).Single(note => note.Start == BarTicks).HasVibrato);
+        Assert.False(Sorted(ModelOf(other.Score)).Single().HasVibrato);
+        Assert.Equal($"{BarTicks}+{Quarter}:{OpenLowE}", Text(other.Score));
+    }
+
+    [Fact]
+    public void PasteAt_NothingCopied_IsRefused()
+    {
+        var score = Open(":4 0.6 r r r |").Score;
+
+        Assert.Empty(RollOperations.Copy(score, ModelOf(score), []));
+        Assert.StartsWith("Nothing to paste", RollOperations.PasteAt(ModelOf(score), [], 0).Refusal);
+    }
+}

@@ -1,0 +1,370 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// The piano roll's operations on the selected notes, each made as ONE <see cref="RollChangeCommand"/> (one undo step) or a refusal sentence. They
+/// work on the selected notes of the edited voice (D-multi, D-chord: each note on its own); a tie chain is one note (D-ties); faint notes are ignored.
+/// Nothing selected is refused with "Select notes first" (D-none). Tuplets and grace notes are left as they are and named (D-skip). The notes the
+/// operation changes are the first notes of <see cref="RollChangeCommand.Placed"/> (D-after); a same-pitch note the change makes overlap is
+/// shortened (D-overlap) and comes after them. The pieces that need no selection (paste, note underneath) are in the other parts of this class.
+/// </summary>
+public static partial class RollOperations
+{
+    private const int HighestPitch = 127;
+
+    /// <summary>Duplicate after (FR-E09): copies of the selected notes right after the selection, the originals kept (GL17: refused when the copies do not fit).</summary>
+    public static RollOperationResult DuplicateAfter(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        long selectionStart = chosen.Notes.Min(note => note.Start);
+        long selectionEnd = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        long shift = RollOperationSupport.RoundUpToGrid(model.Time, selectionEnd, stepTicks) - selectionStart;
+        long copiesEnd = selectionEnd + shift;
+        if (copiesEnd > model.Time.SongEnd)
+        {
+            return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, copiesEnd));
+        }
+
+        var copies = chosen.Notes.Select(note => new RollNoteChange(note.Start + shift, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item)).ToList();
+        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate after", stepTicks, tripletGrid);
+    }
+
+    /// <summary>Join notes (FR-E24): notes of the same pitch that touch or overlap become one note, from the first start to the last end.</summary>
+    public static RollOperationResult Join(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var removals = new List<SelectedItem>();
+        var joined = new List<RollNoteChange>();
+        foreach (var samePitch in chosen.Notes.GroupBy(note => note.Pitch))
+        {
+            foreach (var group in TouchingGroups(samePitch.OrderBy(note => note.Start).ToList()).Where(group => group.Count > 1))
+            {
+                removals.AddRange(group.Select(note => note.Item));
+                joined.Add(JoinedNote(group));
+            }
+        }
+
+        if (joined.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to join. Select two or more notes of the same pitch that touch or overlap.");
+        }
+
+        return RollOperationSupport.Make(model, chosen, removals, joined, "Join notes");
+    }
+
+    /// <summary>Set pitch (FR-E26): every selected note gets the pitch; its string is chosen again by the fret choice. Not on a drum track.</summary>
+    public static RollOperationResult SetPitch(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int pitch)
+    {
+        if (pitch < 0 || pitch > HighestPitch)
+        {
+            return RollOperationResult.Refused($"A pitch must be 0 to {HighestPitch}: {pitch} is not.");
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, pitch));
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var changing = chosen.Notes.Where(note => note.Pitch != pitch).ToList();
+        if (changing.Count == 0)
+        {
+            return RollOperationResult.Refused("The selected notes already have that pitch.");
+        }
+
+        var removals = changing.Select(note => note.Item).ToList();
+        var changes = changing.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, pitch, note.Item)).ToList();
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Set pitch");
+    }
+
+    /// <summary>Split notes at the grid (FR-E39): each selected note longer than one step is cut at every grid step line it crosses (counted from bar starts).</summary>
+    public static RollOperationResult SplitAtGrid(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    {
+        if (stepTicks <= 0)
+        {
+            return RollOperationResult.Refused("Choose a grid step first.");
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var removals = new List<SelectedItem>();
+        var pieces = new List<RollNoteChange>();
+        foreach (var note in chosen.Notes.Where(note => note.SoundTicks > stepTicks))
+        {
+            var cutPoints = CutPoints(model.Time, note, stepTicks);
+            if (cutPoints.Count < 3)
+            {
+                continue;
+            }
+
+            removals.Add(note.Item);
+            for (int index = 0; index < cutPoints.Count - 1; index++)
+            {
+                // Every piece starts from the note, so it keeps the note's techniques and exact values (a copy of the note).
+                int length = (int)(cutPoints[index + 1] - cutPoints[index]);
+                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber));
+            }
+        }
+
+        if (pieces.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to split. No selected note is longer than one grid step or crosses a grid line.");
+        }
+
+        return RollOperationSupport.Make(model, chosen, removals, pieces, "Split notes at the grid", stepTicks, tripletGrid);
+    }
+
+    /// <summary>
+    /// Legato (FR-E40): each selected note is lengthened to the start of the next note of the voice (any pitch); the last note of the voice
+    /// is lengthened to the end of the song, never past it. A note that already reaches that far is left.
+    /// </summary>
+    public static RollOperationResult Legato(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var voiceNotes = RollOperationSupport.EditedNotes(model);
+        var removals = new List<SelectedItem>();
+        var lengthened = new List<RollNoteChange>();
+        foreach (var note in chosen.Notes)
+        {
+            var next = voiceNotes.FirstOrDefault(other => other.Start > note.Start);
+            long reachesTo = Math.Min(next?.Start ?? model.Time.SongEnd, model.Time.SongEnd);
+            int length = (int)(reachesTo - note.Start);
+            if (length <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            {
+                continue;
+            }
+
+            removals.Add(note.Item);
+            lengthened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber));
+        }
+
+        if (lengthened.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to lengthen. The selected notes already reach the next note.");
+        }
+
+        return RollOperationSupport.Make(model, chosen, removals, lengthened, "Legato");
+    }
+
+    /// <summary>Shorten overlaps (FR-E41): a selected note that runs into the next note of the same pitch ends where that note starts.</summary>
+    public static RollOperationResult ShortenOverlaps(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var voiceNotes = RollOperationSupport.EditedNotes(model);
+        var removals = new List<SelectedItem>();
+        var shortened = new List<RollNoteChange>();
+        foreach (var note in chosen.Notes)
+        {
+            var next = voiceNotes.FirstOrDefault(other => other.Pitch == note.Pitch && other.Start > note.Start);
+            if (next is null || next.Start >= note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            {
+                continue;
+            }
+
+            int length = (int)(next.Start - note.Start);
+            removals.Add(note.Item);
+            shortened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber));
+        }
+
+        if (shortened.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to shorten. No selected note runs into the next note of its pitch.");
+        }
+
+        return RollOperationSupport.Make(model, chosen, removals, shortened, "Shorten overlaps");
+    }
+
+    /// <summary>
+    /// Set length (FR-E42): every selected note gets this written and sound length. A length that no written note can show is kept exactly for
+    /// playback and written as the notes that add up to it (D-odd, <see cref="VoiceLayout"/>).
+    /// </summary>
+    public static RollOperationResult SetLength(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int ticks)
+    {
+        if (ticks <= 0)
+        {
+            return RollOperationResult.Refused("A note length must be more than 0.");
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var changing = chosen.Notes.Where(note => note.WrittenTicks != ticks || note.SoundTicks != ticks).ToList();
+        if (changing.Count == 0)
+        {
+            return RollOperationResult.Refused("The selected notes already have that length.");
+        }
+
+        var removals = changing.Select(note => note.Item).ToList();
+        var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber)).ToList();
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length");
+    }
+
+    /// <summary>
+    /// Remove duplicate notes (FR-C17, GL14, GL60): of the notes with the same pitch and the same start (within 2 ticks) one is kept, the longest,
+    /// then the loudest. Works on the selected notes, or on the whole track when nothing is selected (the description says which).
+    /// </summary>
+    public static RollOperationResult RemoveDuplicates(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    {
+        var selected = RollOperationSupport.SelectedNotes(score, model, selection);
+        bool isWholeTrack = selection.Count == 0;
+        var candidates = isWholeTrack ? RollOperationSupport.EditedNotes(model) : selected;
+        if (candidates.Count == 0)
+        {
+            return RollOperationResult.Refused(isWholeTrack ? "This track has no notes." : RollOperationSupport.NoneSelected);
+        }
+
+        var chosen = RollOperationSupport.SplitSkipped(score, candidates);
+        var removals = DuplicatesToRemove(chosen.Notes).Select(note => note.Item).ToList();
+        if (removals.Count == 0)
+        {
+            string where = isWholeTrack ? "on this track" : "in the selection";
+            return RollOperationResult.Refused($"No duplicate notes {where}. {chosen.Skips.Sentence()}".Trim());
+        }
+
+        string description = isWholeTrack ? "Remove duplicate notes (whole track)" : "Remove duplicate notes (selected notes)";
+        return RollOperationSupport.Make(model, chosen, removals, [], description);
+    }
+
+    /// <summary>
+    /// Select the note underneath (FR-C16): for notes stacked on each other (same pitch, overlapping in time), the next note down from the given one,
+    /// so a repeated click goes down the stack and, after the lowest, back to the top. Null when no other note lies under it.
+    /// </summary>
+    public static SelectedItem? NoteUnderneath(RollModel model, SelectedItem item)
+    {
+        var top = model.Find(item);
+        if (top is null || top.IsFaint)
+        {
+            return null;
+        }
+
+        var stack = RollOperationSupport.EditedNotes(model).Where(note => note.Pitch == top.Pitch && Overlap(note, top)).ToList();
+        if (stack.Count < 2)
+        {
+            return null;
+        }
+
+        int position = stack.FindIndex(note => note.Item == top.Item);
+        return stack[(position - 1 + stack.Count) % stack.Count].Item;
+    }
+
+    // ----- Helpers -----
+
+    private static bool Overlap(RollNote first, RollNote second) =>
+        first.Start < second.Start + second.SoundTicks && second.Start < first.Start + first.SoundTicks;
+
+    /// <summary>Why Set pitch leaves the note: a drum sound, a harmonic, or a pitch no string of the track can play.</summary>
+    private static SkipReason? ReasonNotToSetPitch(Beat beat, RollNote note, int pitch)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return SkipReason.Drum;
+        }
+
+        if (note.IsHarmonic)
+        {
+            return SkipReason.Harmonic;
+        }
+
+        return staff.IsStringed && !GeneratorSpan.IsPlayable(staff, pitch) ? SkipReason.NoPlayablePlace : null;
+    }
+
+    /// <summary>The notes (sorted by start) in runs where each note starts at or before the end of the run so far.</summary>
+    private static List<List<RollNote>> TouchingGroups(List<RollNote> sortedNotes)
+    {
+        var groups = new List<List<RollNote>>();
+        long groupEnd = long.MinValue;
+        foreach (var note in sortedNotes)
+        {
+            if (groups.Count == 0 || note.Start > groupEnd)
+            {
+                groups.Add([]);
+                groupEnd = long.MinValue;
+            }
+
+            groups[^1].Add(note);
+            groupEnd = Math.Max(groupEnd, note.Start + note.SoundTicks);
+        }
+
+        return groups;
+    }
+
+    /// <summary>One note from the first start to the last end of the group; it comes from the first note, so it keeps that note's techniques.</summary>
+    private static RollNoteChange JoinedNote(List<RollNote> group)
+    {
+        var first = group[0];
+        int writtenTicks = (int)(group.Max(note => note.Start + note.WrittenTicks) - first.Start);
+        int soundTicks = (int)(group.Max(note => note.Start + note.SoundTicks) - first.Start);
+        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber);
+    }
+
+    /// <summary>The note's start, every grid line inside the note, and its end.</summary>
+    private static List<long> CutPoints(RollTimeMap time, RollNote note, int stepTicks)
+    {
+        long end = note.Start + note.SoundTicks;
+        var points = new List<long> { note.Start };
+        for (int bar = time.BarAt(note.Start); bar <= time.BarAt(end - 1); bar++)
+        {
+            points.AddRange(time.GridSteps(bar, stepTicks).Where(line => line > note.Start && line < end));
+        }
+
+        points.Add(end);
+        return points;
+    }
+
+    /// <summary>Of the notes with the same pitch and a start within 2 ticks of the first of their cluster, all but the longest, then the loudest.</summary>
+    private static List<RollNote> DuplicatesToRemove(IReadOnlyList<RollNote> notes)
+    {
+        const int SameStartTicks = 2;
+        var removed = new List<RollNote>();
+        foreach (var samePitch in notes.GroupBy(note => note.Pitch))
+        {
+            var cluster = new List<RollNote>();
+            foreach (var note in samePitch.OrderBy(note => note.Start))
+            {
+                if (cluster.Count > 0 && note.Start - cluster[0].Start > SameStartTicks)
+                {
+                    removed.AddRange(AllButBest(cluster));
+                    cluster.Clear();
+                }
+
+                cluster.Add(note);
+            }
+
+            removed.AddRange(AllButBest(cluster));
+        }
+
+        return removed;
+    }
+
+    private static IEnumerable<RollNote> AllButBest(List<RollNote> cluster) =>
+        cluster.Count < 2 ? [] : cluster.OrderByDescending(note => note.SoundTicks).ThenByDescending(note => note.Velocity).Skip(1);
+}

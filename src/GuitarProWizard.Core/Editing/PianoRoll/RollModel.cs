@@ -28,6 +28,13 @@ public sealed class RollModel
 
     public RollTimeMap Time { get; private set; }
 
+    public int TrackIndex => trackIndex;
+
+    public int StaffIndex => staffIndex;
+
+    /// <summary>The voice the roll edits (0-based); the notes of the other voices are faint.</summary>
+    public int EditedVoice => editedVoice;
+
     public int NoteCount => notesByBar.Sum(notes => notes.Count);
 
     /// <summary>The lowest pitch of the edited voice, or null when it has no note.</summary>
