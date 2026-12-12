@@ -22,6 +22,7 @@ public sealed partial class RollGestures
         DragKind.Erase => EraseResult(),
         DragKind.NewNote => AddNoteResult(draftStart, draftTicks),
         DragKind.Move => MoveResult(),
+        DragKind.Stamp => StampResult(),
         DragKind.ResizeStart or DragKind.ResizeEnd => ResizeResult(),
         _ => null,
     };
@@ -31,6 +32,8 @@ public sealed partial class RollGestures
         var note = pressHit.Note;
         switch (clickKind)
         {
+            case ClickKind.Stamp:
+                return StampResult();
             case ClickKind.Menu:
                 return note is null ? new RollOpenEmptyMenu() : new RollOpenNoteMenu(note.Item);
             case ClickKind.CtrlNote when note is not null:
@@ -108,8 +111,9 @@ public sealed partial class RollGestures
         }
 
         int length = Math.Max(MinimumTicks, ticks);
-        pitchesToHear = [anchorPitch];
-        return Edit([], [new RollNoteChange(start, length, length, anchorPitch)], "Add note");
+        int pitch = Locked(anchorPitch);
+        pitchesToHear = [pitch];
+        return Edit([], [new RollNoteChange(start, length, length, pitch)], "Add note");
     }
 
     private RollEdit? EraseResult()
@@ -138,7 +142,7 @@ public sealed partial class RollGestures
     /// <summary>The note after the move; it keeps its string when the new pitch fits on it, else the fret choice picks one.</summary>
     private RollNoteChange MovedNote(RollNote note)
     {
-        int pitch = note.Pitch + movePitch;
+        int pitch = MovedPitch(note, movePitch);
         return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch));
     }
 
