@@ -7,7 +7,11 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// (techniques, effects and exact values, <see cref="NotePerformance"/> included). The copy travels with the clipboard, so a note that was cut or
 /// is pasted into another song keeps them too (BR-GB29, BR-GB50).
 /// </summary>
-public sealed record RollClipboardNote(long Offset, int WrittenTicks, int SoundTicks, int Pitch, Note Template);
+public sealed record RollClipboardNote(long Offset, int WrittenTicks, int SoundTicks, int Pitch, Note Template)
+{
+    /// <summary>The note's own timing offset (a strummed chord's note): the note is written this many ticks before its sounding start.</summary>
+    public int TimingOffset { get; init; }
+}
 
 public static partial class RollOperations
 {
@@ -32,7 +36,7 @@ public static partial class RollOperations
             }
 
             var template = NoteCopies.Detach(first, SkipRules.TieOf(first)[^1]);
-            copied.Add(new RollClipboardNote(note.Start - earliest, note.WrittenTicks, note.SoundTicks, note.Pitch, template));
+            copied.Add(new RollClipboardNote(note.Start - earliest, note.WrittenTicks, note.SoundTicks, note.Pitch, template) { TimingOffset = (int)(note.Start - note.WrittenStart) });
         }
 
         return copied;
@@ -76,5 +80,5 @@ public static partial class RollOperations
     }
 
     private static RollNoteChange PastedNote(RollClipboardNote note, long tick, int shift) =>
-        new(tick + note.Offset, note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch);
+        new(tick + note.Offset, note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch, WrittenStart: tick + note.Offset - note.TimingOffset);
 }

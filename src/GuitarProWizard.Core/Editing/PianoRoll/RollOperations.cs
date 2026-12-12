@@ -31,7 +31,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, copiesEnd));
         }
 
-        var copies = chosen.Notes.Select(note => new RollNoteChange(note.Start + shift, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item)).ToList();
+        var copies = chosen.Notes.Select(note => new RollNoteChange(note.Start + shift, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, WrittenStart: note.WrittenStart + shift)).ToList();
         return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate after", stepTicks, tripletGrid);
     }
 
@@ -84,7 +84,7 @@ public static partial class RollOperations
         }
 
         var removals = changing.Select(note => note.Item).ToList();
-        var changes = changing.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, pitch, note.Item)).ToList();
+        var changes = changing.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, pitch, note.Item, WrittenStart: note.WrittenStart)).ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Set pitch");
     }
 
@@ -119,7 +119,7 @@ public static partial class RollOperations
                 // the bend belong to the first piece, the slide out and the hammer-on to the last (as tied pieces of one note have them).
                 int length = (int)(cutPoints[index + 1] - cutPoints[index]);
                 var part = index == 0 ? NotePiece.First : index == cutPoints.Count - 2 ? NotePiece.Last : NotePiece.Middle;
-                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, Piece: part));
+                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: index == 0 ? note.WrittenStart : cutPoints[index], Piece: part));
             }
         }
 
@@ -148,7 +148,7 @@ public static partial class RollOperations
         var lengthened = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            var next = RollOperationSupport.FirstStartingAfter(voiceNotes, note.Start);
+            var next = RollOperationSupport.FirstInLaterBeat(voiceNotes, note);
             long reachesTo = Math.Min(next?.Start ?? model.Time.SongEnd, model.Time.SongEnd);
             int length = (int)(reachesTo - note.Start);
             if (length <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
@@ -157,7 +157,7 @@ public static partial class RollOperations
             }
 
             removals.Add(note.Item);
-            lengthened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber));
+            lengthened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
         }
 
         if (lengthened.Count == 0)
@@ -190,7 +190,7 @@ public static partial class RollOperations
 
             int length = (int)(next.Start - note.Start);
             removals.Add(note.Item);
-            shortened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber));
+            shortened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
         }
 
         if (shortened.Count == 0)
@@ -225,7 +225,7 @@ public static partial class RollOperations
         }
 
         var removals = changing.Select(note => note.Item).ToList();
-        var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber)).ToList();
+        var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart)).ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Set length");
     }
 
@@ -325,7 +325,7 @@ public static partial class RollOperations
         var first = group[0];
         int writtenTicks = (int)(group.Max(note => note.Start + note.WrittenTicks) - first.Start);
         int soundTicks = (int)(group.Max(note => note.Start + note.SoundTicks) - first.Start);
-        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber);
+        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart);
     }
 
     /// <summary>The note's start, every grid line inside the note, and its end.</summary>

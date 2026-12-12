@@ -49,6 +49,19 @@ internal static class RollOperationSupport
         return low < sortedNotes.Count ? sortedNotes[low] : null;
     }
 
+    /// <summary>The first note after the given note that is written in a later beat: a note of the same strummed chord (the same written start) is not the next note.</summary>
+    public static RollNote? FirstInLaterBeat(List<RollNote> sortedNotes, RollNote note)
+    {
+        var next = FirstStartingAfter(sortedNotes, note.Start);
+        int position = next is null ? sortedNotes.Count : sortedNotes.IndexOf(next);
+        while (position < sortedNotes.Count && sortedNotes[position].WrittenStart == note.WrittenStart)
+        {
+            position++;
+        }
+
+        return position < sortedNotes.Count ? sortedNotes[position] : null;
+    }
+
     public static List<RollNote> OrderedByStart(IEnumerable<RollNote> notes) =>
         [.. notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey).ThenBy(note => note.Position.Beat)];
 
@@ -211,7 +224,7 @@ internal static class RollOperationSupport
             }
 
             removals.Add(span.Existing.Item);
-            additions.Add(new RollNoteChange(span.Start, span.WrittenTicks, span.SoundTicks, span.Pitch, span.Existing.Item, span.Existing.StringNumber));
+            additions.Add(new RollNoteChange(span.Start, span.WrittenTicks, span.SoundTicks, span.Pitch, span.Existing.Item, span.Existing.StringNumber, WrittenStart: span.Existing.WrittenStart));
         }
     }
 

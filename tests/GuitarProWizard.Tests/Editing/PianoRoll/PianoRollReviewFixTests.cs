@@ -456,4 +456,185 @@ public class PianoRollReviewFixTests
         Assert.True(watch.ElapsedMilliseconds < MostMilliseconds, $"the move took {watch.ElapsedMilliseconds} ms");
         Assert.StartsWith("0+720:r 720+960:42", Describe(screen.Score, 0));
     }
+
+    // ----- Every roll operation keeps a Chord to Strum chord one beat with its offsets -----
+
+    private static readonly int[] MediumStrum = [0, 24, 48, 72, 96, 120];
+    private static readonly int[] ChordPitches = [40, 45, 50, 55, 59, 64];
+    private const string Chord = "(0.6 0.5 0.4 0.3 0.2 0.1)";
+
+    /// <summary>A song whose chord beats were made a Medium downstroke strum (offsets 0 to 120) by the Chord to Strum command, for the beats named by index.</summary>
+    private static EditorScreen StrummedSong(string bars, params int[] strummedBeats)
+    {
+        var screen = Screen(bars);
+        foreach (int beat in strummedBeats)
+        {
+            var item = new SelectedItem(new BeatPosition(0, 0, 0, 0, beat), 1);
+            var settings = new StrumSettings(StrumDirection.Down, StrumSettings.MediumTicks, LetRingChoice.Leave, "", "6 5 4 3 2 1");
+            AssertDone(screen.Apply(new StrumCommand([item], settings)));
+        }
+
+        Assert.Equal(MediumStrum, Offsets(BeatStartingAt(screen.Score, 0, strummedBeats[0] * Quarter)));
+        return screen;
+    }
+
+    private static void AssertStrummedChordAt(Score score, int start, int length)
+    {
+        var beat = BeatStartingAt(score, 0, start);
+        Assert.Equal(length, (int)beat.DisplayDuration);
+        Assert.Equal(ChordPitches, beat.Notes.OrderBy(note => note.RealValue).Select(note => (int)note.RealValue));
+        Assert.Equal(MediumStrum, Offsets(beat));
+    }
+
+    private static List<SelectedItem> AllItems(RollModel model) => [.. RollKeyEdits.SelectAll(model)];
+
+    [Fact]
+    public void Join_OfAStrummedChordWithTheSameChordAfterIt_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} {Chord} r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        var join = RollOperations.Join(screen.Score, model, AllItems(model));
+        AssertDone(screen.Apply(join.Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, 2 * Quarter);
+    }
+
+    [Fact]
+    public void Join_OfAStrummedChord_UndoRestoresTheBytes()
+    {
+        var screen = StrummedSong($"{Chord} {Chord} r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollOperations.Join(screen.Score, model, AllItems(model)).Command!);
+    }
+
+    [Fact]
+    public void SetLength_OfAStrummedChord_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollOperations.SetLength(screen.Score, model, AllItems(model), Quarter / 2).Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, Quarter / 2);
+    }
+
+    [Fact]
+    public void SetLength_OfAStrummedChord_UndoRestoresTheBytes()
+    {
+        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollOperations.SetLength(screen.Score, model, AllItems(model), Quarter / 2).Command!);
+    }
+
+    [Fact]
+    public void Legato_OfAStrummedChord_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r 0.6 r | r r r r |", 0);
+        var model = ModelOf(screen);
+        var chord = model.NotesInBar(0).Where(note => note.Start < Quarter).Select(note => note.Item).ToList();
+
+        AssertDone(screen.Apply(RollOperations.Legato(screen.Score, model, chord).Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, 2 * Quarter);
+    }
+
+    [Fact]
+    public void ShortenOverlaps_OfAStrummedChord_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} {Chord} r r | r r r r |", 0);
+        foreach (var note in BeatStartingAt(screen.Score, 0, 0).Notes)
+        {
+            var values = NotePerformances.Get(note) ?? new NotePerformance();
+            NotePerformances.Set(note, values with { LengthTicks = Quarter + Quarter / 2 });
+        }
+
+        var model = ModelOf(screen);
+        var first = model.NotesInBar(0).Where(note => note.Start < Quarter).Select(note => note.Item).ToList();
+
+        AssertDone(screen.Apply(RollOperations.ShortenOverlaps(screen.Score, model, first).Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, Quarter);
+    }
+
+    [Fact]
+    public void DuplicateAfter_OfAStrummedChord_KeepsBothChordsOneBeatWithTheirOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollOperations.DuplicateAfter(screen.Score, model, AllItems(model), GridStep).Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, Quarter);
+        AssertStrummedChordAt(screen.Score, 1200, Quarter);
+    }
+
+    [Fact]
+    public void CopyAndPaste_OfAStrummedChord_KeepsTheChordOneBeatWithItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        var clipboard = RollOperations.Copy(screen.Score, model, AllItems(model));
+        AssertDone(screen.Apply(RollOperations.PasteAt(model, clipboard, 2 * Quarter).Command!));
+
+        AssertStrummedChordAt(screen.Score, 0, Quarter);
+        AssertStrummedChordAt(screen.Score, 2 * Quarter, Quarter);
+    }
+
+    [Fact]
+    public void SetPitchAndTranspose_OnAStrummedChord_KeepOneBeatAndItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var model = ModelOf(screen);
+        var third = model.NotesInBar(0).Single(note => note.Pitch == 50).Item;
+
+        AssertDone(screen.Apply(RollOperations.SetPitch(screen.Score, model, [third], 51).Command!));
+
+        var beat = BeatStartingAt(screen.Score, 0, 0);
+        Assert.Equal([40, 45, 51, 55, 59, 64], beat.Notes.OrderBy(note => note.RealValue).Select(note => (int)note.RealValue));
+        Assert.Equal(MediumStrum, Offsets(beat));
+
+        model = ModelOf(screen);
+        AssertDone(screen.Apply(RollOperations.Transpose(screen.Score, model, AllItems(model), 2).Command!));
+
+        beat = BeatStartingAt(screen.Score, 0, 0);
+        Assert.Equal([42, 47, 53, 57, 61, 66], beat.Notes.OrderBy(note => note.RealValue).Select(note => (int)note.RealValue));
+        Assert.Equal(MediumStrum, Offsets(beat));
+        Assert.Equal(Quarter, (int)beat.DisplayDuration);
+    }
+
+    [Fact]
+    public void BuildChordOnAStrummedNote_PutsTheWholeChordInOneBeat()
+    {
+        var screen = Screen("3.5 r r r | r r r r |");
+        NotePerformances.Set(BeatStartingAt(screen.Score, 0, 0).Notes[0], new NotePerformance(OffsetTicks: 48));
+        var model = ModelOf(screen);
+
+        var build = RollChordStamp.BuildChordOn(screen.Score, model, AllItems(model), RollChordStamp.DefaultType);
+        AssertDone(screen.Apply(build.Command!));
+
+        var beat = BeatStartingAt(screen.Score, 0, 0);
+        Assert.True(beat.Notes.Count > 1, Describe(screen.Score, 0));
+        Assert.Equal(Quarter, (int)beat.DisplayDuration);
+        Assert.All(Offsets(beat), offset => Assert.Equal(48, offset));
+        Assert.Equal(beat.Notes.Count, ModelOf(screen).NotesInBar(0).Count);
+    }
+
+    [Fact]
+    public void InsertAndDelete_OfNeighbours_LeaveAStrummedChordOneBeatWithItsOffsets()
+    {
+        var screen = StrummedSong($"{Chord} r 3.6 3.5 | r r r r |", 0);
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollKeyEdits.Insert(model, Context, Quarter, 76, Quarter).Command!));
+        AssertStrummedChordAt(screen.Score, 0, Quarter);
+
+        model = ModelOf(screen);
+        var last = model.NotesInBar(0).Single(note => note.Start == 3 * Quarter).Item;
+        AssertDone(screen.Apply(RollKeyEdits.Delete(model, [last], Context).Command!));
+        AssertStrummedChordAt(screen.Score, 0, Quarter);
+    }
 }

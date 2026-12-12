@@ -176,7 +176,7 @@ public sealed partial class RollGestures
             return ClickResult();
         }
 
-        var resized = new RollNoteChange(draftStart, draftTicks, draftTicks, note.Pitch, note.Item, note.StringNumber);
+        var resized = new RollNoteChange(draftStart, draftTicks, draftTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart + (draftStart - note.Start));
         return Edit([note.Item], [resized], "Resize note");
     }
 
