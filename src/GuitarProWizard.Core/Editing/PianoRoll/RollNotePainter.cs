@@ -26,6 +26,7 @@ internal static class RollNotePainter
     private const int MaxVelocity = 127;
     private const float QuietHitShare = 0.45f;
     private const float SlideLength = 7;
+    private const float GraceHeightShare = 0.6f;
     private const float RingOpacity = 0.55f;
     private const float RingCapHeight = 3;
     private const float LetterGap = 1;
@@ -105,6 +106,12 @@ internal static class RollNotePainter
         float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
         var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
         float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
+        if (note.IsGrace)
+        {
+            // A grace note is a short, slimmer bar just before its main note (FR-H19).
+            float slimming = box.Height * (1 - GraceHeightShare) / 2;
+            box = new SKRect(box.Left, box.Top + slimming, box.Right, box.Bottom - slimming);
+        }
 
         if (note.IsDead)
         {

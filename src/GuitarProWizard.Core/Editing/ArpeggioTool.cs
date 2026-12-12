@@ -14,12 +14,14 @@ public static class ArpeggioTool
     internal const string CustomKey = "custom";
     internal const string VelocityKey = "velocity";
     internal const string VelocityValueKey = "velocityValue";
+    internal const string SwingKey = "swing";
     private const string LibraryFolder = "Arpeggios";
     private const string DefaultCustom = "1 3 2 3";
     private const string FromSourceWords = "From the source notes";
     private const string FixedWords = "Fixed";
     private const string AccentedWords = "Accented";
     private const int DefaultVelocityValue = 100;
+    private const int DefaultSwing = 0;
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
     [
@@ -48,6 +50,7 @@ public static class ArpeggioTool
         ToolField.OrderList(CustomKey, "Custom order (note numbers, 1 is the lowest)", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).ShownOnlyWhen(PatternKey, "Custom"),
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords),
         ToolField.Number(VelocityValueKey, "Velocity of the notes (the accented ones)", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
+        ToolField.Number(SwingKey, "Swing (percent, 0 = straight)", DefaultSwing, 0, SwingMarks.RollMostPercent),
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];
@@ -71,7 +74,7 @@ public static class ArpeggioTool
         }
 
         var (pattern, subdivision, custom) = Read(resolved);
-        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey), ReadVelocity(resolved)));
+        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey), ReadVelocity(resolved), resolved.Int(SwingKey)));
     }
 
     /// <summary>The sentence under the settings: how many chords are selected and what they become.</summary>

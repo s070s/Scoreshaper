@@ -23,6 +23,9 @@ public static class SwingMarks
     public const int Straight = 50;
     public const int Hardest = 75;
 
+    /// <summary>The most swing the roll's settings give (Groove and swing, arpeggio swing), in percent: 0 is straight, this is the triplet feel (amount 66).</summary>
+    public const int RollMostPercent = 66;
+
     private const double TripletAmount = 200.0 / 3;
     private const double MidwayToTriplet = (Straight + TripletAmount) / 2;
     private const double MidwayToDotted = (TripletAmount + Hardest) / 2;
@@ -33,6 +36,9 @@ public static class SwingMarks
     }
 
     private static readonly ConditionalWeakTable<MasterBar, Box> Table = [];
+
+    /// <summary>The swing amount (50 to 66) of the roll's swing setting: 0 percent is straight (50), <see cref="RollMostPercent"/> is the triplet feel (66).</summary>
+    public static int AmountOfRollPercent(int percent) => Straight + (percent * (RollMostPercent - Straight) / RollMostPercent);
 
     public static SwingMark? Get(MasterBar bar) => Table.TryGetValue(bar, out var box) ? box.Value : null;
 
@@ -93,7 +99,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         }
 
         int unitTicks = unit == SwingUnit.Eighth ? EighthTicks : SixteenthTicks;
-        int delay = unitTicks * 2 * (amount - SwingMarks.Straight) / PercentBase;
+        int delay = DelayTicks(unitTicks, amount);
         changes.Clear();
         marks.Clear();
         foreach (var note in notes.Where(note => IsOffBeat(note, unitTicks)))
@@ -116,6 +122,9 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
             SwingMarks.Set(bar, before);
         }
     }
+
+    /// <summary>How many ticks the off-beat note of a pair of <paramref name="unitTicks"/> notes starts later at this amount (50 = none).</summary>
+    internal static int DelayTicks(int unitTicks, int amount) => unitTicks * 2 * (amount - SwingMarks.Straight) / PercentBase;
 
     private static bool IsOffBeat(Note note, int unitTicks)
     {

@@ -725,6 +725,32 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
+        // The piano roll's rhythm and grace-note tools (RollRhythmTools): each is one undo step.
+        // Chop notes: each selected note is sliced into 2 to 256 even parts (new attacks); parts shorter than a 64th note are refused. The new parts are the selection afterwards.
+        .Register(new EditorTool("chop-notes", "Chop notes", RollNoteTools.TimingGroup,
+            RollKey(EditorAction.ChopNotes, "K", "Slice the selected notes into even parts"),
+            RollRhythmTools.ChopNotes)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollRhythmTools.ChopFields,
+            Preview = RollRhythmTools.PreviewChop,
+        })
+        // Groove and swing: swing (0 to 66 percent), an accent on the beat and a laid-back or pushing feel over the selected notes, or the whole track when none is selected; MIDI timing and velocity only (a Guitar Pro save rounds them and warns once).
+        .Register(new EditorTool("groove-and-swing", "Groove and swing", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.GrooveAndSwing, "Give the part a swing, an accent on the beat and a feel"),
+            RollRhythmTools.GrooveAndSwing)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollRhythmTools.GrooveFields,
+            Preview = RollRhythmTools.PreviewGroove,
+        })
+        // Add a grace note: a grace beat with a note a semitone below goes before each selected note; not on a drum track. The new grace notes are the selection afterwards.
+        .Register(new EditorTool("add-grace-note", "Add a grace note", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.AddGraceNote, "Add a short note a semitone below before each selected note"),
+            RollRhythmTools.AddGraceNote)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // The piano roll's view commands (RollViewTools): they change what the roll shows or plays, never the song, so they make no undo step; the roll runs them through EditorScreen.RollView and without a roll they refuse.
         .Register(new EditorTool("loop-time-selection", "Loop selection", RollViewTools.ViewGroup,
             RollNoKey(EditorAction.LoopTimeSelection, "Loop the stretch of time chosen on the roll's ruler"),

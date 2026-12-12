@@ -74,8 +74,9 @@ public sealed record RollNote(
         bool isStringed = beat.Voice.Bar.Staff.IsStringed;
         long writtenStart = barStart + (long)Math.Round(beat.DisplayStart);
         var position = BeatPosition.Of(beat);
-        int soundTicks = NoteLength.SoundTicks(note);
-        long soundStart = writtenStart + (performance?.OffsetTicks ?? 0);
+        bool isGrace = beat.GraceType != GraceType.None;
+        int soundTicks = isGrace ? (int)Math.Round(beat.PlaybackDuration) : NoteLength.SoundTicks(note);
+        long soundStart = isGrace ? GraceStart(beat, barStart) : writtenStart + (performance?.OffsetTicks ?? 0);
         return new RollNote(
             position,
             Selection.NoteKey(note),
@@ -91,7 +92,7 @@ public sealed record RollNote(
             position.Voice != editedVoice,
             note.TieDestination is not null,
             beat.HasTuplet,
-            beat.GraceType != GraceType.None,
+            isGrace,
             note.IsDead,
             note.IsGhost,
             note.HarmonicType != HarmonicType.None,
@@ -107,6 +108,12 @@ public sealed record RollNote(
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
         };
     }
+
+    /// <summary>
+    /// Where a grace note sounds (FR-H19): its own short stretch, which alphaTab puts just before the main note (a grace note takes no written time, its beat has
+    /// a written length of 0). Never before the song's first tick.
+    /// </summary>
+    private static long GraceStart(Beat beat, long barStart) => Math.Max(0, barStart + (long)Math.Round(beat.PlaybackStart));
 
     /// <summary>A let-ring note rings until the next note on its string starts (looked for from the last piece of its tie chain), else to the end of that piece's bar.</summary>
     private static int RingTicksOf(Note first, long soundStart, int soundTicks)
