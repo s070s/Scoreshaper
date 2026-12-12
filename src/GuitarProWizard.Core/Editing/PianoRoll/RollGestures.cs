@@ -1,0 +1,507 @@
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// The mouse state machine of the piano roll, like <see cref="EditorMouse"/> but without any window: the App sets the context (model, view,
+/// tool, track, grid), feeds Press, Move, Release and Cancel with pixel points of the roll area, shows <see cref="Feedback"/> after every
+/// call and does <see cref="Finished"/> when it is set. A press becomes a drag after 4 pixels (BR-GE24); before that it is a click.
+/// The first button pressed wins until it is released (BR-GL50), and the track of the press is kept to its end (BR-GL47), so a drag
+/// goes on when the pointer leaves the window (BR-GL48): the App keeps the mouse captured and sends the points as they are.
+/// </summary>
+public sealed partial class RollGestures(RollModel model, RollViewport view)
+{
+    public const double DragThresholdPixels = 4;
+
+    private const double VerticalLockPixels = 8;
+    private const double EdgeScrollPixels = 16;
+    private const double EraseSamplePixels = 2;
+    private const int MaxFret = 24;
+
+    private enum DragKind
+    {
+        None,
+        Pan,
+        Box,
+        Erase,
+        NewNote,
+        Move,
+        ResizeStart,
+        ResizeEnd,
+        Forbidden,
+    }
+
+    private enum ClickKind
+    {
+        None,
+        CtrlNote,
+        Note,
+        Empty,
+        Menu,
+    }
+
+    private bool isPressed;
+    private bool isDragging;
+    private bool eraseImmediate;
+    private RollButton pressedButton;
+    private RollTool pressedTool;
+    private bool pressedOnDrums;
+    private int pressedTrack;
+    private int pressedStaff;
+    private int pressedVoice;
+    private double pressX;
+    private double pressY;
+    private double lastX;
+    private double lastY;
+    private RollHit pressHit = new(RollHitKind.Outside, 0, 0, null);
+    private long anchorTick;
+    private int anchorPitch;
+    private int pressClickCount;
+    private bool previousClickEdited;
+    private bool lastClickEdited;
+    private RollModifiers modifiers;
+    private DragKind dragKind;
+    private ClickKind clickKind;
+
+    private (double X, double Y, double Width, double Height)? box;
+    private readonly List<RollNote> erased = [];
+    private double eraseFromX;
+    private double eraseFromY;
+    private List<RollNote> movingNotes = [];
+    private long moveTicks;
+    private int movePitch;
+    private long draftStart;
+    private int draftTicks;
+    private (double Dx, double Dy)? pan;
+    private List<int> pitchesToHear = [];
+
+    public RollModel Model { get; set; } = model;
+
+    public RollViewport View { get; set; } = view;
+
+    public RollTool Tool { get; set; } = RollTool.Pencil;
+
+    public int TrackIndex { get; set; }
+
+    public int StaffIndex { get; set; }
+
+    public int VoiceIndex { get; set; }
+
+    public bool IsDrumStaff { get; set; }
+
+    public bool Snaps { get; set; } = true;
+
+    /// <summary>The grid step in ticks, counted from the start of each bar.</summary>
+    public int GridStepTicks { get; set; } = 960;
+
+    /// <summary>The length of a note the Pencil adds by a click: the Editor's current note length.</summary>
+    public int PencilTicks { get; set; } = 960;
+
+    /// <summary>The shortest note a drag makes: a 64th (FR-C19).</summary>
+    public int MinimumTicks { get; set; } = 60;
+
+    public IReadOnlySet<SelectedItem> Selection { get; set; } = new HashSet<SelectedItem>();
+
+    public RollFeedback Feedback { get; private set; } = RollFeedback.Idle(RollPointer.Arrow);
+
+    /// <summary>Set by the call that ended a gesture (Release), else null.</summary>
+    public RollAction? Finished { get; private set; }
+
+    /// <summary>True from a press to its release or cancel.</summary>
+    public bool IsActive => isPressed;
+
+    public void Press(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
+    {
+        Finished = null;
+        if (isPressed)
+        {
+            // Right-click during a drag cancels it (BR-GE44); any other second press is ignored.
+            if (button == RollButton.Right && isDragging)
+            {
+                Cancel();
+            }
+            return;
+        }
+
+        var hit = RollHitTest.At(Model, View, x, y);
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        if (button != RollButton.Middle && !isInGrid)
+        {
+            return;
+        }
+
+        StartPress(x, y, button, modifiers, clickCount, hit);
+        ChooseGesture();
+        UpdateDrag(x, y);
+        Feedback = BuildFeedback(x, y);
+    }
+
+    public void Move(double x, double y, RollModifiers modifiers)
+    {
+        Finished = null;
+        this.modifiers = modifiers;
+        if (!isPressed)
+        {
+            ShowHover(x, y);
+            return;
+        }
+
+        UpdateDrag(x, y);
+        Feedback = BuildFeedback(x, y);
+        lastX = x;
+        lastY = y;
+    }
+
+    public void Release(double x, double y)
+    {
+        Finished = null;
+        if (!isPressed)
+        {
+            return;
+        }
+
+        UpdateDrag(x, y);
+        var panAtEnd = pan;
+        bool wasClick = !isDragging;
+        Finished = isDragging || eraseImmediate ? DragResult() : ClickResult();
+        lastClickEdited = wasClick && Finished is RollEdit;
+        var heard = pitchesToHear;
+        EndPress();
+        ShowHover(x, y);
+        Feedback = Feedback with { PitchesToHear = heard, Pan = panAtEnd };
+    }
+
+    /// <summary>Esc, a right-click during a drag, or the window losing focus (BR-GE44, BR-GL49): nothing is done.</summary>
+    public void Cancel()
+    {
+        Finished = null;
+        EndPress();
+        ShowHover(lastX, lastY);
+    }
+
+    // ----- Press -----
+
+    private void StartPress(double x, double y, RollButton button, RollModifiers pressModifiers, int clickCount, RollHit hit)
+    {
+        isPressed = true;
+        isDragging = false;
+        eraseImmediate = false;
+        pressedButton = button;
+        pressedTool = Tool;
+        pressedOnDrums = IsDrumStaff;
+        pressedTrack = TrackIndex;
+        pressedStaff = StaffIndex;
+        pressedVoice = VoiceIndex;
+        pressX = x;
+        pressY = y;
+        lastX = x;
+        lastY = y;
+        pressHit = hit;
+        anchorTick = hit.Tick;
+        anchorPitch = hit.Pitch;
+        pressClickCount = clickCount;
+        previousClickEdited = lastClickEdited;
+        modifiers = pressModifiers;
+        dragKind = DragKind.None;
+        clickKind = ClickKind.None;
+        box = null;
+        erased.Clear();
+        movingNotes = [];
+        moveTicks = 0;
+        movePitch = 0;
+        pan = null;
+        pitchesToHear = [];
+    }
+
+    private void ChooseGesture()
+    {
+        if (pressedButton == RollButton.Middle)
+        {
+            dragKind = DragKind.Pan;
+            return;
+        }
+
+        if (pressedButton == RollButton.Right)
+        {
+            dragKind = DragKind.Erase;
+            clickKind = ClickKind.Menu;
+            eraseFromX = pressX;
+            eraseFromY = pressY;
+            return;
+        }
+
+        if (modifiers.HasFlag(RollModifiers.Ctrl))
+        {
+            dragKind = DragKind.Box;
+            clickKind = pressHit.Note is null ? ClickKind.None : ClickKind.CtrlNote;
+            return;
+        }
+
+        if (pressedTool == RollTool.Erase)
+        {
+            dragKind = DragKind.Erase;
+            eraseImmediate = true;
+            eraseFromX = pressX;
+            eraseFromY = pressY;
+            return;
+        }
+
+        ChooseForPencilOrSelect();
+    }
+
+    private void ChooseForPencilOrSelect()
+    {
+        var note = pressHit.Note;
+        clickKind = note is null ? ClickKind.Empty : ClickKind.Note;
+        if (note is null)
+        {
+            dragKind = pressedTool == RollTool.Select ? DragKind.Box : (pressedOnDrums ? DragKind.Forbidden : DragKind.NewNote);
+            return;
+        }
+
+        if (pressedOnDrums)
+        {
+            dragKind = DragKind.Forbidden;
+            return;
+        }
+
+        dragKind = DragKind.Move;
+        if (pressedTool == RollTool.Pencil && pressHit.Kind == RollHitKind.NoteStartEdge)
+        {
+            dragKind = DragKind.ResizeStart;
+        }
+        if (pressedTool == RollTool.Pencil && pressHit.Kind == RollHitKind.NoteEndEdge)
+        {
+            dragKind = DragKind.ResizeEnd;
+        }
+        if (dragKind == DragKind.Move)
+        {
+            movingNotes = NotesToMove(note);
+        }
+    }
+
+    /// <summary>The pressed note, or every selected note of the edited voice when the pressed note is selected (FR-C01).</summary>
+    private List<RollNote> NotesToMove(RollNote pressed)
+    {
+        if (!Selection.Contains(pressed.Item))
+        {
+            return [pressed];
+        }
+
+        return Selection.Select(Model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().ToList();
+    }
+
+    // ----- Drag -----
+
+    private void EndPress()
+    {
+        isPressed = false;
+        isDragging = false;
+        eraseImmediate = false;
+        dragKind = DragKind.None;
+        clickKind = ClickKind.None;
+        box = null;
+        erased.Clear();
+        movingNotes = [];
+        pan = null;
+        pitchesToHear = [];
+    }
+
+    private void UpdateDrag(double x, double y)
+    {
+        pan = null;
+        pitchesToHear = [];
+        if (dragKind == DragKind.Pan)
+        {
+            pan = (lastX - x, lastY - y);
+            return;
+        }
+
+        isDragging = isDragging || Math.Abs(x - pressX) >= DragThresholdPixels || Math.Abs(y - pressY) >= DragThresholdPixels;
+        if (!isDragging && !eraseImmediate)
+        {
+            return;
+        }
+
+        switch (dragKind)
+        {
+            case DragKind.Box:
+                box = (Math.Min(pressX, x), Math.Min(pressY, y), Math.Abs(x - pressX), Math.Abs(y - pressY));
+                break;
+            case DragKind.Erase:
+                MarkErased(x, y);
+                break;
+            case DragKind.NewNote:
+                UpdateNewNote(x);
+                break;
+            case DragKind.Move:
+                UpdateMove(x, y);
+                break;
+            case DragKind.ResizeStart:
+            case DragKind.ResizeEnd:
+                UpdateResize(x);
+                break;
+        }
+    }
+
+    private void UpdateNewNote(double x)
+    {
+        draftStart = SnapTick(anchorTick, roundToNearest: false);
+        long end = SnapTick(View.TickAt(x), roundToNearest: true);
+        draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
+    }
+
+    private void UpdateMove(double x, double y)
+    {
+        long wantedTicks = SnappedMoveTicks(View.TickAt(x) - anchorTick);
+        moveTicks = Math.Max(wantedTicks, -movingNotes.Min(note => note.Start));
+
+        int wantedPitch = Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch) - anchorPitch;
+        int lowest = movingNotes.Min(note => note.Pitch);
+        int highest = movingNotes.Max(note => note.Pitch);
+        int newMovePitch = Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
+        if (newMovePitch != movePitch && pressHit.Note is { } anchor)
+        {
+            pitchesToHear = [anchor.Pitch + newMovePitch];
+        }
+        movePitch = newMovePitch;
+    }
+
+    /// <summary>A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid.</summary>
+    private long SnappedMoveTicks(long rawTicks)
+    {
+        double stepPixels = Math.Max(GridStepTicks, 0) * View.PixelsPerTick;
+        double lockPixels = Math.Max(VerticalLockPixels, stepPixels / 4);
+        if (Math.Abs(rawTicks) * View.PixelsPerTick < lockPixels)
+        {
+            return 0;
+        }
+
+        if (!SnapsNow)
+        {
+            return rawTicks;
+        }
+
+        return (long)Math.Round(rawTicks / (double)GridStepTicks, MidpointRounding.AwayFromZero) * GridStepTicks;
+    }
+
+    private void UpdateResize(double x)
+    {
+        var note = pressHit.Note!;
+        long pointerTick = SnapTick(View.TickAt(x), roundToNearest: true);
+        if (dragKind == DragKind.ResizeEnd)
+        {
+            draftStart = note.Start;
+            draftTicks = (int)Math.Max(MinimumTicks, pointerTick - note.Start);
+            return;
+        }
+
+        long end = note.Start + note.SoundTicks;
+        draftStart = Math.Max(0, Math.Min(pointerTick, end - MinimumTicks));
+        draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
+    }
+
+    private void MarkErased(double x, double y)
+    {
+        double distance = Math.Sqrt(Math.Pow(x - eraseFromX, 2) + Math.Pow(y - eraseFromY, 2));
+        int samples = (int)Math.Ceiling(distance / EraseSamplePixels);
+        for (int sample = 0; sample <= samples; sample++)
+        {
+            double part = samples == 0 ? 1 : sample / (double)samples;
+            var hit = RollHitTest.At(Model, View, eraseFromX + ((x - eraseFromX) * part), eraseFromY + ((y - eraseFromY) * part));
+            if (hit.Note is not null && !erased.Contains(hit.Note))
+            {
+                erased.Add(hit.Note);
+            }
+        }
+        eraseFromX = x;
+        eraseFromY = y;
+    }
+
+    // ----- Feedback -----
+
+    private void ShowHover(double x, double y)
+    {
+        lastX = x;
+        lastY = y;
+        var hit = RollHitTest.At(Model, View, x, y);
+        Feedback = RollFeedback.Idle(HoverPointer(hit));
+    }
+
+    private RollPointer HoverPointer(RollHit hit)
+    {
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        if (!isInGrid || modifiers.HasFlag(RollModifiers.Ctrl))
+        {
+            return RollPointer.Arrow;
+        }
+
+        bool onNote = hit.Note is not null;
+        return Tool switch
+        {
+            RollTool.Erase => RollPointer.Erase,
+            RollTool.Pencil when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Pencil when hit.Kind is RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge => RollPointer.ResizeLeftRight,
+            RollTool.Pencil => onNote ? RollPointer.Move : RollPointer.Pencil,
+            _ => onNote && !IsDrumStaff ? RollPointer.Move : RollPointer.Arrow,
+        };
+    }
+
+    private RollFeedback BuildFeedback(double x, double y)
+    {
+        bool active = isDragging || eraseImmediate;
+        var ghosts = active ? Ghosts() : [];
+        var shownBox = active && dragKind == DragKind.Box ? box : null;
+        string status = active ? Status() : "";
+        bool wantsAutoScroll = isDragging && dragKind != DragKind.Pan && IsNearEdge(x, y);
+        return new RollFeedback(ghosts, shownBox, DragPointer(), status, pitchesToHear, pan, wantsAutoScroll);
+    }
+
+    private RollPointer DragPointer() => dragKind switch
+    {
+        DragKind.Pan => RollPointer.Pan,
+        DragKind.Erase => RollPointer.Erase,
+        DragKind.NewNote => RollPointer.Pencil,
+        DragKind.Move => modifiers.HasFlag(RollModifiers.Shift) && isDragging ? RollPointer.Copy : RollPointer.Move,
+        DragKind.ResizeStart or DragKind.ResizeEnd => RollPointer.ResizeLeftRight,
+        DragKind.Forbidden => RollPointer.Forbidden,
+        _ => RollPointer.Arrow,
+    };
+
+    private List<RollGhost> Ghosts()
+    {
+        var note = pressHit.Note;
+        return dragKind switch
+        {
+            DragKind.NewNote => [new RollGhost(draftStart, draftTicks, anchorPitch, false)],
+            DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, moving.Pitch + movePitch, false)).ToList(),
+            DragKind.ResizeStart or DragKind.ResizeEnd when note is not null => [new RollGhost(draftStart, draftTicks, note.Pitch, false)],
+            DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true)).ToList(),
+            _ => [],
+        };
+    }
+
+    /// <summary>The target pitch name and bar.beat while dragging (BR-GE26).</summary>
+    private string Status()
+    {
+        var note = pressHit.Note;
+        return dragKind switch
+        {
+            DragKind.NewNote => StatusText(anchorPitch, draftStart),
+            DragKind.Move when note is not null => StatusText(note.Pitch + movePitch, note.Start + moveTicks),
+            DragKind.ResizeStart when note is not null => StatusText(note.Pitch, draftStart),
+            DragKind.ResizeEnd when note is not null => StatusText(note.Pitch, draftStart + draftTicks),
+            DragKind.Erase when erased.Count > 0 => $"Erase {erased.Count} note" + (erased.Count == 1 ? "" : "s"),
+            _ => "",
+        };
+    }
+
+    private string StatusText(int pitch, long tick) => $"{NoteNames.ToName(pitch)} {Model.Time.BarBeatText(tick)}";
+
+    /// <summary>True when the pointer is within a few pixels of an edge of the grid, or beyond it (BR-GE25).</summary>
+    private bool IsNearEdge(double x, double y) =>
+        x < RollViewport.KeyColumnWidth + EdgeScrollPixels
+        || x > View.Width - EdgeScrollPixels
+        || y < RollViewport.RulerHeight + EdgeScrollPixels
+        || y > View.LaneTop - EdgeScrollPixels;
+}
