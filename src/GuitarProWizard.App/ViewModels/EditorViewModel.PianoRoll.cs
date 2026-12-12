@@ -12,6 +12,9 @@ public sealed partial class EditorViewModel : IPianoRollHost
     private const double LargestRollShare = 0.8;
     private const int QuarterNoteTicks = 960;
 
+    /// <summary>The score's first bar as the roll last scrolled to it (or the score to the roll), so only a real scroll of the score moves the roll.</summary>
+    private int syncedFirstBar = -1;
+
     /// <summary>The roll's note tools that the note menu lists as lines of their own, as well as in the Tools submenu.</summary>
     private static readonly EditorAction[] RollNoteMenuTools =
     [
@@ -181,7 +184,40 @@ public sealed partial class EditorViewModel : IPianoRollHost
         RestartIfPlaying();
     }
 
-    public void RollScrolledByHand() => PauseFollowing();
+    public void RollScrolledByHand(int firstVisibleBar)
+    {
+        PauseFollowing();
+        ScrollScoreWithRoll(firstVisibleBar);
+    }
+
+    /// <summary>In the split view the score scrolls to the bar at the roll's left edge (FR-T02); the roll is not told back, so the two never chase each other.</summary>
+    private void ScrollScoreWithRoll(int bar)
+    {
+        if (screen is null || MusicView != MusicViewKind.Split)
+        {
+            return;
+        }
+
+        int before = screen.FirstBar;
+        screen.ScrollToBar(bar);
+        syncedFirstBar = screen.FirstBar;
+        if (screen.FirstBar != before)
+        {
+            Redraw();
+        }
+    }
+
+    /// <summary>In the split view the roll scrolls to the bar at the score's top, when the score was scrolled (by its bar, the wheel, the cursor or the song strip: FR-T02).</summary>
+    private void ScrollRollWithScore()
+    {
+        if (screen is null || MusicView != MusicViewKind.Split || screen.FirstBar == syncedFirstBar)
+        {
+            return;
+        }
+
+        syncedFirstBar = screen.FirstBar;
+        PianoRoll.ScrollToBar(screen.FirstBar);
+    }
 
     public void RunEditorAction(EditorAction action) => RunAction(action);
 
@@ -227,10 +263,17 @@ public sealed partial class EditorViewModel : IPianoRollHost
         UpdateOverlay();
     }
 
+    /// <summary>The roll's notes join or leave the shared selection: the roll's keeper maps them to the score's notes (a tie chain is selected whole).</summary>
     private void ChangeSelection(IReadOnlyList<SelectedItem> items, SelectionMode mode)
     {
         if (screen is null || items.Count == 0)
         {
+            return;
+        }
+
+        if (screen.RollSync is { } sync)
+        {
+            sync.SelectFromRoll(items, mode);
             return;
         }
 

@@ -23,9 +23,9 @@ public partial class PianoRollView : UserControl
         KeyUp += OnRollKeyUp;
     }
 
-    /// <summary>The Editor's keys that also work while the roll has the keyboard: undo and redo (FR-E17), and the length keys, which change the selected notes (BR-GE36).</summary>
+    /// <summary>The Editor's keys that also work while the roll has the keyboard: undo and redo (FR-E17), the length keys, which change the selected notes (BR-GE36), and the play keys Space, Shift+Space and Ctrl+Space (FR-M01, M29).</summary>
     private static readonly HashSet<EditorAction> EditorKeysInRoll =
-        [EditorAction.Undo, EditorAction.Redo, EditorAction.ShorterNote, EditorAction.LongerNote];
+        [EditorAction.Undo, EditorAction.Redo, EditorAction.ShorterNote, EditorAction.LongerNote, EditorAction.PlayPause, EditorAction.StopPlay, EditorAction.PlaySelection];
 
     private PianoRollViewModel? Model => DataContext as PianoRollViewModel;
 
@@ -287,6 +287,11 @@ public partial class PianoRollView : UserControl
     /// <summary>The keyboard left the roll during a drag (Alt+Tab): the drag is cancelled (BR-GL49).</summary>
     private void OnKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
+        if (Model is { } rollModel)
+        {
+            rollModel.HasKeyboard = IsKeyboardFocusWithin;
+        }
+
         if (!IsKeyboardFocusWithin)
         {
             Model?.ReleaseHeldTool();

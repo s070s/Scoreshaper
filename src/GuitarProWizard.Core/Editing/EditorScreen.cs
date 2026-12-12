@@ -35,6 +35,7 @@ public sealed class EditorScreen : IDisposable
     private EditorPage? page;
     private bool needsSettle;
     private bool problemLogged;
+    private bool isSyncing;
     private int windowStart = -1;
     private List<PlacedLine> placed = [];
 
@@ -368,8 +369,43 @@ public sealed class EditorScreen : IDisposable
     private AudioReview? StartReview(AudioCheck? check) =>
         check is null || check.Checked || check.UnsureNotes.Count == 0 ? null : new AudioReview(score, History, check.UnsureNotes);
 
+    /// <summary>
+    /// The piano roll's keeper of the song (SS-PR-S1-22), set by the window once the roll shows; null while there is none. Every change of the song made here
+    /// (<see cref="Apply"/>, <see cref="Undo"/>, <see cref="Redo"/>, <see cref="Withdraw"/>) runs through <see cref="RollSync.Run"/>, so the roll reads only the
+    /// changed bars and the selection stays on the same notes when bars are inserted or deleted.
+    /// </summary>
+    public RollSync? RollSync { get; set; }
+
+    /// <summary>Raised after a change that put bars into the song or took them out (only while <see cref="RollSync"/> is set): the roll's time selection and loop follow the music.</summary>
+    public event Action<RollBarChange>? BarsChanged;
+
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
-    public EditResult Apply(IEditCommand command) => Finish(History.Do(command));
+    public EditResult Apply(IEditCommand command) => RunSynced(() => Finish(History.Do(command)));
+
+    /// <summary>Runs a change through the roll's keeper; a change inside a change (a tool that applies several edits) is part of the outer one.</summary>
+    private EditResult RunSynced(Func<EditResult> change)
+    {
+        if (RollSync is not { } sync || isSyncing)
+        {
+            return change();
+        }
+
+        isSyncing = true;
+        try
+        {
+            var result = sync.Run(change);
+            if (sync.LastBarChange is { } barChange)
+            {
+                BarsChanged?.Invoke(barChange);
+            }
+
+            return result;
+        }
+        finally
+        {
+            isSyncing = false;
+        }
+    }
 
     /// <summary>Takes a result of the history (an edit, or a typed entry) into the window: the changed lines are drawn again, the cursor and selection are kept valid.</summary>
     public EditResult Finish(EditResult result)
@@ -386,13 +422,13 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Takes back the last change. An undo does not name its bars, so the whole window is drawn again.</summary>
-    public EditResult Undo() => FinishWholeSong(History.Undo());
+    public EditResult Undo() => RunSynced(() => FinishWholeSong(History.Undo()));
 
     /// <summary>Takes back the last changes and forgets them (<see cref="EditHistory.Withdraw"/>); the whole window is drawn again.</summary>
-    public EditResult Withdraw(int steps) => FinishWholeSong(History.Withdraw(steps));
+    public EditResult Withdraw(int steps) => RunSynced(() => FinishWholeSong(History.Withdraw(steps)));
 
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
-    public EditResult Redo() => FinishWholeSong(History.Redo());
+    public EditResult Redo() => RunSynced(() => FinishWholeSong(History.Redo()));
 
     /// <summary>Draws the whole window again after an edit (lines may break differently). False when nothing was waiting.</summary>
     public bool Settle()

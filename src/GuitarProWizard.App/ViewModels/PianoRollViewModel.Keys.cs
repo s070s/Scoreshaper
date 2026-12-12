@@ -13,7 +13,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The key of a row of the roll's scope was pressed. False when the key is not used now (Esc with nothing selected), so the Editor may use it.</summary>
     public bool RunRollKey(EditorKey row)
     {
-        var rollModel = model;
+        var rollModel = Model;
         var editor = screen;
         if (rollModel is null || editor is null)
         {
@@ -63,7 +63,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>Ctrl+Up or Ctrl+Down: the selected notes an octave up or down; with nothing selected the Editor's cursor goes an octave (FR-E02).</summary>
     public bool MoveByOctave(int direction)
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
@@ -81,12 +81,12 @@ public sealed partial class PianoRollViewModel
     /// <summary>Ctrl+A: every note of the active track is selected (BR-GE38).</summary>
     public bool SelectAllNotes()
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
 
-        host.SelectFromRoll(RollKeyEdits.SelectAll(model), SelectionMode.New);
+        host.SelectFromRoll(RollKeyEdits.SelectAll(Model), SelectionMode.New);
         return true;
     }
 
@@ -105,7 +105,7 @@ public sealed partial class PianoRollViewModel
     private RollKeyContext KeyContext()
     {
         var step = GridStep;
-        return new RollKeyContext(modelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid && step.IsTriplet, View.DrumRows);
+        return new RollKeyContext(ModelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid && step.IsTriplet, View.DrumRows);
     }
 
     // ----- Tools -----
@@ -137,8 +137,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>Z: shows all the notes of the track, or the selected ones (FR-A18).</summary>
     private bool ZoomToFit()
     {
-        var selected = SelectedNotes().Select(model!.Find).OfType<RollNote>().ToList();
-        View.FitTo(selected.Count > 0 ? selected : RollKeyEdits.EditedNotes(model), model.Time);
+        var selected = SelectedNotes().Select(Model!.Find).OfType<RollNote>().ToList();
+        View.FitTo(selected.Count > 0 ? selected : RollKeyEdits.EditedNotes(Model), Model.Time);
         RememberZoom();
         Repaint();
         return true;
@@ -165,10 +165,10 @@ public sealed partial class PianoRollViewModel
     {
         if (SelectedNotes().Count > 0)
         {
-            return ApplyKeyEdit(RollKeyEdits.MoveInTime(model!, SelectedNotes(), KeyContext(), direction, byBeat: true));
+            return ApplyKeyEdit(RollKeyEdits.MoveInTime(Model!, SelectedNotes(), KeyContext(), direction, byBeat: true));
         }
 
-        var time = model!.Time;
+        var time = Model!.Time;
         if (time.BarCount == 0)
         {
             return true;
@@ -178,7 +178,7 @@ public sealed partial class PianoRollViewModel
         bool isInsideBar = View.ScrollTick > time.BarStart(bar);
         int target = direction < 0 && isInsideBar ? bar : Math.Clamp(bar + direction, 0, time.BarCount - 1);
         View.ScrollTick = time.BarStart(target);
-        host.RollScrolledByHand();
+        ScrolledByHand();
         Repaint();
         return true;
     }
@@ -234,12 +234,12 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>How hard the first selected note is played, or null with nothing selected.</summary>
-    private int? SelectedNoteVelocity() => SelectedNotes().Select(model!.Find).OfType<RollNote>().FirstOrDefault()?.Velocity;
+    private int? SelectedNoteVelocity() => SelectedNotes().Select(Model!.Find).OfType<RollNote>().FirstOrDefault()?.Velocity;
 
     /// <summary>After the Editor moved its cursor: scrolls so the cursor shows, and its pitch row too when it moved up or down.</summary>
     private void RevealCursor(bool includePitch)
     {
-        if (model is null || screen is null || model.Time.BarCount == 0)
+        if (Model is null || screen is null || Model.Time.BarCount == 0)
         {
             return;
         }

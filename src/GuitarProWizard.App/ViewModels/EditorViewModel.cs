@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -436,6 +437,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowActiveTrack(songOverview.CursorTrack);
         pointer = null;
         ShowCursorMove();
+        ScrollRollToCursor();
         RestartIfPlaying();
     }
 
@@ -514,7 +516,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         IsGoToOpen = false;
         ShowCursorMove();
+        ScrollRollToCursor();
         RestartIfPlaying();
+    }
+
+    /// <summary>The song strip and Go to bar scroll the roll to the cursor's bar too, in the roll alone and under the score (FR-T13, FR-T14).</summary>
+    private void ScrollRollToCursor()
+    {
+        if (screen is null || !ShowsRoll)
+        {
+            return;
+        }
+
+        syncedFirstBar = screen.FirstBar;
+        PianoRoll.ScrollToBar(screen.Cursor.Bar);
     }
 
     /// <summary>After the cursor moved on its own (not by a key): scrolls to it when it is out of view.</summary>
@@ -829,7 +844,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (result.Success)
         {
-            PianoRoll.NoteEdited(result.ChangedBars);
             ShowFrame();
             Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, SettleWindow);
         }
@@ -1029,8 +1043,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.SongChanged += StopSound;
         screen.History.Changed += prepareTimer.Stop;
         screen.History.Changed += prepareTimer.Start;
-        screen.History.Changed += PianoRoll.NoteHistoryChanged;
         PianoRoll.SetSong(screen);
+        syncedFirstBar = screen.FirstBar;
         PianoRoll.ColoursChanged();
         prepareTimer.Start();
         ApplyPlaySettings();
@@ -1172,6 +1186,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateSideScroll();
         var placed = screen.Placed;
         BarsInView = placed.Count == 0 ? 1 : placed[^1].Line.LastBar - placed[0].Line.FirstBar + 1;
+        ScrollRollWithScore();
     }
 
     private void ShowFrame()
@@ -1399,6 +1414,28 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         CommitPendingInput?.Invoke();
 
+        // FR-O20: a Guitar Pro save rounds MIDI-only values, so the warning line says what, before the questions and the file box.
+        string rounding = IsMidiFile(path) ? "" : NotePerformances.RoundingWarning(screen.Score);
+        if (rounding.Length > 0)
+        {
+            ShowSaveNotice(rounding, NoticeKind.Warning);
+        }
+
+        bool isSaved = SaveAfterWarning(path, isCopy);
+        bool isWarningStillShown = SaveNoticeText == rounding && rounding.Length > 0;
+        if (!isSaved && isWarningStillShown)
+        {
+            // The save was cancelled or refused without a notice of its own: the warning no longer applies.
+            SaveNoticeText = "";
+        }
+
+        return isSaved;
+    }
+
+    private static bool IsMidiFile(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+
+    private bool SaveAfterWarning(string path, bool isCopy)
+    {
         switch (EditorSaving.StepFor(path, ProductInfo.IsDemo))
         {
             case SaveStep.Blocked:

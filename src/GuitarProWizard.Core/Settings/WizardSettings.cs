@@ -398,6 +398,8 @@ public sealed class EditorSettings
     public int RollStampInversion { get; set; }
     /// <summary>The Stamp tool's voicing; the guitar shape is the nearest one the strings can play.</summary>
     public ChordVoicing RollStampVoicing { get; set; } = ChordVoicing.GuitarShape;
+    /// <summary>The one-time tip on the roll's status line has been shown (BR-GI13), so it does not come back.</summary>
+    public bool RollTipShown { get; set; }
 }
 
 /// <summary>What the Editor's music area shows: only the score, only the piano roll, or the score with the roll under it.</summary>

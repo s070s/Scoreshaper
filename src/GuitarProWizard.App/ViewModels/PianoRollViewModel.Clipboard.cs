@@ -37,13 +37,13 @@ public sealed partial class PianoRollViewModel
     /// <summary>Ctrl+C: the selected notes are copied for the roll, and for the score too when it can take them. Always the roll's key while the roll has the keyboard.</summary>
     public bool CopyNotes()
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
 
         var selected = SelectedNotes();
-        var copied = RollOperations.Copy(screen.Score, model, selected);
+        var copied = RollOperations.Copy(screen.Score, Model, selected);
         if (copied.Count == 0)
         {
             host.ShowMessage(NoNotesSelected);
@@ -59,7 +59,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>Ctrl+X: Copy, then the selected notes are deleted as one undo step.</summary>
     public bool CutNotes()
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
@@ -71,7 +71,7 @@ public sealed partial class PianoRollViewModel
         }
 
         CopyNotes();
-        return ApplyKeyEdit(RollKeyEdits.Delete(model, SelectedNotes(), KeyContext()));
+        return ApplyKeyEdit(RollKeyEdits.Delete(Model, SelectedNotes(), KeyContext()));
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     public bool PasteNotes(long? atTick)
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
@@ -92,7 +92,7 @@ public sealed partial class PianoRollViewModel
 
         long tick = atTick ?? CursorTick();
         var step = GridStep;
-        var made = RollOperations.PasteAt(model, rollClipboard, tick, pitchShift: null, step.Ticks, step.IsTriplet);
+        var made = RollOperations.PasteAt(Model, rollClipboard, tick, pitchShift: null, step.Ticks, step.IsTriplet);
         if (made.Command is not { } command)
         {
             host.ShowMessage(made.Refusal);
@@ -111,13 +111,13 @@ public sealed partial class PianoRollViewModel
     /// <summary>Apps or Shift+F10: the note menu for the selection, else the menu of empty space, at the first selected note (BR-GE37).</summary>
     public bool OpenMenuByKey()
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
 
         var selected = SelectedNotes();
-        var first = selected.Select(model.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
+        var first = selected.Select(Model.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
         MenuAnchor = first is null
             ? (View.XOf(CursorTick()), RollViewport.RulerHeight + View.RowHeight)
             : (View.XOf(first.Start), View.YOf(first.Pitch) + View.RowHeight);
@@ -136,8 +136,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>The tick under the mouse at the last press, on the grid when the roll snaps; where a menu's Paste lands.</summary>
     private long MouseTick()
     {
-        long tick = Math.Max(0, RollHitTest.At(model!, View, lastPoint.X, lastPoint.Y).Tick);
-        return SnapsToGrid && model!.Time.BarCount > 0 ? RollGrid.Snap(model.Time, tick, GridStep.Ticks) : tick;
+        long tick = Math.Max(0, RollHitTest.At(Model!, View, lastPoint.X, lastPoint.Y).Tick);
+        return SnapsToGrid && Model!.Time.BarCount > 0 ? RollGrid.Snap(Model.Time, tick, GridStep.Ticks) : tick;
     }
 
     /// <summary>The Editor's lines for the menu, where Copy, Cut, Paste and Select all are the roll's own (they work on the roll's notes and its clipboard).</summary>
@@ -164,26 +164,33 @@ public sealed partial class PianoRollViewModel
         bool isPlainClick = select.Mode == SelectionMode.New && select.Items.Count == 1;
         if (isPlainClick && NoteUnderneathOfRepeatedClick(select.Items[0]) is { } underneath)
         {
+            sync?.PlaceCursorOn(underneath);
             host.SelectFromRoll([underneath], SelectionMode.New);
             return;
         }
 
         lastClickedTop = isPlainClick ? select.Items[0] : null;
+        if (isPlainClick)
+        {
+            // FR-T04: clicking a note puts the score's cursor on it.
+            sync?.PlaceCursorOn(select.Items[0]);
+        }
+
         host.SelectFromRoll(select.Items, select.Mode);
     }
 
     private SelectedItem? NoteUnderneathOfRepeatedClick(SelectedItem clicked)
     {
-        if (model is null || clicked != lastClickedTop)
+        if (Model is null || clicked != lastClickedTop)
         {
             return null;
         }
 
         var selected = SelectedNotes();
-        var current = selected.Count == 1 ? model.Find(selected.First()) : null;
-        var top = model.Find(clicked);
+        var current = selected.Count == 1 ? Model.Find(selected.First()) : null;
+        var top = Model.Find(clicked);
         bool isSameStack = current is not null && top is not null && current.Pitch == top.Pitch
             && current.Start < top.Start + top.SoundTicks && top.Start < current.Start + current.SoundTicks;
-        return isSameStack ? RollOperations.NoteUnderneath(model, current!.Item) : null;
+        return isSameStack ? RollOperations.NoteUnderneath(Model, current!.Item) : null;
     }
 }

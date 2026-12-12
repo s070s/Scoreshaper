@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -35,7 +36,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     /// <summary>The "Guitar" submenu of the note menu, or null when the track in the roll has no strings.</summary>
     private RollMenuLine? GuitarMenuLine()
     {
-        if (StringsOfTrack(modelTrack) is null)
+        if (StringsOfTrack(ModelTrack) is null)
         {
             return null;
         }
@@ -57,7 +58,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     /// <summary>Gives a roll edit to the Editor, then shows the sentence it left (FR-Q33) on the roll's status line.</summary>
     private void ApplyToEditor(RollChangeCommand command)
     {
-        host.ApplyRollEdit(command);
+        PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => host.ApplyRollEdit(command));
         editNotice = command.Notice;
         if (editNotice.Length > 0)
         {
@@ -97,7 +98,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
 
     EditResult IRollViewHost.ToggleHideEmptyDrumRows()
     {
-        if (model is null)
+        if (Model is null)
         {
             return EditResult.Refused(NoRollShown);
         }

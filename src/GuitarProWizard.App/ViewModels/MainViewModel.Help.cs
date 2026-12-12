@@ -14,13 +14,13 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenEditorGuide() => ShowIfProblem(HelpTexts.OpenGuide(GuideLink.EditorChapter));
 
-    /// <summary>F1: the guide at the chapter of the area on show (the Editor or Audio input chapter there, else the top).</summary>
+    /// <summary>F1: the guide at the chapter of the area on show (the Piano roll chapter while the roll has the keyboard, else the Editor or Audio input chapter there, else the top).</summary>
     [RelayCommand]
     private void OpenGuideHere() => ShowIfProblem(HelpTexts.OpenGuide(ChapterOfSelectedArea()));
 
     private string ChapterOfSelectedArea() => SelectedArea switch
     {
-        AppArea.Editor => GuideLink.EditorChapter,
+        AppArea.Editor => Editor.ShowsRoll && Editor.PianoRoll.HasKeyboard ? GuideLink.PianoRollChapter : GuideLink.EditorChapter,
         AppArea.Audio => GuideLink.AudioChapter,
         _ => "",
     };

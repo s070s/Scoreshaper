@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -19,6 +20,7 @@ public sealed partial class PianoRollViewModel
     private const double AutoScrollLargestStep = 24;
     private const double AutoScrollGrowth = 4;
     private const int AutoScrollMilliseconds = 30;
+    private const int StillScrollFactor = 6;
     private const double NoteRowInset = 1;
     private const double SmallestMarkWidth = 3;
     private const string GridStepMenuTitle = "Grid step";
@@ -136,7 +138,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>A mouse button went down at the point (the roll's DIPs). True when a gesture is under way, so the view keeps the mouse captured.</summary>
     public bool MouseDown(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return false;
         }
@@ -154,7 +156,7 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
-        if (!IsGestureActive && LaneMouseDown(RollHitTest.At(model, View, x, y), x, y, button, modifiers))
+        if (!IsGestureActive && LaneMouseDown(RollHitTest.At(Model, View, x, y), x, y, button, modifiers))
         {
             gestureButton = button;
             return true;
@@ -165,7 +167,7 @@ public sealed partial class PianoRollViewModel
         {
             roll.Selection = SelectedNotes();
             gestureButton = button;
-            pressedNoteVelocity = RollHitTest.At(model, View, x, y).Note?.Velocity;
+            pressedNoteVelocity = RollHitTest.At(Model, View, x, y).Note?.Velocity;
         }
 
         roll.Press(x, y, button, modifiers, clickCount);
@@ -181,7 +183,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The mouse moved: with a gesture under way it drags, else it only shows the pointer and the pitch and bar.beat under it.</summary>
     public void MouseMove(double x, double y, RollModifiers modifiers)
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return;
         }
@@ -201,18 +203,31 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        if (gestures?.IsActive != true && LaneMouseMove(RollHitTest.At(model, View, x, y), x, y, modifiers))
+        if (gestures?.IsActive != true && LaneMouseMove(RollHitTest.At(Model, View, x, y), x, y, modifiers))
         {
             return;
         }
 
         var roll = ReadyGestures();
-        roll.Move(x, y, modifiers);
-        ShowFeedback(roll.Feedback);
+        if (roll.IsActive)
+        {
+            PerfLog.Time(PerfLog.RollKind, "Roll drag move", () => MoveGesture(roll, x, y, modifiers));
+        }
+        else
+        {
+            MoveGesture(roll, x, y, modifiers);
+        }
+
         if (!roll.IsActive)
         {
             HoverAt(x, y);
         }
+    }
+
+    private void MoveGesture(RollGestures roll, double x, double y, RollModifiers modifiers)
+    {
+        roll.Move(x, y, modifiers);
+        ShowFeedback(roll.Feedback);
     }
 
     /// <summary>A mouse button went up. Only the button that started the gesture ends it (BR-GL50).</summary>
@@ -281,16 +296,16 @@ public sealed partial class PianoRollViewModel
 
     private RollGestures ReadyGestures()
     {
-        gestures ??= new RollGestures(model!, View);
+        gestures ??= new RollGestures(Model!, View);
         if (gestures.IsActive)
         {
             return gestures;
         }
 
         var step = GridStep;
-        gestures.Model = model!;
+        gestures.Model = Model!;
         gestures.Tool = Tool;
-        gestures.TrackIndex = modelTrack;
+        gestures.TrackIndex = ModelTrack;
         gestures.StaffIndex = StaffIndex;
         gestures.VoiceIndex = EditedVoice;
         gestures.IsDrumStaff = IsDrumTrack;
@@ -321,6 +336,7 @@ public sealed partial class PianoRollViewModel
 
         if (feedback.WantsAutoScroll)
         {
+            autoScrollTimer.Interval = TimeSpan.FromMilliseconds(AutoScrollMilliseconds * AutoScrollSlowdown());
             autoScrollTimer.Start();
         }
         else
@@ -370,8 +386,9 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        double dx = EdgePush(lastPoint.X, RollViewport.KeyColumnWidth + AutoScrollZoneSize, View.Width - AutoScrollZoneSize);
-        double dy = EdgePush(lastPoint.Y, RollViewport.RulerHeight + AutoScrollZoneSize, View.LaneTop - AutoScrollZoneSize);
+        int slowdown = AutoScrollSlowdown();
+        double dx = slowdown * EdgePush(lastPoint.X, RollViewport.KeyColumnWidth + AutoScrollZoneSize, View.Width - AutoScrollZoneSize);
+        double dy = slowdown * EdgePush(lastPoint.Y, RollViewport.RulerHeight + AutoScrollZoneSize, View.LaneTop - AutoScrollZoneSize);
         if (dx == 0 && dy == 0)
         {
             return;
@@ -382,6 +399,12 @@ public sealed partial class PianoRollViewModel
         roll.Move(lastPoint.X, lastPoint.Y, lastModifiers);
         ShowFeedback(roll.Feedback);
     }
+
+    /// <summary>
+    /// 1 while the app's motion is on (FR-P24): the view glides in small steps. With motion off (the Look setting, or Windows animations off) it moves as fast
+    /// but in fewer, bigger steps, so nothing glides.
+    /// </summary>
+    private static int AutoScrollSlowdown() => AppLook.AnimationsAreOn ? 1 : StillScrollFactor;
 
     /// <summary>How far to scroll for a pointer at <paramref name="value"/>: negative before <paramref name="low"/>, positive after <paramref name="high"/>, faster the further out.</summary>
     private static double EdgePush(double value, double low, double high)

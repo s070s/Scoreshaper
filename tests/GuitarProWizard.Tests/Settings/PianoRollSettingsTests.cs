@@ -33,6 +33,7 @@ public sealed class PianoRollSettingsTests
         Assert.Equal("Major", editor.RollStampChord);
         Assert.Equal(0, editor.RollStampInversion);
         Assert.Equal(ChordVoicing.GuitarShape, editor.RollStampVoicing);
+        Assert.False(editor.RollTipShown);
     }
 
     [Fact]
@@ -76,6 +77,7 @@ public sealed class PianoRollSettingsTests
         settings.Editor.RollStampChord = "Minor 7";
         settings.Editor.RollStampInversion = 2;
         settings.Editor.RollStampVoicing = ChordVoicing.Drop2;
+        settings.Editor.RollTipShown = true;
 
         new SettingsStore(temp.Path).SaveLast(settings);
         var editor = new SettingsStore(temp.Path).LoadLast().Editor;
@@ -97,5 +99,6 @@ public sealed class PianoRollSettingsTests
         Assert.Equal("Minor 7", editor.RollStampChord);
         Assert.Equal(2, editor.RollStampInversion);
         Assert.Equal(ChordVoicing.Drop2, editor.RollStampVoicing);
+        Assert.True(editor.RollTipShown);
     }
 }

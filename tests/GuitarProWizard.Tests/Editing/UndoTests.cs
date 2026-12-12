@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using Xunit.Abstractions;
@@ -21,6 +22,10 @@ public class UndoTests(ITestOutputHelper output)
     private const string EmptyEnd = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r.1 | r.1 |";
     private const int OverdrivenGuitar = 29;
     private const int LowE = 40;
+    private const int RollQuarter = 960;
+
+    /// <summary>The start of the empty second bar of <see cref="EmptyEnd"/>, where the roll sweep case adds its note.</summary>
+    private const int RollNoteStart = 4 * RollQuarter;
     private const int MemoryLimitBytes = 100 * 1024 * 1024;
     private const int ProbeBars = 300;
     private const int ProbeEdits = 10_000;
@@ -145,6 +150,9 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6.2 5.6.4 5.6.4 |"), () => TremoloCommandTests.Tremolo(Duration.Sixteenth, 0, 1)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => SlideCommandTests.Slide(SlideKind.Legato)),
         OnThreeTracks(() => new QuantizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new QuantizeSettings(240, 100)), SetUpOffsets),
+        On(EmptyEnd, () => new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(RollNoteStart, RollQuarter, RollQuarter, LowE + 12)], "Add note", RollQuarter / 4)),
+        OnThreeTracks(() => new SetVelocitiesCommand([(new SelectedItem(Beat(0, 0), null), 100), (new SelectedItem(Beat(0, 1), null), 40)])),
+        OnThreeTracks(() => new RollTechniqueCommand([new SelectedItem(Beat(0, 0), null)], RollTechnique.PalmMute, true)),
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),

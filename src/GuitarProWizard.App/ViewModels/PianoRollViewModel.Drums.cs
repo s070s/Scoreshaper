@@ -15,8 +15,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>Builds the rows again from the notes just read: a drum view (BR-GC28) gets its rows, any other track none.</summary>
     private void UpdateDrumRows()
     {
-        var staff = screen!.Score.Tracks[modelTrack].Staves[StaffIndex];
-        View.DrumRows = RollDrumRows.IsDrumView(staff) ? RollDrumRows.Build(staff, model!, editorSettings().RollHideEmptyDrumRows) : null;
+        var staff = screen!.Score.Tracks[ModelTrack].Staves[StaffIndex];
+        View.DrumRows = RollDrumRows.IsDrumView(staff) ? RollDrumRows.Build(staff, Model!, editorSettings().RollHideEmptyDrumRows) : null;
     }
 
     /// <summary>The roll's menu lines about what is shown and heard: the drum rows switch on a drum track (FR-R16), and Stop all sound (FR-M16).</summary>
@@ -35,7 +35,7 @@ public sealed partial class PianoRollViewModel
         var settings = editorSettings();
         settings.RollHideEmptyDrumRows = !settings.RollHideEmptyDrumRows;
         saveSettings();
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return;
         }
@@ -51,20 +51,20 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     public bool AddDrumHitAtCursor(int sound)
     {
-        bool isRollOnActiveDrums = isShown && model is not null && screen is not null && IsDrumTrack && modelTrack == screen.Cursor.Track;
+        bool isRollOnActiveDrums = isShown && Model is not null && screen is not null && IsDrumTrack && ModelTrack == screen.Cursor.Track;
         if (!isRollOnActiveDrums || View.DrumRows!.SlotOf(sound) is null)
         {
             return false;
         }
 
         long tick = CursorTick();
-        bool hasHit = RollKeyEdits.EditedNotes(model!).Any(note => note.Start == tick && note.Pitch == sound);
+        bool hasHit = RollKeyEdits.EditedNotes(Model!).Any(note => note.Start == tick && note.Pitch == sound);
         if (hasHit)
         {
             return false;
         }
 
-        ApplyKeyEdit(RollKeyEdits.Insert(model!, KeyContext(), tick, sound, host.PencilTicks), hearsOwnVelocity: false);
+        ApplyKeyEdit(RollKeyEdits.Insert(Model!, KeyContext(), tick, sound, host.PencilTicks), hearsOwnVelocity: false);
         return true;
     }
 
@@ -73,12 +73,12 @@ public sealed partial class PianoRollViewModel
     /// <summary>A click on a piano key or a drum name plays that row (FR-A04, FR-C12, FR-R15). True when the click was on a key; the key column has no gesture.</summary>
     private bool HearKeyAt(double x, double y, RollButton button)
     {
-        if (model is null || button != RollButton.Left)
+        if (Model is null || button != RollButton.Left)
         {
             return false;
         }
 
-        var hit = RollHitTest.At(model, View, x, y);
+        var hit = RollHitTest.At(Model, View, x, y);
         if (hit.Kind != RollHitKind.KeyColumn)
         {
             return false;
@@ -95,9 +95,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Plays the pitches together with the track's sound, the drum sounds of a drum track on channel 10; <paramref name="velocity"/> null is the usual preview loudness (FR-C13).</summary>
     private void Hear(IReadOnlyList<int> pitches, int? velocity)
     {
-        if (pitches.Count > 0 && modelTrack >= 0)
+        if (pitches.Count > 0 && ModelTrack >= 0)
         {
-            host.HearPitches(modelTrack, pitches, IsDrumTrack, velocity);
+            host.HearPitches(ModelTrack, pitches, IsDrumTrack, velocity);
         }
     }
 }

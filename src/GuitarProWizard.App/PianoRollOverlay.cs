@@ -28,6 +28,9 @@ public sealed class PianoRollOverlay : FrameworkElement
     private const double LitNoteOpacity = 0.7;
     private const double BandOpacity = 0.12;
     private const double TimeBandOpacity = 0.18;
+    private const double SelectedBarOpacity = 0.1;
+    private const double UnsureFillOpacity = 0.22;
+    private const double UnsureRingGrowth = 2;
     private const double LoopOffOpacity = 0.4;
     private const double FlagHeight = 10;
     private const double FlagWidth = 8;
@@ -35,6 +38,13 @@ public sealed class PianoRollOverlay : FrameworkElement
     private const double EraseFillOpacity = 0.5;
     private const double BoxFillOpacity = 0.15;
     private const double OutlineThickness = 1;
+
+    public PianoRollOverlay()
+    {
+        // The marks take their colours from the theme at each drawing, so a switch of the look draws them again (FR-P01).
+        Loaded += (_, _) => AppLook.ScoreColoursChanged += InvalidateVisual;
+        Unloaded += (_, _) => AppLook.ScoreColoursChanged -= InvalidateVisual;
+    }
 
     public IReadOnlyList<RollOverlayRect>? Ghosts
     {
@@ -83,6 +93,11 @@ public sealed class PianoRollOverlay : FrameworkElement
     private void DrawPlayMarks(DrawingContext drawingContext, Brush playing, Brush accent)
     {
         var marks = PlayMarks;
+        foreach (var bar in marks.SelectedBars ?? [])
+        {
+            FillRect(drawingContext, accent, bar, SelectedBarOpacity);
+        }
+
         FillRect(drawingContext, accent, marks.TimeBand, TimeBandOpacity);
         FillRect(drawingContext, playing, marks.Band, BandOpacity);
         foreach (var note in marks.LitNotes)
@@ -90,6 +105,7 @@ public sealed class PianoRollOverlay : FrameworkElement
             FillRect(drawingContext, playing, note, LitNoteOpacity);
         }
 
+        DrawUnsureNotes(drawingContext, marks.UnsureNotes ?? []);
         FillRect(drawingContext, playing, marks.Line, 1);
         if (marks.Loop is { } loop)
         {
@@ -102,6 +118,20 @@ public sealed class PianoRollOverlay : FrameworkElement
         if (marks.StartMarkerX is { } markerX)
         {
             DrawMarker(drawingContext, playing, markerX);
+        }
+    }
+
+    /// <summary>The notes the Audio add-on was unsure about: a faint amber fill and a dotted ring, as the score marks them (FR-L09).</summary>
+    private void DrawUnsureNotes(DrawingContext drawingContext, IReadOnlyList<Rect> notes)
+    {
+        Brush amber = ResourceBrush("ScoreUnsureBrush", Brushes.Orange);
+        var dotted = new Pen(amber, OutlineThickness) { DashStyle = DashStyles.Dot };
+        foreach (var note in notes)
+        {
+            var ring = note;
+            ring.Inflate(UnsureRingGrowth, UnsureRingGrowth);
+            FillRect(drawingContext, amber, ring, UnsureFillOpacity);
+            drawingContext.DrawRectangle(null, dotted, ring);
         }
     }
 

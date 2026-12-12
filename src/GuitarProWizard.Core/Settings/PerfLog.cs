@@ -22,6 +22,7 @@ public static class PerfLog
     public const string PlayKind = "play";
     public const string FreezeKind = "freeze";
     public const string MemoryKind = "memory";
+    public const string RollKind = "roll";
 
     private const double BytesPerMegabyte = 1024 * 1024;
 
@@ -66,6 +67,26 @@ public static class PerfLog
         }
 
         Append(LineOf(DateTime.Now, kind, what, milliseconds));
+    }
+
+    /// <summary>Runs the action and writes how long it took; when the log is off it only runs the action (BR-GF25, the roll's open, scroll, drag and edit probes).</summary>
+    public static void Time(string kind, string what, Action action)
+    {
+        if (!IsOn)
+        {
+            action();
+            return;
+        }
+
+        long started = Stopwatch.GetTimestamp();
+        try
+        {
+            action();
+        }
+        finally
+        {
+            Write(kind, what, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
     }
 
     /// <summary>Notes what the user just did, so a freeze right after it names it.</summary>

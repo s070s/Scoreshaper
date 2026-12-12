@@ -26,7 +26,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var step = GridStep;
-        rulerDrag.Press(x, View, model!.Time, new RollRulerSettings(EffectiveLoop(), step.Ticks, SnapsToGrid));
+        rulerDrag.Press(x, View, Model!.Time, new RollRulerSettings(EffectiveLoop(), step.Ticks, SnapsToGrid));
         return true;
     }
 
@@ -79,13 +79,13 @@ public sealed partial class PianoRollViewModel
         }
 
         string label = rulerDrag.IsLoopDrag ? "Loop" : "Time selection";
-        StatusText = $"{label}: bar.beat {model!.Time.BarBeatText(range.Start)} to {model.Time.BarBeatText(range.End)}";
+        StatusText = $"{label}: bar.beat {Model!.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}";
     }
 
     /// <summary>A click on the ruler: the Editor's cursor goes to the beat at the tick, and playing that goes on starts again there (FR-M04).</summary>
     private void MovePlayTo(long tick)
     {
-        var position = RollPlayLine.BeatAt(screen!.Score, model!.Time, modelTrack, tick);
+        var position = RollPlayLine.BeatAt(screen!.Score, Model!.Time, ModelTrack, tick);
         if (position is not null)
         {
             host.MovePlayPosition(position);
@@ -96,7 +96,7 @@ public sealed partial class PianoRollViewModel
     private void SelectTime(RollTimeRange range)
     {
         TimeSelection = range;
-        host.SelectFromRoll(RollLoopRules.NotesIn(model!, range), SelectionMode.New);
+        host.SelectFromRoll(RollLoopRules.NotesIn(Model!, range), SelectionMode.New);
     }
 
     /// <summary>Esc: the time selection goes away with the note selection. True when there was something to clear.</summary>
@@ -114,7 +114,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The ruler's right-click menu: loop the time selection, loop the bar under the mouse, loop to the end, clear the loop (FR-M07).</summary>
     private void OpenRulerMenu(double x)
     {
-        var time = model!.Time;
+        var time = Model!.Time;
         long tick = View.TickAt(x);
         int bar = time.BarAt(tick);
         var lines = new List<RollMenuLine>();

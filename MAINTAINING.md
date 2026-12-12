@@ -129,7 +129,8 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
 - **Built-in timing:** start the app with the environment variable `SCORESHAPER_PERF=1` and it writes
   `%LocalAppData%\ScoreShaper\logs\perf.log` (`PerfLog`, `PerfProbes`): startup marks with memory, Editor key or click
   to drawn screen, Play (or a typed note) to the first note sent, every UI freeze over 100 ms with the input before it,
-  and memory when the Editor opens a song and when the app closes. Without the variable nothing is measured or written.
+  and memory when the Editor opens a song and when the app closes. Piano-roll lines (`roll`) time opening the roll,
+  a scroll or zoom paint, a drag step and an edit. Without the variable nothing is measured or written.
 - **Profiling a running app:** `dotnet-trace` (where the time goes) and `dotnet-counters` (memory, garbage collection,
   thread pool), installed with `dotnet tool install -g dotnet-trace` and `dotnet tool install -g dotnet-counters`.
   `dotnet-trace collect --name ScoreShaper --output %TEMP%\scoreshaper.nettrace` records a trace (open it in Visual Studio

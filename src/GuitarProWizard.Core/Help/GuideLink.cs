@@ -11,6 +11,9 @@ public static class GuideLink
     /// <summary>The id of the Audio input chapter in the guide (the heading "Audio input").</summary>
     public const string AudioChapter = "audio-input";
 
+    /// <summary>The id of the Piano roll chapter in the guide (the heading "Piano roll"); F1 opens it while the roll has the keyboard.</summary>
+    public const string PianoRollChapter = "piano-roll";
+
     /// <summary>The guide file itself for no chapter, otherwise a file address that ends in "#chapter", so the browser scrolls to it.</summary>
     public static string Address(string guidePath, string chapter)
     {

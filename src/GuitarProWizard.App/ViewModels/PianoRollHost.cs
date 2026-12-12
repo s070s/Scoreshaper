@@ -64,8 +64,11 @@ public interface IPianoRollHost
     /// <summary>A click on the ruler: the Editor's cursor (where playing starts) goes to the beat, and playing that goes on starts again there (FR-M04).</summary>
     void MovePlayPosition(BeatPosition position);
 
-    /// <summary>The user scrolled the roll sideways by hand: the view stops following the play line until playing starts again (FR-M18).</summary>
-    void RollScrolledByHand();
+    /// <summary>
+    /// The user scrolled the roll sideways by hand: the view stops following the play line until playing starts again (FR-M18), and in the split view the score
+    /// scrolls to the bar now at the roll's left edge (FR-T02).
+    /// </summary>
+    void RollScrolledByHand(int firstVisibleBar);
 
     /// <summary>Runs one of the Editor's own play actions (follow, play the selection, metronome, count-in, speed, tempo) as its key does.</summary>
     void RunEditorAction(EditorAction action);
@@ -93,9 +96,11 @@ public sealed record RollLoopFlags(double StartX, double EndX, bool IsOn);
 /// <summary>
 /// What the roll shows over its picture for playing and for time: the play line or the whole sounding bar, the notes lit under the line, the time selection,
 /// the loop flags and the start marker (where playing starts while nothing plays). All are rectangles or x positions in the roll's DIPs, already cut to the grid.
+/// <paramref name="SelectedBars"/> are the bars the score shows selected (FR-T05) and <paramref name="UnsureNotes"/> the notes the Audio add-on was unsure about (FR-L09).
 /// </summary>
 public sealed record RollPlayMarks(
-    System.Windows.Rect? Line, System.Windows.Rect? Band, IReadOnlyList<System.Windows.Rect> LitNotes, System.Windows.Rect? TimeBand, RollLoopFlags? Loop, double? StartMarkerX)
+    System.Windows.Rect? Line, System.Windows.Rect? Band, IReadOnlyList<System.Windows.Rect> LitNotes, System.Windows.Rect? TimeBand, RollLoopFlags? Loop, double? StartMarkerX,
+    IReadOnlyList<System.Windows.Rect>? SelectedBars = null, IReadOnlyList<System.Windows.Rect>? UnsureNotes = null)
 {
     public static RollPlayMarks None { get; } = new(null, null, [], null, null, null);
 }

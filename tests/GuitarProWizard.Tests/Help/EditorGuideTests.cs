@@ -97,6 +97,14 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void GuideLink_PianoRollChapter_IsTheIdOfThePianoRollHeading()
+    {
+        Assert.Equal("piano-roll", GuideLink.PianoRollChapter);
+        Assert.Contains("#piano-roll", GuideLink.Address(@"C:\Help\Guide.html", GuideLink.PianoRollChapter), StringComparison.Ordinal);
+        Assert.True(GuideLink.NeedsRedirectPage(GuideLink.PianoRollChapter));
+    }
+
+    [Fact]
     public void GuideLink_NoChapter_IsTheFileItself()
     {
         Assert.Equal(@"C:\Help\Guide.html", GuideLink.Address(@"C:\Help\Guide.html", ""));

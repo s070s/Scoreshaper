@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -122,7 +123,7 @@ public sealed partial class PianoRollViewModel
         lane.Release(x, y);
         if (lane.Finished is { } edit)
         {
-            host.ApplyRollVelocity(edit.Command);
+            PerfLog.Time(PerfLog.RollKind, "Roll velocity edit (apply, read and paint)", () => host.ApplyRollVelocity(edit.Command));
         }
 
         ShowLaneFeedback(lane.Feedback);
@@ -152,10 +153,10 @@ public sealed partial class PianoRollViewModel
 
     private RollLaneGestures ReadyLane()
     {
-        laneGestures ??= new RollLaneGestures(model!, View);
+        laneGestures ??= new RollLaneGestures(Model!, View);
         if (!laneGestures.IsActive)
         {
-            laneGestures.Model = model!;
+            laneGestures.Model = Model!;
             laneGestures.View = View;
             laneGestures.Selection = SelectedNotes();
         }

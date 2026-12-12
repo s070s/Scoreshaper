@@ -19,6 +19,8 @@ public sealed partial class PianoRollViewModel
     private RollTimeRange? loopRange;
     private bool isSettingLoop;
     private int tempoBar = -1;
+    private IReadOnlySet<int> selectedBars = new HashSet<int>();
+    private IReadOnlyList<SelectedItem> unsureNotes = [];
 
     /// <summary>The play line, the lit notes, the time selection, the loop flags and the start marker, over the picture.</summary>
     [ObservableProperty]
@@ -37,23 +39,23 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     public RollTimeRange? EffectiveLoop()
     {
-        if (model is null)
+        if (Model is null)
         {
             return null;
         }
 
-        return RollLoopRules.KeptInside(loopRange, model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(model.Time) : null);
+        return RollLoopRules.KeptInside(loopRange, Model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(Model.Time) : null);
     }
 
     /// <summary>The Editor's loop is being switched on (F4, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
     public void PrepareLoop()
     {
-        if (model is null || isSettingLoop)
+        if (Model is null || isSettingLoop)
         {
             return;
         }
 
-        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), model.Time);
+        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), Model.Time);
         ShowPlayMarks();
     }
 
@@ -61,7 +63,7 @@ public sealed partial class PianoRollViewModel
     public void ShowPlayLine(long? tick, bool follows)
     {
         playTick = tick;
-        if (!isShown || model is null || screen is null)
+        if (!isShown || Model is null || screen is null)
         {
             return;
         }
@@ -78,7 +80,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>Works the overlay out again from the play position, the cursor, the time selection and the loop.</summary>
     private void ShowPlayMarks()
     {
-        if (model is null || screen is null || View.Width < 1 || View.Height < 1 || model.Time.BarCount == 0)
+        if (Model is null || screen is null || View.Width < 1 || View.Height < 1 || Model.Time.BarCount == 0)
         {
             PlayMarks = RollPlayMarks.None;
             return;
@@ -95,9 +97,60 @@ public sealed partial class PianoRollViewModel
         }
 
         double? startX = playTick is null ? StartMarkerX() : null;
-        PlayMarks = new RollPlayMarks(line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX);
+        PlayMarks = new RollPlayMarks(line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX, SelectedBarAreas(grid), UnsureNoteAreas(grid));
         ShowTempo();
         ShowIdleStatus();
+    }
+
+    /// <summary>The bars of the score's bar selection that are in view, as bands over the whole grid (FR-T05).</summary>
+    private List<Rect> SelectedBarAreas(Rect grid)
+    {
+        var time = Model!.Time;
+        if (selectedBars.Count == 0)
+        {
+            return [];
+        }
+
+        var (firstTick, lastTick) = View.VisibleTicks;
+        var areas = new List<Rect>();
+        for (int bar = time.BarAt(firstTick); bar < time.BarCount && time.BarStart(bar) <= lastTick; bar++)
+        {
+            var band = new Rect(View.XOf(time.BarStart(bar)), grid.Top, (time.BarEnd(bar) - time.BarStart(bar)) * View.PixelsPerTick, grid.Height);
+            if (selectedBars.Contains(bar) && CutTo(band, grid) is { } shown)
+            {
+                areas.Add(shown);
+            }
+        }
+
+        return areas;
+    }
+
+    /// <summary>The notes the Audio add-on was unsure about that are in view, as rectangles over their notes (FR-L09).</summary>
+    private List<Rect> UnsureNoteAreas(Rect grid)
+    {
+        var areas = new List<Rect>();
+        foreach (var item in unsureNotes)
+        {
+            if (Model!.Find(item) is not { } note)
+            {
+                continue;
+            }
+
+            var area = View.DrumRows is null ? AreaOf(note.Start, note.SoundTicks, note.Pitch) : AreaOfHit(note.Start, note.Pitch);
+            if (CutTo(area, grid) is { } shown)
+            {
+                areas.Add(shown);
+            }
+        }
+
+        return areas;
+    }
+
+    /// <summary>Asks the keeper again which bars the score shows selected and which notes are unsure; done when the song or the selection changed, not at every scroll or play tick.</summary>
+    private void ReadSyncMarks()
+    {
+        selectedBars = screen!.Selection.Items.Count == 0 ? new HashSet<int>() : sync!.SelectedBars();
+        unsureNotes = sync!.UnsureItems();
     }
 
     private (Rect? Line, Rect? Band, IReadOnlyList<Rect> Lit) PlayLineMarks(long tick, Rect grid)
@@ -105,12 +158,12 @@ public sealed partial class PianoRollViewModel
         double x = View.XOf(tick);
         Rect? line = CutTo(new Rect(x - (PlayLineWidth / 2), grid.Top, PlayLineWidth, grid.Height), grid);
         Rect? band = null;
-        if (host.PlayLineIsBar && RollPlayLine.BarBand(model!.Time, tick) is { } bar)
+        if (host.PlayLineIsBar && RollPlayLine.BarBand(Model!.Time, tick) is { } bar)
         {
             band = CutTo(new Rect(View.XOf(bar.Start), grid.Top, (bar.End - bar.Start) * View.PixelsPerTick, grid.Height), grid);
         }
 
-        var lit = RollPlayLine.LitNotes(model!, tick)
+        var lit = RollPlayLine.LitNotes(Model!, tick)
             .Select(note => CutTo(View.DrumRows is null ? AreaOf(note.Start, note.SoundTicks, note.Pitch) : AreaOfHit(note.Start, note.Pitch), grid))
             .OfType<Rect>()
             .ToList();
@@ -144,7 +197,7 @@ public sealed partial class PianoRollViewModel
 
     private void ShowTempo()
     {
-        int bar = model!.Time.BarAt(playTick ?? CursorTick());
+        int bar = Model!.Time.BarAt(playTick ?? CursorTick());
         if (bar == tempoBar)
         {
             return;

@@ -18,8 +18,8 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 {
-    private const int EditedVoice = 0;
-    private const int StaffIndex = 0;
+    private const int FirstVoice = 0;
+    private const int FirstStaff = 0;
     private const double ZoomPerNotch = 1.15;
     private const double WheelRowsPerNotch = 3;
     private const double WheelDelta = 120;
@@ -30,24 +30,23 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const string NoTrackHint = "Add a track first";
     private const string NoDrumRow = "No drum";
     private const string EmptyTrackHint = "Click with the Pencil to add notes";
+    private const string FirstTimeTip = "Tip: press F1 for the piano roll guide, and right-click a note for its tools.";
 
     private readonly IPianoRollHost host;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(SaveAfterMilliseconds) };
     private EditorScreen? screen;
-    private RollModel? model;
-    private int modelTrack = -1;
+    private RollSync? sync;
+    private int shownTrack = -1;
+    private bool mustReadAll;
     private RollRulerMarks marks = RollRulerMarks.None;
     private RollColours colours = RollColours.Light;
     private HashSet<SelectedItem> paintedSelection = new HashSet<SelectedItem>();
     private WriteableBitmap? bitmap;
     private bool isShown;
-    private bool isStale;
     private bool needsPaint;
     private bool needsCentering;
-    private int changesSinceBuild;
-    private IReadOnlyList<int>? changedBars;
     private bool isUpdatingScroll;
     private (double X, double Y)? panFrom;
     private bool isHovering;
@@ -60,6 +59,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         saveTimer.Tick += (_, _) => SaveZoom();
         autoScrollTimer.Tick += (_, _) => OnAutoScrollTick();
     }
+
+    /// <summary>True while the keyboard is in the roll (set by its view): F1 then opens the guide's Piano roll chapter (BR-GI14).</summary>
+    public bool HasKeyboard { get; set; }
 
     /// <summary>What the roll shows of the song and how it is zoomed.</summary>
     public RollViewport View { get; } = new();
@@ -101,9 +103,20 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         autoScrollTimer.Stop();
         FlushZoom();
+        DropSync();
     }
 
-    /// <summary>A song was opened (or closed, with null): the roll is built again from scratch and opens at the cursor.</summary>
+    /// <summary>The notes of the roll's track as the song is now, read fresh from the keeper each time (a whole read makes a new model); null before the roll was shown or without a track.</summary>
+    private RollModel? Model => sync?.Model;
+
+    private int ModelTrack => Model?.TrackIndex ?? -1;
+
+    /// <summary>The staff and the voice the roll edits: the keeper's choice (<see cref="SetStaff"/>, <see cref="SetVoice"/>).</summary>
+    private int StaffIndex => sync?.StaffIndex ?? FirstStaff;
+
+    private int EditedVoice => sync?.VoiceIndex ?? FirstVoice;
+
+    /// <summary>A song was opened (or closed, with null): the roll gets a new keeper at its first paint, reads the song from scratch and opens at the cursor.</summary>
     public void SetSong(EditorScreen? newScreen)
     {
         FlushZoom();
@@ -117,6 +130,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         TimeSelection = null;
         loopRange = null;
         playTick = null;
+        DropSync();
         screen = newScreen;
         editNotice = "";
         if (newScreen is not null)
@@ -125,13 +139,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         ShareGridWithEditor();
-        model = null;
-        modelTrack = -1;
+        shownTrack = -1;
         marks = RollRulerMarks.None;
         paintedSelection = new HashSet<SelectedItem>();
-        isStale = newScreen is not null;
-        changesSinceBuild = 0;
-        changedBars = null;
         needsCentering = true;
         needsPaint = true;
         var settings = editorSettings();
@@ -155,20 +165,63 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         Update();
     }
 
-    /// <summary>The history of the open song changed (an edit, undo, redo, a tool's trial): the notes must be read again.</summary>
-    public void NoteHistoryChanged()
+    /// <summary>The keeper of this song's roll (one per open song, made at the first paint): the Editor's changes run through it, so it knows what to read again.</summary>
+    private RollSync EnsureSync()
     {
-        isStale = true;
-        changesSinceBuild++;
+        if (sync is not null)
+        {
+            return sync;
+        }
+
+        sync = new RollSync(screen!, FirstStaff, FirstVoice);
+        screen!.RollSync = sync;
+        screen.BarsChanged += OnBarsChanged;
+        mustReadAll = true;
+        return sync;
     }
 
-    /// <summary>The edit that has just changed the history changed these bars: when it is the only change, only they are read again.</summary>
-    public void NoteEdited(IReadOnlyList<int> bars)
+    /// <summary>Lets go of the keeper of the song that is closing; the next song gets a new one.</summary>
+    private void DropSync()
     {
-        if (bars.Count > 0)
+        if (screen is not null)
         {
-            changedBars = bars;
+            screen.RollSync = null;
+            screen.BarsChanged -= OnBarsChanged;
         }
+
+        sync?.Dispose();
+        sync = null;
+    }
+
+    /// <summary>Bars were inserted or deleted: the time selection and the loop stay on the same music (SS-PR-S1-22).</summary>
+    private void OnBarsChanged(RollBarChange change)
+    {
+        TimeSelection = RollSync.KeepTimeRange(TimeSelection, change);
+        loopRange = RollSync.KeepTimeRange(loopRange, change);
+    }
+
+    /// <summary>Another staff of the track is edited (FR-T19); the roll reads it at the next update.</summary>
+    public void SetStaff(int staff)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        EnsureSync().SetStaff(staff);
+        Update();
+    }
+
+    /// <summary>Another voice is edited (the others are drawn faintly); the roll reads it at the next update.</summary>
+    public void SetVoice(int voice)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        EnsureSync().SetVoice(voice);
+        Update();
     }
 
     /// <summary>The score colours changed (theme, main colour): the roll is painted again in them (BR-GF43).</summary>
@@ -202,8 +255,20 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
-        SyncModel();
-        if (model is null)
+        // The first update of a song makes the keeper and reads the whole track: that is the roll opening (BR-GF25).
+        if (sync is null)
+        {
+            PerfLog.Time(PerfLog.RollKind, "Roll open (read and paint)", UpdateNow);
+            return;
+        }
+
+        UpdateNow();
+    }
+
+    private void UpdateNow()
+    {
+        ReadModel();
+        if (Model is null)
         {
             ShowNoModel();
             return;
@@ -226,8 +291,25 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             Paint(selection);
         }
 
+        ReadSyncMarks();
         ShowCursorLine();
         ShowPlayMarks();
+        ShowIdleStatus();
+        TellFirstTime();
+    }
+
+    /// <summary>The one-time tip of BR-GI13: the first time the roll is on screen, its status line says what it is for; the settings remember that it was said.</summary>
+    private void TellFirstTime()
+    {
+        var settings = editorSettings();
+        if (settings.RollTipShown)
+        {
+            return;
+        }
+
+        settings.RollTipShown = true;
+        saveSettings();
+        editNotice = FirstTimeTip;
         ShowIdleStatus();
     }
 
@@ -260,7 +342,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         if (ctrl || shift)
         {
-            host.RollScrolledByHand();
+            ScrolledByHand();
         }
 
         Repaint();
@@ -271,7 +353,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         double middle = RollViewport.KeyColumnWidth + (View.GridWidth / 2);
         View.ZoomTimeAt(middle, zoomsIn ? MiddleZoomFactor : 1 / MiddleZoomFactor);
-        host.RollScrolledByHand();
+        ScrolledByHand();
         RememberZoom();
         Repaint();
     }
@@ -289,7 +371,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         View.ScrollBy(from.X - x, from.Y - y);
         if (from.X != x)
         {
-            host.RollScrolledByHand();
+            ScrolledByHand();
         }
 
         panFrom = (x, y);
@@ -303,25 +385,25 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>The mouse is at the point (DIPs): the status line says which pitch and bar.beat it is over.</summary>
     public void HoverAt(double x, double y)
     {
-        if (model is null)
+        if (Model is null)
         {
             return;
         }
 
         isHovering = true;
-        var hit = RollHitTest.At(model, View, x, y);
+        var hit = RollHitTest.At(Model, View, x, y);
         if (hit.Kind == RollHitKind.Outside)
         {
             HoverEnd();
             return;
         }
 
-        string place = model.Time.BarBeatText(hit.Tick);
+        string place = Model.Time.BarBeatText(hit.Tick);
         bool isRuler = hit.Kind == RollHitKind.Ruler;
-        string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
+        string chord = isRuler ? "" : RollChordNames.NameAt(Model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
-        StatusText = model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
+        StatusText = Model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
     }
 
     public void HoverEnd()
@@ -332,19 +414,19 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     partial void OnHorizontalValueChanged(double value)
     {
-        if (isUpdatingScroll || model is null)
+        if (isUpdatingScroll || Model is null)
         {
             return;
         }
 
         View.ScrollTick = (long)Math.Round(value);
-        host.RollScrolledByHand();
+        ScrolledByHand();
         Repaint();
     }
 
     partial void OnVerticalValueChanged(double value)
     {
-        if (isUpdatingScroll || model is null)
+        if (isUpdatingScroll || Model is null)
         {
             return;
         }
@@ -353,52 +435,40 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         Repaint();
     }
 
-    /// <summary>Reads the model again when the track changed or edits are waiting: only the changed bars when one edit is the only change.</summary>
-    private void SyncModel()
+    /// <summary>
+    /// Asks the keeper whether the song changed since the last paint (the track, an edit, undo, bars that moved): it reads only the changed bars when one edit
+    /// is the only change, else the whole track. When the notes changed the roll paints again, with the ruler's marks and the dynamics worked out anew.
+    /// </summary>
+    private void ReadModel()
     {
-        int track = screen!.ActiveTrack;
-        if (model is null || track != modelTrack)
+        var refresh = EnsureSync().Refresh();
+        int track = ModelTrack;
+        bool isOtherTrack = track != shownTrack;
+        bool isWholeRead = mustReadAll || isOtherTrack || refresh.Kind == RollRefreshKind.Whole;
+        mustReadAll = false;
+        if (isOtherTrack)
         {
-            BuildModel(track);
+            shownTrack = track;
             needsCentering = true;
-            return;
         }
 
-        if (!isStale)
+        if (isWholeRead || refresh.NeedsPaint)
         {
-            return;
+            AfterRead();
         }
 
-        bool isOneEdit = changesSinceBuild == 1 && changedBars is not null;
-        if (isOneEdit)
+        if (isWholeRead)
         {
-            model.RebuildBars(screen.Score, changedBars!);
+            OnPropertyChanged(nameof(PencilToolTip));
+            NotifyTrackKindChanged();
         }
-        else
-        {
-            BuildModel(track);
-        }
-
-        AfterRead();
-    }
-
-    private void BuildModel(int track)
-    {
-        var score = screen!.Score;
-        model = track < score.Tracks.Count ? RollModel.Build(score, track, StaffIndex, EditedVoice) : null;
-        modelTrack = track;
-        AfterRead();
-        OnPropertyChanged(nameof(PencilToolTip));
-        NotifyTrackKindChanged();
     }
 
     private void AfterRead()
     {
-        isStale = false;
-        changesSinceBuild = 0;
-        changedBars = null;
         needsPaint = true;
         tempoBar = -1;
+        var model = Model;
         if (model is null)
         {
             View.DrumRows = null;
@@ -426,15 +496,15 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         needsCentering = false;
         needsPaint = true;
-        var time = model!.Time;
-        if (model.NoteCount == 0 || time.BarCount == 0)
+        var time = Model!.Time;
+        if (Model.NoteCount == 0 || time.BarCount == 0)
         {
             View.FitTo([], time);
             return;
         }
 
         int bar = Math.Clamp(screen!.Cursor.Bar, 0, time.BarCount - 1);
-        var nearbyNotes = model.NotesIn(time.BarStart(Math.Max(0, bar - 1)), time.BarEnd(Math.Min(time.BarCount - 1, bar + 1)), LowestPitch, RollViewport.MaxPitch)
+        var nearbyNotes = Model.NotesIn(time.BarStart(Math.Max(0, bar - 1)), time.BarEnd(Math.Min(time.BarCount - 1, bar + 1)), LowestPitch, RollViewport.MaxPitch)
             .Where(note => !note.IsFaint)
             .ToList();
         View.CenterOn(CursorTick(), CenterPitch(nearbyNotes));
@@ -452,55 +522,23 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         return nearbyNotes.Count > 0
             ? (nearbyNotes.Min(note => note.Pitch) + nearbyNotes.Max(note => note.Pitch)) / 2
-            : ((model!.LowestPitch ?? screen!.Cursor.Pitch) + (model.HighestPitch ?? screen!.Cursor.Pitch)) / 2;
+            : ((Model!.LowestPitch ?? screen!.Cursor.Pitch) + (Model.HighestPitch ?? screen!.Cursor.Pitch)) / 2;
     }
 
     /// <summary>The written tick of the Editor's cursor: its bar's start plus the beat's place in the bar.</summary>
-    private long CursorTick()
-    {
-        var time = model!.Time;
-        int bar = Math.Clamp(screen!.Cursor.Bar, 0, time.BarCount - 1);
-        double beatStart = screen.Cursor.CurrentBeat?.DisplayStart ?? 0;
-        return time.BarStart(bar) + (long)Math.Round(beatStart);
-    }
+    private long CursorTick() => sync?.CursorTick() ?? 0;
 
-    /// <summary>The Editor's selection as the roll's notes: a selected whole beat stands for each note of that beat.</summary>
-    private HashSet<SelectedItem> SelectedNotes()
-    {
-        var found = new HashSet<SelectedItem>();
-        var time = model!.Time;
-        foreach (var item in screen!.Selection.Items)
-        {
-            var position = item.Position;
-            bool isInRoll = position.Track == modelTrack && position.Staff == StaffIndex && position.Bar >= 0 && position.Bar < time.BarCount;
-            if (!isInRoll)
-            {
-                continue;
-            }
-
-            if (item.NoteKey is not null)
-            {
-                found.Add(item);
-                continue;
-            }
-
-            foreach (var note in model.NotesInBar(position.Bar).Where(note => note.Position == position))
-            {
-                found.Add(note.Item);
-            }
-        }
-
-        return found;
-    }
+    /// <summary>The Editor's selection as the roll's notes (a whole beat stands for each of its notes, a tie chain for its first note); the keeper maps it.</summary>
+    private HashSet<SelectedItem> SelectedNotes() => sync is null ? [] : [.. sync.RollItems()];
 
     private void Paint(HashSet<SelectedItem> selection)
     {
         needsPaint = false;
         paintedSelection = selection;
         ApplyLaneHeight();
-        var track = screen!.Score.Tracks[modelTrack];
+        var track = screen!.Score.Tracks[ModelTrack];
         var input = new RollPaintInput(
-            model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(modelTrack));
+            Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack));
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
@@ -516,14 +554,35 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>The view changed (scroll, zoom): paints again and moves the cursor line and the scroll bars.</summary>
     private void Repaint()
     {
-        if (model is null || screen is null || View.Width < 1 || View.Height < 1)
+        if (Model is null || screen is null || View.Width < 1 || View.Height < 1)
         {
             return;
         }
 
-        Paint(SelectedNotes());
-        ShowCursorLine();
-        ShowPlayMarks();
+        PerfLog.Time(PerfLog.RollKind, "Roll scroll or zoom paint", () =>
+        {
+            Paint(SelectedNotes());
+            ShowCursorLine();
+            ShowPlayMarks();
+        });
+    }
+
+    /// <summary>The bar at the left edge of the grid (0 without a roll).</summary>
+    private int FirstVisibleBar() => Model is { Time.BarCount: > 0 } model ? model.Time.BarAt(View.ScrollTick) : 0;
+
+    /// <summary>The user scrolled sideways by hand: the Editor stops following the play line, and in the split view the score scrolls to the same bar (FR-T02).</summary>
+    private void ScrolledByHand() => host.RollScrolledByHand(FirstVisibleBar());
+
+    /// <summary>The roll scrolls so this bar is at its left edge (the song strip, Go to bar and the score's scroll in the split view: FR-T02, T13, T14).</summary>
+    public void ScrollToBar(int bar)
+    {
+        if (!isShown || Model is null || View.Width < 1 || View.Height < 1)
+        {
+            return;
+        }
+
+        View.ScrollTick = sync!.TickOfBar(bar);
+        Repaint();
     }
 
     private void ShowCursorLine()
@@ -561,12 +620,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     private void ShowIdleStatus()
     {
-        if (screen is null || model is null || isHovering)
+        if (screen is null || Model is null || isHovering)
         {
             return;
         }
 
-        string hint = model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
+        string hint = Model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
         string chord = ChordStatusText();
         string shown = chord.Length == 0 ? hint : $"{chord}   {hint}";
         StatusText = editNotice.Length == 0 ? shown : $"{editNotice}   {shown}";

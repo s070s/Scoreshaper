@@ -38,6 +38,9 @@ public sealed class PerfLogTests : IDisposable
         PerfLog.Write(PerfLog.InputKind, "key Z", 12);
         PerfLog.MemoryMark("closing");
         PerfLog.Activity("key Z");
+        int runs = 0;
+        PerfLog.Time(PerfLog.RollKind, "Roll open", () => runs++);
+        Assert.Equal(1, runs);
         PerfLog.PlayRequested("Editor play");
         PerfLog.NoteOnSent();
 
@@ -54,6 +57,7 @@ public sealed class PerfLogTests : IDisposable
         PerfLog.StartupMark("first window shown");
         PerfLog.Write(PerfLog.InputKind, "key Z", 12);
         PerfLog.Write(PerfLog.FreezeKind, "after key Z", 140);
+        PerfLog.Time(PerfLog.RollKind, "Roll open", () => { });
         PerfLog.MemoryMark("closing");
         PerfLog.PlayRequested("Editor play");
         PerfLog.NoteOnSent();
@@ -62,7 +66,7 @@ public sealed class PerfLogTests : IDisposable
         string[] lines = File.ReadAllLines(LogPath);
         Assert.Single(lines, line => line.Contains("first window shown", StringComparison.Ordinal));
         Assert.Single(lines, line => line.Contains("Editor play to first note-on", StringComparison.Ordinal));
-        foreach (string kind in new[] { PerfLog.StartupKind, PerfLog.InputKind, PerfLog.FreezeKind, PerfLog.MemoryKind, PerfLog.PlayKind })
+        foreach (string kind in new[] { PerfLog.StartupKind, PerfLog.InputKind, PerfLog.FreezeKind, PerfLog.MemoryKind, PerfLog.PlayKind, PerfLog.RollKind })
         {
             Assert.Contains(lines, line => line.Contains($"  {kind} ", StringComparison.Ordinal));
         }

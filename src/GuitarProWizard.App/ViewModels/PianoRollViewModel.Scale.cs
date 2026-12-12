@@ -137,26 +137,26 @@ public sealed partial class PianoRollViewModel
     /// <summary>The scale Scale Lock keeps notes in at a tick: the lit scale there; null when the lock is off, nothing is lit or the staff is a drum staff.</summary>
     private RollScale? ScaleLockAt(long tick)
     {
-        if (!IsScaleLocked || IsDrumTrack || model is null)
+        if (!IsScaleLocked || IsDrumTrack || Model is null)
         {
             return null;
         }
 
-        return CurrentScaleView()?.ScaleAt(model.Time.BarAt(tick));
+        return CurrentScaleView()?.ScaleAt(Model.Time.BarAt(tick));
     }
 
     /// <summary>Up and Down (Ctrl: an octave): the selected notes move; with Scale Lock on they go to the next scale note (FR-I03, BR-GL40).</summary>
     private RollKeyEdit MoveInPitch(int semitones)
     {
         var selection = SelectedNotes();
-        var first = selection.Select(model!.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
+        var first = selection.Select(Model!.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
         var scale = first is null ? null : ScaleLockAt(first.Start);
         if (scale is null)
         {
-            return RollKeyEdits.MoveInPitch(model, selection, KeyContext(), semitones);
+            return RollKeyEdits.MoveInPitch(Model, selection, KeyContext(), semitones);
         }
 
-        var made = RollOperations.Transpose(screen!.Score, model, selection, semitones, scale);
+        var made = RollOperations.Transpose(screen!.Score, Model, selection, semitones, scale);
         return made.Command is null ? RollKeyEdit.Refused(made.Refusal) : new RollKeyEdit(made.Command, "");
     }
 
@@ -233,8 +233,8 @@ public sealed partial class PianoRollViewModel
         roll.StampChord = RollStampChoices.TypeNamed(settings.RollStampChord);
         roll.StampInversion = settings.RollStampInversion;
         roll.StampVoicing = settings.RollStampVoicing;
-        roll.StampStaff = screen!.Score.Tracks[modelTrack].Staves[StaffIndex];
-        roll.ScaleLock = ScaleLockAt(RollHitTest.At(model!, View, lastPoint.X, lastPoint.Y).Tick);
+        roll.StampStaff = screen!.Score.Tracks[ModelTrack].Staves[StaffIndex];
+        roll.ScaleLock = ScaleLockAt(RollHitTest.At(Model!, View, lastPoint.X, lastPoint.Y).Tick);
     }
 
     /// <summary>S: the Stamp tool, unless the track is a drum track.</summary>
@@ -283,7 +283,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The name of the chord of the selected notes, else of the notes at the play line (or the cursor), for the status line (FR-I12, FR-I13); "" when there is none.</summary>
     private string ChordStatusText()
     {
-        if (model is null || screen is null)
+        if (Model is null || screen is null)
         {
             return "";
         }
@@ -291,13 +291,19 @@ public sealed partial class PianoRollViewModel
         var selected = SelectedNotes();
         if (selected.Count > 1)
         {
-            long start = selected.Select(model.Find).OfType<RollNote>().Min(note => note.Start);
-            string selectionName = RollChordNames.NameOfSelection(model, selected, KeySignatureAt(start));
+            var found = selected.Select(Model.Find).OfType<RollNote>().ToList();
+            if (found.Count == 0)
+            {
+                return "";
+            }
+
+            long start = found.Min(note => note.Start);
+            string selectionName = RollChordNames.NameOfSelection(Model, selected, KeySignatureAt(start));
             return selectionName.Length == 0 ? "" : ChordNameStart + selectionName + SelectionChordEnd;
         }
 
         long tick = playTick ?? CursorTick();
-        string name = RollChordNames.NameAt(model, tick, KeySignatureAt(tick));
+        string name = RollChordNames.NameAt(Model, tick, KeySignatureAt(tick));
         return name.Length == 0 ? "" : ChordNameStart + name;
     }
 
@@ -305,7 +311,7 @@ public sealed partial class PianoRollViewModel
     private int KeySignatureAt(long tick)
     {
         var bars = screen!.Score.MasterBars;
-        int bar = model!.Time.BarAt(tick);
+        int bar = Model!.Time.BarAt(tick);
         return bar >= 0 && bar < bars.Count ? (int)bars[bar].KeySignature : 0;
     }
 
