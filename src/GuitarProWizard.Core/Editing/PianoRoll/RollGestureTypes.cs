@@ -7,6 +7,8 @@ public enum RollTool
     Select,
     Erase,
     Stamp,
+    Cut,
+    Brush,
 }
 
 public enum RollButton
@@ -36,6 +38,8 @@ public enum RollPointer
     Pan,
     Copy,
     Forbidden,
+    Cut,
+    Brush,
 }
 
 /// <summary>

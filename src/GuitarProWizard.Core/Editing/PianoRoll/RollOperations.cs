@@ -113,14 +113,7 @@ public static partial class RollOperations
             }
 
             removals.Add(note.Item);
-            for (int index = 0; index < cutPoints.Count - 1; index++)
-            {
-                // Every piece starts from the note, so it keeps the note's techniques and exact values (a copy of the note); the slide in and
-                // the bend belong to the first piece, the slide out and the hammer-on to the last (as tied pieces of one note have them).
-                int length = (int)(cutPoints[index + 1] - cutPoints[index]);
-                var part = index == 0 ? NotePiece.First : index == cutPoints.Count - 2 ? NotePiece.Last : NotePiece.Middle;
-                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: index == 0 ? note.WrittenStart : cutPoints[index], Piece: part));
-            }
+            pieces.AddRange(PiecesOf(note, cutPoints));
         }
 
         if (pieces.Count == 0)
@@ -326,6 +319,24 @@ public static partial class RollOperations
         int writtenTicks = (int)(group.Max(note => note.Start + note.WrittenTicks) - first.Start);
         int soundTicks = (int)(group.Max(note => note.Start + note.SoundTicks) - first.Start);
         return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart);
+    }
+
+    /// <summary>
+    /// The pieces of a note cut at the points (the note's start, the cuts, the note's end), also used by the Cut tool. Every piece starts from the note,
+    /// so it keeps the note's techniques and exact values (a copy of the note); the slide in and the bend belong to the first piece, the slide out and
+    /// the hammer-on to the last (as tied pieces of one note have them).
+    /// </summary>
+    internal static List<RollNoteChange> PiecesOf(RollNote note, IReadOnlyList<long> cutPoints)
+    {
+        var pieces = new List<RollNoteChange>();
+        for (int index = 0; index < cutPoints.Count - 1; index++)
+        {
+            int length = (int)(cutPoints[index + 1] - cutPoints[index]);
+            var part = index == 0 ? NotePiece.First : index == cutPoints.Count - 2 ? NotePiece.Last : NotePiece.Middle;
+            pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: index == 0 ? note.WrittenStart : cutPoints[index], Piece: part));
+        }
+
+        return pieces;
     }
 
     /// <summary>The note's start, every grid line inside the note, and its end.</summary>
