@@ -724,5 +724,7 @@ public class PianoRollEditCommandTests
         public EditResult ShowOutOfScaleList() => EditResult.Done([]);
 
         public EditResult ToggleFoldToScale() => EditResult.Done([]);
+
+        public EditResult ToggleCurvePoints() => EditResult.Done([]);
     }
 }

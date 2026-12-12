@@ -271,6 +271,7 @@ public sealed class RollGuitarToolsTests
     [InlineData("key-detection-top-three")]
     [InlineData("out-of-scale-notes")]
     [InlineData("fold-to-scale")]
+    [InlineData("show-hide-curve-points")]
     public void AViewTool_WithoutARoll_RefusesInPlainWords_AndMakesNoUndoStep(string toolId)
     {
         var screen = Open(NoteOnAString);
@@ -290,6 +291,7 @@ public sealed class RollGuitarToolsTests
     [InlineData("key-detection-top-three", "ShowKeyGuesses")]
     [InlineData("out-of-scale-notes", "ShowOutOfScaleList")]
     [InlineData("fold-to-scale", "ToggleFoldToScale")]
+    [InlineData("show-hide-curve-points", "ToggleCurvePoints")]
     public void AViewTool_AsksTheRoll_AndChangesNoMusic(string toolId, string expectedCall)
     {
         var screen = Open(NoteOnAString);
@@ -348,6 +350,8 @@ public sealed class RollGuitarToolsTests
         public EditResult ShowOutOfScaleList() => Answer(nameof(ShowOutOfScaleList));
 
         public EditResult ToggleFoldToScale() => Answer(nameof(ToggleFoldToScale));
+
+        public EditResult ToggleCurvePoints() => Answer(nameof(ToggleCurvePoints));
 
         private EditResult Answer(string call)
         {

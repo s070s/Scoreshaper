@@ -100,6 +100,12 @@ public sealed class RollViewport
     /// <summary>The display scale (device pixels per DIP), kept for the painter.</summary>
     public double Scale { get; set; } = 1;
 
+    /// <summary>True when the points of the pitch curves are drawn, labelled and can be picked (FR-F14); the curves themselves always show.</summary>
+    public bool ShowCurvePoints { get; set; } = true;
+
+    /// <summary>The curve a drag of a point is making now, drawn instead of the note's own (FR-F03); null when no point is dragged.</summary>
+    public RollCurvePreview? CurvePreview { get; set; }
+
     /// <summary>The height of the lane panel at the bottom; 0 when no lane is shown.</summary>
     public double LaneHeight
     {

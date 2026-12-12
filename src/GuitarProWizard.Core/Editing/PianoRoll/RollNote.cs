@@ -66,6 +66,9 @@ public sealed record RollNote(
     /// </summary>
     public int RingTicks { get; init; }
 
+    /// <summary>The pitch curve of the note (FR-F01): its exact wheel, Guitar Pro bend, whammy bar or vibrato mark; null when it has none.</summary>
+    public RollCurve? Curve { get; init; }
+
     /// <summary>Reads the note; <paramref name="barStart"/> is the tick where its bar starts.</summary>
     internal static RollNote Of(Note note, long barStart, int editedVoice)
     {
@@ -106,6 +109,7 @@ public sealed record RollNote(
             SlideIn = note.SlideInType,
             SlideOut = note.SlideOutType,
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
+            Curve = RollCurves.Of(note),
         };
     }
 

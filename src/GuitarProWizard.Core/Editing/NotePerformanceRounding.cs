@@ -207,7 +207,7 @@ internal sealed class NotePerformanceRounding
     }
 
     /// <summary>How often the curve turns from rising to falling or back (equal neighbours do not count).</summary>
-    private static int Reversals(IReadOnlyList<PitchWheelPoint> points)
+    internal static int Reversals(IReadOnlyList<PitchWheelPoint> points)
     {
         int reversals = 0;
         int lastDirection = 0;

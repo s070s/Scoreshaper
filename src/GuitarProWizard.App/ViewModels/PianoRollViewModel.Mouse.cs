@@ -532,6 +532,7 @@ public sealed partial class PianoRollViewModel
 
         lines.Add(ZoomToFitLine());
         AddViewLines(lines);
+        lines.Add(CurvePointsLine());
         lines.Add(PlayMenuLine());
         MenuRequested?.Invoke(lines);
     }
@@ -547,6 +548,7 @@ public sealed partial class PianoRollViewModel
         var lines = MenuLines(onNote: false, pasteTick);
         lines.Add(ZoomToFitLine());
         AddViewLines(lines);
+        lines.Add(CurvePointsLine());
         lines.Add(PlayMenuLine());
         lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();

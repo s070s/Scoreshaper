@@ -1126,6 +1126,7 @@ program uses.
 | `No key` | Show the three likeliest keys of the notes and how sure each is |
 | `No key` | List the notes outside the lit scale, to snap them in or delete them |
 | `No key` | Show only the rows of the lit scale, or every row again |
+| `Shift+P` | Show or hide the points of the pitch curves |
 
 <!-- keys:end -->
 
@@ -1276,6 +1277,17 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Guitar** submenu of the roll's right-click menu holds **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead
   note**, **Slide**, **Tie to next** and **Untie**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
+
+### Pitch curves
+
+- A note with a bend, a release, a pre-bend, a vibrato mark or a whammy-bar dip shows its curve on the note: a line that rises or falls
+  from the middle of the note's row, one row for each semitone. The kind of bend is written above the note (**Bend**, **Bend and
+  release**, **Pre-bend**, **Release**); a Guitar Pro vibrato mark shows as a wave, a wide one bigger than a slight one.
+- Each point of a curve is a dot with a label that gives the pitch it reaches and how far it bends in the steps of a guitar: **+1/2**
+  is a semitone, **+full** a whole tone, **+1 1/2** three semitones.
+- **Show or hide curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **View**) hides the dots and their labels so
+  you can read the curves alone. It changes only what you see.
+- A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
 
 ### The note tools
 

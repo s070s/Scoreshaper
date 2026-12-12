@@ -29,6 +29,9 @@ public interface IRollViewHost
     /// <summary>Folds the rows to the lit scale, or shows every row again (FR-I10).</summary>
     EditResult ToggleFoldToScale();
 
+    /// <summary>Shows or hides the points of the pitch curves, so the curves can be read alone (FR-F14).</summary>
+    EditResult ToggleCurvePoints();
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -57,6 +60,8 @@ public static class RollViewTools
     public static EditResult ShowOutOfScaleList(EditorScreen screen, ToolValues values) => Run(screen, host => host.ShowOutOfScaleList());
 
     public static EditResult ToggleFoldToScale(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleFoldToScale());
+
+    public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

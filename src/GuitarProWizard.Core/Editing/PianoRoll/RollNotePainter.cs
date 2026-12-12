@@ -127,6 +127,7 @@ internal static class RollNotePainter
             PaintRingTail(canvas, input, note, box, paints);
             PaintSlides(canvas, input, note, box, paints);
             PaintTechniqueLetters(canvas, input, note, box, paints);
+            RollCurvePainter.Paint(canvas, input, note);
         }
 
         if (!note.IsFaint && input.Selected.Contains(note.Item))
@@ -208,12 +209,13 @@ internal static class RollNotePainter
         }
 
         paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteText, 0.8f);
-        if (note.HasBend)
+        // A note with a curve gets the real curve (RollCurvePainter) instead of these two small marks.
+        if (note.HasBend && note.Curve is null)
         {
             PaintBend(canvas, box, paints);
         }
 
-        if (note.HasVibrato)
+        if (note.HasVibrato && note.Curve is null)
         {
             PaintVibrato(canvas, box, paints);
         }
@@ -299,6 +301,12 @@ internal static class RollNotePainter
         {
             bool isPull = NextOnString(input, note)?.Fret < note.Fret;
             letters.Add(isPull ? "P" : "H");
+        }
+
+        // The kind of the bend in words (FR-Q11); a vibrato shows as its wave and needs none.
+        if (note.Curve is { Kind: not (RollCurveKind.Vibrato or RollCurveKind.Flat) } curve)
+        {
+            letters.Add(curve.KindText);
         }
 
         return string.Join(" ", letters);
