@@ -1,4 +1,5 @@
 using System.Globalization;
+using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 using SkiaSharp;
 
@@ -24,6 +25,10 @@ internal static class RollNotePainter
     private const float OutlineWidth = 2;
     private const int MaxVelocity = 127;
     private const float QuietHitShare = 0.45f;
+    private const float SlideLength = 7;
+    private const float RingOpacity = 0.55f;
+    private const float RingCapHeight = 3;
+    private const float LetterGap = 1;
 
     public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
     {
@@ -106,6 +111,13 @@ internal static class RollNotePainter
         else
         {
             PaintBar(canvas, input, note, box, opacity, paints);
+        }
+
+        if (!note.IsFaint)
+        {
+            PaintRingTail(canvas, input, note, box, paints);
+            PaintSlides(canvas, input, note, box, paints);
+            PaintTechniqueLetters(canvas, input, note, box, paints);
         }
 
         if (!note.IsFaint && input.Selected.Contains(note.Item))
@@ -203,6 +215,101 @@ internal static class RollNotePainter
         }
     }
 
+    /// <summary>A let-ring note is drawn on to where it really stops: a thin line from the end of its bar to a small end cap (FR-Q13, BR-GB33); palm mute is drawn as written.</summary>
+    private static void PaintRingTail(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        if (note.RingTicks <= note.SoundTicks)
+        {
+            return;
+        }
+
+        float endX = (float)input.View.XOf(note.Start + note.RingTicks);
+        float middleY = (box.Top + box.Bottom) / 2;
+        paints.Line.Color = RollDrawing.WithOpacity(input.IsOutOfRange(note) ? input.Colours.OutOfRange : input.Colours.Note, RingOpacity);
+        canvas.DrawLine(box.Right, middleY, endX, middleY, paints.Line);
+        canvas.DrawLine(endX, middleY - RingCapHeight, endX, middleY + RingCapHeight, paints.Line);
+    }
+
+    /// <summary>
+    /// Slides as short diagonal strokes: into the note a ramp before it (BR-GC31), out of it (shift, legato, out down, out up) a stroke after it (FR-Q10).
+    /// A shift or legato slide rises when the note after it is higher (read from the notes of the bar and the next one).
+    /// </summary>
+    private static void PaintSlides(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        float middleY = (box.Top + box.Bottom) / 2;
+        float rise = Math.Min(box.Height, SlideLength) / 2;
+        paints.Line.Color = input.Colours.NoteBorder;
+        if (note.SlideIn is SlideInType.IntoFromBelow or SlideInType.IntoFromAbove)
+        {
+            float startY = note.SlideIn == SlideInType.IntoFromBelow ? middleY + rise : middleY - rise;
+            canvas.DrawLine(box.Left - SlideLength, startY, box.Left, middleY, paints.Line);
+        }
+
+        if (note.SlideOut == SlideOutType.None)
+        {
+            return;
+        }
+
+        bool goesUp = note.SlideOut switch
+        {
+            SlideOutType.OutUp => true,
+            SlideOutType.OutDown => false,
+            _ => NextOnString(input, note)?.Fret >= note.Fret,
+        };
+        float endY = goesUp ? middleY - rise : middleY + rise;
+        canvas.DrawLine(box.Right, middleY, box.Right + SlideLength, endY, paints.Line);
+    }
+
+    /// <summary>Small letters just above the note (FR-Q32): PM, LR, and H (hammer-on, to a higher fret) or P (pull-off, to a lower one) on a hammer-on or pull-off.</summary>
+    private static void PaintTechniqueLetters(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        string letters = TechniqueLetters(input, note);
+        if (letters.Length == 0 || input.IsDrumStaff || box.Top - paints.SmallFont.Size < RollViewport.RulerHeight)
+        {
+            return;
+        }
+
+        paints.Text.Color = input.Colours.NoteBorder;
+        RollDrawing.DrawText(canvas, letters, box.Left, box.Top - (paints.SmallFont.Size / 2) - LetterGap, paints.SmallFont, paints.Text);
+    }
+
+    private static string TechniqueLetters(RollPaintInput input, RollNote note)
+    {
+        var letters = new List<string>();
+        if (note.IsPalmMute)
+        {
+            letters.Add("PM");
+        }
+
+        if (note.IsLetRing)
+        {
+            letters.Add("LR");
+        }
+
+        if (note.IsHammerPullOrigin)
+        {
+            bool isPull = NextOnString(input, note)?.Fret < note.Fret;
+            letters.Add(isPull ? "P" : "H");
+        }
+
+        return string.Join(" ", letters);
+    }
+
+    /// <summary>The next note on the note's string, looked for in its bar and the next one (what a hammer-on, pull-off or shift slide leads to); null when there is none.</summary>
+    private static RollNote? NextOnString(RollPaintInput input, RollNote note)
+    {
+        if (note.StringNumber is null)
+        {
+            return null;
+        }
+
+        int lastBar = Math.Min(note.Position.Bar + 1, input.Model.Time.BarCount - 1);
+        return Enumerable.Range(note.Position.Bar, lastBar - note.Position.Bar + 1)
+            .SelectMany(input.Model.NotesInBar)
+            .Where(other => !other.IsFaint && other.StringNumber == note.StringNumber && other.Start > note.Start)
+            .MinBy(other => other.Start);
+    }
+
     /// <summary>A curve inside the note, rising from the note's pitch (BR-GF37).</summary>
     private static void PaintBend(SKCanvas canvas, SKRect box, NotePaints paints)
     {
@@ -256,7 +363,7 @@ internal static class RollNotePainter
         bool isStringed = note.StringNumber is not null && note.Fret is not null;
         string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : NoteNames.ToName(note.Pitch);
         main = note.IsGhost ? $"({main})" : main;
-        string small = isStringed ? note.StringNumber!.Value.ToString(CultureInfo.InvariantCulture) : "";
+        string small = isStringed ? RollStrings.StringText(note.StringNumber!.Value, input.Strings) : "";
         float mainWidth = paints.LabelFont.MeasureText(main);
         float smallWidth = small.Length == 0 ? 0 : paints.SmallFont.MeasureText(small) + StringNumberGap;
         if (mainWidth + smallWidth + (2 * LabelPadding) > box.Width)

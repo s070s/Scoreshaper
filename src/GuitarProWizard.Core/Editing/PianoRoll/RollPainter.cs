@@ -33,6 +33,7 @@ public static class RollPainter
         canvas.Save();
         canvas.ClipRect(GridArea(input.View));
         PaintBlackKeyRows(canvas, input);
+        PaintUnplayableRows(canvas, input);
         PaintScaleRows(canvas, input);
         PaintDrumRowLines(canvas, input, scale);
         PaintGridLines(canvas, input, scale);
@@ -71,6 +72,26 @@ public static class RollPainter
             {
                 float top = (float)view.YOf(pitch);
                 canvas.DrawRect((float)RollViewport.KeyColumnWidth, top, (float)view.GridWidth, (float)view.RowHeight, paint);
+            }
+        }
+    }
+
+    /// <summary>On a guitar or bass staff the rows no string can play (below the lowest string, above the top fret) are shaded (FR-Q06).</summary>
+    private static void PaintUnplayableRows(SKCanvas canvas, RollPaintInput input)
+    {
+        if (input.Strings is not { } strings || input.IsDrumStaff || input.View.DrumRows is not null)
+        {
+            return;
+        }
+
+        var view = input.View;
+        using var paint = new SKPaint { Color = RollKeyColumnPainter.UnplayableColour(input.Colours), IsAntialias = false };
+        var (low, high) = view.VisiblePitches;
+        for (int pitch = low; pitch <= high; pitch++)
+        {
+            if (!strings.IsPlayable(pitch))
+            {
+                canvas.DrawRect((float)RollViewport.KeyColumnWidth, (float)view.YOf(pitch), (float)view.GridWidth, (float)view.RowHeight, paint);
             }
         }
     }
