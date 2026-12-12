@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GuitarProWizard.AudioAddon"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GuitarProWizard.AudioAccuracy", "tests\GuitarProWizard.AudioAccuracy\GuitarProWizard.AudioAccuracy.csproj", "{8B9F274C-4A9E-4153-9D65-E44D5424BF0D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GuitarProWizard.Benchmarks", "tests\GuitarProWizard.Benchmarks\GuitarProWizard.Benchmarks.csproj", "{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +103,18 @@ Global
 		{8B9F274C-4A9E-4153-9D65-E44D5424BF0D}.Release|x64.Build.0 = Release|Any CPU
 		{8B9F274C-4A9E-4153-9D65-E44D5424BF0D}.Release|x86.ActiveCfg = Release|Any CPU
 		{8B9F274C-4A9E-4153-9D65-E44D5424BF0D}.Release|x86.Build.0 = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|x64.Build.0 = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Debug|x86.Build.0 = Debug|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|x64.ActiveCfg = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|x64.Build.0 = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|x86.ActiveCfg = Release|Any CPU
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -112,5 +126,6 @@ Global
 		{4B7C3F61-8C19-4F02-8CB2-100C8D2A16B9} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{579C6657-7C07-44AE-9E9A-EA15298E0516} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{8B9F274C-4A9E-4153-9D65-E44D5424BF0D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{9BFD4A82-B3C0-4078-BBEB-E127FA36E8EA} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

@@ -114,6 +114,20 @@ When the meaning of a saved setting changes, raise `WizardSettings.CurrentFormat
 `SettingsStore.Upgrade`, and add the old file to `tests/.../SettingsCompatibilityTests.cs`. Values a version cannot
 read keep their defaults, everything else is kept, and the original file is kept as a dated copy.
 
+## Performance
+
+Measure a Release build on a quiet PC (no other build, test run or game at the same time).
+
+- **Benchmarks:** `tests/GuitarProWizard.Benchmarks` (BenchmarkDotNet) times the core code. It never ships and
+  `dotnet test` does not run it. Run all with
+  `dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- --filter *` (or one class, e.g. `--filter *OpenSong*`).
+  Results (tables as `.md`, `.csv`, `.html`) go to `%TEMP%\ScoreShaper-benchmarks\results`, never into the repository.
+  First result (2.2.0): opening a generated 200-bar Guitar Pro song takes about 105 ms and 38 MB.
+- **Profiling a running app:** `dotnet-trace` (where the time goes) and `dotnet-counters` (memory, garbage collection,
+  thread pool), installed with `dotnet tool install -g dotnet-trace` and `dotnet tool install -g dotnet-counters`.
+  `dotnet-trace collect --name ScoreShaper --output %TEMP%\scoreshaper.nettrace` records a trace (open it in Visual Studio
+  or PerfView); `dotnet-counters monitor --name ScoreShaper` shows live numbers.
+
 ## Problem logs
 
 Unexpected problems are saved with full details in `%LocalAppData%\ScoreShaper\logs` (newest 20 kept).
