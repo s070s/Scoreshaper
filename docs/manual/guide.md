@@ -1116,6 +1116,187 @@ program uses.
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
 
+## Piano roll
+
+The **piano roll** shows the notes of the active track as bars on a grid: time runs from left to right and pitch from
+bottom to top, with a piano keyboard at the left. It is a second view of the same song. The score, the roll, the
+selection, Undo, Play and the score tools all work on the one song, so a change in the roll shows at once in the music, and
+the other way round. Nothing changes in a song file until you save.
+
+### Open the roll
+
+- **F3** (or the **Piano roll** button in the toolbar) switches the music area between the score and the roll. **Split
+  view** in the **View** menu shows the roll under the score; **F3** then goes to the score only. The line between the two
+  can be dragged to give one of them more room.
+- In the split view **F6** moves the keyboard to the other half, and **Tab** in the roll goes back to the score.
+- The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
+  The roll remembers its view, tool, grid step and sizes for the next start.
+
+![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.3.0-roll.png)
+
+- The **tool bar** above the grid has the four tools, **Snap**, the **grid step**, **Scale Lock**, the scale and chord
+  choices and **Velocity lane**.
+- The **ruler** along the top shows the bar numbers, the beats, and where the tempo, the time signature or a repeat changes.
+- The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
+  the last edit did or why it did not work.
+- The **keyboard** at the left names every C. Click a key to hear its note.
+- **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
+  **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that all the notes of the track fit. Drag with the
+  middle mouse button to move the view.
+
+![The piano roll in the split view: the score on top and the roll under it](images/guide-2.3.0-roll-split.png)
+
+### Draw, move, resize and erase notes
+
+The tool bar has four tools. The key of each is shown on its button.
+
+- **Pencil** (**V**): click an empty place to put a note there, with the length of the grid step. Drag to the right to make
+  it longer. Drag a note to move it up, down, earlier or later; drag the start or the end of a note to change its length.
+  Hold **Shift** while dragging to move a copy and leave the first note where it is.
+- **Select** (**E**): click a note to select it and drag a box round notes to select them. Drag a selected note to move it.
+- **Erase** (hold **X**): drag over notes to remove them. You can also right-drag with any tool. Let go of **X** and the
+  tool you had comes back.
+- **Stamp** (**S**): click to place a whole chord (see **Chords and chord names**).
+
+More ways to work:
+
+- **Double-click** an empty place to add a note; double-click a note to select every note of that pitch in the bar.
+- **Alt** while dragging puts a note anywhere, not only on a grid line (see **Snap and the grid step**).
+- **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
+- **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
+- A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note
+  that no string can play is refused and the status line says why. A chord never puts two notes on one string.
+- A change that does not fit (a bar that would become too full, a note outside the 0 to 127 range, a bar with a tuplet) is
+  refused and the song is left as it was; the status line names the reason.
+
+### Select notes
+
+- Click one note; **Ctrl+click** adds or takes away one note.
+- Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool).
+- **Ctrl+A** selects all the notes of the track.
+- **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
+  notes sit on top of each other.
+- The selection is the same as in the score: select notes in the roll and use any score tool on them.
+
+### Snap and the grid step
+
+- **Snap** makes new and moved notes land on the grid lines. Hold **Alt** while dragging to place a note off the grid.
+- The **grid step** list sets the distance between lines: **1/1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32** and
+  **1/64**; the triplet steps **1/2 triplet**, **1/4 triplet**, **1/8 triplet** and **1/16 triplet**; and the dotted steps **1/4 dotted**,
+  **1/8 dotted** and **1/16 dotted**. The roll can also pick the finest straight step that still leaves room between the lines at
+  your zoom.
+- A triplet step writes real triplets in the score when a whole beat (or half a beat) is filled that way.
+- A note that does not start on a written position keeps a small timing shift; see **What a Guitar Pro save keeps** under
+  **The roll and your Guitar Pro file**.
+
+### Change notes with the keyboard
+
+With the roll in front, these keys work on the selected notes (the full list is under **Piano roll** in **All the keys**):
+
+- **Up** and **Down** move the notes a semitone; with **Ctrl** an octave.
+- **Left** and **Right** move them one grid step; **Shift+Left** and **Shift+Right** one beat.
+- With nothing selected, the arrow keys move the cursor, and **Shift+Left** and **Shift+Right** scroll a bar.
+- **J** joins the selected notes of one pitch into one longer note. **Ctrl+D** copies the notes right after themselves.
+
+### The velocity lane
+
+**Velocity lane** (in the tool bar and in the **View** menu) shows a bar under each note: the higher the bar, the louder the
+note. Drag a bar to change it, draw a line across several bars to give them a ramp, or drag across bars to give them all
+one value. The height of the lane is kept. A new note takes the loudness of the last note you touched.
+
+### Scales and Scale Lock
+
+- The **scale** list lights the rows of a scale: none, the song's key, or one scale of the list (it holds the scales you made
+  in **My scales…**).
+- **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** to place a note off the scale.
+
+### Chords and chord names
+
+- The **Stamp** tool places a whole chord with one click. Choose the **chord family** (for example triads, sevenths or
+  power chords), the chord, which **inversion** is used and, on a guitar or bass track, the shape. On a track with strings the
+  chord is laid out in the nearest shape the strings can play. **Enter** places the chord at the mouse; **Esc** cancels.
+- **Stamp: build chord** (in the **Tools** menu, **Pitch**) turns each selected note into a chord with that note as its root.
+- The status line names the chord that the notes under the cursor make.
+
+### The play line, the ruler and loops
+
+- **Space** plays from the cursor. While it plays the **play line** runs across the roll, notes light up as they sound
+  and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
+- Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
+- **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F4** loops the selection or the whole
+  song, as in the score.
+- The tempo button in the tool bar shows the tempo at the play line; click it to change the tempo of that bar.
+- **Stop all sound** stops every note that is still ringing. It is also in the **Tools** menu, **View**.
+
+### Hear notes
+
+With **Hear notes as I enter them** on (the **More** list of **Play**), a note is heard when you click a key of the keyboard,
+draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
+sounds as one.
+
+### Drums
+
+On a drum track the rows are the drums of the kit, in the order of the **Percussion** pane, with a name for each row, and a hit
+is a small diamond.
+
+- Click an empty place with the **Pencil** to add a hit. Drag across a row to paint a line of hits. Click a hit with the
+  **Erase** tool to remove it.
+- **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **View**).
+
+### Guitar and bass
+
+On a track with strings, each note shows its fret, and the rows the strings can play are marked.
+
+- The strings of the track, its open strings and its capo are shown, and a note out of the range of the guitar is red.
+- Click the roll to put a note on the string that suits it; **Change string up**, **Change string down** and **Move to string**
+  move notes to another string, keeping the pitch. **Set fret** types an exact fret.
+- The **Guitar** submenu of the roll's right-click menu holds **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead
+  note**, **Slide**, **Tie to next** and **Untie**. A note with such a mark shows it in the roll; a let-ring note has a tail.
+- A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
+
+### The note tools
+
+**Find a tool** (**Ctrl+Q**) and the **Tools** menu list the roll's own tools next to the score tools. They work on the selected
+notes, and each is one undo step. With no notes selected they say **Select notes first**.
+
+- **Rhythm and timing**: **Duplicate after** (copies the notes after themselves), **Split at grid** (cuts a note into pieces
+  of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
+  into the next one of the same pitch), **Set length** (one exact length), **Tie to next** and **Untie**, and **Let ring**.
+- **Pitch**: **Set pitch** (an exact pitch), **Stamp: build chord** and **Set fret**.
+- **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
+  **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
+- **Selection**: **Select note underneath**.
+- **View**: **Loop selection**, **Clear the loop**, **Stop all sound** and **Hide empty rows**. They change what the roll
+  shows or plays, never the song.
+
+The score tools (**Transpose**, **Humanize**, **Quantize** and the others under **Score tools**) work on the same selection.
+The roll's right-click menu has a **Tools** submenu with them.
+
+### Copy and paste
+
+**Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the selected notes with ScoreShaper's own copy buffer. Notes keep their
+techniques and exact values, and you can paste into another song. Pasted notes go where the cursor is, in time.
+
+### The roll and your Guitar Pro file
+
+The roll writes the song as notes of the score: a note that crosses a bar line is written as tied notes, gaps become rests,
+and lengths become the nearest written values. A **MIDI** save (**.mid**) keeps every value of the roll exactly. A **Guitar
+Pro** save (**.gp**) has no place for some of them, so it rounds them and shows **one warning** (see **What a Guitar Pro
+save keeps** under **Score tools**). Example: you draw two notes on one beat, one at velocity 90 and one at velocity 100, with a
+note placed a little late using **Alt**. The **.mid** file keeps 90, 100 and the late start. The **.gp** file gives the beat
+one loudness mark, the one nearest to the two, and puts the late note on its grid line. The open song in the Editor still
+holds the exact values, so you can save a **.mid** afterwards.
+
+What the roll cannot do:
+
+- It edits one voice of a track: voice 1. Notes of other voices are drawn faintly and are not edited.
+- A change in a bar that holds a tuplet or a grace note is refused for time edits (pitch and loudness can still change).
+- A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
+- A guitar technique that cannot stay with a moved note is dropped, and the status line says which.
+- A **.gp** save rounds the exact values as described above.
+- The roll plays with Windows' simple built-in General MIDI sound, a quick preview.
+- Repeats are shown once, as in the score; a **.mid** file writes them out.
+
 ## Audio input
 
 **Audio** (the third item on the left rail, **Ctrl+3**) turns a recording of one instrument into a song you can open in the

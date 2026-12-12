@@ -123,6 +123,8 @@ renames or deletes a song, and it keeps no backup copies; the full version does 
   speed in steps of 10 %. "Keyboard shortcuts" in the View menu lists every key.
 - Space plays from the cursor and pauses; Shift+Space stops.
 - Closing a song with changes says the changes are lost, because the Demo cannot save them.
+- F3 switches the music between the score and the piano roll (a note grid with a keyboard at the left): draw, move and erase
+  notes with the mouse or the keys. The user guide has a Piano roll chapter.
 - F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
 
 AUDIO
