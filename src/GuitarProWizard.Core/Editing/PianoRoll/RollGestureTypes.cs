@@ -9,6 +9,7 @@ public enum RollTool
     Stamp,
     Cut,
     Brush,
+    Point,
 }
 
 public enum RollButton
@@ -52,7 +53,9 @@ public sealed record RollGhost(long Start, int Ticks, int Pitch, bool IsErase, b
 /// <summary>
 /// What the roll shows after every mouse call. <paramref name="Box"/> is the selection box in pixels; <paramref name="Pan"/> is the amount
 /// to pass to <see cref="RollViewport.ScrollBy"/> (the picture follows the mouse); <paramref name="PitchesToHear"/> are the pitches to
-/// preview now; <paramref name="WantsAutoScroll"/> is true while a drag has the pointer at (or beyond) an edge of the grid.
+/// preview now; <paramref name="WantsAutoScroll"/> is true while a drag has the pointer at (or beyond) an edge of the grid;
+/// <paramref name="Curve"/> is the pitch curve a dragged point is making, drawn in place of the note's own (FR-F03); a point drag also names the pitch it
+/// reaches in <paramref name="PitchesToHear"/>, as a note drag does (FR-C25).
 /// </summary>
 public sealed record RollFeedback(
     IReadOnlyList<RollGhost> Ghosts,
@@ -61,7 +64,8 @@ public sealed record RollFeedback(
     string Status,
     IReadOnlyList<int> PitchesToHear,
     (double Dx, double Dy)? Pan,
-    bool WantsAutoScroll)
+    bool WantsAutoScroll,
+    RollCurvePreview? Curve = null)
 {
     public static RollFeedback Idle(RollPointer pointer) => new([], null, pointer, "", [], null, false);
 }
@@ -71,6 +75,9 @@ public abstract record RollAction;
 
 /// <summary>One song edit (one undo step).</summary>
 public sealed record RollEdit(RollChangeCommand Command) : RollAction;
+
+/// <summary>A pitch-curve edit of the Point tool (one undo step): a point added, moved or deleted.</summary>
+public sealed record RollCurveEdit(RollCurvePointCommand Command) : RollAction;
 
 /// <summary>A velocity-lane edit (one undo step): the exact velocities of several notes.</summary>
 public sealed record RollVelocityEdit(SetVelocitiesCommand Command) : RollAction;

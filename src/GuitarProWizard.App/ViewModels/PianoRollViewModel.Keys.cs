@@ -25,6 +25,7 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollPencil => ChoosePencilByKey(),
             EditorAction.RollSelect => ChooseToolByKey(RollTool.Select),
             EditorAction.RollStamp => ChooseStampByKey(),
+            EditorAction.RollPoint => ChooseToolByKey(RollTool.Point),
             EditorAction.RollStampPlace => PlaceStampByKey(),
             EditorAction.RollErase => HoldErase(),
             EditorAction.RollZoomFit => ZoomToFit(),

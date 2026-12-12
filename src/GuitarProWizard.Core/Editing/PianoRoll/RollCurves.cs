@@ -184,6 +184,27 @@ public static class RollCurves
         return (int)Math.Round(wheel / step, MidpointRounding.AwayFromZero) * step;
     }
 
+    /// <summary>The value of a curve at a tick, in a straight line between its points: 0 before the first point, the last value after the last, 0 for no points.</summary>
+    public static int ValueAt(IReadOnlyList<PitchWheelPoint> points, int tick)
+    {
+        if (points.Count == 0 || tick <= points[0].Tick)
+        {
+            return points.Count == 0 ? 0 : points[0].Value;
+        }
+
+        for (int index = 1; index < points.Count; index++)
+        {
+            var (before, after) = (points[index - 1], points[index]);
+            if (tick <= after.Tick)
+            {
+                double share = (double)(tick - before.Tick) / (after.Tick - before.Tick);
+                return (int)Math.Round(before.Value + ((after.Value - before.Value) * share), MidpointRounding.AwayFromZero);
+            }
+        }
+
+        return points[^1].Value;
+    }
+
     /// <summary>The wheel value (not snapped) of a y in the roll for a note: how far the pointer is above or below the middle of the note's row.</summary>
     public static double WheelAt(RollViewport view, RollNote note, double y) => (RowMiddle(view, note) - y) / view.RowHeight * SemitoneWheel;
 

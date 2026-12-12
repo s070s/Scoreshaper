@@ -25,6 +25,7 @@ public sealed partial class RollGestures
         DragKind.Paint => PaintResult(),
         DragKind.Cut => CutResult(),
         DragKind.Brush => BrushResult(),
+        DragKind.CurvePoint => CurveMoveResult(),
         DragKind.Move => MoveResult(),
         DragKind.Stamp => StampResult(),
         DragKind.ResizeStart or DragKind.ResizeEnd => ResizeResult(),
@@ -42,6 +43,12 @@ public sealed partial class RollGestures
                 return CutResult();
             case ClickKind.Brush:
                 return BrushResult();
+            case ClickKind.CurvePoint:
+                return CurveDeleteResult(needsDoubleClick: true);
+            case ClickKind.CurveDelete:
+                return CurveDeleteResult(needsDoubleClick: false);
+            case ClickKind.CurveAdd:
+                return CurveAddResult();
             case ClickKind.Menu:
                 return note is null ? new RollOpenEmptyMenu() : new RollOpenNoteMenu(note.Item);
             case ClickKind.CtrlNote when note is not null:
@@ -108,7 +115,7 @@ public sealed partial class RollGestures
             return AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit, allowsPastEnd: isDrumHit), PencilTicks);
         }
 
-        bool keepsSelection = pressedTool != RollTool.Select || modifiers.HasFlag(RollModifiers.Shift);
+        bool keepsSelection = pressedTool is not (RollTool.Select or RollTool.Point) || modifiers.HasFlag(RollModifiers.Shift);
         return keepsSelection ? null : new RollClearSelection();
     }
 

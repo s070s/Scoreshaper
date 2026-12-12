@@ -33,6 +33,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Paint,
         Cut,
         Brush,
+        CurvePoint,
     }
 
     private enum ClickKind
@@ -45,6 +46,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Stamp,
         Cut,
         Brush,
+        CurvePoint,
+        CurveAdd,
+        CurveDelete,
     }
 
     private bool isPressed;
@@ -247,6 +251,11 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
         if (pressedButton == RollButton.Right)
         {
+            if (StartPointDelete())
+            {
+                return;
+            }
+
             dragKind = DragKind.Erase;
             clickKind = ClickKind.Menu;
             eraseFromX = pressX;
@@ -290,6 +299,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             return;
         }
 
+        if (pressedTool == RollTool.Point)
+        {
+            StartPoint();
+            return;
+        }
+
         ChooseForPencilOrSelect();
     }
 
@@ -299,7 +314,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         clickKind = note is null ? ClickKind.Empty : ClickKind.Note;
         if (note is null)
         {
-            dragKind = pressedTool == RollTool.Select ? DragKind.Box : EmptySpaceDragWithPencil();
+            dragKind = pressedTool is RollTool.Select or RollTool.Point ? DragKind.Box : EmptySpaceDragWithPencil();
             return;
         }
 
@@ -343,6 +358,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         paintTicks = [];
         cutPlaces.Clear();
         brushCells.Clear();
+        curvePress = null;
+        curveDraft = [];
         isPressed = false;
         isDragging = false;
         eraseImmediate = false;
@@ -390,6 +407,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
                 break;
             case DragKind.Brush:
                 PaintAlong(x, y);
+                break;
+            case DragKind.CurvePoint:
+                UpdateCurveDrag(x, y);
                 break;
             case DragKind.Move:
                 UpdateMove(x, y);
@@ -502,7 +522,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         lastX = x;
         lastY = y;
         var hit = RollHitTest.At(Model, View, x, y);
-        Feedback = Tool == RollTool.Stamp ? StampHover(hit) : RollFeedback.Idle(HoverPointer(hit));
+        Feedback = Tool switch
+        {
+            RollTool.Stamp => StampHover(hit),
+            RollTool.Point => PointHover(hit, x, y),
+            _ => RollFeedback.Idle(HoverPointer(hit)),
+        };
     }
 
     private RollPointer HoverPointer(RollHit hit)
@@ -525,6 +550,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Pencil when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
             RollTool.Stamp => RollPointer.Pencil,
+            RollTool.Point when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Point => onNote ? RollPointer.Pencil : RollPointer.Arrow,
             RollTool.Pencil when hit.Kind is RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge => RollPointer.ResizeLeftRight,
             RollTool.Pencil => onNote ? RollPointer.Move : RollPointer.Pencil,
             _ => onNote && (!IsDrumStaff || View.DrumRows is not null) ? RollPointer.Move : RollPointer.Arrow,
@@ -538,7 +565,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         var shownBox = active && dragKind == DragKind.Box ? box : null;
         string status = active ? Status() : "";
         bool wantsAutoScroll = isDragging && dragKind != DragKind.Pan && IsNearEdge(x, y);
-        return new RollFeedback(ghosts, shownBox, DragPointer(), status, pitchesToHear, pan, wantsAutoScroll);
+        return new RollFeedback(ghosts, shownBox, DragPointer(), status, pitchesToHear, pan, wantsAutoScroll, CurvePreviewNow());
     }
 
     private RollPointer DragPointer() => dragKind switch
@@ -547,6 +574,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         DragKind.Erase => RollPointer.Erase,
         DragKind.Cut => RollPointer.Cut,
         DragKind.Brush => RollPointer.Brush,
+        DragKind.CurvePoint => RollPointer.Move,
         DragKind.NewNote => RollPointer.Pencil,
         DragKind.Move => modifiers.HasFlag(RollModifiers.Shift) && isDragging ? RollPointer.Copy : RollPointer.Move,
         DragKind.ResizeStart or DragKind.ResizeEnd => RollPointer.ResizeLeftRight,
@@ -584,6 +612,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             DragKind.Erase when erased.Count > 0 => $"Erase {erased.Count} note" + (erased.Count == 1 ? "" : "s"),
             DragKind.Cut when CutsNow().Count > 0 => $"Cut {RollOperationSupport.Plural(CutsNow().Count, "note")}",
             DragKind.Brush when brushCells.Count > 0 => StatusText(brushCells[^1].Pitch, brushCells[^1].Tick),
+            DragKind.CurvePoint => CurveStatus(),
             _ => "",
         };
     }

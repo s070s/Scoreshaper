@@ -56,6 +56,19 @@
           </DataTemplate>
         </ToggleButton.ContentTemplate>
       </ToggleButton>
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPoint}" IsChecked="{Binding IsPointTool}" Focusable="False" Margin="2,0,0,0"
+                    ToolTip="Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it" AutomationProperties.Name="Point tool">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Grid Width="26" Height="26">
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M2,13 C6,13 8,5 12,4.5 M10.2,4.5 A1.8,1.8 0 1 0 13.8,4.5 A1.8,1.8 0 1 0 10.2,4.5 Z" />
+              <TextBlock Text="{Binding}" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollStamp}" IsChecked="{Binding IsStampTool}" IsEnabled="{Binding CanUseStamp}" Focusable="False" Margin="2,0,0,0"
                     ToolTip="{Binding StampToolTip}" AutomationProperties.Name="Stamp tool">
         <ToggleButton.ContentTemplate>

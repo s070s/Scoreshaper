@@ -70,6 +70,12 @@ public sealed partial class PianoRollViewModel
         set => ChooseTool(RollTool.Erase, value);
     }
 
+    public bool IsPointTool
+    {
+        get => Tool == RollTool.Point;
+        set => ChooseTool(RollTool.Point, value);
+    }
+
     public string PencilToolTip => IsDrumTrack
         ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it"
         : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it";
@@ -130,6 +136,7 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(IsPencilTool));
         OnPropertyChanged(nameof(IsSelectTool));
         OnPropertyChanged(nameof(IsEraseTool));
+        OnPropertyChanged(nameof(IsPointTool));
         OnPropertyChanged(nameof(IsStampTool));
     }
 
@@ -384,6 +391,7 @@ public sealed partial class PianoRollViewModel
     {
         PointerCursor = CursorOf(feedback.Pointer);
         ShowMarks(feedback);
+        ShowCurvePreview(feedback);
         if (feedback.Status.Length > 0)
         {
             StatusText = feedback.Status;
@@ -416,6 +424,18 @@ public sealed partial class PianoRollViewModel
         }
 
         SelectionBox = feedback.Box is { } box ? new Rect(box.X, box.Y, box.Width, box.Height) : null;
+    }
+
+    /// <summary>The curve a dragged point is making is drawn in place of the note's own (FR-F03); it goes away when the drag ends and the edit (or nothing) takes over.</summary>
+    private void ShowCurvePreview(RollFeedback feedback)
+    {
+        if (View.CurvePreview is null && feedback.Curve is null)
+        {
+            return;
+        }
+
+        View.CurvePreview = feedback.Curve;
+        Repaint();
     }
 
     /// <summary>The rectangle of a faint note, cut to the note grid; null when it is wholly outside it.</summary>
@@ -493,6 +513,9 @@ public sealed partial class PianoRollViewModel
         {
             case RollEdit edit:
                 ApplyToEditor(edit.Command);
+                break;
+            case RollCurveEdit curveEdit:
+                host.ApplyRollCurve(curveEdit.Command);
                 break;
             case RollSelect select:
                 SelectFromClick(select);

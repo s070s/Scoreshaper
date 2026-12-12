@@ -15,6 +15,9 @@ public interface IPianoRollHost
     /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollVelocity(SetVelocitiesCommand command);
 
+    /// <summary>Applies an edit of one pitch-curve point (the Point tool) as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
+    void ApplyRollCurve(RollCurvePointCommand command);
+
     /// <summary>Changes the Editor's selection, which the score shares.</summary>
     void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode);
 
