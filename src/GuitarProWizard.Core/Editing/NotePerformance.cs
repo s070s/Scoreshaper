@@ -103,6 +103,23 @@ public static class NotePerformances
     /// <summary>True when the note has any value.</summary>
     public static bool Has(Note note) => Table.TryGetValue(note, out _);
 
+    /// <summary>
+    /// What a Guitar Pro save would round, as the one sentence the save warns with, so the Editor can say it before the save (FR-O20); "" when no note has
+    /// values. The song is as it was afterwards.
+    /// </summary>
+    public static string RoundingWarning(Score score)
+    {
+        var rounding = NotePerformanceRounding.Apply(score);
+        try
+        {
+            return rounding.Warning;
+        }
+        finally
+        {
+            rounding.Restore();
+        }
+    }
+
     /// <summary>Copies the values note by note between two songs of the same notes in the same order (a song and its saved-and-read copy); nothing is copied when the note counts differ.</summary>
     internal static void CopyAll(Score source, Score target)
     {
