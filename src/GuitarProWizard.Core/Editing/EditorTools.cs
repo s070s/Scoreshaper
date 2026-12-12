@@ -841,5 +841,12 @@ public static class EditorTools
             RollViewTools.MergeMidiFile)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Pitch curves (FR-F14): hide the points of the curves to read the curves alone; no song change.
+        .Register(new EditorTool("show-hide-curve-points", "Show or hide curve points", RollViewTools.ViewGroup,
+            RollShiftKey(EditorAction.ToggleCurvePoints, "P", "Show or hide the points of the pitch curves"),
+            RollViewTools.ToggleCurvePoints)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

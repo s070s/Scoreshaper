@@ -51,6 +51,9 @@ public interface IRollViewHost
     /// <summary>Asks for a MIDI file and merges its notes into the active track (FR-N22).</summary>
     EditResult MergeMidiFile() => EditResult.Refused("The piano roll cannot merge a MIDI file here.");
 
+    /// <summary>Shows or hides the points of the pitch curves, so the curves can be read alone (FR-F14).</summary>
+    EditResult ToggleCurvePoints() => EditResult.Refused("The piano roll cannot show or hide curve points here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -114,6 +117,8 @@ public static class RollViewTools
     public static EditResult SetKeyboardVelocity(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetKeyboardVelocity(values.Int(KeyboardVelocityKey)));
 
     public static EditResult MergeMidiFile(EditorScreen screen, ToolValues values) => Run(screen, host => host.MergeMidiFile());
+
+    public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

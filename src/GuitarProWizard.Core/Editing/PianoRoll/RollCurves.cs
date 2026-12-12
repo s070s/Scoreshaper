@@ -1,0 +1,339 @@
+using System.Globalization;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>The shape of a pitch curve, named as a guitarist names it (FR-Q11).</summary>
+public enum RollCurveKind
+{
+    /// <summary>Rises from the note's pitch and stays up.</summary>
+    Bend,
+
+    /// <summary>Rises, then falls back (to a lower point).</summary>
+    BendRelease,
+
+    /// <summary>Starts already bent and stays there.</summary>
+    PreBend,
+
+    /// <summary>Starts bent and falls back to the note's own pitch.</summary>
+    Release,
+
+    /// <summary>Starts bent and falls to a lower bent point.</summary>
+    PreBendRelease,
+
+    /// <summary>Swings up and down more than once.</summary>
+    Vibrato,
+
+    /// <summary>Goes only below the note (a whammy-bar dip).</summary>
+    Dip,
+
+    /// <summary>Never leaves the note's pitch.</summary>
+    Flat,
+}
+
+/// <summary>Where a curve was read from: the note's exact MIDI wheel, its Guitar Pro bend, its beat's whammy bar, or its Guitar Pro vibrato mark.</summary>
+public enum RollCurveSource
+{
+    Wheel,
+    Bend,
+    Whammy,
+    Vibrato,
+}
+
+/// <summary>
+/// The pitch curve of one note as the roll draws it (FR-F01): wheel points in time order, the tick counted from the note's start, the value 512 per semitone
+/// (<see cref="BendCurve.WheelPerSemitone"/>). The curve of a Guitar Pro vibrato mark is only a wave to look at: it has no points to pick (<see cref="HasPoints"/>).
+/// </summary>
+public sealed record RollCurve(IReadOnlyList<PitchWheelPoint> Points, RollCurveKind Kind, RollCurveSource Source)
+{
+    /// <summary>True when the points can be picked and edited; the wave of a Guitar Pro vibrato mark has none.</summary>
+    public bool HasPoints => Source != RollCurveSource.Vibrato;
+
+    /// <summary>The words of the curve's kind ("Bend", "Pre-bend and release").</summary>
+    public string KindText => RollCurves.KindText(Kind);
+}
+
+/// <summary>A curve point under the mouse: the note and the index of the point in its curve.</summary>
+public sealed record RollCurveHit(RollNote Note, int Index);
+
+/// <summary>The curve a drag is making now, drawn instead of the note's own until the mouse is released (FR-F03).</summary>
+public sealed record RollCurvePreview(SelectedItem Item, IReadOnlyList<PitchWheelPoint> Points, int DraggedIndex);
+
+/// <summary>How far a curve may bend (FR-F12), in whole semitones from the note's own pitch.</summary>
+public sealed record RollCurveLimit(int UpSemitones, int DownSemitones)
+{
+    /// <summary>The default for a guitar: 2 semitones up, 1 down.</summary>
+    public static RollCurveLimit Guitar { get; } = new(2, 1);
+
+    public int HighestWheel => UpSemitones * RollCurves.SemitoneWheel;
+
+    public int LowestWheel => -DownSemitones * RollCurves.SemitoneWheel;
+
+    public int Clamp(int wheel) => Math.Clamp(wheel, LowestWheel, HighestWheel);
+
+    /// <summary>True when the wheel value is inside the limit.</summary>
+    public bool Allows(int wheel) => wheel >= LowestWheel && wheel <= HighestWheel;
+
+    public string Sentence => $"A pitch curve goes at most {RollCurves.Semitones(UpSemitones)} up and {RollCurves.Semitones(DownSemitones)} down.";
+}
+
+/// <summary>
+/// Reads the pitch curve of a note (FR-F01, FR-Q11, FR-G14, FR-G15) and says how the roll draws, picks and names its points (FR-F09). The note's exact MIDI wheel
+/// comes first; else its Guitar Pro bend; else its beat's whammy bar; else its vibrato mark, as a wave.
+/// </summary>
+public static class RollCurves
+{
+    /// <summary>The wheel units of one semitone.</summary>
+    public const int SemitoneWheel = BendCurve.WheelPerSemitone;
+
+    /// <summary>The step of a Guitar Pro bend: a quarter tone, half a semitone.</summary>
+    public const int QuarterToneWheel = SemitoneWheel / 2;
+
+    /// <summary>How near the mouse must be to a point, in pixels, to pick it.</summary>
+    public const double PickRadius = 6;
+
+    private const int SlightVibratoCents = 25;
+    private const int WideVibratoCents = 50;
+    private const int VibratoCycleTicks = 480;
+    private const int VibratoRange = 2;
+    private const int QuartersPerStep = 4;
+
+    /// <summary>The curve of the note, or null when it has none (a drum hit and a grace note never have one).</summary>
+    public static RollCurve? Of(Note note)
+    {
+        if (note.Beat.GraceType != GraceType.None || note.Beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return null;
+        }
+
+        var performance = NotePerformances.Get(note);
+        int ticks = CurveTicks(note, performance);
+        if (performance is { Wheel.Count: > 0 })
+        {
+            return Make(performance.Wheel, RollCurveSource.Wheel);
+        }
+
+        if (note.BendPoints is { Count: > 0 } bend)
+        {
+            return Make(FromBendPoints(bend, ticks), RollCurveSource.Bend);
+        }
+
+        if (note.Beat.WhammyBarPoints is { Count: > 0 } whammy)
+        {
+            return Make(FromBendPoints(whammy, ticks), RollCurveSource.Whammy);
+        }
+
+        var vibrato = note.Vibrato != VibratoType.None ? note.Vibrato : note.Beat.Vibrato;
+        return vibrato == VibratoType.None ? null : Make(VibratoWave(vibrato, ticks), RollCurveSource.Vibrato);
+    }
+
+    /// <summary>How long the curve of the note runs: the note's own length (the exact sound length when it has one), the same as the bend tools use.</summary>
+    public static int CurveTicks(Note note, NotePerformance? performance) => Math.Max(1, performance?.LengthTicks ?? (int)note.Beat.DisplayDuration);
+
+    /// <summary>The curve a note has now as wheel points, whatever its source (an exact curve, or a Guitar Pro bend or whammy bar turned into wheel points); empty when it has none or only a vibrato wave.</summary>
+    public static IReadOnlyList<PitchWheelPoint> PointsOf(Note note) => Of(note) is { HasPoints: true } curve ? curve.Points : [];
+
+    /// <summary>The words of a curve kind.</summary>
+    public static string KindText(RollCurveKind kind) => kind switch
+    {
+        RollCurveKind.Bend => "Bend",
+        RollCurveKind.BendRelease => "Bend and release",
+        RollCurveKind.PreBend => "Pre-bend",
+        RollCurveKind.Release => "Release",
+        RollCurveKind.PreBendRelease => "Pre-bend and release",
+        RollCurveKind.Vibrato => "Vibrato",
+        RollCurveKind.Dip => "Dip",
+        _ => "",
+    };
+
+    /// <summary>Names the curve by its points: starts bent or not, ends lower or not, swings more than once.</summary>
+    public static RollCurveKind KindOf(IReadOnlyList<PitchWheelPoint> points)
+    {
+        if (points.Count == 0)
+        {
+            return RollCurveKind.Flat;
+        }
+
+        int first = points[0].Value;
+        int last = points[^1].Value;
+        int highest = points.Max(point => point.Value);
+        int lowest = points.Min(point => point.Value);
+        if (NotePerformanceRounding.Reversals(points) >= 2)
+        {
+            return RollCurveKind.Vibrato;
+        }
+
+        if (highest <= 0)
+        {
+            return lowest < 0 ? RollCurveKind.Dip : RollCurveKind.Flat;
+        }
+
+        if (first > 0)
+        {
+            return last >= first ? RollCurveKind.PreBend : last > 0 ? RollCurveKind.PreBendRelease : RollCurveKind.Release;
+        }
+
+        return last < highest ? RollCurveKind.BendRelease : RollCurveKind.Bend;
+    }
+
+    /// <summary>Snaps a wheel value to a quarter tone (as Guitar Pro bends), or to a whole semitone.</summary>
+    public static int SnapWheel(double wheel, bool toSemitones)
+    {
+        int step = toSemitones ? SemitoneWheel : QuarterToneWheel;
+        return (int)Math.Round(wheel / step, MidpointRounding.AwayFromZero) * step;
+    }
+
+    /// <summary>The value of a curve at a tick, in a straight line between its points: 0 before the first point, the last value after the last, 0 for no points.</summary>
+    public static int ValueAt(IReadOnlyList<PitchWheelPoint> points, int tick)
+    {
+        if (points.Count == 0 || tick <= points[0].Tick)
+        {
+            return points.Count == 0 ? 0 : points[0].Value;
+        }
+
+        for (int index = 1; index < points.Count; index++)
+        {
+            var (before, after) = (points[index - 1], points[index]);
+            if (tick <= after.Tick)
+            {
+                double share = (double)(tick - before.Tick) / (after.Tick - before.Tick);
+                return (int)Math.Round(before.Value + ((after.Value - before.Value) * share), MidpointRounding.AwayFromZero);
+            }
+        }
+
+        return points[^1].Value;
+    }
+
+    /// <summary>The wheel value (not snapped) of a y in the roll for a note: how far the pointer is above or below the middle of the note's row.</summary>
+    public static double WheelAt(RollViewport view, RollNote note, double y) => (RowMiddle(view, note) - y) / view.RowHeight * SemitoneWheel;
+
+    /// <summary>The pixel place of a curve point: its tick along the note, its value up or down from the middle of the note's row.</summary>
+    public static (double X, double Y) PlaceOf(RollViewport view, RollNote note, PitchWheelPoint point) =>
+        (view.XOf(note.Start + point.Tick), RowMiddle(view, note) - ((double)point.Value / SemitoneWheel * view.RowHeight));
+
+    /// <summary>The curve point nearest to the pixel within <see cref="PickRadius"/>, among the curves of the edited voice; null on a drum staff, with the points hidden, or when none is near.</summary>
+    public static RollCurveHit? PointAt(RollModel model, RollViewport view, double x, double y)
+    {
+        if (view.DrumRows is not null || !view.ShowCurvePoints)
+        {
+            return null;
+        }
+
+        RollCurveHit? best = null;
+        double bestDistance = PickRadius;
+        var notes = model.NotesIn(view.TickAt(x - PickRadius), view.TickAt(x + PickRadius) + 1, 0, RollViewport.MaxPitch);
+        foreach (var note in notes.Where(note => !note.IsFaint && note.Curve is { HasPoints: true }))
+        {
+            var points = view.CurvePreview is { } preview && preview.Item == note.Item ? preview.Points : note.Curve!.Points;
+            for (int index = 0; index < points.Count; index++)
+            {
+                var (pointX, pointY) = PlaceOf(view, note, points[index]);
+                double distance = Math.Sqrt(Math.Pow(pointX - x, 2) + Math.Pow(pointY - y, 2));
+                if (distance <= bestDistance)
+                {
+                    best = new RollCurveHit(note, index);
+                    bestDistance = distance;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The label of a point (FR-F09): the pitch it reaches and how far it bends, in steps as a guitarist says it (E4 +1/2, E4 +full, E4 +1 1/2).</summary>
+    public static string PointLabel(RollNote note, PitchWheelPoint point)
+    {
+        int reached = Math.Clamp(note.Pitch + (int)Math.Round((double)point.Value / SemitoneWheel, MidpointRounding.AwayFromZero), 0, RollViewport.MaxPitch);
+        string bend = BendText(point.Value);
+        return bend.Length == 0 ? NoteNames.ToName(reached) : $"{NoteNames.ToName(reached)} {bend}";
+    }
+
+    /// <summary>The pitch a point sounds at, to the nearest semitone (what a drag plays, FR-C25).</summary>
+    public static int PitchReached(RollNote note, int wheel) =>
+        Math.Clamp(note.Pitch + (int)Math.Round((double)wheel / SemitoneWheel, MidpointRounding.AwayFromZero), 0, RollViewport.MaxPitch);
+
+    /// <summary>How far a wheel value bends, in the steps of a guitar: "+1/2" is a semitone, "+full" a whole tone, "+1 1/2" three semitones; "" for no bend. A value between the steps is written in semitones ("+0.3 st").</summary>
+    public static string BendText(int wheel)
+    {
+        if (wheel == 0)
+        {
+            return "";
+        }
+
+        string sign = wheel > 0 ? "+" : "-";
+        int magnitude = Math.Abs(wheel);
+        if (magnitude % QuarterToneWheel != 0)
+        {
+            return sign + ((double)magnitude / SemitoneWheel).ToString("0.##", CultureInfo.InvariantCulture) + " st";
+        }
+
+        return sign + StepsText(magnitude / QuarterToneWheel);
+    }
+
+    /// <summary>"1 semitone" or "2 semitones".</summary>
+    public static string Semitones(int count) => count == 1 ? "1 semitone" : $"{count} semitones";
+
+    /// <summary>A bend of this many quarters of a step (a step is a whole tone) as a guitarist says it: 1/4, 1/2, 3/4, full, 1 1/4, 1 1/2, 2.</summary>
+    private static string StepsText(int quarters)
+    {
+        if (quarters == QuartersPerStep)
+        {
+            return "full";
+        }
+
+        int wholeSteps = quarters / QuartersPerStep;
+        string fraction = (quarters % QuartersPerStep) switch
+        {
+            1 => "1/4",
+            2 => "1/2",
+            3 => "3/4",
+            _ => "",
+        };
+        if (wholeSteps == 0)
+        {
+            return fraction;
+        }
+
+        string whole = wholeSteps.ToString(CultureInfo.InvariantCulture);
+        return fraction.Length == 0 ? whole : $"{whole} {fraction}";
+    }
+
+    private static double RowMiddle(RollViewport view, RollNote note) => view.YOf(note.Pitch) + (view.RowHeight / 2);
+
+    private static RollCurve? Make(IReadOnlyList<PitchWheelPoint> points, RollCurveSource source) =>
+        points.Count == 0 ? null : new RollCurve(points, KindOf(points), source);
+
+    /// <summary>A Guitar Pro bend or whammy bar as wheel points: its position 0 to 60 along the note's length, its value in quarter tones (half a semitone, 256 wheel units); it starts at the note's pitch when its first point is later.</summary>
+    private static List<PitchWheelPoint> FromBendPoints(IEnumerable<BendPoint> bend, int noteTicks)
+    {
+        var points = new List<PitchWheelPoint>();
+        foreach (var point in bend)
+        {
+            int tick = (int)Math.Clamp(Math.Round(point.Offset / BendPoint.MaxPosition * noteTicks), 0, noteTicks);
+            int value = (int)Math.Clamp(Math.Round(point.Value * QuarterToneWheel), NotePerformance.MinWheel, NotePerformance.MaxWheel);
+            if (points.Count == 0 && tick > 0)
+            {
+                points.Add(new PitchWheelPoint(0, 0));
+            }
+
+            if (points.Count > 0 && points[^1].Tick == tick)
+            {
+                points[^1] = new PitchWheelPoint(tick, value);
+                continue;
+            }
+
+            points.Add(new PitchWheelPoint(tick, value));
+        }
+
+        return points;
+    }
+
+    /// <summary>The wave a Guitar Pro vibrato mark stands for: a sine around the note's pitch, small for a slight vibrato and bigger for a wide one.</summary>
+    private static IReadOnlyList<PitchWheelPoint> VibratoWave(VibratoType vibrato, int noteTicks)
+    {
+        int cents = vibrato == VibratoType.Wide ? WideVibratoCents : SlightVibratoCents;
+        var settings = new BendSettings(BendDirection.Both, VibratoRange, cents, BendShape.Sine, VibratoCycleTicks);
+        return BendCurve.Points(settings, noteTicks);
+    }
+}

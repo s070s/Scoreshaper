@@ -158,6 +158,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)])),
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),
+        OnThreeTracks(() => new RollCurvePointCommand(new SelectedItem(Beat(0, 0), null), CurveEdit.Add, 0, RollQuarter / 2, BendCurve.WheelPerSemitone, RollCurveLimit.Guitar)),
         OnThreeTracks(() => new BendRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 0, 300, RampCurve.SlowStart, 80)),
         OnThreeTracks(() => new InsertPatternCommand(PatternInsertTests.Arpeggio, At(0).Select(position => new SelectedItem(position, null)).ToList(), new ScaleChoice(ScaleTable.All[0], 2))),
         On(NoteCommandTests.Song("0.6.4 2.6.4 3.6.2 | r.1 |"), () => new HalfDoubleCommand([new SelectedItem(Beat(0, 2), null)], true)),

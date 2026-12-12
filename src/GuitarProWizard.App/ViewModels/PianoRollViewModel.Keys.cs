@@ -27,6 +27,7 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollCut => ChooseCutOrBrushByKey(RollTool.Cut),
             EditorAction.RollBrush => ChooseCutOrBrushByKey(RollTool.Brush),
             EditorAction.RollStamp => ChooseStampByKey(),
+            EditorAction.RollPoint => ChooseToolByKey(RollTool.Point),
             EditorAction.RollStampPlace => PlaceStampByKey(),
             EditorAction.RollErase => HoldErase(),
             EditorAction.RollZoomFit => ZoomToFit(),
@@ -64,6 +65,26 @@ public sealed partial class PianoRollViewModel
         host.RunTool(action);
         return true;
     }
+
+    // ----- Curve points (FR-F14) -----
+
+    /// <summary>Shift+P, the Tools menu and Find a tool: the points of the pitch curves are hidden, or shown again. The curves stay; only the roll's picture changes.</summary>
+    EditResult IRollViewHost.ToggleCurvePoints()
+    {
+        if (Model is null || !isShown)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        View.ShowCurvePoints = !View.ShowCurvePoints;
+        Repaint();
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The roll's own menu line for the curve points; it shows its key and is greyed out on a drum track, which has no pitch curves (BR-GC18).</summary>
+    private RollMenuLine CurvePointsLine() =>
+        new("Show or hide curve points", EditorKeys.ShortcutOf(EditorAction.ToggleCurvePoints), IsChecked: View.ShowCurvePoints, Run: () => RunKeyTool(((IRollViewHost)this).ToggleCurvePoints), IsEnabled: !IsDrumTrack);
+
     /// <summary>Ctrl+Up or Ctrl+Down: the selected notes an octave up or down; with nothing selected the Editor's cursor goes an octave (FR-E02).</summary>
     public bool MoveByOctave(int direction)
     {

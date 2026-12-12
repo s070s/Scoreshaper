@@ -1075,6 +1075,7 @@ program uses.
 | `X` | Erase tool while the key is held; the tool you had comes back when you let go |
 | `C` | Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before) |
 | `B` | Brush tool: drag across rows to paint notes of the grid step |
+| `P` | Point tool: drag a point of a note's pitch curve (Shift snaps to semitones); double-click or Alt+click a note to add a point; right-click or double-click a point to delete it |
 | `Z` | Zoom to fit: show all the notes of the track |
 | `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
 | `Down` | Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down |
@@ -1135,6 +1136,7 @@ program uses.
 | `No key` | Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord |
 | `No key` | How hard the notes of the computer keyboard are played |
 | `No key` | Choose a MIDI file and add its notes to the active track |
+| `Shift+P` | Show or hide the points of the pitch curves |
 
 <!-- keys:end -->
 
@@ -1304,6 +1306,21 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Guitar** submenu of the roll's right-click menu holds **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead
   note**, **Slide**, **Tie to next** and **Untie**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
+
+### Pitch curves
+
+- A note with a bend, a release, a pre-bend, a vibrato mark or a whammy-bar dip shows its curve on the note: a line that rises or falls
+  from the middle of the note's row, one row for each semitone. The kind of bend is written above the note (**Bend**, **Bend and
+  release**, **Pre-bend**, **Release**); a Guitar Pro vibrato mark shows as a wave, a wide one bigger than a slight one.
+- Each point of a curve is a dot with a label that gives the pitch it reaches and how far it bends in the steps of a guitar: **+1/2**
+  is a semitone, **+full** a whole tone, **+1 1/2** three semitones.
+- **Show or hide curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **View**) hides the dots and their labels so
+  you can read the curves alone. It changes only what you see.
+- The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
+  while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most 2 semitones up and 1 down. **Double-click** or
+  **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
+  change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
+- A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
 
 ### The note tools
 
