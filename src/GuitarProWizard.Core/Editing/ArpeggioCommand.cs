@@ -24,6 +24,21 @@ public enum ArpeggioSubdivision
     SixteenthTriplet,
 }
 
+/// <summary>How loud the notes of an arpeggio are: as the chord's notes were, one value for all, or one value with the first note of each pass through the chord louder.</summary>
+public enum ArpeggioVelocityMode
+{
+    FromSource,
+    Fixed,
+    Accented,
+}
+
+/// <summary>The velocity setting of an arpeggio: the mode, and the value (1-127) of the fixed notes, or of the accented ones.</summary>
+public sealed record ArpeggioVelocity(ArpeggioVelocityMode Mode, int Value)
+{
+    /// <summary>The notes of an arpeggio keep the velocity of the chord's notes (what the tool did before this setting).</summary>
+    public static ArpeggioVelocity FromSource { get; } = new(ArpeggioVelocityMode.FromSource, 0);
+}
+
 /// <summary>
 /// Turns the chord on each selected beat into an arpeggio: one note after the other, every note one subdivision long, in a pattern
 /// (<see cref="ArpeggioPattern"/>), filling exactly the time the chord had. The chord's notes keep their strings and frets. A custom pattern is a
@@ -31,11 +46,16 @@ public enum ArpeggioSubdivision
 /// the lowest note again. Random picks a note other than the one before, from a seed (the same seed gives the same arpeggio). A beat that is not a
 /// chord is left; a beat that cannot take the arpeggio (its length is not a whole number of notes, at least two, a tied note, a tuplet) is skipped
 /// and named. Beat effects other than the notes' own stay on the first note; a brush is taken off.
+/// The velocity (<see cref="ArpeggioVelocity"/>) is the chord's own by default; fixed, every note gets the value; accented, the first note of each pass
+/// through the chord's notes gets the value and the others are <see cref="AccentDrop"/> softer (never below 1).
 /// </summary>
-public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed) : IEditCommand
+public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed, ArpeggioVelocity? velocity = null) : IEditCommand
 {
     /// <summary>The highest note number of a custom pattern.</summary>
     public const int MostCustomNumber = 12;
+
+    /// <summary>How much softer the unaccented notes of an accented arpeggio are.</summary>
+    public const int AccentDrop = 25;
 
     private const int TripletGroup = 3;
 
@@ -131,9 +151,30 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         // The chord's notes by pitch, each as its index in the beat's own list.
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
         var order = Order(pattern, lowestFirst.Count, slots, custom, random);
-        return [.. order.Select(note => new BeatSlice([length], [lowestFirst[note]], Style: null, EveryPiece: PlainNote))];
+        return [.. order.Select((note, slot) => new BeatSlice([length], [lowestFirst[note]], Style: null, EveryPiece: piece => PlainNote(piece, slot % lowestFirst.Count == 0)))];
     }
 
-    /// <summary>An arpeggio note carries no brush of the chord.</summary>
-    private static void PlainNote(Beat piece) => piece.BrushType = BrushType.None;
+    /// <summary>The velocity of an arpeggio note, or null to keep the chord's own.</summary>
+    private int? VelocityOf(bool startsPass) => (velocity ?? ArpeggioVelocity.FromSource) switch
+    {
+        { Mode: ArpeggioVelocityMode.Fixed } fixedVelocity => fixedVelocity.Value,
+        { Mode: ArpeggioVelocityMode.Accented } accented => startsPass ? accented.Value : accented.Value - AccentDrop,
+        _ => null,
+    };
+
+    /// <summary>An arpeggio note carries no brush of the chord, and the velocity the setting gives.</summary>
+    private void PlainNote(Beat piece, bool startsPass)
+    {
+        piece.BrushType = BrushType.None;
+        if (VelocityOf(startsPass) is not { } wanted)
+        {
+            return;
+        }
+
+        foreach (var note in piece.Notes)
+        {
+            var performance = NotePerformances.Get(note) ?? new NotePerformance();
+            NotePerformances.Set(note, performance with { Velocity = VelocityNotes.Clamp(wanted) });
+        }
+    }
 }

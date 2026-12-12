@@ -577,7 +577,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Slides... | **Ctrl+Shift+F6** | Adds or removes slides. |
 
 - **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Seed**, or **Custom** with
-  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets). The notes fill exactly the chord's length. A beat that is not a chord is left alone.
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer). The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
 - **Chord to Strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a rest, **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
@@ -1083,6 +1083,10 @@ program uses.
 | `Delete` | Delete the selected notes |
 | `Escape` | Cancel the drag, else clear the selection |
 | `Insert` | Add a note of the current length at the cursor |
+| `Q` | Quantize the selected notes with the Quantize settings |
+| `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
+| `G` | Strum the selected chords with the Strum settings |
+| `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
 | `J` | Join the selected notes of one pitch into one longer note |
 | `No key` | Cut the selected notes into pieces of the grid step |
 | `No key` | Stretch each selected note to the start of the next one |

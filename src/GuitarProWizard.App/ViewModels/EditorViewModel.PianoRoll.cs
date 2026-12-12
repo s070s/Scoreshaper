@@ -19,6 +19,13 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
         EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
     ];
+
+    /// <summary>The roll's own lines for Quantize, Strum and Arpeggio (<see cref="EditorMenu.RollEntryFor"/>), listed after the lines above.</summary>
+    private static readonly EditorAction[] RollToolMenuActions =
+    [
+        EditorAction.RollQuantize, EditorAction.RollQuantizeSettings, EditorAction.RollStrum, EditorAction.RollStrumSettings, EditorAction.Arpeggio,
+    ];
+
     /// <summary>The piano roll: its model and picture follow the open song and its active track.</summary>
     public PianoRollViewModel PianoRoll { get; }
 
@@ -131,6 +138,14 @@ public sealed partial class EditorViewModel : IPianoRollHost
     }
 
     public void RunTool(EditorAction action) => RunMenuLine(action);
+
+    public void RunRollTool(EditorAction action)
+    {
+        if (menu?.RollEntryFor(action) is { } entry)
+        {
+            RunMenu(entry);
+        }
+    }
 
     public bool PlayLineIsBar => IsBarPlayLine;
 
@@ -267,6 +282,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return entries;
         }
 
+        entries.AddRange(RollToolMenuActions.Select(menu.RollEntryFor).OfType<MenuEntry>());
         var tools = menu.Items(MenuTarget.Note).FirstOrDefault(entry => entry.Label == EditorMenuBar.ToolsMenuTitle);
         if (tools is not null)
         {

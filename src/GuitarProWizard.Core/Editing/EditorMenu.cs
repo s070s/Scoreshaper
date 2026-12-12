@@ -149,6 +149,30 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
 
+    /// <summary>
+    /// The piano roll's own lines for the Quantize, Chord to Strum and Chord to Arpeggio tools (FR-H06, H07, H09, H10, J01), or null for any other action. A line named
+    /// "... selected notes" or "Strum a chord" runs the tool at once with its last saved settings; a "settings" line opens the tool's dialog, as does the arpeggio line.
+    /// </summary>
+    public MenuEntry? RollEntryFor(EditorAction action) => action switch
+    {
+        EditorAction.RollQuantize => RollToolEntry(EditorAction.Quantize, "Quantize selected notes", EditorKeys.ShortcutOf(EditorAction.RollQuantize), action, runsAtOnce: true),
+        EditorAction.RollQuantizeSettings => RollToolEntry(EditorAction.Quantize, "Quantize settings...", EditorKeys.ShortcutOf(EditorAction.RollQuantizeSettings), action, runsAtOnce: false),
+        EditorAction.RollStrum => RollToolEntry(EditorAction.Strum, "Strum a chord", EditorKeys.ShortcutOf(EditorAction.RollStrum), action, runsAtOnce: true),
+        EditorAction.RollStrumSettings => RollToolEntry(EditorAction.Strum, "Strum settings...", EditorKeys.ShortcutOf(EditorAction.RollStrumSettings), action, runsAtOnce: false),
+        EditorAction.Arpeggio => RollToolEntry(EditorAction.Arpeggio, "Arpeggiate a chord...", EditorKeys.ShortcutOf(EditorAction.Arpeggio), action, runsAtOnce: false),
+        _ => null,
+    };
+
+    private MenuEntry? RollToolEntry(EditorAction toolAction, string label, string shortcut, EditorAction lineAction, bool runsAtOnce)
+    {
+        if (tools is null || (registry ?? EditorTools.Registry).ForAction(toolAction) is not { } tool)
+        {
+            return null;
+        }
+
+        return new MenuEntry(label, shortcut, () => runsAtOnce ? tools.RunSaved(tool, screen) : tools.Run(tool, screen), Action: lineAction);
+    }
+
     /// <summary>The line of the cursor's track menu with this label (the menu bar's track lines), or null when the track has none (Tuning on a drum track).</summary>
     public MenuEntry? TrackEntry(string label) => Flatten(TrackItems()).FirstOrDefault(entry => entry.Label == label);
 

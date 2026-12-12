@@ -44,6 +44,9 @@ public interface IPianoRollHost
     /// <summary>Runs a registered tool (a key of the roll's scope, such as J for Join notes) the way its menu line does: its dialog, its undo step, its message.</summary>
     void RunTool(EditorAction action);
 
+    /// <summary>Runs one of the roll's own lines for a tool (Q: Quantize selected notes, Shift+Q: its settings, G and Shift+G for Strum) as the line of the note menu does.</summary>
+    void RunRollTool(EditorAction action);
+
     /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
     bool PressKey(string keyName, bool ctrl, bool shift);
 

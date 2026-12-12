@@ -2,7 +2,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The settings and the run of the Chord to Arpeggio tool: each selected chord becomes an arpeggio of one subdivision per note, in a pattern, that fills
-/// exactly the chord's length (<see cref="ArpeggioCommand"/>). The seed makes a Random pattern repeatable; the dialog's Roll button picks a new one.
+/// exactly the chord's length (<see cref="ArpeggioCommand"/>), repeating the pattern as often as the length needs. The seed makes a Random pattern repeatable; the dialog's Roll button picks a new one.
 /// </summary>
 public static class ArpeggioTool
 {
@@ -12,8 +12,14 @@ public static class ArpeggioTool
     internal const string PatternKey = "pattern";
     internal const string SubdivisionKey = "subdivision";
     internal const string CustomKey = "custom";
+    internal const string VelocityKey = "velocity";
+    internal const string VelocityValueKey = "velocityValue";
     private const string LibraryFolder = "Arpeggios";
     private const string DefaultCustom = "1 3 2 3";
+    private const string FromSourceWords = "From the source notes";
+    private const string FixedWords = "Fixed";
+    private const string AccentedWords = "Accented";
+    private const int DefaultVelocityValue = 100;
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
     [
@@ -40,6 +46,8 @@ public static class ArpeggioTool
         ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]),
         ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]),
         ToolField.OrderList(CustomKey, "Custom order (note numbers, 1 is the lowest)", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).ShownOnlyWhen(PatternKey, "Custom"),
+        ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords),
+        ToolField.Number(VelocityValueKey, "Velocity of the notes (the accented ones)", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];
@@ -63,7 +71,7 @@ public static class ArpeggioTool
         }
 
         var (pattern, subdivision, custom) = Read(resolved);
-        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey)));
+        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey), ReadVelocity(resolved)));
     }
 
     /// <summary>The sentence under the settings: how many chords are selected and what they become.</summary>
@@ -97,6 +105,13 @@ public static class ArpeggioTool
         (Array.Find(Patterns, entry => entry.Words == values.Text(PatternKey)).Pattern,
             Array.Find(Subdivisions, entry => entry.Words == values.Text(SubdivisionKey)).Subdivision,
             ArpeggioCommand.ParseCustom(values.Text(CustomKey)));
+
+    private static ArpeggioVelocity ReadVelocity(ToolValues values) => values.Text(VelocityKey) switch
+    {
+        FixedWords => new ArpeggioVelocity(ArpeggioVelocityMode.Fixed, values.Int(VelocityValueKey)),
+        AccentedWords => new ArpeggioVelocity(ArpeggioVelocityMode.Accented, values.Int(VelocityValueKey)),
+        _ => ArpeggioVelocity.FromSource,
+    };
 
     private static string CheckCustom(string text) =>
         ArpeggioCommand.ParseCustom(text).Count > 0 || text.Trim().Length == 0

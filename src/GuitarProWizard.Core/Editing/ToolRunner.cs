@@ -93,6 +93,10 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         return RunWith(tool, screen, chosen);
     }
 
+    /// <summary>Runs a tool at once with the settings it was last given in its dialog (its defaults before that), with no dialog: the piano roll's Q and G keys.</summary>
+    public EditResult RunSaved(EditorTool tool, EditorScreen screen) =>
+        IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, settings.Load(tool));
+
     /// <summary>Runs the last tool again with the settings it last ran with, on the selection as it is now, with no dialog.</summary>
     public EditResult RepeatLast(EditorScreen screen, ToolRegistry registry)
     {

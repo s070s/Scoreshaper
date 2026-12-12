@@ -37,8 +37,16 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => CancelByKey(),
             EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks), hearsOwnVelocity: false),
+            EditorAction.RollQuantize or EditorAction.RollQuantizeSettings or EditorAction.RollStrum or EditorAction.RollStrumSettings => RunRollToolKey(row.Action),
             _ => RunToolKey(row.Action),
         };
+    }
+
+    /// <summary>Q, Shift+Q, G, Shift+G: the Editor runs the roll's line for the Quantize or Strum tool on the selected notes, with its last settings or with its dialog.</summary>
+    private bool RunRollToolKey(EditorAction action)
+    {
+        host.RunRollTool(action);
+        return true;
     }
 
     /// <summary>A key of the roll that stands for a registered tool (J: Join notes): the Editor runs the tool like its menu line.</summary>
