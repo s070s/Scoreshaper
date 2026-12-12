@@ -971,6 +971,8 @@ program uses.
 | `Ctrl+Shift+D` | Show or hide the details panel |
 | `Ctrl+9` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
+| `F3` | Piano roll: switch the music area between the score and the piano roll |
+| `No key` | Piano roll under the score (split view) |
 
 **Play**
 

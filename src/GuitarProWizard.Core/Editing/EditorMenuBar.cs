@@ -25,6 +25,12 @@ public enum MenuSetting
 
     /// <summary>Only soloed tracks sound when playing (for this session).</summary>
     SoloTrack,
+
+    /// <summary>The music area shows the piano roll instead of the score.</summary>
+    PianoRoll,
+
+    /// <summary>The music area shows the piano roll under the score.</summary>
+    PianoRollSplit,
 }
 
 /// <summary>
@@ -238,6 +244,8 @@ public static class EditorMenuBar
             Line("Page down", EditorAction.PageDown),
             Line("Fretboard", EditorAction.ToggleFretboard),
             Line("Percussion", EditorAction.TogglePercussion),
+            Line("Piano roll", EditorAction.SwitchPianoRoll, setting: MenuSetting.PianoRoll),
+            Line("Split view", EditorAction.SplitPianoRoll, setting: MenuSetting.PianoRollSplit),
             Separator,
             new("Keyboard shortcuts", App: AppKeyAction.Shortcuts),
         ]),
@@ -338,7 +346,8 @@ public static class EditorMenuBar
     /// <summary>The words of the menu bar line that runs this action: the right-click menu uses them too, so both say the same.</summary>
     public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Lines).First(item => item.Action == action).Label;
 
-    private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false) => new(label, action, TakesKeyboard: takesKeyboard);
+    private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false, MenuSetting setting = MenuSetting.None) =>
+        new(label, action, Setting: setting, TakesKeyboard: takesKeyboard);
 
     private static MenuBarItem TrackLineItem(string label, string trackLine, bool takesKeyboard = false) => new(label, TrackLine: trackLine, TakesKeyboard: takesKeyboard);
 }

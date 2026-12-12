@@ -151,6 +151,8 @@ public enum EditorAction
     ToggleCountIn,
     SlowerPlay,
     FasterPlay,
+    SwitchPianoRoll,
+    SplitPianoRoll,
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words.</summary>
@@ -173,6 +175,10 @@ public static class EditorKeys
     private const string ViewGroup = "View";
     private const string CheckGroup = "Check";
 
+    /// <summary>The key of a row for an action that has no key (it is run from its menu line or button): not the name of any key, so no key press finds it.</summary>
+    private const string NoKey = "NoKey";
+    private const string NoKeyWords = "No key";
+
     /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
     private static readonly HashSet<EditorAction> RunByWindow =
     [
@@ -183,6 +189,7 @@ public static class EditorKeys
         EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
         EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool, EditorAction.AddTrack,
         EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn, EditorAction.SlowerPlay, EditorAction.FasterPlay,
+        EditorAction.SwitchPianoRoll, EditorAction.SplitPianoRoll,
     ];
 
     private static readonly EditorKey[] BaseRows =
@@ -280,6 +287,8 @@ public static class EditorKeys
         new("F10", false, true, EditorAction.ContextMenu, EditGroup, "Menu of the selected item"),
         new("9", true, false, EditorAction.ToggleFretboard, ViewGroup, "Show or hide the fretboard and keyboard"),
         new("0", true, false, EditorAction.TogglePercussion, ViewGroup, "Show or hide the percussion pane"),
+        new("F3", false, false, EditorAction.SwitchPianoRoll, ViewGroup, "Piano roll: switch the music area between the score and the piano roll"),
+        new(NoKey, false, false, EditorAction.SplitPianoRoll, ViewGroup, "Piano roll under the score (split view)"),
         new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
     ];
 
@@ -328,7 +337,7 @@ public static class EditorKeys
         _ => keyName,
     };
 
-    /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no key.</summary>
+    /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9", "No key" for a row without a key); "" when the action has no row.</summary>
     public static string ShortcutOf(EditorAction action) => All.Where(row => row.Action == action).Select(Shortcut).FirstOrDefault() ?? "";
 
     /// <summary>A tooltip that ends with the key in brackets: "Save the song (Ctrl+S)".</summary>
@@ -350,5 +359,5 @@ public static class EditorKeys
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);
 
-    private static string Shortcut(EditorKey row) => (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
+    private static string Shortcut(EditorKey row) => row.Keys == NoKey ? NoKeyWords : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
 }

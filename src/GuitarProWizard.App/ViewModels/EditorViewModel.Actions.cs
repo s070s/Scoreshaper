@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Help;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -59,6 +60,12 @@ public sealed partial class EditorViewModel
                 break;
             case EditorAction.TogglePercussion:
                 IsPercussionShown = !IsPercussionShown;
+                break;
+            case EditorAction.SwitchPianoRoll:
+                SwitchPianoRoll();
+                break;
+            case EditorAction.SplitPianoRoll:
+                ToggleSplitPianoRoll();
                 break;
             case EditorAction.Follow:
                 FollowPlay();
@@ -146,6 +153,8 @@ public sealed partial class EditorViewModel
         MenuSetting.PlayLoops => PlayLoops,
         MenuSetting.Metronome => HasMetronome,
         MenuSetting.CountIn => HasCountIn,
+        MenuSetting.PianoRoll => MusicView == MusicViewKind.Roll,
+        MenuSetting.PianoRollSplit => MusicView == MusicViewKind.Split,
         MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
         MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
         _ => false,
@@ -196,6 +205,12 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.CountIn:
                 HasCountIn = !HasCountIn;
+                break;
+            case MenuSetting.PianoRoll:
+                SwitchPianoRoll();
+                break;
+            case MenuSetting.PianoRollSplit:
+                ToggleSplitPianoRoll();
                 break;
             case MenuSetting.MuteTrack when screen is not null:
                 screen.Mixer.SetMuted(screen.Cursor.Track, !screen.Mixer.IsMuted(screen.Cursor.Track));

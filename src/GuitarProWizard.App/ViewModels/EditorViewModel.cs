@@ -71,6 +71,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
+        PianoRoll = new PianoRollViewModel(editorSettings, saveSettings);
+        PianoRoll.Show(ShowsRoll);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         toolRunner.ShowsChange = editorSettings().ToolShowsChange;
         toolRunner.ShowsChangeSet = isOn =>
@@ -128,6 +130,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         AppLook.ScoreColoursChanged -= OnScoreColoursChanged;
+        PianoRoll.Dispose();
         ForgetBackups();
         playTimer.Stop();
         prepareTimer.Stop();
@@ -710,6 +713,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport = null;
         screen.Dispose();
         screen = null;
+        PianoRoll.SetSong(null);
         mouse = null;
         toolbar = null;
         keys = null;
@@ -808,6 +812,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (result.Success)
         {
+            PianoRoll.NoteEdited(result.ChangedBars);
             ShowFrame();
             Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, SettleWindow);
         }
@@ -1007,6 +1012,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.SongChanged += StopSound;
         screen.History.Changed += prepareTimer.Stop;
         screen.History.Changed += prepareTimer.Start;
+        screen.History.Changed += PianoRoll.NoteHistoryChanged;
+        PianoRoll.SetSong(screen);
+        PianoRoll.ColoursChanged();
         prepareTimer.Start();
         ApplyPlaySettings();
         mouse = new EditorMouse(screen);
@@ -1118,6 +1126,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void OnScoreColoursChanged()
     {
         screen?.SetColours(CurrentColours());
+        PianoRoll.ColoursChanged();
         Redraw();
     }
 
@@ -1187,6 +1196,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshToolbar();
         songOverview?.RefreshSelection();
         OverviewVersion++;
+        PianoRoll.Update();
     }
 
     private void RebuildOverlay()

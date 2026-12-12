@@ -8,6 +8,7 @@ using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Layout;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -51,6 +52,18 @@ public partial class EditorView : UserControl
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
 
+    /// <summary>Gives the keyboard to the music: the score, or the piano roll when that is all the music area shows.</summary>
+    private void FocusMusic()
+    {
+        if (Model?.MusicView == MusicViewKind.Roll)
+        {
+            RollView.Focus();
+            return;
+        }
+
+        MusicArea.Focus();
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs eventArgs)
     {
         SendSize();
@@ -62,6 +75,7 @@ public partial class EditorView : UserControl
             model.CommitPendingInput = CommitPanelInput;
             model.PropertyChanged -= OnEditorPropertyChanged;
             model.PropertyChanged += OnEditorPropertyChanged;
+            ApplyMusicView();
         }
 
         if (waitingMode is { } mode)
@@ -142,9 +156,57 @@ public partial class EditorView : UserControl
     /// <summary>Opening a song from the floating files panel closes it, so the music shows.</summary>
     private void OnEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(EditorViewModel.MusicView))
+        {
+            ApplyMusicView();
+            // The keyboard goes to the part that has just come on screen (BR-GA28); back at the score only, it goes to the score.
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusMusicView);
+        }
+
         if (filesFloat && eventArgs.PropertyName == nameof(EditorViewModel.SongTitle) && Model is { } model)
         {
             model.IsFilesPanelShown = false;
+        }
+    }
+
+    /// <summary>Shows the parts of the music area that the view setting asks for and gives them their heights: the score or the roll alone, or both with the roll's share (BR-GA3 to GA6).</summary>
+    private void ApplyMusicView()
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+
+        var view = model.MusicView;
+        bool showsScore = view != MusicViewKind.Roll;
+        bool showsRoll = view != MusicViewKind.Score;
+        bool isSplit = view == MusicViewKind.Split;
+        double share = model.RollSplitShare;
+        ScorePane.Visibility = showsScore ? Visibility.Visible : Visibility.Collapsed;
+        RollView.Visibility = showsRoll ? Visibility.Visible : Visibility.Collapsed;
+        RollSplitter.Visibility = isSplit ? Visibility.Visible : Visibility.Collapsed;
+        ScoreRow.Height = showsScore ? new GridLength(isSplit ? 1 - share : 1, GridUnitType.Star) : new GridLength(0);
+        RollRow.Height = showsRoll ? new GridLength(isSplit ? share : 1, GridUnitType.Star) : new GridLength(0);
+    }
+
+    private void FocusMusicView()
+    {
+        if (Model?.ShowsRoll == true)
+        {
+            RollView.Focus();
+            return;
+        }
+
+        MusicArea.Focus();
+    }
+
+    /// <summary>The splitter was released: the roll's share of the height is kept (BR-GA6).</summary>
+    private void OnRollSplitterDragCompleted(object sender, DragCompletedEventArgs eventArgs)
+    {
+        double total = ScoreRow.ActualHeight + RollRow.ActualHeight;
+        if (Model is { } model && total > 0)
+        {
+            model.RollSplitShare = RollRow.ActualHeight / total;
         }
     }
 
@@ -198,7 +260,7 @@ public partial class EditorView : UserControl
             return;
         }
 
-        MusicArea.Focus();
+        FocusMusic();
         eventArgs.Handled = true;
     }
 
@@ -220,7 +282,7 @@ public partial class EditorView : UserControl
                 binding?.UpdateTarget();
             }
 
-            MusicArea.Focus();
+            FocusMusic();
             eventArgs.Handled = true;
         }
     }
@@ -258,7 +320,7 @@ public partial class EditorView : UserControl
         if (sender is ComboBox { IsDropDownOpen: false } && eventArgs.Key is Key.Enter or Key.Escape)
         {
             TracksButton.IsChecked = false;
-            MusicArea.Focus();
+            FocusMusic();
             eventArgs.Handled = true;
         }
     }
@@ -307,7 +369,7 @@ public partial class EditorView : UserControl
         bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton;
         if (source is ButtonBase button && !takesKeyboardItself && !IsPartOfAControl(button))
         {
-            MusicArea.Focus();
+            FocusMusic();
         }
     }
 
@@ -318,7 +380,7 @@ public partial class EditorView : UserControl
     private static bool IsPartOfAControl(ButtonBase button) => button.TemplatedParent is Control;
 
     /// <summary>A drop-down of the fretboard pane gives the keyboard back to the music once its list closes.</summary>
-    private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+    private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => FocusMusic();
 
     /// <summary>The My scales button of the Fretboard pane: the scales window, then the Scale list read again.</summary>
     private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs)
@@ -330,7 +392,7 @@ public partial class EditorView : UserControl
 
         new MyScalesWindow(store) { Owner = Window.GetWindow(this) }.ShowDialog();
         Model?.FretboardPane.RefreshScaleChoices();
-        MusicArea.Focus();
+        FocusMusic();
     }
 
     /// <summary>
@@ -368,14 +430,14 @@ public partial class EditorView : UserControl
     private void OnPianoKeyClicked(int pitch)
     {
         Model?.FretboardPane.ClickKey(pitch);
-        MusicArea.Focus();
+        FocusMusic();
     }
 
     /// <summary>A click on the fretboard puts a note at the cursor (or takes it away); the keys go back to the music after it.</summary>
     private void OnFretSpotClicked(FretSpot spot)
     {
         Model?.FretboardPane.ClickSpot(spot);
-        MusicArea.Focus();
+        FocusMusic();
     }
 
     /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
@@ -624,7 +686,7 @@ public partial class EditorView : UserControl
 
             if (!menuLineTakesKeyboard)
             {
-                MusicArea.Focus();
+                FocusMusic();
             }
 
             menuLineTakesKeyboard = false;
@@ -699,7 +761,7 @@ public partial class EditorView : UserControl
     /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars.</summary>
     private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
     {
-        MusicArea.Focus();
+        FocusMusic();
         Overview.CaptureMouse();
         Point point = eventArgs.GetPosition(Overview);
         Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
@@ -727,7 +789,7 @@ public partial class EditorView : UserControl
     /// <summary>A right-click on a track row of the strip opens that track's menu.</summary>
     private void OnOverviewRightClick(object sender, MouseButtonEventArgs eventArgs)
     {
-        MusicArea.Focus();
+        FocusMusic();
         Point point = eventArgs.GetPosition(Overview);
         ShowMenu(Model?.OverviewMenuAt(point.X, point.Y, Overview.ActualWidth) ?? [], null, Overview);
         eventArgs.Handled = true;
@@ -765,7 +827,7 @@ public partial class EditorView : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ToolFinderBox.Focus());
 
     /// <summary>The Find a tool box closed: the keyboard goes back to the music (a tool's dialog, opened after, takes it from there).</summary>
-    private void OnToolFinderClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+    private void OnToolFinderClosed(object sender, EventArgs eventArgs) => FocusMusic();
 
     /// <summary>In the box or the list: Up and Down choose a tool, Enter runs it, Esc closes the box.</summary>
     private void OnToolFinderKeyDown(object sender, KeyEventArgs eventArgs)
@@ -807,7 +869,7 @@ public partial class EditorView : UserControl
     private void RunFoundToolLater() => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Model?.RunFoundTool());
 
     /// <summary>The Go to box closed: the keyboard goes back to the music.</summary>
-    private void OnGoToClosed(object sender, EventArgs eventArgs) => MusicArea.Focus();
+    private void OnGoToClosed(object sender, EventArgs eventArgs) => FocusMusic();
 
     private void OnGoToKeyDown(object sender, KeyEventArgs eventArgs)
     {
@@ -926,6 +988,27 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>
+    /// The piano roll's own keys, while it has the keyboard: Ctrl+Plus and Ctrl+Minus zoom it (they win over the score's zoom keys), and Tab, in the
+    /// split view, goes to the score (BR-GA29; the score's own Tab keeps switching tab and staff, so F6 brings the keyboard back to the roll).
+    /// </summary>
+    private bool RunRollKey(KeyEventArgs eventArgs)
+    {
+        if (!RollView.IsKeyboardFocusWithin)
+        {
+            return false;
+        }
+
+        bool leavesForScore = eventArgs.Key == Key.Tab && Model?.MusicView == MusicViewKind.Split;
+        if (leavesForScore)
+        {
+            MusicArea.Focus();
+            return true;
+        }
+
+        return RollView.HandleKey(eventArgs);
+    }
+
     /// <summary>A key of EditorKeys that the window runs itself (files, bars, spelling, views, checking) works from any part of the Editor, except while a text box has the keyboard (Ctrl+Insert and Ctrl+Delete are copy and delete word there).</summary>
     private bool RunWindowKey(KeyEventArgs eventArgs)
     {
@@ -955,7 +1038,7 @@ public partial class EditorView : UserControl
         keyPressedButton = eventArgs.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is ButtonBase;
         if (eventArgs.Key != Key.F6)
         {
-            eventArgs.Handled = RunWindowKey(eventArgs);
+            eventArgs.Handled = RunRollKey(eventArgs) || RunWindowKey(eventArgs);
             return;
         }
 
@@ -963,7 +1046,8 @@ public partial class EditorView : UserControl
         [
             ([FilesPanel], SongSearchBox.Focus),
             ([ToolbarFile, ToolbarOptions, MenuBar], OpenSongButton.Focus),
-            ([MusicArea], MusicArea.Focus),
+            ([ScorePane], MusicArea.Focus),
+            ([RollView], () => RollView.Focus()),
             ([Overview], Overview.Focus),
             ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
         ];

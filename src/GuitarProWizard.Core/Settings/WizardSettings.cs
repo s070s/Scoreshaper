@@ -362,7 +362,18 @@ public sealed class EditorSettings
     public bool FitsWidth { get; set; }
     /// <summary>The music is one long line to scroll sideways instead of wrapped pages.</summary>
     public bool UsesLineLayout { get; set; }
+    /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
+    public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
+    /// <summary>In the split view, the share of the music area's height that the piano roll has (0.2 to 0.8).</summary>
+    public double RollSplitShare { get; set; } = 0.5;
+    /// <summary>The piano roll's time zoom: pixels for one quarter note.</summary>
+    public double RollBeatWidth { get; set; } = 60;
+    /// <summary>The piano roll's pitch zoom: pixels for one semitone row.</summary>
+    public double RollRowHeight { get; set; } = 14;
 }
+
+/// <summary>What the Editor's music area shows: only the score, only the piano roll, or the score with the roll under it.</summary>
+public enum MusicViewKind { Score, Roll, Split }
 
 public sealed class RunSettings
 {

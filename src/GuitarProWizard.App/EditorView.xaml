@@ -313,6 +313,17 @@
         <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="{local:KeyText Text='Zoom in', Editor=ZoomIn}" />
         <ToggleButton Content="Fit width" Margin="4,0,0,0" IsChecked="{Binding FitsWidth}" IsEnabled="{Binding IsPageLayout}" AutomationProperties.Name="Fit width"
                       ToolTip="The page fills the width of the music area and follows the window's size. Zoom in or out ends it." />
+        <!-- The piano roll button: a keyboard with note bars above it, drawn as lines so it follows the text colour. On while the roll is shown. -->
+        <ToggleButton x:Name="PianoRollButton" Style="{StaticResource ToolbarToggle}" Content="Piano roll" IsChecked="{Binding IsRollShown}" Margin="8,0,0,0"
+                      AutomationProperties.Name="Piano roll" ToolTip="{local:KeyText Text='Piano roll: switch the music area between the score and the piano roll', Editor=SwitchPianoRoll}">
+          <ToggleButton.ContentTemplate>
+            <DataTemplate>
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M1.5,9.5 H14.5 V14.5 H1.5 Z M5,9.5 V14.5 M8,9.5 V14.5 M11,9.5 V14.5 M2,2.5 H6 M5,5 H10 M8,7.5 H14" />
+            </DataTemplate>
+          </ToggleButton.ContentTemplate>
+        </ToggleButton>
       </WrapPanel>
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
@@ -365,27 +376,49 @@
                               AutomationProperties.Name="Song overview" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}"
                               MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
                               MouseRightButtonUp="OnOverviewRightClick" PreviewKeyDown="OnOverviewKeyDown" ToolTipService.InitialShowDelay="400" />
-        <UserControl x:Name="MusicArea" Grid.Row="1" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
-                SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
-                MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" PreviewKeyDown="OnMusicKeyDown">
-          <Grid>
-            <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
-            <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />
+        <!-- The music area: the score, the piano roll, or the roll under the score (Split). EditorView.ApplyMusicView sets which parts show and their heights. -->
+        <Grid x:Name="MusicHost" Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2">
+          <Grid.RowDefinitions>
+            <RowDefinition x:Name="ScoreRow" Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition x:Name="RollRow" Height="0" />
+          </Grid.RowDefinitions>
+          <Grid x:Name="ScorePane">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
+                    SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
+                    MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" PreviewKeyDown="OnMusicKeyDown">
+              <Grid>
+                <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />
+              </Grid>
+            </UserControl>
+            <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
+                       SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
+                       Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />
+            <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
+                       SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
+                       Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
+            <!-- Page view at a big zoom: a bar wider than the area scrolls sideways (pixels). -->
+            <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding SideScrollMaximum}" Value="{Binding SideScrollValue, Mode=TwoWay}"
+                       SmallChange="40" LargeChange="{Binding SideScrollPage}" ViewportSize="{Binding SideScrollPage}" AutomationProperties.Name="Scroll the page sideways"
+                       Visibility="{Binding ShowsSideScroll, Converter={StaticResource ShowWhenTrue}}" />
           </Grid>
-        </UserControl>
-        <TextBlock Grid.Row="1" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
-        <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource ErrorText}" local:LiveText.Announces="True" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
-        <ScrollBar Grid.Row="1" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
-                   SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
-                   Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />
-        <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
-                   SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
-                   Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />
-        <!-- Page view at a big zoom: a bar wider than the area scrolls sideways (pixels). -->
-        <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding SideScrollMaximum}" Value="{Binding SideScrollValue, Mode=TwoWay}"
-                   SmallChange="40" LargeChange="{Binding SideScrollPage}" ViewportSize="{Binding SideScrollPage}" AutomationProperties.Name="Scroll the page sideways"
-                   Visibility="{Binding ShowsSideScroll, Converter={StaticResource ShowWhenTrue}}" />
+          <GridSplitter x:Name="RollSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                        Background="Transparent" Visibility="Collapsed" DragCompleted="OnRollSplitterDragCompleted" AutomationProperties.Name="Resize the piano roll"
+                        ToolTip="Drag to make the piano roll taller or shorter." />
+          <local:PianoRollView x:Name="RollView" Grid.Row="2" DataContext="{Binding PianoRoll}" Visibility="Collapsed" />
+          <TextBlock Grid.RowSpan="3" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
+          <TextBlock Grid.RowSpan="3" Text="{Binding Message}" Style="{StaticResource ErrorText}" local:LiveText.Announces="True" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
+        </Grid>
       </Grid>
 
       <!-- Under the music: the fretboard and keyboard pane (when shown), then the status line. -->

@@ -1,0 +1,51 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests.SettingsChecks;
+
+public sealed class PianoRollSettingsTests
+{
+    [Fact]
+    public void NewSettings_ShowTheScoreWithTheRollAtItsFirstSizes()
+    {
+        var editor = new WizardSettings().Editor;
+
+        Assert.Equal(MusicViewKind.Score, editor.MusicView);
+        Assert.Equal(0.5, editor.RollSplitShare);
+        Assert.Equal(60, editor.RollBeatWidth);
+        Assert.Equal(14, editor.RollRowHeight);
+    }
+
+    [Fact]
+    public void SettingsFile_WithoutTheRollSettings_LoadsTheDefaults()
+    {
+        using var temp = new TempFolder("rollsettings");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Editor\": { \"ZoomPercent\": 120 } }");
+
+        var editor = new SettingsStore(temp.Path).LoadLast().Editor;
+
+        Assert.Equal(120, editor.ZoomPercent);
+        Assert.Equal(MusicViewKind.Score, editor.MusicView);
+        Assert.Equal(0.5, editor.RollSplitShare);
+        Assert.Equal(60, editor.RollBeatWidth);
+        Assert.Equal(14, editor.RollRowHeight);
+    }
+
+    [Fact]
+    public void RollSettings_AreSavedAndReadBack()
+    {
+        using var temp = new TempFolder("rollsettings");
+        var settings = new WizardSettings();
+        settings.Editor.MusicView = MusicViewKind.Split;
+        settings.Editor.RollSplitShare = 0.35;
+        settings.Editor.RollBeatWidth = 90;
+        settings.Editor.RollRowHeight = 20;
+
+        new SettingsStore(temp.Path).SaveLast(settings);
+        var editor = new SettingsStore(temp.Path).LoadLast().Editor;
+
+        Assert.Equal(MusicViewKind.Split, editor.MusicView);
+        Assert.Equal(0.35, editor.RollSplitShare);
+        Assert.Equal(90, editor.RollBeatWidth);
+        Assert.Equal(20, editor.RollRowHeight);
+    }
+}
