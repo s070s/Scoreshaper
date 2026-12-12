@@ -135,6 +135,12 @@ public static class RollChordStamp
         }
 
         var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
+        if (staff.IsPercussion)
+        {
+            problem = "A chord progression cannot be placed on a drum track.";
+            return null;
+        }
+
         var changes = new List<RollNoteChange>();
         for (int index = 0; index < specs.Count; index++)
         {

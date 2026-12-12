@@ -13,7 +13,10 @@ public enum RollHitKind
     Outside,
 }
 
-/// <summary>What is under a point of the roll. Tick and Pitch are always those of the point itself.</summary>
+/// <summary>
+/// What is under a point of the roll. Tick and Pitch are always those of the point itself; on a drum staff (<see cref="RollViewport.DrumRows"/>)
+/// Pitch is the drum sound of the row, or -1 below the last row.
+/// </summary>
 public sealed record RollHit(RollHitKind Kind, long Tick, int Pitch, RollNote? Note);
 
 /// <summary>Finds what is under a point of the roll area (x and y in DIPs from its top-left corner).</summary>
@@ -26,7 +29,7 @@ public static class RollHitTest
     public static RollHit At(RollModel model, RollViewport view, double x, double y)
     {
         long tick = view.TickAt(x);
-        int pitch = Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch);
+        int pitch = view.DrumRows is null ? Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch) : view.PitchAt(y);
         var areaHit = HitOfArea(view, x, y);
         if (areaHit is not null)
         {
@@ -59,6 +62,11 @@ public static class RollHitTest
 
     private static RollHit HitOfGrid(RollModel model, RollViewport view, double x, long tick, int pitch)
     {
+        if (pitch < 0)
+        {
+            return new RollHit(RollHitKind.Empty, tick, pitch, null);
+        }
+
         var note = NoteUnder(model, view, x, pitch);
         if (note is null)
         {
@@ -71,9 +79,11 @@ public static class RollHitTest
     /// <summary>The note of the edited voice at the point; of overlapping notes the one that starts latest (drawn on top).</summary>
     private static RollNote? NoteUnder(RollModel model, RollViewport view, double x, int pitch)
     {
-        // A short note is drawn wider than it sounds, so the search starts a few pixels before the point.
-        long fromTick = view.TickAt(x - MinNoteWidth);
-        long toTick = view.TickAt(x + 1);
+        // A short note is drawn wider than it sounds, so the search starts a few pixels before the point; a drum hit is drawn around its start.
+        bool isDrumHit = view.DrumRows is not null;
+        double reachBefore = isDrumHit ? DrumHitWidth(view) : MinNoteWidth;
+        long fromTick = view.TickAt(x - reachBefore);
+        long toTick = view.TickAt(x + 1 + (isDrumHit ? reachBefore : 0));
         var candidates = model.NotesIn(fromTick, toTick, pitch, pitch).Where(note => !note.IsFaint);
         return candidates
             .Where(note => IsInsideDrawnNote(view, note, x))
@@ -83,15 +93,28 @@ public static class RollHitTest
 
     private static bool IsInsideDrawnNote(RollViewport view, RollNote note, double x)
     {
-        double left = view.XOf(note.Start);
+        double left = DrawnLeft(view, note);
         return x >= left && x < left + DrawnWidth(view, note);
     }
 
-    private static double DrawnWidth(RollViewport view, RollNote note) =>
-        Math.Max(MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
+    /// <summary>The x where the note is drawn from: its start, or on a drum staff a hit's start is the middle of its mark (FR-R04).</summary>
+    public static double DrawnLeft(RollViewport view, RollNote note) =>
+        view.DrumRows is null ? view.XOf(note.Start) : view.XOf(note.Start) - (DrumHitWidth(view) / 2);
+
+    /// <summary>The drawn width of the note: at least <see cref="MinNoteWidth"/>; on a drum staff the length does not matter (FR-R05).</summary>
+    public static double DrawnWidth(RollViewport view, RollNote note) =>
+        view.DrumRows is null ? Math.Max(MinNoteWidth, note.SoundTicks * view.PixelsPerTick) : DrumHitWidth(view);
+
+    /// <summary>Every drum hit takes as much width as a row is tall.</summary>
+    public static double DrumHitWidth(RollViewport view) => Math.Max(MinNoteWidth, view.RowHeight);
 
     private static RollHitKind KindOfNotePart(RollViewport view, RollNote note, double x)
     {
+        if (view.DrumRows is not null)
+        {
+            return RollHitKind.NoteBody;
+        }
+
         double left = view.XOf(note.Start);
         double drawnWidth = DrawnWidth(view, note);
         double edgeWidth = Math.Min(MaxEdgeWidth, drawnWidth / 4);

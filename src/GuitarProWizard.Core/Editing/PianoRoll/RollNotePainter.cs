@@ -4,7 +4,10 @@ using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>Paints the notes of the visible window (BR-GF7), one rounded bar per note with its marks and label.</summary>
+/// <summary>
+/// Paints the notes of the visible window (BR-GF7), one rounded bar per note with its marks and label; on a drum staff (<see cref="RollViewport.DrumRows"/>)
+/// every hit is a diamond on its drum's row, bigger when louder (FR-R04, FR-R09).
+/// </summary>
 internal static class RollNotePainter
 {
     private const float CornerRadius = 2;
@@ -20,6 +23,7 @@ internal static class RollNotePainter
     private const float MinMarkWidth = 12;
     private const float OutlineWidth = 2;
     private const int MaxVelocity = 127;
+    private const float QuietHitShare = 0.45f;
 
     public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
     {
@@ -27,10 +31,62 @@ internal static class RollNotePainter
         var (fromTick, toTick) = view.VisibleTicks;
         var (lowPitch, highPitch) = view.VisiblePitches;
         using var paints = new NotePaints(scale);
+        if (view.DrumRows is not null)
+        {
+            // A hit is drawn around its start, so hits just outside the window can reach into it; the rows are looked up by sound.
+            long reachTicks = (long)Math.Ceiling(RollHitTest.DrumHitWidth(view) / view.PixelsPerTick);
+            foreach (var hit in input.Model.NotesIn(fromTick - reachTicks, toTick + reachTicks, int.MinValue, int.MaxValue))
+            {
+                PaintHit(canvas, input, hit, paints);
+            }
+
+            return;
+        }
+
         foreach (var note in input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch))
         {
             PaintNote(canvas, input, note, paints);
         }
+    }
+
+    /// <summary>A drum hit: a diamond in the middle of its row at its start. Its size follows its velocity (an accent is big, a soft hit small); its length is not drawn.</summary>
+    private static void PaintHit(SKCanvas canvas, RollPaintInput input, RollNote note, NotePaints paints)
+    {
+        var view = input.View;
+        if (view.DrumRows!.SlotOf(note.Pitch) is null)
+        {
+            return;
+        }
+
+        float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
+        float fullRadius = (float)Math.Min(RollHitTest.DrumHitWidth(view), view.RowHeight) / 2;
+        float radius = Math.Max(2, fullRadius * (QuietHitShare + ((1 - QuietHitShare) * loudness)));
+        float centerX = (float)view.XOf(note.Start);
+        float centerY = (float)(view.YOf(note.Pitch) + (view.RowHeight / 2));
+        float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
+
+        using var diamond = DiamondPath(centerX, centerY, radius);
+        paints.Fill.Color = RollDrawing.WithOpacity(FillColour(input, note), opacity);
+        canvas.DrawPath(diamond, paints.Fill);
+        paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteBorder, opacity);
+        canvas.DrawPath(diamond, paints.Line);
+        if (!note.IsFaint && input.Selected.Contains(note.Item))
+        {
+            using var outline = DiamondPath(centerX, centerY, fullRadius + 1);
+            paints.Outline.Color = input.Colours.Selected;
+            canvas.DrawPath(outline, paints.Outline);
+        }
+    }
+
+    private static SKPath DiamondPath(float centerX, float centerY, float radius)
+    {
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(centerX, centerY - radius);
+        builder.LineTo(centerX + radius, centerY);
+        builder.LineTo(centerX, centerY + radius);
+        builder.LineTo(centerX - radius, centerY);
+        builder.Close();
+        return builder.Detach();
     }
 
     private static void PaintNote(SKCanvas canvas, RollPaintInput input, RollNote note, NotePaints paints)

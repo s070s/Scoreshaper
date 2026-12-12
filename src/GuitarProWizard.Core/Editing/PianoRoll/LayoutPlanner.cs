@@ -84,7 +84,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return problem;
         }
 
-        var all = notes.ToList();
+        var all = staff.IsPercussion ? notes.Select(CutAtBarEnd).ToList() : notes.ToList();
         problem = CheckNotes(all);
         if (problem.Length > 0)
         {
@@ -139,6 +139,19 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return "";
+    }
+
+    /// <summary>A drum hit is never tied over a bar line: it ends with its bar (FR-R05, the hit's length does not matter).</summary>
+    private PlacedNote CutAtBarEnd(PlacedNote note)
+    {
+        var bar = bars.LastOrDefault(span => span.Start <= note.Start);
+        if (bar is null || note.Start + Math.Max(note.WrittenTicks, note.SoundTicks) <= bar.End)
+        {
+            return note;
+        }
+
+        int room = (int)Math.Max(bar.End - note.Start, 1);
+        return note with { WrittenTicks = Math.Min(note.WrittenTicks, room), SoundTicks = Math.Min(note.SoundTicks, room) };
     }
 
     // ----- Overlaps -----
@@ -495,9 +508,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         foreach (var note in beat.Placed)
         {
             bool needsNewPitch = note.TemplatePitch != note.Pitch;
-            if (needsNewPitch && staff.IsPercussion)
+            if (needsNewPitch && staff.IsPercussion && DrumKit.IndexOf(staff, note.Pitch) < 0)
             {
-                return $"The note {Describe(note)} is a drum hit: the piano roll cannot give a drum a new sound yet.";
+                return $"The hit {Describe(note)} is on a drum this track's drum list does not have, so it cannot be written there.";
             }
 
             string problem = AddBeatNote(beat, note, 0, 0);
@@ -536,5 +549,6 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return bar.Index + 1;
     }
 
-    private string Describe(PlacedNote note) => $"{NoteNames.ToName(note.Pitch)} in bar {BarNumberAt(note.Start)}";
+    private string Describe(PlacedNote note) =>
+        $"{(staff.IsPercussion ? DrumKit.NameOf(note.Pitch) : NoteNames.ToName(note.Pitch))} in bar {BarNumberAt(note.Start)}";
 }

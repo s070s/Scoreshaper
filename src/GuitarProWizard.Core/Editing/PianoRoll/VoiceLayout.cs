@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -182,7 +183,7 @@ public sealed class VoiceLayout
     private static PlacedNote ReadNote(Note first, long beatStart)
     {
         var chain = SkipRules.TieOf(first);
-        int pitch = (int)first.RealValue;
+        int pitch = MusicReader.SoundingPitch(first);
         int? stringNumber = first.Beat.Voice.Bar.Staff.IsStringed ? (int)first.String : null;
         long offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
         var template = NoteCopies.Detach(first, chain[^1]);
@@ -268,8 +269,7 @@ internal sealed class PlacedFinder(Staff staff, int voiceIndex, IReadOnlyList<Ba
             var beat = BeatAt(layoutBeat.Start);
             foreach (var planned in layoutBeat.Notes)
             {
-                int key = staff.IsStringed ? planned.StringNumber : planned.Note.Pitch;
-                var note = beat is null ? null : Selection.NoteByKey(beat, key);
+                var note = beat is null ? null : NoteOf(beat, planned);
                 if (note is not null)
                 {
                     results.Add(new PlacedResult(planned.Note, BeatPosition.Of(beat!), Selection.NoteKey(note)));
@@ -278,6 +278,19 @@ internal sealed class PlacedFinder(Staff staff, int voiceIndex, IReadOnlyList<Ba
         }
 
         return results;
+    }
+
+    /// <summary>The written note of a planned one: by its string on a stringed staff, by its drum sound on a drum staff, else by its pitch.</summary>
+    private Note? NoteOf(Beat beat, BeatNote planned)
+    {
+        if (staff.IsStringed)
+        {
+            return Selection.NoteByKey(beat, planned.StringNumber);
+        }
+
+        return staff.IsPercussion
+            ? beat.Notes.FirstOrDefault(note => MusicReader.SoundingPitch(note) == planned.Note.Pitch)
+            : Selection.NoteByKey(beat, planned.Note.Pitch);
     }
 
     private Beat? BeatAt(long tick)

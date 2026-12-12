@@ -3,7 +3,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>What a finished gesture asks for: the result of a click or a drag, as one <see cref="RollAction"/>.</summary>
 public sealed partial class RollGestures
 {
-    private bool SnapsNow => Snaps && !modifiers.HasFlag(RollModifiers.Alt) && GridStepTicks > 0 && Model.Time.BarCount > 0;
+    /// <summary>True when ticks snap to the grid: always on a drum staff (BR-GC15), else unless Snap is off or Alt is held.</summary>
+    private bool SnapsNow => (pressedRows is not null || (Snaps && !modifiers.HasFlag(RollModifiers.Alt))) && GridStepTicks > 0 && Model.Time.BarCount > 0;
 
     /// <summary>The tick on the grid (steps counted from the start of the tick's bar), rounded down or to the nearest step; Alt or Snap off keeps the tick.</summary>
     private long SnapTick(long tick, bool roundToNearest)
@@ -21,6 +22,7 @@ public sealed partial class RollGestures
         DragKind.Box => new RollSelect(NotesInBox(), modifiers.HasFlag(RollModifiers.Shift) ? SelectionMode.Add : SelectionMode.New),
         DragKind.Erase => EraseResult(),
         DragKind.NewNote => AddNoteResult(draftStart, draftTicks),
+        DragKind.Paint => PaintResult(),
         DragKind.Move => MoveResult(),
         DragKind.Stamp => StampResult(),
         DragKind.ResizeStart or DragKind.ResizeEnd => ResizeResult(),
@@ -47,11 +49,16 @@ public sealed partial class RollGestures
         }
     }
 
-    private RollSelect? NoteClickResult(RollNote note)
+    private RollAction? NoteClickResult(RollNote note)
     {
         if (pressClickCount > 2)
         {
             return null;
+        }
+
+        if (pressClickCount == 1 && IsDrumHitToggle())
+        {
+            return Edit([note.Item], [], "Remove hit");
         }
 
         if (pressClickCount == 2)
@@ -84,14 +91,15 @@ public sealed partial class RollGestures
             return null;
         }
 
+        bool isDrumHit = pressedRows is not null;
         if (pressClickCount == 2)
         {
-            return previousClickEdited ? null : AddNoteResult(SnapTick(anchorTick, roundToNearest: false), PencilTicks);
+            return previousClickEdited ? null : AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit), PencilTicks);
         }
 
         if (pressedTool == RollTool.Pencil)
         {
-            return AddNoteResult(SnapTick(anchorTick, roundToNearest: false), PencilTicks);
+            return AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit), PencilTicks);
         }
 
         bool keepsSelection = pressedTool != RollTool.Select || modifiers.HasFlag(RollModifiers.Shift);
@@ -107,7 +115,7 @@ public sealed partial class RollGestures
     {
         if (pressedOnDrums)
         {
-            return null;
+            return DrumHitResult(start);
         }
 
         int length = Math.Max(MinimumTicks, ticks);
@@ -131,7 +139,8 @@ public sealed partial class RollGestures
         bool isCopy = modifiers.HasFlag(RollModifiers.Shift);
         if (moveTicks == 0 && movePitch == 0)
         {
-            return isCopy ? null : ClickResult();
+            // A drag that ends where it began is no click on a drum hit: that would remove it.
+            return isCopy || IsDrumHitToggle() ? null : ClickResult();
         }
 
         var additions = movingNotes.Select(MovedNote).ToList();
@@ -182,20 +191,22 @@ public sealed partial class RollGestures
         }
 
         var (x, y, width, height) = area;
-        long fromTick = View.TickAt(x - RollHitTest.MinNoteWidth);
-        long toTick = View.TickAt(x + width + 1);
-        int highPitch = Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch);
-        int lowPitch = Math.Clamp(View.PitchAt(y + height), 0, RollViewport.MaxPitch);
+        double reach = pressedRows is null ? RollHitTest.MinNoteWidth : RollHitTest.DrumHitWidth(View);
+        long fromTick = View.TickAt(x - reach);
+        long toTick = View.TickAt(x + width + 1 + (pressedRows is null ? 0 : reach));
+        var inRows = pressedRows is { } rows ? rows.SoundsBetween(View.ValueAt(y + height), View.ValueAt(y)) : null;
+        int highPitch = pressedRows is null ? Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch) : int.MaxValue;
+        int lowPitch = pressedRows is null ? Math.Clamp(View.PitchAt(y + height), 0, RollViewport.MaxPitch) : int.MinValue;
         return Model.NotesIn(fromTick, toTick, lowPitch, highPitch)
-            .Where(note => !note.IsFaint && TouchesBox(note, x, width))
+            .Where(note => !note.IsFaint && (inRows is null || inRows.Contains(note.Pitch)) && TouchesBox(note, x, width))
             .Select(note => note.Item)
             .ToList();
     }
 
     private bool TouchesBox(RollNote note, double boxX, double boxWidth)
     {
-        double left = View.XOf(note.Start);
-        double right = left + Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * View.PixelsPerTick);
+        double left = RollHitTest.DrawnLeft(View, note);
+        double right = left + RollHitTest.DrawnWidth(View, note);
         return left <= boxX + boxWidth && right >= boxX;
     }
 }

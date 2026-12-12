@@ -38,8 +38,12 @@ public enum RollPointer
     Forbidden,
 }
 
-/// <summary>A faint note the roll draws to show where a drag will put a note (or, with <paramref name="IsErase"/>, which note it will remove).</summary>
-public sealed record RollGhost(long Start, int Ticks, int Pitch, bool IsErase);
+/// <summary>
+/// A faint note the roll draws to show where a drag will put a note (or, with <paramref name="IsErase"/>, which note it will remove).
+/// <paramref name="IsHit"/> is true on a drum staff: <paramref name="Pitch"/> is a drum sound, the ghost is a hit mark centred on <paramref name="Start"/> and
+/// <paramref name="Ticks"/> does not matter (<see cref="RollHitTest.DrawnLeft"/> and <see cref="RollHitTest.DrawnWidth"/> give its place).
+/// </summary>
+public sealed record RollGhost(long Start, int Ticks, int Pitch, bool IsErase, bool IsHit = false);
 
 /// <summary>
 /// What the roll shows after every mouse call. <paramref name="Box"/> is the selection box in pixels; <paramref name="Pan"/> is the amount

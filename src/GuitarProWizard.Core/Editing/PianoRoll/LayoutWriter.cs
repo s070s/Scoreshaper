@@ -215,6 +215,10 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             note.String = planned.StringNumber;
             note.Fret = planned.Fret;
         }
+        else if (staff.IsPercussion)
+        {
+            note.PercussionArticulation = DrumKit.IndexOf(staff, placed.Pitch);
+        }
         else
         {
             StaffPitch.SetWrittenPitch(note, staff, placed.Pitch);

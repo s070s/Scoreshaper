@@ -60,7 +60,16 @@ public sealed partial class RollGestures
     }
 
     /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale Lock is on; a move in time keeps the pitch.</summary>
-    private int MovedPitch(RollNote note, int pitchMove) => pitchMove == 0 ? note.Pitch : Locked(note.Pitch + pitchMove);
+    private int MovedPitch(RollNote note, int pitchMove)
+    {
+        if (pitchMove == 0)
+        {
+            return note.Pitch;
+        }
+
+        // On a drum staff a move counts rows: the drum of the row the hit lands on.
+        return pressedRows is { } rows ? rows.SoundAtSlot((rows.SlotOf(note.Pitch) ?? 0) + pitchMove) ?? note.Pitch : Locked(note.Pitch + pitchMove);
+    }
 
     private RollEdit? StampResult()
     {
