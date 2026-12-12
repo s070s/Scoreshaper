@@ -140,7 +140,14 @@ public sealed class AudioAddonTests : IDisposable
         string[] filesBefore = Directory.GetFileSystemEntries(folder);
         using var cancellation = new CancellationTokenSource();
         long cancelledAt = 0;
-        using CancellationTokenRegistration registration = cancellation.Token.Register(() => cancelledAt = Stopwatch.GetTimestamp());
+
+        // The time is written before the stop, on the thread that stops: the job may end before a token callback on another thread has run.
+        void StopNow()
+        {
+            Interlocked.Exchange(ref cancelledAt, Stopwatch.GetTimestamp());
+            cancellation.Cancel();
+        }
+
         var progress = new RecordingProgress([], step =>
         {
             if (step.Name != stopAtStep || step.Done)
@@ -150,16 +157,16 @@ public sealed class AudioAddonTests : IDisposable
 
             if (delay == TimeSpan.Zero)
             {
-                cancellation.Cancel();
+                StopNow();
             }
             else
             {
-                cancellation.CancelAfter(delay);
+                _ = Task.Delay(delay).ContinueWith(_ => StopNow(), TaskScheduler.Default);
             }
         });
 
         Assert.Throws<OperationCanceledException>(() => new AudioAddonJob().Transcribe(path, kind, progress, cancellation.Token));
-        TimeSpan latency = Stopwatch.GetElapsedTime(cancelledAt);
+        TimeSpan latency = Stopwatch.GetElapsedTime(Interlocked.Read(ref cancelledAt));
 
         output.WriteLine($"Stop in '{stopAtStep}': ended {latency.TotalMilliseconds:F0} ms after the cancel.");
         Assert.NotEqual(0, cancelledAt); // the job was still running when the stop came
