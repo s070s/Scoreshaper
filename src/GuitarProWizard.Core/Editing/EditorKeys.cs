@@ -212,6 +212,9 @@ public enum EditorAction
     ChopNotes,
     GrooveAndSwing,
     AddGraceNote,
+    PlayFromBar,
+    MetronomeVolume,
+    TapTempo,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>

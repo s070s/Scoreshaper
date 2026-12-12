@@ -28,6 +28,7 @@ public sealed class EditorPlayback(Score score)
 
     private SoundTimeline? timeline;
     private SoundTimeline? withClicks;
+    private int withClicksVolume;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
 
@@ -72,7 +73,34 @@ public sealed class EditorPlayback(Score score)
         StartTicks(track, position).Select(tick => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond).ToList();
 
     /// <summary>The song's sound with the metronome's clicks (after <see cref="TryPrepare"/>).</summary>
-    public SoundTimeline WithClicks() => withClicks ??= ClickTrack.WithClicks(timeline!, PlayedBars());
+    public SoundTimeline WithClicks(int volumePercent = ClickTrack.LoudestVolumePercent)
+    {
+        if (withClicks is null || withClicksVolume != volumePercent)
+        {
+            withClicks = ClickTrack.WithClicks(timeline!, PlayedBars(), volumePercent);
+            withClicksVolume = volumePercent;
+        }
+
+        return withClicks;
+    }
+
+    /// <summary>
+    /// The first beat of the track's first voice that has a note, or null when it has none (FR-M21). It is a place of the same kind the cursor has,
+    /// so the two can be compared bar first, then beat.
+    /// </summary>
+    public PlayPosition? FirstNote(int track)
+    {
+        for (int bar = 0; BarOf(track, bar) is { } found; bar++)
+        {
+            int beat = found.Voices[0].Beats.ToList().FindIndex(candidate => candidate.Notes.Count > 0);
+            if (beat >= 0)
+            {
+                return new PlayPosition(bar, beat);
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The bars in play order, in milliseconds, with their time signatures: what the metronome and the count-in click.</summary>
     public IReadOnlyList<PlayedBar> PlayedBars() =>

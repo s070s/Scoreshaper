@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
@@ -14,6 +15,13 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class PianoRollViewModel
 {
     private const double PlayLineWidth = 2;
+
+    /// <summary>How long after the last tap the tapped tempo is set, so a run of taps makes one undo step (FR-M23).</summary>
+    private static readonly TimeSpan TapTempoSettleTime = TimeSpan.FromSeconds(1.2);
+
+    private readonly RollTapTempo tapTempo = new();
+    private DispatcherTimer? tapSettleTimer;
+    private double tappedTempo;
 
     private long? playTick;
     private RollTimeRange? loopRange;
@@ -55,7 +63,7 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), Model.Time);
+        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), Model.Time, RollLoopRules.IsEmptySong(screen!.Score));
         ShowPlayMarks();
     }
 
@@ -279,6 +287,9 @@ public sealed partial class PianoRollViewModel
         lines.Add(EditorActionLine("Loop", EditorAction.ToggleLoop, isOption: true));
         lines.Add(EditorActionLine("Metronome", EditorAction.ToggleMetronome, isOption: true));
         lines.Add(EditorActionLine("Count-in", EditorAction.ToggleCountIn, isOption: true));
+        lines.Add(ToolLine("Metronome volume...", EditorAction.MetronomeVolume));
+        lines.Add(ToolLine("Play from bar...", EditorAction.PlayFromBar));
+        lines.Add(ToolLine("Tap tempo", EditorAction.TapTempo));
         lines.Add(EditorActionLine("Slower", EditorAction.SlowerPlay));
         lines.Add(EditorActionLine("Faster", EditorAction.FasterPlay));
         return new RollMenuLine("Play", Children: lines);
@@ -286,6 +297,62 @@ public sealed partial class PianoRollViewModel
 
     private RollMenuLine EditorActionLine(string label, EditorAction action, bool isOption = false) =>
         new(label, EditorKeys.ShortcutOf(action), IsChecked: isOption && host.IsPlayOptionOn(action), Run: () => host.RunEditorAction(action));
+
+    private RollMenuLine ToolLine(string label, EditorAction action) => new(label, Run: () => host.RunTool(action));
+
+    // ----- Play from bar, metronome volume and tap tempo (IRollViewHost) -----
+
+    EditResult IRollViewHost.PlayFromBar(int bar)
+    {
+        host.PlayFromBar(bar);
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.SetMetronomeVolume(int percent)
+    {
+        host.MetronomeVolumePercent = percent;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>A tap: the tempo shows at once, and is set on the cursor's bar when the tapping has stopped for a moment.</summary>
+    EditResult IRollViewHost.TapTempo()
+    {
+        if (Model is null)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        if (tapTempo.Tap(Environment.TickCount64) is not { } tempo)
+        {
+            host.ShowMessage("Tap tempo: keep tapping to the beat.");
+            return EditResult.Done([]);
+        }
+
+        tappedTempo = tempo;
+        host.ShowMessage($"Tap tempo: {tempo} bpm. Stop tapping to set it.");
+        tapSettleTimer ??= new DispatcherTimer { Interval = TapTempoSettleTime };
+        tapSettleTimer.Tick -= SetTappedTempo;
+        tapSettleTimer.Tick += SetTappedTempo;
+        tapSettleTimer.Stop();
+        tapSettleTimer.Start();
+        return EditResult.Done([]);
+    }
+
+    private void SetTappedTempo(object? sender, EventArgs e)
+    {
+        tapSettleTimer?.Stop();
+        if (Model is null)
+        {
+            return;
+        }
+
+        tapTempo.Reset();
+        host.ApplyRollTempo(new TempoCommand(Model.Time.BarAt(CursorTick()), tappedTempo));
+    }
+
+    /// <summary>The Tap button next to the tempo: the same tap as the Tap tempo line of the menus.</summary>
+    [RelayCommand]
+    private void TapTheTempo() => ((IRollViewHost)this).TapTempo();
 
     /// <summary>The tempo button: the Editor's own Tempo of the bar (Ctrl+T), since a tempo is the song's tempo mark (FR-M22).</summary>
     [RelayCommand]

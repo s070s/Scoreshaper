@@ -794,5 +794,26 @@ public static class EditorTools
             RollViewTools.ToggleFoldToScale)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Playback extras (FR-M09, FR-M12, FR-M23): start at a typed bar, the metronome's loudness, and tapping the tempo; none changes the notes.
+        .Register(new EditorTool("play-from-bar", "Play from bar", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.PlayFromBar, "Start playing at a bar you type"),
+            RollViewTools.PlayFromBar)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.BarFields,
+        })
+        .Register(new EditorTool("metronome-volume", "Metronome volume", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.MetronomeVolume, "How loud the metronome and the count-in click"),
+            RollViewTools.SetMetronomeVolume)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.VolumeFields,
+        })
+        .Register(new EditorTool("tap-tempo", "Tap tempo", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TapTempo, "Tap to the beat to set the tempo of the cursor's bar"),
+            RollViewTools.TapTempo)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

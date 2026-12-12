@@ -73,6 +73,15 @@ public interface IPianoRollHost
     /// </summary>
     void RollScrolledByHand(int firstVisibleBar);
 
+    /// <summary>Plays from the first beat of the bar (counted from 0) with the Editor's own play settings (FR-M09).</summary>
+    void PlayFromBar(int bar);
+
+    /// <summary>How loud the metronome and count-in click, in percent of the usual click; a change while playing is heard at once (FR-M12).</summary>
+    int MetronomeVolumePercent { get; set; }
+
+    /// <summary>Applies the tempo a tap tempo worked out as one undo step, the way the Editor applies its own Tempo (FR-M23).</summary>
+    void ApplyRollTempo(TempoCommand command);
+
     /// <summary>Runs one of the Editor's own play actions (follow, play the selection, metronome, count-in, speed, tempo) as its key does.</summary>
     void RunEditorAction(EditorAction action);
 

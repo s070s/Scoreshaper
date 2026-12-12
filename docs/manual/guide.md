@@ -1126,6 +1126,9 @@ program uses.
 | `No key` | Show the three likeliest keys of the notes and how sure each is |
 | `No key` | List the notes outside the lit scale, to snap them in or delete them |
 | `No key` | Show only the rows of the lit scale, or every row again |
+| `No key` | Start playing at a bar you type |
+| `No key` | How loud the metronome and the count-in click |
+| `No key` | Tap to the beat to set the tempo of the cursor's bar |
 
 <!-- keys:end -->
 
@@ -1303,8 +1306,12 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
   **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
 - **Selection**: **Select note underneath**.
-- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three** and **Fold to scale**. They change what the roll
-  shows or plays, never the song.
+- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three**, **Fold to scale**,
+  **Play from bar** (type a bar number and the sound starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
+  the metronome and the count-in; a change while playing is heard at once) and **Tap tempo** (also the **Tap** button next to the tempo: tap to
+  the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step). They change what the roll
+  shows or plays, never the song, except that Tap tempo sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
+  and **Loop** (**F4**) on a song without notes loops its first 4 bars.
 
 The score tools (**Transpose**, **Humanize**, **Quantize** and the others under **Score tools**) work on the same selection.
 The roll's right-click menu has a **Tools** submenu with them.

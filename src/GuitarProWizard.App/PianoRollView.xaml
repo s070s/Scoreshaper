@@ -188,6 +188,8 @@
                     ToolTip="Show how loud each note is, under the notes. Drag the bars to change it" AutomationProperties.Name="Velocity lane" />
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
               ToolTip="The tempo at the play line (or at the cursor). Click to change the tempo of the bar: the song's tempo marks do the rest" AutomationProperties.Name="Tempo" />
+      <Button Content="Tap" Command="{Binding TapTheTempoCommand}" Focusable="False" Margin="4,0,0,0" VerticalAlignment="Center"
+              ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop" AutomationProperties.Name="Tap tempo" />
     </WrapPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
           MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture">

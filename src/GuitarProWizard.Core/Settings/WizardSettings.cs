@@ -352,6 +352,8 @@ public sealed class EditorSettings
     public bool PlayLoops { get; set; }
     /// <summary>The metronome clicks while the Editor plays.</summary>
     public bool Metronome { get; set; }
+    /// <summary>How loud the metronome's clicks and the count-in are, in percent of the usual click (0 to 100).</summary>
+    public int MetronomeVolumePercent { get; set; } = 100;
     /// <summary>A bar of clicks comes before the music.</summary>
     public bool CountIn { get; set; }
     /// <summary>The play line is drawn this much later (0 to 300 ms), for sound that reaches the ears late.</summary>

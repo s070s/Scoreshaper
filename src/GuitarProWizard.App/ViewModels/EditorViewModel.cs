@@ -1558,6 +1558,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(HasMetronome), settings => settings.Metronome = value);
     }
 
+    /// <summary>How loud the metronome and the count-in click, in percent of the usual click (0 to 100).</summary>
+    public int MetronomeVolumePercent
+    {
+        get => Math.Clamp(editorSettings().MetronomeVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent);
+        set => ChangePlaySetting(nameof(MetronomeVolumePercent), settings => settings.MetronomeVolumePercent = value);
+    }
+
     public bool HasCountIn
     {
         get => editorSettings().CountIn;
@@ -1664,7 +1671,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             RestartIfPlaying();
         }
-        else if (transport?.IsPlaying == true && name == nameof(HasMetronome))
+        else if (transport?.IsPlaying == true && name is nameof(HasMetronome) or nameof(MetronomeVolumePercent))
         {
             player.ChangeTimeline(transport.SoundNow());
         }
@@ -1686,6 +1693,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.MutesHiddenTracks = settings.MuteHiddenTracks;
         transport.Loops = settings.PlayLoops;
         transport.HasMetronome = settings.Metronome;
+        transport.MetronomeVolumePercent = MetronomeVolumePercent;
         transport.HasCountIn = settings.CountIn;
         player.LineDelayMilliseconds = LineDelayMilliseconds;
         UpdateSilentTracks();
@@ -1733,7 +1741,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
         }
 
-        return started.Begin(selectionOnly);
+        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
