@@ -19,7 +19,7 @@ public enum NotePiece
 /// from is no longer there or is in another song; it wins over <paramref name="From"/> and is copied again at every Apply, so Redo works.
 /// <paramref name="TemplatePitch"/> is the pitch the template itself plays (a different <see cref="Pitch"/> moves the note).
 /// <paramref name="WrittenStart"/> is where the note is written, when it differs from <paramref name="Start"/> by its own timing offset (a strummed chord):
-/// notes with the same written start stay one beat and keep their offsets; null = no offset. <paramref name="Piece"/> names the part of a cut note
+/// notes with the same written start stay one beat and keep their offsets; null = no offset (the note is written where it sounds). <paramref name="Piece"/> names the part of a cut note
 /// this one is (null = the whole note).
 /// </summary>
 public sealed record RollNoteChange(
@@ -262,7 +262,7 @@ public sealed class RollChangeCommand(
             return new Plan(copy, change.Velocity ?? NoteFilter.VelocityOf(source.Template));
         }
 
-        var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note());
+        var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note()) { OffsetTicks = OffsetOf(change) };
         if (change.Velocity is { } given)
         {
             SetExactVelocity(fresh.Template, given);

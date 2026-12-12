@@ -107,7 +107,7 @@ public static class RollChordStamp
             foreach (var chordNote in Notes(staff, note.Pitch, chordType, inversion, voicing)!)
             {
                 var from = chordNote.Pitch == note.Pitch ? note.Item : null;
-                additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber));
+                additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber, WrittenStart: note.WrittenStart));
             }
         }
 

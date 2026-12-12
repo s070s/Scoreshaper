@@ -35,7 +35,7 @@ public static partial class RollOperations
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing
-            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, MovedPitch(note.Pitch, semitones, scaleLock), note.Item))
+            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, MovedPitch(note.Pitch, semitones, scaleLock), note.Item, WrittenStart: note.WrittenStart))
             .ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Move notes");
     }
