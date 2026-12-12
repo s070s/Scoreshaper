@@ -1,0 +1,210 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>What a roll operation made: the command to apply as one undo step, or the sentence that says why it was refused.</summary>
+/// <param name="Command">The command, or null when the operation was refused.</param>
+/// <param name="Refusal">The plain-words reason when <paramref name="Command"/> is null, else "".</param>
+/// <param name="Skipped">The sentence that names the notes the operation left as they were (tuplets, grace notes, unplayable notes), else "".</param>
+public sealed record RollOperationResult(RollChangeCommand? Command, string Refusal, string Skipped = "")
+{
+    public bool IsRefused => Command is null;
+
+    public static RollOperationResult Refused(string sentence) => new(null, sentence);
+}
+
+/// <summary>The selected notes an operation works on, and the sentence about those it leaves (tuplets, grace notes, and what the operation adds).</summary>
+internal sealed record ChosenNotes(IReadOnlyList<RollNote> Notes, SkipReport Skips, string Refusal);
+
+/// <summary>The steps every roll operation shares: finding the selected notes, skipping what cannot change, shortening overlaps, building the command.</summary>
+internal static class RollOperationSupport
+{
+    public const string NoneSelected = "Select notes first";
+
+    private const int AnyPitch = int.MaxValue;
+    private const int MostTicksBeforeSong = 1 << 40;
+
+    /// <summary>Every note of the edited voice, sorted by start, then pitch, then note key (the order a stack of equal notes is cycled in).</summary>
+    public static List<RollNote> EditedNotes(RollModel model) => OrderedByStart(
+        model.NotesIn(-MostTicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, AnyPitch).Where(note => !note.IsFaint));
+
+    public static List<RollNote> OrderedByStart(IEnumerable<RollNote> notes) =>
+        [.. notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey).ThenBy(note => note.Position.Beat)];
+
+    /// <summary>
+    /// The notes of the edited voice that the selection items address. A tie chain is one note: an item that names a later note of a chain
+    /// finds the chain by its first note. Items of other tracks, other voices (faint notes) and whole beats are ignored.
+    /// </summary>
+    public static List<RollNote> SelectedNotes(Score score, RollModel model, IEnumerable<SelectedItem> selection)
+    {
+        var found = new List<RollNote>();
+        foreach (var item in selection)
+        {
+            var note = model.Find(item) ?? FindThroughTie(score, model, item);
+            if (note is not null && !note.IsFaint && !found.Contains(note))
+            {
+                found.Add(note);
+            }
+        }
+
+        return OrderedByStart(found);
+    }
+
+    private static RollNote? FindThroughTie(Score score, RollModel model, SelectedItem item)
+    {
+        var beat = item.NoteKey is null ? null : Selection.Find(score, item.Position);
+        var note = beat is null ? null : Selection.NoteByKey(beat, item.NoteKey!.Value);
+        if (note is null || !note.IsTieDestination)
+        {
+            return null;
+        }
+
+        var first = SkipRules.FirstOfTie(note);
+        return model.Find(new SelectedItem(BeatPosition.Of(first.Beat), Selection.NoteKey(first)));
+    }
+
+    /// <summary>
+    /// The selected notes without those the roll cannot change in time (tuplets and grace notes, D-skip), and the sentence that names what was left.
+    /// <paramref name="extraReason"/> adds reasons of one operation (a drum track for Set pitch).
+    /// </summary>
+    public static ChosenNotes Choose(Score score, IReadOnlyCollection<SelectedItem> selection, RollModel model, Func<Beat, RollNote, SkipReason?>? extraReason = null)
+    {
+        var selected = SelectedNotes(score, model, selection);
+        if (selected.Count == 0)
+        {
+            return new ChosenNotes([], new SkipReport(), NoneSelected);
+        }
+
+        return SplitSkipped(score, selected, extraReason);
+    }
+
+    public static ChosenNotes SplitSkipped(Score score, IEnumerable<RollNote> candidates, Func<Beat, RollNote, SkipReason?>? extraReason = null)
+    {
+        var kept = new List<RollNote>();
+        var report = new SkipReport();
+        var reportedBeats = new HashSet<Beat>();
+        foreach (var note in candidates)
+        {
+            var beat = Selection.Find(score, note.Position);
+            var reason = note.IsGrace ? SkipReason.Grace : note.InTuplet ? SkipReason.Tuplet : (SkipReason?)null;
+            reason ??= beat is null ? null : extraReason?.Invoke(beat, note);
+            if (reason is null)
+            {
+                kept.Add(note);
+            }
+            else if (beat is not null && reportedBeats.Add(beat))
+            {
+                report.Add(beat, reason.Value);
+            }
+        }
+
+        string refusal = kept.Count == 0 ? $"Nothing was changed. {report.Sentence()}".Trim() : "";
+        return new ChosenNotes(kept, report, refusal);
+    }
+
+    /// <summary>The first tick at or after the tick that lies on a grid line of its bar, never past the bar's end.</summary>
+    public static long RoundUpToGrid(RollTimeMap time, long tick, int stepTicks)
+    {
+        long down = RollGrid.SnapDown(time, tick, stepTicks);
+        if (down == tick || stepTicks <= 0)
+        {
+            return tick;
+        }
+
+        return Math.Min(down + stepTicks, time.BarEnd(time.BarAt(tick)));
+    }
+
+    /// <summary>How long a note is drawn and counted: its written or its sound length, whichever is longer.</summary>
+    public static int ReachTicks(int writtenTicks, int soundTicks) => Math.Max(writtenTicks, soundTicks);
+
+    /// <summary>"The notes would run past the end of the song. Add 2 bars at the end first (GL17)."</summary>
+    public static string PastSongEnd(RollModel model, long endTick)
+    {
+        var time = model.Time;
+        long lastBarTicks = Math.Max(1, time.SongEnd - time.BarStart(time.BarCount - 1));
+        long overTicks = endTick - time.SongEnd;
+        long barsNeeded = (overTicks + lastBarTicks - 1) / lastBarTicks;
+        string bars = barsNeeded == 1 ? "1 bar" : $"{barsNeeded} bars";
+        return $"The notes would run past the end of the song. Add {bars} at the end of the song first, then try again.";
+    }
+
+    public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+
+    /// <summary>
+    /// The command for the removals and additions, one undo step. Same-pitch notes that the change makes overlap are shortened first (D-overlap).
+    /// </summary>
+    public static RollOperationResult Make(
+        RollModel model, ChosenNotes chosen, List<SelectedItem> removals, List<RollNoteChange> additions, string description, int stepTicks = 0, bool tripletGrid = false)
+    {
+        ShortenEarlierOverlaps(model, removals, additions);
+        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, description, stepTicks, tripletGrid);
+        return new RollOperationResult(command, "", chosen.Skips.Sentence());
+    }
+
+    /// <summary>One note while overlaps are looked for: a note of the change (AdditionIndex 0 or more) or a note the change leaves alone (-1).</summary>
+    private sealed class Span(long start, int writtenTicks, int soundTicks, int pitch, RollNote? existing, int additionIndex)
+    {
+        public long Start { get; } = start;
+
+        public int WrittenTicks { get; set; } = writtenTicks;
+
+        public int SoundTicks { get; set; } = soundTicks;
+
+        public int Pitch { get; } = pitch;
+
+        public RollNote? Existing { get; } = existing;
+
+        public int AdditionIndex { get; } = additionIndex;
+
+        public bool IsChanged { get; set; }
+    }
+
+    /// <summary>
+    /// Where a changed or new note runs into a later note of the same pitch, the earlier of the two ends where the later starts. Notes with the same
+    /// start are not shortened (exact duplicates stay, GL60). An untouched note that is shortened joins the change as a resize; such notes come
+    /// after the notes of the caller in the additions.
+    /// </summary>
+    private static void ShortenEarlierOverlaps(RollModel model, List<SelectedItem> removals, List<RollNoteChange> additions)
+    {
+        var removed = removals.ToHashSet();
+        var spans = additions.Select((change, index) => new Span(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, null, index)).ToList();
+        spans.AddRange(EditedNotes(model).Where(note => !removed.Contains(note.Item))
+            .Select(note => new Span(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note, -1)));
+
+        foreach (var samePitch in spans.GroupBy(span => span.Pitch))
+        {
+            var ordered = samePitch.OrderBy(span => span.Start).ToList();
+            for (int index = 0; index < ordered.Count; index++)
+            {
+                var later = ordered.Skip(index + 1).FirstOrDefault(span => span.Start > ordered[index].Start);
+                ShortenIfOverlapping(ordered[index], later);
+            }
+        }
+
+        foreach (var span in spans.Where(span => span.IsChanged))
+        {
+            if (span.Existing is null)
+            {
+                additions[span.AdditionIndex] = additions[span.AdditionIndex] with { WrittenTicks = span.WrittenTicks, SoundTicks = span.SoundTicks };
+                continue;
+            }
+
+            removals.Add(span.Existing.Item);
+            additions.Add(new RollNoteChange(span.Start, span.WrittenTicks, span.SoundTicks, span.Pitch, span.Existing.Item, span.Existing.StringNumber));
+        }
+    }
+
+    private static void ShortenIfOverlapping(Span earlier, Span? later)
+    {
+        bool isInTheChange = earlier.AdditionIndex >= 0 || later?.AdditionIndex >= 0;
+        if (later is null || !isInTheChange || earlier.Start + ReachTicks(earlier.WrittenTicks, earlier.SoundTicks) <= later.Start)
+        {
+            return;
+        }
+
+        int shortened = (int)(later.Start - earlier.Start);
+        earlier.WrittenTicks = Math.Min(earlier.WrittenTicks, shortened);
+        earlier.SoundTicks = Math.Min(earlier.SoundTicks, shortened);
+        earlier.IsChanged = true;
+    }
+}
