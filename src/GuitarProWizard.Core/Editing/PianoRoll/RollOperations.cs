@@ -115,9 +115,11 @@ public static partial class RollOperations
             removals.Add(note.Item);
             for (int index = 0; index < cutPoints.Count - 1; index++)
             {
-                // Every piece starts from the note, so it keeps the note's techniques and exact values (a copy of the note).
+                // Every piece starts from the note, so it keeps the note's techniques and exact values (a copy of the note); the slide in and
+                // the bend belong to the first piece, the slide out and the hammer-on to the last (as tied pieces of one note have them).
                 int length = (int)(cutPoints[index + 1] - cutPoints[index]);
-                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber));
+                var part = index == 0 ? NotePiece.First : index == cutPoints.Count - 2 ? NotePiece.Last : NotePiece.Middle;
+                pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, Piece: part));
             }
         }
 
@@ -146,7 +148,7 @@ public static partial class RollOperations
         var lengthened = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            var next = voiceNotes.FirstOrDefault(other => other.Start > note.Start);
+            var next = RollOperationSupport.FirstStartingAfter(voiceNotes, note.Start);
             long reachesTo = Math.Min(next?.Start ?? model.Time.SongEnd, model.Time.SongEnd);
             int length = (int)(reachesTo - note.Start);
             if (length <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))

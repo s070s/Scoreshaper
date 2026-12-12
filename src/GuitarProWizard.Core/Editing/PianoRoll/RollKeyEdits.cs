@@ -194,7 +194,7 @@ public static class RollKeyEdits
     private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones, RollDrumRows? drumRows)
     {
         int pitch = drumRows is null ? note.Pitch + semitones : drumRows.SoundAtSlot((drumRows.SlotOf(note.Pitch) ?? 0) + semitones) ?? note.Pitch;
-        return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, RollGestures.StringFor(note, pitch));
+        return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, RollGestures.StringFor(note, pitch), WrittenStart: note.WrittenStart + ticks);
     }
 
     private static RollChangeCommand NewCommand(RollKeyContext context, IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>

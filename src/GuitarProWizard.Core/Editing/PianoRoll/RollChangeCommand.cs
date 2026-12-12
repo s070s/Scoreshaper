@@ -2,6 +2,14 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
+/// <summary>Which piece of a note that was cut in several a change makes: the first keeps the slide in and the bend, the last the slide out and the hammer-on.</summary>
+public enum NotePiece
+{
+    First,
+    Middle,
+    Last,
+}
+
 /// <summary>
 /// One note the piano roll makes: where it starts and how long it is (ticks, a quarter note is 960), its pitch and, on a stringed track, its string
 /// (null = chosen by the fret choice). <paramref name="From"/> names the existing note it comes from (a move, a resize or a copy): its techniques,
@@ -10,10 +18,13 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <paramref name="Template"/> is a detached note (a clipboard copy, from <see cref="NoteCopies"/>) that gives the same things when the note it comes
 /// from is no longer there or is in another song; it wins over <paramref name="From"/> and is copied again at every Apply, so Redo works.
 /// <paramref name="TemplatePitch"/> is the pitch the template itself plays (a different <see cref="Pitch"/> moves the note).
+/// <paramref name="WrittenStart"/> is where the note is written, when it differs from <paramref name="Start"/> by its own timing offset (a strummed chord):
+/// notes with the same written start stay one beat and keep their offsets; null = no offset. <paramref name="Piece"/> names the part of a cut note
+/// this one is (null = the whole note).
 /// </summary>
 public sealed record RollNoteChange(
     long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null,
-    Note? Template = null, int? TemplatePitch = null);
+    Note? Template = null, int? TemplatePitch = null, long? WrittenStart = null, NotePiece? Piece = null);
 
 /// <summary>
 /// Any time edit of the piano roll as one undo step: it removes the notes in <paramref name="removals"/> (a tie chain is addressed by its first
@@ -62,7 +73,7 @@ public sealed class RollChangeCommand(
             return EditResult.Refused("There is no note to change.");
         }
 
-        var (firstBar, lastBar) = BarRange(staff);
+        var (firstBar, lastBar) = BarRange(staff, RollTimeMap.From(score));
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
         if (layout.Refusal is not null)
         {
@@ -136,14 +147,14 @@ public sealed class RollChangeCommand(
     // ----- Bars -----
 
     /// <summary>The bars of every removal and every addition (start to end), one more on each side so chains and notes crossing an edge are inside.</summary>
-    private (int First, int Last) BarRange(Staff staff)
+    private (int First, int Last) BarRange(Staff staff, RollTimeMap time)
     {
         var touched = removals.Select(item => item.Position.Bar).ToList();
         foreach (var change in additions)
         {
             long end = change.Start + Math.Max(Math.Max(change.WrittenTicks, change.SoundTicks), 1);
-            touched.Add(BarAt(staff, change.Start));
-            touched.Add(BarAt(staff, end - 1));
+            touched.Add(time.BarAt(change.Start));
+            touched.Add(time.BarAt(end - 1));
             if (change.From is not null)
             {
                 touched.Add(change.From.Position.Bar);
@@ -154,9 +165,6 @@ public sealed class RollChangeCommand(
         var inSong = touched.Select(bar => Math.Clamp(bar, 0, lastIndex)).ToList();
         return (Math.Max(inSong.Min() - 1, 0), Math.Min(inSong.Max() + 1, lastIndex));
     }
-
-    /// <summary>The bar that holds the tick (the first bar for a tick before the song, the last one for a tick after it).</summary>
-    private static int BarAt(Staff staff, long tick) => Math.Max(staff.Bars.Count(bar => bar.MasterBar.Start <= tick) - 1, 0);
 
     /// <summary>The ticks where a beat with notes starts in the voices now: a note added there joins a beat that has its own dynamic.</summary>
     private static HashSet<long> StartsWithNotes(List<Voice> voices)
@@ -238,8 +246,14 @@ public sealed class RollChangeCommand(
                 SoundTicks = change.SoundTicks,
                 Pitch = change.Pitch,
                 StringNumber = stringNumber,
+                OffsetTicks = OffsetOf(change),
                 Template = NoteCopies.Clone(source.Template),
             };
+            if (change.Piece is { } piece)
+            {
+                NoteCopies.KeepPartOnly(copy.Template, piece == NotePiece.First, piece == NotePiece.Last);
+            }
+
             if (change.Velocity is { } exact)
             {
                 SetExactVelocity(copy.Template, exact);
@@ -275,7 +289,11 @@ public sealed class RollChangeCommand(
     {
         var copy = NoteCopies.Clone(change.Template!);
         var stringNumber = change.StringNumber ?? StringKept(staff, copy, change);
-        var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, stringNumber, copy) { TemplatePitch = change.TemplatePitch };
+        var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, stringNumber, copy)
+        {
+            TemplatePitch = change.TemplatePitch,
+            OffsetTicks = OffsetOf(change),
+        };
         if (change.Velocity is { } exact)
         {
             SetExactVelocity(copy, exact);
@@ -291,6 +309,9 @@ public sealed class RollChangeCommand(
         bool isSamePlace = staff.IsStringed && change.TemplatePitch == change.Pitch && stringNumber >= 1 && stringNumber <= staff.Tuning.Count;
         return isSamePlace && StaffPitch.FretFor(staff, stringNumber, change.Pitch) == (int)template.Fret ? stringNumber : null;
     }
+
+    /// <summary>The note's own timing offset: how far its start is after the written start the caller names (0 when none is named).</summary>
+    private static int OffsetOf(RollNoteChange change) => change.WrittenStart is { } written ? (int)(change.Start - written) : 0;
 
     private static void SetExactVelocity(Note template, int velocity) =>
         NotePerformances.Set(template, (NotePerformances.Get(template) ?? new NotePerformance()) with { Velocity = velocity });

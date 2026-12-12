@@ -17,10 +17,25 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     /// </summary>
     public int? TemplatePitch { get; init; }
 
+    /// <summary>The note's own timing offset: <see cref="Start"/> minus where it is written. A strummed chord's notes share one written start.</summary>
+    public int OffsetTicks { get; init; }
+
+    /// <summary>Where the note is written (<see cref="Start"/> without its own offset): notes with the same written start are one beat.</summary>
+    public long WrittenStart => Start - OffsetTicks;
+
+    /// <summary>The pieces of the tie chain the note was read from (null when it was one note): each tied piece keeps its own bend, accent and release.</summary>
+    internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
+
+    /// <summary>The effects of the beat the note was read from; they travel with the note when it moves. Null for a new note.</summary>
+    internal BeatEffects? BeatEffects { get; init; }
+
     /// <summary>A brand-new note with the same written and sound length; a null string is chosen when it is written.</summary>
     public static PlacedNote New(long start, int ticks, int pitch, int? stringNumber = null) =>
         new(start, ticks, ticks, pitch, stringNumber, new Note());
 }
+
+/// <summary>One written piece of a tie chain: where it starts (ticks after the chain's first piece), a detached copy of its note and the effects of its beat.</summary>
+internal sealed record ChainPiece(int RelativeStart, Note Template, BeatEffects Effects);
 
 /// <summary>Where the first written note of a placed note is: its beat, and its <see cref="Selection.NoteKey"/> in that beat.</summary>
 public sealed record PlacedResult(PlacedNote Note, BeatPosition Position, int NoteKey);

@@ -32,6 +32,53 @@ internal static class NoteCopies
         return template;
     }
 
+    /// <summary>
+    /// A copy for a tied piece that has no piece of its own to copy: the attack of the first note (bend, accent, staccato, harmonic, slide in) is
+    /// not repeated; what goes on through the tie (palm mute, let ring, ghost, dead) and the end (slide out, hammer-on) stays.
+    /// </summary>
+    internal static Note TiedPiece(Note template)
+    {
+        var copy = Clone(template);
+        copy.BendType = BendType.None;
+        copy.BendPoints = null;
+        copy.BendOrigin = null;
+        copy.IsContinuedBend = false;
+        copy.MaxBendPoint = null;
+        copy.Accentuated = AccentuationType.None;
+        copy.IsStaccato = false;
+        copy.HarmonicType = HarmonicType.None;
+        copy.HarmonicValue = 0;
+        copy.SlideInType = SlideInType.None;
+        return copy;
+    }
+
+    /// <summary>Takes from the template what belongs to the other pieces of a cut note: no slide in or bend unless first, no slide out or hammer-on unless last.</summary>
+    internal static void KeepPartOnly(Note template, bool isFirst, bool isLast)
+    {
+        if (!isFirst)
+        {
+            template.SlideInType = SlideInType.None;
+            template.BendType = BendType.None;
+            template.BendPoints = null;
+            template.BendOrigin = null;
+            template.IsContinuedBend = false;
+            template.MaxBendPoint = null;
+        }
+
+        if (!isLast)
+        {
+            template.SlideOutType = SlideOutType.None;
+            template.IsHammerPullOrigin = false;
+        }
+    }
+
+    /// <summary>The piece of a tie chain, as a detached copy (no tie links).</summary>
+    internal static ChainPiece Piece(Note piece, long chainStart)
+    {
+        long start = (long)Math.Round(piece.Beat.Voice.Bar.MasterBar.Start + piece.Beat.DisplayStart);
+        return new ChainPiece((int)(start - chainStart), Clone(piece), BeatEffects.Of(piece.Beat));
+    }
+
     private static MethodInfo FindCloneMethod()
     {
         var method = Type.GetType(NoteClonerType)?.GetMethod("Clone", BindingFlags.Public | BindingFlags.Static);

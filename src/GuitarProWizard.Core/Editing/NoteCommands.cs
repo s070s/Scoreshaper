@@ -128,9 +128,16 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             note.Id = -1;
         }
 
+        if (copiedNotes.Count == 0)
+        {
+            return;
+        }
+
+        // One scan for the highest number, then the next free ones in order (a scan for each note would make a long song slow).
+        double next = NextNoteId(copiedNotes[0].Beat);
         foreach (var note in copiedNotes)
         {
-            note.Id = NextNoteId(note.Beat);
+            note.Id = next++;
         }
     }
 

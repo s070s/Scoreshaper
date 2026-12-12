@@ -28,6 +28,27 @@ internal static class RollOperationSupport
     public static List<RollNote> EditedNotes(RollModel model) => OrderedByStart(
         model.NotesIn(-MostTicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, AnyPitch).Where(note => !note.IsFaint));
 
+    /// <summary>The first note of the list (sorted by start) that starts after the tick, or null; a binary search, not a scan of every note.</summary>
+    public static RollNote? FirstStartingAfter(List<RollNote> sortedNotes, long tick)
+    {
+        int low = 0;
+        int high = sortedNotes.Count;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (sortedNotes[middle].Start <= tick)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low < sortedNotes.Count ? sortedNotes[low] : null;
+    }
+
     public static List<RollNote> OrderedByStart(IEnumerable<RollNote> notes) =>
         [.. notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey).ThenBy(note => note.Position.Beat)];
 

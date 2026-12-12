@@ -152,7 +152,7 @@ public sealed partial class RollGestures
     private RollNoteChange MovedNote(RollNote note)
     {
         int pitch = MovedPitch(note, movePitch);
-        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch));
+        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
     }
 
     /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it (0 to 24), else null and the fret choice picks one.</summary>

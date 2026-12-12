@@ -9,10 +9,45 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 internal sealed record BarSpan(int Index, long Start, int Length, MasterBar Master)
 {
     public long End => Start + Length;
+
+    /// <summary>The position in <paramref name="bars"/> (in time order) of the bar that holds the tick: the first for an earlier tick, the last for a later one.</summary>
+    public static int PositionAt(IReadOnlyList<BarSpan> bars, long tick)
+    {
+        int low = 0;
+        int high = bars.Count - 1;
+        while (low < high)
+        {
+            int middle = (low + high + 1) / 2;
+            if (bars[middle].Start <= tick)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return low;
+    }
 }
 
-/// <summary>A note as it will be written: its place on the staff (string and fret) and its MIDI values for the first piece and for the tied pieces after it.</summary>
-internal sealed record BeatNote(PlacedNote Note, int StringNumber, int Fret, NotePerformance FirstPerformance, NotePerformance TiedPerformance);
+/// <summary>
+/// A note as it will be written: its place on the staff (string and fret) and its MIDI values for the first piece and for the tied pieces after it.
+/// <see cref="ChainStart"/> is where the note's first piece starts. A held note (one no later beat cuts) is also a <see cref="IsContinuation"/> note in
+/// each later beat it spans; <see cref="Continues"/> says the note goes on in a later beat.
+/// </summary>
+internal sealed record BeatNote(PlacedNote Note, int StringNumber, int Fret, NotePerformance FirstPerformance, NotePerformance TiedPerformance)
+{
+    public long ChainStart { get; init; }
+
+    public bool IsContinuation { get; init; }
+
+    public bool Continues { get; init; }
+}
+
+/// <summary>A note that sounds on into a beat that starts after it: the note and the beat it started in.</summary>
+internal sealed record HeldNote(PlacedNote Note, LayoutBeat Origin);
 
 /// <summary>A beat to write: its written start, the whole written length (cut into tied pieces at bar lines and note values later), and its notes.</summary>
 internal sealed class LayoutBeat(long start)
@@ -30,6 +65,9 @@ internal sealed class LayoutBeat(long start)
     public List<PlacedNote> Placed { get; } = [];
 
     public List<BeatNote> Notes { get; } = [];
+
+    /// <summary>Notes of earlier beats that no beat cut and that sound on in this beat (written as tied pieces), until their notes are placed.</summary>
+    public List<HeldNote> Held { get; } = [];
 }
 
 /// <summary>
@@ -54,6 +92,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     private HashSet<PlacedNote> unchangedNotes = [];
+    private readonly Dictionary<Note, long> heldEnds = new(ReferenceEqualityComparer.Instance);
     private List<StartGroup> cutGroups = [];
     private List<TupletCell> tupletCells = [];
 
@@ -102,6 +141,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         problem = ResolveNotes(firstBeat);
         if (problem.Length == 0)
         {
+            AddHeldNotes();
             AddTupletRests();
         }
 
@@ -109,11 +149,36 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>The bars whose notes differ between the notes as read and the notes now (or every bar when asked), in bar order.</summary>
-    public List<BarSpan> ChangedBars(IReadOnlyList<PlacedNote> before, bool everyBar) =>
-        [.. bars.Where(bar => everyBar || !NotesIn(before, bar).SequenceEqual(NotesIn(CutNotes, bar)))];
+    public List<BarSpan> ChangedBars(IReadOnlyList<PlacedNote> before, bool everyBar)
+    {
+        if (everyBar)
+        {
+            return [.. bars];
+        }
 
-    private static List<PlacedNote> NotesIn(IEnumerable<PlacedNote> notes, BarSpan bar) =>
-        [.. notes.Where(note => note.Start < bar.End && note.Start + note.WrittenTicks > bar.Start).OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.StringNumber)];
+        var notesBefore = NotesByBar(before);
+        var notesNow = NotesByBar(CutNotes);
+        return [.. bars.Where((bar, position) => !notesBefore[position].SequenceEqual(notesNow[position]))];
+    }
+
+    /// <summary>The notes that touch each bar (by position in the range), each bar's notes in time, then pitch, then string order; the notes are sorted once, not once per bar.</summary>
+    private List<PlacedNote>[] NotesByBar(IEnumerable<PlacedNote> notes)
+    {
+        var byBar = bars.Select(_ => new List<PlacedNote>()).ToArray();
+        foreach (var note in notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.StringNumber))
+        {
+            long end = note.Start + note.WrittenTicks;
+            for (int position = BarSpan.PositionAt(bars, note.Start); position < bars.Count && bars[position].Start < end; position++)
+            {
+                if (bars[position].End > note.Start)
+                {
+                    byBar[position].Add(note);
+                }
+            }
+        }
+
+        return byBar;
+    }
 
     // ----- Checks -----
 
@@ -144,7 +209,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>A drum hit is never tied over a bar line: it ends with its bar (FR-R05, the hit's length does not matter).</summary>
     private PlacedNote CutAtBarEnd(PlacedNote note)
     {
-        var bar = bars.LastOrDefault(span => span.Start <= note.Start);
+        var bar = note.Start < bars[0].Start ? null : bars[BarSpan.PositionAt(bars, note.Start)];
         if (bar is null || note.Start + Math.Max(note.WrittenTicks, note.SoundTicks) <= bar.End)
         {
             return note;
@@ -156,19 +221,39 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     // ----- Overlaps -----
 
-    /// <summary>Every note ends where the next beat starts (same pitch or not): one voice never holds two overlapping notes.</summary>
+    /// <summary>
+    /// One voice never holds two overlapping notes, but only a new, moved or resized note cuts others (D-overlap): a changed note ends where the next beat
+    /// starts, and a note that did not change ends where the next beat that holds a changed note starts. A note that did not change and meets only notes
+    /// that did not change is never cut: it is written on as tied pieces in each later beat it spans.
+    /// </summary>
     private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
     {
         var groups = GroupByStart(notes);
+        var nextForcedCut = NextForcedCuts(groups);
         cutGroups = [];
         for (int index = 0; index < groups.Count; index++)
         {
             long nextStart = index + 1 < groups.Count ? groups[index + 1].Slot : long.MaxValue;
-            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), nextStart)).ToList();
+            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), unchangedNotes.Contains(note) ? nextForcedCut[index] : nextStart)).ToList();
             cutGroups.Add(groups[index] with { Notes = cutNotes });
         }
 
         return [.. cutGroups.SelectMany(group => group.Notes)];
+    }
+
+    /// <summary>For each group, the slot of the first later group that cuts an unchanged note: one that holds a changed note or is written as a tuplet (none: the longest tick).</summary>
+    private long[] NextForcedCuts(List<StartGroup> groups)
+    {
+        var nextCut = new long[groups.Count];
+        long following = long.MaxValue;
+        for (int index = groups.Count - 1; index >= 0; index--)
+        {
+            nextCut[index] = following;
+            bool cuts = groups[index].Notes.Any(note => !unchangedNotes.Contains(note)) || TupletCellAt(groups[index].Slot) is not null;
+            following = cuts ? groups[index].Slot : following;
+        }
+
+        return nextCut;
     }
 
     /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
@@ -186,7 +271,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     /// <summary>
     /// Notes whose starts differ from the first of their group by at most two ticks start together (a chord), and so do notes written on the
-    /// same 64th. A note that did not change counts at its written start, so a strummed chord (timing offsets) stays one beat.
+    /// same 64th. A note counts at its written start (its start without its own timing offset), so a strummed chord stays one beat.
     /// </summary>
     private List<StartGroup> GroupByStart(IEnumerable<PlacedNote> notes)
     {
@@ -207,11 +292,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return groups;
     }
 
-    private long StartKeyOf(PlacedNote note)
-    {
-        long offset = unchangedNotes.Contains(note) ? NotePerformances.Get(note.Template)?.OffsetTicks ?? 0 : 0;
-        return note.Start - offset;
-    }
+    /// <summary>Where the note is written: its start without its own timing offset, so a strummed chord stays one beat.</summary>
+    private static long StartKeyOf(PlacedNote note) => note.WrittenStart;
 
     // ----- Beats -----
 
@@ -238,7 +320,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             Beats[^1].Placed.AddRange(group.Notes);
         }
 
-        return SetSpans();
+        string problem = SetSpans();
+        return problem.Length > 0 ? problem : CarryHeldNotes();
     }
 
     /// <summary>A beat lasts to the next beat or to the end of its longest note (to a 64th), whichever comes first; at least a 64th.</summary>
@@ -265,6 +348,79 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return "";
     }
 
+    // ----- Held notes -----
+
+    /// <summary>
+    /// A note no later beat cut can reach past the end of its own beat: it goes on in every later beat it spans, and where no beat starts it gets a
+    /// beat of its own that holds it (written as tied pieces). The shortest notes come first, so a beat made for one is long enough for the next.
+    /// </summary>
+    private string CarryHeldNotes()
+    {
+        heldEnds.Clear();
+        var held = new List<(LayoutBeat Origin, PlacedNote Note, long End)>();
+        foreach (var beat in Beats.Where(beat => beat.TupletUnit == 0))
+        {
+            held.AddRange(beat.Placed.Select(note => (beat, note, OnGrid(StartKeyOf(note) + note.WrittenTicks))).Where(entry => entry.Item3 > beat.End));
+        }
+
+        foreach (var (origin, note, end) in held.OrderBy(entry => entry.End))
+        {
+            if (end > RangeEnd)
+            {
+                return $"The note {Describe(note)} runs past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
+            }
+
+            heldEnds[note.Template] = CarryAcross(origin, note, end);
+        }
+
+        return "";
+    }
+
+    /// <summary>Puts the note into each beat from the end of its own beat to <paramref name="end"/>; returns where its last piece ends.</summary>
+    private long CarryAcross(LayoutBeat origin, PlacedNote note, long end)
+    {
+        long cursor = origin.End;
+        while (cursor < end)
+        {
+            int index = Beats.FindIndex(beat => beat.Start >= cursor);
+            var next = index < 0 ? null : Beats[index];
+            if (next is not null && next.Start == cursor && next.TupletUnit > 0)
+            {
+                break;
+            }
+
+            if (next is null || next.Start != cursor)
+            {
+                long gapEnd = Math.Min(end, next?.Start ?? end);
+                next = new LayoutBeat(cursor) { Span = (int)(gapEnd - cursor) };
+                Beats.Insert(index < 0 ? Beats.Count : index, next);
+            }
+
+            next.Held.Add(new HeldNote(note, origin));
+            cursor = next.End;
+        }
+
+        return cursor;
+    }
+
+    /// <summary>Gives each beat a tied piece of every note it holds, after the places of the notes are chosen.</summary>
+    private void AddHeldNotes()
+    {
+        foreach (var beat in Beats.Where(beat => beat.Held.Count > 0))
+        {
+            foreach (var held in beat.Held)
+            {
+                var origin = held.Origin.Notes.FindIndex(entry => ReferenceEquals(entry.Note.Template, held.Note.Template));
+                var placed = held.Origin.Notes[origin];
+                held.Origin.Notes[origin] = placed with { Continues = true };
+                bool goesOn = heldEnds[held.Note.Template] > beat.End;
+                beat.Notes.Add(placed with { IsContinuation = true, Continues = goesOn, FirstPerformance = placed.TiedPerformance });
+            }
+
+            beat.Notes.Sort((first, second) => first.Note.Pitch.CompareTo(second.Note.Pitch));
+        }
+    }
+
     // ----- Tuplets (BR-GB5) -----
 
     /// <summary>True when the triplet step can be written: its tuplet note (a step and a half) and twice that are written values.</summary>
@@ -283,7 +439,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         int cellLength = TripletStepTicks * TupletNotes;
-        var keyed = notes.Select(note => (Note: note, Key: StartKeyOf(note))).ToList();
+        var keyed = new KeyedNotes(notes.Select(note => (Note: note, Key: StartKeyOf(note))).OrderBy(entry => entry.Key).ToList());
         foreach (var bar in bars)
         {
             for (long start = bar.Start; start + cellLength <= bar.End; start += cellLength)
@@ -299,13 +455,60 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return cells;
     }
 
+    /// <summary>The notes in start order with their start keys, and the latest end of the notes before each one, so a stretch looks at only its own notes.</summary>
+    private sealed class KeyedNotes
+    {
+        private readonly List<(PlacedNote Note, long Key)> entries;
+        private readonly long[] latestEndBefore;
+
+        public KeyedNotes(List<(PlacedNote Note, long Key)> sorted)
+        {
+            entries = sorted;
+            latestEndBefore = new long[sorted.Count + 1];
+            latestEndBefore[0] = long.MinValue;
+            for (int index = 0; index < sorted.Count; index++)
+            {
+                latestEndBefore[index + 1] = Math.Max(latestEndBefore[index], sorted[index].Key + sorted[index].Note.WrittenTicks);
+            }
+        }
+
+        /// <summary>The position of the first note whose key is at or after the tick.</summary>
+        public int FirstAtOrAfter(long key)
+        {
+            int low = 0;
+            int high = entries.Count;
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (entries[middle].Key < key)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            return low;
+        }
+
+        public (PlacedNote Note, long Key) this[int position] => entries[position];
+
+        public int Count => entries.Count;
+
+        public long LatestEndBefore(int position) => latestEndBefore[position];
+    }
+
     /// <summary>
     /// A stretch is a tuplet when a note starts on its second or third step, every note starting in it starts exactly on a step, no note from before
     /// runs into it unless a note starts at its first step (that note cuts it), and the last note of the stretch does not run past its end.
     /// </summary>
-    private static bool NotesFillExactly(TupletCell cell, List<(PlacedNote Note, long Key)> keyed)
+    private static bool NotesFillExactly(TupletCell cell, KeyedNotes keyed)
     {
-        var inside = keyed.Where(entry => entry.Key >= cell.Start && entry.Key < cell.End).ToList();
+        int firstInside = keyed.FirstAtOrAfter(cell.Start);
+        int firstAfter = keyed.FirstAtOrAfter(cell.End);
+        var inside = Enumerable.Range(firstInside, firstAfter - firstInside).Select(position => keyed[position]).ToList();
         bool onSteps = inside.All(entry => (entry.Key - cell.Start) % cell.Unit == 0);
         bool usesLaterStep = inside.Any(entry => entry.Key != cell.Start);
         if (!onSteps || !usesLaterStep)
@@ -314,7 +517,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         bool startsAtFirstStep = inside.Any(entry => entry.Key == cell.Start);
-        bool runsIn = keyed.Any(entry => entry.Key < cell.Start && entry.Key + entry.Note.WrittenTicks > cell.Start);
+        bool runsIn = keyed.LatestEndBefore(firstInside) > cell.Start;
         if (runsIn && !startsAtFirstStep)
         {
             return false;
@@ -322,12 +525,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         long lastKey = inside.Max(entry => entry.Key);
         long lastEnd = inside.Where(entry => entry.Key == lastKey).Max(entry => entry.Key + entry.Note.WrittenTicks);
-        long nextKey = keyed.Where(entry => entry.Key >= cell.End).Select(entry => entry.Key).DefaultIfEmpty(long.MaxValue).Min();
+        long nextKey = firstAfter < keyed.Count ? keyed[firstAfter].Key : long.MaxValue;
         return Math.Min(lastEnd, nextKey) <= cell.End;
     }
 
     /// <summary>A beat in a tuplet lasts whole steps, to the next beat or the end of its longest note (to a step), and never past the stretch.</summary>
-    private void SetTupletSpan(LayoutBeat beat, long nextStart, TupletCell cell)
+    private static void SetTupletSpan(LayoutBeat beat, long nextStart, TupletCell cell)
     {
         long longestEnd = beat.Placed.Max(note => StartKeyOf(note) + note.WrittenTicks);
         long wantedEnd = Math.Min(Math.Min(nextStart, cell.End), longestEnd);
@@ -378,7 +581,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
                 return problem;
             }
 
-            hand = HandAfter(beat, hand);
+            hand = beat.Notes.Count > 0 ? HandAfter(beat, hand) : hand;
         }
 
         return "";
@@ -526,8 +729,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>Works out the MIDI values of the first piece (offset and own sound length) and of the tied pieces after it, and checks them.</summary>
     private string AddBeatNote(LayoutBeat beat, PlacedNote note, int stringNumber, int fret)
     {
-        // The sound length is stored only when it differs from the written chain, which is the beat's whole length.
-        int? soundLength = note.SoundTicks == beat.Span ? null : note.SoundTicks;
+        // The sound length is stored only when it differs from the written chain: the beat's whole length, or to where a held note's last piece ends.
+        long chainEnd = heldEnds.GetValueOrDefault(note.Template, beat.End);
+        int? soundLength = note.SoundTicks == chainEnd - beat.Start ? null : note.SoundTicks;
         var values = NotePerformances.Get(note.Template) ?? new NotePerformance();
         var first = values with { OffsetTicks = (int)(note.Start - beat.Start), LengthTicks = soundLength };
         var tied = first with { OffsetTicks = 0, LengthTicks = null, PitchWheel = null, Keyswitch = null };
@@ -537,7 +741,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return $"The note {Describe(note)}: {problem}";
         }
 
-        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied));
+        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied) { ChainStart = beat.Start });
         return "";
     }
 
