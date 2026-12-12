@@ -58,6 +58,36 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_HasAPianoRollChapter_RightAfterTheEditorChapter()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        int editor = guide.IndexOf("\n## Editor", StringComparison.Ordinal);
+        int pianoRoll = guide.IndexOf("\n## Piano roll", StringComparison.Ordinal);
+        int audio = guide.IndexOf("\n## Audio input", StringComparison.Ordinal);
+        Assert.True(editor >= 0 && pianoRoll > editor && audio > pianoRoll, "The Piano roll chapter must come right after the Editor chapter.");
+    }
+
+    [Fact]
+    public void Guide_PianoRollChapter_NamesEveryRollToolByItsMenuName()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+        int start = guide.IndexOf("\n## Piano roll", StringComparison.Ordinal);
+        int end = guide.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "The guide has no Piano roll chapter.");
+        string chapter = guide[start..end];
+
+        var rollToolTypes = new[] { typeof(RollNoteTools), typeof(RollGuitarTools), typeof(RollViewTools) };
+        var rollTools = EditorTools.Registry.All.Where(tool =>
+            tool.Key.Scope == EditorKeyScope.Roll || rollToolTypes.Contains(tool.Run.Method.DeclaringType)).ToList();
+        Assert.True(rollTools.Count > 0, "No roll tools are registered.");
+
+        var missing = rollTools.Where(tool => !chapter.Contains(tool.Label, StringComparison.Ordinal)).Select(tool => tool.Label).ToList();
+
+        Assert.True(missing.Count == 0, "The Piano roll chapter of the guide does not name these roll tools: " + string.Join(", ", missing));
+    }
+
+    [Fact]
     public void Guide_HasAnAudioInputChapter_ThatGuideLinkNames()
     {
         string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));

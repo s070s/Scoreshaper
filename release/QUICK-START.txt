@@ -104,6 +104,8 @@ the song file until you save.
 - A song with unsaved changes is copied every 5 minutes (1 to 30, All settings > Output) to
   %LocalAppData%\ScoreShaper\Backups; the last 3 copies of each song are kept. After a crash ScoreShaper offers to
   restore them.
+- F3 switches the music between the score and the piano roll (a note grid with a keyboard at the left): draw, move and erase
+  notes with the mouse or the keys. The user guide has a Piano roll chapter.
 - F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
 
 AUDIO

@@ -1,5 +1,23 @@
 SCORESHAPER - VERSION HISTORY
 
+2.3.0 (2026-12)
+A piano roll in the Editor.
+
+Piano roll
+- F3 switches the music between the score and the piano roll; Split view shows the roll under the score.
+- Pencil, Select, Erase and Stamp tools: draw, move, copy, resize and erase notes; box and Ctrl selection; Ctrl+A.
+- Snap and a grid step from 1/1 to 1/64, with triplet and dotted steps; keys move notes by a step, a beat or an octave.
+- A velocity lane under the notes; scales lit in the rows with Scale Lock.
+- Stamp places a whole chord; the status line names the chord under the cursor.
+- A play line with lit notes, a time selection on the ruler, loops and the tempo button; notes are heard as you edit.
+- Drum tracks show the drums as rows with diamond hits.
+- Guitar and bass: frets in the notes, the playable range, change string, set fret, hammer-on, palm mute, let ring,
+  dead note, slide and ties in a Guitar menu.
+- Note tools in the Tools menu and Find a tool: Duplicate after, Join notes, Split at grid, Legato, Set length, Set
+  pitch and more.
+- Every roll edit is one undo step and is saved in .gp and .mid; a .gp save rounds exact values with one warning.
+- The user guide has a new Piano roll chapter.
+
 2.2.0 (2026-12)
 The Editor got a full overhaul.
 

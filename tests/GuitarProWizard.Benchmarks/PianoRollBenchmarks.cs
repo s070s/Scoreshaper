@@ -52,8 +52,19 @@ public class PianoRollBenchmarks : IDisposable
     [Benchmark]
     public RollModel BuildModel() => RollModel.Build(score, 0, 0);
 
+    /// <summary>"Open" (BR-GF26): build the model of the track, then paint its first frame.</summary>
     [Benchmark]
-    public int DrawFrame()
+    public int Open()
+    {
+        var openedModel = RollModel.Build(score, 0, 0);
+        var openedInput = input with { Model = openedModel };
+        RollPainter.Paint(canvas, openedInput);
+        return bitmap.Width;
+    }
+
+    /// <summary>"Redraw" (BR-GF26): one frame of the model that is already built.</summary>
+    [Benchmark]
+    public int Redraw()
     {
         RollPainter.Paint(canvas, input);
         return bitmap.Width;
