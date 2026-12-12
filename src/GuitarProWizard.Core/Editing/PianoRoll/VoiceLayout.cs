@@ -52,6 +52,9 @@ public sealed class VoiceLayout
     /// <summary>True when the grid step is a triplet step: a stretch of three steps that the notes and rests fill exactly is written as a 3:2 tuplet (BR-GB5).</summary>
     public bool TripletGrid { get; set; }
 
+    /// <summary>After <see cref="Write"/>: "" or the one-line note that hammer-ons or slides were dropped because no note follows them on their string any more.</summary>
+    public string Notice { get; private set; } = "";
+
     /// <summary>Reads the notes of the voice in the bars (0-based, ends included), widened to whole tie chains.</summary>
     public static VoiceLayout Read(Score score, int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
     {
@@ -227,12 +230,18 @@ public sealed class VoiceLayout
         NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats));
 
         var barsToFinish = voices.Select(voice => voice.Bar).ToList();
+        var linked = RollTechniqueKeeper.Linked(voices);
         BarRules.Finish(barsToFinish);
         string problem = BarRules.Check(barsToFinish);
         if (problem.Length > 0)
         {
             PutBeats(voices, oldBeats);
             BarRules.Finish(barsToFinish);
+        }
+        else
+        {
+            // Finishing took the mark off every hammer-on or slide that has no note after it on its string now (FR-Q33, BR-GB46).
+            Notice = RollTechniqueKeeper.Dropped(linked);
         }
 
         NoteCommand.RefreshBars(barsToFinish);

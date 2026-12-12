@@ -70,7 +70,7 @@ public sealed class RollModel
         {
             foreach (var note in notesByBar[bar])
             {
-                bool overlaps = note.Start < toTick && note.Start + note.SoundTicks > fromTick;
+                bool overlaps = note.Start < toTick && note.Start + Math.Max(note.SoundTicks, note.RingTicks) > fromTick;
                 if (overlaps && note.Pitch >= lowPitch && note.Pitch <= highPitch)
                 {
                     yield return note;
@@ -171,7 +171,7 @@ public sealed class RollModel
     private void UpdateLongestReach() => longestReach = reachByBar.Length == 0 ? 0 : reachByBar.Max();
 
     /// <summary>How far a note can reach from its written start in either direction: its sound length plus its timing offset.</summary>
-    private static long Reach(RollNote note) => note.SoundTicks + Math.Abs(note.Start - note.WrittenStart);
+    private static long Reach(RollNote note) => Math.Max(note.SoundTicks, note.RingTicks) + Math.Abs(note.Start - note.WrittenStart);
 
     private static int CompareByStartThenPitch(RollNote first, RollNote second)
     {

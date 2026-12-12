@@ -1,0 +1,177 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>The playing techniques the roll sets besides slides (<see cref="SlideCommand"/> does those): FR-Q09, Q12, Q13, Q14.</summary>
+public enum RollTechnique
+{
+    HammerOnPullOff,
+    PalmMute,
+    LetRing,
+    DeadNote,
+}
+
+/// <summary>
+/// What an in-place roll edit asks for: the command (null when nothing is to be done) and, when there is none, the plain sentence that says why.
+/// Techniques, slides and ties change notes without moving them in time, so they reuse the Editor's own commands (PIANO-ROLL-SPEC 2.6).
+/// </summary>
+public sealed record RollInPlaceEdit(IEditCommand? Command, string Message)
+{
+    public static RollInPlaceEdit Refused(string message) => new(null, message);
+}
+
+/// <summary>
+/// Turns a technique on or off for the selected notes of a stringed track (FR-Q09, Q12, Q13, Q14). A hammer-on or pull-off goes from the note to the
+/// next note on its string, so a note without one is skipped and named, as <see cref="SlideCommand"/> does. One undo step; the techniques are the
+/// song's own note settings, so a Guitar Pro save keeps them.
+/// </summary>
+public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, RollTechnique technique, bool isOn) : NoteEffectCommand(items)
+{
+    public override string Description => $"{(isOn ? "Set" : "Remove")} {Words}";
+
+    protected override string NothingChangesSentence => isOn ? $"The selected notes have {Words} already." : $"The selected notes have no {Words}.";
+
+    private string Words => technique switch
+    {
+        RollTechnique.HammerOnPullOff => "hammer-on or pull-off",
+        RollTechnique.PalmMute => "palm mute",
+        RollTechnique.LetRing => "let ring",
+        _ => "dead note",
+    };
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || Note.NextNoteOnSameLine(note) is not null);
+        if (!canTake)
+        {
+            return EffectPlan.Skip;
+        }
+
+        return notes.All(note => Has(note) == isOn) ? EffectPlan.Already : EffectPlan.Write;
+    }
+
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
+        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteAfter : SkipRules.PitchReasonFor(beat);
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            Write(note);
+        }
+
+        if (technique == RollTechnique.LetRing && !isOn && beat.IsLetRing)
+        {
+            // The beat's own let ring covers all its notes: take it off and keep it on the notes that were not selected.
+            beat.IsLetRing = false;
+            beat.Notes.Where(note => !notes.Contains(note)).ToList().ForEach(note => note.IsLetRing = true);
+        }
+    }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.SelectMany(note => new[] { note.HammerPullDestination, NeedsTarget ? Note.NextNoteOnSameLine(note) : null }).OfType<Note>().Select(target => target.Beat);
+
+    /// <summary>Only turning a hammer-on on needs the note after it.</summary>
+    private bool NeedsTarget => technique == RollTechnique.HammerOnPullOff && isOn;
+
+    private bool Has(Note note) => technique switch
+    {
+        RollTechnique.HammerOnPullOff => note.IsHammerPullOrigin,
+        RollTechnique.PalmMute => note.IsPalmMute,
+        RollTechnique.LetRing => note.IsLetRing || note.Beat.IsLetRing,
+        _ => note.IsDead,
+    };
+
+    private void Write(Note note)
+    {
+        switch (technique)
+        {
+            case RollTechnique.HammerOnPullOff:
+                // The link to the note after goes first, so a changed mark starts clean; finishing links it again.
+                if (note.HammerPullDestination is { } destination)
+                {
+                    destination.HammerPullOrigin = null;
+                }
+
+                note.HammerPullDestination = null;
+                note.IsHammerPullOrigin = isOn;
+                break;
+            case RollTechnique.PalmMute:
+                note.IsPalmMute = isOn;
+                break;
+            case RollTechnique.LetRing:
+                note.IsLetRing = isOn;
+                break;
+            default:
+                note.IsDead = isOn;
+                break;
+        }
+    }
+}
+
+/// <summary>Tie and untie from the roll (FR-Q29, Q30), on the Editor's own commands: the roll's note is a whole tie chain addressed by its first note.</summary>
+public static class RollTies
+{
+    private const string NothingSelected = "Select a note first.";
+
+    /// <summary>
+    /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. With one note selected only that string of the
+    /// next beat is tied; with several, every note of each next beat is.
+    /// </summary>
+    public static RollInPlaceEdit TieToNext(RollModel model, IEnumerable<SelectedItem> selection)
+    {
+        var notes = SelectedNotes(model, selection);
+        if (notes.Count == 0)
+        {
+            return RollInPlaceEdit.Refused(NothingSelected);
+        }
+
+        var candidates = RollKeyEdits.EditedNotes(model);
+        var targets = new List<RollNote>();
+        foreach (var note in notes)
+        {
+            long end = note.WrittenStart + note.WrittenTicks;
+            var next = candidates.FirstOrDefault(other => other.WrittenStart == end && other.Pitch == note.Pitch && other.StringNumber == note.StringNumber);
+            if (next is null)
+            {
+                return RollInPlaceEdit.Refused($"The note {NoteNames.ToName(note.Pitch)} has no note of the same pitch right after it to tie to.");
+            }
+
+            targets.Add(next);
+        }
+
+        int? onlyString = notes.Count == 1 ? notes[0].StringNumber : null;
+        return new RollInPlaceEdit(new TieCommand(targets.Select(target => target.Position).Distinct().ToList(), onlyString), "");
+    }
+
+    /// <summary>Takes every tie off the selected notes' chains, so each piece is a note of its own again (the pieces keep their pitch and time).</summary>
+    public static RollInPlaceEdit Untie(Score score, RollModel model, IEnumerable<SelectedItem> selection)
+    {
+        var notes = SelectedNotes(model, selection);
+        if (notes.Count == 0)
+        {
+            return RollInPlaceEdit.Refused(NothingSelected);
+        }
+
+        var positions = new List<BeatPosition>();
+        foreach (var roll in notes.Where(note => note.IsTiedChain))
+        {
+            var note = Selection.Find(score, roll.Position) is { } beat ? Selection.NoteByKey(beat, roll.NoteKey) : null;
+            for (var piece = note?.TieDestination; piece is not null; piece = piece.TieDestination)
+            {
+                positions.Add(BeatPosition.Of(piece.Beat));
+            }
+        }
+
+        if (positions.Count == 0)
+        {
+            return RollInPlaceEdit.Refused("The selected notes are not tied.");
+        }
+
+        return new RollInPlaceEdit(new UntieCommand(positions.Distinct().ToList()), "");
+    }
+
+    private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>
+        selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
+}

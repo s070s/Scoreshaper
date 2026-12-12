@@ -40,10 +40,17 @@ public sealed class RollChangeCommand(
     /// <summary>Valid after Apply: the selection items of the notes the command made or moved, in the order of the additions.</summary>
     public IReadOnlyList<SelectedItem> Placed => placed;
 
+    /// <summary>
+    /// Valid after Apply: "" or a one-line note that techniques were dropped because they no longer lead to a note on their string (FR-Q33, BR-GB46);
+    /// the App shows it on the status line next to the done edit.
+    /// </summary>
+    public string Notice { get; private set; } = "";
+
     public EditResult Apply(Score score)
     {
         snapshot = null;
         placed = [];
+        Notice = "";
         var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(staffIndex);
         if (staff is null || voiceIndex < 0)
         {
@@ -95,6 +102,7 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(problem);
         }
 
+        Notice = layout.Notice;
         NoteCommand.RefreshBars(bars);
         return EditResult.Done(written.ChangedBars);
     }

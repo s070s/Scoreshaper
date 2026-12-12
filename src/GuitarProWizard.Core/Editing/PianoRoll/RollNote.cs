@@ -42,6 +42,30 @@ public sealed record RollNote(
     /// <summary>The selection item that addresses this note.</summary>
     public SelectedItem Item => new(Position, NoteKey);
 
+    /// <summary>Palm mute (FR-Q12), shown as "PM".</summary>
+    public bool IsPalmMute { get; init; }
+
+    /// <summary>Let ring (FR-Q13), shown as "LR".</summary>
+    public bool IsLetRing { get; init; }
+
+    /// <summary>The note starts a hammer-on or pull-off to the next note on its string (FR-Q09), shown as "H".</summary>
+    public bool IsHammerPullOrigin { get; init; }
+
+    /// <summary>The note is the target of a hammer-on or pull-off.</summary>
+    public bool IsHammerPullDestination { get; init; }
+
+    /// <summary>The slide into the note (FR-Q10); a short ramp before it (BR-GC31).</summary>
+    public SlideInType SlideIn { get; init; }
+
+    /// <summary>The slide out of the note (FR-Q10).</summary>
+    public SlideOutType SlideOut { get; init; }
+
+    /// <summary>
+    /// For a let-ring note: how long from <see cref="Start"/> it really rings, to the next note on its string or the end of its bar (BR-GB33); 0 when
+    /// it does not ring longer than <see cref="SoundTicks"/>. Only drawn: the song and every edit keep using <see cref="SoundTicks"/>.
+    /// </summary>
+    public int RingTicks { get; init; }
+
     /// <summary>Reads the note; <paramref name="barStart"/> is the tick where its bar starts.</summary>
     internal static RollNote Of(Note note, long barStart, int editedVoice)
     {
@@ -50,14 +74,16 @@ public sealed record RollNote(
         bool isStringed = beat.Voice.Bar.Staff.IsStringed;
         long writtenStart = barStart + (long)Math.Round(beat.DisplayStart);
         var position = BeatPosition.Of(beat);
+        int soundTicks = NoteLength.SoundTicks(note);
+        long soundStart = writtenStart + (performance?.OffsetTicks ?? 0);
         return new RollNote(
             position,
             Selection.NoteKey(note),
             MusicReader.SoundingPitch(note),
-            writtenStart + (performance?.OffsetTicks ?? 0),
+            soundStart,
             writtenStart,
             NoteLength.WrittenTicks(note),
-            NoteLength.SoundTicks(note),
+            soundTicks,
             NoteFilter.VelocityOf(note),
             isStringed ? (int)note.String : null,
             isStringed ? (int)note.Fret : null,
@@ -70,6 +96,36 @@ public sealed record RollNote(
             note.IsGhost,
             note.HarmonicType != HarmonicType.None,
             note.HasBend,
-            note.Vibrato != VibratoType.None);
+            note.Vibrato != VibratoType.None)
+        {
+            IsPalmMute = note.IsPalmMute,
+            IsLetRing = note.IsLetRing || beat.IsLetRing,
+            IsHammerPullOrigin = note.IsHammerPullOrigin,
+            IsHammerPullDestination = note.HammerPullOrigin is not null,
+            SlideIn = note.SlideInType,
+            SlideOut = note.SlideOutType,
+            RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
+        };
+    }
+
+    /// <summary>A let-ring note rings until the next note on its string starts (looked for from the last piece of its tie chain), else to the end of that piece's bar.</summary>
+    private static int RingTicksOf(Note first, long soundStart, int soundTicks)
+    {
+        if (!first.IsLetRing && !first.Beat.IsLetRing)
+        {
+            return 0;
+        }
+
+        var last = first;
+        while (last.TieDestination is { } next)
+        {
+            last = next;
+        }
+
+        var after = Note.NextNoteOnSameLine(last);
+        var masterBar = last.Beat.Voice.Bar.MasterBar;
+        double stop = after is null ? masterBar.Start + masterBar.CalculateDuration() : after.Beat.Voice.Bar.MasterBar.Start + after.Beat.DisplayStart;
+        int ring = (int)Math.Round(stop - soundStart);
+        return ring > soundTicks ? ring : 0;
     }
 }

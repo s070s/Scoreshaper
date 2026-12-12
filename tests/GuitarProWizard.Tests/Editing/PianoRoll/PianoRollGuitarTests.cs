@@ -1,0 +1,523 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
+using SkiaSharp;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+public class PianoRollGuitarTests
+{
+    private const int Quarter = 960;
+    private const int Eighth = 480;
+    private const int LowestString = 1;
+    private const int SecondString = 2;
+    private const int OpenLowE = 40;
+    private const int OpenLowA = 45;
+    private const int PitchOfB2 = 47;
+    private const int NoStringCanPlay = 20;
+    private const int BarTicks = 3840;
+    private const string Header = "\\title \"T\" . ";
+    private const string DropDTuning = "\\tuning E4 B3 G3 D3 A2 D2 ";
+    private const string FiveStringBass = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 B0 ";
+
+    private static readonly RollKeyContext Context = new(0, 0, 0, false, 240, false);
+
+    private static EditorScreen Screen(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    private static EditorScreen Guitar(string bars, string settings = "") => Screen(Header + settings + (bars.StartsWith(':') ? bars : ":4 " + bars));
+
+    private static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, 0, 0);
+
+    private static RollStringView ViewOf(EditorScreen screen, int? fretLimit = null) => RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0], fretLimit)!;
+
+    private static SelectedItem Item(int bar, int beat, int stringNumber = LowestString) => new(new BeatPosition(0, 0, bar, 0, beat), stringNumber);
+
+    private static Note NoteOf(Score score, int bar, int beat, int stringNumber) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes.Single(note => (int)note.String == stringNumber);
+
+    private static void AssertDone(EditResult result) => Assert.True(result.Success, result.Message);
+
+    // ----- Playable range (FR-Q06, Q08, Q35, BR-GC8, GC24) -----
+
+    [Fact]
+    public void StandardTuning_PlayableRangeIsLowestOpenStringToTopFretOfTheHighest()
+    {
+        var strings = ViewOf(Guitar("0.6 r r r |"));
+
+        Assert.Equal(6, strings.StringCount);
+        Assert.Equal(OpenLowE, strings.Low);
+        Assert.Equal(64 + 24, strings.High);
+        Assert.True(strings.IsPlayable(OpenLowE));
+        Assert.False(strings.IsPlayable(OpenLowE - 1));
+        Assert.False(strings.IsPlayable(64 + 25));
+    }
+
+    [Fact]
+    public void CapoAndDropD_RangeIsSoundingPitchAndFretCountLessTheCapo()
+    {
+        var capo = ViewOf(Guitar("0.6 r r r |", "\\capo 2 "));
+        var dropD = ViewOf(Guitar("0.6 r r r |", DropDTuning));
+        var both = ViewOf(Guitar("0.6 r r r |", DropDTuning + "\\capo 2 "));
+
+        Assert.Equal(2, capo.Capo);
+        Assert.Equal(OpenLowE + 2, capo.Low);
+        Assert.Equal(64 + 2 + 22, capo.High);
+        Assert.Equal(38, dropD.Low);
+        Assert.Equal(38 + 2, both.Low);
+        Assert.Equal(22, both.HighestFret);
+    }
+
+    [Fact]
+    public void FretLimit_CutsTheTopOfTheRangeButNeverGoesAboveTheSongsOwnLimit()
+    {
+        var screen = Guitar("0.6 r r r |");
+
+        Assert.Equal(64 + 12, ViewOf(screen, 12).High);
+        Assert.Equal(64 + 24, ViewOf(screen, 30).High);
+    }
+
+    [Fact]
+    public void FiveStringBass_RangeReachesTheLowB()
+    {
+        var screen = Screen(Header + FiveStringBass + ":4 0.5 r r r |");
+        var strings = RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])!;
+
+        Assert.Equal(5, strings.StringCount);
+        Assert.Equal(23, strings.Low);
+        Assert.Equal(43 + 24, strings.High);
+        Assert.True(strings.IsPlayable(23));
+        Assert.False(strings.IsPlayable(22));
+    }
+
+    [Fact]
+    public void ViewOf_ATrackWithoutStringsGivesNothing()
+    {
+        var screen = Screen(Header + "\\track \"Keys\" \\instrument 0 :4 c4 r r r |");
+
+        Assert.Null(RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0]));
+    }
+
+    [Fact]
+    public void WhyUnplayable_NamesTheNoteAndSaysWhichEndItIsOn()
+    {
+        var strings = ViewOf(Guitar("0.6 r r r |"));
+
+        Assert.Equal("", RollStrings.WhyUnplayable(strings, OpenLowE));
+        string low = RollStrings.WhyUnplayable(strings, NoStringCanPlay);
+        Assert.Contains(NoteNames.ToName(NoStringCanPlay), low);
+        Assert.Contains("lower than the lowest string", low);
+        Assert.Contains("higher than fret 24", RollStrings.WhyUnplayable(strings, 100));
+    }
+
+    // ----- Labels (FR-Q01) -----
+
+    [Fact]
+    public void LabelFor_ShowsTheFretAndOnRequestGuitarProsStringNumber()
+    {
+        var screen = Guitar("2.4 r r r |");
+        var note = ModelOf(screen).NotesInBar(0)[0];
+        var strings = ViewOf(screen);
+
+        Assert.Equal("2", RollStrings.LabelFor(note, strings));
+        Assert.Equal("4·2", RollStrings.LabelFor(note, strings, withString: true));
+        Assert.Equal("3", RollStrings.StringText(note.StringNumber!.Value, null));
+    }
+
+    // ----- Change string (FR-Q03, Q06, Q07, BR-GC3, GC4) -----
+
+    [Fact]
+    public void ChangeString_KeepsThePitchMovesTheStringAndIsOneExactUndoStep()
+    {
+        var screen = Guitar("5.6 r r r |");
+        var edit = RollStrings.ChangeString(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, 1);
+        Assert.NotNull(edit.Command);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        AssertDone(screen.Apply(edit.Command!));
+
+        var note = NoteOf(screen.Score, 0, 0, SecondString);
+        Assert.Equal(OpenLowA, (int)note.RealValue);
+        Assert.Equal(0, (int)note.Fret);
+        AssertDone(screen.Undo());
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ChangeString_RedoRepeatsApplyAndTheSavedGpFileKeepsStringAndFret()
+    {
+        var redoScreen = Guitar("5.6 r r r |");
+        var redoEdit = RollStrings.ChangeString(ModelOf(redoScreen), ViewOf(redoScreen), [Item(0, 0)], Context, 1);
+        EditTestHelper.AssertRedoRepeatsApply(redoScreen.Score, redoEdit.Command!);
+
+        var saveScreen = Guitar("5.6 r r r |");
+        var saveEdit = RollStrings.ChangeString(ModelOf(saveScreen), ViewOf(saveScreen), [Item(0, 0)], Context, 1);
+        EditTestHelper.AssertSavedAs(saveScreen.Score, saveEdit.Command!, Header + ":4 0.5 r r r |");
+        var midiScreen = Guitar("5.6 r r r |");
+        EditTestHelper.AssertSavesAsMidi(midiScreen.Score, RollStrings.ChangeString(ModelOf(midiScreen), ViewOf(midiScreen), [Item(0, 0)], Context, 1).Command!);
+    }
+
+    [Fact]
+    public void ChangeString_ANoteNoOtherStringCanPlayIsRefusedWithItsName()
+    {
+        var screen = Guitar("0.6 r r r |");
+
+        var edit = RollStrings.ChangeString(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, 1);
+
+        Assert.Null(edit.Command);
+        Assert.Contains(NoteNames.ToName(OpenLowE), edit.Message);
+    }
+
+    [Fact]
+    public void ChangeString_ToTheStringAnotherNoteOfTheChordUsesIsRefused()
+    {
+        var screen = Guitar("(0.6 0.5) r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var edit = RollStrings.ChangeString(ModelOf(screen), ViewOf(screen), [Item(0, 0, SecondString)], Context, -1);
+
+        Assert.Null(edit.Command);
+        Assert.Contains("already has a note", edit.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ChangeString_AHarmonicIsRefusedBecauseItSoundsFromItsString()
+    {
+        var screen = Guitar("12.6{nh} r r r |");
+
+        var edit = RollStrings.ChangeString(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, 1);
+
+        Assert.Null(edit.Command);
+        Assert.Contains("harmonic", edit.Message);
+    }
+
+    [Fact]
+    public void MoveToString_AStringThatCannotPlayThePitchIsRefused()
+    {
+        var screen = Guitar("0.6 r r r |");
+
+        var edit = RollStrings.MoveToString(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, 3);
+
+        Assert.Null(edit.Command);
+        Assert.Contains("cannot play", edit.Message);
+    }
+
+    [Fact]
+    public void AChordWithMoreNotesThanStringsIsRefusedAndTheExtraNoteIsNamed()
+    {
+        var screen = Guitar("(0.1 0.2 0.3 0.4 0.5 0.6) r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var extra = new RollNoteChange(0, Quarter, Quarter, 52);
+
+        var result = screen.Apply(new RollChangeCommand(0, 0, 0, [], [extra], "Add note"));
+
+        Assert.False(result.Success);
+        Assert.Contains(NoteNames.ToName(52), result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ANewNoteNoStringCanPlayIsRefusedAndNamed()
+    {
+        var screen = Guitar("0.6 r r r |");
+
+        var result = screen.Apply(new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(Quarter, Quarter, Quarter, NoStringCanPlay)], "Add note"));
+
+        Assert.False(result.Success);
+        Assert.Contains(NoteNames.ToName(NoStringCanPlay), result.Message);
+    }
+
+    // ----- Type a fret (FR-Q04) -----
+
+    [Fact]
+    public void SetFret_KeepsTheStringAndChangesThePitchInOneUndoStep()
+    {
+        var screen = Guitar("0.6 r r r |");
+        var edit = RollStrings.SetFret(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, 3);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        AssertDone(screen.Apply(edit.Command!));
+
+        var note = NoteOf(screen.Score, 0, 0, LowestString);
+        Assert.Equal(3, (int)note.Fret);
+        Assert.Equal(OpenLowE + 3, (int)note.RealValue);
+        AssertDone(screen.Undo());
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void SetFret_BeyondTheFretLimitUsesTheLimitAndSaysSo_AndTheSameFretIsRefused()
+    {
+        var screen = Guitar("0.6 r r r |");
+        var strings = ViewOf(screen, 12);
+
+        var beyond = RollStrings.SetFret(ModelOf(screen), strings, [Item(0, 0)], Context, 20);
+        var same = RollStrings.SetFret(ModelOf(screen), strings, [Item(0, 0)], Context, 0);
+
+        Assert.NotNull(beyond.Command);
+        Assert.Contains("fret 12 was used", beyond.Message);
+        AssertDone(screen.Apply(beyond.Command!));
+        Assert.Equal(12, (int)NoteOf(screen.Score, 0, 0, LowestString).Fret);
+        Assert.Null(same.Command);
+    }
+
+    // ----- Techniques (FR-Q09 to Q14, Q33, BR-GB46) -----
+
+    [Fact]
+    public void Move_AHammerOnAndASlideStayWhenTheNoteAfterIsStillOnTheirString()
+    {
+        foreach (string mark in new[] { "{h}", "{ss}" })
+        {
+            var screen = Guitar($"5.6{mark} 7.6 r r |");
+            var command = new RollChangeCommand(0, 0, 0, [Item(0, 0)], [new RollNoteChange(Eighth, Eighth, Eighth, OpenLowA, Item(0, 0))], "Move");
+
+            AssertDone(screen.Apply(command));
+
+            var note = ModelOf(screen).NotesInBar(0).First(found => found.Pitch == OpenLowA);
+            Assert.Equal("", command.Notice);
+            Assert.True(mark == "{h}" ? note.IsHammerPullOrigin : note.SlideOut == SlideOutType.Shift, mark);
+        }
+    }
+
+    [Fact]
+    public void Move_ToAnotherStringDropsTheHammerOnWithAOneLineNote_AndUndoBringsItBack()
+    {
+        var screen = Guitar("5.6{h} 7.6 r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var edit = RollStrings.MoveToString(ModelOf(screen), ViewOf(screen), [Item(0, 0)], Context, SecondString);
+
+        AssertDone(screen.Apply(edit.Command!));
+
+        Assert.StartsWith("Dropped 1 hammer-on or pull-off", ((RollChangeCommand)edit.Command!).Notice);
+        Assert.DoesNotContain('\n', ((RollChangeCommand)edit.Command!).Notice);
+        Assert.False(ModelOf(screen).NotesInBar(0).First(note => note.Start == 0).IsHammerPullOrigin);
+        AssertDone(screen.Undo());
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(ModelOf(screen).NotesInBar(0).First(note => note.Start == 0).IsHammerPullOrigin);
+    }
+
+    [Fact]
+    public void Move_TheNoteAfterAwayDropsTheSlideThatLedToIt()
+    {
+        var screen = Guitar("5.6{ss} 7.6 r r |");
+        var edit = RollStrings.MoveToString(ModelOf(screen), ViewOf(screen), [Item(0, 1)], Context, SecondString);
+
+        AssertDone(screen.Apply(edit.Command!));
+
+        Assert.Contains("1 slide", ((RollChangeCommand)edit.Command!).Notice);
+        Assert.Equal(SlideOutType.None, ModelOf(screen).NotesInBar(0).First(note => note.Start == 0).SlideOut);
+    }
+
+    [Fact]
+    public void Copy_KeepsPalmMuteAndLetRing()
+    {
+        var screen = Guitar("5.6{pm} 7.6{lr} r r |");
+        var model = ModelOf(screen);
+        var copies = new[] { Item(0, 0), Item(0, 1) }
+            .Select(item => model.Find(item)!)
+            .Select(note => new RollNoteChange(note.Start + (2 * Quarter), note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item))
+            .ToList();
+
+        AssertDone(screen.Apply(new RollChangeCommand(0, 0, 0, [], copies, "Copy")));
+
+        var notes = ModelOf(screen).NotesInBar(0);
+        Assert.True(notes.Single(note => note.Start == 2 * Quarter).IsPalmMute);
+        Assert.True(notes.Single(note => note.Start == 3 * Quarter).IsLetRing);
+    }
+
+    [Fact]
+    public void LetRing_IsDrawnToWhereItStopsAndPalmMuteAsWritten()
+    {
+        var screen = Guitar("0.6{lr} r r r | 0.6{pm} 3.6 r r |");
+
+        var notes = ModelOf(screen);
+
+        var ringing = notes.NotesInBar(0).Single();
+        Assert.Equal(Quarter, ringing.SoundTicks);
+        Assert.Equal(BarTicks, ringing.RingTicks);
+        var muted = notes.NotesInBar(1)[0];
+        Assert.True(muted.IsPalmMute);
+        Assert.Equal(0, muted.RingTicks);
+    }
+
+    [Fact]
+    public void LetRing_StopsWhereTheNextNoteOnItsStringStarts()
+    {
+        var screen = Guitar("0.6{lr} r r r | r 3.6 r r |");
+
+        Assert.Equal(BarTicks + Quarter, ModelOf(screen).NotesInBar(0).Single().RingTicks);
+    }
+
+    [Theory]
+    [InlineData(RollTechnique.PalmMute)]
+    [InlineData(RollTechnique.LetRing)]
+    [InlineData(RollTechnique.DeadNote)]
+    [InlineData(RollTechnique.HammerOnPullOff)]
+    public void TechniqueCommand_SetsAndRemovesWithOneExactUndoStepAndSavesAsGpAndMidi(RollTechnique technique)
+    {
+        var on = Guitar("5.6 7.6 r r |");
+        EditTestHelper.AssertUndoRestoresBytes(on.Score, new RollTechniqueCommand([Item(0, 0)], technique, true));
+        EditTestHelper.AssertRedoRepeatsApply(Guitar("5.6 7.6 r r |").Score, new RollTechniqueCommand([Item(0, 0)], technique, true));
+        EditTestHelper.AssertSavesAsMidi(Guitar("5.6 7.6 r r |").Score, new RollTechniqueCommand([Item(0, 0)], technique, true));
+
+        var screen = Guitar("5.6 7.6 r r |");
+        AssertDone(screen.Apply(new RollTechniqueCommand([Item(0, 0)], technique, true)));
+        var note = ModelOf(screen).NotesInBar(0)[0];
+        Assert.True(technique switch
+        {
+            RollTechnique.PalmMute => note.IsPalmMute,
+            RollTechnique.LetRing => note.IsLetRing,
+            RollTechnique.DeadNote => note.IsDead,
+            _ => note.IsHammerPullOrigin,
+        });
+        AssertDone(screen.Apply(new RollTechniqueCommand([Item(0, 0)], technique, false)));
+        var removed = ModelOf(screen).NotesInBar(0)[0];
+        Assert.False(removed.IsPalmMute || removed.IsLetRing || removed.IsDead || removed.IsHammerPullOrigin);
+    }
+
+    [Fact]
+    public void HammerOn_WithoutANoteAfterOnItsStringIsRefused()
+    {
+        var screen = Guitar("5.6 r r r |");
+
+        var result = screen.Apply(new RollTechniqueCommand([Item(0, 0)], RollTechnique.HammerOnPullOff, true));
+
+        Assert.False(result.Success);
+    }
+
+    [Fact]
+    public void Dead_SurvivesAMoveInTimeAndStaysDead()
+    {
+        var screen = Guitar("5.6{x} r r r |");
+        var from = Item(0, 0);
+
+        AssertDone(screen.Apply(new RollChangeCommand(0, 0, 0, [from], [new RollNoteChange(Quarter, Quarter, Quarter, OpenLowA, from)], "Move")));
+
+        Assert.True(ModelOf(screen).NotesInBar(0).Single().IsDead);
+    }
+
+    // ----- Ties (FR-Q29, Q30) -----
+
+    [Fact]
+    public void Tie_JoinsTheNoteToTheSamePitchRightAfterIt_AndUntieBreaksTheChain()
+    {
+        var screen = Guitar("5.6 5.6 r r |");
+        var tie = RollTies.TieToNext(ModelOf(screen), [Item(0, 0)]);
+        AssertDone(screen.Apply(tie.Command!));
+
+        var tied = ModelOf(screen).NotesInBar(0).Single();
+        Assert.True(tied.IsTiedChain);
+        Assert.Equal(2 * Quarter, tied.WrittenTicks);
+
+        var untie = RollTies.Untie(screen.Score, ModelOf(screen), [tied.Item]);
+        AssertDone(screen.Apply(untie.Command!));
+        Assert.Equal(2, ModelOf(screen).NotesInBar(0).Count);
+        Assert.All(ModelOf(screen).NotesInBar(0), note => Assert.False(note.IsTiedChain));
+    }
+
+    [Fact]
+    public void Tie_WithNoSamePitchRightAfterIsRefused_AndUntieOfAPlainNoteToo()
+    {
+        var screen = Guitar("5.6 7.6 r r |");
+
+        Assert.Null(RollTies.TieToNext(ModelOf(screen), [Item(0, 0)]).Command);
+        Assert.Contains("not tied", RollTies.Untie(screen.Score, ModelOf(screen), [Item(0, 0)]).Message);
+    }
+
+    // ----- Painting (FR-Q01, Q05, Q06, Q07) -----
+
+    private static (EditorScreen Screen, RollModel Model, RollViewport View) Open(string bars, string settings = "")
+    {
+        var screen = Guitar(bars, settings);
+        var model = ModelOf(screen);
+        var view = new RollViewport { Width = 848, Height = 424 };
+        view.FitTo([.. Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar)], model.Time);
+        return (screen, model, view);
+    }
+
+    private static SKBitmap Render(EditorScreen screen, RollModel model, RollViewport view) =>
+        RollPainter.Render(new RollPaintInput(model, view, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, false, null, null, null, null,
+            RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])));
+
+    private static int BrightPixels(SKBitmap bitmap, int left, int top, int width, int height)
+    {
+        int count = 0;
+        for (int x = left; x < left + width; x++)
+        {
+            for (int y = top; y < top + height; y++)
+            {
+                var pixel = bitmap.GetPixel(x, y);
+                count += pixel.Red > 200 && pixel.Green > 200 && pixel.Blue > 200 ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    [Fact]
+    public void Paint_ANoteShowsItsFretLabelWhenRowsAreTallEnoughAndNotWhenTheyAreSmall()
+    {
+        var (screen, model, view) = Open("12.6 r r r |");
+        var note = model.NotesInBar(0)[0];
+        int left = (int)view.XOf(note.Start) + 2;
+
+        view.RowHeight = 20;
+        int top = (int)view.YOf(note.Pitch) + 3;
+        using var tall = Render(screen, model, view);
+        Assert.True(BrightPixels(tall, left, top, 24, 14) > 3, "Expected the fret label inside the note.");
+
+        view.RowHeight = 8;
+        top = (int)view.YOf(note.Pitch) + 1;
+        using var small = Render(screen, model, view);
+        Assert.Equal(0, BrightPixels(small, left, top, 24, 6));
+    }
+
+    [Fact]
+    public void Paint_RowsBelowTheLowestStringAreShadedAndPlayableRowsAreNot()
+    {
+        var (screen, model, view) = Open("0.6 r r r |");
+        view.RowHeight = 14;
+        view.CenterOn(0, OpenLowE);
+        using var bitmap = Render(screen, model, view);
+        int x = (int)view.Width - 6;
+
+        var belowLowest = bitmap.GetPixel(x, (int)(view.YOf(36) + (view.RowHeight / 2)));
+        var playable = bitmap.GetPixel(x, (int)(view.YOf(41) + (view.RowHeight / 2)));
+
+        Assert.Equal(RollColours.Light.Sheet, playable);
+        Assert.NotEqual(RollColours.Light.Sheet, belowLowest);
+        Assert.True(belowLowest.Red < playable.Red - 20, $"Shaded row was {belowLowest}.");
+    }
+
+    [Fact]
+    public void Paint_TheKeyColumnMarksTheOpenStringsWithADot()
+    {
+        var (screen, model, view) = Open("0.6 r r r |");
+        view.RowHeight = 14;
+        view.CenterOn(0, OpenLowE);
+        using var bitmap = Render(screen, model, view);
+
+        var onOpenString = bitmap.GetPixel(8, (int)(view.YOf(OpenLowE) + (view.RowHeight / 2)));
+        var onOtherRow = bitmap.GetPixel(8, (int)(view.YOf(41) + (view.RowHeight / 2)));
+
+        Assert.NotEqual(onOtherRow, onOpenString);
+    }
+
+    [Fact]
+    public void Paint_ALetRingNoteIsDrawnOnPastItsWrittenEnd()
+    {
+        var (screen, model, view) = Open("0.6{lr} r r r | 0.5 r r r |");
+        view.RowHeight = 20;
+        var note = model.NotesInBar(0)[0];
+        using var bitmap = Render(screen, model, view);
+
+        int middle = (int)(view.YOf(note.Pitch) + (view.RowHeight / 2));
+        var inTail = bitmap.GetPixel((int)view.XOf(note.Start + (2 * Quarter)), middle);
+        var afterTail = bitmap.GetPixel((int)view.XOf(note.Start + note.RingTicks) + 8, middle);
+
+        Assert.NotEqual(RollColours.Light.Sheet, inTail);
+        Assert.Equal(RollColours.Light.Sheet, afterTail);
+    }
+}

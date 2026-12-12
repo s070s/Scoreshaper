@@ -14,6 +14,15 @@ internal static class RollKeyColumnPainter
     private const float NameRightPadding = 3;
     private const int SemitonesPerOctave = 12;
     private const byte SeparatorOpacity = 70;
+    private const byte UnplayableKeyOpacity = 110;
+    private const float UnplayableShare = 0.3f;
+    private const float OpenMarkRadius = 3;
+    private const float OpenMarkX = 8;
+    private const float CapoTextX = 3;
+    private const float CapoTextGap = 8;
+
+    /// <summary>The colour of the rows no string can play: the grid's bar-line colour thinly mixed into the sheet, so it reads on a light and on a dark sheet (FR-Q06).</summary>
+    internal static SKColor UnplayableColour(RollColours colours) => RollDrawing.Mix(colours.Sheet, colours.GridBar, UnplayableShare);
 
     public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
     {
@@ -30,6 +39,8 @@ internal static class RollKeyColumnPainter
             PaintName(canvas, input, pitch, font, paint);
         }
 
+        PaintOpenStrings(canvas, input, font, paint);
+        PaintCapo(canvas, input, font, paint);
         canvas.Restore();
     }
 
@@ -50,6 +61,12 @@ internal static class RollKeyColumnPainter
             canvas.DrawRect(0, top, BlackKeyLength, height, paint);
         }
 
+        if (input.Strings is { } strings && !input.IsDrumStaff && !strings.IsPlayable(pitch))
+        {
+            paint.Color = UnplayableColour(input.Colours).WithAlpha(UnplayableKeyOpacity);
+            canvas.DrawRect(0, top, width, height, paint);
+        }
+
         bool separates = input.IsDrumStaff || input.View.DrumRows is not null || (!isBlack && !PianoKeyboard.IsBlackPitch(pitch - 1));
         if (separates)
         {
@@ -58,6 +75,48 @@ internal static class RollKeyColumnPainter
             float y = RollDrawing.Snap(top + height, scale);
             canvas.DrawLine(0, y, width, y, paint);
         }
+    }
+
+    /// <summary>A dot and the string's Guitar Pro number on the row of each open string (FR-Q05); the number only when the row is tall enough.</summary>
+    private static void PaintOpenStrings(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint)
+    {
+        if (input.Strings is not { } strings || input.IsDrumStaff)
+        {
+            return;
+        }
+
+        var (low, high) = input.View.VisiblePitches;
+        paint.Style = SKPaintStyle.Fill;
+        paint.Color = input.Colours.Marker;
+        for (int stringNumber = 1; stringNumber <= strings.StringCount; stringNumber++)
+        {
+            int pitch = strings.OpenPitches[stringNumber - 1];
+            if (pitch < low || pitch > high)
+            {
+                continue;
+            }
+
+            float middleY = (float)(input.View.YOfValue(pitch) + (input.View.RowHeight / 2));
+            canvas.DrawCircle(OpenMarkX, middleY, OpenMarkRadius, paint);
+            if (input.View.RowHeight >= MinNameRowHeight)
+            {
+                RollDrawing.DrawText(canvas, RollStrings.StringText(stringNumber, strings), OpenMarkX + OpenMarkRadius + 2, middleY, font, paint);
+            }
+        }
+    }
+
+    /// <summary>"Capo 3" at the top of the key column when the track has a capo (FR-Q07); the pitches in the roll already include it (BR-GC24).</summary>
+    private static void PaintCapo(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint)
+    {
+        if (input.Strings is not { Capo: > 0 } strings || input.IsDrumStaff)
+        {
+            return;
+        }
+
+        paint.Style = SKPaintStyle.Fill;
+        paint.Color = input.Colours.Marker;
+        float middleY = (float)RollViewport.RulerHeight + CapoTextGap;
+        RollDrawing.DrawText(canvas, $"Capo {strings.Capo}", CapoTextX, middleY, font, paint);
     }
 
     /// <summary>Paints the name of the row: on a drum staff the drum's name (FR-R01), cut to fit the column; else the C names. <paramref name="value"/> is the row's pitch, or its slot on a drum staff.</summary>
