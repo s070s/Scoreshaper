@@ -188,7 +188,8 @@ public class PianoRollPainterTests
         Assert.True(Distance(bitmap.GetPixel(5, 5), Colours.Ruler) < Close);
 
         int textPixels = 0;
-        for (int y = 0; y < 14; y++)
+        int numberRowTop = (int)RollViewport.SectionRowHeight;
+        for (int y = numberRowTop; y < numberRowTop + 14; y++)
         {
             for (int x = (int)RollViewport.KeyColumnWidth + 1; x < (int)RollViewport.KeyColumnWidth + 12; x++)
             {

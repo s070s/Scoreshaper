@@ -4,14 +4,18 @@ using SkiaSharp;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// Paints the ruler on top of the roll: bar numbers, beat ticks (FR-A08), tempo and time-signature marks (FR-A32) and repeat signs (FR-S20).
+/// Paints the ruler on top of the roll: section names in a strip above (FR-A33), bar numbers, beat ticks (FR-A08), tempo and time-signature marks (FR-A32)
+/// and repeat signs (FR-S20) under it.
 /// Its top-left corner above the key column has the ruler colour too.
 /// </summary>
 internal static class RollRulerPainter
 {
     private const double MinBeatSpacing = 8;
-    private const float NumberMiddleY = 7;
-    private const float MarkMiddleY = 17;
+    private const float SectionRowHeight = (float)RollViewport.SectionRowHeight;
+    private const float SectionMiddleY = SectionRowHeight / 2;
+    private const float NumberMiddleY = SectionRowHeight + 7;
+    private const float MarkMiddleY = SectionRowHeight + 17;
+    private const float SectionLabelGap = 2;
     private const float TextPadding = 3;
     private const float LabelGap = 6;
     private const float TickHeight = 4;
@@ -30,6 +34,7 @@ internal static class RollRulerPainter
         canvas.Save();
         canvas.ClipRect(new SKRect((float)RollViewport.KeyColumnWidth, 0, (float)view.Width, height));
         using var font = RollDrawing.NewFont(RollDrawing.SmallSize);
+        PaintSections(canvas, input, font, paint, scale);
         PaintBars(canvas, input, font, paint, scale);
         PaintMarks(canvas, input, font, paint);
         PaintRepeats(canvas, input, paint);
@@ -67,7 +72,7 @@ internal static class RollRulerPainter
 
             float x = RollDrawing.Snap(view.XOf(time.BarStart(bar)), scale);
             paint.Color = input.Colours.GridBar;
-            canvas.DrawLine(x, 0, x, rulerHeight, paint);
+            canvas.DrawLine(x, SectionRowHeight, x, rulerHeight, paint);
 
             string number = (bar + 1).ToString(CultureInfo.InvariantCulture);
             float labelEnd = x + TextPadding + font.MeasureText(number);
@@ -78,6 +83,39 @@ internal static class RollRulerPainter
                 lastLabelEnd = labelEnd;
             }
         }
+    }
+
+    /// <summary>
+    /// The name of each section at its bar, in the strip above the bar numbers: a flag line at the bar's start and the name after it, cut off where the next
+    /// section's name begins so two names never overlap.
+    /// </summary>
+    private static void PaintSections(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
+    {
+        var time = input.Model.Time;
+        var sections = input.Marks.Sections.Where(section => section.Bar >= 0 && section.Bar < time.BarCount).OrderBy(section => section.Bar).ToList();
+        for (int index = 0; index < sections.Count; index++)
+        {
+            float left = (float)input.View.XOf(time.BarStart(sections[index].Bar));
+            float right = index + 1 < sections.Count ? (float)input.View.XOf(time.BarStart(sections[index + 1].Bar)) : (float)input.View.Width;
+            if (right < RollViewport.KeyColumnWidth || left > input.View.Width)
+            {
+                continue;
+            }
+
+            float flagX = RollDrawing.Snap(left, scale);
+            paint.Color = input.Colours.Marker;
+            canvas.DrawLine(flagX, 0, flagX, SectionRowHeight, paint);
+
+            canvas.Save();
+            canvas.ClipRect(new SKRect(Math.Max(left, (float)RollViewport.KeyColumnWidth), 0, right - SectionLabelGap, SectionRowHeight));
+            paint.Color = input.Colours.RulerText;
+            RollDrawing.DrawText(canvas, sections[index].Text, left + TextPadding, SectionMiddleY, font, paint);
+            canvas.Restore();
+        }
+
+        paint.Color = input.Colours.GridStep;
+        float separatorY = RollDrawing.Snap(SectionRowHeight - 1, scale);
+        canvas.DrawLine((float)RollViewport.KeyColumnWidth, separatorY, (float)input.View.Width, separatorY, paint);
     }
 
     /// <summary>Tempo and time-signature text at its bar, on the lower row; a time signature on the same bar follows the tempo text.</summary>
@@ -127,7 +165,7 @@ internal static class RollRulerPainter
             float x = (float)input.View.XOf(isStart ? time.BarStart(bar) : time.BarEnd(bar));
             float direction = isStart ? 1 : -1;
             paint.Style = SKPaintStyle.Fill;
-            canvas.DrawRect(isStart ? x : x - RepeatLineWidth, 0, RepeatLineWidth, (float)RollViewport.RulerHeight, paint);
+            canvas.DrawRect(isStart ? x : x - RepeatLineWidth, SectionRowHeight, RepeatLineWidth, (float)RollViewport.BarRowHeight, paint);
             float dotX = x + (direction * (RepeatLineWidth + 3));
             canvas.DrawCircle(dotX, MarkMiddleY - 3, RepeatDotRadius, paint);
             canvas.DrawCircle(dotX, MarkMiddleY + 3, RepeatDotRadius, paint);

@@ -20,6 +20,9 @@ public interface IPianoRollHost
 
     void ClearSelectionFromRoll();
 
+    /// <summary>A click on a faint note of another track (FR-S06): that track becomes the Editor's active track, the way the Active track box does it. Nothing is edited, so no undo step.</summary>
+    void ActivateTrackFromRoll(int track);
+
     /// <summary>
     /// Plays the pitches together on the entry player with the sound of the track (the drum sounds of a drum view on MIDI channel 10), at <paramref name="velocity"/>
     /// or the usual preview loudness when null; only when "Hear entered notes" is on and nothing plays (FR-C09 to C13).

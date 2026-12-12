@@ -11,7 +11,13 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 public sealed class RollViewport
 {
     public const double KeyColumnWidth = 48;
-    public const double RulerHeight = 24;
+    /// <summary>The strip above the bar numbers that shows the song's section names (FR-A33).</summary>
+    public const double SectionRowHeight = 14;
+
+    /// <summary>The bar numbers, beat ticks, tempo and time-signature marks and repeat signs, under the section strip.</summary>
+    public const double BarRowHeight = 24;
+
+    public const double RulerHeight = SectionRowHeight + BarRowHeight;
     public const double MinRowHeight = 6;
     public const double MaxRowHeight = 60;
     public const int MaxPitch = 127;

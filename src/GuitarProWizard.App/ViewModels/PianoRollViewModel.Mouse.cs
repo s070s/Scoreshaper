@@ -162,6 +162,11 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
+        if (!IsGestureActive && SwitchToFaintTrack(x, y, button, modifiers))
+        {
+            return false;
+        }
+
         var roll = ReadyGestures();
         if (!roll.IsActive)
         {
@@ -178,6 +183,27 @@ public sealed partial class PianoRollViewModel
 
         ShowFeedback(roll.Feedback);
         return roll.IsActive;
+    }
+
+    /// <summary>
+    /// A plain left click of the Select tool on a faint note of another track makes that track active (FR-S06): no edit, no undo step. The drawing tools keep
+    /// their own click, so drawing over faint notes still draws. True when the click was used for the switch.
+    /// </summary>
+    private bool SwitchToFaintTrack(double x, double y, RollButton button, RollModifiers modifiers)
+    {
+        if (button != RollButton.Left || modifiers != RollModifiers.None || Tool != RollTool.Select || sync is null)
+        {
+            return false;
+        }
+
+        var faintNote = RollHitTest.OtherTrackNoteAt(Model!, sync.OtherTracks, View, x, y);
+        if (faintNote is null)
+        {
+            return false;
+        }
+
+        host.ActivateTrackFromRoll(faintNote.Position.Track);
+        return true;
     }
 
     /// <summary>The mouse moved: with a gesture under way it drags, else it only shows the pointer and the pitch and bar.beat under it.</summary>

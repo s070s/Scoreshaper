@@ -43,6 +43,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private RollRulerMarks marks = RollRulerMarks.None;
     private RollColours colours = RollColours.Light;
     private HashSet<SelectedItem> paintedSelection = new HashSet<SelectedItem>();
+    private int paintedOtherTracksVersion = -1;
     private WriteableBitmap? bitmap;
     private bool isShown;
     private bool needsPaint;
@@ -301,7 +302,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         var selection = SelectedNotes();
-        if (needsPaint || !paintedSelection.SetEquals(selection))
+        bool haveOtherTracksChanged = sync!.OtherTracks.Version != paintedOtherTracksVersion;
+        if (needsPaint || haveOtherTracksChanged || !paintedSelection.SetEquals(selection))
         {
             Paint(selection);
         }
@@ -553,8 +555,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         paintedSelection = selection;
         ApplyLaneHeight();
         var track = screen!.Score.Tracks[ModelTrack];
+        var otherTracks = sync!.OtherTracks;
+        paintedOtherTracksVersion = otherTracks.Version;
         var input = new RollPaintInput(
-            Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack));
+            Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
+            otherTracks);
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)

@@ -16,9 +16,12 @@ public class PianoRollViewportTests
 
     private static RollModel BuildModel(string alphaTex) => RollModel.Build(TestSongs.FromAlphaTex(alphaTex), 0, 0);
 
+    /// <summary>The note grid of the test viewports is 400 pixels high, whatever the ruler (with its section strip) takes on top.</summary>
+    private const double GridHeight = 400;
+
     private static RollViewport ViewportFor(RollModel model)
     {
-        var view = new RollViewport { Width = 848, Height = 424 };
+        var view = new RollViewport { Width = 848, Height = RollViewport.RulerHeight + GridHeight };
         view.SetSong(model.Time);
         return view;
     }
@@ -217,6 +220,6 @@ public class PianoRollViewportTests
         view.LaneHeight = 100;
 
         Assert.Equal(300, view.GridHeight);
-        Assert.Equal(324, view.LaneTop);
+        Assert.Equal(RollViewport.RulerHeight + 300, view.LaneTop);
     }
 }

@@ -39,12 +39,15 @@ public sealed partial class RollGestures
     /// <summary>Paint (FR-R07): the grid steps from the press to the pointer that have no hit on the row yet.</summary>
     private void UpdatePaint(double x)
     {
-        long first = SnapTick(anchorTick, roundToNearest: true);
-        long last = SnapTick(View.TickAt(x), roundToNearest: true);
+        long first = SnapTick(anchorTick, roundToNearest: true, allowsPastEnd: true);
+        long last = SnapTick(View.TickAt(x), roundToNearest: true, allowsPastEnd: true);
         paintTicks = [.. GridTicksBetween(Math.Min(first, last), Math.Max(first, last)).Where(tick => !HasHitAt(anchorPitch, tick))];
     }
 
-    /// <summary>The grid lines from <paramref name="from"/> to <paramref name="to"/>, ends included, step by step in each bar (a last short step never passes the bar line).</summary>
+    /// <summary>
+    /// The grid lines from <paramref name="from"/> to <paramref name="to"/>, ends included, step by step in each bar (a last short step never passes the bar line).
+    /// After the song end the steps just go on from the last bar's end: the hits there add bars (FR-A21).
+    /// </summary>
     private IEnumerable<long> GridTicksBetween(long from, long to)
     {
         var time = Model.Time;
@@ -55,10 +58,10 @@ public sealed partial class RollGestures
         }
 
         long tick = from;
-        while (tick <= to && tick < time.SongEnd)
+        while (tick <= to)
         {
             yield return tick;
-            tick = Math.Min(tick + GridStepTicks, time.BarEnd(time.BarAt(tick)));
+            tick = tick < time.SongEnd ? Math.Min(tick + GridStepTicks, time.BarEnd(time.BarAt(tick))) : tick + GridStepTicks;
         }
     }
 
@@ -74,19 +77,19 @@ public sealed partial class RollGestures
 
         pitchesToHear = [anchorPitch];
         var hits = paintTicks.Select(tick => new RollNoteChange(tick, DrumHitTicks, DrumHitTicks, anchorPitch)).ToList();
-        return Edit([], hits, hits.Count == 1 ? "Add hit" : "Add hits");
+        return Edit([], hits, hits.Count == 1 ? "Add hit" : "Add hits", addsBarsAtEnd: true);
     }
 
-    /// <summary>One click: a hit of the grid step's length on the row under the pointer; null below the rows or where the row has a hit already.</summary>
+    /// <summary>One click: a hit of the grid step's length on the row under the pointer, after the last bar too (the hit then adds bars, FR-A21); null below the rows or where the row has a hit already.</summary>
     private RollEdit? DrumHitResult(long start)
     {
         bool hasRow = pressedRows is not null && anchorPitch >= 0;
-        if (!hasRow || start >= Model.Time.SongEnd || HasHitAt(anchorPitch, start))
+        if (!hasRow || HasHitAt(anchorPitch, start))
         {
             return null;
         }
 
         pitchesToHear = [anchorPitch];
-        return Edit([], [new RollNoteChange(start, DrumHitTicks, DrumHitTicks, anchorPitch)], "Add hit");
+        return Edit([], [new RollNoteChange(start, DrumHitTicks, DrumHitTicks, anchorPitch)], "Add hit", addsBarsAtEnd: true);
     }
 }

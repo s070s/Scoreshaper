@@ -257,6 +257,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         UpdateOverlay();
     }
 
+    public void ActivateTrackFromRoll(int track) => ActiveTrackIndex = track;
+
     public void ClearSelectionFromRoll()
     {
         screen?.Selection.Clear();
