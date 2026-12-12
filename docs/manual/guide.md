@@ -1073,6 +1073,8 @@ program uses.
 | `S` | Stamp tool: click to place a whole chord |
 | `Enter` | Stamp tool: place the chord at the mouse (Esc cancels) |
 | `X` | Erase tool while the key is held; the tool you had comes back when you let go |
+| `C` | Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before) |
+| `B` | Brush tool: drag across rows to paint notes of the grid step |
 | `Z` | Zoom to fit: show all the notes of the track |
 | `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
 | `Down` | Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down |

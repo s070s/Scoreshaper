@@ -31,6 +31,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Forbidden,
         Stamp,
         Paint,
+        Cut,
+        Brush,
     }
 
     private enum ClickKind
@@ -41,6 +43,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Empty,
         Menu,
         Stamp,
+        Cut,
+        Brush,
     }
 
     private bool isPressed;
@@ -250,6 +254,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             return;
         }
 
+        // The Cut tool comes before the Ctrl check: Ctrl on its release means "delete the part after the cut" (FR-B10), not a box select.
+        if (pressedTool == RollTool.Cut)
+        {
+            StartCut();
+            return;
+        }
+
         if (modifiers.HasFlag(RollModifiers.Ctrl))
         {
             dragKind = DragKind.Box;
@@ -270,6 +281,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         {
             dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Stamp;
             clickKind = ClickKind.Stamp;
+            return;
+        }
+
+        if (pressedTool == RollTool.Brush)
+        {
+            StartBrush();
             return;
         }
 
@@ -324,6 +341,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     {
         pressedRows = null;
         paintTicks = [];
+        cutPlaces.Clear();
+        brushCells.Clear();
         isPressed = false;
         isDragging = false;
         eraseImmediate = false;
@@ -365,6 +384,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
                 break;
             case DragKind.Paint:
                 UpdatePaint(x);
+                break;
+            case DragKind.Cut:
+                MarkCuts(x, y);
+                break;
+            case DragKind.Brush:
+                PaintAlong(x, y);
                 break;
             case DragKind.Move:
                 UpdateMove(x, y);
@@ -480,7 +505,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private RollPointer HoverPointer(RollHit hit)
     {
         bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
-        if (!isInGrid || modifiers.HasFlag(RollModifiers.Ctrl))
+        // Ctrl is a box select with every tool but Cut, where it chooses the half to delete.
+        if (!isInGrid || (modifiers.HasFlag(RollModifiers.Ctrl) && Tool != RollTool.Cut))
         {
             return RollPointer.Arrow;
         }
@@ -489,6 +515,10 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return Tool switch
         {
             RollTool.Erase => RollPointer.Erase,
+            RollTool.Cut when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Cut => RollPointer.Cut,
+            RollTool.Brush when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
+            RollTool.Brush => RollPointer.Brush,
             RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Pencil when IsDrumStaff && (View.DrumRows is null || hit.Pitch < 0) => RollPointer.Forbidden,
             RollTool.Stamp => RollPointer.Pencil,
@@ -512,6 +542,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     {
         DragKind.Pan => RollPointer.Pan,
         DragKind.Erase => RollPointer.Erase,
+        DragKind.Cut => RollPointer.Cut,
+        DragKind.Brush => RollPointer.Brush,
         DragKind.NewNote => RollPointer.Pencil,
         DragKind.Move => modifiers.HasFlag(RollModifiers.Shift) && isDragging ? RollPointer.Copy : RollPointer.Move,
         DragKind.ResizeStart or DragKind.ResizeEnd => RollPointer.ResizeLeftRight,
@@ -529,6 +561,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, MovedPitch(moving, movePitch), false, pressedRows is not null)).ToList(),
             DragKind.ResizeStart or DragKind.ResizeEnd when note is not null => [new RollGhost(draftStart, draftTicks, note.Pitch, false)],
             DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true, pressedRows is not null)).ToList(),
+            DragKind.Cut => CutGhosts(),
+            DragKind.Brush => brushCells.Select(cell => new RollGhost(cell.Tick, cell.Ticks, cell.Pitch, false, IsHit: pressedRows is not null)).ToList(),
             _ => [],
         };
     }
@@ -545,6 +579,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             DragKind.ResizeStart when note is not null => StatusText(note.Pitch, draftStart),
             DragKind.ResizeEnd when note is not null => StatusText(note.Pitch, draftStart + draftTicks),
             DragKind.Erase when erased.Count > 0 => $"Erase {erased.Count} note" + (erased.Count == 1 ? "" : "s"),
+            DragKind.Cut when CutsNow().Count > 0 => $"Cut {RollOperationSupport.Plural(CutsNow().Count, "note")}",
+            DragKind.Brush when brushCells.Count > 0 => StatusText(brushCells[^1].Pitch, brushCells[^1].Tick),
             _ => "",
         };
     }

@@ -23,6 +23,8 @@ public sealed partial class RollGestures
         DragKind.Erase => EraseResult(),
         DragKind.NewNote => AddNoteResult(draftStart, draftTicks),
         DragKind.Paint => PaintResult(),
+        DragKind.Cut => CutResult(),
+        DragKind.Brush => BrushResult(),
         DragKind.Move => MoveResult(),
         DragKind.Stamp => StampResult(),
         DragKind.ResizeStart or DragKind.ResizeEnd => ResizeResult(),
@@ -36,6 +38,10 @@ public sealed partial class RollGestures
         {
             case ClickKind.Stamp:
                 return StampResult();
+            case ClickKind.Cut:
+                return CutResult();
+            case ClickKind.Brush:
+                return BrushResult();
             case ClickKind.Menu:
                 return note is null ? new RollOpenEmptyMenu() : new RollOpenNoteMenu(note.Item);
             case ClickKind.CtrlNote when note is not null:
