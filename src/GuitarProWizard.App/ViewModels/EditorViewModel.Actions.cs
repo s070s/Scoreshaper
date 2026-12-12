@@ -89,7 +89,7 @@ public sealed partial class EditorViewModel
                 OpenAddTrack();
                 break;
             case EditorAction.PlaySelection:
-                Play(selectionOnly: true);
+                PlaySelectionOrTime();
                 break;
             case EditorAction.ToggleLoop:
                 PlayLoops = !PlayLoops;

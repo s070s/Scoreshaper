@@ -108,6 +108,10 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         FlushZoom();
         CancelGesture();
         gestures = null;
+        rulerDrag.Cancel();
+        TimeSelection = null;
+        loopRange = null;
+        playTick = null;
         screen = newScreen;
         ShareGridWithEditor();
         model = null;
@@ -128,6 +132,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             bitmap = null;
             ShowsCursorLine = false;
             StatusText = "";
+            PlayMarks = RollPlayMarks.None;
         }
     }
 
@@ -210,6 +215,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         ShowCursorLine();
+        ShowPlayMarks();
         ShowIdleStatus();
     }
 
@@ -240,6 +246,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             RememberZoom();
         }
 
+        if (ctrl || shift)
+        {
+            host.RollScrolledByHand();
+        }
+
         Repaint();
     }
 
@@ -248,6 +259,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         double middle = RollViewport.KeyColumnWidth + (View.GridWidth / 2);
         View.ZoomTimeAt(middle, zoomsIn ? MiddleZoomFactor : 1 / MiddleZoomFactor);
+        host.RollScrolledByHand();
         RememberZoom();
         Repaint();
     }
@@ -263,6 +275,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         View.ScrollBy(from.X - x, from.Y - y);
+        if (from.X != x)
+        {
+            host.RollScrolledByHand();
+        }
+
         panFrom = (x, y);
         Repaint();
     }
@@ -307,6 +324,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         View.ScrollTick = (long)Math.Round(value);
+        host.RollScrolledByHand();
         Repaint();
     }
 
@@ -366,6 +384,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         changesSinceBuild = 0;
         changedBars = null;
         needsPaint = true;
+        tempoBar = -1;
         if (model is null)
         {
             return;
@@ -380,6 +399,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         Picture = null;
         bitmap = null;
         ShowsCursorLine = false;
+        PlayMarks = RollPlayMarks.None;
         StatusText = NoTrackHint;
     }
 
@@ -471,6 +491,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         Paint(SelectedNotes());
         ShowCursorLine();
+        ShowPlayMarks();
     }
 
     private void ShowCursorLine()

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -1487,7 +1488,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public bool PlayLoops
     {
         get => editorSettings().PlayLoops;
-        set => ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: true);
+        set
+        {
+            if (value && !editorSettings().PlayLoops && ShowsRoll)
+            {
+                PianoRoll.PrepareLoop();
+            }
+
+            ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: true);
+        }
     }
 
     public bool HasMetronome
@@ -1555,7 +1564,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Play();
+        Play(atLoopStart: true);
     }
 
     [RelayCommand]
@@ -1629,8 +1638,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateSilentTracks();
     }
 
-    /// <summary>Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).</summary>
-    private void Play(bool selectionOnly = false)
+    /// <summary>
+    /// Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).
+    /// With the piano roll shown and looping on, it loops the roll's loop and starts at its start when <paramref name="atLoopStart"/> (FR-M29);
+    /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02).
+    /// </summary>
+    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null)
     {
         if (transport is null)
         {
@@ -1639,7 +1652,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         PerfLog.PlayRequested(selectionOnly ? "Editor play selection" : "Editor play");
         player.Stop();
-        var (start, problem) = transport.Begin(selectionOnly);
+        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection);
         Message = problem;
         if (start is null)
         {
@@ -1653,6 +1666,21 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn);
         playTimer.Start();
         ShowPlayState();
+    }
+
+    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection)
+    {
+        if (timeSelection is not null)
+        {
+            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: true);
+        }
+
+        if (!selectionOnly && started.Loops && ShowsRoll && PianoRoll.EffectiveLoop() is { } loop)
+        {
+            return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
+        }
+
+        return started.Begin(selectionOnly);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
@@ -1689,6 +1717,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void ShowPlayState()
     {
+        if (transport?.IsPlaying != true)
+        {
+            PianoRoll.ShowPlayLine(null, follows: false);
+        }
+
         OnPropertyChanged(nameof(PlayButtonText));
         OnPropertyChanged(nameof(ShowsFollowButton));
         RebuildOverlay();
@@ -1708,7 +1741,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        bool isChanged = transport.Tick(player.Position.TotalMilliseconds);
+        double milliseconds = player.Position.TotalMilliseconds;
+        bool isChanged = transport.Tick(milliseconds);
+        if (ShowsRoll)
+        {
+            PianoRoll.ShowPlayLine(transport.WrittenTickAt(milliseconds), follows: !transport.IsFollowPaused);
+        }
+
         if (transport.Follow())
         {
             Redraw();

@@ -110,7 +110,7 @@ public sealed partial class PianoRollViewModel
     private bool IsDrumTrack => screen is not null && modelTrack >= 0 && modelTrack < screen.Score.Tracks.Count && screen.Score.Tracks[modelTrack].IsPercussion;
 
     /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
-    public bool IsGestureActive => gestures?.IsActive == true;
+    public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive;
 
     private void ChooseTool(RollTool tool, bool isOn)
     {
@@ -139,6 +139,12 @@ public sealed partial class PianoRollViewModel
         if (model is null || screen is null)
         {
             return false;
+        }
+
+        if (!IsGestureActive && IsOnRuler(x, y))
+        {
+            lastModifiers = modifiers;
+            return RulerMouseDown(x, button);
         }
 
         var roll = ReadyGestures();
@@ -170,6 +176,19 @@ public sealed partial class PianoRollViewModel
 
         lastPoint = (x, y);
         lastModifiers = modifiers;
+        if (rulerDrag.IsActive)
+        {
+            RulerMouseMove(x, modifiers);
+            return;
+        }
+
+        if (gestures?.IsActive != true && IsOnRuler(x, y))
+        {
+            RulerMouseMove(x, modifiers);
+            HoverAt(x, y);
+            return;
+        }
+
         var roll = ReadyGestures();
         roll.Move(x, y, modifiers);
         ShowFeedback(roll.Feedback);
@@ -182,6 +201,16 @@ public sealed partial class PianoRollViewModel
     /// <summary>A mouse button went up. Only the button that started the gesture ends it (BR-GL50).</summary>
     public void MouseUp(double x, double y, RollButton button)
     {
+        if (rulerDrag.IsActive)
+        {
+            if (button == RollButton.Left)
+            {
+                RulerMouseUp(x);
+            }
+
+            return;
+        }
+
         if (gestures is not { IsActive: true } roll || gestureButton != button)
         {
             return;
@@ -198,6 +227,12 @@ public sealed partial class PianoRollViewModel
     /// <summary>Esc, Ctrl+Z, a right-click during the drag, or the window losing the mouse or the keyboard: nothing is done (BR-GE43, GE44, GL49).</summary>
     public void CancelGesture()
     {
+        if (rulerDrag.IsActive)
+        {
+            CancelRulerDrag();
+            return;
+        }
+
         if (gestures is not { IsActive: true } roll)
         {
             return;
@@ -279,12 +314,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>The rectangle of a faint note, cut to the note grid; null when it is wholly outside it.</summary>
     private RollOverlayRect? MarkOf(RollGhost ghost)
     {
-        double width = Math.Max(SmallestMarkWidth, ghost.Ticks * View.PixelsPerTick);
-        double height = Math.Max(1, View.RowHeight - (2 * NoteRowInset));
-        var area = new Rect(View.XOf(ghost.Start), View.YOf(ghost.Pitch) + NoteRowInset, width, height);
         var grid = new Rect(RollViewport.KeyColumnWidth, RollViewport.RulerHeight, View.GridWidth, View.GridHeight);
-        area.Intersect(grid);
-        return area.IsEmpty ? null : new RollOverlayRect(area, ghost.IsErase);
+        return CutTo(AreaOf(ghost.Start, ghost.Ticks, ghost.Pitch), grid) is { } area ? new RollOverlayRect(area, ghost.IsErase) : null;
     }
 
     private static Cursor CursorOf(RollPointer pointer) => pointer switch
@@ -380,6 +411,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: true, pasteTick);
         lines.Add(ZoomToFitLine());
+        lines.Add(PlayMenuLine());
         MenuRequested?.Invoke(lines);
     }
 
@@ -393,6 +425,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: false, pasteTick);
         lines.Add(ZoomToFitLine());
+        lines.Add(PlayMenuLine());
         lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();
         lines.Add(new RollMenuLine(GridStepMenuTitle, Children: steps));

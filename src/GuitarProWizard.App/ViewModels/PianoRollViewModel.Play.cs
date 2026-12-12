@@ -1,0 +1,229 @@
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// Playing in the roll (FR-M03, FR-C24, FR-A23, FR-M18, FR-M22): the play line (or the whole sounding bar) and the lit notes on the overlay, the view
+/// that follows the line page by page, the time selection and the loop flags, the start marker, and the tempo text. The sound, the cursor and the
+/// loop switch stay the Editor's own (its transport); the roll only shows them. Nothing here paints the notes again unless the view scrolls.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const double PlayLineWidth = 2;
+
+    private long? playTick;
+    private RollTimeRange? loopRange;
+    private bool isSettingLoop;
+    private int tempoBar = -1;
+
+    /// <summary>The play line, the lit notes, the time selection, the loop flags and the start marker, over the picture.</summary>
+    [ObservableProperty]
+    private RollPlayMarks playMarks = RollPlayMarks.None;
+
+    /// <summary>The tempo at the play line, or at the cursor while nothing plays (FR-M22).</summary>
+    [ObservableProperty]
+    private string tempoText = "";
+
+    /// <summary>The stretch of time chosen by dragging on the ruler (FR-D07); null when there is none. Ctrl+Space plays it and F4 loops it.</summary>
+    public RollTimeRange? TimeSelection { get; private set; }
+
+    /// <summary>
+    /// The loop the Editor plays while looping is on: the flags' range, or the whole song when looping is on and no flags were set. Null without a loop
+    /// (looping off and no flags), so the Editor's own loop (the selection, else the song) stays in charge.
+    /// </summary>
+    public RollTimeRange? EffectiveLoop()
+    {
+        if (model is null)
+        {
+            return null;
+        }
+
+        return RollLoopRules.KeptInside(loopRange, model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(model.Time) : null);
+    }
+
+    /// <summary>The Editor's loop is being switched on (F4, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
+    public void PrepareLoop()
+    {
+        if (model is null || isSettingLoop)
+        {
+            return;
+        }
+
+        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), model.Time);
+        ShowPlayMarks();
+    }
+
+    /// <summary>Playing moved to the written tick (null: nothing plays, or the count-in): the line, the lit notes and the tempo move; the view follows when asked.</summary>
+    public void ShowPlayLine(long? tick, bool follows)
+    {
+        playTick = tick;
+        if (!isShown || model is null || screen is null)
+        {
+            return;
+        }
+
+        if (tick is { } at && follows && RollFollow.FollowPlayLine(View, at))
+        {
+            Repaint();
+            return;
+        }
+
+        ShowPlayMarks();
+    }
+
+    /// <summary>Works the overlay out again from the play position, the cursor, the time selection and the loop.</summary>
+    private void ShowPlayMarks()
+    {
+        if (model is null || screen is null || View.Width < 1 || View.Height < 1 || model.Time.BarCount == 0)
+        {
+            PlayMarks = RollPlayMarks.None;
+            return;
+        }
+
+        var grid = new Rect(RollViewport.KeyColumnWidth, RollViewport.RulerHeight, View.GridWidth, View.GridHeight);
+        var column = new Rect(RollViewport.KeyColumnWidth, 0, View.GridWidth, View.LaneTop);
+        Rect? line = null;
+        Rect? band = null;
+        IReadOnlyList<Rect> lit = [];
+        if (playTick is { } tick)
+        {
+            (line, band, lit) = PlayLineMarks(tick, grid);
+        }
+
+        double? startX = playTick is null ? StartMarkerX() : null;
+        PlayMarks = new RollPlayMarks(line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX);
+        ShowTempo();
+    }
+
+    private (Rect? Line, Rect? Band, IReadOnlyList<Rect> Lit) PlayLineMarks(long tick, Rect grid)
+    {
+        double x = View.XOf(tick);
+        Rect? line = CutTo(new Rect(x - (PlayLineWidth / 2), grid.Top, PlayLineWidth, grid.Height), grid);
+        Rect? band = null;
+        if (host.PlayLineIsBar && RollPlayLine.BarBand(model!.Time, tick) is { } bar)
+        {
+            band = CutTo(new Rect(View.XOf(bar.Start), grid.Top, (bar.End - bar.Start) * View.PixelsPerTick, grid.Height), grid);
+        }
+
+        var lit = RollPlayLine.LitNotes(model!, tick)
+            .Select(note => CutTo(AreaOf(note.Start, note.SoundTicks, note.Pitch), grid))
+            .OfType<Rect>()
+            .ToList();
+        return (line, band, lit);
+    }
+
+    /// <summary>The time selection, or the one being dragged, from the top of the ruler down.</summary>
+    private Rect TimeBandArea(double height)
+    {
+        var range = rulerDrag.IsActive && !rulerDrag.IsLoopDrag ? rulerDrag.Preview : TimeSelection;
+        if (range is null)
+        {
+            return Rect.Empty;
+        }
+
+        return new Rect(View.XOf(range.Start), 0, (range.End - range.Start) * View.PixelsPerTick, height);
+    }
+
+    private RollLoopFlags? LoopFlagsNow()
+    {
+        var range = rulerDrag.IsActive && rulerDrag.IsLoopDrag && rulerDrag.Preview is { } preview ? preview : EffectiveLoop();
+        return range is null ? null : new RollLoopFlags(View.XOf(range.Start), View.XOf(range.End), host.IsLooping);
+    }
+
+    /// <summary>The x of the place where playing would start (the Editor's cursor); null when it is outside the grid.</summary>
+    private double? StartMarkerX()
+    {
+        double x = View.XOf(CursorTick());
+        return x >= RollViewport.KeyColumnWidth && x <= View.Width ? x : null;
+    }
+
+    private void ShowTempo()
+    {
+        int bar = model!.Time.BarAt(playTick ?? CursorTick());
+        if (bar == tempoBar)
+        {
+            return;
+        }
+
+        tempoBar = bar;
+        TempoText = RollPlayLine.TempoText(screen!.Score, bar);
+    }
+
+    /// <summary>The rectangle of something that lasts <paramref name="ticks"/> from <paramref name="start"/> on the row of the pitch.</summary>
+    private Rect AreaOf(long start, int ticks, int pitch)
+    {
+        double width = Math.Max(SmallestMarkWidth, ticks * View.PixelsPerTick);
+        double height = Math.Max(1, View.RowHeight - (2 * NoteRowInset));
+        return new Rect(View.XOf(start), View.YOf(pitch) + NoteRowInset, width, height);
+    }
+
+    /// <summary>The part of the area inside the limit; null when nothing of it is inside.</summary>
+    private static Rect? CutTo(Rect area, Rect limit)
+    {
+        area.Intersect(limit);
+        return area.IsEmpty ? null : area;
+    }
+
+    private void SetTimeSelection(RollTimeRange? range)
+    {
+        TimeSelection = range;
+        ShowPlayMarks();
+    }
+
+    /// <summary>The loop is these ticks from now on, and looping is on (the ruler menu).</summary>
+    private void SetLoop(RollTimeRange? range)
+    {
+        if (range is null)
+        {
+            return;
+        }
+
+        loopRange = range;
+        bool wasOn = host.IsLooping;
+        isSettingLoop = true;
+        host.SetLooping(true);
+        isSettingLoop = false;
+        if (wasOn)
+        {
+            host.LoopChanged();
+        }
+
+        ShowPlayMarks();
+    }
+
+    private void ClearLoop()
+    {
+        loopRange = null;
+        host.SetLooping(false);
+        ShowPlayMarks();
+    }
+
+    /// <summary>The roll's "Play" submenu: the Editor's own play actions with their keys (FR-A23, FR-M05, FR-M10, FR-M11, FR-M13).</summary>
+    private RollMenuLine PlayMenuLine()
+    {
+        var lines = new List<RollMenuLine>();
+        if (TimeSelection is not null)
+        {
+            lines.Add(EditorActionLine("Play the time selection", EditorAction.PlaySelection));
+        }
+
+        lines.Add(EditorActionLine("Follow playback", EditorAction.Follow));
+        lines.Add(EditorActionLine("Loop", EditorAction.ToggleLoop, isOption: true));
+        lines.Add(EditorActionLine("Metronome", EditorAction.ToggleMetronome, isOption: true));
+        lines.Add(EditorActionLine("Count-in", EditorAction.ToggleCountIn, isOption: true));
+        lines.Add(EditorActionLine("Slower", EditorAction.SlowerPlay));
+        lines.Add(EditorActionLine("Faster", EditorAction.FasterPlay));
+        return new RollMenuLine("Play", Children: lines);
+    }
+
+    private RollMenuLine EditorActionLine(string label, EditorAction action, bool isOption = false) =>
+        new(label, EditorKeys.ShortcutOf(action), IsChecked: isOption && host.IsPlayOptionOn(action), Run: () => host.RunEditorAction(action));
+
+    /// <summary>The tempo button: the Editor's own Tempo of the bar (Ctrl+T), since a tempo is the song's tempo mark (FR-M22).</summary>
+    [RelayCommand]
+    private void ChangeTempo() => host.RunEditorAction(EditorAction.Tempo);
+}

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
@@ -135,6 +136,47 @@ public sealed class EditorTransport : IDisposable
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
         return (start, "");
     }
+
+    /// <summary>
+    /// Plays a stretch of written time from the piano roll's ruler (FR-M02, FR-M05, FR-M29): from its start (<paramref name="fromRangeStart"/>) or from the cursor's beat,
+    /// once up to its end, or round and round between its two ends when <paramref name="loops"/>. Start is null, with a plain sentence, when it cannot be played.
+    /// </summary>
+    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart)
+    {
+        if (!playback.TryPrepare(out _, out string problem))
+        {
+            return (null, problem);
+        }
+
+        var ticks = range.Normalized();
+        if (playback.RangeOfTicks(ticks.Start, ticks.End) is not { } span)
+        {
+            return (null, "This stretch of time cannot be played.");
+        }
+
+        var cursor = screen.Cursor;
+        double from = span.From;
+        if (!fromRangeStart)
+        {
+            var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+            if (starts.Count == 0)
+            {
+                return (null, "This place cannot be played.");
+            }
+
+            from = starts[0];
+        }
+
+        origin = IsPlaying ? origin : cursor.Position;
+        IsPlaying = true;
+        IsFollowPaused = false;
+        var loop = loops ? span : ((double, double)?)null;
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null);
+        return (start, "");
+    }
+
+    /// <summary>The written tick (alphaTab ticks) that sounds at the time, in milliseconds into the song; null when none does (FR-M03).</summary>
+    public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
 
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
     public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks() : sound!;

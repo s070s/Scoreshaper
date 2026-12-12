@@ -28,6 +28,26 @@ public static class RollFollow
         }
     }
 
+    /// <summary>
+    /// Follow playback by pages (FR-A23, BR-GA33): nothing moves while the play line is in the view; when it passes the right edge, or is before the
+    /// left edge (a loop went round), the view jumps so the line is a beat (at most a quarter of the grid) from the left edge. True when the view moved.
+    /// </summary>
+    public static bool FollowPlayLine(RollViewport view, long tick)
+    {
+        var (visibleFrom, visibleTo) = view.VisibleTicks;
+        long visibleWidth = visibleTo - visibleFrom;
+        long lead = Math.Min(MarginTicks, visibleWidth / 4);
+        bool isInView = tick >= visibleFrom && tick < visibleTo - lead;
+        if (isInView)
+        {
+            return false;
+        }
+
+        long before = view.ScrollTick;
+        view.ScrollTick = tick - lead;
+        return view.ScrollTick != before;
+    }
+
     /// <summary>Scrolls up or down so the pitch rows [lowPitch, highPitch] show with a row of room; a range taller than the grid keeps its top in view.</summary>
     public static void RevealPitches(RollViewport view, int lowPitch, int highPitch)
     {

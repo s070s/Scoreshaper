@@ -101,6 +101,64 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void RunTool(EditorAction action) => RunMenuLine(action);
 
+    public bool PlayLineIsBar => IsBarPlayLine;
+
+    public bool IsLooping => PlayLoops;
+
+    public void SetLooping(bool isOn)
+    {
+        if (PlayLoops != isOn)
+        {
+            PlayLoops = isOn;
+        }
+    }
+
+    public void LoopChanged()
+    {
+        if (PlayLoops)
+        {
+            RestartIfPlaying();
+        }
+    }
+
+    public void MovePlayPosition(BeatPosition position)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        // The position comes from the roll's own model of this score, so the bar and beat exist.
+        var bar = screen.Score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar];
+        screen.Cursor.MoveTo(bar.Voices[position.Voice].Beats[position.Beat], screen.Cursor.Kind, null, null);
+        ShowCursorMove();
+        RestartIfPlaying();
+    }
+
+    public void RollScrolledByHand() => PauseFollowing();
+
+    public void RunEditorAction(EditorAction action) => RunAction(action);
+
+    public bool IsPlayOptionOn(EditorAction action) => action switch
+    {
+        EditorAction.ToggleLoop => PlayLoops,
+        EditorAction.ToggleMetronome => HasMetronome,
+        EditorAction.ToggleCountIn => HasCountIn,
+        _ => false,
+    };
+
+    /// <summary>Ctrl+Space: with a time selection in the roll's ruler it plays that time (FR-M02), else the selected music as before.</summary>
+    private void PlaySelectionOrTime()
+    {
+        if (ShowsRoll && PianoRoll.TimeSelection is { } range)
+        {
+            Play(timeSelection: range);
+            return;
+        }
+
+        Play(selectionOnly: true);
+    }
+
     public void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode)
     {
         if (screen is null)

@@ -172,15 +172,18 @@ public sealed partial class PianoRollViewModel
         bool isInsideBar = View.ScrollTick > time.BarStart(bar);
         int target = direction < 0 && isInsideBar ? bar : Math.Clamp(bar + direction, 0, time.BarCount - 1);
         View.ScrollTick = time.BarStart(target);
+        host.RollScrolledByHand();
         Repaint();
         return true;
     }
 
+    /// <summary>Esc: the time selection goes, and the selected notes with it. False when there was nothing to clear.</summary>
     private bool ClearSelectionByKey()
     {
+        bool hadTimeSelection = ClearTimeSelection();
         if (SelectedNotes().Count == 0)
         {
-            return false;
+            return hadTimeSelection;
         }
 
         host.ClearSelectionFromRoll();

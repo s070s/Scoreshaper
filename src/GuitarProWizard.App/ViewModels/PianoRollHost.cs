@@ -37,6 +37,29 @@ public interface IPianoRollHost
 
     /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
     bool PressKey(string keyName, bool ctrl, bool shift);
+
+    /// <summary>True when the Editor's play line is drawn as the whole sounding bar, not a thin line (the Editor's setting, FR-M18).</summary>
+    bool PlayLineIsBar { get; }
+
+    /// <summary>The Editor's loop switch (F4) as the roll shows it; <see cref="SetLooping"/> changes it.</summary>
+    bool IsLooping { get; }
+
+    void SetLooping(bool isOn);
+
+    /// <summary>The loop's ends changed: when the Editor plays a loop it starts again with the new ends.</summary>
+    void LoopChanged();
+
+    /// <summary>A click on the ruler: the Editor's cursor (where playing starts) goes to the beat, and playing that goes on starts again there (FR-M04).</summary>
+    void MovePlayPosition(BeatPosition position);
+
+    /// <summary>The user scrolled the roll sideways by hand: the view stops following the play line until playing starts again (FR-M18).</summary>
+    void RollScrolledByHand();
+
+    /// <summary>Runs one of the Editor's own play actions (follow, play the selection, metronome, count-in, speed, tempo) as its key does.</summary>
+    void RunEditorAction(EditorAction action);
+
+    /// <summary>Whether a play option (loop, metronome, count-in) is on, for the check mark of its menu line.</summary>
+    bool IsPlayOptionOn(EditorAction action);
 }
 
 /// <summary>
@@ -51,3 +74,16 @@ public sealed record RollMenuLine(string Label, string Shortcut = "", bool IsChe
 
 /// <summary>A faint note (or an erase mark) of a drag, or the selection box: a rectangle in the roll's DIPs.</summary>
 public sealed record RollOverlayRect(System.Windows.Rect Area, bool IsErase);
+
+/// <summary>The two flags of the ruler's loop, as x positions in the roll's DIPs; <paramref name="IsOn"/> is false while looping is switched off (drawn faint).</summary>
+public sealed record RollLoopFlags(double StartX, double EndX, bool IsOn);
+
+/// <summary>
+/// What the roll shows over its picture for playing and for time: the play line or the whole sounding bar, the notes lit under the line, the time selection,
+/// the loop flags and the start marker (where playing starts while nothing plays). All are rectangles or x positions in the roll's DIPs, already cut to the grid.
+/// </summary>
+public sealed record RollPlayMarks(
+    System.Windows.Rect? Line, System.Windows.Rect? Band, IReadOnlyList<System.Windows.Rect> LitNotes, System.Windows.Rect? TimeBand, RollLoopFlags? Loop, double? StartMarkerX)
+{
+    public static RollPlayMarks None { get; } = new(null, null, [], null, null, null);
+}

@@ -60,6 +60,8 @@
                     ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid" AutomationProperties.Name="Snap to the grid" />
       <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
                 ToolTip="The grid step: where notes snap to, and the lines the roll draws" AutomationProperties.Name="Grid step" />
+      <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
+              ToolTip="The tempo at the play line (or at the cursor). Click to change the tempo of the bar: the song's tempo marks do the rest" AutomationProperties.Name="Tempo" />
     </StackPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
           MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture">
@@ -68,7 +70,7 @@
       <Rectangle Width="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" IsHitTestVisible="False" Margin="{Binding CursorLineMargin}"
                  Fill="{DynamicResource ScoreCursorBoxBrush}" Visibility="{Binding ShowsCursorLine, Converter={StaticResource ShowWhenTrue}}" />
       <!-- The marks of a drag (faint notes, erase marks, the selection box): drawing them never paints the notes again. -->
-      <local:PianoRollOverlay Ghosts="{Binding GhostRects}" Box="{Binding SelectionBox}" IsHitTestVisible="False" />
+      <local:PianoRollOverlay Ghosts="{Binding GhostRects}" Box="{Binding SelectionBox}" PlayMarks="{Binding PlayMarks}" IsHitTestVisible="False" />
     </Grid>
     <ScrollBar Grid.Row="1" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding VerticalMaximum}" Value="{Binding VerticalValue, Mode=TwoWay}"
                ViewportSize="{Binding VerticalPage}" SmallChange="1" LargeChange="{Binding VerticalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll up and down" />
