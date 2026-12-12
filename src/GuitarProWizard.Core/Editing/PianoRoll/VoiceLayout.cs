@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>
 /// The piano roll's view of one voice of one staff: its notes by time and pitch (<see cref="Notes"/>), read from the written beats and written back
 /// as beats. The caller changes <see cref="Notes"/> (add, remove, move, resize) and calls <see cref="Write"/>, which lays the notes out again:
-/// notes that start together (within two ticks) are one beat; a note ends where the next beat starts, so there is never a second voice; each beat
+/// notes that start together (within two ticks, or on the same 64th) are one beat, and a note that did not change counts at its written start,
+/// so a strummed chord keeps its timing offsets; a note ends where the next beat starts, so there is never a second voice; each beat
 /// starts on the nearest 64th, keeping the exact start as a timing offset; its length runs to the next beat or its longest note, is cut at bar
 /// lines into tied notes and into plain or dotted values (<see cref="LayoutPieces"/>), and the gaps become rests grouped by the bar's meter
 /// (<see cref="RestGrouping"/>). Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
@@ -17,6 +18,7 @@ public sealed class VoiceLayout
     private readonly int staffIndex;
     private readonly int voiceIndex;
     private readonly List<PlacedNote> notesAsRead = [];
+    private readonly Dictionary<SelectedItem, PlacedNote> notesByItem = [];
     private string refusalSentence = "";
 
     private VoiceLayout(int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
@@ -60,6 +62,9 @@ public sealed class VoiceLayout
         return layout;
     }
 
+    /// <summary>The note as read that the selection item addresses (a chain by its first note), or null when the range has no such note.</summary>
+    public PlacedNote? NoteOf(SelectedItem item) => notesByItem.GetValueOrDefault(item);
+
     /// <summary>
     /// Writes the notes back as beats in the bars of the range whose notes changed, finishes and checks those bars, and says where each note went.
     /// A failure puts the beats back as they were and says why in plain words.
@@ -74,7 +79,7 @@ public sealed class VoiceLayout
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
         var planner = new LayoutPlanner(staff, bars);
-        string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault());
+        string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), notesAsRead);
         if (problem.Length > 0)
         {
             return Failure(problem);
@@ -150,9 +155,19 @@ public sealed class VoiceLayout
             long beatStart = (long)Math.Round(bar.MasterBar.Start);
             foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
             {
-                Notes.AddRange(beat.Notes.Where(StartsChain).Select(note => ReadNote(note, beatStart)));
+                ReadBeatNotes(beat, beatStart);
                 beatStart += (long)Math.Round(beat.DisplayDuration);
             }
+        }
+    }
+
+    private void ReadBeatNotes(Beat beat, long beatStart)
+    {
+        foreach (var note in beat.Notes.Where(StartsChain))
+        {
+            var placed = ReadNote(note, beatStart);
+            Notes.Add(placed);
+            notesByItem[new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note))] = placed;
         }
     }
 

@@ -167,7 +167,7 @@ internal sealed class NotePerformanceRounding
         });
     }
 
-    private static DynamicValue NearestDynamics(double velocity)
+    internal static DynamicValue NearestDynamics(double velocity)
     {
         int index = (int)Math.Round((velocity - PppVelocity) / VelocityStep);
         return (DynamicValue)Math.Clamp(index, 0, DynamicsCount - 1);
