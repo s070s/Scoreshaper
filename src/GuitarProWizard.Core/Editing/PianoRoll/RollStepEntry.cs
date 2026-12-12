@@ -1,0 +1,63 @@
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// Step entry from the computer keyboard (FR-N03): each finished chord of played keys becomes notes of the grid step at the cursor, and the next chord goes one
+/// step on. The rules are here, without any window; the roll's view model plays the keys and applies the edit. One chord is one <see cref="RollChangeCommand"/>,
+/// so one undo step (BR-GE42).
+/// </summary>
+public sealed class RollStepEntry
+{
+    private const int DefaultStepTicks = 240;
+    private const string NotPitched = "The computer keyboard enters pitched notes. Choose a track that is not drums.";
+    private const string AllThere = "These notes are already there.";
+
+    private long? nextTick;
+    private long cursorTickWhenSet;
+
+    /// <summary>
+    /// Where the next chord goes: one step after the last chord, as long as the Editor's cursor has not moved since. When the cursor moved (a click, an arrow
+    /// key, another song) the notes go at the cursor again.
+    /// </summary>
+    public long TickFor(long cursorTick) => nextTick is { } next && cursorTickWhenSet == cursorTick ? next : cursorTick;
+
+    /// <summary>A chord was entered: the next one goes at <paramref name="nextChordTick"/> while the cursor stays at <paramref name="cursorTickNow"/> (the roll may move it to the new place first).</summary>
+    public void Entered(long cursorTickNow, long nextChordTick)
+    {
+        cursorTickWhenSet = cursorTickNow;
+        nextTick = nextChordTick;
+    }
+
+    /// <summary>Forgets the step place (the keyboard mode was switched off, or another track or song is shown): the next chord goes at the cursor.</summary>
+    public void Reset() => nextTick = null;
+
+    /// <summary>The length of a step: the grid step of the roll (FR-N03 default "The grid step"), a sixteenth note when the roll has none.</summary>
+    public static int StepTicks(RollKeyContext context) => context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
+
+    /// <summary>
+    /// The edit that enters the chord <paramref name="pitches"/> at <paramref name="tick"/>, each note one step long at <paramref name="velocity"/> (FR-N29), as one
+    /// undo step. A note that ends after the last bar adds the bars it needs, as drawing does (FR-A21). A pitch that already sounds there is left out; refused when
+    /// none is left, on a drum track, or with no pitch.
+    /// </summary>
+    public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<int> pitches, int velocity)
+    {
+        if (context.IsDrumStaff)
+        {
+            return RollKeyEdit.Refused(NotPitched);
+        }
+
+        var inSong = RollKeyEdits.EditedNotes(model);
+        var newPitches = pitches.Distinct().Where(pitch => pitch is >= 0 and <= RollViewport.MaxPitch && !inSong.Any(note => note.Start == tick && note.Pitch == pitch)).ToList();
+        if (newPitches.Count == 0)
+        {
+            return RollKeyEdit.Refused(AllThere);
+        }
+
+        int ticks = StepTicks(context);
+        var added = newPitches.Select(pitch => new RollNoteChange(tick, ticks, ticks, pitch, Velocity: velocity)).ToList();
+        var command = new RollChangeCommand(
+            context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], added, ChordDescription(newPitches.Count), context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
+        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, newPitches.Min(), newPitches.Max()));
+    }
+
+    private static string ChordDescription(int noteCount) => noteCount == 1 ? "Enter note from the keyboard" : "Enter chord from the keyboard";
+}

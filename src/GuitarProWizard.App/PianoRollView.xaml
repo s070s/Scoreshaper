@@ -192,7 +192,8 @@
               ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop" AutomationProperties.Name="Tap tempo" />
     </WrapPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
-          MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture">
+          MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture"
+          AllowDrop="True" DragOver="OnSurfaceDragOver" Drop="OnSurfaceDrop">
       <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
       <!-- The Editor's cursor, as a thin line at its beat: moving it never paints the notes again. -->
       <Rectangle Width="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" IsHitTestVisible="False" Margin="{Binding CursorLineMargin}"

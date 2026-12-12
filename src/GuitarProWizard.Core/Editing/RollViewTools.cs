@@ -39,6 +39,18 @@ public interface IRollViewHost
     /// <summary>One tap of the tap tempo (FR-M23): after two or more taps the tempo of the cursor's bar is set from their rhythm.</summary>
     EditResult TapTempo() => EditResult.Refused("The piano roll cannot take taps here.");
 
+    /// <summary>Switches the computer keyboard as a piano on or off (FR-N01); the result says which.</summary>
+    EditResult ToggleComputerKeyboard() => EditResult.Refused("The piano roll cannot play the computer keyboard here.");
+
+    /// <summary>Switches the entering of played keys as notes at the cursor on or off (FR-N03).</summary>
+    EditResult ToggleKeyboardEntry() => EditResult.Refused("The piano roll cannot enter notes from the keyboard here.");
+
+    /// <summary>Sets the velocity of the notes of the computer keyboard (FR-N29).</summary>
+    EditResult SetKeyboardVelocity(int velocity) => EditResult.Refused("The piano roll cannot set the keyboard's velocity here.");
+
+    /// <summary>Asks for a MIDI file and merges its notes into the active track (FR-N22).</summary>
+    EditResult MergeMidiFile() => EditResult.Refused("The piano roll cannot merge a MIDI file here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -54,6 +66,7 @@ public static class RollViewTools
 
     public const string BarKey = "bar";
     public const string VolumeKey = "volume";
+    public const string KeyboardVelocityKey = "keyboard-velocity";
 
     private const string NoRoll = "The piano roll is not open for this song.";
     private const int MostBarNumber = 99999;
@@ -64,6 +77,10 @@ public static class RollViewTools
     /// <summary>The setting of Metronome volume: percent of the usual click; 0 is silent.</summary>
     public static IReadOnlyList<ToolField> VolumeFields { get; } =
         [ToolField.Number(VolumeKey, "Volume (percent)", ClickTrack.LoudestVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent)];
+
+    /// <summary>The setting of Computer keyboard velocity: how hard the keyboard's notes are played, 1 to 127.</summary>
+    public static IReadOnlyList<ToolField> KeyboardVelocityFields { get; } =
+        [ToolField.Number(KeyboardVelocityKey, "Velocity", RollComputerKeyboard.DefaultVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity)];
 
     public static EditResult LoopTimeSelection(EditorScreen screen, ToolValues values) => Run(screen, host => host.LoopTimeSelection());
 
@@ -89,6 +106,14 @@ public static class RollViewTools
     public static EditResult SetMetronomeVolume(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetMetronomeVolume(values.Int(VolumeKey)));
 
     public static EditResult TapTempo(EditorScreen screen, ToolValues values) => Run(screen, host => host.TapTempo());
+
+    public static EditResult ToggleComputerKeyboard(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleComputerKeyboard());
+
+    public static EditResult ToggleKeyboardEntry(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleKeyboardEntry());
+
+    public static EditResult SetKeyboardVelocity(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetKeyboardVelocity(values.Int(KeyboardVelocityKey)));
+
+    public static EditResult MergeMidiFile(EditorScreen screen, ToolValues values) => Run(screen, host => host.MergeMidiFile());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

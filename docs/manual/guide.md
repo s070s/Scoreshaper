@@ -1089,6 +1089,8 @@ program uses.
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
+| `-` | Computer keyboard as a piano: play an octave lower (Minus) |
+| `+` | Computer keyboard as a piano: play an octave higher (Equals) |
 | `J` | Join the selected notes of one pitch into one longer note |
 | `No key` | Cut the selected notes into pieces of the grid step |
 | `No key` | Stretch each selected note to the start of the next one |
@@ -1129,6 +1131,10 @@ program uses.
 | `No key` | Start playing at a bar you type |
 | `No key` | How loud the metronome and the count-in click |
 | `No key` | Tap to the beat to set the tempo of the cursor's bar |
+| `No key` | Play the letter keys as two octaves of a piano; Minus and Equals move the octave |
+| `No key` | Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord |
+| `No key` | How hard the notes of the computer keyboard are played |
+| `No key` | Choose a MIDI file and add its notes to the active track |
 
 <!-- keys:end -->
 
@@ -1251,6 +1257,25 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 With **Hear notes as I enter them** on (the **More** list of **Play**), a note is heard when you click a key of the keyboard,
 draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one.
+
+### Play notes with the computer keyboard
+
+**Computer keyboard as piano** (right-click menu, **Computer keyboard**, or **Tools**, **View**) turns the letter keys into two octaves of a piano
+while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
+**Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
+or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
+Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as I enter them** must be on.
+**Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
+
+**Enter notes from the computer keyboard** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
+together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
+
+### MIDI files in the roll
+
+Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).
+**Merge MIDI into the track** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
+time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
+A drum track takes the drum notes of the file, any other track the other notes. Either way it is one undo step.
 
 ### Drums
 

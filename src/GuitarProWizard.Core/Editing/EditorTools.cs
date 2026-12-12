@@ -815,5 +815,31 @@ public static class EditorTools
             RollViewTools.TapTempo)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Playing notes (FR-N01, N03, N29, N22): the computer keyboard as a piano, entering its notes at the cursor, its velocity, and merging a MIDI file; the keyboard tools change no music, the entry and the merge make one undo step each.
+        .Register(new EditorTool("computer-keyboard-piano", "Computer keyboard as piano", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardPiano, "Play the letter keys as two octaves of a piano; Minus and Equals move the octave"),
+            RollViewTools.ToggleComputerKeyboard)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("computer-keyboard-entry", "Enter notes from the computer keyboard", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardStepEntry, "Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord"),
+            RollViewTools.ToggleKeyboardEntry)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("computer-keyboard-velocity", "Computer keyboard velocity", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardVelocity, "How hard the notes of the computer keyboard are played"),
+            RollViewTools.SetKeyboardVelocity)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.KeyboardVelocityFields,
+        })
+        .Register(new EditorTool("merge-midi", "Merge MIDI into the track", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.MergeMidi, "Choose a MIDI file and add its notes to the active track"),
+            RollViewTools.MergeMidiFile)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

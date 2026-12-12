@@ -39,6 +39,8 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => CancelByKey(),
             EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks), hearsOwnVelocity: false),
+            EditorAction.RollOctaveDown => ShiftKeyboardOctave(-1),
+            EditorAction.RollOctaveUp => ShiftKeyboardOctave(1),
             EditorAction.RollQuantize or EditorAction.RollQuantizeSettings or EditorAction.RollStrum or EditorAction.RollStrumSettings => RunRollToolKey(row.Action),
             _ => RunToolKey(row.Action),
         };

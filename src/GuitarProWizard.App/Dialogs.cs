@@ -49,6 +49,13 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    /// <summary>Returns the chosen MIDI file, or null when the musician cancels.</summary>
+    public static string? PickMidiFile(string title)
+    {
+        var dialog = new OpenFileDialog { Title = title, Filter = "MIDI files (*.mid;*.midi;*.rmi)|*.mid;*.midi;*.rmi|All files (*.*)|*.*" };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     /// <summary>Returns the chosen sound file (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
     public static string? PickSoundFile(string currentFolder)
     {
