@@ -138,7 +138,7 @@ public static class RollNoteTools
         return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get the length {length}.";
     }
 
-    private static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, RollStaff, RollVoice);
+    internal static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, RollStaff, RollVoice);
 
     private static int LengthTicks(EditorScreen screen, ToolValues values)
     {
@@ -153,7 +153,7 @@ public static class RollNoteTools
     }
 
     /// <summary>The selection with each whole beat of the roll's staff replaced by its notes; notes of other tracks stay and are ignored by the builders.</summary>
-    private static List<SelectedItem> SelectedItems(EditorScreen screen, RollModel model)
+    internal static List<SelectedItem> SelectedItems(EditorScreen screen, RollModel model)
     {
         var items = new List<SelectedItem>();
         foreach (var item in screen.Selection.Items)
@@ -174,7 +174,7 @@ public static class RollNoteTools
     }
 
     /// <summary>Builds the change for the selected notes and applies it as one undo step; the new or changed notes become the selection.</summary>
-    private static EditResult Run(EditorScreen screen, Func<RollModel, IReadOnlyCollection<SelectedItem>, RollOperationResult> build)
+    internal static EditResult Run(EditorScreen screen, Func<RollModel, IReadOnlyCollection<SelectedItem>, RollOperationResult> build)
     {
         var model = ModelOf(screen);
         var made = build(model, SelectedItems(screen, model));
@@ -195,6 +195,8 @@ public static class RollNoteTools
             screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
         }
 
-        return made.Skipped.Length > 0 ? result with { Message = made.Skipped } : result;
+        // The sentence of a success: what was left (D-skip), then the techniques the change dropped (FR-Q33, BR-GB46).
+        string message = string.Join(" ", new[] { made.Skipped, command.Notice }.Where(sentence => sentence.Length > 0));
+        return message.Length > 0 ? result with { Message = message } : result;
     }
 }

@@ -205,7 +205,7 @@ public sealed partial class PianoRollViewModel
         }
 
         int? velocity = hearsOwnVelocity ? SelectedNoteVelocity() : null;
-        host.ApplyRollEdit(command);
+        ApplyToEditor(command);
         if (command.Placed.Count == 0)
         {
             return true;

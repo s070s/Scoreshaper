@@ -406,7 +406,7 @@ public sealed partial class PianoRollViewModel
         switch (action)
         {
             case RollEdit edit:
-                host.ApplyRollEdit(edit.Command);
+                ApplyToEditor(edit.Command);
                 break;
             case RollSelect select:
                 SelectFromClick(select);
@@ -439,6 +439,11 @@ public sealed partial class PianoRollViewModel
     private void ShowNoteMenu(long? pasteTick)
     {
         var lines = MenuLines(onNote: true, pasteTick);
+        if (GuitarMenuLine() is { } guitar)
+        {
+            lines.Add(guitar);
+        }
+
         lines.Add(ZoomToFitLine());
         AddViewLines(lines);
         lines.Add(PlayMenuLine());

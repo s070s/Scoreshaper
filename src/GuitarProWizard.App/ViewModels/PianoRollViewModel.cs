@@ -118,6 +118,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         loopRange = null;
         playTick = null;
         screen = newScreen;
+        editNotice = "";
+        if (newScreen is not null)
+        {
+            newScreen.RollView = this;
+        }
+
         ShareGridWithEditor();
         model = null;
         modelTrack = -1;
@@ -494,7 +500,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         ApplyLaneHeight();
         var track = screen!.Score.Tracks[modelTrack];
         var input = new RollPaintInput(
-            model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView());
+            model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(modelTrack));
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
@@ -562,7 +568,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         string hint = model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
         string chord = ChordStatusText();
-        StatusText = chord.Length == 0 ? hint : $"{chord}   {hint}";
+        string shown = chord.Length == 0 ? hint : $"{chord}   {hint}";
+        StatusText = editNotice.Length == 0 ? shown : $"{editNotice}   {shown}";
     }
 
     /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>

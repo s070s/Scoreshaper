@@ -1092,6 +1092,21 @@ program uses.
 | `No key` | Turn each selected note into a chord with it as the root |
 | `No key` | Delete notes that sit exactly on top of another of the same pitch |
 | `No key` | Pick the hidden note under the selected one |
+| `No key` | Move the selected notes to the next string up, same pitch |
+| `No key` | Move the selected notes to the next string down, same pitch |
+| `No key` | Move the selected notes to one string, same pitch |
+| `No key` | Type an exact fret for the selected notes |
+| `No key` | Turn a hammer-on or pull-off on or off for the selected notes |
+| `No key` | Turn palm mute on or off for the selected notes |
+| `No key` | Turn let ring on or off for the selected notes |
+| `No key` | Turn the selected notes into dead (muted) notes, or back |
+| `No key` | Add or remove a slide on the selected notes |
+| `No key` | Tie the selected note to the next note of the same pitch |
+| `No key` | Break a tie into separate notes |
+| `No key` | Loop the stretch of time chosen on the roll's ruler |
+| `No key` | Take the loop away |
+| `No key` | Stop every hanging note at once |
+| `No key` | Hide the drum rows that have no hits, or show them again |
 
 <!-- keys:end -->
 

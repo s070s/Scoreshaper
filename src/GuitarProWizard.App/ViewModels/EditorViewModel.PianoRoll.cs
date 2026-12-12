@@ -19,7 +19,6 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
         EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
     ];
-
     /// <summary>The piano roll: its model and picture follow the open song and its active track.</summary>
     public PianoRollViewModel PianoRoll { get; }
 
@@ -76,7 +75,9 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
-        Message = result.Success ? "" : result.Message;
+
+        // A change that dropped techniques says so (FR-Q33, BR-GB46); the roll shows the same sentence on its own status line.
+        Message = result.Success ? command.Notice : result.Message;
         if (!result.Success)
         {
             return;

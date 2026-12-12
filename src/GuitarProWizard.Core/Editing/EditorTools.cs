@@ -588,5 +588,107 @@ public static class EditorTools
             RollNoteTools.SelectUnderneath)
         {
             Needs = ToolNeeds.Song,
+        })
+        // The piano roll's guitar and bass operations (RollGuitarTools): each works on the selected notes of the active track as the roll edits it and is one undo step; on a track without strings they refuse.
+        // Change string up / down: each selected note moves to the next string above or below that can play its pitch; the pitch and time stay.
+        .Register(new EditorTool("change-string-up", "Change string up", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.ChangeStringUp, "Move the selected notes to the next string up, same pitch"),
+            RollGuitarTools.ChangeStringUp)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("change-string-down", "Change string down", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.ChangeStringDown, "Move the selected notes to the next string down, same pitch"),
+            RollGuitarTools.ChangeStringDown)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Move to string: the selected notes go to the string typed (Guitar Pro's number, 1 = highest), keeping their pitch.
+        .Register(new EditorTool("move-to-string", "Move to string", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.MoveToString, "Move the selected notes to one string, same pitch"),
+            RollGuitarTools.MoveToString)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollGuitarTools.StringFields,
+        })
+        // Set fret: the selected notes get the typed fret on their own string, so their pitch changes with it.
+        .Register(new EditorTool("set-fret", "Set fret", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.SetFret, "Type an exact fret for the selected notes"),
+            RollGuitarTools.SetFret)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollGuitarTools.FretFields,
+        })
+        // Hammer-on/pull-off, Palm mute, Let ring, Dead note: each is a toggle (off when every selected note has it, else on); a hammer-on needs a note after it on the string.
+        .Register(new EditorTool("hammer-pull-off", "Hammer-on/pull-off", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.HammerPullOff, "Turn a hammer-on or pull-off on or off for the selected notes"),
+            RollGuitarTools.HammerPullOff)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("palm-mute", "Palm mute", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.PalmMute, "Turn palm mute on or off for the selected notes"),
+            RollGuitarTools.PalmMute)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("let-ring", "Let ring", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.LetRing, "Turn let ring on or off for the selected notes"),
+            RollGuitarTools.LetRing)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("dead-note", "Dead note", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.DeadNote, "Turn the selected notes into dead (muted) notes, or back"),
+            RollGuitarTools.DeadNote)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Slide (the roll's line for the Slides tool): the same settings and command as Slides, with no key.
+        .Register(new EditorTool("roll-slide", "Slide", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.RollSlide, "Add or remove a slide on the selected notes"),
+            SlideTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = SlideTool.Fields,
+            Preview = SlideTool.Preview,
+        })
+        // Tie to next / Untie: tie a selected note to the note of the same pitch right after it, or break a tie into separate notes.
+        .Register(new EditorTool("tie-to-next", "Tie to next", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.TieToNext, "Tie the selected note to the next note of the same pitch"),
+            RollGuitarTools.TieToNext)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("untie", "Untie", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.Untie, "Break a tie into separate notes"),
+            RollGuitarTools.Untie)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // The piano roll's view commands (RollViewTools): they change what the roll shows or plays, never the song, so they make no undo step; the roll runs them through EditorScreen.RollView and without a roll they refuse.
+        .Register(new EditorTool("loop-time-selection", "Loop selection", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.LoopTimeSelection, "Loop the stretch of time chosen on the roll's ruler"),
+            RollViewTools.LoopTimeSelection)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("clear-loop", "Clear the loop", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ClearLoop, "Take the loop away"),
+            RollViewTools.ClearLoop)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("stop-all-sound", "Stop all sound", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.StopAllSound, "Stop every hanging note at once"),
+            RollViewTools.StopAllSound)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("hide-empty-drum-rows", "Hide empty rows", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.HideEmptyDrumRows, "Hide the drum rows that have no hits, or show them again"),
+            RollViewTools.HideEmptyDrumRows)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

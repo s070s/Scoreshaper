@@ -1,0 +1,346 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>The piano roll's guitar and bass operations and view commands as registered score tools (RollGuitarTools, RollViewTools): words, keys, refusals and one undo step each.</summary>
+public sealed class RollGuitarToolsTests
+{
+    private const string Title = "\\title \"Roll\" . ";
+    private const string NoteOnAString = ":4 5.5 r r r | r.1 |";
+    private const string TwoNotesOnAString = ":4 5.5 7.5 r r | r.1 |";
+    private const string TwoSamePitchNotes = ":4 5.5 5.5 r r | r.1 |";
+    private const int MostStrings = 12;
+    private const string DrumNote = "\\track \"Drums\" \\instrument percussion :4 36 r r r |";
+
+    private static EditorScreen Open(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(Title + alphaTex), "", SongPlace.New, [], []));
+
+    private static EditResult Run(EditorScreen screen, string toolId, ToolValues? values = null)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        return tool.Run(screen, values ?? ToolValues.Defaults(tool.Fields));
+    }
+
+    private static List<RollNote> NotesOf(EditorScreen screen) => [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0, 0))];
+
+    private static void SelectFirstNote(EditorScreen screen) =>
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]);
+
+    [Theory]
+    [InlineData("change-string-up", "Edit")]
+    [InlineData("change-string-down", "Edit")]
+    [InlineData("move-to-string", "Edit")]
+    [InlineData("set-fret", "Pitch")]
+    [InlineData("hammer-pull-off", "Edit")]
+    [InlineData("palm-mute", "Edit")]
+    [InlineData("let-ring", "Rhythm and timing")]
+    [InlineData("dead-note", "Edit")]
+    [InlineData("roll-slide", "Edit")]
+    [InlineData("tie-to-next", "Rhythm and timing")]
+    [InlineData("untie", "Rhythm and timing")]
+    [InlineData("loop-time-selection", "View")]
+    [InlineData("clear-loop", "View")]
+    [InlineData("stop-all-sound", "View")]
+    [InlineData("hide-empty-drum-rows", "View")]
+    public void RollTools_AreRegistered_WithNoKey_InTheirGroup_AndNeedOnlyASong(string toolId, string group)
+    {
+        var tool = EditorTools.Registry.ForId(toolId);
+
+        Assert.NotNull(tool);
+        Assert.Equal(group, tool.Group);
+        Assert.Equal("No key", EditorKeys.ShortcutOf(tool.Action));
+        Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
+        Assert.Equal(ToolNeeds.Song, tool.Needs);
+        Assert.NotEmpty(tool.Key.Words);
+    }
+
+    [Theory]
+    [InlineData("change-string-up")]
+    [InlineData("change-string-down")]
+    [InlineData("move-to-string")]
+    [InlineData("set-fret")]
+    [InlineData("hammer-pull-off")]
+    [InlineData("palm-mute")]
+    [InlineData("let-ring")]
+    [InlineData("dead-note")]
+    [InlineData("tie-to-next")]
+    [InlineData("untie")]
+    public void WithNothingSelected_AGuitarTool_SaysSoInPlainWords_AndChangesNothing(string toolId)
+    {
+        var screen = Open(NoteOnAString);
+
+        var result = Run(screen, toolId);
+
+        Assert.False(result.Success);
+        Assert.NotEmpty(result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ChangeStringUp_MovesTheNoteToTheNextStringAbove_KeepingItsPitch_AsOneUndoStep()
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+        var before = NotesOf(screen)[0];
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Run(screen, "change-string-up");
+
+        Assert.True(result.Success, result.Message);
+        var after = NotesOf(screen)[0];
+        Assert.Equal(before.Pitch, after.Pitch);
+        Assert.Equal(before.StringNumber + 1, after.StringNumber);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.True(saved.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void ChangeStringDown_GoesBack_AndRefusesWhenNoLowerStringCanPlayTheNote()
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+        Assert.True(Run(screen, "change-string-up").Success);
+        SelectFirstNote(screen);
+        Assert.True(Run(screen, "change-string-down").Success);
+
+        // Each press goes one string lower until none can play the note (there are only six strings).
+        var result = EditResult.Done([]);
+        for (int press = 0; press < MostStrings && result.Success; press++)
+        {
+            SelectFirstNote(screen);
+            result = Run(screen, "change-string-down");
+        }
+
+        Assert.False(result.Success);
+        Assert.Contains("no other string", result.Message);
+    }
+
+    [Fact]
+    public void MoveToString_UsesGuitarProsNumber_AndSaysWhenTheTrackHasFewerStrings()
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+        var fields = EditorTools.Registry.ForId("move-to-string")!.Fields;
+        var pitch = NotesOf(screen)[0].Pitch;
+
+        var tooHigh = Run(screen, "move-to-string", ToolValues.Defaults(fields).With("string", "9"));
+        Assert.False(tooHigh.Success);
+        Assert.Contains("only 6 strings", tooHigh.Message);
+
+        var result = Run(screen, "move-to-string", ToolValues.Defaults(fields).With("string", "4"));
+
+        Assert.True(result.Success, result.Message);
+        var note = NotesOf(screen)[0];
+        Assert.Equal(pitch, note.Pitch);
+        Assert.Equal(0, note.Fret);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SetFret_PutsTheNoteOnTheTypedFret_OfItsOwnString()
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+        var fields = EditorTools.Registry.ForId("set-fret")!.Fields;
+        var note = NotesOf(screen)[0];
+
+        var result = Run(screen, "set-fret", ToolValues.Defaults(fields).With("fret", "7"));
+
+        Assert.True(result.Success, result.Message);
+        var moved = NotesOf(screen)[0];
+        Assert.Equal(note.StringNumber, moved.StringNumber);
+        Assert.Equal(7, moved.Fret);
+        Assert.Equal(note.Pitch + 2, moved.Pitch);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("palm-mute")]
+    [InlineData("let-ring")]
+    [InlineData("dead-note")]
+    public void ATechniqueTool_TurnsOnThenOff_EachAsOneUndoStep(string toolId)
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+
+        Assert.True(Run(screen, toolId).Success);
+        Assert.True(HasTechnique(NotesOf(screen)[0], toolId));
+        SelectFirstNote(screen);
+        Assert.True(Run(screen, toolId).Success);
+
+        Assert.False(HasTechnique(NotesOf(screen)[0], toolId));
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    private static bool HasTechnique(RollNote note, string toolId) => toolId switch
+    {
+        "palm-mute" => note.IsPalmMute,
+        "let-ring" => note.IsLetRing,
+        _ => note.IsDead,
+    };
+
+    [Fact]
+    public void HammerPullOff_NeedsANoteAfterIt_AndLinksTheNoteToTheNextOne()
+    {
+        var alone = Open(NoteOnAString);
+        SelectFirstNote(alone);
+        Assert.False(Run(alone, "hammer-pull-off").Success);
+
+        var pair = Open(TwoNotesOnAString);
+        SelectFirstNote(pair);
+        var result = Run(pair, "hammer-pull-off");
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(NotesOf(pair)[0].IsHammerPullOrigin);
+        Assert.Equal(1, pair.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ATechniqueTool_OnATrackWithoutStrings_RefusesInPlainWords()
+    {
+        var screen = Open(DrumNote);
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = Run(screen, "palm-mute");
+
+        Assert.False(result.Success);
+        Assert.Equal("This track has no strings.", result.Message);
+    }
+
+    [Fact]
+    public void Slide_RunsTheSlidesCommand_AsOneUndoStep()
+    {
+        var screen = Open(TwoNotesOnAString);
+        SelectFirstNote(screen);
+
+        var result = Run(screen, "roll-slide");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TieToNext_TiesTwoNotesOfOnePitch_AndUntieBreaksThemApart()
+    {
+        var screen = Open(TwoSamePitchNotes);
+        SelectFirstNote(screen);
+
+        var tied = Run(screen, "tie-to-next");
+
+        Assert.True(tied.Success, tied.Message);
+        Assert.True(NotesOf(screen)[0].IsTiedChain);
+        SelectFirstNote(screen);
+        var untied = Run(screen, "untie");
+        Assert.True(untied.Success, untied.Message);
+        Assert.All(NotesOf(screen), note => Assert.False(note.IsTiedChain));
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TieToNext_WithNoSamePitchNoteAfter_SaysSo()
+    {
+        var screen = Open(TwoNotesOnAString);
+        SelectFirstNote(screen);
+
+        var result = Run(screen, "tie-to-next");
+
+        Assert.False(result.Success);
+        Assert.Contains("no note of the same pitch", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AStringTool_OnADrumTrack_RefusesBecauseItHasNoStrings()
+    {
+        var screen = Open(DrumNote);
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = Run(screen, "change-string-up");
+
+        Assert.False(result.Success);
+        Assert.Equal("This track has no strings.", result.Message);
+    }
+
+    [Theory]
+    [InlineData("loop-time-selection")]
+    [InlineData("clear-loop")]
+    [InlineData("stop-all-sound")]
+    [InlineData("hide-empty-drum-rows")]
+    public void AViewTool_WithoutARoll_RefusesInPlainWords_AndMakesNoUndoStep(string toolId)
+    {
+        var screen = Open(NoteOnAString);
+
+        var result = Run(screen, toolId);
+
+        Assert.False(result.Success);
+        Assert.Equal("The piano roll is not open for this song.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("loop-time-selection", "LoopTimeSelection")]
+    [InlineData("clear-loop", "ClearLoop")]
+    [InlineData("stop-all-sound", "StopAllSound")]
+    [InlineData("hide-empty-drum-rows", "ToggleHideEmptyDrumRows")]
+    public void AViewTool_AsksTheRoll_AndChangesNoMusic(string toolId, string expectedCall)
+    {
+        var screen = Open(NoteOnAString);
+        var roll = new FakeRoll();
+        screen.RollView = roll;
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Run(screen, toolId);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([expectedCall], roll.Calls);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(saved.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void AViewTool_ShowsTheRollsOwnRefusal()
+    {
+        var screen = Open(NoteOnAString);
+        screen.RollView = new FakeRoll { Refusal = "Drag on the ruler to choose a stretch of time first." };
+
+        var result = Run(screen, "loop-time-selection");
+
+        Assert.False(result.Success);
+        Assert.Equal("Drag on the ruler to choose a stretch of time first.", result.Message);
+    }
+
+    [Fact]
+    public void AMoveThatBreaksAHammerOn_SaysWhichTechniquesWereDropped()
+    {
+        var screen = Open(":4 5.5 {h} 7.5 r r | r.1 |");
+        SelectFirstNote(screen);
+
+        var result = Run(screen, "change-string-up");
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotEmpty(result.Message);
+    }
+
+    private sealed class FakeRoll : IRollViewHost
+    {
+        public List<string> Calls { get; } = [];
+
+        public string Refusal { get; init; } = "";
+
+        public EditResult LoopTimeSelection() => Answer(nameof(LoopTimeSelection));
+
+        public EditResult ClearLoop() => Answer(nameof(ClearLoop));
+
+        public EditResult StopAllSound() => Answer(nameof(StopAllSound));
+
+        public EditResult ToggleHideEmptyDrumRows() => Answer(nameof(ToggleHideEmptyDrumRows));
+
+        private EditResult Answer(string call)
+        {
+            Calls.Add(call);
+            return Refusal.Length == 0 ? EditResult.Done([]) : EditResult.Refused(Refusal);
+        }
+    }
+}

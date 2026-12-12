@@ -99,7 +99,7 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
-        host.ApplyRollEdit(command);
+        ApplyToEditor(command);
         host.ShowMessage(made.Skipped);
         RollFollow.RevealTicks(View, tick, tick);
         Repaint();

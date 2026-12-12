@@ -258,7 +258,7 @@ public sealed partial class PianoRollViewModel
 
         if (ReadyGestures().PlaceStampAtPointer() is { } edit)
         {
-            host.ApplyRollEdit(edit.Command);
+            ApplyToEditor(edit.Command);
         }
 
         return true;

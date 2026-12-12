@@ -178,6 +178,21 @@ public enum EditorAction
     RollStamp,
     RollStampPlace,
     BuildChord,
+    ChangeStringUp,
+    ChangeStringDown,
+    MoveToString,
+    SetFret,
+    HammerPullOff,
+    PalmMute,
+    LetRing,
+    DeadNote,
+    RollSlide,
+    TieToNext,
+    Untie,
+    LoopTimeSelection,
+    ClearLoop,
+    StopAllSound,
+    HideEmptyDrumRows,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
