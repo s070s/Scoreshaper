@@ -61,6 +61,9 @@ public sealed class KeyResult
 /// </summary>
 public static class KeyFinder
 {
+    /// <summary>The track number that asks for the notes of every track.</summary>
+    public const int AllTracks = -1;
+
     private const int NoSignature = 0;
 
     public static KeyResult Find(Score score)
@@ -119,7 +122,7 @@ public static class KeyFinder
     }
 
     /// <summary>The file's spelling when its key signature names this key (Gb/Ebm stays Gb/Ebm), else the usual one.</summary>
-    private static MusicalKey SpelledKey(int keyClass, int fileSignature)
+    public static MusicalKey SpelledKey(int keyClass, int fileSignature)
     {
         bool fileNamesThisKey = KeyNames.ClassOfSignature(fileSignature) == keyClass;
         return fileNamesThisKey ? new MusicalKey(keyClass, fileSignature) : KeyNames.UsualKey(keyClass);
@@ -140,18 +143,32 @@ public static class KeyFinder
     }
 
     /// <summary>Sounding time per pitch class, in alphaTab ticks.</summary>
-    public static long[] PitchClassTime(Score score)
+    public static long[] PitchClassTime(Score score) => PitchClassTime(score, AllTracks, 0, int.MaxValue);
+
+    /// <summary>
+    /// Sounding time per pitch class of the bars <paramref name="firstBar"/> to <paramref name="lastBar"/> (counted from 0, both included), of one track
+    /// or of every track (<see cref="AllTracks"/>). The piano roll's key guess looks at its own track and at the bars it was asked about.
+    /// </summary>
+    public static long[] PitchClassTime(Score score, int trackIndex, int firstBar, int lastBar)
     {
         var time = new long[MusicLimits.SemitonesPerOctave];
-        foreach (var track in score.Tracks.Where(track => !track.IsPercussion))
+        var tracks = score.Tracks.Where(track => !track.IsPercussion && (trackIndex == AllTracks || track.Index == trackIndex));
+        foreach (var track in tracks)
         {
-            foreach (var beat in Building.ScoreFacts.AllBeats(track).Where(beat => !beat.IsRest))
+            var beats = Building.ScoreFacts.AllBeats(track).Where(beat => !beat.IsRest && IsInBars(beat, firstBar, lastBar));
+            foreach (var beat in beats)
             {
                 AddBeat(beat, time);
             }
         }
 
         return time;
+    }
+
+    private static bool IsInBars(Beat beat, int firstBar, int lastBar)
+    {
+        int bar = (int)beat.Voice.Bar.Index;
+        return bar >= firstBar && bar <= lastBar;
     }
 
     private static void AddBeat(Beat beat, long[] time)

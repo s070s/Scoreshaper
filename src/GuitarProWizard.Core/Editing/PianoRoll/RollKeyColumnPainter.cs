@@ -20,6 +20,7 @@ internal static class RollKeyColumnPainter
     private const float OpenMarkX = 8;
     private const float CapoTextX = 3;
     private const float CapoTextGap = 8;
+    private const float DegreeX = 22;
 
     /// <summary>The colour of the rows no string can play: the grid's bar-line colour thinly mixed into the sheet, so it reads on a light and on a dark sheet (FR-Q06).</summary>
     internal static SKColor UnplayableColour(RollColours colours) => RollDrawing.Mix(colours.Sheet, colours.GridBar, UnplayableShare);
@@ -33,10 +34,12 @@ internal static class RollKeyColumnPainter
         using var paint = new SKPaint { IsAntialias = false, StrokeWidth = 1f / scale };
         using var font = RollDrawing.NewFont(RollDrawing.LabelSize);
         var (low, high) = view.VisiblePitches;
-        for (int pitch = low; pitch <= high; pitch++)
+        var degreeScale = DegreeScale(input);
+        for (int value = low; value <= high; value++)
         {
-            PaintKey(canvas, input, pitch, paint, scale);
-            PaintName(canvas, input, pitch, font, paint);
+            PaintKey(canvas, input, value, paint, scale);
+            PaintName(canvas, input, value, font, paint);
+            PaintDegree(canvas, input, degreeScale, value, font, paint);
         }
 
         PaintOpenStrings(canvas, input, font, paint);
@@ -44,10 +47,40 @@ internal static class RollKeyColumnPainter
         canvas.Restore();
     }
 
-    private static void PaintKey(SKCanvas canvas, RollPaintInput input, int pitch, SKPaint paint, float scale)
+    /// <summary>The scale whose degrees the key column numbers (FR-I08): the one lit at the bar on the left edge; null when the numbers are off, nothing is lit or the staff is a drum staff.</summary>
+    private static RollScale? DegreeScale(RollPaintInput input)
+    {
+        var time = input.Model.Time;
+        if (!input.ShowDegrees || input.IsDrumStaff || input.View.DrumRows is not null || time.BarCount == 0)
+        {
+            return null;
+        }
+
+        return input.ScaleView?.ScaleAt(time.BarAt(input.View.ScrollTick));
+    }
+
+    /// <summary>The number of the row's note in the scale (1 = the root) at the right of the black keys, on a row of the scale (FR-I08); only when rows are tall enough to read it.</summary>
+    private static void PaintDegree(SKCanvas canvas, RollPaintInput input, RollScale? degreeScale, int value, SKFont font, SKPaint paint)
+    {
+        int pitch = input.View.PitchOfValue(value);
+        if (degreeScale?.DegreeOf(pitch) is not { } degree || input.View.RowHeight < MinNameRowHeight)
+        {
+            return;
+        }
+
+        // On the dark row of a black key the number is drawn in the light key colour so it reads.
+        bool isBlack = PianoKeyboard.IsBlackPitch(pitch);
+        paint.Style = SKPaintStyle.Fill;
+        paint.Color = isBlack ? input.Colours.KeyWhite : input.Colours.KeyText;
+        float middleY = (float)(input.View.YOfValue(value) + (input.View.RowHeight / 2));
+        RollDrawing.DrawText(canvas, degree.ToString(System.Globalization.CultureInfo.InvariantCulture), DegreeX, middleY, font, paint);
+    }
+
+    private static void PaintKey(SKCanvas canvas, RollPaintInput input, int value, SKPaint paint, float scale)
     {
         var colours = input.Colours;
-        float top = (float)input.View.YOfValue(pitch);
+        int pitch = input.View.PitchOfValue(value);
+        float top = (float)input.View.YOfValue(value);
         float height = (float)input.View.RowHeight;
         float width = (float)RollViewport.KeyColumnWidth;
         bool isBlack = !input.IsDrumStaff && input.View.DrumRows is null && PianoKeyboard.IsBlackPitch(pitch);
@@ -67,7 +100,8 @@ internal static class RollKeyColumnPainter
             canvas.DrawRect(0, top, width, height, paint);
         }
 
-        bool separates = input.IsDrumStaff || input.View.DrumRows is not null || (!isBlack && !PianoKeyboard.IsBlackPitch(pitch - 1));
+        // With folded rows the row below is not the next semitone, so every row has its line.
+        bool separates = input.IsDrumStaff || input.View.DrumRows is not null || input.View.Fold is not null || (!isBlack && !PianoKeyboard.IsBlackPitch(pitch - 1));
         if (separates)
         {
             paint.Style = SKPaintStyle.Stroke;
@@ -90,13 +124,13 @@ internal static class RollKeyColumnPainter
         paint.Color = input.Colours.Marker;
         for (int stringNumber = 1; stringNumber <= strings.StringCount; stringNumber++)
         {
-            int pitch = strings.OpenPitches[stringNumber - 1];
-            if (pitch < low || pitch > high)
+            int row = input.View.ValueOf(strings.OpenPitches[stringNumber - 1]);
+            if (row < low || row > high)
             {
                 continue;
             }
 
-            float middleY = (float)(input.View.YOfValue(pitch) + (input.View.RowHeight / 2));
+            float middleY = (float)(input.View.YOfValue(row) + (input.View.RowHeight / 2));
             canvas.DrawCircle(OpenMarkX, middleY, OpenMarkRadius, paint);
             if (input.View.RowHeight >= MinNameRowHeight)
             {
@@ -122,7 +156,7 @@ internal static class RollKeyColumnPainter
     /// <summary>Paints the name of the row: on a drum staff the drum's name (FR-R01), cut to fit the column; else the C names. <paramref name="value"/> is the row's pitch, or its slot on a drum staff.</summary>
     private static void PaintName(SKCanvas canvas, RollPaintInput input, int value, SKFont font, SKPaint paint)
     {
-        string? name = DrumRowName(input, value) ?? (input.IsDrumStaff ? DrumName(input, value) : (value % SemitonesPerOctave == 0 ? NoteNames.ToName(value) : null));
+        string? name = DrumRowName(input, value) ?? (input.IsDrumStaff ? DrumName(input, value) : NoteNameOfRow(input, value));
         if (name is null || (input.View.DrumRows is not null && input.View.RowHeight < MinNameRowHeight))
         {
             return;
@@ -132,6 +166,13 @@ internal static class RollKeyColumnPainter
         paint.Color = input.Colours.KeyText;
         float middleY = (float)(input.View.YOfValue(value) + (input.View.RowHeight / 2));
         RollDrawing.DrawText(canvas, FittedName(name, font), (float)RollViewport.KeyColumnWidth - NameRightPadding, middleY, font, paint, alignRight: true);
+    }
+
+    /// <summary>The C name ("C4") of a row that is a C, else null; with folded rows the row's pitch is looked at, not its slot.</summary>
+    private static string? NoteNameOfRow(RollPaintInput input, int value)
+    {
+        int pitch = input.View.PitchOfValue(value);
+        return pitch % SemitonesPerOctave == 0 ? NoteNames.ToName(pitch) : null;
     }
 
     /// <summary>The name of the drum row of the slot, or null when the view has no drum rows (or no row at the slot).</summary>

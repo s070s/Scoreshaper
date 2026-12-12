@@ -392,6 +392,12 @@ public sealed class EditorSettings
     public string RollScaleName { get; set; } = ScaleTable.All[0].Name;
     /// <summary>Scale Lock: new and moved notes in the roll snap to the lit scale.</summary>
     public bool RollScaleLock { get; set; }
+    /// <summary>The roll's first key guess has been made (FR-I04): the first song opened without a chosen scale gets the guessed one, then never again.</summary>
+    public bool RollKeyGuessed { get; set; }
+    /// <summary>The key column numbers the rows of the lit scale, 1 for its root (FR-I08).</summary>
+    public bool RollShowDegrees { get; set; }
+    /// <summary>Fold to scale: only the rows of the lit scale show (FR-I10).</summary>
+    public bool RollFoldToScale { get; set; }
     /// <summary>The chord type the Stamp tool places, by its name in the chord list.</summary>
     public string RollStampChord { get; set; } = RollChordStamp.DefaultType.Name;
     /// <summary>The Stamp tool's inversion: 0 is the root lowest.</summary>

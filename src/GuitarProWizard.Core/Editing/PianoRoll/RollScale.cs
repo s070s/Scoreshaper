@@ -37,7 +37,28 @@ public sealed record RollScale(int Root, Scale Scale)
         return scale is null ? null : new RollScale(KeyNames.Modulo(root, KeyNames.KeyCount), scale);
     }
 
+    /// <summary>The major scale on a root (pitch class 0-11): what a guessed major key lights up.</summary>
+    public static RollScale MajorOn(int root) => new(KeyNames.Modulo(root, KeyNames.KeyCount), Major);
+
+    /// <summary>The natural minor scale on a root (pitch class 0-11): what a guessed minor key lights up.</summary>
+    public static RollScale NaturalMinorOn(int root) => new(KeyNames.Modulo(root, KeyNames.KeyCount), NaturalMinor);
+
     public bool Contains(int pitch) => Scale.Contains(Root, pitch);
+
+    /// <summary>The number of the pitch's note in the scale, counted from the root as 1 (a seven-note scale gives 1 to 7); null when the pitch is not in the scale (FR-I08).</summary>
+    public int? DegreeOf(int pitch)
+    {
+        int semitonesAboveRoot = KeyNames.Modulo(pitch - Root, KeyNames.KeyCount);
+        for (int index = 0; index < Scale.Intervals.Count; index++)
+        {
+            if (Scale.Intervals[index] == semitonesAboveRoot)
+            {
+                return index + 1;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The scale note nearest to the pitch; a pitch halfway between two scale notes goes up (GL39).</summary>
     public int Nearest(int pitch)

@@ -34,7 +34,7 @@ internal static class RollNotePainter
     {
         var view = input.View;
         var (fromTick, toTick) = view.VisibleTicks;
-        var (lowPitch, highPitch) = view.VisiblePitches;
+        var (lowPitch, highPitch) = view.VisiblePitchRange;
         using var paints = new NotePaints(scale);
         RollOtherTracksPainter.Paint(canvas, input, scale);
         if (view.DrumRows is not null)
@@ -49,7 +49,8 @@ internal static class RollNotePainter
             return;
         }
 
-        foreach (var note in input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch))
+        // With folded rows a note outside the scale has no row and is not drawn (FR-I10).
+        foreach (var note in input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch).Where(note => view.ValueOf(note.Pitch) >= 0))
         {
             PaintNote(canvas, input, note, paints);
         }

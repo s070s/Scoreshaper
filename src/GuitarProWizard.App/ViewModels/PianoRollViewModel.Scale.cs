@@ -101,6 +101,7 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(ScaleRoot));
         OnPropertyChanged(nameof(ShowsScaleRoot));
         OnPropertyChanged(nameof(CanLockScale));
+        AfterScaleOrSongRead();
         needsPaint = true;
         Update();
     }

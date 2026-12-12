@@ -52,7 +52,8 @@ public static class RollFollow
     public static void RevealPitches(RollViewport view, int lowPitch, int highPitch)
     {
         // On a drum staff the rows are slots, and the sounds are those of the lowest and the highest row.
-        (lowPitch, highPitch) = (Math.Min(view.ValueOf(lowPitch), view.ValueOf(highPitch)), Math.Max(view.ValueOf(lowPitch), view.ValueOf(highPitch)));
+        // With folded rows the same: a pitch whose row is folded away goes to the nearest shown row.
+        (lowPitch, highPitch) = (Math.Min(view.RowValueNear(lowPitch), view.RowValueNear(highPitch)), Math.Max(view.RowValueNear(lowPitch), view.RowValueNear(highPitch)));
         var (visibleLow, visibleHigh) = view.VisiblePitches;
         double rows = view.GridHeight / view.RowHeight;
         if (highPitch + MarginRows > visibleHigh)

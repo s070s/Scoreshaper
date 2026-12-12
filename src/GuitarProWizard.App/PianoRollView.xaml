@@ -101,6 +101,56 @@
                 ToolTip="The first note of the scale" AutomationProperties.Name="Scale root" />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Scale Lock" IsChecked="{Binding IsScaleLocked}" IsEnabled="{Binding CanLockScale}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="New and moved notes snap to the lit scale. Hold Ctrl to place a note off the scale" AutomationProperties.Name="Scale Lock" />
+      <!-- The three likeliest keys of the notes, with how sure each is; a click lights that key's scale. -->
+      <ToggleButton x:Name="KeysButton" Style="{StaticResource TextToggle}" Content="Keys" IsChecked="{Binding IsKeyListOpen}" IsEnabled="{Binding CanUseScale}" Focusable="False" Margin="6,0,0,0"
+                    ToolTip="Show the three likeliest keys of the notes (of the selected bars, else the whole track) and pick one" AutomationProperties.Name="Likeliest keys" />
+      <Popup IsOpen="{Binding IsKeyListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=KeysButton}" Placement="Bottom" StaysOpen="False">
+        <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                Background="{DynamicResource FlyoutBackground}">
+          <StackPanel MinWidth="220">
+            <TextBlock Text="{Binding KeyGuessHeader}" Margin="0,0,0,6" />
+            <ItemsControl ItemsSource="{Binding KeyGuesses}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Content="{Binding Label}" HorizontalContentAlignment="Left" Margin="0,2,0,0"
+                          Command="{Binding DataContext.ApplyKeyGuessCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                          ToolTip="Light up this key's scale" AutomationProperties.Name="{Binding Label}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Popup>
+      <ToggleButton Style="{StaticResource TextToggle}" Content="Degrees" IsChecked="{Binding ShowsDegrees}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
+                    ToolTip="Number the rows of the lit scale in the key column, 1 for its first note" AutomationProperties.Name="Scale degree numbers" />
+      <ToggleButton Style="{StaticResource TextToggle}" Content="Fold" IsChecked="{Binding IsFolded}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
+                    ToolTip="Show only the rows of the lit scale. The notes stay as they are; notes off the scale are hidden" AutomationProperties.Name="Fold to scale" />
+      <!-- The notes outside the lit scale, each with a button that snaps it to the nearest scale note. -->
+      <ToggleButton x:Name="OffScaleButton" Style="{StaticResource TextToggle}" Content="{Binding OutOfScaleText}" IsChecked="{Binding IsOutOfScaleListOpen}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
+                    ToolTip="List the notes outside the lit scale and snap them into it" AutomationProperties.Name="Notes off the scale" />
+      <Popup IsOpen="{Binding IsOutOfScaleListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OffScaleButton}" Placement="Bottom" StaysOpen="False">
+        <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                Background="{DynamicResource FlyoutBackground}">
+          <StackPanel MinWidth="260">
+            <Button Content="Snap all into the scale" HorizontalAlignment="Left" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back"
+                    AutomationProperties.Name="Snap all notes into the scale" />
+            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+              <ItemsControl ItemsSource="{Binding OutOfScaleRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="0,2,0,0">
+                      <Button DockPanel.Dock="Right" Content="Snap" Margin="12,0,0,0" MinWidth="56"
+                              Command="{Binding DataContext.SnapOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                              ToolTip="Move this note to its nearest scale note" AutomationProperties.Name="Snap this note" />
+                      <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+      </Popup>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Velocity lane" IsChecked="{Binding IsLaneShown}" Focusable="False" Margin="12,0,0,0"
                     ToolTip="Show how loud each note is, under the notes. Drag the bars to change it" AutomationProperties.Name="Velocity lane" />
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"

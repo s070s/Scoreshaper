@@ -22,7 +22,7 @@ internal static class RollOtherTracksPainter
 
         var view = input.View;
         var (fromTick, toTick) = view.VisibleTicks;
-        var (lowPitch, highPitch) = view.VisiblePitches;
+        var (lowPitch, highPitch) = view.VisiblePitchRange;
         using var fill = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = true };
         using var line = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f / scale, IsAntialias = true };
         if (view.DrumRows is not null)
@@ -37,7 +37,7 @@ internal static class RollOtherTracksPainter
             return;
         }
 
-        foreach (var note in others.NotesIn(fromTick, toTick, lowPitch, highPitch))
+        foreach (var note in others.NotesIn(fromTick, toTick, lowPitch, highPitch).Where(note => view.ValueOf(note.Pitch) >= 0))
         {
             PaintNote(canvas, input, note, fill, line);
         }

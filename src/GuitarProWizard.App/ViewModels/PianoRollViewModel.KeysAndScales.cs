@@ -1,0 +1,250 @@
+using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>One line of the out-of-scale list (FR-I09): where the note is and where it would go, and the note to snap.</summary>
+public sealed record OutOfScaleRow(string Text, SelectedItem Item);
+
+/// <summary>
+/// The key guess and the scale tools of the piano roll (FR-I04 to FR-I10): the first guess, the three likeliest keys, the scale degree numbers, the list of notes
+/// outside the scale with its snap buttons, and fold to scale. The rules are in Core (<see cref="RollKeyGuesser"/>, <see cref="RollOutOfScale"/>,
+/// <see cref="RollOperations.SnapToScale"/>, <see cref="RollFold"/>); this file only keeps the choices and shows the answers.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const string NoKeyGuessHeader = "No notes to guess a key from";
+    private const string SelectedBarsHeader = "Likeliest keys in the selected bars";
+    private const string WholeTrackHeader = "Likeliest keys in the whole track";
+    private const string FirstGuessNoticeStart = "Key guessed from the notes: ";
+    private const string FirstGuessNoticeEnd = ". Change it in the Scale box.";
+
+    private IReadOnlyList<RollKeyGuess> keyGuesses = [];
+    private string keyGuessHeader = NoKeyGuessHeader;
+    private IReadOnlyList<OutOfScaleRow> outOfScaleRows = [];
+    private bool isKeyListOpen;
+    private bool isOutOfScaleListOpen;
+    private RollScale? foldedBy;
+
+    // ----- Key guessing (FR-I04 to FR-I06) -----
+
+    /// <summary>The three likeliest keys with how sure the guess is, read when the list is opened.</summary>
+    public IReadOnlyList<RollKeyGuess> KeyGuesses => keyGuesses;
+
+    public string KeyGuessHeader => keyGuessHeader;
+
+    public bool IsKeyListOpen
+    {
+        get => isKeyListOpen;
+        set
+        {
+            isKeyListOpen = value;
+            if (value)
+            {
+                RefreshKeyGuesses();
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The first time a song opens in the roll with no scale chosen, the scale is guessed from its notes and lit; the song's key is not forced and the Scale box changes it (FR-I04).</summary>
+    private void GuessFirstKey()
+    {
+        var settings = editorSettings();
+        if (settings.RollKeyGuessed || settings.RollScaleMode != RollScaleMode.Off || IsDrumTrack || screen is null || ModelTrack < 0)
+        {
+            return;
+        }
+
+        var best = RollKeyGuesser.Best(screen.Score, ModelTrack);
+        if (best is null)
+        {
+            return;
+        }
+
+        UseScale(best);
+        settings.RollKeyGuessed = true;
+        saveSettings();
+        editNotice = FirstGuessNoticeStart + best.Label + FirstGuessNoticeEnd;
+        OnPropertyChanged(nameof(ScaleChoice));
+        OnPropertyChanged(nameof(ScaleRoot));
+        OnPropertyChanged(nameof(ShowsScaleRoot));
+        OnPropertyChanged(nameof(CanLockScale));
+        OnPropertyChanged(nameof(HasLitScale));
+    }
+
+    private void UseScale(RollKeyGuess guess)
+    {
+        var settings = editorSettings();
+        settings.RollScaleMode = RollScaleMode.Chosen;
+        settings.RollScaleRoot = guess.Scale.Root;
+        settings.RollScaleName = guess.Scale.Scale.Name;
+    }
+
+    /// <summary>The likeliest keys of the selected bars, else of the whole track (FR-I05).</summary>
+    private void RefreshKeyGuesses()
+    {
+        keyGuesses = [];
+        keyGuessHeader = NoKeyGuessHeader;
+        if (screen is not null && Model is not null && !IsDrumTrack)
+        {
+            var (firstBar, lastBar) = BarsToLookAt();
+            keyGuesses = RollKeyGuesser.TopKeys(screen.Score, ModelTrack, firstBar, lastBar);
+            keyGuessHeader = keyGuesses.Count == 0 ? NoKeyGuessHeader : TimeSelection is null ? WholeTrackHeader : SelectedBarsHeader;
+        }
+
+        OnPropertyChanged(nameof(KeyGuesses));
+        OnPropertyChanged(nameof(KeyGuessHeader));
+    }
+
+    /// <summary>The bars the guess looks at: the bars of the time selection, else every bar.</summary>
+    private (int FirstBar, int LastBar) BarsToLookAt()
+    {
+        if (TimeSelection is not { IsEmpty: false } selection)
+        {
+            return (0, int.MaxValue);
+        }
+
+        var range = selection.Normalized();
+        var time = Model!.Time;
+        return (time.BarAt(range.Start), time.BarAt(range.End - 1));
+    }
+
+    /// <summary>A key of the list was chosen: its scale is lit (the Scale box shows it), and the list closes.</summary>
+    [RelayCommand]
+    private void ApplyKeyGuess(RollKeyGuess? guess)
+    {
+        if (guess is null)
+        {
+            return;
+        }
+
+        UseScale(guess);
+        IsKeyListOpen = false;
+        ScaleChanged();
+    }
+
+    // ----- Scale degree numbers (FR-I08) and fold to scale (FR-I10) -----
+
+    /// <summary>True when a scale is lit on a pitched staff: what the degree numbers, the fold and the out-of-scale list need.</summary>
+    public bool HasLitScale => CanLockScale;
+
+    public bool ShowsDegrees
+    {
+        get => editorSettings().RollShowDegrees;
+        set
+        {
+            editorSettings().RollShowDegrees = value;
+            saveSettings();
+            OnPropertyChanged();
+            needsPaint = true;
+            Update();
+        }
+    }
+
+    public bool IsFolded
+    {
+        get => editorSettings().RollFoldToScale;
+        set
+        {
+            editorSettings().RollFoldToScale = value;
+            saveSettings();
+            OnPropertyChanged();
+            ApplyFold();
+            needsPaint = true;
+            Update();
+        }
+    }
+
+    /// <summary>Folds the rows to the lit scale, or unfolds them: the view keeps the middle row. With a scale that follows the song's key the first bar's key is folded to.</summary>
+    private void ApplyFold()
+    {
+        RollScale? wanted = null;
+        if (editorSettings().RollFoldToScale && !IsDrumTrack && Model is not null)
+        {
+            wanted = CurrentScaleView()?.ScaleAt(0);
+        }
+
+        if (wanted == foldedBy)
+        {
+            return;
+        }
+
+        foldedBy = wanted;
+        View.FoldTo(wanted is null ? null : RollFold.Of(wanted));
+    }
+
+    // ----- Notes outside the scale (FR-I09) -----
+
+    public IReadOnlyList<OutOfScaleRow> OutOfScaleRows => outOfScaleRows;
+
+    /// <summary>The label of the list's button: "Off scale" with the count of notes outside the scale.</summary>
+    public string OutOfScaleText => outOfScaleRows.Count == 0 ? "Off scale" : $"Off scale ({outOfScaleRows.Count})";
+
+    public bool IsOutOfScaleListOpen
+    {
+        get => isOutOfScaleListOpen;
+        set
+        {
+            isOutOfScaleListOpen = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Reads the notes outside the lit scale again; called after a read of the song and when the scale changes.</summary>
+    private void RefreshOutOfScale()
+    {
+        outOfScaleRows = [];
+        if (Model is not null && !IsDrumTrack && CurrentScaleView() is { } scaleView)
+        {
+            outOfScaleRows = [.. RollOutOfScale.Find(Model, scaleView).Select(RowOf)];
+        }
+
+        OnPropertyChanged(nameof(OutOfScaleRows));
+        OnPropertyChanged(nameof(OutOfScaleText));
+    }
+
+    private OutOfScaleRow RowOf(OutOfScaleNote outside) =>
+        new($"{Model!.Time.BarBeatText(outside.Note.Start)}   {outside.Label}", outside.Note.Item);
+
+    /// <summary>The Snap button of one line: that note goes to the nearest scale note, one undo step.</summary>
+    [RelayCommand]
+    private void SnapOutOfScaleNote(OutOfScaleRow? row)
+    {
+        if (row is not null)
+        {
+            SnapToScale([row.Item]);
+        }
+    }
+
+    /// <summary>The Snap all button: every note outside the scale goes to its nearest scale note, one undo step.</summary>
+    [RelayCommand]
+    private void SnapAllOutOfScale() => SnapToScale([.. outOfScaleRows.Select(row => row.Item)]);
+
+    private void SnapToScale(IReadOnlyCollection<SelectedItem> items)
+    {
+        if (screen is null || Model is null || CurrentScaleView() is not { } scaleView)
+        {
+            return;
+        }
+
+        var made = RollOperations.SnapToScale(screen.Score, Model, items, scaleView);
+        if (made.Command is not { } command)
+        {
+            host.ShowMessage(made.Refusal);
+            return;
+        }
+
+        ApplyToEditor(command);
+    }
+
+    /// <summary>The scale or the song changed: the fold and the out-of-scale list follow, and the buttons that need a lit scale are enabled or not.</summary>
+    private void AfterScaleOrSongRead()
+    {
+        ApplyFold();
+        RefreshOutOfScale();
+        OnPropertyChanged(nameof(HasLitScale));
+    }
+}

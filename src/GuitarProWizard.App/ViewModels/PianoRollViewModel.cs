@@ -494,10 +494,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         UpdateDrumRows();
+        GuessFirstKey();
         marks = RollRulerMarks.From(screen!.Score);
         dynamics = RollDynamicsMark.From(screen.Score, model);
         isScaleViewStale = true;
         View.SetSong(model.Time);
+        AfterScaleOrSongRead();
     }
 
     private void ShowNoModel()
@@ -559,7 +561,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         paintedOtherTracksVersion = otherTracks.Version;
         var input = new RollPaintInput(
             Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
-            otherTracks, TimeSelection);
+            otherTracks, TimeSelection, editorSettings().RollShowDegrees);
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)

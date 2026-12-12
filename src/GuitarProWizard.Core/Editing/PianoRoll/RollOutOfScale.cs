@@ -1,0 +1,38 @@
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>A note outside the scale lit at its bar (FR-I09), the scale it is outside of, and the scale note it would snap to.</summary>
+public sealed record OutOfScaleNote(RollNote Note, RollScale Scale)
+{
+    /// <summary>The scale note nearest to the note; a pitch halfway between two scale notes goes up, as with Scale Lock (GL39).</summary>
+    public int SnapPitch => Scale.Nearest(Note.Pitch);
+
+    /// <summary>"C#4 to D4" for the list: the note's name and the name it gets.</summary>
+    public string Label => $"{NoteNames.ToName(Note.Pitch)} to {NoteNames.ToName(SnapPitch)}";
+}
+
+/// <summary>Finds the notes outside the scale (FR-I09). The scale is the one lit at the note's bar, so a key change mid-song counts (GL41).</summary>
+public static class RollOutOfScale
+{
+    /// <summary>The notes of the edited voice that are not in the lit scale, in time order; none when no scale is lit. Dead notes have no pitch and are left out.</summary>
+    public static IReadOnlyList<OutOfScaleNote> Find(RollModel model, RollScaleView? scaleView)
+    {
+        if (scaleView is null || scaleView.Mode == RollScaleMode.Off)
+        {
+            return [];
+        }
+
+        var found = new List<OutOfScaleNote>();
+        foreach (var note in RollOperationSupport.EditedNotes(model).Where(note => !note.IsDead))
+        {
+            var scale = scaleView.ScaleAt(model.Time.BarAt(note.WrittenStart));
+            if (scale is not null && !scale.Contains(note.Pitch))
+            {
+                found.Add(new OutOfScaleNote(note, scale));
+            }
+        }
+
+        return found;
+    }
+}

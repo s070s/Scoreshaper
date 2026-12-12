@@ -67,11 +67,11 @@ public static class RollPainter
         var view = input.View;
         using var paint = new SKPaint { Color = input.Colours.BlackKeyRow, IsAntialias = false };
         var (low, high) = view.VisiblePitches;
-        for (int pitch = low; pitch <= high; pitch++)
+        for (int value = low; value <= high; value++)
         {
-            if (PianoKeyboard.IsBlackPitch(pitch))
+            if (PianoKeyboard.IsBlackPitch(view.PitchOfValue(value)))
             {
-                float top = (float)view.YOf(pitch);
+                float top = (float)view.YOfValue(value);
                 canvas.DrawRect((float)RollViewport.KeyColumnWidth, top, (float)view.GridWidth, (float)view.RowHeight, paint);
             }
         }
@@ -88,11 +88,11 @@ public static class RollPainter
         var view = input.View;
         using var paint = new SKPaint { Color = RollKeyColumnPainter.UnplayableColour(input.Colours), IsAntialias = false };
         var (low, high) = view.VisiblePitches;
-        for (int pitch = low; pitch <= high; pitch++)
+        for (int value = low; value <= high; value++)
         {
-            if (!strings.IsPlayable(pitch))
+            if (!strings.IsPlayable(view.PitchOfValue(value)))
             {
-                canvas.DrawRect((float)RollViewport.KeyColumnWidth, (float)view.YOf(pitch), (float)view.GridWidth, (float)view.RowHeight, paint);
+                canvas.DrawRect((float)RollViewport.KeyColumnWidth, (float)view.YOfValue(value), (float)view.GridWidth, (float)view.RowHeight, paint);
             }
         }
     }
@@ -120,11 +120,11 @@ public static class RollPainter
 
             float left = (float)Math.Max(view.XOf(time.BarStart(bar)), RollViewport.KeyColumnWidth);
             float right = (float)view.XOf(time.BarEnd(bar));
-            for (int pitch = low; pitch <= high; pitch++)
+            for (int value = low; value <= high; value++)
             {
-                if (scale.Contains(pitch))
+                if (scale.Contains(view.PitchOfValue(value)))
                 {
-                    canvas.DrawRect(left, (float)view.YOf(pitch), right - left, (float)view.RowHeight, paint);
+                    canvas.DrawRect(left, (float)view.YOfValue(value), right - left, (float)view.RowHeight, paint);
                 }
             }
         }

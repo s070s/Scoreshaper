@@ -41,6 +41,7 @@ public sealed class RollViewport
     private double topPitch = MaxPitch;
     private RollTimeMap time = RollTimeMap.From(new AlphaTab.Model.Score());
     private RollDrumRows? drumRows;
+    private RollFold? fold;
 
     /// <summary>The whole roll area, key column and ruler included.</summary>
     public double Width
@@ -75,6 +76,25 @@ public sealed class RollViewport
             drumRows = value;
             ClampAll();
         }
+    }
+
+    /// <summary>
+    /// The folded rows of a scale (FR-I10), or null when every pitch has its row. While set (and the staff is no drum staff) the vertical axis counts the folded rows (slots)
+    /// and <see cref="YOf"/> and <see cref="PitchAt"/> turn pitches into rows and back; a pitch outside the scale has no row. Change it with <see cref="FoldTo"/>.
+    /// </summary>
+    public RollFold? Fold => fold;
+
+    /// <summary>Folds the rows to a scale, or unfolds them with null, and keeps the pitch in the middle of the grid where it was.</summary>
+    public void FoldTo(RollFold? newFold)
+    {
+        int middlePitch = drumRows is null ? Math.Clamp(PitchAt(RulerHeight + (GridHeight / 2)), 0, MaxPitch) : 0;
+        fold = newFold;
+        if (drumRows is null)
+        {
+            topPitch = RowValueNear(middlePitch) - 0.5 + (GridHeight / rowHeight / 2);
+        }
+
+        ClampAll();
     }
 
     /// <summary>The display scale (device pixels per DIP), kept for the painter.</summary>
@@ -147,8 +167,19 @@ public sealed class RollViewport
     /// <summary>The ticks from the left to the right edge of the grid.</summary>
     public (long From, long To) VisibleTicks => (scrollTick, scrollTick + (long)Math.Ceiling(GridWidth / PixelsPerTick));
 
-    /// <summary>The highest value of the vertical axis: 127, or the top slot of the drum rows.</summary>
-    public int HighestValue => drumRows is null ? MaxPitch : Math.Max(0, drumRows.Count - 1);
+    /// <summary>The highest value of the vertical axis: 127, or the top slot of the drum rows or of the folded rows.</summary>
+    public int HighestValue
+    {
+        get
+        {
+            if (drumRows is not null)
+            {
+                return Math.Max(0, drumRows.Count - 1);
+            }
+
+            return fold is null ? MaxPitch : Math.Max(0, fold.Count - 1);
+        }
+    }
 
     /// <summary>The lowest and highest row that shows (at least in part), kept inside the axis: pitches 0 to 127, or the slots of the drum rows.</summary>
     public (int Low, int High) VisiblePitches
@@ -178,14 +209,71 @@ public sealed class RollViewport
     /// <summary>The y of the top of the row of a value of the vertical axis (pitch, or slot on a drum staff).</summary>
     public double YOfValue(int value) => RulerHeight + ((topPitch - value) * rowHeight);
 
-    /// <summary>The pitch whose row holds y (not limited to 0 to 127); on a drum staff the drum of the row, or -1 where there is no row.</summary>
-    public int PitchAt(double y) => drumRows is null ? ValueAt(y) : drumRows.SoundAtSlot(ValueAt(y)) ?? NoRow;
+    /// <summary>
+    /// The lowest and highest pitch of the rows that show (at least in part): <see cref="VisiblePitches"/>, or with folded rows the pitches of the lowest and the highest
+    /// shown row. What a painter asks the notes for.
+    /// </summary>
+    public (int Low, int High) VisiblePitchRange
+    {
+        get
+        {
+            var (low, high) = VisiblePitches;
+            if (fold is null || drumRows is not null)
+            {
+                return (low, high);
+            }
+
+            return (fold.PitchAtSlot(low) ?? 0, fold.PitchAtSlot(high) ?? MaxPitch);
+        }
+    }
+
+    /// <summary>
+    /// The pitch whose row holds y (not limited to 0 to 127); on a drum staff the drum of the row, or -1 where there is no row; with folded rows the pitch of the
+    /// shown row nearest to y.
+    /// </summary>
+    public int PitchAt(double y)
+    {
+        if (drumRows is not null)
+        {
+            return drumRows.SoundAtSlot(ValueAt(y)) ?? NoRow;
+        }
+
+        if (fold is null)
+        {
+            return ValueAt(y);
+        }
+
+        int slot = Math.Clamp(ValueAt(y), 0, Math.Max(0, fold.Count - 1));
+        return fold.PitchAtSlot(slot) ?? NoRow;
+    }
+
+    /// <summary>The pitch of the row of a value of the vertical axis (a pitch, or a slot of the drum rows or of the folded rows); -1 where there is no such row.</summary>
+    public int PitchOfValue(int value)
+    {
+        if (drumRows is not null)
+        {
+            return drumRows.SoundAtSlot(value) ?? NoRow;
+        }
+
+        return fold is null ? value : fold.PitchAtSlot(value) ?? NoRow;
+    }
 
     /// <summary>The value of the vertical axis (pitch, or slot on a drum staff) whose row holds y, not limited to the rows.</summary>
     public int ValueAt(double y) => (int)Math.Ceiling(topPitch - ((y - RulerHeight) / rowHeight) - TinyAmount);
 
     /// <summary>The value of the vertical axis a pitch has: the pitch itself, or its slot on a drum staff (-1 for a sound without a row).</summary>
-    public int ValueOf(int pitch) => drumRows is null ? pitch : drumRows.SlotOf(pitch) ?? NoRow;
+    public int ValueOf(int pitch)
+    {
+        if (drumRows is not null)
+        {
+            return drumRows.SlotOf(pitch) ?? NoRow;
+        }
+
+        return fold is null ? pitch : fold.SlotOf(pitch) ?? NoRow;
+    }
+
+    /// <summary>Like <see cref="ValueOf"/>, but a pitch whose row is folded away gets the nearest shown row: where the view puts its middle or fits the notes.</summary>
+    public int RowValueNear(int pitch) => fold is not null && drumRows is null ? fold.SlotNear(pitch) : ValueOf(pitch);
 
     /// <summary>Zooms in time by the factor (above 1 = wider beats) and keeps the tick under x where it is.</summary>
     public void ZoomTimeAt(double x, double factor)
@@ -242,8 +330,8 @@ public sealed class RollViewport
 
         long firstTick = noteList.Min(note => note.Start);
         long lastTick = noteList.Max(note => note.Start + note.SoundTicks);
-        int lowPitch = noteList.Min(note => ValueOf(note.Pitch));
-        int highPitch = noteList.Max(note => ValueOf(note.Pitch));
+        int lowPitch = noteList.Min(note => RowValueNear(note.Pitch));
+        int highPitch = noteList.Max(note => RowValueNear(note.Pitch));
         FitToRange(firstTick - TicksPerBeat, lastTick + TicksPerBeat, lowPitch - 1, highPitch + 1);
     }
 
@@ -251,7 +339,7 @@ public sealed class RollViewport
     public void CenterOn(long tick, int pitch)
     {
         scrollTick = tick - (long)Math.Round(GridWidth / PixelsPerTick / 2);
-        topPitch = ValueOf(pitch) - 0.5 + (GridHeight / rowHeight / 2);
+        topPitch = RowValueNear(pitch) - 0.5 + (GridHeight / rowHeight / 2);
         ClampAll();
     }
 
