@@ -109,7 +109,9 @@ public sealed class AudioAddonTests : IDisposable
     {
         string path = kind == AudioKind.Drums ? MakeClicks(MidSeconds) : MakeTones(MidSeconds, FileRate);
 
-        AssertStopsQuickly(path, kind, stopAtStep, delay: TimeSpan.FromMilliseconds(200));
+        // The stop comes as the step starts: some steps take less than a fifth of a second on a fast PC, so a stop that waits
+        // could arrive after the job has already finished.
+        AssertStopsQuickly(path, kind, stopAtStep, delay: TimeSpan.Zero);
     }
 
     [Fact]
@@ -132,7 +134,7 @@ public sealed class AudioAddonTests : IDisposable
         Assert.InRange(allocated, 0, MaxOddRateTableBytes);
     }
 
-    // Cancels when the step starts plus the delay, then measures how long the job takes to end.
+    // Cancels when the step starts plus the delay (at once when the delay is zero), then measures how long the job takes to end.
     private void AssertStopsQuickly(string path, AudioKind kind, string stopAtStep, TimeSpan delay)
     {
         string[] filesBefore = Directory.GetFileSystemEntries(folder);
@@ -141,7 +143,16 @@ public sealed class AudioAddonTests : IDisposable
         using CancellationTokenRegistration registration = cancellation.Token.Register(() => cancelledAt = Stopwatch.GetTimestamp());
         var progress = new RecordingProgress([], step =>
         {
-            if (step.Name == stopAtStep && !step.Done)
+            if (step.Name != stopAtStep || step.Done)
+            {
+                return;
+            }
+
+            if (delay == TimeSpan.Zero)
+            {
+                cancellation.Cancel();
+            }
+            else
             {
                 cancellation.CancelAfter(delay);
             }
