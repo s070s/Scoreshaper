@@ -1,0 +1,174 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// All notes of one staff as the piano roll sees them, kept per bar so an edit re-reads only the bars it changed.
+/// Every voice is in the model; the notes of voices other than the edited one are flagged faint.
+/// </summary>
+public sealed class RollModel
+{
+    private readonly int trackIndex;
+    private readonly int staffIndex;
+    private readonly int editedVoice;
+    private List<RollNote>[] notesByBar = [];
+
+    /// <summary>The longest reach seen in each bar: how far a note starting there can extend before or behind its written start.</summary>
+    private long[] reachByBar = [];
+
+    private long longestReach;
+
+    private RollModel(int trackIndex, int staffIndex, int editedVoice)
+    {
+        this.trackIndex = trackIndex;
+        this.staffIndex = staffIndex;
+        this.editedVoice = editedVoice;
+        Time = RollTimeMap.From(new Score());
+    }
+
+    public RollTimeMap Time { get; private set; }
+
+    public int NoteCount => notesByBar.Sum(notes => notes.Count);
+
+    /// <summary>The lowest pitch of the edited voice, or null when it has no note.</summary>
+    public int? LowestPitch => EditedNotes().Select(note => (int?)note.Pitch).Min();
+
+    /// <summary>The highest pitch of the edited voice, or null when it has no note.</summary>
+    public int? HighestPitch => EditedNotes().Select(note => (int?)note.Pitch).Max();
+
+    public static RollModel Build(Score score, int trackIndex, int staffIndex, int editedVoice = 0)
+    {
+        var model = new RollModel(trackIndex, staffIndex, editedVoice);
+        model.ReadAll(score);
+        return model;
+    }
+
+    /// <summary>The notes whose written start is in the bar (all voices), sorted by start, then pitch.</summary>
+    public IReadOnlyList<RollNote> NotesInBar(int bar) => notesByBar[bar];
+
+    /// <summary>
+    /// Every note that sounds at some moment of [fromTick, toTick) and has a pitch from lowPitch to highPitch (ends included),
+    /// also a long note that started in an earlier bar.
+    /// </summary>
+    public IEnumerable<RollNote> NotesIn(long fromTick, long toTick, int lowPitch, int highPitch)
+    {
+        if (notesByBar.Length == 0 || toTick <= fromTick)
+        {
+            yield break;
+        }
+
+        int firstBar = Time.BarAt(fromTick - longestReach);
+        int lastBar = Time.BarAt(toTick + longestReach);
+        for (int bar = firstBar; bar <= lastBar; bar++)
+        {
+            foreach (var note in notesByBar[bar])
+            {
+                bool overlaps = note.Start < toTick && note.Start + note.SoundTicks > fromTick;
+                if (overlaps && note.Pitch >= lowPitch && note.Pitch <= highPitch)
+                {
+                    yield return note;
+                }
+            }
+        }
+    }
+
+    /// <summary>The note that the selection item addresses, or null.</summary>
+    public RollNote? Find(SelectedItem item)
+    {
+        var position = item.Position;
+        bool isInModel = position.Track == trackIndex && position.Staff == staffIndex && position.Bar >= 0 && position.Bar < notesByBar.Length;
+        if (!isInModel || item.NoteKey is null)
+        {
+            return null;
+        }
+
+        return notesByBar[position.Bar].FirstOrDefault(note => note.Position == position && note.NoteKey == item.NoteKey);
+    }
+
+    /// <summary>
+    /// Reads again the given bars and the bar before each (a tie chain is read from its first note). When the number of bars or the
+    /// bars' places changed, everything is read again.
+    /// </summary>
+    public void RebuildBars(Score score, IReadOnlyList<int> bars)
+    {
+        var newTime = RollTimeMap.From(score);
+        if (newTime.BarCount != notesByBar.Length || !newTime.HasSameBars(Time))
+        {
+            ReadAll(score);
+            return;
+        }
+
+        var staff = StaffOf(score);
+        foreach (int bar in BarsWithEarlierTieOrigins(staff, bars))
+        {
+            ReadBar(staff, bar);
+        }
+
+        UpdateLongestReach();
+    }
+
+    private IEnumerable<RollNote> EditedNotes() => notesByBar.SelectMany(notes => notes).Where(note => !note.IsFaint);
+
+    private Staff StaffOf(Score score) => score.Tracks[trackIndex].Staves[staffIndex];
+
+    private void ReadAll(Score score)
+    {
+        Time = RollTimeMap.From(score);
+        notesByBar = new List<RollNote>[Time.BarCount];
+        reachByBar = new long[Time.BarCount];
+        var staff = StaffOf(score);
+        for (int bar = 0; bar < Time.BarCount; bar++)
+        {
+            ReadBar(staff, bar);
+        }
+
+        UpdateLongestReach();
+    }
+
+    private void ReadBar(Staff staff, int bar)
+    {
+        var notes = new List<RollNote>();
+        long barStart = Time.BarStart(bar);
+        var notesToRead = staff.Bars[bar].Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
+        foreach (var note in notesToRead.Where(NoteLength.StartsSound))
+        {
+            notes.Add(RollNote.Of(note, barStart, editedVoice));
+        }
+
+        notes.Sort(CompareByStartThenPitch);
+        notesByBar[bar] = notes;
+        reachByBar[bar] = notes.Count == 0 ? 0 : notes.Max(Reach);
+    }
+
+    /// <summary>The bars to read: the given ones, each with the bars before it as long as the bar starts with a tied note (its chain began earlier).</summary>
+    private static SortedSet<int> BarsWithEarlierTieOrigins(Staff staff, IReadOnlyList<int> bars)
+    {
+        var result = new SortedSet<int>();
+        foreach (int changed in bars.Where(bar => bar >= 0 && bar < staff.Bars.Count))
+        {
+            int bar = changed;
+            result.Add(bar);
+            while (bar > 0 && (bar == changed || HasTieDestination(staff.Bars[bar])))
+            {
+                bar--;
+                result.Add(bar);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool HasTieDestination(Bar bar) =>
+        bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Any(note => note.IsTieDestination);
+
+    private void UpdateLongestReach() => longestReach = reachByBar.Length == 0 ? 0 : reachByBar.Max();
+
+    /// <summary>How far a note can reach from its written start in either direction: its sound length plus its timing offset.</summary>
+    private static long Reach(RollNote note) => note.SoundTicks + Math.Abs(note.Start - note.WrittenStart);
+
+    private static int CompareByStartThenPitch(RollNote first, RollNote second)
+    {
+        int byStart = first.Start.CompareTo(second.Start);
+        return byStart != 0 ? byStart : first.Pitch.CompareTo(second.Pitch);
+    }
+}
