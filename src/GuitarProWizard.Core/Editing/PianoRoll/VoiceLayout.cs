@@ -1,0 +1,274 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// The piano roll's view of one voice of one staff: its notes by time and pitch (<see cref="Notes"/>), read from the written beats and written back
+/// as beats. The caller changes <see cref="Notes"/> (add, remove, move, resize) and calls <see cref="Write"/>, which lays the notes out again:
+/// notes that start together (within two ticks) are one beat; a note ends where the next beat starts, so there is never a second voice; each beat
+/// starts on the nearest 64th, keeping the exact start as a timing offset; its length runs to the next beat or its longest note, is cut at bar
+/// lines into tied notes and into plain or dotted values (<see cref="LayoutPieces"/>), and the gaps become rests grouped by the bar's meter
+/// (<see cref="RestGrouping"/>). Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
+/// writing without a change changes nothing. No undo here: the command that uses this takes the <see cref="BeatSnapshot"/>.
+/// </summary>
+public sealed class VoiceLayout
+{
+    private readonly int trackIndex;
+    private readonly int staffIndex;
+    private readonly int voiceIndex;
+    private readonly List<PlacedNote> notesAsRead = [];
+    private string refusalSentence = "";
+
+    private VoiceLayout(int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
+    {
+        this.trackIndex = trackIndex;
+        this.staffIndex = staffIndex;
+        this.voiceIndex = voiceIndex;
+        FirstBar = firstBar;
+        LastBar = lastBar;
+    }
+
+    /// <summary>The first bar of the range (0-based), moved back to the start of a tie chain that reaches into the range.</summary>
+    public int FirstBar { get; private set; }
+
+    /// <summary>The last bar of the range (0-based), moved on to the end of a tie chain that starts in the range.</summary>
+    public int LastBar { get; private set; }
+
+    /// <summary>The notes of the range. A tie chain is one note, placed at its first note.</summary>
+    public List<PlacedNote> Notes { get; } = [];
+
+    /// <summary>Why time edits are refused in this range: a tuplet or a grace note. Null when they are allowed.</summary>
+    public SkipReason? Refusal { get; private set; }
+
+    /// <summary>Write every bar of the range again even when its notes did not change (for a caller that wants the beats made fresh).</summary>
+    public bool RewriteEveryBar { get; set; }
+
+    /// <summary>Reads the notes of the voice in the bars (0-based, ends included), widened to whole tie chains.</summary>
+    public static VoiceLayout Read(Score score, int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
+    {
+        var staff = score.Tracks[trackIndex].Staves[staffIndex];
+        if (firstBar < 0 || lastBar >= staff.Bars.Count || firstBar > lastBar)
+        {
+            throw new ArgumentOutOfRangeException(nameof(firstBar), "The bars are not in the song.");
+        }
+
+        var layout = new VoiceLayout(trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
+        layout.WidenOverTies(staff);
+        layout.FindRefusal(staff);
+        layout.ReadNotes(staff);
+        layout.notesAsRead.AddRange(layout.Notes);
+        return layout;
+    }
+
+    /// <summary>
+    /// Writes the notes back as beats in the bars of the range whose notes changed, finishes and checks those bars, and says where each note went.
+    /// A failure puts the beats back as they were and says why in plain words.
+    /// </summary>
+    public LayoutWriteResult Write(Score score)
+    {
+        if (Refusal is not null)
+        {
+            return Failure(refusalSentence);
+        }
+
+        var staff = score.Tracks[trackIndex].Staves[staffIndex];
+        var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
+        var planner = new LayoutPlanner(staff, bars);
+        string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault());
+        if (problem.Length > 0)
+        {
+            return Failure(problem);
+        }
+
+        var changed = planner.ChangedBars(notesAsRead, RewriteEveryBar);
+        problem = changed.Count > 0 ? Rewrite(staff, planner, changed) : "";
+        if (problem.Length > 0)
+        {
+            return Failure(problem);
+        }
+
+        var placed = new PlacedFinder(staff, voiceIndex, bars).Find(planner.Beats);
+        return new LayoutWriteResult(true, "", changed.Select(bar => bar.Index).ToList(), placed);
+    }
+
+    private static LayoutWriteResult Failure(string problem) => new(false, problem, [], []);
+
+    // ----- Read -----
+
+    private Voice? VoiceOf(Bar bar) => bar.Voices.ElementAtOrDefault(voiceIndex);
+
+    private IEnumerable<Voice> VoicesOfRange(Staff staff) =>
+        staff.Bars.Skip(FirstBar).Take(LastBar - FirstBar + 1).Select(VoiceOf).OfType<Voice>();
+
+    /// <summary>A tie chain that reaches outside the range makes the range reach to its ends, until no chain does.</summary>
+    private void WidenOverTies(Staff staff)
+    {
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            var notes = VoicesOfRange(staff).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+            foreach (var chain in notes.Select(SkipRules.TieOf))
+            {
+                int chainFirst = (int)chain[0].Beat.Voice.Bar.Index;
+                int chainLast = (int)chain[^1].Beat.Voice.Bar.Index;
+                grew |= chainFirst < FirstBar || chainLast > LastBar;
+                FirstBar = Math.Min(FirstBar, chainFirst);
+                LastBar = Math.Max(LastBar, chainLast);
+            }
+        }
+    }
+
+    private void FindRefusal(Staff staff)
+    {
+        foreach (var beat in VoicesOfRange(staff).SelectMany(voice => voice.Beats))
+        {
+            var reason = beat.GraceType != GraceType.None ? SkipReason.Grace : VoiceFlow.IsTuplet(beat) ? SkipReason.Tuplet : (SkipReason?)null;
+            if (reason is null)
+            {
+                continue;
+            }
+
+            Refusal = reason;
+            string what = reason == SkipReason.Grace ? "a grace note" : "a tuplet";
+            refusalSentence = $"Bar {beat.Voice.Bar.Index + 1} has {what}, so its notes cannot be moved or resized in time. {SkipRules.FixFor(reason.Value)}";
+            return;
+        }
+    }
+
+    private void ReadNotes(Staff staff)
+    {
+        foreach (int barIndex in Enumerable.Range(FirstBar, LastBar - FirstBar + 1))
+        {
+            var bar = staff.Bars[barIndex];
+            var voice = VoiceOf(bar);
+            if (voice is null || voice.IsEmpty)
+            {
+                continue;
+            }
+
+            long beatStart = (long)Math.Round(bar.MasterBar.Start);
+            foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
+            {
+                Notes.AddRange(beat.Notes.Where(StartsChain).Select(note => ReadNote(note, beatStart)));
+                beatStart += (long)Math.Round(beat.DisplayDuration);
+            }
+        }
+    }
+
+    private static bool StartsChain(Note note) => !note.IsTieDestination || note.TieOrigin is null;
+
+    private static PlacedNote ReadNote(Note first, long beatStart)
+    {
+        var chain = SkipRules.TieOf(first);
+        int pitch = (int)first.RealValue;
+        int? stringNumber = first.Beat.Voice.Bar.Staff.IsStringed ? (int)first.String : null;
+        long offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
+        var template = NoteCopies.Detach(first, chain[^1]);
+        return new PlacedNote(beatStart + offset, NoteLength.WrittenTicks(first), NoteLength.SoundTicks(first), pitch, stringNumber, template) { TemplatePitch = pitch };
+    }
+
+    // ----- Write -----
+
+    private static BarSpan SpanOf(Bar bar) =>
+        new((int)bar.Index, (long)Math.Round(bar.MasterBar.Start), (int)bar.MasterBar.CalculateDuration(), bar.MasterBar);
+
+    /// <summary>The beats of the bar's voice by the tick they start at (rests included, an empty voice's placeholder not).</summary>
+    internal static Dictionary<long, Beat> BeatsByStart(Voice voice, long barStart)
+    {
+        var starts = new Dictionary<long, Beat>();
+        long cursor = barStart;
+        foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
+        {
+            starts.TryAdd(cursor, beat);
+            cursor += (long)Math.Round(beat.DisplayDuration);
+        }
+
+        return starts;
+    }
+
+    /// <summary>Replaces the beats of the changed bars, finishes and checks them; "" or the sentence (the old beats are back then).</summary>
+    private string Rewrite(Staff staff, LayoutPlanner planner, List<BarSpan> changed)
+    {
+        var found = changed.Select(bar => VoiceOf(staff.Bars[bar.Index])).ToList();
+        int missing = found.FindIndex(voice => voice is null);
+        if (missing >= 0)
+        {
+            return $"Bar {changed[missing].Index + 1} has no voice {voiceIndex + 1}, so notes cannot be written there.";
+        }
+
+        var voices = found.OfType<Voice>().ToList();
+        var oldBeats = voices.Select(voice => voice.Beats.ToList()).ToList();
+        var writer = new LayoutWriter(staff, planner.Beats, RhythmCommand.NextBeatId(voices[0]));
+        var newBeats = changed.Select((bar, index) => writer.BuildBar(bar, voices[index], BeatsByStart(voices[index], bar.Start))).ToList();
+        PutBeats(voices, newBeats);
+        NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats));
+
+        var barsToFinish = voices.Select(voice => voice.Bar).ToList();
+        BarRules.Finish(barsToFinish);
+        string problem = BarRules.Check(barsToFinish);
+        if (problem.Length > 0)
+        {
+            PutBeats(voices, oldBeats);
+            BarRules.Finish(barsToFinish);
+        }
+
+        NoteCommand.RefreshBars(barsToFinish);
+        return problem;
+    }
+
+    private static void PutBeats(List<Voice> voices, List<List<Beat>> beatsPerVoice)
+    {
+        for (int index = 0; index < voices.Count; index++)
+        {
+            var voice = voices[index];
+            voice.Beats.Clear();
+            foreach (var beat in beatsPerVoice[index])
+            {
+                beat.Voice = voice;
+                voice.Beats.Add(beat);
+            }
+
+            RhythmCommand.Renumber(voice, 0);
+        }
+    }
+}
+
+/// <summary>After the write: finds the first written note of every placed note in the song.</summary>
+internal sealed class PlacedFinder(Staff staff, int voiceIndex, IReadOnlyList<BarSpan> bars)
+{
+    private readonly Dictionary<int, Dictionary<long, Beat>> beatsByBar = [];
+
+    public List<PlacedResult> Find(IEnumerable<LayoutBeat> layoutBeats)
+    {
+        var results = new List<PlacedResult>();
+        foreach (var layoutBeat in layoutBeats)
+        {
+            var beat = BeatAt(layoutBeat.Start);
+            foreach (var planned in layoutBeat.Notes)
+            {
+                int key = staff.IsStringed ? planned.StringNumber : planned.Note.Pitch;
+                var note = beat is null ? null : Selection.NoteByKey(beat, key);
+                if (note is not null)
+                {
+                    results.Add(new PlacedResult(planned.Note, BeatPosition.Of(beat!), Selection.NoteKey(note)));
+                }
+            }
+        }
+
+        return results;
+    }
+
+    private Beat? BeatAt(long tick)
+    {
+        var bar = bars.Last(span => span.Start <= tick);
+        if (!beatsByBar.TryGetValue(bar.Index, out var starts))
+        {
+            var voice = staff.Bars[bar.Index].Voices.ElementAtOrDefault(voiceIndex);
+            starts = voice is null ? [] : VoiceLayout.BeatsByStart(voice, bar.Start);
+            beatsByBar[bar.Index] = starts;
+        }
+
+        return starts.GetValueOrDefault(tick);
+    }
+}
