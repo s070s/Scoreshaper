@@ -105,5 +105,6 @@ public sealed class PianoKeyboard
     private static bool Contains(KeyRectangle area, double x, double y) =>
         x >= area.X && x < area.X + area.Width && y >= area.Y && y < area.Y + area.Height;
 
-    private static bool IsBlackPitch(int pitch) => BlackClasses.Contains(KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave));
+    /// <summary>True when the pitch is a black key (shared by the keyboard and the piano roll).</summary>
+    public static bool IsBlackPitch(int pitch) => BlackClasses.Contains(KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave));
 }

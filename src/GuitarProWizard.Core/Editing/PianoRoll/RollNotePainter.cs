@@ -1,0 +1,258 @@
+using System.Globalization;
+using GuitarProWizard.Core.Music;
+using SkiaSharp;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>Paints the notes of the visible window (BR-GF7), one rounded bar per note with its marks and label.</summary>
+internal static class RollNotePainter
+{
+    private const float CornerRadius = 2;
+    private const float FaintOpacity = 0.3f;
+    private const float GhostOpacity = 0.55f;
+    private const float QuietShare = 0.6f;
+    private const float MinLabelRowHeight = 12;
+    private const float LabelPadding = 3;
+    private const float StringNumberGap = 1;
+    private const float MaxCrossSize = 9;
+    private const float WavePeriod = 6;
+    private const float WaveHeight = 2;
+    private const float MinMarkWidth = 12;
+    private const float OutlineWidth = 2;
+    private const int MaxVelocity = 127;
+
+    public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
+    {
+        var view = input.View;
+        var (fromTick, toTick) = view.VisibleTicks;
+        var (lowPitch, highPitch) = view.VisiblePitches;
+        using var paints = new NotePaints(scale);
+        foreach (var note in input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch))
+        {
+            PaintNote(canvas, input, note, paints);
+        }
+    }
+
+    private static void PaintNote(SKCanvas canvas, RollPaintInput input, RollNote note, NotePaints paints)
+    {
+        var view = input.View;
+        bool hasGap = view.RowHeight >= 8;
+        float left = (float)view.XOf(note.Start);
+        float width = (float)Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
+        float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
+        var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
+        float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
+
+        if (note.IsDead)
+        {
+            PaintDeadNote(canvas, input, note, box, opacity, paints);
+        }
+        else
+        {
+            PaintBar(canvas, input, note, box, opacity, paints);
+        }
+
+        if (!note.IsFaint && input.Selected.Contains(note.Item))
+        {
+            paints.Outline.Color = input.Colours.Selected;
+            canvas.DrawRoundRect(box, CornerRadius, CornerRadius, paints.Outline);
+        }
+    }
+
+    private static void PaintBar(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, float opacity, NotePaints paints)
+    {
+        var colours = input.Colours;
+        paints.Fill.Color = RollDrawing.WithOpacity(FillColour(input, note), opacity);
+        canvas.DrawRoundRect(box, CornerRadius, CornerRadius, paints.Fill);
+        paints.Line.Color = RollDrawing.WithOpacity(colours.NoteBorder, opacity);
+        canvas.DrawRoundRect(Inset(box), CornerRadius, CornerRadius, paints.Line);
+        if (note.IsFaint)
+        {
+            return;
+        }
+
+        PaintTieMarks(canvas, input, note, box, paints);
+        PaintTechniqueMarks(canvas, input, note, box, paints);
+        PaintLabel(canvas, input, note, box, paints);
+    }
+
+    /// <summary>The note colour mixed with the sheet: a louder note has more of the note colour, so it is darker (BR-GF8); red when out of range.</summary>
+    private static SKColor FillColour(RollPaintInput input, RollNote note)
+    {
+        var colours = input.Colours;
+        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : colours.Note;
+        float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
+        return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
+    }
+
+    /// <summary>A dead note is an x on its pitch instead of a bar (BR-GC10).</summary>
+    private static void PaintDeadNote(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, float opacity, NotePaints paints)
+    {
+        float size = Math.Min(box.Height, MaxCrossSize);
+        float middleY = (box.Top + box.Bottom) / 2;
+        float half = size / 2;
+        paints.Line.Color = RollDrawing.WithOpacity(input.IsOutOfRange(note) ? input.Colours.OutOfRange : input.Colours.Note, opacity);
+        paints.Line.StrokeWidth = 1.5f;
+        canvas.DrawLine(box.Left, middleY - half, box.Left + size, middleY + half, paints.Line);
+        canvas.DrawLine(box.Left, middleY + half, box.Left + size, middleY - half, paints.Line);
+        paints.Line.StrokeWidth = paints.LineWidth;
+    }
+
+    /// <summary>A small mark where the bar lines cut the written tie chain (BR-GF35).</summary>
+    private static void PaintTieMarks(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        if (!note.IsTiedChain)
+        {
+            return;
+        }
+
+        var time = input.Model.Time;
+        long chainEnd = note.WrittenStart + note.WrittenTicks;
+        paints.Line.Color = input.Colours.NoteBorder;
+        float quarter = box.Height / 4;
+        for (int bar = time.BarAt(note.WrittenStart) + 1; bar < time.BarCount && time.BarStart(bar) < chainEnd; bar++)
+        {
+            float x = (float)input.View.XOf(time.BarStart(bar));
+            if (x > box.Left && x < box.Right)
+            {
+                canvas.DrawLine(x, box.Top + quarter, x, box.Bottom - quarter, paints.Line);
+            }
+        }
+    }
+
+    private static void PaintTechniqueMarks(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        if (box.Width < MinMarkWidth)
+        {
+            return;
+        }
+
+        paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteText, 0.8f);
+        if (note.HasBend)
+        {
+            PaintBend(canvas, box, paints);
+        }
+
+        if (note.HasVibrato)
+        {
+            PaintVibrato(canvas, box, paints);
+        }
+
+        if (note.IsHarmonic)
+        {
+            PaintDiamond(canvas, input, box, paints);
+        }
+    }
+
+    /// <summary>A curve inside the note, rising from the note's pitch (BR-GF37).</summary>
+    private static void PaintBend(SKCanvas canvas, SKRect box, NotePaints paints)
+    {
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(box.Left + LabelPadding, box.Bottom - LabelPadding);
+        builder.QuadTo((box.Left + box.Right) / 2, box.Bottom - LabelPadding, box.Right - LabelPadding, box.Top + LabelPadding);
+        using var path = builder.Detach();
+        canvas.DrawPath(path, paints.Line);
+    }
+
+    /// <summary>A small wave along the middle of the note (BR-GF38).</summary>
+    private static void PaintVibrato(SKCanvas canvas, SKRect box, NotePaints paints)
+    {
+        using var builder = new SKPathBuilder();
+        float middleY = (box.Top + box.Bottom) / 2;
+        float startX = box.Left + LabelPadding;
+        builder.MoveTo(startX, middleY);
+        for (float x = startX; x <= box.Right - LabelPadding; x += 1)
+        {
+            builder.LineTo(x, middleY + (WaveHeight * MathF.Sin((x - startX) * 2 * MathF.PI / WavePeriod)));
+        }
+
+        using var path = builder.Detach();
+        canvas.DrawPath(path, paints.Line);
+    }
+
+    private static void PaintDiamond(SKCanvas canvas, RollPaintInput input, SKRect box, NotePaints paints)
+    {
+        float radius = Math.Max(2, Math.Min(box.Height / 3, 4));
+        float centerX = box.Right - LabelPadding - radius;
+        float centerY = (box.Top + box.Bottom) / 2;
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(centerX, centerY - radius);
+        builder.LineTo(centerX + radius, centerY);
+        builder.LineTo(centerX, centerY + radius);
+        builder.LineTo(centerX - radius, centerY);
+        builder.Close();
+        paints.Text.Color = input.Colours.NoteText;
+        using var path = builder.Detach();
+        canvas.DrawPath(path, paints.Text);
+    }
+
+    /// <summary>The fret (and the string number, small) on a stringed staff, else the note name; only when it fits (FR-C20, BR-GF29).</summary>
+    private static void PaintLabel(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        if (input.IsDrumStaff || box.Height < MinLabelRowHeight)
+        {
+            return;
+        }
+
+        bool isStringed = note.StringNumber is not null && note.Fret is not null;
+        string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : NoteNames.ToName(note.Pitch);
+        main = note.IsGhost ? $"({main})" : main;
+        string small = isStringed ? note.StringNumber!.Value.ToString(CultureInfo.InvariantCulture) : "";
+        float mainWidth = paints.LabelFont.MeasureText(main);
+        float smallWidth = small.Length == 0 ? 0 : paints.SmallFont.MeasureText(small) + StringNumberGap;
+        if (mainWidth + smallWidth + (2 * LabelPadding) > box.Width)
+        {
+            return;
+        }
+
+        paints.Text.Color = input.Colours.NoteText;
+        float middleY = (box.Top + box.Bottom) / 2;
+        RollDrawing.DrawText(canvas, main, box.Left + LabelPadding, middleY, paints.LabelFont, paints.Text);
+        if (small.Length > 0)
+        {
+            float smallMiddle = box.Top + (box.Height * 0.3f);
+            RollDrawing.DrawText(canvas, small, box.Left + LabelPadding + mainWidth + StringNumberGap, smallMiddle, paints.SmallFont, paints.Text);
+        }
+    }
+
+    private static SKRect Inset(SKRect box) => new(box.Left + 0.5f, box.Top + 0.5f, box.Right - 0.5f, box.Bottom - 0.5f);
+
+    /// <summary>The paints and fonts of one paint pass, made once and reused for every note.</summary>
+    private sealed class NotePaints : IDisposable
+    {
+        public NotePaints(float scale)
+        {
+            LineWidth = 1f / scale;
+            Fill = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = true };
+            Line = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = LineWidth, IsAntialias = true };
+            Outline = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = OutlineWidth, IsAntialias = true };
+            Text = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = true };
+            LabelFont = RollDrawing.NewFont(RollDrawing.LabelSize);
+            SmallFont = RollDrawing.NewFont(RollDrawing.SmallSize);
+        }
+
+        public float LineWidth { get; }
+
+        public SKPaint Fill { get; }
+
+        public SKPaint Line { get; }
+
+        public SKPaint Outline { get; }
+
+        public SKPaint Text { get; }
+
+        public SKFont LabelFont { get; }
+
+        public SKFont SmallFont { get; }
+
+        public void Dispose()
+        {
+            Fill.Dispose();
+            Line.Dispose();
+            Outline.Dispose();
+            Text.Dispose();
+            LabelFont.Dispose();
+            SmallFont.Dispose();
+        }
+    }
+}
