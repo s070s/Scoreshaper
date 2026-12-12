@@ -154,22 +154,23 @@ public static class RollTies
             return RollInPlaceEdit.Refused(NothingSelected);
         }
 
-        var positions = new List<BeatPosition>();
+        var pieces = new List<SelectedItem>();
         foreach (var roll in notes.Where(note => note.IsTiedChain))
         {
             var note = Selection.Find(score, roll.Position) is { } beat ? Selection.NoteByKey(beat, roll.NoteKey) : null;
             for (var piece = note?.TieDestination; piece is not null; piece = piece.TieDestination)
             {
-                positions.Add(BeatPosition.Of(piece.Beat));
+                pieces.Add(new SelectedItem(BeatPosition.Of(piece.Beat), Selection.NoteKey(piece)));
             }
         }
 
-        if (positions.Count == 0)
+        if (pieces.Count == 0)
         {
             return RollInPlaceEdit.Refused("The selected notes are not tied.");
         }
 
-        return new RollInPlaceEdit(new UntieCommand(positions.Distinct().ToList()), "");
+        // Only the pieces of the selected chains are released: the other notes of the same beats stay tied.
+        return new RollInPlaceEdit(new UntieCommand(pieces.Select(piece => piece.Position).Distinct().ToList(), pieces), "");
     }
 
     private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>

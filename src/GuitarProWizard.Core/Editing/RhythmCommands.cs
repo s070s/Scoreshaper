@@ -932,8 +932,11 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
     }
 }
 
-/// <summary>Takes the tie off each beat's notes (their link to the note before); the notes stay as they are.</summary>
-public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions) : IEditCommand
+/// <summary>
+/// Takes the tie off each beat's notes (their link to the note before); the notes stay as they are. With <paramref name="onlyNotes"/> only those notes
+/// of the beats are released (a beat position with the note's key, as the selection names it); null = every tied note of the beats.
+/// </summary>
+public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions, IReadOnlyCollection<SelectedItem>? onlyNotes = null) : IEditCommand
 {
     private BeatSnapshot? snapshot;
 
@@ -956,7 +959,8 @@ public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions) : IEditC
 
         // The beats before are saved too: the tie link is also on their notes.
         snapshot = BeatSnapshot.Take(untied.Concat(untied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
-        foreach (var note in untied.SelectMany(beat => beat.Notes))
+        var chosen = onlyNotes?.ToHashSet();
+        foreach (var note in untied.SelectMany(beat => beat.Notes).Where(note => chosen is null || chosen.Contains(new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note)))))
         {
             TieRelease.ReleaseFromBefore(note);
         }

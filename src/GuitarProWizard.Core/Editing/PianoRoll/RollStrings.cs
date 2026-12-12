@@ -176,7 +176,7 @@ public static class RollStrings
             return RollKeyEdit.Refused(clash);
         }
 
-        var additions = notes.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, targets[note])).ToList();
+        var additions = notes.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, targets[note], WrittenStart: note.WrittenStart)).ToList();
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, description);
         var area = new RollArea(notes.Min(note => note.Start), notes.Max(note => note.Start + note.SoundTicks), notes.Min(note => note.Pitch), notes.Max(note => note.Pitch));
         return new RollKeyEdit(command, "", area, notes[0].Pitch);
@@ -254,7 +254,7 @@ public static class RollStrings
                 return RollKeyEdit.Refused($"Fret {usedFret} would be above the highest MIDI note.");
             }
 
-            additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, pitch, note.Item, note.StringNumber));
+            additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
         }
 
         if (additions.Zip(notes).All(pair => pair.First.Pitch == pair.Second.Pitch))

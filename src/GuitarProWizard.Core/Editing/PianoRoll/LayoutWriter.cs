@@ -5,8 +5,9 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
 /// Makes the new beats of one bar from the planned <see cref="LayoutBeat"/>s: each beat cut at the bar line and into written values, tied pieces,
-/// rests in the gaps (<see cref="RestGrouping"/>), and the beat-level things (dynamics, text, chord, lyrics, marks) of the old beat that started
-/// at the same tick. Makes beats only; <see cref="VoiceLayout"/> puts them in the song.
+/// rests in the gaps (<see cref="RestGrouping"/>), and the beat-level things of the old beat that started at the same tick. The things bound to a
+/// tick (dynamics, text, chord, lyrics, automations) stay at their tick: a rest or tied piece is split there when no beat starts there any more.
+/// The effects bound to a note (<see cref="BeatEffects"/>) go with the note. Makes beats only; <see cref="VoiceLayout"/> puts them in the song.
 /// </summary>
 internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats, double firstBeatId)
 {
@@ -21,7 +22,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// <summary>The new beats of the bar, in order. <paramref name="oldBeats"/> are the bar's beats now, by their start tick.</summary>
     public List<Beat> BuildBar(BarSpan bar, Voice voice, IReadOnlyDictionary<long, Beat> oldBeats)
     {
-        var pieces = PiecesOf(bar);
+        var pieces = PiecesOf(bar, TickMarkOffsets(bar, oldBeats));
         bool hasNotes = pieces.Any(piece => piece.Beat is not null);
         if (!hasNotes && voice.Index > 0)
         {
@@ -34,7 +35,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         foreach (var piece in pieces)
         {
             oldBeats.TryGetValue(piece.Start, out var old);
-            var beat = NewBeat(voice, StyleFor(piece, old, ref continuationStyle), piece.Duration, piece.Dots);
+            var style = StyleFor(piece, old, ref continuationStyle);
+            BeatEffects.Apply(style, EffectsOf(piece));
+            var beat = NewBeat(voice, style, piece.Duration, piece.Dots);
             AddNotes(beat, piece);
             if (piece.InTuplet)
             {
@@ -50,7 +53,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     // ----- Pieces -----
 
-    private List<Piece> PiecesOf(BarSpan bar)
+    private List<Piece> PiecesOf(BarSpan bar, IReadOnlyList<int> splits)
     {
         var pieces = new List<Piece>();
         int cursor = 0;
@@ -58,43 +61,87 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             int from = (int)(Math.Max(beat.Start, bar.Start) - bar.Start);
             int to = (int)(Math.Min(beat.End, bar.End) - bar.Start);
-            AddRests(pieces, bar, cursor, from);
+            AddRests(pieces, bar, cursor, from, splits);
             if (beat.TupletUnit > 0)
             {
                 AddTupletPiece(pieces, beat);
             }
             else
             {
-                AddNotePieces(pieces, bar, beat, from, to);
+                AddNotePieces(pieces, bar, beat, from, to, splits);
             }
 
             cursor = to;
         }
 
-        AddRests(pieces, bar, cursor, bar.Length);
+        AddRests(pieces, bar, cursor, bar.Length, splits);
         return pieces;
     }
 
-    private static void AddRests(List<Piece> pieces, BarSpan bar, int from, int to)
+    /// <summary>The stretch cut into parts at the split offsets that fall inside it (a split at its start or end cuts nothing).</summary>
+    private static IEnumerable<(int From, int To)> Parts(int from, int to, IReadOnlyList<int> splits)
     {
-        int position = from;
-        foreach (var (duration, dots) in RestGrouping.Pieces(bar.Master, from, to - from))
+        int cursor = from;
+        foreach (int split in splits.Where(split => split > from && split < to))
         {
-            pieces.Add(new Piece(bar.Start + position, duration, dots, null, IsFirst: true, IsLast: true));
-            position += RhythmCommand.Ticks(duration, dots);
+            yield return (cursor, split);
+            cursor = split;
+        }
+
+        yield return (cursor, to);
+    }
+
+    private static void AddRests(List<Piece> pieces, BarSpan bar, int from, int to, IReadOnlyList<int> splits)
+    {
+        foreach (var part in Parts(from, to, splits))
+        {
+            int position = part.From;
+            foreach (var (duration, dots) in RestGrouping.Pieces(bar.Master, part.From, part.To - part.From))
+            {
+                pieces.Add(new Piece(bar.Start + position, duration, dots, null, IsFirst: true, IsLast: true));
+                position += RhythmCommand.Ticks(duration, dots);
+            }
         }
     }
 
-    private static void AddNotePieces(List<Piece> pieces, BarSpan bar, LayoutBeat beat, int from, int to)
+    private static void AddNotePieces(List<Piece> pieces, BarSpan bar, LayoutBeat beat, int from, int to, IReadOnlyList<int> splits)
     {
-        int position = from;
-        foreach (var value in LayoutPieces.Cut(from, to - from))
+        foreach (var part in Parts(from, to, splits))
         {
-            long start = bar.Start + position;
-            pieces.Add(new Piece(start, value.Duration, value.Dots, beat, start == beat.Start, start + value.Ticks == beat.End));
-            position += value.Ticks;
+            int position = part.From;
+            foreach (var value in LayoutPieces.Cut(part.From, part.To - part.From))
+            {
+                long start = bar.Start + position;
+                pieces.Add(new Piece(start, value.Duration, value.Dots, beat, start == beat.Start, start + value.Ticks == beat.End));
+                position += value.Ticks;
+            }
         }
     }
+
+    /// <summary>
+    /// Where the old beats of the bar had marks that belong to their tick (text, chord name, lyrics, automations, a change of dynamics), as offsets from
+    /// the bar start: the pieces are split there, so the marks have a beat to stay on even when no note starts there any more (BR-GB47).
+    /// </summary>
+    private static List<int> TickMarkOffsets(BarSpan bar, IReadOnlyDictionary<long, Beat> oldBeats)
+    {
+        var offsets = new List<int>();
+        DynamicValue? previous = null;
+        foreach (var (start, old) in oldBeats.OrderBy(entry => entry.Key))
+        {
+            bool dynamicsChanged = old.Notes.Count > 0 && previous is not null && old.Dynamics != previous;
+            previous = old.Notes.Count > 0 ? old.Dynamics : previous;
+            bool isInside = start > bar.Start && start < bar.End;
+            if (isInside && (HasTickMarks(old) || dynamicsChanged))
+            {
+                offsets.Add((int)(start - bar.Start));
+            }
+        }
+
+        return offsets;
+    }
+
+    private static bool HasTickMarks(Beat old) =>
+        !string.IsNullOrEmpty(old.Text) || !string.IsNullOrEmpty(old.ChordId) || old.Lyrics is { Count: > 0 } || old.Automations.Count > 0;
 
     /// <summary>A beat of a 3:2 tuplet is one beat (never tied): its written value is its length times 3/2, and a beat without notes is a tuplet rest.</summary>
     private static void AddTupletPiece(List<Piece> pieces, LayoutBeat beat)
@@ -159,6 +206,42 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     // ----- Notes -----
 
+    /// <summary>The effects the beat of the piece gets from its notes: those of the first note that brings some; none for a rest or a note without any.</summary>
+    private static BeatEffects? EffectsOf(Piece piece)
+    {
+        foreach (var planned in piece.Beat?.Notes ?? [])
+        {
+            bool opensChain = piece.IsFirst && !planned.IsContinuation;
+            var effects = opensChain ? planned.Note.BeatEffects : PieceOf(planned, piece, ClosesChain(planned, piece))?.Effects;
+            if (effects is not null)
+            {
+                return effects;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ClosesChain(BeatNote planned, Piece piece) => piece.IsLast && !planned.Continues;
+
+    /// <summary>The original piece of the note's tie chain that a tied piece stands for: the last piece for the last, else the one that started at the same place; null for none.</summary>
+    private static ChainPiece? PieceOf(BeatNote planned, Piece piece, bool closesChain)
+    {
+        var originals = planned.Note.Pieces;
+        if (originals is null)
+        {
+            return null;
+        }
+
+        if (closesChain)
+        {
+            return originals[^1];
+        }
+
+        int relativeStart = (int)(piece.Start - planned.ChainStart);
+        return originals.Skip(1).FirstOrDefault(original => original.RelativeStart == relativeStart);
+    }
+
     private void AddNotes(Beat beat, Piece piece)
     {
         if (piece.Beat is null)
@@ -176,27 +259,32 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     /// <summary>
     /// A note of the template: tied from the piece before unless it opens the chain, no slide in on a tied piece, no slide or hammer out
-    /// unless it closes the chain (a piece that goes on tied does not slide into the next beat), its place and its MIDI values.
+    /// unless it closes the chain (a piece that goes on tied does not slide into the next beat), its place and its MIDI values. The first piece
+    /// is a copy of the chain's first note; a tied piece is a copy of the original piece it stands for (the last one keeps its own release), else
+    /// of the first note without its attack (bend, accent, staccato, harmonic, slide in).
     /// </summary>
     private Note MakeNote(BeatNote planned, Piece piece)
     {
-        var note = NoteCopies.Clone(planned.Note.Template);
-        note.IsTieDestination = !piece.IsFirst;
+        bool opensChain = piece.IsFirst && !planned.IsContinuation;
+        bool closesChain = ClosesChain(planned, piece);
+        var template = opensChain ? planned.Note.Template : PieceOf(planned, piece, closesChain)?.Template ?? NoteCopies.TiedPiece(planned.Note.Template);
+        var note = NoteCopies.Clone(template);
+        note.IsTieDestination = !opensChain;
         note.TieOrigin = null;
         note.TieDestination = null;
-        if (!piece.IsFirst)
+        if (!opensChain)
         {
             note.SlideInType = SlideInType.None;
         }
 
-        if (!piece.IsLast)
+        if (!closesChain)
         {
             note.SlideOutType = SlideOutType.None;
             note.IsHammerPullOrigin = false;
         }
 
         PlaceNote(note, planned);
-        NotePerformances.Set(note, piece.IsFirst ? planned.FirstPerformance : planned.TiedPerformance);
+        NotePerformances.Set(note, opensChain ? planned.FirstPerformance : planned.TiedPerformance);
         return note;
     }
 

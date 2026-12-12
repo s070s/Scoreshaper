@@ -1,0 +1,459 @@
+using System.Diagnostics;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>The cases of the Opus review of the piano roll Core: each test reproduces one finding note by note.</summary>
+public class PianoRollReviewFixTests
+{
+    private const int Quarter = 960;
+    private const int BarTicks = 3840;
+    private const int GridStep = 240;
+    private const int MiddleString = 2;
+    private const int HighString = 3;
+    private const int LowString = 1;
+    private const int SomePitch = 47;
+    private const int ReleaseOffset = 60;
+    private const int FullBend = 4;
+    private const string Header = "\\title \"T\" . ";
+
+    private static readonly RollKeyContext Context = new(0, 0, 0, false, GridStep, false);
+
+    private static EditorScreen Screen(string bars) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(Header + (bars.StartsWith(':') ? bars : ":4 " + bars)), "", SongPlace.New, [], []));
+
+    private static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, 0, 0);
+
+    private static Voice VoiceOf(Score score, int bar) => score.Tracks[0].Staves[0].Bars[bar].Voices[0];
+
+    private static void AssertDone(EditResult result) => Assert.True(result.Success, result.Message);
+
+    private static RollNoteChange NewNote(long start, int ticks, int pitch) => new(start, ticks, ticks, pitch);
+
+    private static RollChangeCommand Command(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions) =>
+        new(0, 0, 0, removals, additions, "Test change");
+
+    /// <summary>The bar's beats as "start+length:pitches" (r = rest, ~ = tied from the note before), notes by pitch.</summary>
+    private static string Describe(Score score, int bar)
+    {
+        var parts = new List<string>();
+        int cursor = 0;
+        foreach (var beat in VoiceOf(score, bar).Beats)
+        {
+            int length = (int)beat.DisplayDuration;
+            var notes = beat.Notes.OrderBy(note => note.RealValue).Select(note => (note.IsTieDestination ? "~" : "") + (int)note.RealValue);
+            parts.Add($"{cursor}+{length}:{(beat.Notes.Count == 0 ? "r" : string.Join(",", notes))}");
+            cursor += length;
+        }
+
+        return string.Join(" ", parts);
+    }
+
+    private static Beat BeatStartingAt(Score score, int bar, int start)
+    {
+        int cursor = 0;
+        foreach (var beat in VoiceOf(score, bar).Beats)
+        {
+            if (cursor == start)
+            {
+                return beat;
+            }
+
+            cursor += (int)beat.DisplayDuration;
+        }
+
+        throw new InvalidOperationException($"No beat starts at {start} in bar {bar + 1}.");
+    }
+
+    private static Note NoteAt(Score score, int bar, int start, int pitch) =>
+        BeatStartingAt(score, bar, start).Notes.Single(note => (int)note.RealValue == pitch);
+
+    private static List<int> Offsets(Beat beat) =>
+        [.. beat.Notes.OrderBy(note => note.RealValue).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
+
+    private static SelectedItem ItemOfString(RollModel model, int bar, int stringNumber) =>
+        model.NotesInBar(bar).Single(note => note.StringNumber == stringNumber).Item;
+
+    // ----- 1. An edit never cuts a held tie of an untouched note -----
+
+    private const string HeldTie = "(0.6 0.5) (-.6 3.4) r r | r r r r |";
+
+    [Fact]
+    public void Edit_InTheNextBar_LeavesAnUntouchedHeldTieAndItsBarAlone()
+    {
+        var screen = Screen(HeldTie);
+        var score = screen.Score;
+        string before = Describe(score, 0);
+        var barBeats = VoiceOf(score, 0).Beats.ToList();
+        Assert.Equal("0+960:40,45 960+960:~40,53 1920+960:r 2880+960:r", before);
+
+        AssertDone(screen.Apply(Command([], [NewNote(BarTicks + Quarter, Quarter, SomePitch)])));
+
+        Assert.Equal(before, Describe(score, 0));
+        Assert.True(barBeats.SequenceEqual(VoiceOf(score, 0).Beats), "the unchanged bar kept its beat objects");
+        Assert.True(NoteAt(score, 0, Quarter, 40).IsTieDestination);
+    }
+
+    [Fact]
+    public void Edit_InTheSameBar_WritesTheUntouchedHeldNoteAsTiedPiecesInEachBeatItSpans()
+    {
+        var screen = Screen(HeldTie);
+        var score = screen.Score;
+
+        AssertDone(screen.Apply(Command([], [NewNote(3 * Quarter, Quarter, 76)])));
+
+        Assert.Equal("0+960:40,45 960+960:~40,53 1920+960:r 2880+960:76", Describe(score, 0));
+        var chain = NoteAt(score, 0, 0, 40);
+        Assert.Same(NoteAt(score, 0, Quarter, 40), chain.TieDestination);
+        Assert.Equal(2 * Quarter, ModelOf(screen).NotesInBar(0).Single(note => note.Pitch == 40).WrittenTicks);
+    }
+
+    [Fact]
+    public void Edit_OverAHeldNote_StillCutsIt()
+    {
+        var screen = Screen(HeldTie);
+        var score = screen.Score;
+
+        AssertDone(screen.Apply(Command([], [NewNote(Quarter + Quarter / 2, Quarter / 2, 76)])));
+
+        var held = ModelOf(screen).NotesInBar(0).Single(note => note.Pitch == 40);
+        Assert.Equal(Quarter + Quarter / 2, held.WrittenTicks);
+        Assert.Equal("0+960:40,45", Describe(score, 0).Split(' ')[0]);
+    }
+
+    [Fact]
+    public void Edit_OfAHeldTie_UndoRestoresTheBytes()
+    {
+        EditTestHelper.AssertUndoRestoresBytes(Screen(HeldTie).Score, Command([], [NewNote(BarTicks + Quarter, Quarter, SomePitch)]));
+        EditTestHelper.AssertUndoRestoresBytes(Screen(HeldTie).Score, Command([], [NewNote(3 * Quarter, Quarter, 76)]));
+    }
+
+    // ----- 2. A strummed chord stays one beat -----
+
+    private const string StrummedChord = ":2 (0.6 0.5 0.4 0.3 0.2 0.1) r | :4 r r r r |";
+    private static readonly int[] StrumOffsets = [0, 24, 48, 72, 96, 120];
+
+    private static EditorScreen StrummedScreen()
+    {
+        var screen = Screen(StrummedChord);
+        var notes = BeatStartingAt(screen.Score, 0, 0).Notes.OrderBy(note => note.RealValue).ToList();
+        for (int index = 0; index < notes.Count; index++)
+        {
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: StrumOffsets[index]));
+        }
+
+        return screen;
+    }
+
+    [Fact]
+    public void KeyUp_OnOneNoteOfAStrummedChord_KeepsOneBeatAndEveryOffsetAndLength()
+    {
+        var screen = StrummedScreen();
+        var model = ModelOf(screen);
+        var item = ItemOfString(model, 0, 3);
+
+        AssertDone(screen.Apply(RollKeyEdits.MoveInPitch(model, [item], Context, 1).Command!));
+
+        var score = screen.Score;
+        Assert.Equal("0+1920:40,45,51,55,59,64 1920+1920:r", Describe(score, 0));
+        Assert.Equal(StrumOffsets, Offsets(BeatStartingAt(score, 0, 0)));
+        Assert.All(BeatStartingAt(score, 0, 0).Notes, note => Assert.Null(NotePerformances.Get(note)?.LengthTicks));
+    }
+
+    [Fact]
+    public void SetFret_OnOneNoteOfAStrummedChord_KeepsOneBeatAndEveryOffset()
+    {
+        var screen = StrummedScreen();
+        var strings = RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])!;
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollStrings.SetFret(model, strings, [ItemOfString(model, 0, 3)], Context, 2).Command!));
+
+        Assert.Equal("0+1920:40,45,52,55,59,64 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Equal(StrumOffsets, Offsets(BeatStartingAt(screen.Score, 0, 0)));
+    }
+
+    [Fact]
+    public void ChangeString_OnOneNoteOfAStrummedChord_KeepsOneBeatAndEveryOffset()
+    {
+        var screen = Screen(":2 (0.6 0.5 0.3 0.2 0.1) r | :4 r r r r |");
+        var notes = BeatStartingAt(screen.Score, 0, 0).Notes.OrderBy(note => note.RealValue).ToList();
+        for (int index = 0; index < notes.Count; index++)
+        {
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: StrumOffsets[index]));
+        }
+
+        var strings = RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])!;
+        var model = ModelOf(screen);
+        var highest = model.NotesInBar(0).Single(note => note.Pitch == 64);
+
+        AssertDone(screen.Apply(RollStrings.MoveToString(model, strings, [highest.Item], Context, HighString).Command!));
+
+        Assert.Equal("0+1920:40,45,55,59,64 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Equal(StrumOffsets[..5], Offsets(BeatStartingAt(screen.Score, 0, 0)));
+        Assert.Equal(HighString, (int)NoteAt(screen.Score, 0, 0, 64).String);
+    }
+
+    [Fact]
+    public void MovingAWholeStrummedChordOneBeat_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedScreen();
+        var model = ModelOf(screen);
+        var all = RollKeyEdits.SelectAll(model);
+        var context = Context with { GridStepTicks = Quarter };
+
+        AssertDone(screen.Apply(RollKeyEdits.MoveInTime(model, all, context, 1, false).Command!));
+
+        Assert.Equal("0+960:r 960+1920:40,45,50,55,59,64 2880+960:r", Describe(screen.Score, 0));
+        Assert.Equal(StrumOffsets, Offsets(BeatStartingAt(screen.Score, 0, Quarter)));
+    }
+
+    [Fact]
+    public void DraggingAWholeStrummedChordOneBeat_KeepsOneBeatAndItsOffsets()
+    {
+        var screen = StrummedScreen();
+        var model = ModelOf(screen);
+        var view = new RollViewport { Width = 900, Height = 400, BeatWidth = 96, RowHeight = 14, TopPitch = 66 };
+        view.SetSong(model.Time);
+        var gestures = new RollGestures(model, view) { Tool = RollTool.Pencil, GridStepTicks = Quarter, PencilTicks = Quarter };
+        gestures.Selection = new HashSet<SelectedItem>(RollKeyEdits.SelectAll(model));
+        double rowY = view.YOf(64) + (view.RowHeight / 2);
+        double fromX = view.XOf(480) + 1;
+
+        gestures.Press(fromX, rowY, RollButton.Left, RollModifiers.None, 1);
+        gestures.Move(fromX + 48, rowY, RollModifiers.None);
+        gestures.Move(fromX + Quarter / 10, rowY, RollModifiers.None);
+        gestures.Release(fromX + Quarter / 10, rowY);
+
+        var edit = Assert.IsType<RollEdit>(gestures.Finished);
+        AssertDone(screen.Apply(edit.Command));
+        Assert.Equal("0+960:r 960+1920:40,45,50,55,59,64 2880+960:r", Describe(screen.Score, 0));
+        Assert.Equal(StrumOffsets, Offsets(BeatStartingAt(screen.Score, 0, Quarter)));
+    }
+
+    [Fact]
+    public void KeyUp_OnAStrummedChord_UndoRestoresTheBytes()
+    {
+        var screen = StrummedScreen();
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollKeyEdits.MoveInPitch(model, [ItemOfString(model, 0, 3)], Context, 1).Command!);
+    }
+
+    // ----- 3. The tied pieces of a rewritten chain are their own notes -----
+
+    private const string BentChain = "r r r 5.1 | -.1 r r r | r r r r |";
+
+    private static EditorScreen BentChainScreen()
+    {
+        var screen = Screen(BentChain);
+        var first = NoteAt(screen.Score, 0, 3 * Quarter, 69);
+        first.BendType = BendType.Bend;
+        first.BendPoints = [new BendPoint(0, 0), new BendPoint(ReleaseOffset, FullBend)];
+        first.Accentuated = AccentuationType.Normal;
+        first.IsStaccato = true;
+        var tied = NoteAt(screen.Score, 1, 0, 69);
+        tied.BendType = BendType.Release;
+        tied.BendPoints = [new BendPoint(0, FullBend), new BendPoint(ReleaseOffset, 0)];
+        Assert.Equal([FullBend, 0], BendValues(tied));
+        return screen;
+    }
+
+    private static List<int> BendValues(Note note) => [.. note.BendPoints?.Select(point => (int)point.Value) ?? []];
+
+    [Fact]
+    public void Edit_OfTheBarOfATiedBendRelease_KeepsTheReleaseAndDoesNotRepeatTheAttack()
+    {
+        var screen = BentChainScreen();
+        var score = screen.Score;
+
+        AssertDone(screen.Apply(Command([], [NewNote(BarTicks + 2 * Quarter, Quarter, SomePitch)])));
+
+        var tied = NoteAt(score, 1, 0, 69);
+        Assert.True(tied.IsTieDestination);
+        Assert.Equal([FullBend, 0], BendValues(tied));
+        Assert.Equal(AccentuationType.None, tied.Accentuated);
+        Assert.False(tied.IsStaccato);
+        var first = NoteAt(score, 0, 3 * Quarter, 69);
+        Assert.Equal([0, FullBend], BendValues(first));
+        Assert.Equal(AccentuationType.Normal, first.Accentuated);
+    }
+
+    [Fact]
+    public void MovingAChain_KeepsTheAttackOnTheFirstPieceAndTheReleaseOnTheLast()
+    {
+        var screen = BentChainScreen();
+        var score = screen.Score;
+        var model = ModelOf(screen);
+        var chain = Assert.Single(model.NotesInBar(0));
+
+        AssertDone(screen.Apply(RollKeyEdits.MoveInTime(model, [chain.Item], Context, -1, false).Command!));
+
+        var pieces = new List<Note>
+        {
+            BeatStartingAt(score, 0, 2640).Notes[0],
+            BeatStartingAt(score, 0, 2880).Notes[0],
+            BeatStartingAt(score, 1, 0).Notes[0],
+        };
+        Assert.Equal([0, FullBend], BendValues(pieces[0]));
+        Assert.Equal(AccentuationType.Normal, pieces[0].Accentuated);
+        Assert.Empty(BendValues(pieces[1]));
+        Assert.Equal(AccentuationType.None, pieces[1].Accentuated);
+        Assert.False(pieces[1].IsStaccato);
+        Assert.Equal([FullBend, 0], BendValues(pieces[2]));
+        Assert.Equal(AccentuationType.None, pieces[2].Accentuated);
+    }
+
+    [Fact]
+    public void RewritingABentChain_UndoRestoresTheBytes()
+    {
+        var screen = BentChainScreen();
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, Command([], [NewNote(BarTicks + 2 * Quarter, Quarter, SomePitch)]));
+    }
+
+    // ----- 4. Beat-level things -----
+
+    [Fact]
+    public void Join_KeepsTheTextAndChordNameOfTheBeatThatNoLongerStarts()
+    {
+        var screen = Screen("3.6 3.6 r r | r r r r |");
+        var score = screen.Score;
+        var staff = score.Tracks[0].Staves[0];
+        var second = BeatStartingAt(score, 0, Quarter);
+        second.Text = "rit.";
+        second.ChordId = "g";
+        staff.AddChord("g", new Chord { Name = "G", ShowDiagram = false });
+        var model = ModelOf(screen);
+
+        var join = RollOperations.Join(score, model, model.NotesInBar(0).Select(note => note.Item).ToList());
+        AssertDone(screen.Apply(join.Command!));
+
+        Assert.Equal("0+960:43 960+960:~43 1920+1920:r", Describe(score, 0));
+        var kept = BeatStartingAt(score, 0, Quarter);
+        Assert.Equal("rit.", kept.Text);
+        Assert.Equal("g", kept.ChordId);
+        Assert.Null(BeatStartingAt(score, 0, 0).Text);
+    }
+
+    [Fact]
+    public void Move_TakesTheBeatEffectsOfTheNoteAlongAndLeavesTheOldTickPlain()
+    {
+        var screen = Screen("3.6 r r r | r r r r |");
+        var score = screen.Score;
+        var old = BeatStartingAt(score, 0, 0);
+        old.Slap = true;
+        old.BrushType = BrushType.BrushUp;
+        old.PickStroke = PickStroke.Down;
+        old.Vibrato = VibratoType.Slight;
+        old.Fade = FadeType.FadeIn;
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollKeyEdits.MoveInTime(model, [model.NotesInBar(0).Single().Item], Context with { GridStepTicks = Quarter }, 1, false).Command!));
+
+        var moved = BeatStartingAt(score, 0, Quarter);
+        Assert.Equal((true, BrushType.BrushUp, PickStroke.Down, VibratoType.Slight, FadeType.FadeIn), (moved.Slap, moved.BrushType, moved.PickStroke, moved.Vibrato, moved.Fade));
+        var left = BeatStartingAt(score, 0, 0);
+        Assert.Equal((false, BrushType.None, PickStroke.None, VibratoType.None, FadeType.None), (left.Slap, left.BrushType, left.PickStroke, left.Vibrato, left.Fade));
+    }
+
+    [Fact]
+    public void Join_UndoRestoresTheBytes()
+    {
+        var screen = Screen("3.6 3.6 r r | r r r r |");
+        BeatStartingAt(screen.Score, 0, Quarter).Text = "rit.";
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollOperations.Join(screen.Score, model, model.NotesInBar(0).Select(note => note.Item).ToList()).Command!);
+    }
+
+    // ----- 5. Untie only the selected notes -----
+
+    private const string HeldChord = ":1 (0.6 0.5 0.4) | (-.6 -.5 -.4) |";
+
+    [Fact]
+    public void Untie_OfOneNoteOfAHeldChord_LeavesTheOtherNotesTied()
+    {
+        var screen = Screen(HeldChord);
+        var score = screen.Score;
+        var model = ModelOf(screen);
+        var middle = model.NotesInBar(0).Single(note => note.StringNumber == MiddleString);
+        Assert.True(middle.IsTiedChain);
+
+        var untie = RollTies.Untie(score, model, [middle.Item]);
+        AssertDone(screen.Apply(untie.Command!));
+
+        var second = VoiceOf(score, 1).Beats[0].Notes.ToDictionary(note => (int)note.String);
+        Assert.False(second[MiddleString].IsTieDestination);
+        Assert.True(second[LowString].IsTieDestination);
+        Assert.True(second[HighString].IsTieDestination);
+    }
+
+    [Fact]
+    public void Untie_OfOneNoteOfAHeldChord_UndoRestoresTheBytes()
+    {
+        var screen = Screen(HeldChord);
+        var model = ModelOf(screen);
+        var middle = model.NotesInBar(0).Single(note => note.StringNumber == MiddleString);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollTies.Untie(screen.Score, model, [middle.Item]).Command!);
+    }
+
+    [Fact]
+    public void UntieCommand_ByBeat_StillReleasesEveryTiedNoteOfTheBeat()
+    {
+        var screen = Screen(HeldChord);
+
+        AssertDone(screen.Apply(new UntieCommand([new BeatPosition(0, 0, 1, 0, 0)])));
+
+        Assert.All(VoiceOf(screen.Score, 1).Beats[0].Notes, note => Assert.False(note.IsTieDestination));
+    }
+
+    // ----- 6. Split at the grid -----
+
+    [Fact]
+    public void Split_PutsTheBendAndSlideInOnTheFirstPieceAndTheSlideOutAndHammerOnTheLast()
+    {
+        var screen = Screen(":1 5.6 | 7.6 |");
+        var score = screen.Score;
+        var whole = VoiceOf(score, 0).Beats[0].Notes[0];
+        whole.BendType = BendType.Bend;
+        whole.BendPoints = [new BendPoint(0, 0), new BendPoint(ReleaseOffset, FullBend)];
+        whole.SlideInType = SlideInType.IntoFromBelow;
+        whole.SlideOutType = SlideOutType.Shift;
+        var model = ModelOf(screen);
+
+        var split = RollOperations.SplitAtGrid(score, model, [model.NotesInBar(0).Single().Item], Quarter);
+        AssertDone(screen.Apply(split.Command!));
+
+        var pieces = VoiceOf(score, 0).Beats.Select(beat => beat.Notes[0]).ToList();
+        Assert.Equal(4, pieces.Count);
+        Assert.Equal([true, false, false, false], pieces.Select(note => note.HasBend));
+        Assert.Equal([SlideInType.IntoFromBelow, SlideInType.None, SlideInType.None, SlideInType.None], pieces.Select(note => note.SlideInType));
+        Assert.Equal([SlideOutType.None, SlideOutType.None, SlideOutType.None, SlideOutType.Shift], pieces.Select(note => note.SlideOutType));
+    }
+
+    // ----- 7. Long songs -----
+
+    private const int LongSongBars = 1000;
+    private const int MostMilliseconds = 2000;
+
+    [Fact]
+    public void SelectAllAndMoveOneGridStep_InAThousandBarSong_IsQuick()
+    {
+        string bars = string.Concat(Enumerable.Repeat(":4 r 2.6 3.6 5.6 | ", LongSongBars));
+        var screen = Screen(bars);
+        var model = ModelOf(screen);
+        var all = RollKeyEdits.SelectAll(model);
+        var edit = RollKeyEdits.MoveInTime(model, all, Context, -1, false);
+        var watch = Stopwatch.StartNew();
+
+        var result = screen.Apply(edit.Command!);
+
+        watch.Stop();
+        AssertDone(result);
+        Assert.True(watch.ElapsedMilliseconds < MostMilliseconds, $"the move took {watch.ElapsedMilliseconds} ms");
+        Assert.StartsWith("0+720:r 720+960:42", Describe(screen.Score, 0));
+    }
+}

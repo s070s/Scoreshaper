@@ -173,9 +173,10 @@ public sealed class VoiceLayout
 
     private void ReadBeatNotes(Beat beat, long beatStart)
     {
+        var effects = BeatEffects.Of(beat);
         foreach (var note in beat.Notes.Where(StartsChain))
         {
-            var placed = ReadNote(note, beatStart);
+            var placed = ReadNote(note, beatStart, effects);
             Notes.Add(placed);
             notesByItem[new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note))] = placed;
         }
@@ -183,14 +184,21 @@ public sealed class VoiceLayout
 
     private static bool StartsChain(Note note) => !note.IsTieDestination || note.TieOrigin is null;
 
-    private static PlacedNote ReadNote(Note first, long beatStart)
+    private static PlacedNote ReadNote(Note first, long beatStart, BeatEffects effects)
     {
         var chain = SkipRules.TieOf(first);
         int pitch = MusicReader.SoundingPitch(first);
         int? stringNumber = first.Beat.Voice.Bar.Staff.IsStringed ? (int)first.String : null;
-        long offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
+        int offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
         var template = NoteCopies.Detach(first, chain[^1]);
-        return new PlacedNote(beatStart + offset, NoteLength.WrittenTicks(first), NoteLength.SoundTicks(first), pitch, stringNumber, template) { TemplatePitch = pitch };
+        var pieces = chain.Count > 1 ? chain.Select(piece => NoteCopies.Piece(piece, beatStart)).ToList() : null;
+        return new PlacedNote(beatStart + offset, NoteLength.WrittenTicks(first), NoteLength.SoundTicks(first), pitch, stringNumber, template)
+        {
+            TemplatePitch = pitch,
+            OffsetTicks = offset,
+            Pieces = pieces,
+            BeatEffects = effects,
+        };
     }
 
     // ----- Write -----
@@ -276,7 +284,7 @@ internal sealed class PlacedFinder(Staff staff, int voiceIndex, IReadOnlyList<Ba
         foreach (var layoutBeat in layoutBeats)
         {
             var beat = BeatAt(layoutBeat.Start);
-            foreach (var planned in layoutBeat.Notes)
+            foreach (var planned in layoutBeat.Notes.Where(planned => !planned.IsContinuation))
             {
                 var note = beat is null ? null : NoteOf(beat, planned);
                 if (note is not null)
@@ -304,7 +312,7 @@ internal sealed class PlacedFinder(Staff staff, int voiceIndex, IReadOnlyList<Ba
 
     private Beat? BeatAt(long tick)
     {
-        var bar = bars.Last(span => span.Start <= tick);
+        var bar = bars[BarSpan.PositionAt(bars, tick)];
         if (!beatsByBar.TryGetValue(bar.Index, out var starts))
         {
             var voice = staff.Bars[bar.Index].Voices.ElementAtOrDefault(voiceIndex);
