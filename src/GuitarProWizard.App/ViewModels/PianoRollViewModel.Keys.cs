@@ -35,10 +35,21 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => ClearSelectionByKey(),
             EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks)),
-            _ => false,
+            _ => RunToolKey(row.Action),
         };
     }
 
+    /// <summary>A key of the roll that stands for a registered tool (J: Join notes): the Editor runs the tool like its menu line.</summary>
+    private bool RunToolKey(EditorAction action)
+    {
+        if (EditorTools.Registry.ForAction(action) is null)
+        {
+            return false;
+        }
+
+        host.RunTool(action);
+        return true;
+    }
     /// <summary>Ctrl+Up or Ctrl+Down: the selected notes an octave up or down; with nothing selected the Editor's cursor goes an octave (FR-E02).</summary>
     public bool MoveByOctave(int direction)
     {

@@ -32,7 +32,7 @@ public partial class PianoRollView : UserControl
     /// <summary>
     /// The roll's own keys while it has the keyboard. During a drag: Esc and Ctrl+Z cancel it (BR-GE43, GE44) and Space plays while the drag goes on
     /// (BR-GE20). Else the rows of EditorKeys with the Roll scope win over the Editor's keys (BR-GE1, GE4), Ctrl+Plus and Ctrl+Minus zoom the roll in
-    /// time (BR-GA42), Ctrl+Up, Ctrl+Down and Ctrl+A act on the roll's notes, and undo, redo and the length keys are the Editor's. False when the key is
+    /// time (BR-GA42), Ctrl+Up, Ctrl+Down, Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V act on the roll's notes, the menu key opens the roll's menu, and undo, redo and the length keys are the Editor's. False when the key is
     /// not one of these, so the Editor's other keys go on as before.
     /// </summary>
     public bool HandleKey(KeyEventArgs eventArgs)
@@ -47,7 +47,16 @@ public partial class PianoRollView : UserControl
             return HandleKeyDuringDrag(eventArgs, model);
         }
 
-        return HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
+        return HandleMenuKey(eventArgs, model) || HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
+    }
+
+    /// <summary>The menu key or Shift+F10 (Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>
+    private static bool HandleMenuKey(KeyEventArgs eventArgs, PianoRollViewModel model)
+    {
+        var modifiers = Keyboard.Modifiers;
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        var row = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
+        return row?.Action == EditorAction.ContextMenu && model.OpenMenuByKey();
     }
 
     /// <summary>A row of the roll's scope: a plain key, or Shift with an arrow. A key held down repeats it (one undo step each, BR-GE42), except the tools.</summary>
@@ -84,6 +93,12 @@ public partial class PianoRollView : UserControl
                 return model.MoveByOctave(-1);
             case Key.A:
                 return model.SelectAllNotes();
+            case Key.C:
+                return model.CopyNotes();
+            case Key.X:
+                return model.CutNotes();
+            case Key.V:
+                return model.PasteNotes(null);
             default:
                 return false;
         }
@@ -319,6 +334,13 @@ public partial class PianoRollView : UserControl
         }
 
         var menu = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = Surface, Placement = PlacementMode.MousePoint };
+        if (Model?.MenuAnchor is { } anchor)
+        {
+            menu.Placement = PlacementMode.Relative;
+            menu.HorizontalOffset = anchor.X;
+            menu.VerticalOffset = anchor.Y;
+        }
+
         lines.ToList().ForEach(line => menu.Items.Add(MenuItemOf(line)));
         menu.IsOpen = true;
     }

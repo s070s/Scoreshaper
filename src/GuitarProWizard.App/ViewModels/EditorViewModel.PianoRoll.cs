@@ -12,6 +12,13 @@ public sealed partial class EditorViewModel : IPianoRollHost
     private const double LargestRollShare = 0.8;
     private const int QuarterNoteTicks = 960;
 
+    /// <summary>The roll's note tools that the note menu lists as lines of their own, as well as in the Tools submenu.</summary>
+    private static readonly EditorAction[] RollNoteMenuTools =
+    [
+        EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
+        EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
+    ];
+
     /// <summary>The piano roll: its model and picture follow the open song and its active track.</summary>
     public PianoRollViewModel PianoRoll { get; }
 
@@ -80,6 +87,20 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void ShowMessage(string message) => Message = message;
 
+    public ClipboardContent? EditorClipboard
+    {
+        get => keys?.Clipboard;
+        set
+        {
+            if (keys is not null)
+            {
+                keys.Clipboard = value;
+            }
+        }
+    }
+
+    public void RunTool(EditorAction action) => RunMenuLine(action);
+
     public void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode)
     {
         if (screen is null)
@@ -128,7 +149,10 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
     }
 
-    /// <summary>The note menu is the Editor's own lines for a note (Delete, Copy, Cut, Paste, Select all and the Tools submenu); the empty menu is Paste and Select all.</summary>
+    /// <summary>
+    /// The note menu is the Editor's own lines for a note (Delete, Copy, Cut, Paste, Select all), the roll's note tools (FR-E36) and the Tools submenu;
+    /// the empty menu is Paste, Select all and Remove duplicate notes (the whole track). The roll swaps Copy, Cut, Paste and Select all for its own.
+    /// </summary>
     public IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote)
     {
         if (menu is null)
@@ -137,8 +161,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         EditorAction[] actions = onNote
-            ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll]
-            : [EditorAction.Paste, EditorAction.SelectAll];
+            ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. RollNoteMenuTools]
+            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates];
         var entries = actions.Select(menu.EntryFor).OfType<MenuEntry>().ToList();
         if (!onNote)
         {

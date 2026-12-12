@@ -100,6 +100,7 @@ public sealed partial class PianoRollViewModel
 
             editorSettings().RollGridStep = value.Name;
             saveSettings();
+            ShareGridWithEditor();
             OnPropertyChanged();
             needsPaint = true;
             Update();
@@ -348,7 +349,7 @@ public sealed partial class PianoRollViewModel
                 host.ApplyRollEdit(edit.Command);
                 break;
             case RollSelect select:
-                host.SelectFromRoll(select.Items, select.Mode);
+                SelectFromClick(select);
                 break;
             case RollClearSelection:
                 host.ClearSelectionFromRoll();
@@ -370,14 +371,27 @@ public sealed partial class PianoRollViewModel
             host.SelectFromRoll([item], SelectionMode.New);
         }
 
-        var lines = host.RollMenuEntries(onNote: true).Select(RollMenuLine.From).ToList();
+        MenuAnchor = null;
+        ShowNoteMenu(MouseTick());
+    }
+
+    /// <summary>The note menu: the Editor's lines, the roll's note tools and the roll's own zoom line. Its Paste lands at <paramref name="pasteTick"/>, or at the cursor when null.</summary>
+    private void ShowNoteMenu(long? pasteTick)
+    {
+        var lines = MenuLines(onNote: true, pasteTick);
         lines.Add(ZoomToFitLine());
         MenuRequested?.Invoke(lines);
     }
 
     private void OpenEmptyMenu()
     {
-        var lines = host.RollMenuEntries(onNote: false).Select(RollMenuLine.From).ToList();
+        MenuAnchor = null;
+        ShowEmptyMenu(MouseTick());
+    }
+
+    private void ShowEmptyMenu(long? pasteTick)
+    {
+        var lines = MenuLines(onNote: false, pasteTick);
         lines.Add(ZoomToFitLine());
         lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();

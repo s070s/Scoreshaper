@@ -109,6 +109,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         CancelGesture();
         gestures = null;
         screen = newScreen;
+        ShareGridWithEditor();
         model = null;
         modelTrack = -1;
         marks = RollRulerMarks.None;

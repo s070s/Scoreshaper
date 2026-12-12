@@ -1,0 +1,163 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>The piano roll's note operations as registered score tools (RollNoteTools): their words, keys, refusals and one undo step each.</summary>
+public sealed class RollNoteToolsTests
+{
+    private const string Title = "\\title \"Roll\" . ";
+    private const string OneNote = ":4 3.6 r r r | r.1 |";
+    private const string TwoNotesOnTop = ":4 (5.5 0.4) r r r | r.1 |";
+    private const string NoneSelected = "Select notes first";
+
+    private static EditorScreen Open(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(Title + alphaTex), "", SongPlace.New, [], []));
+
+    private static EditResult Run(EditorScreen screen, string toolId, ToolValues? values = null)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        return tool.Run(screen, values ?? ToolValues.Defaults(tool.Fields));
+    }
+
+    private static List<RollNote> NotesOf(EditorScreen screen) => [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0, 0))];
+
+    [Theory]
+    [InlineData("duplicate-after", "Rhythm and timing", "Ctrl+D", EditorKeyScope.Editor)]
+    [InlineData("join-notes", "Rhythm and timing", "J", EditorKeyScope.Roll)]
+    [InlineData("split-at-grid", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
+    [InlineData("legato", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
+    [InlineData("shorten-overlaps", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
+    [InlineData("set-length", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
+    [InlineData("set-pitch", "Pitch", "No key", EditorKeyScope.Roll)]
+    [InlineData("remove-duplicates", "Edit", "No key", EditorKeyScope.Roll)]
+    [InlineData("select-underneath", "Selection", "No key", EditorKeyScope.Roll)]
+    public void RollTools_AreRegistered_WithTheirGroupKeyAndScope(string toolId, string group, string keyWords, EditorKeyScope scope)
+    {
+        var tool = EditorTools.Registry.ForId(toolId);
+
+        Assert.NotNull(tool);
+        Assert.Equal(group, tool.Group);
+        Assert.Equal(keyWords, EditorKeys.ShortcutOf(tool.Action));
+        Assert.Equal(scope, tool.Key.Scope);
+        Assert.NotEmpty(tool.Key.Words);
+    }
+
+    [Fact]
+    public void RollKeyJ_JoinsNotesInTheRoll_AndTheEditorKeepsJForJoiningBeats()
+    {
+        Assert.Equal(EditorAction.JoinRollNotes, EditorKeys.Find("J", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.JoinNotes, EditorKeys.Find("J", false, false)?.Action);
+        Assert.False(EditorKeys.IsRunByWindow(EditorAction.JoinRollNotes));
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.DuplicateAfter));
+    }
+
+    [Theory]
+    [InlineData("duplicate-after")]
+    [InlineData("join-notes")]
+    [InlineData("split-at-grid")]
+    [InlineData("legato")]
+    [InlineData("shorten-overlaps")]
+    [InlineData("set-length")]
+    [InlineData("set-pitch")]
+    [InlineData("select-underneath")]
+    public void WithNothingSelected_ARollTool_SaysSelectNotesFirst_AndChangesNothing(string toolId)
+    {
+        var screen = Open(OneNote);
+
+        var result = Run(screen, toolId);
+
+        Assert.False(result.Success);
+        Assert.Equal(NoneSelected, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void RemoveDuplicates_WithNothingSelected_WorksOnTheWholeTrack_AsOneUndoStep()
+    {
+        var screen = Open(TwoNotesOnTop);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Run(screen, "remove-duplicates");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(NotesOf(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(screen.Score)));
+    }
+
+    [Fact]
+    public void ASelectedBeat_StandsForItsNotes_AndTheChangedNotesBecomeTheSelection()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+
+        var result = Run(screen, "duplicate-after");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, NotesOf(screen).Count);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.All(screen.Selection.Items, item => Assert.NotNull(item.NoteKey));
+        Assert.NotEmpty(screen.Selection.Items);
+    }
+
+    [Fact]
+    public void SetLength_GivesTheGridStepByDefault_AndTheChosenStepWhenOneIsChosen()
+    {
+        var screen = Open(OneNote);
+        screen.RollGridChoice = RollChoices.GridStepNamed("1/8");
+        screen.Selection.SelectSong(screen.Score);
+
+        Assert.True(Run(screen, "set-length").Success);
+        Assert.Equal(screen.RollGridChoice.Ticks, NotesOf(screen)[0].SoundTicks);
+
+        var chosen = ToolValues.Defaults(EditorTools.Registry.ForId("set-length")!.Fields).With("length", "1/4");
+        Assert.True(Run(screen, "set-length", chosen).Success);
+        Assert.Equal(RollChoices.GridStepNamed("1/4").Ticks, NotesOf(screen)[0].SoundTicks);
+    }
+
+    [Fact]
+    public void SetPitch_GivesTheTypedPitch_AndRefusesAWordThatIsNoNote()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectSong(screen.Score);
+        var fields = EditorTools.Registry.ForId("set-pitch")!.Fields;
+
+        var refused = Run(screen, "set-pitch", ToolValues.Defaults(fields).With("pitch", "hello"));
+        Assert.False(refused.Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var result = Run(screen, "set-pitch", ToolValues.Defaults(fields).With("pitch", "E3"));
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(52, NotesOf(screen)[0].Pitch);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SelectUnderneath_MakesTheOtherNoteOfAStackTheSelection_WithoutAnUndoStep()
+    {
+        var screen = Open(TwoNotesOnTop);
+        var first = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        screen.Selection.SelectNote(first);
+        var selectedBefore = screen.Selection.Items.Single();
+
+        var result = Run(screen, "select-underneath");
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotEqual(selectedBefore, screen.Selection.Items.Single());
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SelectUnderneath_OfALoneNote_SaysNoOtherNoteLiesUnderIt()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = Run(screen, "select-underneath");
+
+        Assert.False(result.Success);
+        Assert.Equal("No other note lies under this one.", result.Message);
+    }
+}

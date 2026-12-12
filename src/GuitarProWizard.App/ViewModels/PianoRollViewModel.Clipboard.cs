@@ -1,0 +1,189 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The roll's clipboard and menus: Copy, Cut and Paste of roll notes (FR-E11, FR-E12), the menu key, the lines the roll swaps into the Editor's menu, and the
+/// repeated click that goes down a stack of notes (FR-C16). The rules are in <see cref="RollOperations"/>; this part keeps the copy in memory, hands
+/// the edits to the Editor and fills the Editor's own clipboard too, so the score can paste what the roll copied.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const string NoNotesSelected = "Select notes first";
+
+    private IReadOnlyList<RollClipboardNote> rollClipboard = [];
+
+    /// <summary>The Editor's clipboard as it was right after the roll's last copy: a different one means the score copied since, and its copy is the newer.</summary>
+    private ClipboardContent? editorCopyOfRoll;
+
+    /// <summary>The note that the last plain click hit; a click on it again, while it or a note of its stack is the whole selection, goes one note down.</summary>
+    private SelectedItem? lastClickedTop;
+
+    /// <summary>Where the menu opens when the menu key asked for it, in the roll's DIPs; null opens it at the mouse.</summary>
+    public (double X, double Y)? MenuAnchor { get; private set; }
+
+    /// <summary>The roll's grid step is the one the roll's tools (Split notes at the grid, Duplicate after, Set length) use.</summary>
+    private void ShareGridWithEditor()
+    {
+        if (screen is not null)
+        {
+            screen.RollGridChoice = GridStep;
+        }
+    }
+
+    // ----- Copy, cut and paste -----
+
+    /// <summary>Ctrl+C: the selected notes are copied for the roll, and for the score too when it can take them. Always the roll's key while the roll has the keyboard.</summary>
+    public bool CopyNotes()
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        var selected = SelectedNotes();
+        var copied = RollOperations.Copy(screen.Score, model, selected);
+        if (copied.Count == 0)
+        {
+            host.ShowMessage(NoNotesSelected);
+            return true;
+        }
+
+        rollClipboard = copied;
+        host.EditorClipboard = ClipboardContent.Copy(screen.Score, selected.ToList(), out _) ?? host.EditorClipboard;
+        editorCopyOfRoll = host.EditorClipboard;
+        return true;
+    }
+
+    /// <summary>Ctrl+X: Copy, then the selected notes are deleted as one undo step.</summary>
+    public bool CutNotes()
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        if (SelectedNotes().Count == 0)
+        {
+            host.ShowMessage(NoNotesSelected);
+            return true;
+        }
+
+        CopyNotes();
+        return ApplyKeyEdit(RollKeyEdits.Delete(model, SelectedNotes(), KeyContext()));
+    }
+
+    /// <summary>
+    /// Ctrl+V or the menu's Paste: the copied notes land at the tick (the Editor's cursor when null), as one undo step, and become the selection. When the
+    /// score copied after the roll, its copy is pasted the score's way at the cursor instead (one copy buffer, FR-E12).
+    /// </summary>
+    public bool PasteNotes(long? atTick)
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        if (host.EditorClipboard is { } scoreCopy && !ReferenceEquals(scoreCopy, editorCopyOfRoll))
+        {
+            return host.PressKey("V", ctrl: true, shift: false);
+        }
+
+        long tick = atTick ?? CursorTick();
+        var step = GridStep;
+        var made = RollOperations.PasteAt(model, rollClipboard, tick, pitchShift: null, step.Ticks, step.IsTriplet);
+        if (made.Command is not { } command)
+        {
+            host.ShowMessage(made.Refusal);
+            return true;
+        }
+
+        host.ApplyRollEdit(command);
+        host.ShowMessage(made.Skipped);
+        RollFollow.RevealTicks(View, tick, tick);
+        Repaint();
+        return true;
+    }
+
+    // ----- Menus -----
+
+    /// <summary>Apps or Shift+F10: the note menu for the selection, else the menu of empty space, at the first selected note (BR-GE37).</summary>
+    public bool OpenMenuByKey()
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        var selected = SelectedNotes();
+        var first = selected.Select(model.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
+        MenuAnchor = first is null
+            ? (View.XOf(CursorTick()), RollViewport.RulerHeight + View.RowHeight)
+            : (View.XOf(first.Start), View.YOf(first.Pitch) + View.RowHeight);
+        if (selected.Count > 0)
+        {
+            ShowNoteMenu(pasteTick: null);
+        }
+        else
+        {
+            ShowEmptyMenu(pasteTick: null);
+        }
+
+        return true;
+    }
+
+    /// <summary>The tick under the mouse at the last press, on the grid when the roll snaps; where a menu's Paste lands.</summary>
+    private long MouseTick()
+    {
+        long tick = Math.Max(0, RollHitTest.At(model!, View, lastPoint.X, lastPoint.Y).Tick);
+        return SnapsToGrid && model!.Time.BarCount > 0 ? RollGrid.Snap(model.Time, tick, GridStep.Ticks) : tick;
+    }
+
+    /// <summary>The Editor's lines for the menu, where Copy, Cut, Paste and Select all are the roll's own (they work on the roll's notes and its clipboard).</summary>
+    private List<RollMenuLine> MenuLines(bool onNote, long? pasteTick) =>
+        host.RollMenuEntries(onNote).Select(entry => OwnLineFor(entry, pasteTick) ?? RollMenuLine.From(entry)).ToList();
+
+    private RollMenuLine? OwnLineFor(MenuEntry entry, long? pasteTick) => entry.Action switch
+    {
+        EditorAction.Copy => new RollMenuLine(entry.Label, entry.Shortcut, Run: () => CopyNotes()),
+        EditorAction.Cut => new RollMenuLine(entry.Label, entry.Shortcut, Run: () => CutNotes()),
+        EditorAction.Paste => new RollMenuLine(entry.Label, entry.Shortcut, Run: () => PasteNotes(pasteTick)),
+        EditorAction.SelectAll => new RollMenuLine(entry.Label, entry.Shortcut, Run: () => SelectAllNotes()),
+        _ => null,
+    };
+
+    // ----- Clicks -----
+
+    /// <summary>
+    /// A finished selection of the mouse. A plain click on the note that was clicked before, while the selection is one note of the same stack, selects
+    /// the note underneath, and so on down the stack and back to the top (FR-C16). Every other selection is made as the gesture says.
+    /// </summary>
+    private void SelectFromClick(RollSelect select)
+    {
+        bool isPlainClick = select.Mode == SelectionMode.New && select.Items.Count == 1;
+        if (isPlainClick && NoteUnderneathOfRepeatedClick(select.Items[0]) is { } underneath)
+        {
+            host.SelectFromRoll([underneath], SelectionMode.New);
+            return;
+        }
+
+        lastClickedTop = isPlainClick ? select.Items[0] : null;
+        host.SelectFromRoll(select.Items, select.Mode);
+    }
+
+    private SelectedItem? NoteUnderneathOfRepeatedClick(SelectedItem clicked)
+    {
+        if (model is null || clicked != lastClickedTop)
+        {
+            return null;
+        }
+
+        var selected = SelectedNotes();
+        var current = selected.Count == 1 ? model.Find(selected.First()) : null;
+        var top = model.Find(clicked);
+        bool isSameStack = current is not null && top is not null && current.Pitch == top.Pitch
+            && current.Start < top.Start + top.SoundTicks && top.Start < current.Start + current.SoundTicks;
+        return isSameStack ? RollOperations.NoteUnderneath(model, current!.Item) : null;
+    }
+}

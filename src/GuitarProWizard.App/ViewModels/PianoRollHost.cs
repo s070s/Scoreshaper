@@ -29,6 +29,12 @@ public interface IPianoRollHost
     /// <summary>Shows a sentence in the Editor's message line (a key of the roll that could not do its job).</summary>
     void ShowMessage(string message);
 
+    /// <summary>The Editor's own copied music (what Ctrl+V pastes in the score). A copy in the roll fills it too, so the score can paste it (FR-E12); null when nothing was copied.</summary>
+    ClipboardContent? EditorClipboard { get; set; }
+
+    /// <summary>Runs a registered tool (a key of the roll's scope, such as J for Join notes) the way its menu line does: its dialog, its undo step, its message.</summary>
+    void RunTool(EditorAction action);
+
     /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
     bool PressKey(string keyName, bool ctrl, bool shift);
 }

@@ -166,6 +166,15 @@ public enum EditorAction
     RollDelete,
     RollCancel,
     RollInsertNote,
+    DuplicateAfter,
+    JoinRollNotes,
+    SetPitch,
+    SplitAtGrid,
+    Legato,
+    ShortenOverlaps,
+    SetLength,
+    RemoveDuplicates,
+    SelectUnderneath,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
@@ -199,7 +208,9 @@ public static class EditorKeys
     public const string RollGroup = "Piano roll";
 
     /// <summary>The key of a row for an action that has no key (it is run from its menu line or button): not the name of any key, so no key press finds it.</summary>
-    private const string NoKey = "NoKey";
+    /// <summary>The placeholder key of a row for an action without a key; a tool row adds its action's name, so no two rows share a key.</summary>
+    public const string NoKey = "NoKey";
+
     private const string NoKeyWords = "No key";
 
     /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
@@ -356,8 +367,9 @@ public static class EditorKeys
         return exact ?? (key.Length == 1 ? rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
 
-    /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor.</summary>
-    public static bool IsRunByWindow(EditorAction action) => RunByWindow.Contains(action) || EditorTools.Registry.ForAction(action) is not null;
+    /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor. A tool with a key of the roll's scope is run by the roll.</summary>
+    public static bool IsRunByWindow(EditorAction action) =>
+        RunByWindow.Contains(action) || EditorTools.Registry.ForAction(action) is { Key.Scope: EditorKeyScope.Editor };
 
     /// <summary>The words that end the tooltip of a length button: the keys that make a note shorter or longer.</summary>
     public static string LengthKeys() => $"{ShortcutOf(EditorAction.ShorterNote)} shorter, {ShortcutOf(EditorAction.LongerNote)} longer";
@@ -396,5 +408,5 @@ public static class EditorKeys
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);
 
-    private static string Shortcut(EditorKey row) => row.Keys == NoKey ? NoKeyWords : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
+    private static string Shortcut(EditorKey row) => row.Keys.StartsWith(NoKey, StringComparison.Ordinal) ? NoKeyWords : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
 }

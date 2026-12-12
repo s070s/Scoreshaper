@@ -1062,6 +1062,7 @@ program uses.
 | `Ctrl+6` | Run the last tool again on the selection |
 | `Ctrl+7` | Copy the selection into a new track |
 | `Ctrl+8` | Save the selection as a new song |
+| `Ctrl+D` | Copy the selected notes right after themselves |
 
 **Piano roll**
 
@@ -1080,6 +1081,14 @@ program uses.
 | `Delete` | Delete the selected notes |
 | `Escape` | Cancel the drag, else clear the selection |
 | `Insert` | Add a note of the current length at the cursor |
+| `J` | Join the selected notes of one pitch into one longer note |
+| `No key` | Cut the selected notes into pieces of the grid step |
+| `No key` | Stretch each selected note to the start of the next one |
+| `No key` | Cut notes that run into the next note of the same pitch |
+| `No key` | Give the selected notes one exact length |
+| `No key` | Type an exact pitch for the selected notes |
+| `No key` | Delete notes that sit exactly on top of another of the same pitch |
+| `No key` | Pick the hidden note under the selected one |
 
 <!-- keys:end -->
 

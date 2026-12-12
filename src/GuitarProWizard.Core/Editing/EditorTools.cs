@@ -42,6 +42,12 @@ public static class EditorTools
     /// <summary>The key row of a tool, in the Shortcuts window's group for tools. <paramref name="keys"/> is a WPF key name (F5, D1).</summary>
     public static EditorKey Key(EditorAction action, string keys, bool ctrl, bool shift, string words) => new(keys, ctrl, shift, action, KeyGroup, words);
 
+    /// <summary>The key row of a tool of the piano roll's keys: the key works only while the roll has the keyboard, and shows under the roll's heading.</summary>
+    public static EditorKey RollKey(EditorAction action, string keys, string words) => new(keys, false, false, action, EditorKeys.RollGroup, words, EditorKeyScope.Roll);
+
+    /// <summary>The key row of a roll tool that has no key (menus and Find a tool only).</summary>
+    public static EditorKey RollNoKey(EditorAction action, string words) => RollKey(action, EditorKeys.NoKey + action, words);
+
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
         state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool);
@@ -505,5 +511,73 @@ public static class EditorTools
         // New Part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
         .Register(new EditorTool("new-part", "New Part", TrackTools.Group,
             Key(EditorAction.NewPart, "8", true, false, "Save the selection as a new song"),
-            TrackTools.RunNewPart));
+            TrackTools.RunNewPart))
+        // The piano roll's note operations (RollNoteTools): each builds the roll's model of the active track (staff 0, voice 0) for the selected notes and applies one RollChangeCommand, so each is one undo step. With nothing selected they refuse with "Select notes first".
+        // Duplicate after: copies of the selected notes right after the selection (the next grid line), the originals kept; refused when the copies would not fit in the song.
+        .Register(new EditorTool("duplicate-after", "Duplicate after", RollNoteTools.TimingGroup,
+            Key(EditorAction.DuplicateAfter, "D", true, false, "Copy the selected notes right after themselves"),
+            RollNoteTools.DuplicateAfter)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Join notes: selected notes of the same pitch that touch or overlap become one longer note.
+        .Register(new EditorTool("join-notes", "Join notes", RollNoteTools.TimingGroup,
+            RollKey(EditorAction.JoinRollNotes, "J", "Join the selected notes of one pitch into one longer note"),
+            RollNoteTools.Join)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Split notes at the grid: each selected note longer than one grid step is cut at every grid line it crosses.
+        .Register(new EditorTool("split-at-grid", "Split at grid", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.SplitAtGrid, "Cut the selected notes into pieces of the grid step"),
+            RollNoteTools.SplitAtGrid)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Legato: each selected note is stretched to the start of the next note of the voice.
+        .Register(new EditorTool("legato", "Legato", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.Legato, "Stretch each selected note to the start of the next one"),
+            RollNoteTools.Legato)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Shorten overlaps: a selected note that runs into the next note of the same pitch ends where that note starts.
+        .Register(new EditorTool("shorten-overlaps", "Shorten overlaps", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch"),
+            RollNoteTools.ShortenOverlaps)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Set length: every selected note gets one exact length (a grid step by default; the dialog's choice is kept).
+        .Register(new EditorTool("set-length", "Set length", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.SetLength, "Give the selected notes one exact length"),
+            RollNoteTools.SetLength)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollNoteTools.LengthFields,
+            Preview = RollNoteTools.PreviewLength,
+        })
+        // Set pitch: every selected note gets one typed pitch; its string is chosen again; not on a drum track.
+        .Register(new EditorTool("set-pitch", "Set pitch", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.SetPitch, "Type an exact pitch for the selected notes"),
+            RollNoteTools.SetPitch)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollNoteTools.PitchFields,
+            Preview = RollNoteTools.PreviewPitch,
+        })
+        // Remove duplicate notes: of notes on top of each other (same pitch, same start) one is kept; the selected notes, or the whole track when nothing is selected.
+        .Register(new EditorTool("remove-duplicates", "Remove duplicate notes", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.RemoveDuplicates, "Delete notes that sit exactly on top of another of the same pitch"),
+            RollNoteTools.RemoveDuplicates)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Select note underneath: the hidden note under the selected one becomes the selection (a repeated click does the same). It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-underneath", "Select note underneath", RollNoteTools.SelectionGroup,
+            RollNoKey(EditorAction.SelectUnderneath, "Pick the hidden note under the selected one"),
+            RollNoteTools.SelectUnderneath)
+        {
+            Needs = ToolNeeds.Song,
+        });
 }
