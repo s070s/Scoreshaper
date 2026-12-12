@@ -1,0 +1,380 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>A bar of the range: its index in the staff, its absolute start and length in ticks, and its master bar.</summary>
+internal sealed record BarSpan(int Index, long Start, int Length, MasterBar Master)
+{
+    public long End => Start + Length;
+}
+
+/// <summary>A note as it will be written: its place on the staff (string and fret) and its MIDI values for the first piece and for the tied pieces after it.</summary>
+internal sealed record BeatNote(PlacedNote Note, int StringNumber, int Fret, NotePerformance FirstPerformance, NotePerformance TiedPerformance);
+
+/// <summary>A beat to write: its written start, the whole written length (cut into tied pieces at bar lines and note values later), and its notes.</summary>
+internal sealed class LayoutBeat(long start)
+{
+    public long Start { get; } = start;
+
+    public int Span { get; set; }
+
+    public long End => Start + Span;
+
+    /// <summary>The notes that start in this beat, in time then pitch order, before their places are chosen.</summary>
+    public List<PlacedNote> Placed { get; } = [];
+
+    public List<BeatNote> Notes { get; } = [];
+}
+
+/// <summary>
+/// The thinking of <see cref="VoiceLayout.Write"/>, with no change to the song: cuts overlaps, groups the notes into beats on the 64th grid,
+/// chooses strings, and says which bars changed. A problem is a plain sentence naming the note.
+/// </summary>
+internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
+{
+    private const int GridTicks = 60; // a 64th note
+    private const int SameStartTicks = 2;
+    private const int NoHand = 0;
+
+    public List<PlacedNote> CutNotes { get; private set; } = [];
+
+    public List<LayoutBeat> Beats { get; private set; } = [];
+
+    private long RangeStart => bars[0].Start;
+
+    private long RangeEnd => bars[^1].End;
+
+    /// <summary>"" when the notes can be written, else the refusal sentence. <paramref name="firstBeat"/> is the first beat of the range (for the hand position before it).</summary>
+    public string Plan(IEnumerable<PlacedNote> notes, Beat? firstBeat)
+    {
+        string problem = CheckBarLengths();
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var all = notes.ToList();
+        problem = CheckNotes(all);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        CutNotes = CutOverlaps(all);
+        problem = BuildBeats();
+        return problem.Length > 0 ? problem : ResolveNotes(firstBeat);
+    }
+
+    /// <summary>The bars whose notes differ between the notes as read and the notes now (or every bar when asked), in bar order.</summary>
+    public List<BarSpan> ChangedBars(IReadOnlyList<PlacedNote> before, bool everyBar) =>
+        [.. bars.Where(bar => everyBar || !NotesIn(before, bar).SequenceEqual(NotesIn(CutNotes, bar)))];
+
+    private static List<PlacedNote> NotesIn(IEnumerable<PlacedNote> notes, BarSpan bar) =>
+        [.. notes.Where(note => note.Start < bar.End && note.Start + note.WrittenTicks > bar.Start).OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.StringNumber)];
+
+    // ----- Checks -----
+
+    private string CheckBarLengths()
+    {
+        var odd = bars.FirstOrDefault(bar => bar.Length % GridTicks != 0);
+        return odd is null ? "" : $"Bar {odd.Index + 1} has a length that notes cannot be written in here.";
+    }
+
+    private string CheckNotes(List<PlacedNote> notes)
+    {
+        foreach (var note in notes)
+        {
+            if (note.Pitch < MusicLimits.LowestMidiNumber || note.Pitch > MusicLimits.HighestMidiNumber)
+            {
+                return $"A note must be between {MusicLimits.LowestMidiNumber} and {MusicLimits.HighestMidiNumber}: {note.Pitch} in bar {BarNumberAt(note.Start)} is not.";
+            }
+
+            if (note.WrittenTicks < 1 || note.SoundTicks < 1)
+            {
+                return $"The note {Describe(note)} has no length.";
+            }
+        }
+
+        return "";
+    }
+
+    // ----- Overlaps -----
+
+    /// <summary>Every note ends where the next beat starts (same pitch or not): one voice never holds two overlapping notes.</summary>
+    private static List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
+    {
+        var groups = GroupByStart(notes);
+        var cut = new List<PlacedNote>();
+        for (int index = 0; index < groups.Count; index++)
+        {
+            long nextStart = index + 1 < groups.Count ? groups[index + 1][0].Start : long.MaxValue;
+            cut.AddRange(groups[index].Select(note => CutAt(note, nextStart)));
+        }
+
+        return cut;
+    }
+
+    private static PlacedNote CutAt(PlacedNote note, long nextStart)
+    {
+        long room = nextStart - note.Start;
+        if (room >= note.WrittenTicks && room >= note.SoundTicks)
+        {
+            return note;
+        }
+
+        return note with { WrittenTicks = (int)Math.Min(note.WrittenTicks, room), SoundTicks = (int)Math.Min(note.SoundTicks, room) };
+    }
+
+    /// <summary>Notes whose starts differ from the first of their group by at most two ticks start together (a chord).</summary>
+    private static List<List<PlacedNote>> GroupByStart(IEnumerable<PlacedNote> notes)
+    {
+        var groups = new List<List<PlacedNote>>();
+        foreach (var note in notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch))
+        {
+            bool joinsLast = groups.Count > 0 && note.Start - groups[^1][0].Start <= SameStartTicks;
+            if (joinsLast)
+            {
+                groups[^1].Add(note);
+                continue;
+            }
+
+            groups.Add([note]);
+        }
+
+        return groups;
+    }
+
+    // ----- Beats -----
+
+    /// <summary>The nearest 64th from the start of the range.</summary>
+    private long OnGrid(long tick) => RangeStart + (long)Math.Floor((tick - RangeStart) / (double)GridTicks + 0.5) * GridTicks;
+
+    private string BuildBeats()
+    {
+        Beats = [];
+        foreach (var group in GroupByStart(CutNotes))
+        {
+            long start = OnGrid(group[0].Start);
+            if (start < RangeStart || start >= RangeEnd)
+            {
+                return $"The note {Describe(group[0])} starts outside bars {bars[0].Index + 1} to {bars[^1].Index + 1}, so it cannot be written there.";
+            }
+
+            if (Beats.Count == 0 || Beats[^1].Start != start)
+            {
+                Beats.Add(new LayoutBeat(start));
+            }
+
+            Beats[^1].Placed.AddRange(group);
+        }
+
+        return SetSpans();
+    }
+
+    /// <summary>A beat lasts to the next beat or to the end of its longest note (to a 64th), whichever comes first; at least a 64th.</summary>
+    private string SetSpans()
+    {
+        for (int index = 0; index < Beats.Count; index++)
+        {
+            var beat = Beats[index];
+            long nextStart = index + 1 < Beats.Count ? Beats[index + 1].Start : long.MaxValue;
+            long longestEnd = beat.Placed.Max(note => OnGrid(note.Start + note.WrittenTicks));
+            beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, longestEnd) - beat.Start);
+            if (beat.End > RangeEnd)
+            {
+                return $"The note {Describe(beat.Placed[0])} runs past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
+            }
+        }
+
+        return "";
+    }
+
+    // ----- Places and MIDI values -----
+
+    private string ResolveNotes(Beat? firstBeat)
+    {
+        bool needsHand = staff.IsStringed && CutNotes.Any(note => note.StringNumber is null);
+        int hand = needsHand && firstBeat is not null ? StaffPitch.HandPositionBefore(firstBeat) : NoHand;
+        foreach (var beat in Beats)
+        {
+            string problem = staff.IsStringed ? ResolveStringed(beat, hand) : ResolveUnstringed(beat);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+
+            hand = HandAfter(beat, hand);
+        }
+
+        return "";
+    }
+
+    private int HandAfter(LayoutBeat beat, int before)
+    {
+        if (!staff.IsStringed)
+        {
+            return before;
+        }
+
+        var places = beat.Notes.Select(note => new FretPlace(StaffPitch.Label(staff, note.StringNumber), note.Fret));
+        return TabPlanner.HandPositionAfter(places, NoHand);
+    }
+
+    private string ResolveStringed(LayoutBeat beat, int hand)
+    {
+        int count = beat.Placed.Count;
+        var strings = new int?[count];
+        var frets = new int[count];
+        for (int index = 0; index < count; index++)
+        {
+            string problem = UseGivenString(beat.Placed[index], index, strings, frets);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        string clash = FindSharedString(beat, strings);
+        string chosen = clash.Length > 0 ? clash : ChooseFreeStrings(beat, strings, frets, hand);
+        return chosen.Length > 0 ? chosen : AddBeatNotes(beat, strings, frets);
+    }
+
+    /// <summary>A note that has a string keeps it (and its fret when it did not move); a moved note gets the fret that string needs.</summary>
+    private string UseGivenString(PlacedNote note, int index, int?[] strings, int[] frets)
+    {
+        if (note.StringNumber is not { } stringNumber)
+        {
+            return "";
+        }
+
+        if (stringNumber < 1 || stringNumber > staff.Tuning.Count)
+        {
+            return $"The note {Describe(note)} is on a string this track does not have.";
+        }
+
+        bool staysPut = note.TemplatePitch == note.Pitch && (int)note.Template.String == stringNumber;
+        int fret = staysPut ? (int)note.Template.Fret : StaffPitch.FretFor(staff, stringNumber, note.Pitch);
+        if (!StaffPitch.FretFits(staff, fret))
+        {
+            return $"The note {Describe(note)} cannot be played on string {StaffPitch.Label(staff, stringNumber)}.";
+        }
+
+        strings[index] = stringNumber;
+        frets[index] = fret;
+        return "";
+    }
+
+    private string FindSharedString(LayoutBeat beat, int?[] strings)
+    {
+        var shared = strings.Select((stringNumber, index) => (stringNumber, index))
+            .Where(entry => entry.stringNumber is not null)
+            .GroupBy(entry => entry.stringNumber)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (shared is null)
+        {
+            return "";
+        }
+
+        var note = beat.Placed[shared.Last().index];
+        return $"Two notes of one chord would be on string {StaffPitch.Label(staff, shared.Key!.Value)} (the note {Describe(note)}): move one to another string.";
+    }
+
+    /// <summary>The notes without a string get free strings chosen by the fret choice, the hand staying near its place.</summary>
+    private string ChooseFreeStrings(LayoutBeat beat, int?[] strings, int[] frets, int hand)
+    {
+        var freeIndexes = Enumerable.Range(0, strings.Length).Where(index => strings[index] is null).ToList();
+        if (freeIndexes.Count == 0)
+        {
+            return "";
+        }
+
+        var taken = strings.OfType<int>().ToHashSet();
+        var pitches = freeIndexes.Select(index => beat.Placed[index].Pitch).ToList();
+        var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand);
+        for (int position = 0; position < freeIndexes.Count; position++)
+        {
+            if (chosen[position] is not { } stringNumber)
+            {
+                var note = beat.Placed[freeIndexes[position]];
+                return $"The note {Describe(note)} cannot be played on a free string of this track. {SkipRules.FixFor(SkipReason.NoPlayablePlace)}";
+            }
+
+            strings[freeIndexes[position]] = stringNumber;
+            frets[freeIndexes[position]] = StaffPitch.FretFor(staff, stringNumber, pitches[position]);
+        }
+
+        return "";
+    }
+
+    private string AddBeatNotes(LayoutBeat beat, int?[] strings, int[] frets)
+    {
+        for (int index = 0; index < strings.Length; index++)
+        {
+            var resolved = beat.Placed[index] with { StringNumber = strings[index] };
+            string problem = AddBeatNote(beat, resolved, strings[index]!.Value, frets[index]);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>A track without strings: the note is written from its pitch; two notes of one beat never share a pitch.</summary>
+    private string ResolveUnstringed(LayoutBeat beat)
+    {
+        var shared = beat.Placed.GroupBy(note => note.Pitch).FirstOrDefault(group => group.Count() > 1);
+        if (shared is not null)
+        {
+            return $"Two notes of one chord would have the same pitch (the note {Describe(shared.First())}): remove one.";
+        }
+
+        foreach (var note in beat.Placed)
+        {
+            bool needsNewPitch = note.TemplatePitch != note.Pitch;
+            if (needsNewPitch && staff.IsPercussion)
+            {
+                return $"The note {Describe(note)} is a drum hit: the piano roll cannot give a drum a new sound yet.";
+            }
+
+            string problem = AddBeatNote(beat, note, 0, 0);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>Works out the MIDI values of the first piece (offset and own sound length) and of the tied pieces after it, and checks them.</summary>
+    private string AddBeatNote(LayoutBeat beat, PlacedNote note, int stringNumber, int fret)
+    {
+        // The sound length is stored only when it differs from the written chain, which is the beat's whole length.
+        int? soundLength = note.SoundTicks == beat.Span ? null : note.SoundTicks;
+        var values = NotePerformances.Get(note.Template) ?? new NotePerformance();
+        var first = values with { OffsetTicks = (int)(note.Start - beat.Start), LengthTicks = soundLength };
+        var tied = first with { OffsetTicks = 0, LengthTicks = null, PitchWheel = null, Keyswitch = null };
+        string problem = first.Problem();
+        if (problem.Length > 0)
+        {
+            return $"The note {Describe(note)}: {problem}";
+        }
+
+        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied));
+        return "";
+    }
+
+    // ----- Names -----
+
+    private int BarNumberAt(long tick)
+    {
+        var bar = bars.LastOrDefault(span => span.Start <= tick) ?? bars[0];
+        return bar.Index + 1;
+    }
+
+    private string Describe(PlacedNote note) => $"{NoteNames.ToName(note.Pitch)} in bar {BarNumberAt(note.Start)}";
+}
