@@ -385,25 +385,26 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>The mouse is at the point (DIPs): the status line says which pitch and bar.beat it is over.</summary>
     public void HoverAt(double x, double y)
     {
-        if (Model is null)
+        var model = Model;
+        if (model is null)
         {
             return;
         }
 
         isHovering = true;
-        var hit = RollHitTest.At(Model, View, x, y);
+        var hit = RollHitTest.At(model, View, x, y);
         if (hit.Kind == RollHitKind.Outside)
         {
             HoverEnd();
             return;
         }
 
-        string place = Model.Time.BarBeatText(hit.Tick);
+        string place = model.Time.BarBeatText(hit.Tick);
         bool isRuler = hit.Kind == RollHitKind.Ruler;
-        string chord = isRuler ? "" : RollChordNames.NameAt(Model, hit.Tick, KeySignatureAt(hit.Tick));
+        string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
-        StatusText = Model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
+        StatusText = model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
     }
 
     public void HoverEnd()

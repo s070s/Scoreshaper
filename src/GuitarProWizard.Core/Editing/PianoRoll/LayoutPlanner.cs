@@ -76,7 +76,7 @@ internal sealed class LayoutBeat(long start)
 /// </summary>
 internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 {
-    private const int GridTicks = 60; // a 64th note
+    internal const int GridTicks = 60; // a 64th note
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
     private const int TupletNotes = 3; // a triplet is 3 notes in the time of 2
@@ -223,37 +223,58 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     /// <summary>
     /// One voice never holds two overlapping notes, but only a new, moved or resized note cuts others (D-overlap): a changed note ends where the next beat
-    /// starts, and a note that did not change ends where the next beat that holds a changed note starts. A note that did not change and meets only notes
-    /// that did not change is never cut: it is written on as tied pieces in each later beat it spans.
+    /// starts. A note that did not change is cut only by a later beat that holds a changed note it clashes with: one of its pitch or string, one that
+    /// starts where none of the note's own written pieces start (the note would sound under it), or a tuplet. Otherwise it is never cut: it is written
+    /// on as tied pieces in each later beat it spans.
     /// </summary>
     private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
     {
         var groups = GroupByStart(notes);
-        var nextForcedCut = NextForcedCuts(groups);
+        var cuttingGroups = Enumerable.Range(0, groups.Count).Where(index => HasChangedNote(groups[index]) || TupletCellAt(groups[index].Slot) is not null).ToList();
         cutGroups = [];
         for (int index = 0; index < groups.Count; index++)
         {
             long nextStart = index + 1 < groups.Count ? groups[index + 1].Slot : long.MaxValue;
-            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), unchangedNotes.Contains(note) ? nextForcedCut[index] : nextStart)).ToList();
+            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), unchangedNotes.Contains(note) ? NextCutOf(note, index, groups, cuttingGroups) : nextStart)).ToList();
             cutGroups.Add(groups[index] with { Notes = cutNotes });
         }
 
         return [.. cutGroups.SelectMany(group => group.Notes)];
     }
 
-    /// <summary>For each group, the slot of the first later group that cuts an unchanged note: one that holds a changed note or is written as a tuplet (none: the longest tick).</summary>
-    private long[] NextForcedCuts(List<StartGroup> groups)
+    private bool HasChangedNote(StartGroup group) => group.Notes.Any(note => !unchangedNotes.Contains(note));
+
+    /// <summary>The slot of the first later group that cuts the unchanged note (the longest tick when none does); only groups with a changed note or a tuplet are looked at.</summary>
+    private long NextCutOf(PlacedNote note, int index, List<StartGroup> groups, List<int> cuttingGroups)
     {
-        var nextCut = new long[groups.Count];
-        long following = long.MaxValue;
-        for (int index = groups.Count - 1; index >= 0; index--)
+        int found = cuttingGroups.BinarySearch(index);
+        for (int position = found >= 0 ? found + 1 : ~found; position < cuttingGroups.Count; position++)
         {
-            nextCut[index] = following;
-            bool cuts = groups[index].Notes.Any(note => !unchangedNotes.Contains(note)) || TupletCellAt(groups[index].Slot) is not null;
-            following = cuts ? groups[index].Slot : following;
+            var group = groups[cuttingGroups[position]];
+            if (CutsHeldNote(note, group))
+            {
+                return group.Slot;
+            }
         }
 
-        return nextCut;
+        return long.MaxValue;
+    }
+
+    /// <summary>
+    /// A group cuts an unchanged note when it is a tuplet, or holds a changed note of the same pitch (or the same string), or starts where none of the note's
+    /// own written pieces started; a changed note on another pitch and string that starts at one of the note's pieces lets it go on.
+    /// </summary>
+    private bool CutsHeldNote(PlacedNote note, StartGroup group)
+    {
+        if (TupletCellAt(group.Slot) is not null)
+        {
+            return true;
+        }
+
+        bool clashes = group.Notes.Any(other => !unchangedNotes.Contains(other)
+            && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
+        bool startsAtOwnPiece = note.Pieces?.Any(piece => OnGrid(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
+        return clashes || (HasChangedNote(group) && !startsAtOwnPiece);
     }
 
     /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
@@ -337,8 +358,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
                 continue;
             }
 
-            long longestEnd = beat.Placed.Max(note => OnGrid(StartKeyOf(note) + note.WrittenTicks));
-            beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, longestEnd) - beat.Start);
+            long beatEnd = BeatEndOf(beat);
+            beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, beatEnd) - beat.Start);
             if (beat.End > RangeEnd)
             {
                 return $"The note {Describe(beat.Placed[0])} runs past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
@@ -346,6 +367,20 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Where the notes of the beat end it: at its shortest unchanged note (a longer one is held on in the beats after), but never before the end of a changed note,
+    /// whose length the caller chose; a beat of changed notes only lasts to its longest.
+    /// </summary>
+    private long BeatEndOf(LayoutBeat beat)
+    {
+        long EndOf(PlacedNote note) => OnGrid(StartKeyOf(note) + note.WrittenTicks);
+        var unchanged = beat.Placed.Where(unchangedNotes.Contains).ToList();
+        var changed = beat.Placed.Where(note => !unchangedNotes.Contains(note)).ToList();
+        long shortestUnchanged = unchanged.Count > 0 ? unchanged.Min(EndOf) : long.MinValue;
+        long longestChanged = changed.Count > 0 ? changed.Max(EndOf) : long.MinValue;
+        return Math.Max(shortestUnchanged, longestChanged);
     }
 
     // ----- Held notes -----
@@ -666,7 +701,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return "";
         }
 
-        var taken = strings.OfType<int>().ToHashSet();
+        var taken = strings.OfType<int>().Concat(HeldStrings(beat)).ToHashSet();
         var pitches = freeIndexes.Select(index => beat.Placed[index].Pitch).ToList();
         var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand);
         for (int position = 0; position < freeIndexes.Count; position++)
@@ -683,6 +718,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         return "";
     }
+
+    /// <summary>The strings of the notes held on into the beat (they sound there, so no other note of the beat may take their strings).</summary>
+    private static IEnumerable<int> HeldStrings(LayoutBeat beat) =>
+        beat.Held.Select(held => held.Origin.Notes.FirstOrDefault(entry => ReferenceEquals(entry.Note.Template, held.Note.Template))?.StringNumber).OfType<int>();
 
     private string AddBeatNotes(LayoutBeat beat, int?[] strings, int[] frets)
     {

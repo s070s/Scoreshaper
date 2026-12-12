@@ -247,6 +247,7 @@ public sealed class RollChangeCommand(
                 Pitch = change.Pitch,
                 StringNumber = stringNumber,
                 OffsetTicks = OffsetOf(change),
+                Pieces = change.Piece is null ? source.Pieces : null,
                 Template = NoteCopies.Clone(source.Template),
             };
             if (change.Piece is { } piece)

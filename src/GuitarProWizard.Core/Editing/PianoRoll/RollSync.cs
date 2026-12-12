@@ -181,7 +181,7 @@ public sealed class RollSync : IDisposable
         }
 
         bool isOtherPlace = model is null || track != builtTrack || staffIndex != builtStaff || voiceIndex != builtVoice;
-        bool barsMoved = model is not null && !RollTimeMap.From(score).HasSameBars(model.Time);
+        bool barsMoved = pendingChanges > 0 && model is not null && !RollTimeMap.From(score).HasSameBars(model.Time);
         if (isWholeNeeded || isOtherPlace || barsMoved || (pendingChanges > 1) || (pendingChanges == 1 && changedBars is null))
         {
             return ReadWhole(score, track);

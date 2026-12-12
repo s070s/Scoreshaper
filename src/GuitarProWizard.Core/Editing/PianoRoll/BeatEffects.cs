@@ -38,6 +38,9 @@ internal sealed class BeatEffects
         fade = beat.Fade,
     };
 
+    /// <summary>The effects that go on through a tied piece (tremolo picking, vibrato); the ones that start with a stroke (brush, pick stroke, slap, pop, tap, whammy, fade) are left out.</summary>
+    public BeatEffects WithoutAttack() => new() { tremoloSpeed = tremoloSpeed, vibrato = vibrato };
+
     /// <summary>Gives the beat these effects, or none of them when <paramref name="effects"/> is null.</summary>
     public static void Apply(Beat beat, BeatEffects? effects)
     {

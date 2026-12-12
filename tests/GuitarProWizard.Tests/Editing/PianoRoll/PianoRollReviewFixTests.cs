@@ -637,4 +637,147 @@ public class PianoRollReviewFixTests
         AssertDone(screen.Apply(RollKeyEdits.Delete(model, [last], Context).Command!));
         AssertStrummedChordAt(screen.Score, 0, Quarter);
     }
+
+    // ----- Re-review: held notes, spans, marks off the grid, split pieces, tied beat effects, sync -----
+
+    [Fact]
+    public void KeyUp_OnTheOtherNoteOfTheBeatOfAHeldTie_KeepsTheTie()
+    {
+        var screen = Screen(HeldTie);
+        var model = ModelOf(screen);
+        var other = ItemOfString(model, 0, HighString);
+        Assert.Equal(53, model.Find(other)!.Pitch);
+
+        AssertDone(screen.Apply(RollKeyEdits.MoveInPitch(model, [other], Context, 1).Command!));
+
+        Assert.Equal("0+960:40,45 960+960:~40,54 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Equal(2 * Quarter, ModelOf(screen).NotesInBar(0).Single(note => note.Pitch == 40).WrittenTicks);
+    }
+
+    [Fact]
+    public void ChangeString_OnTheOtherNoteOfTheBeatOfAHeldTie_KeepsTheTie()
+    {
+        var screen = Screen(HeldTie);
+        var strings = RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])!;
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollStrings.ChangeString(model, strings, [ItemOfString(model, 0, HighString)], Context, -1).Command!));
+
+        Assert.Equal("0+960:40,45 960+960:~40,53 1920+1920:r", Describe(screen.Score, 0));
+    }
+
+    [Fact]
+    public void Insert_OnTheBeatOfAHeldTie_KeepsTheTieAndLeavesItsStringFree()
+    {
+        var screen = Screen(HeldTie);
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollKeyEdits.Insert(model, Context, Quarter, 47, Quarter).Command!));
+
+        var beat = BeatStartingAt(screen.Score, 0, Quarter);
+        Assert.True(NoteAt(screen.Score, 0, Quarter, 40).IsTieDestination);
+        Assert.Equal(1, (int)NoteAt(screen.Score, 0, Quarter, 40).String);
+        Assert.Equal(3, beat.Notes.Count);
+        Assert.Equal(3, beat.Notes.Select(note => (int)note.String).Distinct().Count());
+    }
+
+    [Fact]
+    public void KeyUp_OnTheOtherNoteOfAHeldTie_UndoRestoresTheBytes()
+    {
+        var screen = Screen(HeldTie);
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollKeyEdits.MoveInPitch(model, [ItemOfString(model, 0, HighString)], Context, 1).Command!);
+    }
+
+    [Fact]
+    public void Delete_OfTheOtherNoteOfTheSecondBeat_EndsTheFirstBeatAtItsShortestNoteAndCarriesTheHeldOne()
+    {
+        var screen = Screen(HeldTie);
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollKeyEdits.Delete(model, [ItemOfString(model, 0, HighString)], Context).Command!));
+
+        Assert.Equal("0+960:40,45 960+960:~40 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Null(NotePerformances.Get(NoteAt(screen.Score, 0, 0, 45))?.LengthTicks);
+    }
+
+    [Fact]
+    public void Delete_OfTheOtherNoteOfTheSecondBeat_UndoRestoresTheBytes()
+    {
+        var screen = Screen(HeldTie);
+        var model = ModelOf(screen);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, RollKeyEdits.Delete(model, [ItemOfString(model, 0, HighString)], Context).Command!);
+    }
+
+    [Fact]
+    public void Edit_InABarWithMarksOffTheGrid_Succeeds()
+    {
+        var screen = Screen(":128 3.6 3.6 :2 r :4 r :8 r :16 r :32 r :64 r | r r r r |");
+        var score = screen.Score;
+        Assert.Equal(30, (int)VoiceOf(score, 0).Beats[1].DisplayDuration);
+        VoiceOf(score, 0).Beats[1].Lyrics = ["la"];
+
+        var result = screen.Apply(Command([], [NewNote(2 * Quarter, Quarter, SomePitch)]));
+
+        AssertDone(result);
+        Assert.Equal(BarTicks, (int)VoiceOf(score, 0).Beats.Sum(beat => beat.DisplayDuration));
+    }
+
+    [Fact]
+    public void Split_OfAChainThatEndsInASlideOut_PutsTheSlideOutOnlyOnTheLastPiece()
+    {
+        var screen = Screen(":2 5.6 -.6 | :1 7.6 |");
+        var score = screen.Score;
+        var last = VoiceOf(score, 0).Beats[1].Notes[0];
+        last.SlideOutType = SlideOutType.Shift;
+        var model = ModelOf(screen);
+
+        var split = RollOperations.SplitAtGrid(score, model, [model.NotesInBar(0).Single().Item], 1200);
+        AssertDone(screen.Apply(split.Command!));
+
+        var slides = VoiceOf(score, 0).Beats.SelectMany(beat => beat.Notes).Where(note => note.SlideOutType != SlideOutType.None).ToList();
+        var final = Assert.Single(slides);
+        Assert.Same(VoiceOf(score, 0).Beats[^1].Notes[0], final);
+    }
+
+    [Fact]
+    public void SetLength_OfANoteWithTremoloPicking_KeepsTheTremoloAndVibratoOnTheTiedPieceButNotTheAttack()
+    {
+        var screen = Screen("3.6 r r r | r r r r |");
+        var score = screen.Score;
+        var beat = BeatStartingAt(score, 0, 0);
+        beat.TremoloSpeed = Duration.Eighth;
+        beat.Vibrato = VibratoType.Slight;
+        beat.Slap = true;
+        var model = ModelOf(screen);
+
+        AssertDone(screen.Apply(RollOperations.SetLength(score, model, [model.NotesInBar(0).Single().Item], 1200).Command!));
+
+        var first = BeatStartingAt(score, 0, 0);
+        var tied = BeatStartingAt(score, 0, Quarter);
+        Assert.True(tied.Notes[0].IsTieDestination);
+        Assert.Equal((Duration.Eighth, VibratoType.Slight, true), (first.TremoloSpeed, first.Vibrato, first.Slap));
+        Assert.Equal(Quarter, (int)tied.DisplayStart);
+        // alphaTab may shorten the speed to fit the shorter piece; what matters is that the tied piece still has tremolo picking.
+        Assert.NotNull(tied.TremoloSpeed);
+        Assert.Equal((VibratoType.Slight, false), (tied.Vibrato, tied.Slap));
+    }
+
+    [Fact]
+    public void Sync_ModelAccessWithNoChange_IsCheap()
+    {
+        string bars = string.Concat(Enumerable.Repeat(":4 r 2.6 3.6 5.6 | ", LongSongBars));
+        var screen = Screen(bars);
+        using var sync = new RollSync(screen);
+        var watch = Stopwatch.StartNew();
+
+        for (int access = 0; access < 20000; access++)
+        {
+            Assert.NotNull(sync.Model);
+        }
+
+        Assert.True(watch.ElapsedMilliseconds < 300, $"20000 reads took {watch.ElapsedMilliseconds} ms");
+    }
 }

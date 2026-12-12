@@ -129,9 +129,10 @@ public sealed partial class PianoRollViewModel
     private List<Rect> UnsureNoteAreas(Rect grid)
     {
         var areas = new List<Rect>();
+        var model = Model;
         foreach (var item in unsureNotes)
         {
-            if (Model!.Find(item) is not { } note)
+            if (model!.Find(item) is not { } note)
             {
                 continue;
             }

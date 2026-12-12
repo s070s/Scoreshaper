@@ -130,7 +130,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             bool dynamicsChanged = old.Notes.Count > 0 && previous is not null && old.Dynamics != previous;
             previous = old.Notes.Count > 0 ? old.Dynamics : previous;
-            bool isInside = start > bar.Start && start < bar.End;
+            bool isInside = start > bar.Start && start < bar.End && (start - bar.Start) % LayoutPlanner.GridTicks == 0;
             if (isInside && (HasTickMarks(old) || dynamicsChanged))
             {
                 offsets.Add((int)(start - bar.Start));
@@ -212,7 +212,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         foreach (var planned in piece.Beat?.Notes ?? [])
         {
             bool opensChain = piece.IsFirst && !planned.IsContinuation;
-            var effects = opensChain ? planned.Note.BeatEffects : PieceOf(planned, piece, ClosesChain(planned, piece))?.Effects;
+            // A tied piece with no original piece (a note now written as tied values) goes on with the effects of the first beat, without their attack.
+            var effects = opensChain ? planned.Note.BeatEffects : PieceOf(planned, piece, ClosesChain(planned, piece))?.Effects ?? planned.Note.BeatEffects?.WithoutAttack();
             if (effects is not null)
             {
                 return effects;
