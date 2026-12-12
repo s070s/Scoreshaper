@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -370,6 +371,12 @@ public sealed class EditorSettings
     public double RollBeatWidth { get; set; } = 60;
     /// <summary>The piano roll's pitch zoom: pixels for one semitone row.</summary>
     public double RollRowHeight { get; set; } = 14;
+    /// <summary>The piano roll's tool: Pencil, Select or Erase.</summary>
+    public RollTool RollTool { get; set; } = RollTool.Pencil;
+    /// <summary>The piano roll's grid step, by its name in the grid list ("1/16", "1/8 triplet").</summary>
+    public string RollGridStep { get; set; } = RollChoices.DefaultGridStepName;
+    /// <summary>The piano roll's notes snap to the grid.</summary>
+    public bool RollSnaps { get; set; } = true;
 }
 
 /// <summary>What the Editor's music area shows: only the score, only the piano roll, or the score with the roll under it.</summary>

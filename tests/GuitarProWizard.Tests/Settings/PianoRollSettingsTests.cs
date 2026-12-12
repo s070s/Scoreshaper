@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
@@ -13,6 +14,9 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(0.5, editor.RollSplitShare);
         Assert.Equal(60, editor.RollBeatWidth);
         Assert.Equal(14, editor.RollRowHeight);
+        Assert.Equal(RollTool.Pencil, editor.RollTool);
+        Assert.Equal("1/16", editor.RollGridStep);
+        Assert.True(editor.RollSnaps);
     }
 
     [Fact]
@@ -28,6 +32,9 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(0.5, editor.RollSplitShare);
         Assert.Equal(60, editor.RollBeatWidth);
         Assert.Equal(14, editor.RollRowHeight);
+        Assert.Equal(RollTool.Pencil, editor.RollTool);
+        Assert.Equal("1/16", editor.RollGridStep);
+        Assert.True(editor.RollSnaps);
     }
 
     [Fact]
@@ -39,6 +46,9 @@ public sealed class PianoRollSettingsTests
         settings.Editor.RollSplitShare = 0.35;
         settings.Editor.RollBeatWidth = 90;
         settings.Editor.RollRowHeight = 20;
+        settings.Editor.RollTool = RollTool.Erase;
+        settings.Editor.RollGridStep = "1/8 triplet";
+        settings.Editor.RollSnaps = false;
 
         new SettingsStore(temp.Path).SaveLast(settings);
         var editor = new SettingsStore(temp.Path).LoadLast().Editor;
@@ -47,5 +57,8 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(0.35, editor.RollSplitShare);
         Assert.Equal(90, editor.RollBeatWidth);
         Assert.Equal(20, editor.RollRowHeight);
+        Assert.Equal(RollTool.Erase, editor.RollTool);
+        Assert.Equal("1/8 triplet", editor.RollGridStep);
+        Assert.False(editor.RollSnaps);
     }
 }

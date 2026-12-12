@@ -20,7 +20,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 {
     private const int EditedVoice = 0;
     private const int StaffIndex = 0;
-    private const int GridStepTicks = 240;
     private const double ZoomPerNotch = 1.15;
     private const double WheelRowsPerNotch = 3;
     private const double WheelDelta = 120;
@@ -31,6 +30,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const string NoTrackHint = "Add a track first";
     private const string EmptyTrackHint = "Click with the Pencil to add notes";
 
+    private readonly IPianoRollHost host;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(SaveAfterMilliseconds) };
@@ -51,11 +51,13 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private (double X, double Y)? panFrom;
     private bool isHovering;
 
-    public PianoRollViewModel(Func<EditorSettings> editorSettings, Action saveSettings)
+    public PianoRollViewModel(IPianoRollHost host, Func<EditorSettings> editorSettings, Action saveSettings)
     {
+        this.host = host;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
         saveTimer.Tick += (_, _) => SaveZoom();
+        autoScrollTimer.Tick += (_, _) => OnAutoScrollTick();
     }
 
     /// <summary>What the roll shows of the song and how it is zoomed.</summary>
@@ -96,6 +98,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        autoScrollTimer.Stop();
         FlushZoom();
     }
 
@@ -103,6 +106,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     public void SetSong(EditorScreen? newScreen)
     {
         FlushZoom();
+        CancelGesture();
+        gestures = null;
         screen = newScreen;
         model = null;
         modelTrack = -1;
@@ -263,6 +268,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     public void EndPan() => panFrom = null;
 
+    public bool IsPanning => panFrom is not null;
+
     /// <summary>The mouse is at the point (DIPs): the status line says which pitch and bar.beat it is over.</summary>
     public void HoverAt(double x, double y)
     {
@@ -348,6 +355,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         model = track < score.Tracks.Count ? RollModel.Build(score, track, StaffIndex, EditedVoice) : null;
         modelTrack = track;
         AfterRead();
+        OnPropertyChanged(nameof(CanUsePencil));
+        OnPropertyChanged(nameof(PencilToolTip));
     }
 
     private void AfterRead()
@@ -438,7 +447,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         needsPaint = false;
         paintedSelection = selection;
         var track = screen!.Score.Tracks[modelTrack];
-        var input = new RollPaintInput(model!, View, colours, selection, GridStepTicks, marks, track.IsPercussion, TrackRanges.Of(track));
+        var input = new RollPaintInput(model!, View, colours, selection, GridStep.Ticks, marks, track.IsPercussion, TrackRanges.Of(track));
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)

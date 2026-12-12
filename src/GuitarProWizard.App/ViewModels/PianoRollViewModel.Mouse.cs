@@ -1,0 +1,391 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The mouse and the tool bar of the piano roll: the view passes the mouse to a <see cref="RollGestures"/> (which holds every rule), this part shows
+/// what it answers (faint notes, the box, the pointer, the status line, scrolling at the edges), hands a finished gesture to the Editor, and keeps the
+/// tool, the snap switch and the grid step in the settings.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const double AutoScrollZoneSize = 16;
+    private const double AutoScrollSmallestStep = 2;
+    private const double AutoScrollLargestStep = 24;
+    private const double AutoScrollGrowth = 4;
+    private const int AutoScrollMilliseconds = 30;
+    private const double NoteRowInset = 1;
+    private const double SmallestMarkWidth = 3;
+    private const string GridStepMenuTitle = "Grid step";
+
+    private readonly DispatcherTimer autoScrollTimer = new() { Interval = TimeSpan.FromMilliseconds(AutoScrollMilliseconds) };
+    private RollGestures? gestures;
+    private RollButton? gestureButton;
+    private (double X, double Y) lastPoint;
+    private RollModifiers lastModifiers;
+
+    /// <summary>The faint notes and erase marks of the drag now, in the roll's DIPs.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<RollOverlayRect> ghostRects = [];
+
+    /// <summary>The selection box of the drag now, or null.</summary>
+    [ObservableProperty]
+    private Rect? selectionBox;
+
+    [ObservableProperty]
+    private Cursor? pointerCursor = Cursors.Arrow;
+
+    /// <summary>A right-click finished: the lines of the menu to show at the mouse.</summary>
+    public event Action<IReadOnlyList<RollMenuLine>>? MenuRequested;
+
+    // ----- Tool bar -----
+
+    public RollTool Tool => editorSettings().RollTool;
+
+    public bool IsPencilTool
+    {
+        get => Tool == RollTool.Pencil;
+        set => ChooseTool(RollTool.Pencil, value);
+    }
+
+    public bool IsSelectTool
+    {
+        get => Tool == RollTool.Select;
+        set => ChooseTool(RollTool.Select, value);
+    }
+
+    public bool IsEraseTool
+    {
+        get => Tool == RollTool.Erase;
+        set => ChooseTool(RollTool.Erase, value);
+    }
+
+    /// <summary>The Pencil adds notes; a drum staff has no entry by the roll yet, so its button is off.</summary>
+    public bool CanUsePencil => !IsDrumTrack;
+
+    public string PencilToolTip => IsDrumTrack
+        ? "Pencil: drum notes cannot be drawn in the piano roll yet. Use Select or Erase here"
+        : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it";
+
+    public bool SnapsToGrid
+    {
+        get => editorSettings().RollSnaps;
+        set
+        {
+            editorSettings().RollSnaps = value;
+            saveSettings();
+            OnPropertyChanged();
+        }
+    }
+
+    public IReadOnlyList<RollGridStep> GridSteps => RollGrid.Steps;
+
+    /// <summary>The grid step: where notes snap to and which lines the roll draws.</summary>
+    public RollGridStep GridStep
+    {
+        get => RollChoices.GridStepNamed(editorSettings().RollGridStep);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            editorSettings().RollGridStep = value.Name;
+            saveSettings();
+            OnPropertyChanged();
+            needsPaint = true;
+            Update();
+        }
+    }
+
+    private bool IsDrumTrack => screen is not null && modelTrack >= 0 && modelTrack < screen.Score.Tracks.Count && screen.Score.Tracks[modelTrack].IsPercussion;
+
+    /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
+    public bool IsGestureActive => gestures?.IsActive == true;
+
+    private void ChooseTool(RollTool tool, bool isOn)
+    {
+        if (isOn)
+        {
+            editorSettings().RollTool = tool;
+            saveSettings();
+        }
+
+        OnPropertyChanged(nameof(IsPencilTool));
+        OnPropertyChanged(nameof(IsSelectTool));
+        OnPropertyChanged(nameof(IsEraseTool));
+    }
+
+    // ----- Mouse -----
+
+    /// <summary>A mouse button went down at the point (the roll's DIPs). True when a gesture is under way, so the view keeps the mouse captured.</summary>
+    public bool MouseDown(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
+    {
+        if (model is null || screen is null)
+        {
+            return false;
+        }
+
+        var roll = ReadyGestures();
+        if (!roll.IsActive)
+        {
+            roll.Selection = SelectedNotes();
+            gestureButton = button;
+        }
+
+        lastPoint = (x, y);
+        lastModifiers = modifiers;
+        roll.Press(x, y, button, modifiers, clickCount);
+        if (!roll.IsActive)
+        {
+            gestureButton = null;
+        }
+
+        ShowFeedback(roll.Feedback);
+        return roll.IsActive;
+    }
+
+    /// <summary>The mouse moved: with a gesture under way it drags, else it only shows the pointer and the pitch and bar.beat under it.</summary>
+    public void MouseMove(double x, double y, RollModifiers modifiers)
+    {
+        if (model is null || screen is null)
+        {
+            return;
+        }
+
+        lastPoint = (x, y);
+        lastModifiers = modifiers;
+        var roll = ReadyGestures();
+        roll.Move(x, y, modifiers);
+        ShowFeedback(roll.Feedback);
+        if (!roll.IsActive)
+        {
+            HoverAt(x, y);
+        }
+    }
+
+    /// <summary>A mouse button went up. Only the button that started the gesture ends it (BR-GL50).</summary>
+    public void MouseUp(double x, double y, RollButton button)
+    {
+        if (gestures is not { IsActive: true } roll || gestureButton != button)
+        {
+            return;
+        }
+
+        roll.Release(x, y);
+        var finished = roll.Finished;
+        gestureButton = null;
+        ShowFeedback(roll.Feedback);
+        HoverAt(x, y);
+        HandleFinished(finished);
+    }
+
+    /// <summary>Esc, Ctrl+Z, a right-click during the drag, or the window losing the mouse or the keyboard: nothing is done (BR-GE43, GE44, GL49).</summary>
+    public void CancelGesture()
+    {
+        if (gestures is not { IsActive: true } roll)
+        {
+            return;
+        }
+
+        roll.Cancel();
+        gestureButton = null;
+        ShowFeedback(roll.Feedback);
+        HoverAt(lastPoint.X, lastPoint.Y);
+    }
+
+    /// <summary>A key of the Editor pressed during a drag (Space plays and the drag goes on, BR-GE20).</summary>
+    public bool PressEditorKey(string keyName, bool ctrl, bool shift) => host.PressKey(keyName, ctrl, shift);
+
+    // ----- Gesture and feedback -----
+
+    private RollGestures ReadyGestures()
+    {
+        gestures ??= new RollGestures(model!, View);
+        if (gestures.IsActive)
+        {
+            return gestures;
+        }
+
+        var step = GridStep;
+        gestures.Model = model!;
+        gestures.Tool = Tool;
+        gestures.TrackIndex = modelTrack;
+        gestures.StaffIndex = StaffIndex;
+        gestures.VoiceIndex = EditedVoice;
+        gestures.IsDrumStaff = IsDrumTrack;
+        gestures.Snaps = SnapsToGrid;
+        gestures.GridStepTicks = step.Ticks;
+        gestures.TripletGrid = step.IsTriplet;
+        gestures.PencilTicks = host.PencilTicks;
+        return gestures;
+    }
+
+    private void ShowFeedback(RollFeedback feedback)
+    {
+        PointerCursor = CursorOf(feedback.Pointer);
+        ShowMarks(feedback);
+        if (feedback.Status.Length > 0)
+        {
+            StatusText = feedback.Status;
+        }
+
+        if (feedback.Pan is { } pan)
+        {
+            View.ScrollBy(pan.Dx, pan.Dy);
+            Repaint();
+        }
+
+        if (feedback.PitchesToHear.Count > 0)
+        {
+            host.HearPitch(modelTrack, feedback.PitchesToHear[0]);
+        }
+
+        if (feedback.WantsAutoScroll)
+        {
+            autoScrollTimer.Start();
+        }
+        else
+        {
+            autoScrollTimer.Stop();
+        }
+    }
+
+    private void ShowMarks(RollFeedback feedback)
+    {
+        if (feedback.Ghosts.Count > 0 || GhostRects.Count > 0)
+        {
+            GhostRects = feedback.Ghosts.Select(MarkOf).OfType<RollOverlayRect>().ToList();
+        }
+
+        SelectionBox = feedback.Box is { } box ? new Rect(box.X, box.Y, box.Width, box.Height) : null;
+    }
+
+    /// <summary>The rectangle of a faint note, cut to the note grid; null when it is wholly outside it.</summary>
+    private RollOverlayRect? MarkOf(RollGhost ghost)
+    {
+        double width = Math.Max(SmallestMarkWidth, ghost.Ticks * View.PixelsPerTick);
+        double height = Math.Max(1, View.RowHeight - (2 * NoteRowInset));
+        var area = new Rect(View.XOf(ghost.Start), View.YOf(ghost.Pitch) + NoteRowInset, width, height);
+        var grid = new Rect(RollViewport.KeyColumnWidth, RollViewport.RulerHeight, View.GridWidth, View.GridHeight);
+        area.Intersect(grid);
+        return area.IsEmpty ? null : new RollOverlayRect(area, ghost.IsErase);
+    }
+
+    private static Cursor CursorOf(RollPointer pointer) => pointer switch
+    {
+        RollPointer.Pencil => Cursors.Pen,
+        RollPointer.Move => Cursors.SizeAll,
+        RollPointer.ResizeLeftRight => Cursors.SizeWE,
+        RollPointer.Erase => Cursors.Cross,
+        RollPointer.Pan => Cursors.Hand,
+        RollPointer.Copy => Cursors.ScrollAll,
+        RollPointer.Forbidden => Cursors.No,
+        _ => Cursors.Arrow,
+    };
+
+    // ----- Edges -----
+
+    /// <summary>While the pointer is at an edge of the grid the roll scrolls that way and the drag follows (BR-GE25).</summary>
+    private void OnAutoScrollTick()
+    {
+        if (gestures is not { IsActive: true } roll)
+        {
+            autoScrollTimer.Stop();
+            return;
+        }
+
+        double dx = EdgePush(lastPoint.X, RollViewport.KeyColumnWidth + AutoScrollZoneSize, View.Width - AutoScrollZoneSize);
+        double dy = EdgePush(lastPoint.Y, RollViewport.RulerHeight + AutoScrollZoneSize, View.LaneTop - AutoScrollZoneSize);
+        if (dx == 0 && dy == 0)
+        {
+            return;
+        }
+
+        View.ScrollBy(dx, dy);
+        Repaint();
+        roll.Move(lastPoint.X, lastPoint.Y, lastModifiers);
+        ShowFeedback(roll.Feedback);
+    }
+
+    /// <summary>How far to scroll for a pointer at <paramref name="value"/>: negative before <paramref name="low"/>, positive after <paramref name="high"/>, faster the further out.</summary>
+    private static double EdgePush(double value, double low, double high)
+    {
+        if (value < low)
+        {
+            return -Math.Min(AutoScrollLargestStep, AutoScrollSmallestStep + ((low - value) / AutoScrollGrowth));
+        }
+
+        if (value > high)
+        {
+            return Math.Min(AutoScrollLargestStep, AutoScrollSmallestStep + ((value - high) / AutoScrollGrowth));
+        }
+
+        return 0;
+    }
+
+    // ----- Finished -----
+
+    private void HandleFinished(RollAction? action)
+    {
+        switch (action)
+        {
+            case RollEdit edit:
+                host.ApplyRollEdit(edit.Command);
+                break;
+            case RollSelect select:
+                host.SelectFromRoll(select.Items, select.Mode);
+                break;
+            case RollClearSelection:
+                host.ClearSelectionFromRoll();
+                break;
+            case RollOpenNoteMenu noteMenu:
+                OpenNoteMenu(noteMenu.Item);
+                break;
+            case RollOpenEmptyMenu:
+                OpenEmptyMenu();
+                break;
+        }
+    }
+
+    /// <summary>A right-click on a note: a note outside the selection becomes the selection first, so the menu acts on what was clicked.</summary>
+    private void OpenNoteMenu(SelectedItem item)
+    {
+        if (!SelectedNotes().Contains(item))
+        {
+            host.SelectFromRoll([item], SelectionMode.New);
+        }
+
+        MenuRequested?.Invoke(host.RollMenuEntries(onNote: true).Select(RollMenuLine.From).ToList());
+    }
+
+    private void OpenEmptyMenu()
+    {
+        var lines = host.RollMenuEntries(onNote: false).Select(RollMenuLine.From).ToList();
+        lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
+        var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();
+        lines.Add(new RollMenuLine(GridStepMenuTitle, Children: steps));
+        MenuRequested?.Invoke(lines);
+    }
+
+    /// <summary>A line of a menu of the roll was chosen: the roll's own lines run here, the Editor's lines run in the Editor.</summary>
+    public void RunMenuLine(RollMenuLine line)
+    {
+        if (line.Run is not null)
+        {
+            line.Run();
+            return;
+        }
+
+        if (line.Editor is not null)
+        {
+            host.RunMenu(line.Editor);
+        }
+    }
+}

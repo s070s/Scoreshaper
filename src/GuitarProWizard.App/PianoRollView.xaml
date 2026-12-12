@@ -1,30 +1,80 @@
 <UserControl x:Class="GuitarProWizard.App.PianoRollView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Focusable="True" AutomationProperties.Name="Piano roll">
-  <!-- The piano roll: the picture of the notes (PianoRollViewModel paints it), its two scroll bars, and a thin status line under it. -->
+             xmlns:local="clr-namespace:GuitarProWizard.App"
+             Focusable="True" AutomationProperties.Name="Piano roll" IsKeyboardFocusWithinChanged="OnKeyboardFocusWithinChanged">
+  <!-- The piano roll: a thin tool bar, the picture of the notes (PianoRollViewModel paints it) with the drag marks over it, its two scroll bars, and a thin status line under it. -->
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
       <ColumnDefinition Width="Auto" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <Grid x:Name="Surface" ClipToBounds="True" Background="Transparent" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
-          MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave">
+    <!-- The tools (the letter in the corner is the key that picks it), then Snap and the grid step. -->
+    <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,4">
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="V" IsChecked="{Binding IsPencilTool}" IsEnabled="{Binding CanUsePencil}" Focusable="False"
+                    ToolTip="{Binding PencilToolTip}" AutomationProperties.Name="Pencil tool">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Grid Width="26" Height="26">
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M2,14 L2.8,10.8 L11,2.6 L13.4,5 L5.2,13.2 Z M9.6,4 L12,6.4" />
+              <TextBlock Text="{Binding}" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="E" IsChecked="{Binding IsSelectTool}" Focusable="False" Margin="2,0,0,0"
+                    ToolTip="Select: drag a box round notes to select them" AutomationProperties.Name="Select tool">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Grid Width="26" Height="26">
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M2.5,2.5 H10.5 V8 M2.5,2.5 V10.5 H6 M8,8 L13.5,10.2 L11.2,11.2 L10.2,13.5 Z" />
+              <TextBlock Text="{Binding}" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="X" IsChecked="{Binding IsEraseTool}" Focusable="False" Margin="2,0,0,0"
+                    ToolTip="Erase: drag over notes to remove them" AutomationProperties.Name="Erase tool">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Grid Width="26" Height="26">
+              <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                    Data="M2.5,10 L8,4 L13,8.5 L8.5,13.5 H5.5 Z M5.5,7.4 L10.7,11.6" />
+              <TextBlock Text="{Binding}" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
+      <ToggleButton Style="{StaticResource TextToggle}" Content="Snap" IsChecked="{Binding SnapsToGrid}" Focusable="False" Margin="12,0,0,0"
+                    ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid" AutomationProperties.Name="Snap to the grid" />
+      <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
+                ToolTip="The grid step: where notes snap to, and the lines the roll draws" AutomationProperties.Name="Grid step" />
+    </StackPanel>
+    <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
+          MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture">
       <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
       <!-- The Editor's cursor, as a thin line at its beat: moving it never paints the notes again. -->
       <Rectangle Width="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" IsHitTestVisible="False" Margin="{Binding CursorLineMargin}"
                  Fill="{DynamicResource ScoreCursorBoxBrush}" Visibility="{Binding ShowsCursorLine, Converter={StaticResource ShowWhenTrue}}" />
+      <!-- The marks of a drag (faint notes, erase marks, the selection box): drawing them never paints the notes again. -->
+      <local:PianoRollOverlay Ghosts="{Binding GhostRects}" Box="{Binding SelectionBox}" IsHitTestVisible="False" />
     </Grid>
-    <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding VerticalMaximum}" Value="{Binding VerticalValue, Mode=TwoWay}"
+    <ScrollBar Grid.Row="1" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding VerticalMaximum}" Value="{Binding VerticalValue, Mode=TwoWay}"
                ViewportSize="{Binding VerticalPage}" SmallChange="1" LargeChange="{Binding VerticalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll up and down" />
-    <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding HorizontalMaximum}" Value="{Binding HorizontalValue, Mode=TwoWay}"
+    <ScrollBar Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="{Binding HorizontalMaximum}" Value="{Binding HorizontalValue, Mode=TwoWay}"
                ViewportSize="{Binding HorizontalPage}" SmallChange="960" LargeChange="{Binding HorizontalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll sideways" />
-    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding StatusText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
+    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding StatusText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
                AutomationProperties.Name="Piano roll status" />
   </Grid>
 </UserControl>

@@ -71,7 +71,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
-        PianoRoll = new PianoRollViewModel(editorSettings, saveSettings);
+        PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         toolRunner.ShowsChange = editorSettings().ToolShowsChange;
