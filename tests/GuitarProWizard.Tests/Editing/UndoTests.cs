@@ -154,6 +154,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetVelocitiesCommand([(new SelectedItem(Beat(0, 0), null), 100), (new SelectedItem(Beat(0, 1), null), 40)])),
         OnThreeTracks(() => new RollTechniqueCommand([new SelectedItem(Beat(0, 0), null)], RollTechnique.PalmMute, true)),
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
+        On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new GrooveCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 40, 15, GrooveFeel.LaidBack)),
+        On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)])),
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),
         OnThreeTracks(() => new BendRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 0, 300, RampCurve.SlowStart, 80)),

@@ -1,0 +1,479 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using SkiaSharp;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>Chop notes (FR-H11), Groove and swing (FR-H08), arpeggio swing (FR-J03), grace notes shown (FR-H19) and added (FR-Q20).</summary>
+public class PianoRollRhythmGraceTests
+{
+    private const int Quarter = 960;
+    private const int Eighth = 480;
+    private const int LowE = 40;
+    private const int TripletSwingDelayOfEighths = 153;
+    private const int GraceTicks = 120;
+    private const int FeelTicks = 30;
+
+    private const string Header = "\\title \"T\" . ";
+    private const string OneQuarter = Header + ":4 0.6 r r r |";
+    private const string Eighths = Header + ":8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 5.6 |";
+    private const string ChordHalf = Header + "\\track \"A\" :4 (0.6 2.5 2.4).2 3.6.4 5.6.4 |";
+    private const string TwoSamePitch = Header + ":4 0.6 0.6 r r |";
+    private const string TiedPair = Header + ":4 3.5 3.5 r r |";
+    private const string GraceBeforeSecondBeat = Header + ":4 r 3.5.8 {gr} 5.4 r r |";
+    private const string NoteOnBeatTwo = Header + ":4 r 3.5 r r |";
+    private const string OpenAStringOnBeatTwo = Header + ":4 r 0.5 r r |";
+    private const string OpenLowEOnBeatTwo = Header + ":4 r 0.6 r r |";
+    private const string Drums = Header + "\\track \"Drums\" \\instrument percussion :4 36 38 42 49 |";
+
+    private static EditorScreen Open(string alphaTex) => new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    private static EditResult Run(EditorScreen screen, string toolId, params (string Key, string Text)[] settings)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        var values = settings.Aggregate(ToolValues.Defaults(tool.Fields), (current, setting) => current.With(setting.Key, setting.Text));
+        return tool.Run(screen, values);
+    }
+
+    private static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, 0, 0);
+
+    /// <summary>Every note of the first voice as "start+soundLength:pitch", in time order.</summary>
+    private static string Text(EditorScreen screen) =>
+        string.Join(" ", AllNotes(ModelOf(screen)).Where(note => !note.IsGrace).Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}"));
+
+    private static List<RollNote> AllNotes(RollModel model) =>
+        [.. Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).OrderBy(note => note.Start).ThenBy(note => note.Pitch)];
+
+    private static List<Beat> Beats(EditorScreen screen) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.ToList();
+
+    private static int[] OffsetsOf(EditorScreen screen) => [.. AllNotes(ModelOf(screen)).Select(note => (int)(note.Start - note.WrittenStart))];
+
+    private static void SelectFirstBeatNote(EditorScreen screen, int beatIndex = 0) =>
+        screen.Selection.SelectNote(Beats(screen)[beatIndex].Notes[0]);
+
+    private static string SaveAs(Score score, string path, out string warning) =>
+        new SongSaver(file => { File.Delete(file); return ""; }, _ => true, null, false).Save(score, path, null, out warning);
+
+    // ----- Chop notes (FR-H11) -----
+
+    [Fact]
+    public void Chop_CutsANoteIntoEvenParts_AsOneUndoStep_AndTheNewPartsAreTheSelection()
+    {
+        var screen = Open(OneQuarter);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectFirstBeatNote(screen);
+
+        var result = Run(screen, "chop-notes", ("parts", "4"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal($"0+240:{LowE} 240+240:{LowE} 480+240:{LowE} 720+240:{LowE}", Text(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(4, screen.Selection.Items.Count);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Chop_StartsOnTwoParts_HasTheKeyK_AndTheRangeIs2To256()
+    {
+        var tool = EditorTools.Registry.ForId("chop-notes")!;
+        var parts = tool.Fields.Single(field => field.Key == "parts");
+
+        Assert.Equal("2", parts.Default);
+        Assert.Equal("", parts.Problem("256"));
+        Assert.NotEqual("", parts.Problem("1"));
+        Assert.NotEqual("", parts.Problem("257"));
+        Assert.Equal(EditorAction.ChopNotes, EditorKeys.Find("K", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal("Rhythm and timing", tool.Group);
+    }
+
+    [Fact]
+    public void Chop_APartShorterThanTheShortestWrittenValue_IsRefusedInPlainWords_AndTheSongIsUntouched()
+    {
+        var screen = Open(Header + ":8 0.6 r r r r r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectFirstBeatNote(screen);
+
+        var result = Run(screen, "chop-notes", ("parts", "17"));
+
+        Assert.False(result.Success);
+        Assert.Contains("64th", result.Message, StringComparison.Ordinal);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Chop_The64thNoteLimitItself_IsAllowed()
+    {
+        var screen = Open(OneQuarter);
+        SelectFirstBeatNote(screen);
+
+        var result = Run(screen, "chop-notes", ("parts", "16"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(16, AllNotes(ModelOf(screen)).Count);
+    }
+
+    [Fact]
+    public void Chop_WithNothingSelected_SaysSelectNotesFirst_AndOutOfRangePartsAreRefused()
+    {
+        var screen = Open(OneQuarter);
+
+        var result = Run(screen, "chop-notes", ("parts", "2"));
+        Assert.False(result.Success);
+        Assert.Equal("Select notes first", result.Message);
+
+        SelectFirstBeatNote(screen);
+        Assert.False(RollOperations.Chop(screen.Score, ModelOf(screen), screen.Selection.Items, 1).Command is not null);
+        Assert.False(RollOperations.Chop(screen.Score, ModelOf(screen), screen.Selection.Items, 257).Command is not null);
+    }
+
+    [Fact]
+    public void Chop_AChordIsCutWhole_EachNoteOnItsOwn()
+    {
+        var screen = Open(ChordHalf);
+        screen.Selection.SelectBeat(Beats(screen)[0]);
+
+        var result = Run(screen, "chop-notes", ("parts", "2"));
+
+        Assert.True(result.Success, result.Message);
+        var chopped = AllNotes(ModelOf(screen)).Where(note => note.WrittenStart < 2 * Quarter).ToList();
+        Assert.Equal(6, chopped.Count);
+        Assert.Equal([0, 0, 0, Quarter, Quarter, Quarter], chopped.Select(note => note.Start));
+        Assert.All(chopped, note => Assert.Equal(Quarter, note.SoundTicks));
+    }
+
+    [Fact]
+    public void Chop_ATiedChainIsOneNote_SoItsWholeLengthIsCut()
+    {
+        var screen = Open(TwoSamePitch);
+        SelectFirstBeatNote(screen);
+        Assert.True(Run(screen, "tie-to-next").Success);
+        var chain = ModelOf(screen).NotesInBar(0).Single(note => note.IsTiedChain);
+        Assert.Equal(2 * Quarter, chain.SoundTicks);
+        screen.Selection.Clear();
+        screen.Selection.Combine(screen.Score, [chain.Item], SelectionCombine.Add);
+
+        var result = Run(screen, "chop-notes", ("parts", "4"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal($"0+{Eighth}:{LowE} {Eighth}+{Eighth}:{LowE} {2 * Eighth}+{Eighth}:{LowE} {3 * Eighth}+{Eighth}:{LowE}", Text(screen));
+    }
+
+    [Fact]
+    public void Chop_ALengthThatDoesNotDivideEvenly_KeepsTheTotalAndTheStarts()
+    {
+        var screen = Open(OneQuarter);
+        SelectFirstBeatNote(screen);
+
+        var result = Run(screen, "chop-notes", ("parts", "3"));
+
+        Assert.True(result.Success, result.Message);
+        var notes = AllNotes(ModelOf(screen));
+        Assert.Equal([0, 320, 640], notes.Select(note => note.Start));
+        Assert.Equal(Quarter, notes[^1].Start + notes[^1].SoundTicks);
+    }
+
+    // ----- Groove and swing (FR-H08) -----
+
+    [Fact]
+    public void Groove_Swing_DelaysTheOffBeatEighths_OverTheWholeTrackWhenNothingIsSelected_AsOneUndoStep()
+    {
+        var screen = Open(Eighths);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Run(screen, "groove-and-swing", ("swing", "66"));
+
+        Assert.True(result.Success, result.Message);
+        int delay = TripletSwingDelayOfEighths;
+        Assert.Equal([0, delay, 0, delay, 0, delay, 0, delay], OffsetsOf(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0], OffsetsOf(screen));
+    }
+
+    [Fact]
+    public void Groove_StartsStraight_AndAllOffIsRefusedWithNothingChanged()
+    {
+        var tool = EditorTools.Registry.ForId("groove-and-swing")!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+        var screen = Open(Eighths);
+
+        Assert.Equal("0", defaults.Text("swing"));
+        Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var result = tool.Run(screen, defaults);
+
+        Assert.False(result.Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(EditorKeys.NoKey + EditorAction.GrooveAndSwing, EditorTools.Registry.ForAction(EditorAction.GrooveAndSwing)!.Key.Keys);
+    }
+
+    [Fact]
+    public void Groove_OnlyTheSelectedNotesChange()
+    {
+        var screen = Open(Eighths);
+        SelectFirstBeatNote(screen, 1);
+
+        var result = Run(screen, "groove-and-swing", ("swing", "66"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0, TripletSwingDelayOfEighths, 0, 0, 0, 0, 0, 0], OffsetsOf(screen));
+    }
+
+    [Fact]
+    public void Groove_AccentRaisesTheNotesOnTheBeat_AndFeelMovesEveryNote()
+    {
+        var screen = Open(Eighths);
+        var velocitiesBefore = AllNotes(ModelOf(screen)).Select(note => note.Velocity).ToList();
+
+        Assert.True(Run(screen, "groove-and-swing", ("accent", "20"), ("feel", "Laid back")).Success);
+
+        var after = AllNotes(ModelOf(screen));
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => index % 2 == 0 ? Math.Min(127, velocitiesBefore[index] + 20) : velocitiesBefore[index]), after.Select(note => note.Velocity));
+        Assert.All(OffsetsOf(screen), offset => Assert.Equal(FeelTicks, offset));
+
+        var pushed = Open(Eighths);
+        Assert.True(Run(pushed, "groove-and-swing", ("feel", "Pushing")).Success);
+        Assert.All(OffsetsOf(pushed), offset => Assert.Equal(-FeelTicks, offset));
+    }
+
+    [Fact]
+    public void Groove_IsMidiOnly_AGuitarProSaveRoundsItAndWarnsOnce_AndRedoRepeatsTheApply()
+    {
+        using var folder = new TempFolder("groovegp");
+        var screen = Open(Eighths);
+        Assert.True(Run(screen, "groove-and-swing", ("swing", "40"), ("accent", "10")).Success);
+
+        Assert.Equal("", SaveAs(screen.Score, Path.Combine(folder.Path, "groove.gp"), out string warning));
+
+        Assert.Equal(1, warning.Split("rounded").Length - 1);
+        Assert.NotEqual("", NotePerformances.RoundingWarning(screen.Score));
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(Eighths), new GrooveCommand(AllBeats(8), SwingUnit.Eighth, 40, 10, GrooveFeel.LaidBack));
+    }
+
+    private static List<SelectedItem> AllBeats(int count) => [.. Enumerable.Range(0, count).Select(beat => new SelectedItem(NoteCommandTests.Beat(0, beat), null))];
+
+    // ----- Arpeggio swing (FR-J03) -----
+
+    [Fact]
+    public void ArpeggioSwing_DelaysTheSecondNoteOfEachPair_AndStartsAtZero()
+    {
+        var tool = EditorTools.Registry.ForAction(EditorAction.Arpeggio)!;
+        var swingField = tool.Fields.Single(field => field.Key == "swing");
+        Assert.Equal("0", swingField.Default);
+        Assert.Equal("", swingField.Problem("66"));
+        Assert.NotEqual("", swingField.Problem("67"));
+
+        var straight = Open(ChordHalf);
+        straight.Selection.SelectBars(straight.Score, 0, 0, 0, 0);
+        Assert.True(tool.Run(straight, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth")).Success);
+        Assert.All(OffsetsOf(straight), offset => Assert.Equal(0, offset));
+
+        var swung = Open(ChordHalf);
+        var before = EditTestHelper.SavedContent(swung.Score);
+        swung.Selection.SelectBars(swung.Score, 0, 0, 0, 0);
+        var result = tool.Run(swung, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth").With("swing", "66"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths, 0, 0], OffsetsOf(swung));
+        Assert.Equal(1, swung.History.UndoSteps);
+        Assert.True(swung.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(swung.Score));
+    }
+
+    [Fact]
+    public void ArpeggioSwing_MoreThan66Percent_IsRefused()
+    {
+        var score = TestSongs.FromAlphaTex(ChordHalf);
+        var command = new ArpeggioCommand([new SelectedItem(NoteCommandTests.Beat(0, 0), null)], ArpeggioPattern.Up, ArpeggioSubdivision.Eighth, [], 0, null, 67);
+
+        var result = command.Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("66", result.Message, StringComparison.Ordinal);
+    }
+
+    // ----- Grace notes shown (FR-H19) -----
+
+    [Fact]
+    public void GraceNote_IsReadAsAShortNoteJustBeforeItsMainNote()
+    {
+        var screen = Open(GraceBeforeSecondBeat);
+
+        var notes = AllNotes(ModelOf(screen));
+
+        var grace = Assert.Single(notes, note => note.IsGrace);
+        var main = Assert.Single(notes, note => note.Start == Quarter && !note.IsGrace);
+        Assert.Equal(Quarter - GraceTicks, grace.Start);
+        Assert.Equal(GraceTicks, grace.SoundTicks);
+        Assert.Equal(Quarter, grace.WrittenStart);
+        Assert.True(grace.Start + grace.SoundTicks <= main.Start);
+    }
+
+    [Fact]
+    public void GraceNote_IsPaintedAsASlimmerBar_AndIsNotHitSoItCannotBeDragged()
+    {
+        var model = ModelOf(Open(GraceBeforeSecondBeat));
+        var view = new RollViewport { Width = 848, Height = 424 };
+        view.FitTo(AllNotes(model), model.Time);
+        var grace = AllNotes(model).Single(note => note.IsGrace);
+        var main = AllNotes(model).Single(note => !note.IsGrace && note.Start == Quarter);
+        var input = new RollPaintInput(model, view, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, false, null);
+
+        using var bitmap = RollPainter.Render(input);
+
+        int graceX = (int)(view.XOf(grace.Start) + (grace.SoundTicks * view.PixelsPerTick * 0.8));
+        int graceMiddle = (int)(view.YOf(grace.Pitch) + (view.RowHeight / 2));
+        int graceEdge = (int)(view.YOf(grace.Pitch) + 1);
+        Assert.True(Distance(bitmap.GetPixel(graceX, graceMiddle), RollColours.Light.Sheet) > 40, "The middle of the grace note is a bar.");
+        Assert.True(Distance(bitmap.GetPixel(graceX, graceEdge), RollColours.Light.Sheet) < 40, "A grace note is slimmer than a full note.");
+        int mainX = (int)(view.XOf(main.Start) + (main.SoundTicks * view.PixelsPerTick * 0.8));
+        Assert.True(Distance(bitmap.GetPixel(mainX, (int)(view.YOf(main.Pitch) + 1)), RollColours.Light.Sheet) > 40, "A full note reaches the edge of its row.");
+
+        var hit = RollHitTest.At(model, view, graceX, graceMiddle);
+        Assert.Null(hit.Note);
+    }
+
+    private static double Distance(SKColor first, SKColor second) =>
+        Math.Sqrt(Math.Pow(first.Red - second.Red, 2) + Math.Pow(first.Green - second.Green, 2) + Math.Pow(first.Blue - second.Blue, 2));
+
+    // ----- Add a grace note (FR-Q20) -----
+
+    [Fact]
+    public void AddGraceNote_PutsAGraceBeatWithANoteASemitoneBelowBeforeTheSelectedNote_AsOneUndoStep()
+    {
+        var screen = Open(NoteOnBeatTwo);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectFirstBeatNote(screen, 1);
+
+        var result = Run(screen, "add-grace-note");
+
+        Assert.True(result.Success, result.Message);
+        var beats = Beats(screen);
+        Assert.Equal(5, beats.Count);
+        Assert.Equal(GraceType.BeforeBeat, beats[1].GraceType);
+        Assert.Equal((2, 2), ((int)beats[1].Notes[0].String, (int)beats[1].Notes[0].Fret));
+        Assert.Equal(0, beats[1].DisplayDuration);
+        var notes = AllNotes(ModelOf(screen));
+        var grace = Assert.Single(notes, note => note.IsGrace);
+        var main = Assert.Single(notes, note => !note.IsGrace);
+        Assert.Equal(main.Pitch - 1, grace.Pitch);
+        Assert.Equal((Quarter - GraceTicks, GraceTicks), (grace.Start, grace.SoundTicks));
+        Assert.Equal(Quarter, main.Start);
+        Assert.Equal(grace.Item, Assert.Single(screen.Selection.Items));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(4, Beats(screen).Count);
+    }
+
+    [Fact]
+    public void AddGraceNote_IsWrittenAsAGuitarProGraceBeat_ThatSurvivesASaveAndReopen()
+    {
+        var screen = Open(NoteOnBeatTwo);
+        SelectFirstBeatNote(screen, 1);
+        Assert.True(Run(screen, "add-grace-note").Success);
+
+        var reopened = TestSongs.RoundTrip(screen.Score);
+
+        var beats = reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Contains(beats, beat => beat.GraceType != GraceType.None && beat.Notes.Count == 1);
+        Assert.Equal(4, beats.Count(beat => beat.GraceType == GraceType.None));
+    }
+
+    [Fact]
+    public void AddGraceNote_OnAnOpenString_ChoosesAnotherStringForTheSemitoneBelow()
+    {
+        var screen = Open(OpenAStringOnBeatTwo);
+        SelectFirstBeatNote(screen, 1);
+
+        var result = Run(screen, "add-grace-note");
+
+        Assert.True(result.Success, result.Message);
+        var grace = AllNotes(ModelOf(screen)).Single(note => note.IsGrace);
+        Assert.Equal(44, grace.Pitch);
+        Assert.NotEqual(5, grace.StringNumber);
+    }
+
+    [Fact]
+    public void AddGraceNote_WithNoPitchBelow_IsRefusedAndNothingChanges()
+    {
+        var screen = Open(OpenLowEOnBeatTwo);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectFirstBeatNote(screen, 1);
+
+        var result = Run(screen, "add-grace-note");
+
+        Assert.False(result.Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void AddGraceNote_AChordGetsOneGraceBeatWithANotePerNoteThatHasASemitoneBelow_AndRedoRepeatsTheApply()
+    {
+        var screen = Open(ChordHalf);
+        screen.Selection.SelectBeat(Beats(screen)[0]);
+
+        var result = Run(screen, "add-grace-note");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, Beats(screen)[0].Notes.Count);
+        Assert.Equal(GraceType.OnBeat, Beats(screen)[0].GraceType);
+        Assert.Equal(3, Beats(screen)[1].Notes.Count);
+        Assert.Equal(2, screen.Selection.Items.Count);
+        Assert.Contains("Left 1 note", result.Message, StringComparison.Ordinal);
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(ChordHalf), new GraceNoteCommand([new SelectedItem(NoteCommandTests.Beat(0, 0), null)]));
+    }
+
+    [Fact]
+    public void AddGraceNote_ATiedNoteGetsItBeforeTheFirstNoteOfItsTie()
+    {
+        var screen = Open(TiedPair);
+        SelectFirstBeatNote(screen);
+        Assert.True(Run(screen, "tie-to-next").Success);
+        var chain = ModelOf(screen).NotesInBar(0).Single(note => note.IsTiedChain);
+        screen.Selection.Clear();
+        screen.Selection.Combine(screen.Score, [chain.Item], SelectionCombine.Add);
+
+        var result = Run(screen, "add-grace-note");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(GraceType.OnBeat, Beats(screen)[0].GraceType);
+        Assert.True(Beats(screen)[2].Notes[0].IsTieDestination);
+    }
+
+    [Fact]
+    public void AddGraceNote_OnADrumTrack_IsRefused_AndWithNothingSelectedSaysSelectNotesFirst()
+    {
+        var drums = Open(Drums);
+        drums.Selection.SelectNote(Beats(drums)[0].Notes[0]);
+        Assert.False(Run(drums, "add-grace-note").Success);
+        Assert.Equal(0, drums.History.UndoSteps);
+
+        var empty = Open(NoteOnBeatTwo);
+        var result = Run(empty, "add-grace-note");
+        Assert.False(result.Success);
+        Assert.Equal("Select notes first", result.Message);
+    }
+
+    // ----- The tools in the lists -----
+
+    [Theory]
+    [InlineData("chop-notes", "Rhythm and timing", EditorAction.ChopNotes)]
+    [InlineData("groove-and-swing", "Rhythm and timing", EditorAction.GrooveAndSwing)]
+    [InlineData("add-grace-note", "Pitch", EditorAction.AddGraceNote)]
+    public void Tools_AreRegisteredInTheirGroupWithOneAction(string id, string group, EditorAction action)
+    {
+        var tool = EditorTools.Registry.ForId(id)!;
+
+        Assert.Equal(group, tool.Group);
+        Assert.Same(tool, EditorTools.Registry.ForAction(action));
+        Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
+    }
+}

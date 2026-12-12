@@ -1116,6 +1116,9 @@ program uses.
 | `No key` | Add or remove a slide on the selected notes |
 | `No key` | Tie the selected note to the next note of the same pitch |
 | `No key` | Break a tie into separate notes |
+| `K` | Slice the selected notes into even parts |
+| `No key` | Give the part a swing, an accent on the beat and a feel |
+| `No key` | Add a short note a semitone below before each selected note |
 | `No key` | Loop the stretch of time chosen on the roll's ruler |
 | `No key` | Take the loop away |
 | `No key` | Stop every hanging note at once |
@@ -1276,8 +1279,15 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Tie to next** and **Untie**, and **Let ring**.
-- **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**
-  and **Set fret**.
+  **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
+  **Groove and swing** gives the part a swing (0 to 66 percent, as the off-beat eighths or sixteenths start later), an accent
+  on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
+  It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to Arpeggio** tool has the same
+  swing setting.
+- **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**,
+  **Set fret** and **Add a grace note** (a short note a semitone below goes before each selected note, written as a Guitar Pro
+  grace note; not on a drum track). Grace notes show in the roll as short, slim notes just before their main note; they cannot be
+  dragged.
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
   **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
 - **Selection**: **Select note underneath**.

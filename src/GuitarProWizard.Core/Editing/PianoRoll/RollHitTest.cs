@@ -76,11 +76,11 @@ public static class RollHitTest
         return new RollHit(KindOfNotePart(view, note, x), tick, pitch, note);
     }
 
-    /// <summary>The note of the edited voice at the point; of overlapping notes the one that starts latest (drawn on top).</summary>
+    /// <summary>The note of the edited voice at the point; of overlapping notes the one that starts latest (drawn on top). A grace note is only drawn: it is never hit, so it cannot be dragged (FR-H19).</summary>
     private static RollNote? NoteUnder(RollModel model, RollViewport view, double x, int pitch)
     {
         var (fromTick, toTick) = SearchWindow(view, x);
-        return TopNoteAt(model.NotesIn(fromTick, toTick, pitch, pitch).Where(note => !note.IsFaint), view, x);
+        return TopNoteAt(model.NotesIn(fromTick, toTick, pitch, pitch).Where(note => !note.IsFaint && !note.IsGrace), view, x);
     }
 
     /// <summary>
