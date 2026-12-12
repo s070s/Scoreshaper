@@ -123,6 +123,9 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
   `dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- --filter *` (or one class, e.g. `--filter *OpenSong*`).
   Results (tables as `.md`, `.csv`, `.html`) go to `%TEMP%\ScoreShaper-benchmarks\results`, never into the repository.
   First result (2.2.0): opening a generated 200-bar Guitar Pro song takes about 105 ms and 38 MB.
+- **Stress songs:** `dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- corpus <empty temp folder>` writes
+  very long, wide, dense, changing and damaged songs as `.gp` and `.mid` (`StressSongs.cs`), opens each one the way the
+  Editor does and exits 1 when one gives an unexpected result.
 - **Profiling a running app:** `dotnet-trace` (where the time goes) and `dotnet-counters` (memory, garbage collection,
   thread pool), installed with `dotnet tool install -g dotnet-trace` and `dotnet tool install -g dotnet-counters`.
   `dotnet-trace collect --name ScoreShaper --output %TEMP%\scoreshaper.nettrace` records a trace (open it in Visual Studio
