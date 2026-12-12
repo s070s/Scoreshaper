@@ -136,6 +136,46 @@ public class EditorPlaybackTests
         Assert.Equal(playedKeys, beats.SelectMany(beat => PreviewKeys(EditorPlayback.PreviewMidi(beat)!)).ToList());
     }
 
+    [Fact]
+    public void PreviewPitches_PlayAllPitchesTogetherOnTheTracksChannel()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var track = score.Tracks[0];
+
+        byte[]? chord = EditorPlayback.PreviewPitchesMidi(track, [64, 60, 67, 60]);
+
+        Assert.Equal([60, 64, 67], PreviewKeys(chord!).Order());
+        using var stream = new MemoryStream(chord!);
+        var notes = MidiFile.Read(stream).GetNotes().ToList();
+        Assert.All(notes, note => Assert.Equal((int)track.PlaybackInfo.PrimaryChannel, (int)note.Channel));
+        Assert.All(notes, note => Assert.Equal(0, note.Time));
+    }
+
+    [Fact]
+    public void PreviewPitches_OnDrumsUseChannelTenAndTheGivenLoudness()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+
+        byte[]? hit = EditorPlayback.PreviewPitchesMidi(score.Tracks[0], [38], isDrums: true, velocity: 111);
+
+        using var stream = new MemoryStream(hit!);
+        var note = MidiFile.Read(stream).GetNotes().Single();
+        Assert.Equal(38, (int)note.NoteNumber);
+        Assert.Equal(9, (int)note.Channel);
+        Assert.Equal(111, (int)note.Velocity);
+    }
+
+    [Fact]
+    public void PreviewPitches_LeaveOutNonMidiKeysAndGiveNullWhenNoneIsLeft()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var track = score.Tracks[0];
+
+        Assert.Null(EditorPlayback.PreviewPitchesMidi(track, [-1, 128]));
+        Assert.Null(EditorPlayback.PreviewPitchesMidi(track, []));
+        Assert.Equal([0, 127], PreviewKeys(EditorPlayback.PreviewPitchesMidi(track, [0, 127, 200])!).Order());
+    }
+
     private static List<int> PreviewKeys(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes);

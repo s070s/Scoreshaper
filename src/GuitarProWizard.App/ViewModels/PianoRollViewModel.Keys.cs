@@ -36,7 +36,7 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollBeatRight => MoveNotesOrScroll(1),
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => CancelByKey(),
-            EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks)),
+            EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks), hearsOwnVelocity: false),
             _ => RunToolKey(row.Action),
         };
     }
@@ -97,18 +97,14 @@ public sealed partial class PianoRollViewModel
     private RollKeyContext KeyContext()
     {
         var step = GridStep;
-        return new RollKeyContext(modelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid && step.IsTriplet);
+        return new RollKeyContext(modelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid && step.IsTriplet, View.DrumRows);
     }
 
     // ----- Tools -----
 
     private bool ChoosePencilByKey()
     {
-        if (CanUsePencil)
-        {
-            ChooseTool(RollTool.Pencil, true);
-        }
-
+        ChooseTool(RollTool.Pencil, true);
         return true;
     }
 
@@ -192,8 +188,11 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    /// <summary>Gives the edit to the Editor (one undo step), then scrolls to the moved notes and plays one of them. A key that has nothing to do is still the roll's.</summary>
-    private bool ApplyKeyEdit(RollKeyEdit edit)
+    /// <summary>
+    /// Gives the edit to the Editor (one undo step), then scrolls to the moved notes and plays one of them (at the loudness of the selected note when
+    /// <paramref name="hearsOwnVelocity"/>, FR-C13). A key that has nothing to do is still the roll's.
+    /// </summary>
+    private bool ApplyKeyEdit(RollKeyEdit edit, bool hearsOwnVelocity = true)
     {
         if (edit.Command is not { } command)
         {
@@ -205,6 +204,7 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
+        int? velocity = hearsOwnVelocity ? SelectedNoteVelocity() : null;
         host.ApplyRollEdit(command);
         if (command.Placed.Count == 0)
         {
@@ -219,11 +219,14 @@ public sealed partial class PianoRollViewModel
 
         if (edit.PitchToHear is { } pitch)
         {
-            host.HearPitch(modelTrack, pitch);
+            Hear([pitch], velocity);
         }
 
         return true;
     }
+
+    /// <summary>How hard the first selected note is played, or null with nothing selected.</summary>
+    private int? SelectedNoteVelocity() => SelectedNotes().Select(model!.Find).OfType<RollNote>().FirstOrDefault()?.Velocity;
 
     /// <summary>After the Editor moved its cursor: scrolls so the cursor shows, and its pitch row too when it moved up or down.</summary>
     private void RevealCursor(bool includePitch)

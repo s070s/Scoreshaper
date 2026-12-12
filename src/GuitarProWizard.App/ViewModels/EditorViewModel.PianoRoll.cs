@@ -74,6 +74,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return;
         }
 
+        bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
         Message = result.Success ? "" : result.Message;
         if (!result.Success)
@@ -84,6 +85,16 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Clear();
         ChangeSelection(command.Placed, SelectionMode.Add);
         Finished(result);
+        PlayAgainIfWasPlaying(wasPlaying);
+    }
+
+    /// <summary>An edit made while playing stops the sound with the change; playing starts again at the cursor so the new music is heard at once (FR-M14, BR-GL19, BR-GL51).</summary>
+    private void PlayAgainIfWasPlaying(bool wasPlaying)
+    {
+        if (wasPlaying && transport?.IsPlaying == false)
+        {
+            Play();
+        }
     }
 
     /// <summary>A drag in the roll's velocity lane runs like any other edit; the selection is not changed.</summary>
@@ -94,11 +105,13 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return;
         }
 
+        bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
         Message = result.Success ? "" : result.Message;
         if (result.Success)
         {
             Finished(result);
+            PlayAgainIfWasPlaying(wasPlaying);
         }
     }
 
@@ -209,7 +222,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Combine(screen.Score, items, combine);
     }
 
-    public void HearPitch(int track, int pitch)
+    public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity)
     {
         bool isHeard = transport is { HearsEntries: true, IsPlaying: false };
         if (screen is null || !isHeard || track < 0 || track >= screen.Score.Tracks.Count)
@@ -217,10 +230,19 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return;
         }
 
-        byte[]? bytes = EditorPlayback.PreviewPitchMidi(screen.Score.Tracks[track], pitch);
+        byte[]? bytes = EditorPlayback.PreviewPitchesMidi(screen.Score.Tracks[track], pitches, isDrums, velocity);
         if (bytes is not null)
         {
             entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
+    }
+
+    public void StopAllSound()
+    {
+        entryPlayer.Stop();
+        if (transport?.IsPlaying == true)
+        {
+            EndSound(backToStart: false);
         }
     }
 

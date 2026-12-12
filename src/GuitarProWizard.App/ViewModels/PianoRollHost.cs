@@ -20,8 +20,14 @@ public interface IPianoRollHost
 
     void ClearSelectionFromRoll();
 
-    /// <summary>Plays one pitch on the entry player with the sound of the track; only when "Hear entered notes" is on and nothing plays.</summary>
-    void HearPitch(int track, int pitch);
+    /// <summary>
+    /// Plays the pitches together on the entry player with the sound of the track (the drum sounds of a drum view on MIDI channel 10), at <paramref name="velocity"/>
+    /// or the usual preview loudness when null; only when "Hear entered notes" is on and nothing plays (FR-C09 to C13).
+    /// </summary>
+    void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity);
+
+    /// <summary>Stops every sound at once: the song, and the notes of the entry player (FR-M16).</summary>
+    void StopAllSound();
 
     /// <summary>The Editor's lines for a menu of the roll: the lines of a note (Delete, Copy, Cut, Paste, Select all, Tools) or of empty space (Paste, Select all).</summary>
     IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote);

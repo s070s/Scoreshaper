@@ -17,7 +17,7 @@
     </Grid.RowDefinitions>
     <!-- The tools (the letter in the corner is the key that picks it), then Snap and the grid step. -->
     <WrapPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,4">
-      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPencil}" IsChecked="{Binding IsPencilTool}" IsEnabled="{Binding CanUsePencil}" Focusable="False"
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPencil}" IsChecked="{Binding IsPencilTool}" Focusable="False"
                     ToolTip="{Binding PencilToolTip}" AutomationProperties.Name="Pencil tool">
         <ToggleButton.ContentTemplate>
           <DataTemplate>

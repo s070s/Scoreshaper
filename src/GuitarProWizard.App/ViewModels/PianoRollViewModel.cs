@@ -28,6 +28,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const int LowestPitch = 0;
     private const string IdleHint = "Wheel: up and down. Shift+wheel: sideways. Ctrl+wheel: zoom time. Alt+wheel: zoom pitch. Middle button drag: move.";
     private const string NoTrackHint = "Add a track first";
+    private const string NoDrumRow = "No drum";
     private const string EmptyTrackHint = "Click with the Pencil to add notes";
 
     private readonly IPianoRollHost host;
@@ -342,7 +343,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
-        View.TopPitch = RollViewport.MaxPitch - value;
+        View.TopPitch = View.HighestValue - value;
         Repaint();
     }
 
@@ -381,7 +382,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         model = track < score.Tracks.Count ? RollModel.Build(score, track, StaffIndex, EditedVoice) : null;
         modelTrack = track;
         AfterRead();
-        OnPropertyChanged(nameof(CanUsePencil));
         OnPropertyChanged(nameof(PencilToolTip));
         NotifyTrackKindChanged();
     }
@@ -395,9 +395,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         tempoBar = -1;
         if (model is null)
         {
+            View.DrumRows = null;
             return;
         }
 
+        UpdateDrumRows();
         marks = RollRulerMarks.From(screen!.Score);
         dynamics = RollDynamicsMark.From(screen.Score, model);
         isScaleViewStale = true;
@@ -429,10 +431,22 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         var nearbyNotes = model.NotesIn(time.BarStart(Math.Max(0, bar - 1)), time.BarEnd(Math.Min(time.BarCount - 1, bar + 1)), LowestPitch, RollViewport.MaxPitch)
             .Where(note => !note.IsFaint)
             .ToList();
-        int pitch = nearbyNotes.Count > 0
+        View.CenterOn(CursorTick(), CenterPitch(nearbyNotes));
+    }
+
+    /// <summary>The pitch whose row goes in the middle: between the notes around the cursor, else between the track's notes; on a drum track the drum of the middle row.</summary>
+    private int CenterPitch(List<RollNote> nearbyNotes)
+    {
+        if (View.DrumRows is { } rows)
+        {
+            var slots = nearbyNotes.Select(note => rows.SlotOf(note.Pitch)).OfType<int>().ToList();
+            int middleSlot = slots.Count > 0 ? (slots.Min() + slots.Max()) / 2 : View.HighestValue / 2;
+            return rows.SoundAtSlot(middleSlot) ?? LowestPitch;
+        }
+
+        return nearbyNotes.Count > 0
             ? (nearbyNotes.Min(note => note.Pitch) + nearbyNotes.Max(note => note.Pitch)) / 2
-            : ((model.LowestPitch ?? screen.Cursor.Pitch) + (model.HighestPitch ?? screen.Cursor.Pitch)) / 2;
-        View.CenterOn(CursorTick(), pitch);
+            : ((model!.LowestPitch ?? screen!.Cursor.Pitch) + (model.HighestPitch ?? screen!.Cursor.Pitch)) / 2;
     }
 
     /// <summary>The written tick of the Editor's cursor: its bar's start plus the beat's place in the bar.</summary>
@@ -480,7 +494,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         ApplyLaneHeight();
         var track = screen!.Score.Tracks[modelTrack];
         var input = new RollPaintInput(
-            model!, View, colours, selection, GridStep.Ticks, marks, track.IsPercussion, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView());
+            model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView());
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;
         if (bitmap is null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height || Math.Abs(bitmap.DpiX - dpi) > 0.5)
@@ -515,7 +529,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         CursorLineMargin = new Thickness(x, RollViewport.RulerHeight, 0, bottom);
     }
 
-    /// <summary>The scroll bars cover the song's length sideways and the pitches 127 down to 0 up and down; the viewport limits say how far.</summary>
+    /// <summary>The scroll bars cover the song's length sideways and the pitches 127 down to 0 (on a drum track the drum rows) up and down; the viewport limits say how far.</summary>
     private void ShowScrollBars()
     {
         isUpdatingScroll = true;
@@ -524,8 +538,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         HorizontalValue = View.ScrollTick;
         double visibleRows = View.GridHeight / View.RowHeight;
         VerticalPage = Math.Max(1, visibleRows);
-        VerticalMaximum = Math.Max(0, RollViewport.MaxPitch + 1 - visibleRows);
-        VerticalValue = RollViewport.MaxPitch - View.TopPitch;
+        VerticalMaximum = Math.Max(0, View.HighestValue + 1 - visibleRows);
+        VerticalValue = View.HighestValue - View.TopPitch;
         isUpdatingScroll = false;
     }
 
@@ -551,10 +565,15 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         StatusText = chord.Length == 0 ? hint : $"{chord}   {hint}";
     }
 
+    /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>
     private string PitchName(int pitch)
     {
-        bool isDrums = screen is not null && modelTrack >= 0 && modelTrack < screen.Score.Tracks.Count && screen.Score.Tracks[modelTrack].IsPercussion;
-        return isDrums ? DrumKit.NameOf(pitch) : NoteNames.ToName(pitch);
+        if (View.DrumRows is null)
+        {
+            return NoteNames.ToName(pitch);
+        }
+
+        return pitch < 0 ? NoDrumRow : RollDrumRows.NameOf(pitch);
     }
 
     /// <summary>The roll's own zoom is saved a moment after the last change, so a wheel burst writes the settings file once.</summary>

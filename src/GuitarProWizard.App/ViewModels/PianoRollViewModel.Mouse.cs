@@ -29,6 +29,7 @@ public sealed partial class PianoRollViewModel
     private (double X, double Y) lastPoint;
     private RollModifiers lastModifiers;
     private RollTool? heldTool;
+    private int? pressedNoteVelocity;
 
     /// <summary>The faint notes and erase marks of the drag now, in the roll's DIPs.</summary>
     [ObservableProperty]
@@ -67,11 +68,8 @@ public sealed partial class PianoRollViewModel
         set => ChooseTool(RollTool.Erase, value);
     }
 
-    /// <summary>The Pencil adds notes; a drum staff has no entry by the roll yet, so its button is off.</summary>
-    public bool CanUsePencil => !IsDrumTrack;
-
     public string PencilToolTip => IsDrumTrack
-        ? "Pencil: drum notes cannot be drawn in the piano roll yet. Use Select or Erase here"
+        ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it"
         : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it";
 
     public bool SnapsToGrid
@@ -107,7 +105,8 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    private bool IsDrumTrack => screen is not null && modelTrack >= 0 && modelTrack < screen.Score.Tracks.Count && screen.Score.Tracks[modelTrack].IsPercussion;
+    /// <summary>True while the roll shows the track as drum rows: a drum track, or a track on MIDI channel 10 (BR-GC28). Set when the notes are read.</summary>
+    private bool IsDrumTrack => View.DrumRows is not null;
 
     /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
     public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive || IsLaneActive;
@@ -150,6 +149,11 @@ public sealed partial class PianoRollViewModel
 
         lastPoint = (x, y);
         lastModifiers = modifiers;
+        if (!IsGestureActive && HearKeyAt(x, y, button))
+        {
+            return false;
+        }
+
         if (!IsGestureActive && LaneMouseDown(RollHitTest.At(model, View, x, y), x, y, button, modifiers))
         {
             gestureButton = button;
@@ -161,6 +165,7 @@ public sealed partial class PianoRollViewModel
         {
             roll.Selection = SelectedNotes();
             gestureButton = button;
+            pressedNoteVelocity = RollHitTest.At(model, View, x, y).Note?.Velocity;
         }
 
         roll.Press(x, y, button, modifiers, clickCount);
@@ -312,10 +317,7 @@ public sealed partial class PianoRollViewModel
             Repaint();
         }
 
-        if (feedback.PitchesToHear.Count > 0)
-        {
-            host.HearPitch(modelTrack, feedback.PitchesToHear[0]);
-        }
+        Hear(feedback.PitchesToHear, pressedNoteVelocity);
 
         if (feedback.WantsAutoScroll)
         {
@@ -341,7 +343,8 @@ public sealed partial class PianoRollViewModel
     private RollOverlayRect? MarkOf(RollGhost ghost)
     {
         var grid = new Rect(RollViewport.KeyColumnWidth, RollViewport.RulerHeight, View.GridWidth, View.GridHeight);
-        return CutTo(AreaOf(ghost.Start, ghost.Ticks, ghost.Pitch), grid) is { } area ? new RollOverlayRect(area, ghost.IsErase) : null;
+        var markArea = ghost.IsHit || View.DrumRows is not null ? AreaOfHit(ghost.Start, ghost.Pitch) : AreaOf(ghost.Start, ghost.Ticks, ghost.Pitch);
+        return CutTo(markArea, grid) is { } area ? new RollOverlayRect(area, ghost.IsErase) : null;
     }
 
     private static Cursor CursorOf(RollPointer pointer) => pointer switch
@@ -437,6 +440,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: true, pasteTick);
         lines.Add(ZoomToFitLine());
+        AddViewLines(lines);
         lines.Add(PlayMenuLine());
         MenuRequested?.Invoke(lines);
     }
@@ -451,6 +455,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: false, pasteTick);
         lines.Add(ZoomToFitLine());
+        AddViewLines(lines);
         lines.Add(PlayMenuLine());
         lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();

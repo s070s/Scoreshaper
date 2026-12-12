@@ -378,6 +378,8 @@ public sealed class EditorSettings
     public string RollGridStep { get; set; } = RollChoices.DefaultGridStepName;
     /// <summary>The piano roll's notes snap to the grid.</summary>
     public bool RollSnaps { get; set; } = true;
+    /// <summary>On a drum track the piano roll lists only the drums the track has hits on (FR-R16); off lists the whole kit.</summary>
+    public bool RollHideEmptyDrumRows { get; set; }
     /// <summary>The piano roll shows the velocity lane under the notes.</summary>
     public bool RollLaneShown { get; set; } = true;
     /// <summary>The height of the roll's lane panel in pixels (40 to 240).</summary>

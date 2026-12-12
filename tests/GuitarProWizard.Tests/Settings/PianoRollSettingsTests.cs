@@ -23,6 +23,7 @@ public sealed class PianoRollSettingsTests
 
     private static void AssertLaneScaleAndStampDefaults(EditorSettings editor)
     {
+        Assert.False(editor.RollHideEmptyDrumRows);
         Assert.True(editor.RollLaneShown);
         Assert.Equal(120, editor.RollLaneHeight);
         Assert.Equal(RollScaleMode.Off, editor.RollScaleMode);
@@ -65,6 +66,7 @@ public sealed class PianoRollSettingsTests
         settings.Editor.RollTool = RollTool.Erase;
         settings.Editor.RollGridStep = "1/8 triplet";
         settings.Editor.RollSnaps = false;
+        settings.Editor.RollHideEmptyDrumRows = true;
         settings.Editor.RollLaneShown = false;
         settings.Editor.RollLaneHeight = 180;
         settings.Editor.RollScaleMode = RollScaleMode.Chosen;
@@ -85,6 +87,7 @@ public sealed class PianoRollSettingsTests
         Assert.Equal(RollTool.Erase, editor.RollTool);
         Assert.Equal("1/8 triplet", editor.RollGridStep);
         Assert.False(editor.RollSnaps);
+        Assert.True(editor.RollHideEmptyDrumRows);
         Assert.False(editor.RollLaneShown);
         Assert.Equal(180, editor.RollLaneHeight);
         Assert.Equal(RollScaleMode.Chosen, editor.RollScaleMode);

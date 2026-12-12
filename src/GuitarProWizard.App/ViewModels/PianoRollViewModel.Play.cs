@@ -111,7 +111,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var lit = RollPlayLine.LitNotes(model!, tick)
-            .Select(note => CutTo(AreaOf(note.Start, note.SoundTicks, note.Pitch), grid))
+            .Select(note => CutTo(View.DrumRows is null ? AreaOf(note.Start, note.SoundTicks, note.Pitch) : AreaOfHit(note.Start, note.Pitch), grid))
             .OfType<Rect>()
             .ToList();
         return (line, band, lit);
@@ -160,6 +160,14 @@ public sealed partial class PianoRollViewModel
         double width = Math.Max(SmallestMarkWidth, ticks * View.PixelsPerTick);
         double height = Math.Max(1, View.RowHeight - (2 * NoteRowInset));
         return new Rect(View.XOf(start), View.YOf(pitch) + NoteRowInset, width, height);
+    }
+
+    /// <summary>The mark of a drum hit: as wide as a row is tall, centred on its start (FR-R04, the same place as <see cref="RollHitTest.DrawnLeft"/>), on the row of the drum.</summary>
+    private Rect AreaOfHit(long start, int sound)
+    {
+        double width = RollHitTest.DrumHitWidth(View);
+        double height = Math.Max(1, View.RowHeight - (2 * NoteRowInset));
+        return new Rect(View.XOf(start) - (width / 2), View.YOf(sound) + NoteRowInset, width, height);
     }
 
     /// <summary>The part of the area inside the limit; null when nothing of it is inside.</summary>

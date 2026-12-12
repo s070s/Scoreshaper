@@ -82,6 +82,9 @@ public sealed partial class EditorViewModel
         Finished(result);
     }
 
+    /// <summary>A click on a drum pad while the piano roll shows the drum track: the roll puts the hit at its cursor and plays it (FR-R14). False when the pane does it.</summary>
+    private bool AddPaneHitInRoll(int sound) => ShowsRoll && PianoRoll.AddDrumHitAtCursor(sound);
+
     /// <summary>The Previous step and Next step buttons of a pane: the Left and Right keys.</summary>
     private void StepPane(int direction) => PressKey(direction < 0 ? "Left" : "Right", false, false);
 }

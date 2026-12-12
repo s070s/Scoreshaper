@@ -216,15 +216,26 @@ public sealed class EditorPlayback(Score score)
     }
 
     /// <summary>The same short MIDI for one sounding pitch on the track's instrument: the tuning window's "hear this string". Null when the pitch is not a MIDI key.</summary>
-    public static byte[]? PreviewPitchMidi(Track track, int pitch) =>
-        pitch is >= 0 and <= MaxKey ? PreviewOf(track, false, [(byte)pitch]) : null;
+    public static byte[]? PreviewPitchMidi(Track track, int pitch) => PreviewPitchesMidi(track, [pitch], isDrums: false);
 
-    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys)
+    /// <summary>
+    /// The same short MIDI for several pitches played together (a chord) on the track's instrument; with <paramref name="isDrums"/> the pitches are drum
+    /// sounds on the drum channel (MIDI channel 10). <paramref name="velocity"/> is how hard they sound (null: the usual preview loudness). Pitches
+    /// that are no MIDI key are left out; null when none is left.
+    /// </summary>
+    public static byte[]? PreviewPitchesMidi(Track track, IEnumerable<int> pitches, bool isDrums = false, int? velocity = null)
+    {
+        var keys = pitches.Where(pitch => pitch is >= 0 and <= MaxKey).Select(pitch => (byte)pitch).Distinct().ToList();
+        return keys.Count == 0 ? null : PreviewOf(track, isDrums, keys, velocity);
+    }
+
+    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys, int? velocity = null)
     {
         var channel = (FourBitNumber)(isDrums ? PercussionChannel : (int)track.PlaybackInfo.PrimaryChannel);
+        int loudness = Math.Clamp(velocity ?? PreviewVelocity, 1, MaxKey);
         var chunk = new TrackChunk();
         chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(int)track.PlaybackInfo.Program) { Channel = channel });
-        chunk.Events.AddRange(keys.Select(key => new Melanchall.DryWetMidi.Core.NoteOnEvent((SevenBitNumber)key, (SevenBitNumber)PreviewVelocity) { Channel = channel }));
+        chunk.Events.AddRange(keys.Select(key => new Melanchall.DryWetMidi.Core.NoteOnEvent((SevenBitNumber)key, (SevenBitNumber)loudness) { Channel = channel }));
         chunk.Events.AddRange(keys.Select((key, index) =>
             new Melanchall.DryWetMidi.Core.NoteOffEvent((SevenBitNumber)key, (SevenBitNumber)0) { Channel = channel, DeltaTime = index == 0 ? PreviewTicksPerQuarter : 0 }));
         using var stream = new MemoryStream();

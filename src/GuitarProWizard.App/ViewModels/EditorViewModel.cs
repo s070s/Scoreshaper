@@ -71,7 +71,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
-        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane);
+        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
@@ -561,6 +561,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var before = screen.Cursor.Position;
+        bool wasPlaying = transport?.IsPlaying == true;
         var result = keys.Do(key, keyName);
         Message = result.Success ? "" : result.Message;
         ShowActiveTrack(screen.Cursor.Track);
@@ -576,6 +577,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             if (EditorTransport.RestartsPlay(key.Action))
             {
                 RestartIfPlaying();
+            }
+
+            if (key.Action is EditorAction.Undo or EditorAction.Redo)
+            {
+                PlayAgainIfWasPlaying(wasPlaying);
             }
         }
 
@@ -683,10 +689,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
-    private void Undo() => Run(_ => screen!.Undo(), redrawsAll: true);
+    private void Undo()
+    {
+        bool wasPlaying = transport?.IsPlaying == true;
+        Run(_ => screen!.Undo(), redrawsAll: true);
+        PlayAgainIfWasPlaying(wasPlaying);
+    }
 
     [RelayCommand(CanExecute = nameof(CanRedo))]
-    private void Redo() => Run(_ => screen!.Redo(), redrawsAll: true);
+    private void Redo()
+    {
+        bool wasPlaying = transport?.IsPlaying == true;
+        Run(_ => screen!.Redo(), redrawsAll: true);
+        PlayAgainIfWasPlaying(wasPlaying);
+    }
 
     /// <summary>Closes the song; changes that are not saved are asked about first.</summary>
     [RelayCommand]
