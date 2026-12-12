@@ -40,6 +40,49 @@ public static partial class RollOperations
         return RollOperationSupport.Make(model, chosen, removals, changes, "Move notes");
     }
 
+    /// <summary>
+    /// Flip upside down (FR-E18): the selected notes' pitches are mirrored around the middle of the selection (the lowest plus the highest, halved), so the
+    /// lowest note becomes the highest. A string keeps its note when the new pitch fits on it, else the fret choice picks the nearest fret. Not on a drum track.
+    /// </summary>
+    public static RollOperationResult FlipUpsideDown(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    {
+        var selected = RollOperationSupport.SelectedNotes(score, model, selection);
+        if (selected.Count == 0)
+        {
+            return RollOperationResult.Refused(RollOperationSupport.NoneSelected);
+        }
+
+        int mirrorSum = selected.Min(note => note.Pitch) + selected.Max(note => note.Pitch);
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, mirrorSum - note.Pitch));
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var changing = chosen.Notes.Where(note => mirrorSum - note.Pitch != note.Pitch).ToList();
+        if (changing.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to flip. The selected notes are all on the middle pitch; select notes of different pitches.");
+        }
+
+        var removals = changing.Select(note => note.Item).ToList();
+        var changes = changing
+            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, mirrorSum - note.Pitch, note.Item, FlippedString(note, mirrorSum - note.Pitch, changing), WrittenStart: note.WrittenStart))
+            .ToList();
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Flip upside down");
+    }
+
+    /// <summary>
+    /// The string a flipped note keeps (null = the fret choice picks the nearest fret). When one note of a chord needs the fret choice, every note of that chord
+    /// gets it, so the choice can share the strings among them (two notes that swap pitches would otherwise want the same string).
+    /// </summary>
+    private static int? FlippedString(RollNote note, int newPitch, List<RollNote> flipping)
+    {
+        int mirrorSum = note.Pitch + newPitch;
+        bool isChordChosenTogether = flipping.Any(other => other.WrittenStart == note.WrittenStart && RollGestures.StringFor(other, mirrorSum - other.Pitch) is null);
+        return isChordChosenTogether ? null : RollGestures.StringFor(note, newPitch);
+    }
+
     private static int MovedPitch(int pitch, int semitones, RollScale? scaleLock)
     {
         if (scaleLock is null)

@@ -45,6 +45,9 @@ public static class EditorTools
     /// <summary>The key row of a tool of the piano roll's keys: the key works only while the roll has the keyboard, and shows under the roll's heading.</summary>
     public static EditorKey RollKey(EditorAction action, string keys, string words) => new(keys, false, false, action, EditorKeys.RollGroup, words, EditorKeyScope.Roll);
 
+    /// <summary>The key row of a tool of the piano roll's keys that is a key with Shift held (such as Shift+A); it works only while the roll has the keyboard.</summary>
+    public static EditorKey RollShiftKey(EditorAction action, string keys, string words) => new(keys, false, true, action, EditorKeys.RollGroup, words, EditorKeyScope.Roll);
+
     /// <summary>The key row of a roll tool that has no key (menus and Find a tool only).</summary>
     public static EditorKey RollNoKey(EditorAction action, string words) => RollKey(action, EditorKeys.NoKey + action, words);
 
@@ -588,6 +591,62 @@ public static class EditorTools
             RollNoteTools.SelectUnderneath)
         {
             Needs = ToolNeeds.Song,
+        })
+        // The piano roll's copy, flip, re-time and gate commands (RollEditTools): each is one undo step, and the changed or new notes are the selection afterwards.
+        // Duplicate before: copies of the selected notes right before the selection (as far back as the selection is long); the originals are kept; refused when the copies would start before the song.
+        .Register(new EditorTool("duplicate-before", "Duplicate before", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.DuplicateBefore, "Copy the selected notes right before themselves"),
+            RollEditTools.DuplicateBefore)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Duplicate into the time selection: the selected notes are copied one after the other until they fill the time selected on the roll's ruler.
+        .Register(new EditorTool("duplicate-into-time", "Duplicate into the time selection", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.DuplicateIntoTimeSelection, "Copy the selected notes so they fill the time selected in the ruler"),
+            RollEditTools.DuplicateIntoTimeSelection)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Flip upside down: the pitches of the selected notes are mirrored around their middle; not on a drum track.
+        .Register(new EditorTool("flip-upside-down", "Flip upside down", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.FlipUpsideDown, "Mirror the pitches of the selected notes around their middle"),
+            RollEditTools.FlipUpsideDown)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Flip back to front: the order of the selected notes in time is reversed.
+        .Register(new EditorTool("flip-back-to-front", "Flip back to front", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.FlipBackToFront, "Reverse the order of the selected notes in time"),
+            RollEditTools.FlipBackToFront)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Stretch to another tempo: the selection played at the source tempo is re-timed to the song's tempo; the source tempo is asked each time.
+        .Register(new EditorTool("stretch-to-tempo", "Stretch to another tempo", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.StretchToTempo, "Re-time the selected notes from a source tempo to the song's tempo"),
+            RollEditTools.StretchToTempo)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollEditTools.TempoFields,
+            Preview = RollEditTools.PreviewStretch,
+        })
+        // Exact timing nudge: the selected notes move by milliseconds, ticks, grid steps or to an exact bar.beat.tick; the exact place is kept for MIDI only (a Guitar Pro save rounds it and warns).
+        .Register(new EditorTool("exact-nudge", "Exact timing nudge", RollNoteTools.TimingGroup,
+            RollShiftKey(EditorAction.ExactTimingNudge, "A", "Move the selected notes by an exact time"),
+            RollEditTools.ExactNudge)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollEditTools.NudgeFields,
+            Preview = RollEditTools.PreviewNudge,
+        })
+        // Fixed length percent (gate): the selected notes sound a percentage of their written length, from staccato to legato.
+        .Register(new EditorTool("fixed-length-percent", "Fixed length percent (gate)", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.FixedLengthPercent, "Make the selected notes a percentage of their written length"),
+            RollEditTools.SetGate)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollEditTools.PercentFields,
+            Preview = RollEditTools.PreviewGate,
         })
         // The piano roll's guitar and bass operations (RollGuitarTools): each works on the selected notes of the active track as the roll edits it and is one undo step; on a track without strings they refuse.
         // Change string up / down: each selected note moves to the next string above or below that can play its pitch; the pitch and time stay.

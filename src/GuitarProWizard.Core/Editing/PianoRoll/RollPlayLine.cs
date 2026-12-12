@@ -62,7 +62,11 @@ public static class RollPlayLine
     }
 
     /// <summary>The tempo in force in the bar as plain words ("120 bpm"): the last tempo mark at or before the bar, else the song's first tempo (FR-M22).</summary>
-    public static string TempoText(Score score, int bar)
+    public static string TempoText(Score score, int bar) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(TempoAt(score, bar))} bpm");
+
+    /// <summary>The tempo in force in the bar in beats per minute (a quarter note): the last tempo mark at or before the bar, else the song's first tempo.</summary>
+    public static double TempoAt(Score score, int bar)
     {
         double tempo = score.Tempo;
         int last = Math.Min(bar, score.MasterBars.Count - 1);
@@ -74,6 +78,6 @@ public static class RollPlayLine
             }
         }
 
-        return string.Create(CultureInfo.InvariantCulture, $"{Math.Round(tempo)} bpm");
+        return tempo;
     }
 }

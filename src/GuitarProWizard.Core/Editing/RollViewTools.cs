@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -17,6 +19,9 @@ public interface IRollViewHost
 
     /// <summary>Hides the rows of a drum track that have no hits, or shows them again (FR-R16).</summary>
     EditResult ToggleHideEmptyDrumRows();
+
+    /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
+    RollTimeRange? TimeSelection => null;
 }
 
 /// <summary>
