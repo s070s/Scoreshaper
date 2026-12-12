@@ -416,6 +416,21 @@
         </Setter>
       </Style>
 
+      <!-- A toolbar toggle with a short word or sign (1/8, 3, Rest) instead of an icon. Its on-state is the selected note's (ToolbarChoice).
+           Here and not in the Editor's resources, because the piano roll is its own control and loads before it sits in the Editor. -->
+      <Style x:Key="TextToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolbarToggle}">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontSize="12" />
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!--
         Segmented control (Tab / Staff, speed, Look): a ListBox in one row, 28 px high, one choice on. The standard ListBox keys do
         the work (Left and Right arrow move the choice, no code). Use it with plain ListBoxItem children and a SelectedIndex:
