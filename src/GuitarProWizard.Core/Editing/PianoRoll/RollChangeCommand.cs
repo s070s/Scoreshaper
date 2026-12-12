@@ -7,8 +7,13 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// (null = chosen by the fret choice). <paramref name="From"/> names the existing note it comes from (a move, a resize or a copy): its techniques,
 /// effects and exact values travel with it; null = a brand-new note. <paramref name="Velocity"/> is the exact MIDI velocity (1-127) it must get;
 /// null = a moved or copied note keeps its own, a new note takes the velocity of the note before it.
+/// <paramref name="Template"/> is a detached note (a clipboard copy, from <see cref="NoteCopies"/>) that gives the same things when the note it comes
+/// from is no longer there or is in another song; it wins over <paramref name="From"/> and is copied again at every Apply, so Redo works.
+/// <paramref name="TemplatePitch"/> is the pitch the template itself plays (a different <see cref="Pitch"/> moves the note).
 /// </summary>
-public sealed record RollNoteChange(long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null);
+public sealed record RollNoteChange(
+    long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null,
+    Note? Template = null, int? TemplatePitch = null);
 
 /// <summary>
 /// Any time edit of the piano roll as one undo step: it removes the notes in <paramref name="removals"/> (a tie chain is addressed by its first
@@ -59,7 +64,7 @@ public sealed class RollChangeCommand(
 
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
-        string problem = ChangeNotes(layout, out var plans);
+        string problem = ChangeNotes(staff, layout, out var plans);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -161,7 +166,7 @@ public sealed class RollChangeCommand(
     // ----- Notes -----
 
     /// <summary>Removes and adds the notes in the layout. "" or the refusal sentence.</summary>
-    private string ChangeNotes(VoiceLayout layout, out List<Plan> plans)
+    private string ChangeNotes(Staff staff, VoiceLayout layout, out List<Plan> plans)
     {
         plans = [];
         var badVelocity = additions.FirstOrDefault(change => change.Velocity is < NotePerformance.MinVelocity or > NotePerformance.MaxVelocity);
@@ -185,10 +190,11 @@ public sealed class RollChangeCommand(
         var sources = new List<PlacedNote?>();
         foreach (var change in additions)
         {
-            var source = change.From is null ? null : layout.NoteOf(change.From);
-            if (change.From is not null && source is null)
+            var takeFrom = change.Template is null ? change.From : null;
+            var source = takeFrom is null ? null : layout.NoteOf(takeFrom);
+            if (takeFrom is not null && source is null)
             {
-                return $"There is no note to take from in bar {change.From.Position.Bar + 1}.";
+                return $"There is no note to take from in bar {takeFrom.Position.Bar + 1}.";
             }
 
             sources.Add(source);
@@ -197,7 +203,7 @@ public sealed class RollChangeCommand(
         removed.ForEach(note => layout.Notes.Remove(note));
         for (int index = 0; index < additions.Count; index++)
         {
-            var plan = PlanAddition(additions[index], sources[index], layout.Notes);
+            var plan = PlanAddition(staff, additions[index], sources[index], layout.Notes);
             plans.Add(plan);
         }
 
@@ -206,8 +212,13 @@ public sealed class RollChangeCommand(
     }
 
     /// <summary>The placed note of an addition, and the velocity its beat's dynamic follows (null = leave the beat as it is).</summary>
-    private static Plan PlanAddition(RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow)
+    private static Plan PlanAddition(Staff staff, RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow)
     {
+        if (change.Template is not null)
+        {
+            return PlanFromTemplate(staff, change);
+        }
+
         if (source is not null)
         {
             // A moved note keeps its string when its pitch stays, else the fret choice picks one (unless the caller names a string).
@@ -249,6 +260,28 @@ public sealed class RollChangeCommand(
         }
 
         return new Plan(fresh, NoteFilter.VelocityOf(before.Template));
+    }
+
+    /// <summary>A note made from a detached template (a pasted clipboard note): a fresh copy of it, with the velocity the template carries.</summary>
+    private static Plan PlanFromTemplate(Staff staff, RollNoteChange change)
+    {
+        var copy = NoteCopies.Clone(change.Template!);
+        var stringNumber = change.StringNumber ?? StringKept(staff, copy, change);
+        var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, stringNumber, copy) { TemplatePitch = change.TemplatePitch };
+        if (change.Velocity is { } exact)
+        {
+            SetExactVelocity(copy, exact);
+        }
+
+        return new Plan(note, change.Velocity ?? NoteFilter.VelocityOf(copy));
+    }
+
+    /// <summary>The template's own string when the pitch stays and that string of this staff gives the template's fret; else null (the fret choice picks one).</summary>
+    private static int? StringKept(Staff staff, Note template, RollNoteChange change)
+    {
+        int stringNumber = (int)template.String;
+        bool isSamePlace = staff.IsStringed && change.TemplatePitch == change.Pitch && stringNumber >= 1 && stringNumber <= staff.Tuning.Count;
+        return isSamePlace && StaffPitch.FretFor(staff, stringNumber, change.Pitch) == (int)template.Fret ? stringNumber : null;
     }
 
     private static void SetExactVelocity(Note template, int velocity) =>

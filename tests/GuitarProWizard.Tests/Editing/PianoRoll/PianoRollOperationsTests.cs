@@ -455,7 +455,7 @@ public class PianoRollOperationsTests
     public void PasteAt_AcrossAFourFourToThreeFourBarLine_TiesTheNote()
     {
         var screen = Open(":4 0.6 r r r | \\ts 3 4 r r r |");
-        var wholeNote = new RollClipboardNote(0, BarTicks, BarTicks, OpenLowE, null);
+        var wholeNote = new RollClipboardNote(0, BarTicks, BarTicks, OpenLowE, new Note());
 
         AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), [wholeNote], 2 * Quarter + Quarter));
 
@@ -478,19 +478,64 @@ public class PianoRollOperationsTests
         Assert.Contains("Add 1 bar at the end", result.Refusal);
     }
 
-    [Fact]
-    public void PasteAt_OnTheSameSong_CarriesTheNotesTechniques_AndAnotherSongKeepsPitchAndTimingOnly()
+    private const string Techniques = ":4 0.6{h} 2.6{pm} r r | r r r r |";
+    private const int ExactVelocity = 99;
+
+    private static Note NoteOfBeat(Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    private static EditorScreen OpenWithTechniques()
     {
-        var screen = Open(":4 0.6{v} r r r | r r r r |");
+        var screen = Open(Techniques);
+        NotePerformances.Set(NoteOfBeat(screen.Score, 0, 1), new NotePerformance(Velocity: ExactVelocity));
+        return screen;
+    }
+
+    private static void AssertTechniquesPasted(Score score)
+    {
+        Assert.True(NoteOfBeat(score, 1, 0).IsHammerPullOrigin);
+        Assert.True(NoteOfBeat(score, 1, 1).IsPalmMute);
+        Assert.Equal(ExactVelocity, NotePerformances.Get(NoteOfBeat(score, 1, 1))?.Velocity);
+    }
+
+    [Fact]
+    public void PasteAt_AfterACut_KeepsTheTechniquesAndExactVelocity()
+    {
+        var screen = OpenWithTechniques();
         var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        AssertDone(screen, new RollOperationResult(new RollChangeCommand(0, 0, 0, PickAll(screen.Score), [], "Cut notes"), ""));
 
+        Assert.Equal("", Text(screen.Score));
         AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks));
-        var other = Open(":4 r r r r | r r r r |");
-        AssertDone(other, RollOperations.PasteAt(ModelOf(other.Score), clipboard, BarTicks, isSameSong: false));
 
-        Assert.True(Sorted(ModelOf(screen.Score)).Single(note => note.Start == BarTicks).HasVibrato);
-        Assert.False(Sorted(ModelOf(other.Score)).Single().HasVibrato);
-        Assert.Equal($"{BarTicks}+{Quarter}:{OpenLowE}", Text(other.Score));
+        Assert.Equal($"{BarTicks}+{Quarter}:{OpenLowE} {BarTicks + Quarter}+{Quarter}:{OpenLowE + 2}", Text(screen.Score));
+        AssertTechniquesPasted(screen.Score);
+    }
+
+    [Fact]
+    public void PasteAt_IntoAnotherSong_KeepsTheTechniquesAndExactVelocity()
+    {
+        var screen = OpenWithTechniques();
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        var other = Open(":4 r r r r | r r r r |");
+
+        AssertDone(other, RollOperations.PasteAt(ModelOf(other.Score), clipboard, BarTicks));
+
+        AssertTechniquesPasted(other.Score);
+        Assert.Equal(LowestString, (int)NoteOfBeat(other.Score, 1, 0).String);
+        Assert.Equal(2, (int)NoteOfBeat(other.Score, 1, 1).Fret);
+    }
+
+    [Fact]
+    public void PasteAt_OfTechniques_IsOneUndoStepAndRedoRepeatsIt()
+    {
+        var undone = OpenWithTechniques();
+        var undoneClipboard = RollOperations.Copy(undone.Score, ModelOf(undone.Score), PickAll(undone.Score));
+        EditTestHelper.AssertUndoRestoresBytes(undone.Score, RollOperations.PasteAt(ModelOf(undone.Score), undoneClipboard, BarTicks).Command!);
+
+        var redone = OpenWithTechniques();
+        var redoneClipboard = RollOperations.Copy(redone.Score, ModelOf(redone.Score), PickAll(redone.Score));
+        EditTestHelper.AssertRedoRepeatsApply(redone.Score, RollOperations.PasteAt(ModelOf(redone.Score), redoneClipboard, BarTicks).Command!);
+        AssertTechniquesPasted(redone.Score);
     }
 
     [Fact]

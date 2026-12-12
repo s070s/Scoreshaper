@@ -96,6 +96,77 @@ public sealed class EditorPlayback(Score score)
         return (MillisecondsAt(start), MillisecondsAt(end));
     }
 
+    /// <summary>
+    /// The written position (alphaTab ticks, a quarter note is 960, in written bar order) of the time heard (milliseconds from the start of the MIDI).
+    /// A repeat pass maps back to its written bar; the MIDI ticks of the played bar are scaled to the written bar's length. Null before
+    /// <see cref="TryPrepare"/>, before the start or past the end.
+    /// </summary>
+    public long? WrittenTickAt(double milliseconds)
+    {
+        if (clock is null || milliseconds < 0)
+        {
+            return null;
+        }
+
+        long midiTick = clock.TickAt(milliseconds / MillisecondsPerSecond);
+        var played = playedBars.FirstOrDefault(candidate => midiTick >= candidate.StartTick && midiTick < candidate.EndTick);
+        if (played is null)
+        {
+            return null;
+        }
+
+        double playedLength = played.EndTick - played.StartTick;
+        double fraction = (midiTick - played.StartTick) / playedLength;
+        return (long)Math.Round(played.Bar.Start + (fraction * played.Bar.CalculateDuration()));
+    }
+
+    /// <summary>
+    /// The time (milliseconds) at which the written tick is played; <paramref name="pass"/> 0 is its first time, 1 its second (a repeat), and so on.
+    /// Null before <see cref="TryPrepare"/>, for a tick outside the song or a pass the bar is not played.
+    /// </summary>
+    public double? MillisecondsAt(long writtenTick, int pass = 0) => MillisecondsOfWrittenTick(writtenTick, pass, false);
+
+    /// <summary>
+    /// The time range (milliseconds) of the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/>, on the first pass of
+    /// their bars (a range across a repeat does not play the repeat). Null when the range is empty, outside the song or before <see cref="TryPrepare"/>.
+    /// </summary>
+    public (double From, double Until)? RangeOfTicks(long fromTick, long toTick)
+    {
+        if (toTick <= fromTick)
+        {
+            return null;
+        }
+
+        double? from = MillisecondsOfWrittenTick(fromTick, 0, false);
+        double? until = MillisecondsOfWrittenTick(toTick, 0, true);
+        return from is { } start && until is { } end && end > start ? (start, end) : null;
+    }
+
+    /// <summary>
+    /// The time of a written tick on the pass of its bar. A tick that ends a range (<paramref name="endsRange"/>) on a bar line belongs to the bar
+    /// before the line, so a range up to the end of a bar ends where that bar's sound ends.
+    /// </summary>
+    private double? MillisecondsOfWrittenTick(long writtenTick, int pass, bool endsRange)
+    {
+        if (clock is null || pass < 0)
+        {
+            return null;
+        }
+
+        var passes = playedBars.Where(played => IsInBar(played.Bar, writtenTick, endsRange)).ToList();
+        if (pass >= passes.Count)
+        {
+            return null;
+        }
+
+        var played = passes[pass];
+        double fraction = (writtenTick - played.Bar.Start) / played.Bar.CalculateDuration();
+        return MillisecondsAt(played.StartTick + (fraction * (played.EndTick - played.StartTick)));
+    }
+
+    private static bool IsInBar(MasterBar bar, long tick, bool endsRange) =>
+        endsRange ? tick > bar.Start && tick <= bar.Start + bar.CalculateDuration() : tick >= bar.Start && tick < bar.Start + bar.CalculateDuration();
+
     private double? FirstStartTick(Beat beat) =>
         playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? played.StartTick + beat.PlaybackStart : null;
 
