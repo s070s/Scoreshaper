@@ -1,0 +1,111 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+public static partial class RollOperations
+{
+    /// <summary>The most notes Duplicate into the time selection makes: a very long time selection with a tiny selection would otherwise make a huge song.</summary>
+    private const int MostNotesIntoTime = 2000;
+
+    public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
+
+    /// <summary>Duplicate before (FR-E10): copies of the selected notes right before the selection, as far back as the selection is long (rounded up to the grid); the originals are kept.</summary>
+    public static RollOperationResult DuplicateBefore(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        long selectionStart = chosen.Notes.Min(note => note.Start);
+        long span = RoundedSpan(model, chosen.Notes, stepTicks);
+        if (selectionStart - span < model.Time.BarStart(0))
+        {
+            return RollOperationResult.Refused("The copies would start before the beginning of the song. There is not enough room before the selection.");
+        }
+
+        var copies = chosen.Notes.Select(note => CopyMovedBy(note, -span)).ToList();
+        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate before", stepTicks, tripletGrid);
+    }
+
+    /// <summary>
+    /// Duplicate into the time selection (FR-E44): the selected notes are copied one after the other, each copy as far on as the selection is long (rounded
+    /// up to the grid), starting at the start of the time selection, until the time selected is full. A note that would start after the end is left out and
+    /// one that runs over the end is cut there; a copy that would sit exactly on a selected note is not made.
+    /// </summary>
+    public static RollOperationResult DuplicateIntoTimeSelection(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollTimeRange? timeSelection, int stepTicks, bool tripletGrid = false)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        if (timeSelection is null || timeSelection.IsEmpty)
+        {
+            return RollOperationResult.Refused(NoTimeSelection);
+        }
+
+        var window = timeSelection.Normalized();
+        long windowStart = Math.Max(window.Start, model.Time.BarStart(0));
+        long windowEnd = Math.Min(window.End, model.Time.SongEnd);
+        if (windowEnd <= windowStart)
+        {
+            return RollOperationResult.Refused("The time selection is outside the song.");
+        }
+
+        long selectionStart = chosen.Notes.Min(note => note.Start);
+        long span = RoundedSpan(model, chosen.Notes, stepTicks);
+        long rounds = (windowEnd - windowStart + span - 1) / span;
+        if (rounds * chosen.Notes.Count > MostNotesIntoTime)
+        {
+            return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select a shorter time or more notes.");
+        }
+
+        var copies = new List<RollNoteChange>();
+        for (long round = 0; round < rounds; round++)
+        {
+            long shift = windowStart + round * span - selectionStart;
+            copies.AddRange(chosen.Notes.Select(note => CopyCutAt(note, shift, windowEnd)).OfType<RollNoteChange>().Where(copy => !IsOnASelectedNote(copy, chosen.Notes)));
+        }
+
+        if (copies.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to copy. The selected notes already fill the time selected.");
+        }
+
+        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate into the time selection", stepTicks, tripletGrid);
+    }
+
+    // ----- Helpers -----
+
+    /// <summary>How far the selection reaches from its first start to its last end, rounded up to the grid: the distance between a note and its copy.</summary>
+    private static long RoundedSpan(RollModel model, IReadOnlyList<RollNote> notes, int stepTicks)
+    {
+        long start = notes.Min(note => note.Start);
+        long end = notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        return RollOperationSupport.RoundUpToGrid(model.Time, end, stepTicks) - start;
+    }
+
+    /// <summary>A copy of the note moved by ticks; it comes from the note, so it keeps its techniques and exact values, and a strummed chord stays one beat.</summary>
+    private static RollNoteChange CopyMovedBy(RollNote note, long ticks) =>
+        new(note.Start + ticks, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, WrittenStart: note.WrittenStart + ticks);
+
+    /// <summary>A copy of the note moved by ticks and cut at the end tick; null when it would start at or after that tick.</summary>
+    private static RollNoteChange? CopyCutAt(RollNote note, long ticks, long endTick)
+    {
+        var copy = CopyMovedBy(note, ticks);
+        if (copy.Start >= endTick)
+        {
+            return null;
+        }
+
+        int room = (int)(endTick - copy.Start);
+        return copy with { WrittenTicks = Math.Min(copy.WrittenTicks, room), SoundTicks = Math.Min(copy.SoundTicks, room) };
+    }
+
+    private static bool IsOnASelectedNote(RollNoteChange copy, IReadOnlyList<RollNote> notes) =>
+        notes.Any(note => note.Start == copy.Start && note.Pitch == copy.Pitch);
+}

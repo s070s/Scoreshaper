@@ -1,0 +1,722 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>
+/// The piano roll's copy, flip, re-time and gate commands (FR-E10, E44, E18, E19, E20, E22, E43): what each makes, that it is one undo step that
+/// restores the song, and the tied, chord and tuplet cases. Songs are 4/4 on a guitar (string 6 = alphaTab string 1 = E2, pitch 40).
+/// </summary>
+public class PianoRollEditCommandTests
+{
+    private const int Quarter = 960;
+    private const int Eighth = 480;
+    private const int BarTicks = 3840;
+    private const int LowestString = 1;
+    private const string Guitar = ":4 0.6 2.6 5.6 r |";
+    private const string TripletsThenQuarters = ":8 3.6 {tu 3} 5.6 {tu 3} 7.6 {tu 3} :4 3.6 5.6 7.6 |";
+    private const string DrumKit = "\\track \"Drums\" \\instrument percussion :4 36 42 38 42 |";
+
+    private static EditorScreen Open(string alphaTex, int tempo = 120) =>
+        new(new EditorSong(TestSongs.FromAlphaTex($"\\title \"T\" \\tempo {tempo} . " + alphaTex), "", SongPlace.New, [], []));
+
+    private static RollModel ModelOf(Score score) => RollModel.Build(score, 0, 0);
+
+    private static List<RollNote> Sorted(RollModel model) =>
+        [.. model.NotesIn(0, model.Time.SongEnd + 1, 0, 127).OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey)];
+
+    /// <summary>Every note as "start+soundLength:pitch", in time order.</summary>
+    private static string Text(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}"));
+
+    private static List<SelectedItem> Pick(Score score, params int[] noteNumbers)
+    {
+        var notes = Sorted(ModelOf(score));
+        return [.. noteNumbers.Select(number => notes[number].Item)];
+    }
+
+    private static List<SelectedItem> PickAll(Score score) => [.. Sorted(ModelOf(score)).Select(note => note.Item)];
+
+    private static void AssertDone(EditorScreen screen, RollOperationResult result)
+    {
+        Assert.False(result.IsRefused, result.Refusal);
+        var applied = screen.Apply(result.Command!);
+        Assert.True(applied.Success, applied.Message);
+    }
+
+    private static void AssertRefused(RollOperationResult result, string sentence)
+    {
+        Assert.True(result.IsRefused);
+        Assert.Contains(sentence, result.Refusal);
+    }
+
+    private static EditResult RunTool(EditorScreen screen, string toolId, params (string Key, string Text)[] settings)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        var values = settings.Aggregate(ToolValues.Defaults(tool.Fields), (current, setting) => current.With(setting.Key, setting.Text));
+        return tool.Run(screen, values);
+    }
+
+    private static Note FirstNote(Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.First(beat => beat.Notes.Count > 0).Notes[0];
+
+    // ----- Duplicate before (FR-E10) -----
+
+    [Fact]
+    public void DuplicateBefore_PutsCopiesRightBeforeTheSelection_AndKeepsTheOriginals()
+    {
+        var screen = Open(":4 r r 0.6 2.6 |");
+        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(screen.Score));
+        Assert.Equal(2, result.Command!.Placed.Count);
+    }
+
+    [Fact]
+    public void DuplicateBefore_WithNotEnoughRoomBeforeTheSong_IsRefused_AndChangesNothing()
+    {
+        var screen = Open(Guitar);
+
+        AssertRefused(RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter), "before the beginning of the song");
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void DuplicateBefore_OfAChord_KeepsItOneBeat()
+    {
+        var screen = Open(":4 r (0.6 0.5) r r |");
+
+        AssertDone(screen, RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 0+{Quarter}:45 {Quarter}+{Quarter}:40 {Quarter}+{Quarter}:45", Text(screen.Score));
+        Assert.Equal(2, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count(beat => beat.Notes.Count == 2));
+    }
+
+    [Fact]
+    public void DuplicateBefore_OfATiedChain_CopiesTheWholeChain()
+    {
+        var screen = Open(":4 r r 0.6 -.6 |");
+
+        AssertDone(screen, RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{2 * Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void DuplicateBefore_OfTupletNotes_LeavesThemAndSaysWhy()
+    {
+        var screen = Open(TripletsThenQuarters);
+        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1, 2), Quarter);
+
+        Assert.True(result.IsRefused);
+        Assert.Contains("Nothing was changed", result.Refusal);
+    }
+
+    [Fact]
+    public void DuplicateBefore_IsOneUndoStepThatRestoresTheSong()
+    {
+        var screen = Open(":4 r r 0.6 2.6 |");
+        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    // ----- Duplicate into the time selection (FR-E44) -----
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_RepeatsTheSelectionUntilTheTimeIsFull()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+        var result = RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(BarTicks, 2 * BarTicks), Quarter);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {BarTicks}+{Quarter}:40 {BarTicks + Quarter}+{Quarter}:40 {BarTicks + 2 * Quarter}+{Quarter}:40 {BarTicks + 3 * Quarter}+{Quarter}:40", Text(screen.Score));
+        Assert.Equal(4, result.Command!.Placed.Count);
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_CutsANoteThatRunsOverTheEnd()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+
+        AssertDone(screen, RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(BarTicks, BarTicks + Eighth), Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {BarTicks}+{Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_DoesNotCopyOntoTheSelectedNoteItself()
+    {
+        var screen = Open(":4 0.6 r r r |");
+        var result = RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(0, BarTicks), Quarter);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:40 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:40", Text(screen.Score));
+        Assert.Equal(3, result.Command!.Placed.Count);
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_AcceptsATimeSelectionDraggedBackwards()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+
+        AssertDone(screen, RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(BarTicks + Quarter, BarTicks), Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {BarTicks}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_WithoutAStretchOfTime_IsRefused()
+    {
+        var screen = Open(Guitar);
+        var model = ModelOf(screen.Score);
+        var selection = PickAll(screen.Score);
+
+        AssertRefused(RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, null, Quarter), RollOperations.NoTimeSelection);
+        AssertRefused(RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, new RollTimeRange(Quarter, Quarter), Quarter), RollOperations.NoTimeSelection);
+        AssertRefused(RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, new RollTimeRange(2 * BarTicks, 3 * BarTicks), Quarter), "outside the song");
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_OfAChordInATiedSong_IsOneUndoStepThatRestoresTheSong()
+    {
+        var screen = Open(":4 (0.6 0.5) -.6 r r | r r r r |");
+        var result = RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(BarTicks, 2 * BarTicks), Quarter);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_AsATool_UsesTheTimeSelectionOfTheRoll()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+        screen.Selection.SelectSong(screen.Score);
+
+        var withoutRoll = RunTool(screen, "duplicate-into-time");
+        Assert.False(withoutRoll.Success);
+        Assert.Equal(RollOperations.NoTimeSelection, withoutRoll.Message);
+
+        screen.RollView = new TimeSelectionRoll(new RollTimeRange(BarTicks, 2 * BarTicks));
+        Assert.True(RunTool(screen, "duplicate-into-time").Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(5, Sorted(ModelOf(screen.Score)).Count);
+    }
+
+    // ----- Flip upside down (FR-E18) -----
+
+    [Fact]
+    public void FlipUpsideDown_MirrorsThePitchesAroundTheMiddle_AndKeepsTheStringWhenItFits()
+    {
+        var screen = Open(Guitar);
+        var result = RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:45 {Quarter}+{Quarter}:43 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+        Assert.All(Sorted(ModelOf(screen.Score)), note => Assert.Equal(LowestString, note.StringNumber));
+    }
+
+    [Fact]
+    public void FlipUpsideDown_OfAChord_TurnsItsNotesRoundEachOther()
+    {
+        var screen = Open(":4 (0.6 0.5) r r r |");
+
+        AssertDone(screen, RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter}:40 0+{Quarter}:45", Text(screen.Score));
+        Assert.Equal(2, ModelOf(screen.Score).NotesInBar(0).Count);
+    }
+
+    [Fact]
+    public void FlipUpsideDown_OnADrumTrack_IsRefused()
+    {
+        var screen = Open(DrumKit);
+
+        var result = RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        Assert.True(result.IsRefused);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void FlipUpsideDown_OfOneNote_IsRefusedBecauseItIsTheMiddle()
+    {
+        var screen = Open(Guitar);
+
+        AssertRefused(RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0)), "Nothing to flip");
+    }
+
+    [Fact]
+    public void FlipUpsideDown_IsOneUndoStepThatRestoresTheSong()
+    {
+        var screen = Open(Guitar);
+        var result = RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    [Fact]
+    public void FlipUpsideDown_OfTiedNotes_KeepsTheChain()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |");
+
+        AssertDone(screen, RollOperations.FlipUpsideDown(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{2 * Quarter}:45 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    // ----- Flip back to front (FR-E19) -----
+
+    [Fact]
+    public void FlipBackToFront_ReversesTheOrderOfTheNotesInTime()
+    {
+        var screen = Open(Guitar);
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter}:45 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void FlipBackToFront_KeepsEachNotesLength_SoALongNoteThatEndedTheSelectionStartsIt()
+    {
+        var screen = Open(":4 0.6 :2 2.6 :4 r |");
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{2 * Quarter}:42 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void FlipBackToFront_OfAChord_KeepsItOneBeat()
+    {
+        var screen = Open(":4 (0.6 0.5) 2.6 r r |");
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter}:42 {Quarter}+{Quarter}:40 {Quarter}+{Quarter}:45", Text(screen.Score));
+    }
+
+    [Fact]
+    public void FlipBackToFront_OfATiedChain_MovesTheWholeChain()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |");
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter}:45 {Quarter}+{2 * Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void FlipBackToFront_OfOneNoteOrTupletNotes_IsRefused()
+    {
+        var one = Open(Guitar);
+        var tuplets = Open(TripletsThenQuarters);
+
+        AssertRefused(RollOperations.FlipBackToFront(one.Score, ModelOf(one.Score), Pick(one.Score, 0)), "Nothing to flip");
+        AssertRefused(RollOperations.FlipBackToFront(tuplets.Score, ModelOf(tuplets.Score), Pick(tuplets.Score, 0, 1, 2)), "Nothing was changed");
+    }
+
+    [Fact]
+    public void FlipBackToFront_IsOneUndoStepThatRestoresTheSong()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |");
+        var result = RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    // ----- Stretch to another tempo (FR-E20) -----
+
+    [Fact]
+    public void StretchToTempo_FromADoubleTempoToTheSongsTempo_HalvesStartsAndLengths()
+    {
+        var screen = Open(":4 0.6 2.6 5.6 0.6 |", tempo: 60);
+
+        AssertDone(screen, RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 120));
+
+        Assert.Equal($"0+{Eighth}:40 {Eighth}+{Eighth}:42 {2 * Eighth}+{Eighth}:45 {3 * Eighth}+{Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void StretchToTempo_CountsFromTheFirstSelectedNote_AndLeavesTheOthers()
+    {
+        var screen = Open(":4 0.6 2.6 5.6 0.6 |", tempo: 60);
+
+        AssertDone(screen, RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 1, 2), 120));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Eighth}:42 {Quarter + Eighth}+{Eighth}:45 {3 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void StretchToTempo_MakesTheMusicLongerForASlowerSourceAndRefusesWhatLeavesTheSong()
+    {
+        var screen = Open(":4 0.6 2.6 5.6 0.6 |", tempo: 120);
+
+        AssertRefused(RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 60), "run past the end of the song");
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void StretchToTempo_WithTheSongsOwnTempoOrATempoOutOfRange_IsRefused()
+    {
+        var screen = Open(Guitar, tempo: 100);
+        var model = ModelOf(screen.Score);
+        var selection = PickAll(screen.Score);
+
+        AssertRefused(RollOperations.StretchToTempo(screen.Score, model, selection, 100), "already");
+        AssertRefused(RollOperations.StretchToTempo(screen.Score, model, selection, 5), "A tempo goes from");
+    }
+
+    [Fact]
+    public void StretchToTempo_OfATiedChain_ScalesTheWholeChain_AndUndoRestoresTheSong()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |", tempo: 60);
+        var result = RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 120);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+        AssertDone(screen, result);
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Eighth}:45", Text(screen.Score));
+    }
+
+    [Fact]
+    public void StretchToTempo_AsATool_AsksTheSourceTempo_AndReadsTheSongsTempo()
+    {
+        var screen = Open(":4 0.6 2.6 5.6 0.6 |", tempo: 60);
+        screen.Selection.SelectSong(screen.Score);
+        var tool = EditorTools.Registry.ForId("stretch-to-tempo")!;
+
+        Assert.Contains("120 bpm to the song's 60 bpm", tool.Preview!(screen, ToolValues.Defaults(tool.Fields)));
+        Assert.True(RunTool(screen, "stretch-to-tempo").Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(Eighth, Sorted(ModelOf(screen.Score))[0].SoundTicks);
+    }
+
+    // ----- Exact timing nudge (FR-E22) -----
+
+    [Fact]
+    public void NudgeBy_MovesTheWholeNoteByExactTicks_AndKeepsTheOffsetAsAnExactMidiValue()
+    {
+        var screen = Open(":4 0.6 r r r |");
+        var result = RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 7, RollNudgePart.WholeNote);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"7+{Quarter}:40", Text(screen.Score));
+        Assert.Equal(7, NotePerformances.Get(FirstNote(screen.Score))?.OffsetTicks);
+        Assert.NotEqual("", NotePerformances.RoundingWarning(screen.Score));
+    }
+
+    [Fact]
+    public void NudgeBy_StartOnly_KeepsTheEnd_AndEndOnly_KeepsTheStart()
+    {
+        var startOnly = Open(":4 0.6 r r r |");
+        var endOnly = Open(":4 0.6 r r r |");
+
+        AssertDone(startOnly, RollOperations.NudgeBy(startOnly.Score, ModelOf(startOnly.Score), PickAll(startOnly.Score), Eighth / 2, RollNudgePart.StartOnly));
+        AssertDone(endOnly, RollOperations.NudgeBy(endOnly.Score, ModelOf(endOnly.Score), PickAll(endOnly.Score), -Eighth, RollNudgePart.EndOnly));
+
+        Assert.Equal($"{Eighth / 2}+{Quarter - Eighth / 2}:40", Text(startOnly.Score));
+        Assert.Equal($"0+{Eighth}:40", Text(endOnly.Score));
+    }
+
+    [Fact]
+    public void NudgeBy_OfAChordAndATiedChain_MovesEveryNoteTogether()
+    {
+        var chord = Open(":4 (0.6 0.5) r r r |");
+        var tied = Open(":4 r r 0.6 -.6 |");
+
+        AssertDone(chord, RollOperations.NudgeBy(chord.Score, ModelOf(chord.Score), PickAll(chord.Score), Eighth, RollNudgePart.WholeNote));
+        AssertDone(tied, RollOperations.NudgeBy(tied.Score, ModelOf(tied.Score), PickAll(tied.Score), -Eighth, RollNudgePart.WholeNote));
+
+        Assert.Equal($"{Eighth}+{Quarter}:40 {Eighth}+{Quarter}:45", Text(chord.Score));
+        Assert.Equal($"{2 * Quarter - Eighth}+{2 * Quarter}:40", Text(tied.Score));
+    }
+
+    [Fact]
+    public void NudgeBy_OutOfTheSongOrToANegativeLength_IsRefused_AndChangesNothing()
+    {
+        var screen = Open(":4 0.6 r r r |");
+        var model = ModelOf(screen.Score);
+        var selection = PickAll(screen.Score);
+
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, -7, RollNudgePart.WholeNote), "before the beginning");
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, BarTicks, RollNudgePart.WholeNote), "run past the end of the song");
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, Quarter, RollNudgePart.StartOnly), "shorter than one tick");
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, 0, RollNudgePart.WholeNote), "Choose how far");
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void NudgeTo_PutsTheFirstNoteOnTheExactPlace_AndTheOthersKeepTheirDistance()
+    {
+        var screen = Open(Guitar);
+
+        AssertDone(screen, RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1), Eighth, RollNudgePart.WholeNote));
+
+        Assert.Equal($"{Eighth}+{Quarter}:40 {Eighth + Quarter}+{Eighth}:42 {2 * Quarter}+{Quarter}:45", Text(screen.Score));
+    }
+
+    [Fact]
+    public void NudgeBy_IsOneUndoStepThatRestoresTheSong_AlsoTheExactValue()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |");
+        var result = RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 7, RollNudgePart.WholeNote);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    [Fact]
+    public void NudgeBy_OfTupletNotes_IsRefused()
+    {
+        var screen = Open(TripletsThenQuarters);
+
+        AssertRefused(RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1, 2), 7, RollNudgePart.WholeNote), "Nothing was changed");
+    }
+
+    [Fact]
+    public void ExactNudgeTool_ReadsTheUnit_MillisecondsAtTheSongsTempo_TicksAndGridSteps()
+    {
+        Assert.Equal(Quarter, RollOperations.MillisecondsToTicks(500, 120));
+        Assert.Equal(Quarter / 2, RollOperations.MillisecondsToTicks(500, 60));
+
+        var milliseconds = Open(":4 0.6 r r r |");
+        milliseconds.Selection.SelectSong(milliseconds.Score);
+        Assert.True(RunTool(milliseconds, "exact-nudge", ("unit", "Milliseconds"), ("amount", "250")).Success);
+        Assert.Equal($"{Eighth}+{Quarter}:40", Text(milliseconds.Score));
+
+        var ticks = Open(":4 0.6 r r r |");
+        ticks.Selection.SelectSong(ticks.Score);
+        Assert.True(RunTool(ticks, "exact-nudge", ("unit", "Ticks"), ("amount", "30")).Success);
+        Assert.Equal($"30+{Quarter}:40", Text(ticks.Score));
+
+        var grid = Open(":4 0.6 r r r |");
+        grid.RollGridChoice = RollChoices.GridStepNamed("1/8");
+        grid.Selection.SelectSong(grid.Score);
+        Assert.True(RunTool(grid, "exact-nudge", ("amount", "2")).Success);
+        Assert.Equal($"{Quarter}+{Quarter}:40", Text(grid.Score));
+    }
+
+    [Fact]
+    public void ExactNudgeTool_ToAnExactBarBeatAndTick_PutsTheNoteThere()
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+        screen.Selection.SelectSong(screen.Score);
+
+        Assert.True(RunTool(screen, "exact-nudge", ("unit", "Exact position"), ("position", "2.2.120")).Success);
+
+        Assert.Equal($"{BarTicks + Quarter + 120}+{Quarter}:40", Text(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("9.1.0", "There is no bar 9")]
+    [InlineData("1.9.0", "no beat 9")]
+    [InlineData("1.1.960", "0 to 959")]
+    public void ExactNudgeTool_WithAPlaceThatDoesNotExist_SaysWhy(string place, string sentence)
+    {
+        var screen = Open(":4 0.6 r r r | r r r r |");
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = RunTool(screen, "exact-nudge", ("unit", "Exact position"), ("position", place));
+
+        Assert.False(result.Success);
+        Assert.Contains(sentence, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("3", false)]
+    [InlineData("1.1.0", true)]
+    [InlineData("12.3", true)]
+    [InlineData("a.b.c", false)]
+    [InlineData("0.1.0", false)]
+    public void ExactNudgeTool_PositionSetting_AcceptsBarBeatTick(string text, bool isGood)
+    {
+        var field = EditorTools.Registry.ForId("exact-nudge")!.Fields.Single(candidate => candidate.Key == "position");
+
+        Assert.Equal(isGood, field.Problem(text).Length == 0);
+    }
+
+    [Fact]
+    public void ExactNudgeTool_HasShiftAAsItsKeyInTheRoll_AndTheDefaultsOfTheRequirement()
+    {
+        var tool = EditorTools.Registry.ForId("exact-nudge")!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+
+        Assert.Equal(EditorAction.ExactTimingNudge, EditorKeys.Find("A", false, true, EditorKeyScope.Roll)?.Action);
+        Assert.Equal("Shift+A", EditorKeys.ShortcutOf(tool.Action));
+        Assert.Equal("Grid steps", defaults.Text("unit"));
+        Assert.Equal("Whole note", defaults.Text("part"));
+    }
+
+    // ----- Fixed length percent, the gate (FR-E43) -----
+
+    [Fact]
+    public void SetGate_MakesTheSoundAPercentOfTheWrittenLength_AndKeepsTheWrittenNote()
+    {
+        var screen = Open(":4 0.6 2.6 r r |");
+
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 50));
+
+        Assert.Equal($"0+{Eighth}:40 {Quarter}+{Eighth}:42", Text(screen.Score));
+        Assert.All(Sorted(ModelOf(screen.Score)), note => Assert.Equal(Quarter, note.WrittenTicks));
+        Assert.Equal(Eighth, NotePerformances.Get(FirstNote(screen.Score))?.LengthTicks);
+        Assert.NotEqual("", NotePerformances.RoundingWarning(screen.Score));
+    }
+
+    [Fact]
+    public void SetGate_At100Percent_TakesTheExactSoundLengthAwayAgain()
+    {
+        var screen = Open(":4 0.6 r r r |");
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 50));
+
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 100));
+
+        Assert.Equal($"0+{Quarter}:40", Text(screen.Score));
+        Assert.Null(NotePerformances.Get(FirstNote(screen.Score))?.LengthTicks);
+    }
+
+    [Fact]
+    public void SetGate_Above100Percent_LetsTheNoteRingOnPastItsWrittenEnd()
+    {
+        var screen = Open(":4 0.6 r r r |");
+
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 150));
+
+        Assert.Equal($"0+{Quarter + Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetGate_OfATiedChain_CountsTheWholeWrittenChain()
+    {
+        var screen = Open(":4 r r 0.6 -.6 |");
+
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 50));
+
+        Assert.Equal($"{2 * Quarter}+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetGate_OfAChord_ShortensEveryNote()
+    {
+        var screen = Open(":4 (0.6 0.5) r r r |");
+
+        AssertDone(screen, RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 25));
+
+        Assert.Equal($"0+{Quarter / 4}:40 0+{Quarter / 4}:45", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetGate_WithTupletNotesAmongTheSelection_ChangesTheOthers_AndNamesWhatItLeft()
+    {
+        var screen = Open(":8 3.6 {tu 3} 5.6 {tu 3} 7.6 {tu 3} :4 r r r | r.1 | r.1 | :4 0.6 2.6 r r |");
+        var result = RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 50);
+
+        AssertDone(screen, result);
+
+        Assert.NotEqual("", result.Skipped);
+        Assert.Equal(2, Sorted(ModelOf(screen.Score)).Count(note => note.SoundTicks == Eighth));
+    }
+
+    [Fact]
+    public void SetGate_WithTheLengthTheNotesHaveAlready_IsRefused()
+    {
+        var screen = Open(":4 0.6 r r r |");
+
+        AssertRefused(RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 100), "already");
+        AssertRefused(RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 0), "1 or more");
+    }
+
+    [Fact]
+    public void SetGate_IsOneUndoStepThatRestoresTheSong()
+    {
+        var screen = Open(":4 0.6 -.6 5.6 r |");
+        var result = RollOperations.SetGate(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 80);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    // ----- The tools -----
+
+    [Theory]
+    [InlineData("duplicate-before", "Rhythm and timing", "No key")]
+    [InlineData("duplicate-into-time", "Rhythm and timing", "No key")]
+    [InlineData("flip-upside-down", "Pitch", "No key")]
+    [InlineData("flip-back-to-front", "Rhythm and timing", "No key")]
+    [InlineData("stretch-to-tempo", "Rhythm and timing", "No key")]
+    [InlineData("exact-nudge", "Rhythm and timing", "Shift+A")]
+    [InlineData("fixed-length-percent", "Rhythm and timing", "No key")]
+    public void EditTools_AreRegistered_WithTheirGroupAndKeyInTheRollScope(string toolId, string group, string keyWords)
+    {
+        var tool = EditorTools.Registry.ForId(toolId);
+
+        Assert.NotNull(tool);
+        Assert.Equal(group, tool.Group);
+        Assert.Equal(keyWords, EditorKeys.ShortcutOf(tool.Action));
+        Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
+        Assert.NotEmpty(tool.Key.Words);
+        Assert.Equal("", ToolValues.Defaults(tool.Fields).Problem(tool.Fields));
+    }
+
+    [Theory]
+    [InlineData("duplicate-before")]
+    [InlineData("duplicate-into-time")]
+    [InlineData("flip-upside-down")]
+    [InlineData("flip-back-to-front")]
+    [InlineData("stretch-to-tempo")]
+    [InlineData("exact-nudge")]
+    [InlineData("fixed-length-percent")]
+    public void WithNothingSelected_AnEditTool_SaysSelectNotesFirst_AndChangesNothing(string toolId)
+    {
+        var screen = Open(Guitar);
+
+        var result = RunTool(screen, toolId);
+
+        Assert.False(result.Success);
+        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AnEditTool_IsOneUndoStep_AndTheChangedNotesBecomeTheSelection()
+    {
+        var screen = Open(":4 r r 0.6 2.6 |");
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = RunTool(screen, "duplicate-before");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(2, screen.Selection.Items.Count);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal($"{2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void FixedLengthPercentTool_Defaults_To80Percent()
+    {
+        var screen = Open(":4 0.6 r r r |");
+        screen.Selection.SelectSong(screen.Score);
+
+        Assert.True(RunTool(screen, "fixed-length-percent").Success);
+
+        Assert.Equal($"0+{Quarter * 8 / 10}:40", Text(screen.Score));
+    }
+
+    private sealed class TimeSelectionRoll(RollTimeRange range) : IRollViewHost
+    {
+        public RollTimeRange? TimeSelection => range;
+
+        public EditResult LoopTimeSelection() => EditResult.Done([]);
+
+        public EditResult ClearLoop() => EditResult.Done([]);
+
+        public EditResult StopAllSound() => EditResult.Done([]);
+
+        public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+    }
+}

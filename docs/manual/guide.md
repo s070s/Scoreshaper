@@ -1096,6 +1096,13 @@ program uses.
 | `No key` | Turn each selected note into a chord with it as the root |
 | `No key` | Delete notes that sit exactly on top of another of the same pitch |
 | `No key` | Pick the hidden note under the selected one |
+| `No key` | Copy the selected notes right before themselves |
+| `No key` | Copy the selected notes so they fill the time selected in the ruler |
+| `No key` | Mirror the pitches of the selected notes around their middle |
+| `No key` | Reverse the order of the selected notes in time |
+| `No key` | Re-time the selected notes from a source tempo to the song's tempo |
+| `Shift+A` | Move the selected notes by an exact time |
+| `No key` | Make the selected notes a percentage of their written length |
 | `No key` | Move the selected notes to the next string up, same pitch |
 | `No key` | Move the selected notes to the next string down, same pitch |
 | `No key` | Move the selected notes to one string, same pitch |
@@ -1259,10 +1266,16 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 **Find a tool** (**Ctrl+Q**) and the **Tools** menu list the roll's own tools next to the score tools. They work on the selected
 notes, and each is one undo step. With no notes selected they say **Select notes first**.
 
-- **Rhythm and timing**: **Duplicate after** (copies the notes after themselves), **Split at grid** (cuts a note into pieces
+- **Rhythm and timing**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
+  before), **Duplicate into the time selection** (repeats them until the time chosen on the ruler is full),
+  **Flip back to front** (reverses their order in time), **Stretch to another tempo** (re-times them from a source tempo
+  you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
+  bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent (gate)** (the sound lasts a percentage of
+  the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Tie to next** and **Untie**, and **Let ring**.
-- **Pitch**: **Set pitch** (an exact pitch), **Stamp: build chord** and **Set fret**.
+- **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**
+  and **Set fret**.
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
   **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
 - **Selection**: **Select note underneath**.

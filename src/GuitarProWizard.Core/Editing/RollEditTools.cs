@@ -1,0 +1,207 @@
+using System.Globalization;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The piano roll's edit commands that copy, flip, re-time and shorten the selected notes (FR-E10, E44, E18, E19, E20, E22, E43) as score tools
+/// (<see cref="EditorTools"/>). Like <see cref="RollNoteTools"/>, each builds the roll's model of the active track for the selected notes, lets the
+/// builder in <see cref="RollOperations"/> make one <see cref="RollChangeCommand"/> (one undo step) or say why not, and applies it; the changed or new
+/// notes are the selection afterwards. This part holds the tools that have settings and their previews.
+/// </summary>
+public static class RollEditTools
+{
+    private const string SourceTempoKey = "sourceTempo";
+    private const string UnitKey = "unit";
+    private const string AmountKey = "amount";
+    private const string PositionKey = "position";
+    private const string PartKey = "part";
+    private const string PercentKey = "percent";
+
+    private const int DefaultSourceTempo = 120;
+    private const int DefaultPercent = 80;
+    private const int MostPercent = 400;
+    private const int MostAmount = 100000;
+    private const string DefaultPosition = "1.1.0";
+    private const char PositionSeparator = '.';
+
+    private const string MillisecondsUnit = "Milliseconds";
+    private const string TicksUnit = "Ticks";
+    private const string GridStepsUnit = "Grid steps";
+    private const string ExactPositionUnit = "Exact position";
+    private const string WholeNotePart = "Whole note";
+    private const string StartOnlyPart = "Start only";
+    private const string EndOnlyPart = "End only";
+
+    private const string PositionHelp = "Position: type the bar, the beat and the tick as bar.beat.tick, such as 3.2.120 (the tick may be left out).";
+
+    /// <summary>The settings of Stretch to another tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
+    public static IReadOnlyList<ToolField> TempoFields { get; } =
+        [ToolField.Number(SourceTempoKey, "Source tempo", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
+
+    /// <summary>The settings of Exact timing nudge: the unit, how many of it (or the exact place), and which part of the note moves.</summary>
+    public static IReadOnlyList<ToolField> NudgeFields { get; } =
+    [
+        ToolField.Choice(UnitKey, "Unit", GridStepsUnit, MillisecondsUnit, TicksUnit, GridStepsUnit, ExactPositionUnit),
+        ToolField.Number(AmountKey, "Amount (minus moves earlier)", 1, -MostAmount, MostAmount).ShownOnlyWhen(values => values.Text(UnitKey) != ExactPositionUnit),
+        ToolField.Text(PositionKey, "Place (bar.beat.tick)", DefaultPosition, PositionProblem).ShownOnlyWhen(UnitKey, ExactPositionUnit),
+        ToolField.Choice(PartKey, "What moves", WholeNotePart, WholeNotePart, StartOnlyPart, EndOnlyPart),
+    ];
+
+    /// <summary>The settings of Fixed length percent: the sound length as a percentage of the written length.</summary>
+    public static IReadOnlyList<ToolField> PercentFields { get; } = [ToolField.Number(PercentKey, "Percent", DefaultPercent, 1, MostPercent)];
+
+    public static EditResult DuplicateBefore(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) =>
+            RollOperations.DuplicateBefore(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+
+    /// <summary>Duplicate into the time selection: the time selection comes from the roll's ruler (without a roll there is none).</summary>
+    public static EditResult DuplicateIntoTimeSelection(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) =>
+            RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, screen.RollView?.TimeSelection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+
+    public static EditResult FlipUpsideDown(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) => RollOperations.FlipUpsideDown(screen.Score, model, selection));
+
+    public static EditResult FlipBackToFront(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) => RollOperations.FlipBackToFront(screen.Score, model, selection));
+
+    public static EditResult StretchToTempo(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) => RollOperations.StretchToTempo(screen.Score, model, selection, values.Int(SourceTempoKey)));
+
+    public static EditResult SetGate(EditorScreen screen, ToolValues values) =>
+        RollNoteTools.Run(screen, (model, selection) => RollOperations.SetGate(screen.Score, model, selection, values.Int(PercentKey)));
+
+    public static EditResult ExactNudge(EditorScreen screen, ToolValues values)
+    {
+        var part = PartOf(values.Text(PartKey));
+        return RollNoteTools.Run(screen, (model, selection) =>
+        {
+            if (values.Text(UnitKey) == ExactPositionUnit)
+            {
+                string problem = PlaceOf(model.Time, values.Text(PositionKey), out long tick);
+                return problem.Length > 0 ? RollOperationResult.Refused(problem) : RollOperations.NudgeTo(screen.Score, model, selection, tick, part);
+            }
+
+            string unitProblem = AmountTicks(screen, model, selection, values, out long ticks);
+            return unitProblem.Length > 0 ? RollOperationResult.Refused(unitProblem) : RollOperations.NudgeBy(screen.Score, model, selection, ticks, part);
+        });
+    }
+
+    /// <summary>The sentence under the Stretch settings: how many notes are re-timed from which tempo to which.</summary>
+    public static string PreviewStretch(EditorScreen screen, ToolValues values)
+    {
+        var model = RollNoteTools.ModelOf(screen);
+        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model));
+        if (notes.Count == 0)
+        {
+            return RollOperationSupport.NoneSelected;
+        }
+
+        double songTempo = RollPlayLine.TempoAt(screen.Score, model.Time.BarAt(notes.Min(note => note.WrittenStart)));
+        return $"{RollOperationSupport.Plural(notes.Count, "note")} are re-timed from {values.Text(SourceTempoKey)} bpm to the song's {Math.Round(songTempo)} bpm.";
+    }
+
+    /// <summary>The sentence under the Nudge settings: how many notes move by how much.</summary>
+    public static string PreviewNudge(EditorScreen screen, ToolValues values)
+    {
+        var model = RollNoteTools.ModelOf(screen);
+        int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
+        if (count == 0)
+        {
+            return RollOperationSupport.NoneSelected;
+        }
+
+        string how = values.Text(UnitKey) == ExactPositionUnit ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {values.Text(UnitKey).ToLowerInvariant()}";
+        return $"{RollOperationSupport.Plural(count, "note")} move {how} ({values.Text(PartKey).ToLowerInvariant()}).";
+    }
+
+    /// <summary>The sentence under the Percent settings: how many notes sound how long.</summary>
+    public static string PreviewGate(EditorScreen screen, ToolValues values)
+    {
+        var model = RollNoteTools.ModelOf(screen);
+        int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} sound {values.Text(PercentKey)}% of their written length.";
+    }
+
+    // ----- Helpers -----
+
+    private static RollNudgePart PartOf(string text) => text switch
+    {
+        StartOnlyPart => RollNudgePart.StartOnly,
+        EndOnlyPart => RollNudgePart.EndOnly,
+        _ => RollNudgePart.WholeNote,
+    };
+
+    /// <summary>"" and the ticks of the amount in the chosen unit (milliseconds at the tempo of the first selected note), else the sentence that says why not.</summary>
+    private static string AmountTicks(EditorScreen screen, RollModel model, IReadOnlyCollection<SelectedItem> selection, ToolValues values, out long ticks)
+    {
+        int amount = values.Int(AmountKey);
+        string unit = values.Text(UnitKey);
+        ticks = amount;
+        if (unit == GridStepsUnit)
+        {
+            ticks = (long)amount * screen.RollGridChoice.Ticks;
+        }
+
+        if (unit != MillisecondsUnit)
+        {
+            return "";
+        }
+
+        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
+        double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.Start)));
+        ticks = RollOperations.MillisecondsToTicks(amount, tempo);
+        return ticks == 0 && amount != 0 ? $"{amount} ms is less than one tick at {Math.Round(tempo)} bpm. Type a bigger number." : "";
+    }
+
+    /// <summary>"" when the text reads as bar.beat.tick (the tick may be left out), else the sentence that says what to type.</summary>
+    private static string PositionProblem(string text) => TryReadPosition(text, out _, out _, out _) ? "" : PositionHelp;
+
+    private static bool TryReadPosition(string text, out int bar, out int beat, out int tick)
+    {
+        bar = beat = tick = 0;
+        var parts = text.Split(PositionSeparator, StringSplitOptions.TrimEntries);
+        if (parts.Length is < 2 or > 3)
+        {
+            return false;
+        }
+
+        bool isBarRead = int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out bar);
+        bool isBeatRead = int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out beat);
+        bool isTickRead = parts.Length == 2 || int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out tick);
+        return isBarRead && isBeatRead && isTickRead && bar >= 1 && beat >= 1;
+    }
+
+    /// <summary>"" and the tick of a place written as bar.beat.tick (bar and beat count from 1, the tick from 0), else the sentence that says why the place does not exist.</summary>
+    private static string PlaceOf(RollTimeMap time, string text, out long tick)
+    {
+        tick = 0;
+        if (!TryReadPosition(text, out int bar, out int beat, out int ticksIntoBeat))
+        {
+            return PositionHelp;
+        }
+
+        if (bar > time.BarCount)
+        {
+            return $"There is no bar {bar} in this song (it has {time.BarCount}).";
+        }
+
+        int barIndex = bar - 1;
+        int beatTicks = time.BeatTicks(barIndex);
+        long barTicks = time.BarEnd(barIndex) - time.BarStart(barIndex);
+        long beatsInBar = (barTicks + beatTicks - 1) / beatTicks;
+        if (beat > beatsInBar)
+        {
+            return $"Bar {bar} has {beatsInBar} beats, so there is no beat {beat}.";
+        }
+
+        if (ticksIntoBeat >= beatTicks)
+        {
+            return $"A beat here is {beatTicks} ticks long: the tick goes from 0 to {beatTicks - 1}.";
+        }
+
+        tick = time.BarStart(barIndex) + (long)(beat - 1) * beatTicks + ticksIntoBeat;
+        return "";
+    }
+}
