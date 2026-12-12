@@ -29,6 +29,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         ResizeStart,
         ResizeEnd,
         Forbidden,
+        Stamp,
     }
 
     private enum ClickKind
@@ -38,6 +39,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Note,
         Empty,
         Menu,
+        Stamp,
     }
 
     private bool isPressed;
@@ -94,6 +96,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     public bool Snaps { get; set; } = true;
 
+    /// <summary>Scale Lock (FR-I03): the scale that new and moved notes snap to (GL39); null = off. Never used on a drum staff.</summary>
+    public RollScale? ScaleLock { get; set; }
+
     /// <summary>The grid step in ticks, counted from the start of each bar.</summary>
     public int GridStepTicks { get; set; } = 960;
 
@@ -148,6 +153,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         this.modifiers = modifiers;
         if (!isPressed)
         {
+            stampCancelled = stampCancelled && x == lastX && y == lastY;
             ShowHover(x, y);
             return;
         }
@@ -250,6 +256,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             eraseImmediate = true;
             eraseFromX = pressX;
             eraseFromY = pressY;
+            return;
+        }
+
+        if (pressedTool == RollTool.Stamp)
+        {
+            dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Stamp;
+            clickKind = ClickKind.Stamp;
             return;
         }
 
@@ -375,13 +388,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         long wantedTicks = SnappedMoveTicks(View.TickAt(x) - anchorTick);
         moveTicks = Math.Max(wantedTicks, -movingNotes.Min(note => note.Start));
 
-        int wantedPitch = Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch) - anchorPitch;
+        int wantedPitch = Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch)) - anchorPitch;
         int lowest = movingNotes.Min(note => note.Pitch);
         int highest = movingNotes.Max(note => note.Pitch);
         int newMovePitch = Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
         if (newMovePitch != movePitch && pressHit.Note is { } anchor)
         {
-            pitchesToHear = [anchor.Pitch + newMovePitch];
+            pitchesToHear = [MovedPitch(anchor, newMovePitch)];
         }
         movePitch = newMovePitch;
     }
@@ -444,7 +457,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         lastX = x;
         lastY = y;
         var hit = RollHitTest.At(Model, View, x, y);
-        Feedback = RollFeedback.Idle(HoverPointer(hit));
+        Feedback = Tool == RollTool.Stamp ? StampHover(hit) : RollFeedback.Idle(HoverPointer(hit));
     }
 
     private RollPointer HoverPointer(RollHit hit)
@@ -459,7 +472,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return Tool switch
         {
             RollTool.Erase => RollPointer.Erase,
-            RollTool.Pencil when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Pencil or RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,
+            RollTool.Stamp => RollPointer.Pencil,
             RollTool.Pencil when hit.Kind is RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge => RollPointer.ResizeLeftRight,
             RollTool.Pencil => onNote ? RollPointer.Move : RollPointer.Pencil,
             _ => onNote && !IsDrumStaff ? RollPointer.Move : RollPointer.Arrow,
@@ -492,8 +506,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         var note = pressHit.Note;
         return dragKind switch
         {
-            DragKind.NewNote => [new RollGhost(draftStart, draftTicks, anchorPitch, false)],
-            DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, moving.Pitch + movePitch, false)).ToList(),
+            DragKind.NewNote => [new RollGhost(draftStart, draftTicks, Locked(anchorPitch), false)],
+            DragKind.Move => movingNotes.Select(moving => new RollGhost(moving.Start + moveTicks, moving.SoundTicks, MovedPitch(moving, movePitch), false)).ToList(),
             DragKind.ResizeStart or DragKind.ResizeEnd when note is not null => [new RollGhost(draftStart, draftTicks, note.Pitch, false)],
             DragKind.Erase => erased.Select(marked => new RollGhost(marked.Start, marked.SoundTicks, marked.Pitch, true)).ToList(),
             _ => [],
@@ -506,8 +520,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         var note = pressHit.Note;
         return dragKind switch
         {
-            DragKind.NewNote => StatusText(anchorPitch, draftStart),
-            DragKind.Move when note is not null => StatusText(note.Pitch + movePitch, note.Start + moveTicks),
+            DragKind.NewNote => StatusText(Locked(anchorPitch), draftStart),
+            DragKind.Move when note is not null => StatusText(MovedPitch(note, movePitch), note.Start + moveTicks),
             DragKind.ResizeStart when note is not null => StatusText(note.Pitch, draftStart),
             DragKind.ResizeEnd when note is not null => StatusText(note.Pitch, draftStart + draftTicks),
             DragKind.Erase when erased.Count > 0 => $"Erase {erased.Count} note" + (erased.Count == 1 ? "" : "s"),

@@ -33,6 +33,7 @@ public static class RollPainter
         canvas.Save();
         canvas.ClipRect(GridArea(input.View));
         PaintBlackKeyRows(canvas, input);
+        PaintScaleRows(canvas, input);
         PaintGridLines(canvas, input, scale);
         RollNotePainter.Paint(canvas, input, scale);
         canvas.Restore();
@@ -69,6 +70,39 @@ public static class RollPainter
             {
                 float top = (float)view.YOf(pitch);
                 canvas.DrawRect((float)RollViewport.KeyColumnWidth, top, (float)view.GridWidth, (float)view.RowHeight, paint);
+            }
+        }
+    }
+
+    /// <summary>The rows of the scale's notes get a light tint, bar by bar so a key change shows from its bar on (FR-I01, GL41); a drum staff has none (GC19).</summary>
+    private static void PaintScaleRows(SKCanvas canvas, RollPaintInput input)
+    {
+        if (input.IsDrumStaff || input.ScaleView is not { Mode: not RollScaleMode.Off } scaleView || input.Model.Time.BarCount == 0)
+        {
+            return;
+        }
+
+        var view = input.View;
+        var time = input.Model.Time;
+        using var paint = new SKPaint { Color = scaleView.Tint, IsAntialias = false };
+        var (low, high) = view.VisiblePitches;
+        var (fromTick, toTick) = view.VisibleTicks;
+        for (int bar = time.BarAt(fromTick); bar <= time.BarAt(toTick) && bar < time.BarCount; bar++)
+        {
+            var scale = scaleView.ScaleAt(bar);
+            if (scale is null)
+            {
+                continue;
+            }
+
+            float left = (float)Math.Max(view.XOf(time.BarStart(bar)), RollViewport.KeyColumnWidth);
+            float right = (float)view.XOf(time.BarEnd(bar));
+            for (int pitch = low; pitch <= high; pitch++)
+            {
+                if (scale.Contains(pitch))
+                {
+                    canvas.DrawRect(left, (float)view.YOf(pitch), right - left, (float)view.RowHeight, paint);
+                }
             }
         }
     }

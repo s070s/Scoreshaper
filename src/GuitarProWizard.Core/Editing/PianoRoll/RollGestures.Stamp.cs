@@ -1,0 +1,110 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>The chord stamp (FR-B16, FR-B20, FR-B32) and Scale Lock (FR-I03) parts of the mouse state machine.</summary>
+public sealed partial class RollGestures
+{
+    private bool stampCancelled;
+
+    /// <summary>The chord type the stamp places (FR-B16); the first type of the Chord Builder's list, Major, at the start.</summary>
+    public ChordQuality StampChord { get; set; } = RollChordStamp.DefaultType;
+
+    /// <summary>Which tone is lowest in the stamped chord (FR-I15): 0 = the root.</summary>
+    public int StampInversion { get; set; }
+
+    /// <summary>The voicing of the stamped chord (FR-I16): the guitar shape by default, the nearest the strings can play.</summary>
+    public ChordVoicing StampVoicing { get; set; } = ChordVoicing.GuitarShape;
+
+    /// <summary>The staff the roll edits: a staff with strings gets playable chords with a string for each note; null or another staff gets plain pitches.</summary>
+    public Staff? StampStaff { get; set; }
+
+    /// <summary>Esc while a chord is being placed (FR-B32): the chord preview goes away until the pointer moves again.</summary>
+    public void CancelStamp()
+    {
+        stampCancelled = true;
+        Finished = null;
+        Feedback = RollFeedback.Idle(RollPointer.Arrow);
+    }
+
+    /// <summary>Enter while a chord is being placed (FR-B32): places the chord where the pointer is. Null when the pointer is outside the grid, on a drum staff or the chord cannot be played.</summary>
+    public RollEdit? PlaceStampAtPointer()
+    {
+        var hit = RollHitTest.At(Model, View, lastX, lastY);
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        return isInGrid ? PlaceStamp(hit.Tick, hit.Pitch) : null;
+    }
+
+    /// <summary>Places the chord with its root on the pitch at the tick (snapped down to the grid): one undo step, also set as <see cref="Finished"/>.</summary>
+    public RollEdit? PlaceStamp(long tick, int pitch)
+    {
+        Finished = null;
+        if (IsDrumStaff)
+        {
+            return null;
+        }
+
+        var edit = StampEditAt(SnapTick(tick, roundToNearest: false), pitch);
+        Finished = edit;
+        stampCancelled = false;
+        return edit;
+    }
+
+    /// <summary>The pitch Scale Lock gives a pitch: the nearest scale note; the pitch itself when the lock is off or the staff is a drum staff (GL39).</summary>
+    private int Locked(int pitch)
+    {
+        bool onDrums = isPressed ? pressedOnDrums : IsDrumStaff;
+        return ScaleLock is { } scale && !onDrums ? scale.Nearest(pitch) : pitch;
+    }
+
+    /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale Lock is on; a move in time keeps the pitch.</summary>
+    private int MovedPitch(RollNote note, int pitchMove) => pitchMove == 0 ? note.Pitch : Locked(note.Pitch + pitchMove);
+
+    private RollEdit? StampResult()
+    {
+        if (pressedOnDrums)
+        {
+            return null;
+        }
+
+        var edit = StampEditAt(SnapTick(anchorTick, roundToNearest: false), anchorPitch);
+        if (edit is not null)
+        {
+            pitchesToHear = [.. StampNotesOn(anchorPitch).Select(note => note.Pitch)];
+        }
+
+        return edit;
+    }
+
+    private RollEdit? StampEditAt(long start, int pitch) =>
+        RollChordStamp.StampEdit(
+            StampStaff, Model, start, Math.Max(MinimumTicks, PencilTicks), Locked(pitch), StampChord, StampInversion, StampVoicing, SnapsNow ? GridStepTicks : 0, TripletGrid);
+
+    private IReadOnlyList<RollStampNote> StampNotesOn(int pitch) =>
+        RollChordStamp.Notes(StampStaff, Locked(pitch), StampChord, StampInversion, StampVoicing) ?? [];
+
+    /// <summary>Hovering with the stamp shows a faint outline of the chord a click would place, and its name (FR-B20, FR-B32).</summary>
+    private RollFeedback StampHover(RollHit hit)
+    {
+        var idle = RollFeedback.Idle(HoverPointer(hit));
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        if (!isInGrid || stampCancelled || IsDrumStaff || modifiers.HasFlag(RollModifiers.Ctrl))
+        {
+            return idle;
+        }
+
+        var notes = StampNotesOn(hit.Pitch);
+        if (notes.Count == 0)
+        {
+            return idle with { Status = "This chord cannot be played here" };
+        }
+
+        long start = SnapTick(hit.Tick, roundToNearest: false);
+        int ticks = Math.Max(MinimumTicks, PencilTicks);
+        var ghosts = notes.Select(note => new RollGhost(start, ticks, note.Pitch, false)).ToList();
+        string name = RollChordNames.NameOf(notes.Select(note => note.Pitch));
+        return idle with { Ghosts = ghosts, Status = $"{name} {Model.Time.BarBeatText(start)}".Trim() };
+    }
+}

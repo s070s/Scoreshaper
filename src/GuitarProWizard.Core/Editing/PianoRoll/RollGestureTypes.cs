@@ -6,6 +6,7 @@ public enum RollTool
     Pencil,
     Select,
     Erase,
+    Stamp,
 }
 
 public enum RollButton
