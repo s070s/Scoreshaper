@@ -81,7 +81,8 @@ public sealed record RollRulerMarks(
 /// <paramref name="ScaleView"/> says which scale's rows are tinted (null = none; never on a drum staff);
 /// <paramref name="Strings"/> are the strings of a guitar or bass staff (<see cref="RollStrings.ViewOf"/>, null = none): they shade the rows no string can
 /// play (FR-Q06), mark the open strings and the capo on the key column (FR-Q05, Q07) and number the strings inside the notes as Guitar Pro does;
-/// <paramref name="OtherTracks"/> are the notes of the other visible tracks, drawn faintly behind the notes in their track's colour (FR-A29, FR-A30; null = none).
+/// <paramref name="OtherTracks"/> are the notes of the other visible tracks, drawn faintly behind the notes in their track's colour (FR-A29, FR-A30; null = none);
+/// <paramref name="TimeSelection"/> is the stretch of time chosen on the ruler, whose arrows and x the ruler shows (FR-D08; null = none).
 /// </summary>
 public sealed record RollPaintInput(
     RollModel Model,
@@ -96,7 +97,8 @@ public sealed record RollPaintInput(
     IReadOnlyList<(SelectedItem Item, int Velocity)>? LanePreview = null,
     RollScaleView? ScaleView = null,
     RollStringView? Strings = null,
-    RollOtherTracks? OtherTracks = null)
+    RollOtherTracks? OtherTracks = null,
+    RollTimeRange? TimeSelection = null)
 {
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);

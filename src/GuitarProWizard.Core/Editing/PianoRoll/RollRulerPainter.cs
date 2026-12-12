@@ -38,6 +38,7 @@ internal static class RollRulerPainter
         PaintBars(canvas, input, font, paint, scale);
         PaintMarks(canvas, input, font, paint);
         PaintRepeats(canvas, input, paint);
+        RollSelectionPainter.PaintTimeHandles(canvas, input, paint);
         canvas.Restore();
 
         paint.Color = colours.GridBar;

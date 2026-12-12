@@ -231,10 +231,11 @@ public sealed partial class PianoRollViewModel
         return area.IsEmpty ? null : area;
     }
 
+    /// <summary>The time selection is this range (or none); the roll paints again because its arrows and x are part of the picture.</summary>
     private void SetTimeSelection(RollTimeRange? range)
     {
         TimeSelection = range;
-        ShowPlayMarks();
+        Repaint();
     }
 
     /// <summary>The loop is these ticks from now on, and looping is on (the ruler menu).</summary>

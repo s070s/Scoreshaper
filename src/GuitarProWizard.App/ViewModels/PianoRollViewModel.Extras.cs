@@ -1,0 +1,235 @@
+using System.Windows.Input;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// The selection extras of the roll's mouse (FR-D08, D10, D11, D17, D18): the arrows and the x of the time selection, the eight handles of the selection box,
+/// the repeat button, and the double-clicks on a key and on the ruler. <see cref="RollSelectionExtras"/> holds every rule and place; this part only routes the
+/// mouse to them, shows the faint marks of a drag and hands the finished edit to the Editor (one undo step).
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private enum ExtrasDrag
+    {
+        None,
+        BoxHandle,
+        RepeatButton,
+        TimeHandle,
+    }
+
+    private ExtrasDrag extrasDrag = ExtrasDrag.None;
+    private RollBoxHandle draggedBoxHandle;
+    private RollNoteBox? boxBeforeDrag;
+    private RollNoteBox? boxNow;
+    private List<RollNote> boxNotes = [];
+    private int repeatCopies = 1;
+    private RollTimeHandle draggedTimeHandle;
+    private RollTimeRange? timeBeforeDrag;
+
+    /// <summary>True from a press on a handle or the repeat button to its end; the keys then cancel it.</summary>
+    private bool IsExtrasActive => extrasDrag != ExtrasDrag.None;
+
+    // ----- Press -----
+
+    /// <summary>A left press on a handle of the selection box or on the repeat button starts a drag. False when the point is on neither.</summary>
+    private bool StartBoxDrag(double x, double y)
+    {
+        bool isInGrid = x >= RollViewport.KeyColumnWidth && x < View.Width && y >= RollViewport.RulerHeight && (View.LaneHeight <= 0 || y < View.LaneTop);
+        var selected = SelectedNotes();
+        var chrome = isInGrid ? RollSelectionExtras.ChromeOf(Model!, View, selected, IsDrumTrack) : null;
+        if (chrome is null)
+        {
+            return false;
+        }
+
+        var area = RollSelectionExtras.AreaOf(View, chrome.Box);
+        var handle = chrome.HasHandles ? RollSelectionExtras.HandleAt(area, x, y) : null;
+        if (handle is null && !RollSelectionExtras.IsOnRepeatButton(area, x, y))
+        {
+            return false;
+        }
+
+        extrasDrag = handle is null ? ExtrasDrag.RepeatButton : ExtrasDrag.BoxHandle;
+        draggedBoxHandle = handle ?? default;
+        boxBeforeDrag = chrome.Box;
+        boxNow = chrome.Box;
+        boxNotes = RollSelectionExtras.NotesOf(Model!, selected);
+        repeatCopies = 1;
+        return true;
+    }
+
+    /// <summary>
+    /// A left press on the ruler's time selection: the x clears it at once; an arrow starts a drag of that end. True when the press was on one of them;
+    /// <paramref name="keepsMouse"/> is true while an arrow is dragged.
+    /// </summary>
+    private bool TimeHandleMouseDown(double x, double y, out bool keepsMouse)
+    {
+        keepsMouse = false;
+        var handle = RollSelectionExtras.TimeHandleAt(View, TimeSelection, x, y);
+        if (handle == RollTimeHandle.None)
+        {
+            return false;
+        }
+
+        if (handle == RollTimeHandle.Clear)
+        {
+            SetTimeSelection(null);
+            return true;
+        }
+
+        extrasDrag = ExtrasDrag.TimeHandle;
+        draggedTimeHandle = handle;
+        timeBeforeDrag = TimeSelection;
+        keepsMouse = true;
+        return true;
+    }
+
+    /// <summary>A double-click on a piano key (or a drum name) selects every note of that pitch (FR-D17). True when the click was on a key.</summary>
+    private bool SelectPitchByDoubleClick(double x, double y)
+    {
+        var hit = RollHitTest.At(Model!, View, x, y);
+        if (hit.Kind != RollHitKind.KeyColumn || hit.Pitch < 0)
+        {
+            return false;
+        }
+
+        var items = RollSelectionExtras.NotesOfPitch(Model!, hit.Pitch);
+        host.SelectFromRoll(items, SelectionMode.New);
+        StatusText = items.Count == 0 ? $"No note of {PitchName(hit.Pitch)} in this track." : $"{NoteCountText(items.Count)} of {PitchName(hit.Pitch)} selected.";
+        return true;
+    }
+
+    /// <summary>A double-click on the ruler selects the notes that start in the bar under the mouse (FR-D18).</summary>
+    private void SelectBarByDoubleClick(double x)
+    {
+        var items = RollSelectionExtras.NotesOfBarAt(Model!, View.TickAt(x));
+        host.SelectFromRoll(items, SelectionMode.New);
+        int bar = Model!.Time.BarAt(View.TickAt(x)) + 1;
+        StatusText = items.Count == 0 ? $"No note starts in bar {bar}." : $"{NoteCountText(items.Count)} of bar {bar} selected.";
+    }
+
+    private static string NoteCountText(int count) => count == 1 ? "1 note" : $"{count} notes";
+
+    // ----- Move -----
+
+    /// <summary>The mouse moved during a drag of an arrow, a handle or the repeat button: the faint marks (or the time selection) follow it.</summary>
+    private void ExtrasMouseMove(double x, double y)
+    {
+        var step = GridStep;
+        bool placesFreely = lastModifiers.HasFlag(RollModifiers.Alt);
+        long tick = View.TickAt(x);
+        switch (extrasDrag)
+        {
+            case ExtrasDrag.TimeHandle:
+                TimeSelection = RollSelectionExtras.ResizeTime(timeBeforeDrag!, draggedTimeHandle, tick, Model!.Time, step.Ticks, SnapsToGrid && !placesFreely);
+                Repaint();
+                StatusText = $"Time selection: bar.beat {Model.Time.BarBeatText(TimeSelection.Start)} to {Model.Time.BarBeatText(TimeSelection.End)}";
+                break;
+            case ExtrasDrag.BoxHandle:
+                long placed = SnapsToGrid && !placesFreely ? RollGrid.Snap(Model!.Time, tick, step.Ticks) : tick;
+                boxNow = RollSelectionExtras.Dragged(boxBeforeDrag!, draggedBoxHandle, placed, View.PitchAt(y));
+                ShowGhosts(RollSelectionExtras.StretchGhosts(boxNotes, boxBeforeDrag!, boxNow));
+                StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
+                break;
+            case ExtrasDrag.RepeatButton:
+                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick);
+                ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks));
+                StatusText = repeatCopies == 1 ? "Repeat: 1 copy. Drag right for more." : $"Repeat: {repeatCopies} copies.";
+                break;
+        }
+    }
+
+    private void ShowGhosts(IReadOnlyList<RollGhost> ghosts) => GhostRects = ghosts.Select(MarkOf).OfType<RollOverlayRect>().ToList();
+
+    // ----- Release and cancel -----
+
+    /// <summary>The left button went up: the time selection is the new one, the box is stretched or the copies are made, each as one undo step.</summary>
+    private void ExtrasMouseUp()
+    {
+        var finished = extrasDrag;
+        extrasDrag = ExtrasDrag.None;
+        GhostRects = [];
+        if (Model is null || screen is null)
+        {
+            return;
+        }
+
+        if (finished == ExtrasDrag.TimeHandle)
+        {
+            SelectTime(TimeSelection!);
+            return;
+        }
+
+        var step = GridStep;
+        bool isClickOnHandle = finished == ExtrasDrag.BoxHandle && boxNow == boxBeforeDrag;
+        if (isClickOnHandle)
+        {
+            return;
+        }
+
+        var result = finished == ExtrasDrag.BoxHandle
+            ? RollOperations.StretchBox(screen.Score, Model, SelectedNotes(), boxNow!)
+            : RollOperations.Repeat(screen.Score, Model, SelectedNotes(), repeatCopies, step.Ticks, step.IsTriplet);
+        if (result.Command is not { } command)
+        {
+            host.ShowMessage(result.Refusal);
+            return;
+        }
+
+        ApplyToEditor(command);
+        if (result.Skipped.Length > 0)
+        {
+            host.ShowMessage(result.Skipped);
+        }
+    }
+
+    /// <summary>Esc or a lost mouse: the drag is dropped and nothing is changed. True when a drag was under way.</summary>
+    private bool CancelExtrasDrag()
+    {
+        if (!IsExtrasActive)
+        {
+            return false;
+        }
+
+        if (extrasDrag == ExtrasDrag.TimeHandle)
+        {
+            TimeSelection = timeBeforeDrag;
+            Repaint();
+        }
+
+        extrasDrag = ExtrasDrag.None;
+        GhostRects = [];
+        ShowIdleStatus();
+        return true;
+    }
+
+    // ----- Pointer -----
+
+    /// <summary>The pointer over a handle of the selection box or the repeat button, or null when the point is on neither.</summary>
+    private Cursor? ExtrasHoverCursor(double x, double y)
+    {
+        var chrome = RollSelectionExtras.ChromeOf(Model!, View, SelectedNotes(), IsDrumTrack);
+        if (chrome is null)
+        {
+            return null;
+        }
+
+        var area = RollSelectionExtras.AreaOf(View, chrome.Box);
+        if (chrome.HasHandles && RollSelectionExtras.HandleAt(area, x, y) is { } handle)
+        {
+            return CursorOfHandle(handle);
+        }
+
+        return RollSelectionExtras.IsOnRepeatButton(area, x, y) ? Cursors.Hand : null;
+    }
+
+    private static Cursor CursorOfHandle(RollBoxHandle handle) => handle switch
+    {
+        RollBoxHandle.TopLeft or RollBoxHandle.BottomRight => Cursors.SizeNWSE,
+        RollBoxHandle.TopRight or RollBoxHandle.BottomLeft => Cursors.SizeNESW,
+        RollBoxHandle.Top or RollBoxHandle.Bottom => Cursors.SizeNS,
+        _ => Cursors.SizeWE,
+    };
+}
