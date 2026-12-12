@@ -47,8 +47,11 @@ public static class RollGrid
         return WholeTicks;
     }
 
-    /// <summary>The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0.</summary>
-    public static long Snap(RollTimeMap time, long tick, int stepTicks)
+    /// <summary>
+    /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick after the last bar
+    /// is counted from the last bar's start and may stay past the song end when <paramref name="allowsPastEnd"/> is set (a new note that adds bars).
+    /// </summary>
+    public static long Snap(RollTimeMap time, long tick, int stepTicks, bool allowsPastEnd = false)
     {
         if (stepTicks <= 0 || time.BarCount == 0)
         {
@@ -59,7 +62,8 @@ public static class RollGrid
         long barStart = time.BarStart(bar);
         double steps = (tick - barStart) / (double)stepTicks;
         long snapped = barStart + ((long)Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
-        return Math.Max(0, Math.Min(snapped, time.BarEnd(bar)));
+        bool isPastSongEnd = allowsPastEnd && tick >= time.SongEnd;
+        return Math.Max(0, isPastSongEnd ? snapped : Math.Min(snapped, time.BarEnd(bar)));
     }
 
     /// <summary>The step line at or before the tick (counted from the start of the tick's bar), never before tick 0.</summary>

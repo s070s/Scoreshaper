@@ -391,7 +391,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private void UpdateNewNote(double x)
     {
         draftStart = SnapTick(anchorTick, roundToNearest: false);
-        long end = SnapTick(View.TickAt(x), roundToNearest: true);
+        long end = SnapTick(View.TickAt(x), roundToNearest: true, allowsPastEnd: !IsDrumStaff);
         draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
     }
 

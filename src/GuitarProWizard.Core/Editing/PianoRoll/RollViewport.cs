@@ -16,9 +16,11 @@ public sealed class RollViewport
     public const double MaxRowHeight = 60;
     public const int MaxPitch = 127;
 
+    /// <summary>How far the roll scrolls sideways past the last bar, in bars of the last bar's length (FR-A19); drawing there adds bars (FR-A21).</summary>
+    public const int BarsOfRoomAfterSong = 2;
+
     private const int TicksPerBeat = 960;
     private const double SmallestBeatWidth = 0.5;
-    private const int BarsOfRoomAfterSong = 2;
     private const int EmptySongBars = 4;
     private const int MiddleC = 60;
     private const double TinyAmount = 1e-9;

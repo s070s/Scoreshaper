@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
@@ -21,6 +22,44 @@ public partial class PianoRollView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         KeyUp += OnRollKeyUp;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    /// <summary>Windows message for the sideways wheel: a touchpad's two-finger swipe left or right (WPF has no event for it).</summary>
+    private const int WmMouseHorizontalWheel = 0x020E;
+
+    private const int WordBits = 16;
+    private HwndSource? windowSource;
+
+    private void OnLoaded(object sender, RoutedEventArgs eventArgs)
+    {
+        windowSource = PresentationSource.FromVisual(this) as HwndSource;
+        windowSource?.AddHook(OnWindowMessage);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs eventArgs)
+    {
+        windowSource?.RemoveHook(OnWindowMessage);
+        windowSource = null;
+    }
+
+    /// <summary>
+    /// A sideways wheel step over the roll scrolls it in time (FR-A16); the pinch of a touchpad already arrives as Ctrl+wheel, which zooms.
+    /// A positive delta means right, the opposite of the Shift+wheel direction, so the delta is turned around.
+    /// </summary>
+    private IntPtr OnWindowMessage(IntPtr window, int message, IntPtr wordParameter, IntPtr longParameter, ref bool isHandled)
+    {
+        if (message != WmMouseHorizontalWheel || Model is not { } model || !Surface.IsMouseOver)
+        {
+            return IntPtr.Zero;
+        }
+
+        int delta = (short)((wordParameter.ToInt64() >> WordBits) & 0xFFFF);
+        var point = Mouse.GetPosition(Surface);
+        model.Wheel(-delta, point.X, point.Y, shift: true, ctrl: false, alt: false);
+        isHandled = true;
+        return IntPtr.Zero;
     }
 
     /// <summary>The Editor's keys that also work while the roll has the keyboard: undo and redo (FR-E17), the length keys, which change the selected notes (BR-GE36), and the play keys Space, Shift+Space and Ctrl+Space (FR-M01, M29).</summary>

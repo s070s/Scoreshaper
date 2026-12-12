@@ -33,14 +33,17 @@ public sealed record RollNoteChange(
 /// a full bar) leaves the song as it was. No Beat or Note is kept between Apply and Undo, so Redo (Apply again) works.
 /// <paramref name="gridStepTicks"/> and <paramref name="tripletGrid"/> tell <see cref="VoiceLayout"/> the grid the notes were placed on: on a triplet
 /// grid a stretch filled exactly on that grid is written as a tuplet (BR-GB5). The default (0, false) writes no tuplet.
+/// With <paramref name="addsBarsAtEnd"/> (drawing a note, FR-A21) a note that ends after the last bar first adds the empty bars it needs at the end of
+/// every track (same time signature as the last bar); they are part of the same undo step, so Undo removes the note and the bars together.
 /// </summary>
 public sealed class RollChangeCommand(
     int trackIndex, int staffIndex, int voiceIndex,
     IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
-    int gridStepTicks = 0, bool tripletGrid = false) : IEditCommand
+    int gridStepTicks = 0, bool tripletGrid = false, bool addsBarsAtEnd = false) : IEditCommand
 {
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
+    private InsertBarsCommand? addedBars;
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
@@ -58,6 +61,87 @@ public sealed class RollChangeCommand(
     public string Notice { get; private set; } = "";
 
     public EditResult Apply(Score score)
+    {
+        addedBars = null;
+        int barsBefore = score.MasterBars.Count;
+        var growth = AddMissingBars(score);
+        if (growth is not null)
+        {
+            return growth;
+        }
+
+        var result = ApplyNotes(score);
+        if (!result.Success)
+        {
+            RemoveAddedBars(score);
+            return result;
+        }
+
+        if (addedBars is null)
+        {
+            return result;
+        }
+
+        var newBars = Enumerable.Range(barsBefore, score.MasterBars.Count - barsBefore);
+        return EditResult.Done([.. result.ChangedBars.Union(newBars).Order()]);
+    }
+
+    public void Undo(Score score)
+    {
+        UndoNotes(score);
+        RemoveAddedBars(score);
+    }
+
+    // ----- Bars at the end of the song -----
+
+    /// <summary>Adds the empty bars the new notes need after the last bar; null = done or none needed, else the refusal.</summary>
+    private EditResult? AddMissingBars(Score score)
+    {
+        int missingBars = BarsMissing(RollTimeMap.From(score));
+        if (missingBars == 0)
+        {
+            return null;
+        }
+
+        var insert = new InsertBarsCommand(score.MasterBars.Count, missingBars);
+        var inserted = insert.Apply(score);
+        if (!inserted.Success)
+        {
+            return inserted;
+        }
+
+        addedBars = insert;
+        return null;
+    }
+
+    /// <summary>How many bars of the last bar's length the song needs so the added notes end inside it (0 unless this command adds bars).</summary>
+    private int BarsMissing(RollTimeMap time)
+    {
+        if (!addsBarsAtEnd || time.BarCount == 0 || additions.Count == 0)
+        {
+            return 0;
+        }
+
+        long latestEnd = additions.Max(change => change.Start + Math.Max(Math.Max(change.WrittenTicks, change.SoundTicks), 1));
+        long overTicks = latestEnd - time.SongEnd;
+        long lastBarTicks = time.BarEnd(time.BarCount - 1) - time.BarStart(time.BarCount - 1);
+        if (overTicks <= 0 || lastBarTicks <= 0)
+        {
+            return 0;
+        }
+
+        return (int)((overTicks + lastBarTicks - 1) / lastBarTicks);
+    }
+
+    private void RemoveAddedBars(Score score)
+    {
+        addedBars?.Undo(score);
+        addedBars = null;
+    }
+
+    // ----- Notes -----
+
+    private EditResult ApplyNotes(Score score)
     {
         snapshot = null;
         placed = [];
@@ -107,7 +191,7 @@ public sealed class RollChangeCommand(
         problem = BarRules.Check(bars);
         if (problem.Length > 0)
         {
-            Undo(score);
+            UndoNotes(score);
             snapshot = null;
             placed = [];
             return EditResult.Refused(problem);
@@ -118,7 +202,7 @@ public sealed class RollChangeCommand(
         return EditResult.Done(written.ChangedBars);
     }
 
-    public void Undo(Score score)
+    private void UndoNotes(Score score)
     {
         if (snapshot is null)
         {

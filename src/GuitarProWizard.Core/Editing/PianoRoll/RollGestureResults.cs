@@ -7,14 +7,14 @@ public sealed partial class RollGestures
     private bool SnapsNow => (pressedRows is not null || (Snaps && !modifiers.HasFlag(RollModifiers.Alt))) && GridStepTicks > 0 && Model.Time.BarCount > 0;
 
     /// <summary>The tick on the grid (steps counted from the start of the tick's bar), rounded down or to the nearest step; Alt or Snap off keeps the tick.</summary>
-    private long SnapTick(long tick, bool roundToNearest)
+    private long SnapTick(long tick, bool roundToNearest, bool allowsPastEnd = false)
     {
         if (!SnapsNow)
         {
             return Math.Max(0, tick);
         }
 
-        return roundToNearest ? RollGrid.Snap(Model.Time, tick, GridStepTicks) : RollGrid.SnapDown(Model.Time, tick, GridStepTicks);
+        return roundToNearest ? RollGrid.Snap(Model.Time, tick, GridStepTicks, allowsPastEnd) : RollGrid.SnapDown(Model.Time, tick, GridStepTicks);
     }
 
     private RollAction? DragResult() => dragKind switch
@@ -108,8 +108,8 @@ public sealed partial class RollGestures
 
     // ----- Edits -----
 
-    private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>
-        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid));
+    private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description, bool addsBarsAtEnd = false) =>
+        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid, addsBarsAtEnd));
 
     private RollEdit? AddNoteResult(long start, int ticks)
     {
@@ -121,7 +121,8 @@ public sealed partial class RollGestures
         int length = Math.Max(MinimumTicks, ticks);
         int pitch = Locked(anchorPitch);
         pitchesToHear = [pitch];
-        return Edit([], [new RollNoteChange(start, length, length, pitch)], "Add note");
+        // Drawing after the last bar adds the empty bars the note needs, in the same undo step (FR-A21).
+        return Edit([], [new RollNoteChange(start, length, length, pitch)], "Add note", addsBarsAtEnd: true);
     }
 
     private RollEdit? EraseResult()
