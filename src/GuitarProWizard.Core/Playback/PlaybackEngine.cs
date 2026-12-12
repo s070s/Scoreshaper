@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Settings;
+
 namespace GuitarProWizard.Core.Playback;
 
 /// <summary>Where the engine sends MIDI messages: Windows' sound in the app, a list in the tests. Must never throw.</summary>
@@ -350,6 +352,10 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
 
         output.Send(message.Packed);
+        if (message.IsNoteOn)
+        {
+            PerfLog.NoteOnSent();
+        }
     }
 
     /// <summary>Ends every note the engine started (a note struck twice gets two note-offs).</summary>

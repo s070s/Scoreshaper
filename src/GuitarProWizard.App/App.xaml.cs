@@ -32,11 +32,13 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         SoundDevice.Close();
+        PerfLog.MemoryMark("app closing");
         base.OnExit(e);
     }
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        PerfLog.StartupMark("app starting");
         // Graphics-card drawing showed blank/black areas on some machines; software drawing is plenty for this window.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         DispatcherUnhandledException += OnUnexpectedError;

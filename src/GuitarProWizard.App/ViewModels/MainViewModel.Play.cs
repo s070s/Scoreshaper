@@ -183,6 +183,7 @@ public sealed partial class MainViewModel
         }
 
         StopPlaying("");
+        PerfLog.PlayRequested("Practice play");
         await StartPlayAsync(row);
     }
 

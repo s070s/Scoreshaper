@@ -411,6 +411,7 @@ public sealed partial class MainViewModel
             {
                 songsFound = songs;
                 songSizes = sizes;
+                PerfLog.StartupMark("song count ready");
                 SongCountText = text;
                 SongCountShortText = shortText;
                 ShowStepCircles();

@@ -841,6 +841,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         Show(result);
+        PerfLog.MemoryMark("Editor opened " + Path.GetFileName(path));
     }
 
     /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
@@ -1626,6 +1627,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        PerfLog.PlayRequested(selectionOnly ? "Editor play selection" : "Editor play");
         player.Stop();
         var (start, problem) = transport.Begin(selectionOnly);
         Message = problem;
@@ -1718,6 +1720,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A note typed or changed is heard on its own (a second player, so it never stops the song).</summary>
     private void HearEntry(EditorAction action, BeatPosition? before)
     {
+        PerfLog.PlayRequested("typed note");
         byte[]? bytes = transport?.EntrySound(action, before);
         if (bytes is null)
         {

@@ -79,6 +79,8 @@ public partial class MainWindow : Window
     private void OnFirstRendered(object? sender, EventArgs eventArgs)
     {
         ContentRendered -= OnFirstRendered;
+        PerfLog.StartupMark("first window shown");
+        PerfProbes.StartHeartbeat(Dispatcher);
         viewModel.OfferBackups();
     }
 

@@ -46,6 +46,7 @@ public partial class EditorView : UserControl
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
+        PerfProbes.WatchInput(this, "Editor");
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
