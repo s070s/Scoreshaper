@@ -13,8 +13,8 @@ public sealed class BatchProcessor
 {
     private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
-    /// <summary>Memory one song may need at its peak: alphaTab needed about 650 MB to load the largest test song.</summary>
-    private const long MemoryPerSongBytes = 700L * 1024 * 1024;
+    /// <summary>What the songs running at the same time may need together (see SongMemoryBudget); a bigger song runs alone.</summary>
+    private const long MemoryForSongsBytes = 400L * 1024 * 1024;
     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
     private const int MostFoldersNamed = 3;
     /// <summary>Songs skipped before the run that get their own line in the window's log.</summary>
@@ -287,6 +287,7 @@ public sealed class BatchProcessor
                 .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
                 .ToList();
             var partitioner = Partitioner.Create(order, EnumerablePartitionerOptions.NoBuffering);
+            var budget = CreateBudget();
             Parallel.ForEach(partitioner, options, index =>
             {
                 if (token.IsCancellationRequested)
@@ -296,21 +297,32 @@ public sealed class BatchProcessor
                     return;
                 }
 
-                ProcessOne(index, sizes[index], usedPaths);
+                // A big song waits here until the songs running leave room for it (small ones run side by side).
+                long weight = SongMemoryBudget.WeightOf(files[index]);
+                budget.Enter(weight, token);
+                try
+                {
+                    ProcessOne(index, sizes[index], usedPaths);
+                }
+                finally
+                {
+                    budget.Leave(weight);
+                }
             });
         }
 
-        /// <summary>
-        /// Songs worked on at the same time: every core but one (kept for the window and Windows) on PCs with more than
-        /// two cores, and never more than half of the PC's memory allows.
-        /// </summary>
+        /// <summary>Songs worked on at the same time: every core but one (kept for the window and Windows) on PCs with more than two cores.</summary>
         private static int SongsAtOnce()
         {
             int cores = Environment.ProcessorCount;
-            int byCores = cores > 2 ? cores - 1 : cores;
-            long memoryForSongs = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
-            int byMemory = (int)Math.Max(1, memoryForSongs / MemoryPerSongBytes);
-            return Math.Max(1, Math.Min(byCores, byMemory));
+            return cores > 2 ? cores - 1 : cores;
+        }
+
+        /// <summary>The memory the songs running together may need: a fixed size, never more than half of the PC's memory.</summary>
+        private static SongMemoryBudget CreateBudget()
+        {
+            long halfOfMemory = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
+            return new SongMemoryBudget(Math.Min(MemoryForSongsBytes, halfOfMemory));
         }
 
         private void ProcessOne(int index, long size, ISet<string> usedPaths)
