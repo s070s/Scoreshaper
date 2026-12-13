@@ -1375,6 +1375,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ConfirmLeave()
     {
+        // A take still being recorded becomes part of the song first, so the question below covers it.
+        PianoRoll.FinishRecordingNow();
         if (screen is null || openSong is null || toolbar?.HasUnsavedChanges != true)
         {
             return true;

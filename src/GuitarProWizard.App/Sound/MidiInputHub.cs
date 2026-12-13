@@ -138,7 +138,7 @@ internal static class MidiInputHub
     {
         foreach (var device in list!.Devices)
         {
-            if (input!.OpenedWith(device.Name) is not { } opened || !MidiInputDeviceList.MustReopen(opened.Index, opened.DeviceCount, names, device.Name))
+            if (input!.OpenedWith(device.Name) is not { } openedIndex || !MidiInputDeviceList.MustReopen(openedIndex, names, device.Name))
             {
                 continue;
             }

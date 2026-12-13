@@ -286,25 +286,35 @@ public sealed class MidiInputTests
         Assert.Equal([Pack(0xB2, 64, 0)], sound.MessagesFor(PedalUp, other, songPlays: false));
     }
 
+    [Fact]
+    public void APedalUp_ForAPedalNeverPressedHere_SendsNothing()
+    {
+        // Else it would lift the sustain of the song's own track on that channel.
+        var sound = new MidiLiveSound();
+
+        Assert.Empty(sound.MessagesFor(PedalUp, default, songPlays: true));
+    }
+
     // ----- A handle that no longer belongs to its device -----
 
     [Fact]
-    public void MustReopen_IsFalse_WhenTheNameStaysAtItsNumberAndTheCountIsTheSame()
+    public void MustReopen_IsFalse_WhenTheNameStaysAtItsNumber()
     {
-        Assert.False(MidiInputDeviceList.MustReopen(1, 2, ["A", "B"], "B"));
+        Assert.False(MidiInputDeviceList.MustReopen(1, ["A", "B"], "B"));
     }
 
     [Fact]
     public void MustReopen_IsTrue_WhenTheNameNowStandsAtAnotherNumber()
     {
-        // Two identical keyboards: the first was unplugged, so "A (2)" became "A" at number 0 (and the count fell too).
-        Assert.True(MidiInputDeviceList.MustReopen(1, 2, ["A"], "A (2)"));
-        Assert.True(MidiInputDeviceList.MustReopen(0, 2, ["B", "A"], "A"));
+        // Two identical keyboards: the first was unplugged, so "A (2)" became "A" at number 0.
+        Assert.True(MidiInputDeviceList.MustReopen(1, ["A"], "A (2)"));
+        Assert.True(MidiInputDeviceList.MustReopen(0, ["B", "A"], "A"));
     }
 
     [Fact]
-    public void MustReopen_IsTrue_WhenTheNumberOfDevicesChanged()
+    public void MustReopen_IsFalse_WhenAnotherDeviceIsPluggedInAfterIt()
     {
-        Assert.True(MidiInputDeviceList.MustReopen(0, 1, ["A", "B"], "A"));
+        // Plugging in a second keyboard must not cut a take played on the first.
+        Assert.False(MidiInputDeviceList.MustReopen(0, ["A", "B"], "A"));
     }
 }

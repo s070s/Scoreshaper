@@ -68,9 +68,10 @@ public sealed class MidiLiveSound
     {
         lock (gate)
         {
+            // A pedal-up for a pedal never pressed here sends nothing, as for a key never struck here: else it would lift the song's own sustain.
             if (channelsWithPedalDown.Count == 0)
             {
-                return [PedalMessage(0)(voice.Channel)];
+                return NoMessages;
             }
 
             var messages = channelsWithPedalDown.Select(PedalMessage(0)).ToArray();

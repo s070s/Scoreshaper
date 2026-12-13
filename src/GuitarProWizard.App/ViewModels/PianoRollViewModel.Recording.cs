@@ -22,6 +22,7 @@ public sealed partial class PianoRollViewModel
     private const string RestartedSentence = "Playing started again, so recording stopped.";
     private const string RecordToolTip = "Play the song from the cursor and record what you play on your MIDI keyboard into the active track";
     private const string OtherSongSentence = "Another song is open now, so the take was not written.";
+    private const string ClosedSongSentence = "The song was closed, so the take was not written.";
     private const string StopToolTip = "End the take and write it into the track: one undo step";
 
     private readonly RollRecordingSession recording = new();
@@ -99,6 +100,26 @@ public sealed partial class PianoRollViewModel
         FinishRecording("");
     }
 
+    /// <summary>
+    /// The song is about to be left (another song, a new song, closing it or the app): a running take ends and is written at once, not a moment later, so the
+    /// question about unsaved changes that comes next counts it. No edit runs at that point, so writing now is safe.
+    /// </summary>
+    public void FinishRecordingNow()
+    {
+        if (!recording.IsRecording)
+        {
+            return;
+        }
+
+        MidiInputHub.DeviceLost -= OnDeviceLostWhileRecording;
+        IsRecording = false;
+        var result = recording.Stop(MidiInputHub.NowMilliseconds, "");
+
+        // The take is already ended, so the stop that follows finds nothing left to finish.
+        host.StopAllSound();
+        WriteTake(result, screen);
+    }
+
     /// <summary>The song stopped (the person, the end of the song, or an edit): the take ends with it (FR-N27).</summary>
     public void PlaybackStopped() => FinishRecording("");
 
@@ -137,7 +158,13 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        if (screen is null || !ReferenceEquals(screen, recordedScreen))
+        if (screen is null)
+        {
+            host.ShowMessage(ClosedSongSentence);
+            return;
+        }
+
+        if (!ReferenceEquals(screen, recordedScreen))
         {
             host.ShowMessage(OtherSongSentence);
             return;

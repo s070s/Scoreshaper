@@ -28,8 +28,8 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
     private delegate void MidiInProc(IntPtr handle, int message, IntPtr instance, IntPtr parameter1, IntPtr parameter2);
 
-    /// <summary>An open device: its handle, its unique name, and the device number and device count it was opened with (see <see cref="MidiInputDeviceList.MustReopen"/>).</summary>
-    private sealed record Connection(IntPtr Handle, string Name, int Index, int DeviceCount);
+    /// <summary>An open device: its handle, its unique name, and the device number it was opened with (see <see cref="MidiInputDeviceList.MustReopen"/>).</summary>
+    private sealed record Connection(IntPtr Handle, string Name, int Index);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct MidiInCaps
@@ -79,13 +79,13 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
         }
     }
 
-    /// <summary>The device number and the device count an open device was opened with; null when it is not open.</summary>
-    public (int Index, int DeviceCount)? OpenedWith(string name)
+    /// <summary>The device number an open device was opened with; null when it is not open.</summary>
+    public int? OpenedWith(string name)
     {
         lock (gate)
         {
             var found = connections.Values.FirstOrDefault(connection => connection.Name == name);
-            return found is null ? null : (found.Index, found.DeviceCount);
+            return found?.Index;
         }
     }
 
@@ -113,7 +113,7 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
         lock (gate)
         {
-            connections[id] = new Connection(handle, name, index, names.Count);
+            connections[id] = new Connection(handle, name, index);
         }
 
         if (midiInStart(handle) == NoError)
