@@ -8,7 +8,7 @@ namespace GuitarProWizard.Tests.Budgets;
 
 /// <summary>
 /// Budget (owner 2026-12-11): an Editor edit from input to the new screen takes under 50 ms at p95, per kind of edit, on the 1000-bar song.
-/// The measured path is the Core part of what the app times as "input to render": the edit through <see cref="EditorScreen.Apply"/> (or the typed entry), the
+/// The measured path is the Core part of what the app times as "input to render": the edit through <see cref="EditorScreen.Apply"/> (or the typed entry with <see cref="EditorScreen.Finish"/>, as the key actions do), the
 /// music picture drawn again (<see cref="EditorScreen.Draw"/>) and the overlay worked out (<see cref="EditorOverlay.Build"/>); for the piano roll: the edit
 /// through <see cref="RollSync"/>, the roll's read of the changed bars and one painted frame. WPF's own work (bitmap copy, layout) is not in it.
 /// Not guarded here (the hidden-desktop script handoffs/ScoreShaper/media-pipeline/capture-perf-baseline.ps1 measures them, no UI test is built for them):
@@ -117,7 +117,7 @@ public sealed class EditBudgetTests(ITestOutputHelper output)
     {
         using var rig = new Rig();
         var cursor = rig.Screen.Cursor;
-        var times = Measure(rig, run => rig.Screen.Entry.EnterFret(cursor.StringNumber, 1 + (run % 2 == 0 ? 0 : 5)), rig.Render, takesBack: false);
+        var times = Measure(rig, run => rig.Screen.Finish(rig.Screen.Entry.EnterFret(cursor.StringNumber, 1 + (run % 2 == 0 ? 0 : 5))), rig.Render, takesBack: false);
         Judge("Type a fret", times);
     }
 
@@ -125,7 +125,7 @@ public sealed class EditBudgetTests(ITestOutputHelper output)
     public void ChangingALength_IsDrawnWithin50Ms()
     {
         using var rig = new Rig();
-        var times = Measure(rig, _ => rig.Screen.Entry.SetLength(Duration.Sixteenth), rig.Render, takesBack: true);
+        var times = Measure(rig, _ => rig.Screen.Finish(rig.Screen.Entry.SetLength(Duration.Sixteenth)), rig.Render, takesBack: true);
         Judge("Change a length", times);
     }
 
