@@ -34,6 +34,7 @@ public partial class EditorView : UserControl
     private bool filesWereShown = true;
     private bool sideFloat;
     private bool sideWasShown = true;
+    private bool filesNeedFirstLook;
 
     public EditorView()
     {
@@ -76,6 +77,11 @@ public partial class EditorView : UserControl
             model.PropertyChanged -= OnEditorPropertyChanged;
             model.PropertyChanged += OnEditorPropertyChanged;
             ApplyMusicView();
+            if (filesNeedFirstLook)
+            {
+                filesNeedFirstLook = false;
+                _ = model.Files.RefreshAsync();
+            }
         }
 
         if (waitingMode is { } mode)
@@ -443,10 +449,19 @@ public partial class EditorView : UserControl
     /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
     private async void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
-        if (IsVisible && Model is { } model)
+        if (!IsVisible)
         {
-            await model.Files.RefreshAsync();
+            return;
         }
+
+        if (Model is not { } model)
+        {
+            // The page was just built (see LazyArea) and its bindings are not applied yet: OnLoaded looks at the folders then.
+            filesNeedFirstLook = true;
+            return;
+        }
+
+        await model.Files.RefreshAsync();
     }
 
     private void OnSongDragOver(object sender, DragEventArgs eventArgs)
