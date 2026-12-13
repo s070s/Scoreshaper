@@ -144,7 +144,8 @@ public static class TrackRanges
 
             foreach (var staff in track.Staves)
             {
-                foreach (int bar in bars.Where(bar => bar >= 0 && bar < staff.Bars.Count))
+                // A multi-track edit can name the same bar twice; its notes are counted once.
+                foreach (int bar in bars.Distinct().Where(bar => bar >= 0 && bar < staff.Bars.Count))
                 {
                     foreach (var note in OutsideNotesOf(staff.Bars[bar], range))
                     {

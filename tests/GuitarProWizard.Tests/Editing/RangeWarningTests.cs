@@ -14,6 +14,19 @@ public sealed class RangeWarningTests
     private static ToolValues Octaves(int octaves) => ToolValues.Defaults(Transpose().Fields).With("octaves", octaves.ToString(System.Globalization.CultureInfo.InvariantCulture)).With("semitones", "0");
 
     [Fact]
+    public void OutsideNotes_OfABarNamedTwice_AreListedOnce()
+    {
+        var screen = Open(InC);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(80, 100))).Success);
+
+        var once = TrackRanges.OutsideNotes(screen.Score, [0]).ToList();
+        var twice = TrackRanges.OutsideNotes(screen.Score, [0, 0]).ToList();
+
+        Assert.Equal(4, once.Count);
+        Assert.Equal(once.Count, twice.Count);
+    }
+
+    [Fact]
     public void Transpose_PastTheRange_StillWorksAndListsTheNotesThatLeftIt_TheRestIsNotListed()
     {
         var screen = Open(InC);
