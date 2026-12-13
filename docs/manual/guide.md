@@ -1378,6 +1378,44 @@ Keys held together sound as a chord. The notes are heard through the sound of th
 **Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
 together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
 
+### MIDI keyboard
+
+A MIDI keyboard plays notes in the roll, enters them, and records what you play. Every connected keyboard can be used. The
+notes sound through the instrument of the active track, also while the song plays.
+
+To connect a keyboard:
+
+1. Plug the keyboard in (and switch it on).
+2. Open **Settings** and choose **MIDI input**. The keyboard is listed there by name.
+3. Switch the keyboard on. ScoreShaper remembers the choice by name, so it is on the next time too.
+4. Play. The notes sound through the instrument of the active track. A small light in the roll shows when a key arrives, and its tip names the keyboard.
+
+If another program is using the keyboard, its line in **MIDI input** says **In use by another program**; close that program and the keyboard works. If you
+unplug a keyboard, the list says so and the roll goes on working. Plug it back in and it is listed again.
+
+**Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **View**). With it on, each key you play
+becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. The **R** key enters a rest. The sustain pedal is ignored here. Each note or chord is one undo step.
+
+While you hold keys, the status line names the chord they make. This works with a MIDI keyboard and with the computer keyboard.
+
+#### Record while playing
+
+1. Open a song and show the roll (**F3**). Choose the track to record into; it is the active track.
+2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). The song plays from the cursor with a count-in and the metronome, and the button reads **Stop**.
+3. After the count-in, play. The notes grow in the roll while you play.
+4. Press **Stop**. The take is in the track.
+
+Good to know:
+
+- The whole take is one undo step: **Undo** removes all of it.
+- The take replaces the notes of the active track in the time you recorded. Other tracks are not touched.
+- On a guitar or bass track, the strings and frets are chosen for you. On a drum track, the keys are the General MIDI drum numbers.
+- The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid.
+- In **Settings**, **MIDI input**, **Recording**: **Timing offset** (from -150 to 150 ms) moves the take later or earlier to make up for the delay of your keyboard and sound.
+  **Tidy takes** is **Off** (timing as you played it) or **Light** (a note played close to a beat also sounds exactly on it).
+- A **MIDI** save (**.mid**) keeps the exact timing. A **Guitar Pro** save (**.gp**) rounds it to the grid, like the other exact values (see **The roll and your Guitar Pro file**).
+- The Demo records too; only saving is off.
+
 ### MIDI files in the roll
 
 Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).

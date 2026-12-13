@@ -106,7 +106,8 @@ the song file until you save.
   restore them.
 - F3 switches the music between the score and the piano roll (a note grid with a keyboard at the left): draw, move and erase
   notes with the mouse or the keys. Right-click the ruler to change a time signature, a key or the bars; "Piano roll help"
-  in the roll's menu searches its keys. A song opens in the view it was last edited in. The user guide has a Piano roll chapter.
+  in the roll's menu searches its keys. A song opens in the view it was last edited in. A MIDI keyboard can play, enter and record notes
+  (Settings, MIDI input). The user guide has a Piano roll chapter.
 - F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
 
 AUDIO
