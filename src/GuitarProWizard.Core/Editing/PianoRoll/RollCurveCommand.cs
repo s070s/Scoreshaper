@@ -1,0 +1,174 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// What the roll's commands that give the selected notes a new pitch curve share (FR-F15, F17, F19, G01, G02, G03). The curve of each note is made by the
+/// subclass from the note's own length and the curve it has now, and written as the note's exact MIDI wheel (<see cref="NotePerformances"/>): a MIDI save keeps
+/// it, a Guitar Pro save rounds it to a bend or a vibrato and warns once. Pitch, string and rhythm are never touched, so no beat can be skipped. A tied note
+/// counts as the first note of its tie, a grace note has no curve, and a drum hit is refused (it has no pitch curve). A note that has the curve already is
+/// left alone. Undo puts every note's earlier values back.
+/// </summary>
+public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+{
+    /// <summary>The sentence for a drum hit: the roll's curve commands are greyed out on a drum staff.</summary>
+    public const string DrumRefusal = "A drum hit has no pitch curve.";
+
+    private readonly PerformanceChanges changes = new();
+
+    public abstract string Description { get; }
+
+    /// <summary>The sentence for a run where no note gets a different curve.</summary>
+    protected abstract string NothingChangesSentence { get; }
+
+    /// <summary>The sentence about the settings when they cannot be used ("" when they are good).</summary>
+    protected virtual string SettingsProblem => "";
+
+    /// <summary>The new curve of a note <paramref name="curveTicks"/> long, or null to leave the note as it is. <paramref name="current"/> is the curve it has now (empty when none).</summary>
+    protected abstract IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current);
+
+    public EditResult Apply(Score score)
+    {
+        if (SettingsProblem.Length > 0)
+        {
+            return EditResult.Refused(SettingsProblem);
+        }
+
+        string problem = VelocityNotes.Collect(score, items, out var notes);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        if (notes.Any(note => note.Beat.Voice.Bar.Staff.IsPercussion))
+        {
+            return EditResult.Refused(DrumRefusal);
+        }
+
+        changes.Clear();
+        foreach (var note in notes.Where(note => note.Beat.GraceType == GraceType.None))
+        {
+            WriteCurve(note);
+        }
+
+        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused(NothingChangesSentence);
+    }
+
+    public void Undo(Score score) => changes.Undo();
+
+    private void WriteCurve(Note note)
+    {
+        var now = NotePerformances.Get(note) ?? new NotePerformance();
+        var curve = CurveFor(note, RollCurves.CurveTicks(note, now), RollCurves.PointsOf(note));
+        if (curve is null || now.Wheel.SequenceEqual(curve))
+        {
+            return;
+        }
+
+        changes.Write(note, now with { PitchWheel = curve });
+    }
+}
+
+/// <summary>The curve one note's curve was copied from (FR-F15): its points and how long the note was, so a paste onto a longer or shorter note stretches it.</summary>
+public sealed record RollCopiedCurve(IReadOnlyList<PitchWheelPoint> Points, int Ticks);
+
+/// <summary>The one curve the roll has copied (FR-F15). It lives as long as the program runs; pasting does not empty it, so it can go on many notes.</summary>
+public static class RollCurveClipboard
+{
+    /// <summary>The copied curve, or null when none was copied.</summary>
+    public static RollCopiedCurve? Held { get; private set; }
+
+    public static void Hold(IReadOnlyList<PitchWheelPoint> points, int ticks) => Held = new RollCopiedCurve(points, ticks);
+
+    public static void Clear() => Held = null;
+}
+
+/// <summary>
+/// Paste a copied curve onto the selected notes (FR-F15): each note gets the curve stretched or squeezed to its own length, so the same shape fits a quarter and
+/// a half note. A note that has this curve already is left alone.
+/// </summary>
+public sealed class RollCurvePasteCommand(IReadOnlyList<SelectedItem> items, RollCopiedCurve copied) : RollCurveCommand(items)
+{
+    public override string Description => "Paste a curve";
+
+    protected override string NothingChangesSentence => "The selected notes have this curve already.";
+
+    protected override string SettingsProblem => copied.Points.Count == 0 || copied.Ticks <= 0 ? "There is no copied curve to paste." : "";
+
+    protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current) =>
+        RollCurves.Stretch(copied.Points, copied.Ticks, curveTicks);
+}
+
+/// <summary>Which end of the note a ramp is at (FR-F17).</summary>
+public enum RollRampEnd
+{
+    /// <summary>A glide up into the note from a semitone below.</summary>
+    Start,
+
+    /// <summary>A glide down out of the note to a semitone below.</summary>
+    End,
+}
+
+/// <summary>
+/// Ramp into or out of a note (FR-F17): a pitch glide of a semitone at the start of each selected note (it rises into the note's own pitch) or at its end (it falls
+/// away from it), straight or slow or fast to start. The glide lasts half the note, at most an eighth note. It is added to the curve the note has: the two are
+/// summed and kept inside the bend limit (FR-F12).
+/// </summary>
+public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, RollRampEnd end, RampCurve shape, RollCurveLimit limit) : RollCurveCommand(items)
+{
+    private const int GlideSteps = 4;
+    private const int MostGlideTicks = 480;
+    private const int ShortestGlideTicks = GlideSteps;
+
+    public override string Description => end == RollRampEnd.Start ? "Ramp into a note" : "Ramp out of a note";
+
+    protected override string NothingChangesSentence => "The selected notes are too short for a ramp, or have this ramp already.";
+
+    protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current)
+    {
+        int glideTicks = Math.Min(MostGlideTicks, curveTicks / 2);
+        if (glideTicks < ShortestGlideTicks)
+        {
+            return null;
+        }
+
+        var glide = Glide(curveTicks, glideTicks);
+        var ticks = current.Select(point => point.Tick).Concat(glide.Select(point => point.Tick)).Append(0).Append(curveTicks).Distinct().Order();
+        return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(current, tick) + RollCurves.ValueAt(glide, tick))))];
+    }
+
+    /// <summary>The glide alone: from a semitone below to the note's pitch at the start, or from the note's pitch to a semitone below at the end; flat (0) over the rest of the note.</summary>
+    private List<PitchWheelPoint> Glide(int curveTicks, int glideTicks)
+    {
+        var steps = Enumerable.Range(0, GlideSteps + 1).ToList();
+        if (end == RollRampEnd.Start)
+        {
+            var rise = steps.Select(step => new PitchWheelPoint(glideTicks * step / GlideSteps, -(int)Math.Round(RollCurves.SemitoneWheel * (1 - Along(step))))).ToList();
+            rise.Add(new PitchWheelPoint(curveTicks, 0));
+            return rise;
+        }
+
+        int glideStart = curveTicks - glideTicks;
+        var fall = steps.Select(step => new PitchWheelPoint(glideStart + (glideTicks * step / GlideSteps), -(int)Math.Round(RollCurves.SemitoneWheel * Along(step)))).ToList();
+        fall.Insert(0, new PitchWheelPoint(0, 0));
+        return fall;
+    }
+
+    /// <summary>How far along the glide (0 to 1) a step is, by the shape.</summary>
+    private double Along(int step) => VelocityNotes.Shape(shape, (double)step / GlideSteps);
+}
+
+/// <summary>
+/// Apply a saved bend preset to the selected notes (FR-F19): each note gets the curve of the preset's settings (<see cref="BendCurve"/>) over its own length,
+/// the same as the Bend and Vibrato tool gives it, but never on a drum hit.
+/// </summary>
+public sealed class RollBendPresetCommand(IReadOnlyList<SelectedItem> items, BendSettings settings) : RollCurveCommand(items)
+{
+    public override string Description => "Apply a bend preset";
+
+    protected override string NothingChangesSentence => "The selected notes have this bend already.";
+
+    protected override string SettingsProblem => settings.Problem();
+
+    protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current) => BendCurve.Points(settings, curveTicks);
+}

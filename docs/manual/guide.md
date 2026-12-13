@@ -1137,6 +1137,15 @@ program uses.
 | `No key` | How hard the notes of the computer keyboard are played |
 | `No key` | Choose a MIDI file and add its notes to the active track |
 | `Shift+P` | Show or hide the points of the pitch curves |
+| `No key` | Make the selected notes straight again |
+| `No key` | Drop a note's curve and keep a plain note |
+| `No key` | Copy one note's bend curve onto other notes |
+| `R` | Add a pitch glide at the start or end of the selected notes |
+| `No key` | Give the selected notes a saved bend preset |
+| `No key` | Turn two neighbouring notes into one sliding note |
+| `L` | Add vibrato to the selected notes with the last vibrato settings |
+| `Shift+L` | Choose the shape, depth, speed and fade of a vibrato |
+| `No key` | Remove vibrato from the selected notes |
 | `No key` | Write the selected notes, or the time selection, as a MIDI file |
 | `No key` | Put a hit on a drum row every N grid steps |
 | `No key` | Add or remove a flam on the selected drum hits |
@@ -1373,6 +1382,16 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most 2 semitones up and 1 down. **Double-click** or
   **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
+- **Remove bends from notes** makes the selected notes straight again (a vibrato stays); **Turn a bent note into a plain one** drops every curve
+  of the notes, a vibrato too. **Copy and paste a curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
+  selected notes. **Ramp into or out of a note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
+  **Shape** are kept). **Apply a bend preset** gives the notes a preset saved with the Bend and Vibrato tool. **Tension curve between two notes**
+  turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
+  (**Pitch**) and **Find a tool**, one undo step each, and greyed out on a drum track.
+- **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
+  deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
+  at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
+  the roll has the keyboard, **R** and **L** are these tools, not **Rest** and **Tie**.
 - A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
 
 ### The note tools

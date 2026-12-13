@@ -40,6 +40,7 @@ public static class RollPainter
         RollNotePainter.Paint(canvas, input, scale);
         RollPedalPainter.Paint(canvas, input, scale);
         RollSelectionPainter.PaintBox(canvas, input, scale);
+        RollSelectionPainter.PaintVibratoHandles(canvas, input, scale);
         canvas.Restore();
 
         RollKeyColumnPainter.Paint(canvas, input, scale);

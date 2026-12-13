@@ -15,8 +15,8 @@ public interface IPianoRollHost
     /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollVelocity(SetVelocitiesCommand command);
 
-    /// <summary>Applies an edit of one pitch-curve point (the Point tool) as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
-    void ApplyRollCurve(RollCurvePointCommand command);
+    /// <summary>Applies an edit of a pitch curve (a curve point of the Point tool, or a vibrato pulled up) as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
+    void ApplyRollCurve(IEditCommand command);
 
     /// <summary>The eye of a track in the roll's track list was clicked (FR-S07): the track is shown or hidden as the Editor's Tracks box does it; the active track stays shown. Nothing is edited, so no undo step.</summary>
     void ToggleTrackShownFromRoll(int track) { }

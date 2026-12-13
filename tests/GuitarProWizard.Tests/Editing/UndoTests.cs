@@ -17,6 +17,7 @@ public class UndoTests(ITestOutputHelper output)
     private const string TrackB = "\\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | ";
     private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
+    private const string CurveSong = Header + "\\track \"A\" :4 0.6{b (0 4)} 2.6 3.6{v} 0.6 | 5.6 5.6 5.6 5.6 | ";
     private const string MidiTracks = Header + "\\track \"M\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string DrumSong = Header + "\\track \"D\" \\instrument percussion :4 r 42 38 42 |";
     private const string KeysSong = Header + "\\track \"K\" \\instrument 0 :4 c4 d4 e4 f4 |";
@@ -45,6 +46,15 @@ public class UndoTests(ITestOutputHelper output)
     private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
 
     private static PitchRemap Remap(string rules) => PitchRemap.TryParse(rules, out var table, out _) ? table : throw new ArgumentException(rules);
+
+    /// <summary>Gives the second note an exact curve (the first has a Guitar Pro bend and the third a vibrato mark in <see cref="CurveSong"/>).</summary>
+    private static void SetUpCurves(Score score)
+    {
+        var notes = ScoreFacts.AllNotes(score).Take(3).ToList();
+        notes[0].BendPoints = [new BendPoint(0, 0), new BendPoint(60, 4)];
+        NotePerformances.Set(notes[1], new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(RollQuarter / 2, BendCurve.WheelPerSemitone)]));
+        notes[2].Vibrato = VibratoType.Slight;
+    }
 
     /// <summary>Gives the first notes a timing offset, for the commands that move it.</summary>
     private static void SetUpOffsets(Score score)
@@ -166,6 +176,17 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),
         OnThreeTracks(() => new RollCurvePointCommand(new SelectedItem(Beat(0, 0), null), CurveEdit.Add, 0, RollQuarter / 2, BendCurve.WheelPerSemitone, RollCurveLimit.Guitar)),
         OnThreeTracks(() => new BendRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 0, 300, RampCurve.SlowStart, 80)),
+        OnThreeTracks(() => new RollCurvePasteCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RollCopiedCurve([new(0, 0), new(RollQuarter / 2, BendCurve.WheelPerSemitone)], RollQuarter))),
+        OnThreeTracks(() => new RollCurveRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollRampEnd.End, RampCurve.FastStart, RollCurveLimit.Guitar)),
+        OnThreeTracks(() => new RollBendPresetCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480))),
+        OnThreeTracks(() => new RollVibratoCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollVibratoSettings.Default)),
+        On(CurveSong, () => new RollCurveClearCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollCurveClear.All), SetUpCurves),
+        On(CurveSong, () => new RollCurveClearCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollCurveClear.Vibrato), SetUpCurves),
+        new Case(ThreeTracks, score =>
+        {
+            var model = RollModel.Build(score, 0, 0);
+            return RollTension.Make(score, model, model.NotesInBar(0).Take(2).Select(note => note.Item).ToList(), RollCurveLimit.Guitar).Command!;
+        }),
         OnThreeTracks(() => new InsertPatternCommand(PatternInsertTests.Arpeggio, At(0).Select(position => new SelectedItem(position, null)).ToList(), new ScaleChoice(ScaleTable.All[0], 2))),
         On(NoteCommandTests.Song("0.6.4 2.6.4 3.6.2 | r.1 |"), () => new HalfDoubleCommand([new SelectedItem(Beat(0, 2), null)], true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new MapSubdivisionCommand([Beat(0, 0), Beat(0, 2)], "1/16")),
