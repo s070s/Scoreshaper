@@ -1076,6 +1076,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowSavedView();
         HideEmptyStaves = false;
         ShowFirstUnsureNote();
+        ApplyRememberedView(result.Song.FilePath);
         OnPropertyChanged(nameof(HasSong));
         OnPropertyChanged(nameof(HasNoSong));
         OnPropertyChanged(nameof(ShowsSidePanel));

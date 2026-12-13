@@ -1099,5 +1099,48 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollViewTools.LaneShowsFields,
+        })
+        // The ruler's song-structure tools (RollBarTools, FR-S17 to S19), also the lines of the ruler's right-click menu: each is the Editor's own bar command for every track, one undo step.
+        .Register(new EditorTool("time-signature-from-bar", "Time signature from a bar", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.TimeSignatureFromBar, "Set a time signature from a bar on, until the next change"),
+            RollBarTools.SetTimeSignature)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollBarTools.TimeSignatureFields,
+        })
+        .Register(new EditorTool("key-signature-from-bar", "Key signature from a bar", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.KeySignatureFromBar, "Set a key signature from a bar on, until the next change"),
+            RollBarTools.SetKeySignature)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollBarTools.KeySignatureFields,
+        })
+        .Register(new EditorTool("insert-bars-from-ruler", "Insert bars", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.InsertBarsFromRuler, "Put empty bars in every track before a bar"),
+            RollBarTools.InsertBars)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollBarTools.InsertFields,
+        })
+        .Register(new EditorTool("delete-bars-from-ruler", "Delete bars", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.DeleteBarsFromRuler, "Take bars out of every track"),
+            RollBarTools.DeleteBars)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollBarTools.DeleteFields,
+        })
+        // Piano roll help (FR-P11): a searchable list of the roll's keys and mouse gestures. Opens a list only; no song change, no undo step.
+        .Register(new EditorTool("roll-help", "Piano roll help", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.RollHelp, "Search the keys and mouse gestures of the piano roll"),
+            RollViewTools.ShowHelp)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Open a song in the piano roll (FR-T15): the file dialog, then the song shows in the roll alone. The Files panel's right-click menu has the same line.
+        .Register(new EditorTool("open-song-in-roll", "Open a song in the piano roll", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.OpenSongInRoll, "Pick a song file and show it in the piano roll"),
+            RollViewTools.OpenSongInRoll)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

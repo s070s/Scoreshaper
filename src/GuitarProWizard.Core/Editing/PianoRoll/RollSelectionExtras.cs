@@ -207,7 +207,7 @@ public static class RollSelectionExtras
     {
         var range = selection.Normalized();
         double top = RollViewport.SectionRowHeight;
-        double bottom = RollViewport.RulerHeight;
+        double bottom = RollViewport.ChordRowTop;
         double startX = view.XOf(range.Start);
         double endX = view.XOf(range.End);
         return handle switch

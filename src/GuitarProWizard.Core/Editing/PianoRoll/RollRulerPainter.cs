@@ -4,8 +4,8 @@ using SkiaSharp;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// Paints the ruler on top of the roll: section names in a strip above (FR-A33), bar numbers, beat ticks (FR-A08), tempo and time-signature marks (FR-A32)
-/// and repeat signs (FR-S20) under it.
+/// Paints the ruler on top of the roll: section names in a strip above (FR-A33), bar numbers, beat ticks (FR-A08), tempo and time-signature marks (FR-A32),
+/// the tempo line (FR-S15) and repeat signs (FR-S20) under it, and the chord names (FR-S14) in a strip at the bottom.
 /// Its top-left corner above the key column has the ruler colour too.
 /// </summary>
 internal static class RollRulerPainter
@@ -15,6 +15,10 @@ internal static class RollRulerPainter
     private const float SectionMiddleY = SectionRowHeight / 2;
     private const float NumberMiddleY = SectionRowHeight + 7;
     private const float MarkMiddleY = SectionRowHeight + 17;
+    private const float ChordRowTop = (float)RollViewport.ChordRowTop;
+    private const float ChordMiddleY = ChordRowTop + ((float)RollViewport.ChordRowHeight / 2);
+    private const float TempoLineInset = 5;
+    private const byte TempoLineAlpha = 150;
     private const float SectionLabelGap = 2;
     private const float TextPadding = 3;
     private const float LabelGap = 6;
@@ -35,9 +39,11 @@ internal static class RollRulerPainter
         canvas.ClipRect(new SKRect((float)RollViewport.KeyColumnWidth, 0, (float)view.Width, height));
         using var font = RollDrawing.NewFont(RollDrawing.SmallSize);
         PaintSections(canvas, input, font, paint, scale);
+        PaintTempoLine(canvas, input, paint);
         PaintBars(canvas, input, font, paint, scale);
         PaintMarks(canvas, input, font, paint);
         PaintRepeats(canvas, input, paint);
+        PaintChords(canvas, input, font, paint, scale);
         RollSelectionPainter.PaintTimeHandles(canvas, input, paint);
         canvas.Restore();
 
@@ -57,6 +63,7 @@ internal static class RollRulerPainter
         }
 
         float rulerHeight = (float)RollViewport.RulerHeight;
+        float beatTickBottom = ChordRowTop;
         float lastLabelEnd = float.MinValue;
         var (fromTick, toTick) = view.VisibleTicks;
         for (int bar = time.BarAt(fromTick); bar <= time.BarAt(toTick) && bar < time.BarCount; bar++)
@@ -67,7 +74,7 @@ internal static class RollRulerPainter
                 for (long tick = time.BarStart(bar) + time.BeatTicks(bar); tick < time.BarEnd(bar); tick += time.BeatTicks(bar))
                 {
                     float beatX = RollDrawing.Snap(view.XOf(tick), scale);
-                    canvas.DrawLine(beatX, rulerHeight - TickHeight, beatX, rulerHeight, paint);
+                    canvas.DrawLine(beatX, beatTickBottom - TickHeight, beatX, beatTickBottom, paint);
                 }
             }
 
@@ -117,6 +124,67 @@ internal static class RollRulerPainter
         paint.Color = input.Colours.GridStep;
         float separatorY = RollDrawing.Snap(SectionRowHeight - 1, scale);
         canvas.DrawLine((float)RollViewport.KeyColumnWidth, separatorY, (float)input.View.Width, separatorY, paint);
+    }
+
+    /// <summary>
+    /// The song's tempo as a line behind the bar numbers (FR-S15): it steps up and down where the tempo changes, higher for faster. A song with one tempo has
+    /// no line, as there is nothing to follow; the tempo text of the first bar tells it.
+    /// </summary>
+    private static void PaintTempoLine(SKCanvas canvas, RollPaintInput input, SKPaint paint)
+    {
+        var steps = input.Marks.TempoLine;
+        double slowest = steps.Count == 0 ? 0 : steps.Min(step => step.BeatsPerMinute);
+        double fastest = steps.Count == 0 ? 0 : steps.Max(step => step.BeatsPerMinute);
+        if (steps.Count < 2 || fastest <= slowest)
+        {
+            return;
+        }
+
+        float top = SectionRowHeight + TempoLineInset;
+        float bottom = ChordRowTop - TempoLineInset;
+        float YOf(double tempo) => bottom - (float)((tempo - slowest) / (fastest - slowest) * (bottom - top));
+
+        paint.Color = input.Colours.Marker.WithAlpha(TempoLineAlpha);
+        float x = (float)input.View.XOf(0);
+        float y = YOf(steps[0].BeatsPerMinute);
+        foreach (var (tick, tempo) in steps.Skip(1))
+        {
+            float nextX = (float)input.View.XOf(tick);
+            float nextY = YOf(tempo);
+            canvas.DrawLine(x, y, nextX, y, paint);
+            canvas.DrawLine(nextX, y, nextX, nextY, paint);
+            (x, y) = (nextX, nextY);
+        }
+
+        canvas.DrawLine(x, y, (float)input.View.Width, y, paint);
+    }
+
+    /// <summary>The song's chord names in the strip at the bottom (FR-S14): a line at the beat and the name after it, cut off where the next name begins.</summary>
+    private static void PaintChords(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
+    {
+        var chords = input.Marks.Chords;
+        paint.Color = input.Colours.GridStep;
+        float separatorY = RollDrawing.Snap(ChordRowTop, scale);
+        canvas.DrawLine((float)RollViewport.KeyColumnWidth, separatorY, (float)input.View.Width, separatorY, paint);
+        for (int index = 0; index < chords.Count; index++)
+        {
+            float left = (float)input.View.XOf(chords[index].Tick);
+            float right = index + 1 < chords.Count ? (float)input.View.XOf(chords[index + 1].Tick) : (float)input.View.Width;
+            if (right < RollViewport.KeyColumnWidth || left > input.View.Width)
+            {
+                continue;
+            }
+
+            float flagX = RollDrawing.Snap(left, scale);
+            paint.Color = input.Colours.Marker;
+            canvas.DrawLine(flagX, ChordRowTop, flagX, (float)RollViewport.RulerHeight, paint);
+
+            canvas.Save();
+            canvas.ClipRect(new SKRect(Math.Max(left, (float)RollViewport.KeyColumnWidth), ChordRowTop, right - SectionLabelGap, (float)RollViewport.RulerHeight));
+            paint.Color = input.Colours.RulerText;
+            RollDrawing.DrawText(canvas, chords[index].Text, left + TextPadding, ChordMiddleY, font, paint);
+            canvas.Restore();
+        }
     }
 
     /// <summary>Tempo and time-signature text at its bar, on the lower row; a time signature on the same bar follows the tempo text.</summary>

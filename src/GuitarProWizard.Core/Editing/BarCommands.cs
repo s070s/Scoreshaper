@@ -217,6 +217,12 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
 {
     private List<BarColumn> removed = [];
 
+    /// <summary>
+    /// The automations of the beats in and next to the deleted bars, as they were. Finishing the bars after the first one is gone gives the bar that becomes the
+    /// first an instrument automation of its own, which would stay on that bar after Undo, so Undo puts the lists back.
+    /// </summary>
+    private List<(Beat Beat, List<Automation> Automations)> automationsBefore = [];
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
 
@@ -230,6 +236,8 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         }
 
         bool repeatsWereFine = OutputValidator.CheckRepeats(score).Length == 0;
+        automationsBefore = BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList())).ToList();
         removed = Enumerable.Range(firstBar, last - firstBar + 1).Select(_ => BarLayout.Take(score, firstBar)).ToList();
         if (repeatsWereFine && OutputValidator.CheckRepeats(score).Length > 0)
         {
@@ -249,6 +257,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         }
 
         BarLayout.Settle(score, firstBar, removed.Count);
+        foreach (var (beat, automations) in automationsBefore)
+        {
+            beat.Automations.Clear();
+            automations.ForEach(beat.Automations.Add);
+        }
     }
 
     protected virtual string NoBarsProblem => "There is no such bar in this song.";

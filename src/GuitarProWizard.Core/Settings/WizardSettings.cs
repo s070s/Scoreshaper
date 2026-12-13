@@ -368,6 +368,8 @@ public sealed class EditorSettings
     public bool UsesLineLayout { get; set; }
     /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
     public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
+    /// <summary>The view each song was last edited in (FR-T16), the newest at the end; <see cref="RollSongViews"/> works on it.</summary>
+    public List<SongViewEntry> SongViews { get; set; } = [];
     /// <summary>In the split view, the share of the music area's height that the piano roll has (0.2 to 0.8).</summary>
     public double RollSplitShare { get; set; } = 0.5;
     /// <summary>The piano roll's time zoom: pixels for one quarter note.</summary>
@@ -418,6 +420,13 @@ public sealed class EditorSettings
 
 /// <summary>What the Editor's music area shows: only the score, only the piano roll, or the score with the roll under it.</summary>
 public enum MusicViewKind { Score, Roll, Split }
+
+/// <summary>A song file and the view it was last edited in.</summary>
+public sealed class SongViewEntry
+{
+    public string Path { get; set; } = "";
+    public MusicViewKind View { get; set; } = MusicViewKind.Score;
+}
 
 public sealed class RunSettings
 {

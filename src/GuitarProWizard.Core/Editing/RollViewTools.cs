@@ -66,6 +66,12 @@ public interface IRollViewHost
     /// <summary>Makes the lane panel show the kind with these words (<see cref="RollDynamicsLane.Choices"/>): the velocities or the written dynamics (FR-K06).</summary>
     EditResult SetLaneKind(string name) => EditResult.Refused("The piano roll cannot change its lane here.");
 
+    /// <summary>Opens the searchable list of the roll's keys and mouse gestures (FR-P11).</summary>
+    EditResult ShowHelp() => EditResult.Refused("The piano roll cannot show its help here.");
+
+    /// <summary>Asks for a song file, opens it and shows it in the piano roll alone (FR-T15).</summary>
+    EditResult OpenSongInRoll() => EditResult.Refused("The piano roll cannot open a song here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -141,6 +147,10 @@ public static class RollViewTools
     public static EditResult MergeMidiFile(EditorScreen screen, ToolValues values) => Run(screen, host => host.MergeMidiFile());
 
     public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
+
+    public static EditResult ShowHelp(EditorScreen screen, ToolValues values) => Run(screen, host => host.ShowHelp());
+
+    public static EditResult OpenSongInRoll(EditorScreen screen, ToolValues values) => Run(screen, host => host.OpenSongInRoll());
 
     public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
 

@@ -1,0 +1,44 @@
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The view each song was last edited in (FR-T16): the score, the piano roll or both. A song that reopens shows the view it was left in; a song with no
+/// memory (never opened here) keeps the view that is on now. The list lives in the Editor's settings, the song edited last at its end, and the oldest
+/// songs drop off after <see cref="MostSongs"/>.
+/// </summary>
+public static class RollSongViews
+{
+    public const int MostSongs = 200;
+
+    /// <summary>The view the song was left in, or null when it has not been remembered.</summary>
+    public static MusicViewKind? ViewOf(EditorSettings editor, string path)
+    {
+        if (path.Length == 0)
+        {
+            return null;
+        }
+
+        var remembered = editor.SongViews.FirstOrDefault(entry => IsSame(entry.Path, path));
+        return remembered?.View;
+    }
+
+    /// <summary>Remembers the view of the song as the newest memory; a song without a file (a new song) is not remembered.</summary>
+    public static void Remember(EditorSettings editor, string path, MusicViewKind view)
+    {
+        if (path.Length == 0)
+        {
+            return;
+        }
+
+        editor.SongViews.RemoveAll(entry => IsSame(entry.Path, path));
+        editor.SongViews.Add(new SongViewEntry { Path = Path.GetFullPath(path), View = view });
+        if (editor.SongViews.Count > MostSongs)
+        {
+            editor.SongViews.RemoveRange(0, editor.SongViews.Count - MostSongs);
+        }
+    }
+
+    private static bool IsSame(string first, string second) =>
+        Path.GetFullPath(first).Equals(Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+}

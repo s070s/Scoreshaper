@@ -12,6 +12,12 @@ public sealed record RollRulerMarks(
 {
     public static RollRulerMarks None { get; } = new([], [], [], []);
 
+    /// <summary>The song's chord names (FR-S14), each at the tick of its beat, in time order; a tick that two tracks name takes the first track's name.</summary>
+    public IReadOnlyList<(long Tick, string Text)> Chords { get; init; } = [];
+
+    /// <summary>Every tempo of the song (FR-S15) at the tick it starts, in time order, for the tempo line; a tempo that repeats the one before is left out.</summary>
+    public IReadOnlyList<(long Tick, double BeatsPerMinute)> TempoLine { get; init; } = [];
+
     /// <summary>Reads the marks from the master bars: a tempo is marked where it differs from the one before, a time signature where it differs from the previous bar's (and in the first bar).</summary>
     public static RollRulerMarks From(Score score)
     {
@@ -19,6 +25,7 @@ public sealed record RollRulerMarks(
         var signatures = new List<(int Bar, string Text)>();
         var repeats = new List<(int Bar, bool IsStart)>();
         var sections = new List<(int Bar, string Text)>();
+        var tempoLine = new List<(long Tick, double BeatsPerMinute)>();
         double? lastTempo = null;
         (int Numerator, int Denominator)? lastSignature = null;
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
@@ -29,6 +36,8 @@ public sealed record RollRulerMarks(
                 if (lastTempo != automation.Value)
                 {
                     tempos.Add((bar, string.Create(CultureInfo.InvariantCulture, $"{Math.Round(automation.Value)} bpm")));
+                    long tick = (long)Math.Round(masterBar.Start + (automation.RatioPosition * masterBar.CalculateDuration()));
+                    tempoLine.Add((tick, automation.Value));
                     lastTempo = automation.Value;
                 }
             }
@@ -57,7 +66,27 @@ public sealed record RollRulerMarks(
             }
         }
 
-        return new RollRulerMarks(tempos, signatures, repeats, sections);
+        return new RollRulerMarks(tempos, signatures, repeats, sections) { Chords = ChordsOf(score), TempoLine = tempoLine };
+    }
+
+    /// <summary>The chord names written above the beats of every track, at their ticks; the first track that names a tick gives its name.</summary>
+    private static List<(long Tick, string Text)> ChordsOf(Score score)
+    {
+        var names = new SortedDictionary<long, string>();
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves).Where(staff => staff.Chords is not null))
+        {
+            foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => !string.IsNullOrEmpty(beat.ChordId)))
+            {
+                string name = staff.Chords!.Get(beat.ChordId!)?.Name.Trim() ?? "";
+                long tick = (long)Math.Round(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
+                if (name.Length > 0)
+                {
+                    names.TryAdd(tick, name);
+                }
+            }
+        }
+
+        return [.. names.Select(pair => (pair.Key, pair.Value))];
     }
 
     /// <summary>The name of a section as the score shows it: its text, else its short marker (A, B, Verse); "" when it has neither.</summary>

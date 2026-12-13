@@ -1,3 +1,4 @@
+using System.IO;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
@@ -55,10 +56,54 @@ public sealed partial class EditorViewModel : IPianoRollHost
             }
 
             settings.MusicView = value;
+            RememberViewOfOpenSong();
             saveSettings();
             OnPropertyChanged(nameof(MusicView));
             OnPropertyChanged(nameof(IsRollShown));
             PianoRoll.Show(ShowsRoll);
+        }
+    }
+
+    /// <summary>The open song's file, with the view it is shown in, goes into the settings' memory of each song's last view (FR-T16); a song without a file is not remembered.</summary>
+    private void RememberViewOfOpenSong()
+    {
+        if (openSong is { FilePath.Length: > 0 } song)
+        {
+            RollSongViews.Remember(editorSettings(), song.FilePath, MusicView);
+        }
+    }
+
+    /// <summary>A song that has just opened takes the view it was last edited in (FR-T16); a song with no memory keeps the view that is on now, and is remembered in it.</summary>
+    private void ApplyRememberedView(string path)
+    {
+        if (RollSongViews.ViewOf(editorSettings(), path) is { } remembered)
+        {
+            MusicView = remembered;
+            return;
+        }
+
+        RememberViewOfOpenSong();
+        saveSettings();
+    }
+
+    /// <summary>The Files panel's "Open in the piano roll" and the tool of the same name (FR-T15): the song opens and the roll shows alone. Nothing changes when the song did not open (the unsaved song stays, a question was answered No).</summary>
+    public void OpenPathInRoll(string path)
+    {
+        OpenPath(path);
+        bool hasOpened = openSong is { FilePath.Length: > 0 } song && Path.GetFullPath(song.FilePath).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+        if (hasOpened)
+        {
+            MusicView = MusicViewKind.Roll;
+        }
+    }
+
+    /// <summary>The tool Open a song in the piano roll: the file dialog, then <see cref="OpenPathInRoll"/>.</summary>
+    public void OpenSongInRoll()
+    {
+        string? path = Dialogs.PickSongFile("Open a song in the piano roll", FolderPaths.Clean(folders().SongsFolder));
+        if (path is not null)
+        {
+            OpenPathInRoll(path);
         }
     }
 

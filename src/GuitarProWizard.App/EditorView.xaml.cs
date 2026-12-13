@@ -559,6 +559,15 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>The Files panel's "Open in the piano roll" (FR-T15): the song opens with the roll alone on screen.</summary>
+    private void OnOpenSongInRollClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song)
+        {
+            Model?.OpenPathInRoll(song.Path);
+        }
+    }
+
     private void OnPinSongClick(object sender, RoutedEventArgs eventArgs)
     {
         if ((sender as FrameworkElement)?.DataContext is SongEntry song)

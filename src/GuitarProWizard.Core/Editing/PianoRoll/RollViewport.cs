@@ -17,7 +17,13 @@ public sealed class RollViewport
     /// <summary>The bar numbers, beat ticks, tempo and time-signature marks and repeat signs, under the section strip.</summary>
     public const double BarRowHeight = 24;
 
-    public const double RulerHeight = SectionRowHeight + BarRowHeight;
+    /// <summary>The strip under the bar numbers that shows the song's chord names (FR-S14).</summary>
+    public const double ChordRowHeight = 14;
+
+    /// <summary>Where the chord strip begins: under the section strip and the bar numbers' row.</summary>
+    public const double ChordRowTop = SectionRowHeight + BarRowHeight;
+
+    public const double RulerHeight = ChordRowTop + ChordRowHeight;
     public const double MinRowHeight = 6;
     public const double MaxRowHeight = 60;
     public const int MaxPitch = 127;

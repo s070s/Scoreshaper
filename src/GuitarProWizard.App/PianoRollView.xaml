@@ -198,6 +198,32 @@
           </StackPanel>
         </Border>
       </Popup>
+      <!-- The roll's help (FR-P11): its keys and mouse gestures in a list that the typed words narrow; opened from the roll's menu, the Tools menu or Find a tool. -->
+      <Popup IsOpen="{Binding IsHelpOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Surface}" Placement="Center" StaysOpen="False" Opened="OnHelpOpened">
+        <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                Background="{DynamicResource FlyoutBackground}">
+          <StackPanel Width="520">
+            <TextBox x:Name="HelpSearchBox" Text="{Binding HelpSearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search the piano roll help"
+                     ToolTip="Type a key or a word, such as copy or Ctrl. Esc closes the list">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Escape" Command="{Binding CloseHelpCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+            <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+              <ItemsControl ItemsSource="{Binding HelpRows}" AutomationProperties.Name="Keys and mouse gestures">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="0,2,0,0">
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Keys}" FontWeight="SemiBold" Width="190" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Words}" TextWrapping="Wrap" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+      </Popup>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Velocity lane" IsChecked="{Binding IsLaneShown}" Focusable="False" Margin="12,0,0,0"
                     ToolTip="Show how loud each note is, under the notes. Drag the bars to change it" AutomationProperties.Name="Velocity lane" />
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"

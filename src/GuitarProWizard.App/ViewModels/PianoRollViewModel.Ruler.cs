@@ -131,7 +131,7 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    /// <summary>The ruler's right-click menu: loop the time selection, loop the bar under the mouse, loop to the end, clear the loop (FR-M07).</summary>
+    /// <summary>The ruler's right-click menu: loop the time selection, loop the bar under the mouse, loop to the end, clear the loop (FR-M07), then the bar's time signature, key and bars put in or taken out (FR-S17 to FR-S19).</summary>
     private void OpenRulerMenu(double x)
     {
         var time = Model!.Time;
@@ -151,6 +151,7 @@ public sealed partial class PianoRollViewModel
         }
 
         lines.Add(PlayMenuLine());
+        lines.AddRange(RulerBarLines(bar));
         MenuAnchor = null;
         MenuRequested?.Invoke(lines);
     }

@@ -368,6 +368,10 @@ public partial class PianoRollView : UserControl
         Model?.EndPan();
     }
 
+    /// <summary>The help list opened (FR-P11): the keyboard goes to its search box so typing narrows the list at once.</summary>
+    private void OnHelpOpened(object? sender, EventArgs eventArgs) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Keyboard.Focus(HelpSearchBox));
+
     /// <summary>The keyboard left the roll during a drag (Alt+Tab): the drag is cancelled (BR-GL49).</summary>
     private void OnKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
