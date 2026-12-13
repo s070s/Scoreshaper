@@ -33,16 +33,17 @@ public sealed class RollRecordingSession
     /// <summary>
     /// Starts a take at <paramref name="startTick"/>. <paramref name="startSongMilliseconds"/> is the song time where the music starts and
     /// <paramref name="heardSongMilliseconds"/> the song time heard when the device clock read <paramref name="clockMilliseconds"/> (before the start while a count-in
-    /// runs), so the clock time of the first beat is known. Starting again drops the take that ran.
+    /// runs), so the clock time of the first beat is known. Starting again drops the take that ran. <paramref name="playOrder"/> is how the song plays its bars when
+    /// that is not the written order (repeats): every note then lands in the written bar that was sounding; null takes the written order.
     /// </summary>
     public void Start(
         RollTempoMap tempoMap, long startTick, double startSongMilliseconds, double heardSongMilliseconds, double clockMilliseconds, int speedPercent,
-        RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying)
+        RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying, RollPlayOrder? playOrder = null)
     {
         speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
         startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
         target = recordingTarget;
-        recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying);
+        recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying, playOrder, startSongMilliseconds);
     }
 
     /// <summary>One event of a device. Ignored when no take runs, and a key or pedal that goes down before the music started (during the count-in).</summary>

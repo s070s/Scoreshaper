@@ -80,7 +80,8 @@ public sealed partial class PianoRollViewModel
         var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid && step.IsTriplet);
         var tempoMap = RollTempoMap.From(screen.Score, Model.Time);
         recording.Start(
-            tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying);
+            tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying,
+            play.PlayOrder);
         midiEntry.Reset();
         chordTimer.Stop();
         MidiInputHub.DeviceLost += OnDeviceLostWhileRecording;

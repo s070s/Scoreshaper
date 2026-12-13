@@ -196,6 +196,9 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The written tick (alphaTab ticks) that sounds at the time, in milliseconds into the song; null when none does (FR-M03).</summary>
     public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
 
+    /// <summary>The bars in the order they play, in milliseconds (a repeated bar is there once per time it plays); empty before the song is prepared.</summary>
+    public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
+
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
     public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent) : sound!;
 

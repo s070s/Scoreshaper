@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -52,7 +53,8 @@ public sealed partial class EditorViewModel
             return (null, CannotRecordHere);
         }
 
-        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent), "");
+        var playOrder = new RollPlayOrder(transport.WrittenTickAt, transport.PlayedBars());
+        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent, playOrder), "");
     }
 
     private void StartPlayAtCursor()

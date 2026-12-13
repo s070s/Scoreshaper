@@ -112,10 +112,14 @@ public sealed class RollRecordTakeCommand(
     }
 
     /// <summary>The notes of the edited voice that start in the recorded time: the take replaces them (BR-GH22). A tie chain is addressed by its first note.</summary>
-    private List<SelectedItem> RemovalsIn(RollModel model) =>
-        [.. model.NotesIn(take.StartTick, take.EndTick, 0, RollViewport.MaxPitch)
-            .Where(note => !note.IsFaint && note.Start >= take.StartTick && note.Start < take.EndTick)
-            .Select(note => note.Item)];
+    private List<SelectedItem> RemovalsIn(RollModel model)
+    {
+        // A take over a repeat played its bars out of written order: it replaces the notes of the stretches it played, not of the ticks between its ends.
+        var spans = take.PlayedSpans ?? [new RollTickSpan(take.StartTick, take.EndTick)];
+        return [.. spans.SelectMany(span => model.NotesIn(span.FromTick, span.UntilTick, 0, RollViewport.MaxPitch)
+            .Where(note => !note.IsFaint && note.Start >= span.FromTick && note.Start < span.UntilTick)
+            .Select(note => note.Item))];
+    }
 
     private static string DrumNotice(int leftOut) =>
         leftOut == 0 ? "" : $"{leftOut} played {(leftOut == 1 ? "key was" : "keys were")} left out: not a drum of this track.";

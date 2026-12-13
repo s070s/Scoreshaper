@@ -31,8 +31,12 @@ public readonly record struct RecordedPedal(long StartTick, int LengthTicks);
 /// <summary>A note of a take that is still being played or just finished, for drawing: exact ticks (FR-N16).</summary>
 public readonly record struct RollLiveNote(int Pitch, int Velocity, long StartTick, long EndTick);
 
-/// <summary>One take, from record start to stop (BR-GH12). Notes are in the order they start, then by pitch.</summary>
-public sealed record RollTake(long StartTick, long EndTick, IReadOnlyList<RecordedNote> Notes, IReadOnlyList<RecordedPedal> Pedals);
+/// <summary>
+/// One take, from record start to stop (BR-GH12). Notes are in the order they start, then by pitch. <paramref name="PlayedSpans"/> are the written stretches the
+/// take played, without overlaps, when the song plays its bars in another order than written (repeats); null means the one stretch from the start to the end tick.
+/// </summary>
+public sealed record RollTake(
+    long StartTick, long EndTick, IReadOnlyList<RecordedNote> Notes, IReadOnlyList<RecordedPedal> Pedals, IReadOnlyList<RollTickSpan>? PlayedSpans = null);
 
 /// <summary>
 /// Records a take from MIDI input events (FR-N06, N08, N09, N25, N26, N27, N32; BR-GH12, 15, 16, 17). It has no device and no song: the caller gives the
@@ -63,6 +67,8 @@ public sealed class RollTakeRecorder
     private int stepTicks = DefaultStepTicks;
     private int offsetMilliseconds;
     private RollTidying tidying = RollTidying.Light;
+    private RollPlayOrder? playOrder;
+    private double playStartMilliseconds;
 
     private readonly record struct HeldNote(double On, int Velocity);
 
@@ -74,10 +80,13 @@ public sealed class RollTakeRecorder
     /// <summary>
     /// Starts a take at <paramref name="startTickInSong"/>, where the device clock reads <paramref name="clockMilliseconds"/>. A positive
     /// <paramref name="offsetMilliseconds"/> moves the recorded notes later, a negative one earlier (FR-N09). A grid step of 0 or less uses a sixteenth note.
-    /// Starting again drops what the last take held.
+    /// Starting again drops what the last take held. With a <paramref name="playOrderOfSong"/> (the song plays its bars in the order the play line follows) the
+    /// take starts at the song time <paramref name="playStartSongMilliseconds"/> and every clock time becomes the written tick that was sounding; without one the
+    /// song is taken as played in its written order, at the tempos of the map.
     /// </summary>
     public void Start(
-        RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, int gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light)
+        RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, int gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light,
+        RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0)
     {
         ArgumentNullException.ThrowIfNull(tempoMap);
         tempo = tempoMap;
@@ -87,6 +96,8 @@ public sealed class RollTakeRecorder
         stepTicks = gridStepTicks > 0 ? gridStepTicks : DefaultStepTicks;
         this.offsetMilliseconds = ClampOffset(offsetMilliseconds);
         this.tidying = tidying;
+        playOrder = playOrderOfSong;
+        playStartMilliseconds = playStartSongMilliseconds;
         heldNotes.Clear();
         finishedNotes.Clear();
         finishedPedals.Clear();
@@ -136,10 +147,54 @@ public sealed class RollTakeRecorder
 
         PedalUp(clockMilliseconds);
         IsRecording = false;
-        var notes = finishedNotes.Select(ToRecordedNote).OfType<RecordedNote>().OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
+        var runs = RunsUntil(clockMilliseconds);
+        var notes = NotesOf(runs).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
         var pedals = finishedPedals.Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
-        return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals);
+        var spans = playOrder is null ? null : RollPlayOrder.SpansOf(runs);
+        return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals, spans);
     }
+
+    /// <summary>The unbroken stretches of written ticks the take played, in play order; empty when the song is taken in its written order.</summary>
+    private IReadOnlyList<RollPlayedRun> RunsUntil(double stopClockMilliseconds) =>
+        playOrder?.RunsBetween(playStartMilliseconds, SongMilliseconds(stopClockMilliseconds)) ?? [];
+
+    /// <summary>
+    /// The notes of the take as written. When the song played a written bar twice during the take (a repeat), the later pass replaces the earlier one in that
+    /// bar: a note of an earlier pass whose start lies in a stretch that a later pass played again is left out (BR-GH22).
+    /// </summary>
+    private IEnumerable<RecordedNote> NotesOf(IReadOnlyList<RollPlayedRun> runs)
+    {
+        foreach (var finished in finishedNotes)
+        {
+            if (ToRecordedNote(finished) is not { } note)
+            {
+                continue;
+            }
+
+            int pass = PassOf(finished.On, runs);
+            bool isPlayedAgain = runs.Skip(pass + 1).Any(later => note.ExactStartTick >= later.FromTick && note.ExactStartTick < later.UntilTick);
+            if (!isPlayedAgain)
+            {
+                yield return note;
+            }
+        }
+    }
+
+    /// <summary>The index of the run that was sounding at the clock time (the last run that had begun).</summary>
+    private int PassOf(double clockMilliseconds, IReadOnlyList<RollPlayedRun> runs)
+    {
+        double songMilliseconds = SongMilliseconds(clockMilliseconds);
+        int pass = 0;
+        for (int index = 0; index < runs.Count && runs[index].StartMilliseconds <= songMilliseconds; index++)
+        {
+            pass = index;
+        }
+
+        return pass;
+    }
+
+    /// <summary>The song time of a clock time: where the music started, plus the time since the take began, moved by the offset.</summary>
+    private double SongMilliseconds(double clockMilliseconds) => playStartMilliseconds + Math.Max(0, clockMilliseconds - startClock + offsetMilliseconds);
 
     /// <summary>
     /// The notes of the take so far, for drawing them while it runs (FR-N16): the finished notes and the keys held now, which end at the clock time. Exact ticks,
@@ -244,6 +299,12 @@ public sealed class RollTakeRecorder
     /// <summary>The song tick of a device clock time: the time since the take began, moved by the offset, never before the take start.</summary>
     private long ExactTick(double clockMilliseconds)
     {
+        // The song may play its bars in another order than written: then the tick is the one the play line shows at that song time.
+        if (playOrder is not null)
+        {
+            return playOrder.TickAt(SongMilliseconds(clockMilliseconds), playStartMilliseconds);
+        }
+
         double sinceStart = Math.Max(0, clockMilliseconds - startClock + offsetMilliseconds);
         return (long)Math.Round(tempo.TickAt(startSongMilliseconds + sinceStart), MidpointRounding.AwayFromZero);
     }
