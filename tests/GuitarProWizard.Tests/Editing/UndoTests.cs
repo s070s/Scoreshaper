@@ -173,6 +173,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new FlamCommand([new SelectedItem(Beat(0, 1), null)], isOn: true)),
         On(DrumSong, () => new DrumRollCommand([new SelectedItem(Beat(0, 1), null)], Duration.Sixteenth, isOn: true)),
         On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
+        On(EmptyEnd, () => new RollRecordTakeCommand(0, 0, 0, new RollTake(0, 3 * RollNoteStart, [new RecordedNote(LowE + 12, 90, RollNoteStart + 250, 500, RollNoteStart + 240, 480)], []), RollQuarter / 4)),
         new Case(GuitarAndEmptyTrack, score => RollOperations.MoveToTrack(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], 1).Command!),
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),

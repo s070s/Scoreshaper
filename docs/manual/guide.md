@@ -1131,6 +1131,7 @@ program uses.
 | `No key` | Show only the rows of the lit scale, or every row again |
 | `No key` | Start playing at a bar you type |
 | `No key` | How loud the metronome and the count-in click |
+| `No key` | Play along and record what you play on the MIDI keyboard into the active track |
 | `No key` | Tap to the beat to set the tempo of the cursor's bar |
 | `No key` | Play the letter keys as two octaves of a piano; Minus and Equals move the octave |
 | `No key` | Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord |
@@ -1509,7 +1510,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
-  into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next** and **Untie**.
+  into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
   **Groove and swing** gives the part a swing (0 to 66 percent, as the off-beat eighths or sixteenths start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.

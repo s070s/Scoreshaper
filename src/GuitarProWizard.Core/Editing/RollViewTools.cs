@@ -39,6 +39,9 @@ public interface IRollViewHost
     /// <summary>One tap of the tap tempo (FR-M23): after two or more taps the tempo of the cursor's bar is set from their rhythm.</summary>
     EditResult TapTempo() => EditResult.Refused("The piano roll cannot take taps here.");
 
+    /// <summary>Starts recording what is played on the MIDI keyboard into the active track, or stops and writes the take (FR-N06); the take is one undo step (FR-N18).</summary>
+    EditResult ToggleRecording() => EditResult.Refused("The piano roll cannot record here.");
+
     /// <summary>Switches the computer keyboard as a piano on or off (FR-N01); the result says which.</summary>
     EditResult ToggleComputerKeyboard() => EditResult.Refused("The piano roll cannot play the computer keyboard here.");
 
@@ -145,6 +148,9 @@ public static class RollViewTools
     public static EditResult SetMetronomeVolume(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetMetronomeVolume(values.Int(VolumeKey)));
 
     public static EditResult TapTempo(EditorScreen screen, ToolValues values) => Run(screen, host => host.TapTempo());
+
+    /// <summary>FR-N06: arms or stops recording. BR-GH33 (no song, no recording) holds because the tool needs a song: its menu line and Find a tool entry are off without one.</summary>
+    public static EditResult ToggleRecording(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleRecording());
 
     public static EditResult ToggleComputerKeyboard(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleComputerKeyboard());
 
