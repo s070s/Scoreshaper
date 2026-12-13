@@ -13,6 +13,12 @@ public interface ISoundOutput
     /// An output that is always ready need not say.
     /// </summary>
     bool IsOpen => true;
+
+    /// <summary>
+    /// True when the device already holds this setting message (an instrument, bank, volume or pan that is the same as the last one it got), so the chase can leave it out.
+    /// An output that does not track what it sent says false.
+    /// </summary>
+    bool HasSetting(int message) => false;
 }
 
 /// <summary>Clicks played before the song starts (a bar of the metronome): their times count from the start of the count-in.</summary>
@@ -27,15 +33,15 @@ public interface IPlaybackClock
 /// <summary>
 /// Plays a <see cref="SoundTimeline"/> to a sound output by the clock. Nothing is played on its own: <see cref="Pump"/>
 /// sends what is due, and the app's sound thread calls it every millisecond or so. Playing from the middle first resets
-/// the channels and sends the settings of that place (the chase); the clock starts a short lead later, so the first notes
-/// are not crowded with the settings. A pump that comes very late (the PC was busy or asleep) skips the notes that are too
+/// the channels and sends the settings of that place (the chase); the clock starts a short lead after they are sent, so the first notes
+/// are not crowded with them. A pump that comes very late (the PC was busy or asleep) skips the notes that are too
 /// old instead of playing them all at once. The song ends 1.5 seconds after its last message, so the last notes ring out.
 /// Every method may be called from any thread.
 /// </summary>
 public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 {
     public const double TailMilliseconds = 1500;
-    public const double LeadMilliseconds = 25;
+    public const double LeadMilliseconds = 10;
     public const double LateLimitMilliseconds = 200;
     public const int SlowestSpeedPercent = 50;
     public const int FastestSpeedPercent = 150;
@@ -65,6 +71,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private double speed = 1;
     private double endAt;
     private bool isAtEnd;
+    private bool isQuiet;
+    private (SoundTimeline Song, double Start, double End, bool HasSettings)? loopScan;
     private (double Start, double End)? loop;
     private double lastPosition;
     private PlayReport report = new(0, 0, 0);
@@ -132,7 +140,12 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     {
         lock (gate)
         {
-            SilenceAll();
+            // Right after a Stop the notes are ended and the controllers reset already: sending that again only makes the first note wait (every message costs the device about 0.1 ms).
+            if (!isQuiet)
+            {
+                SilenceAll();
+            }
+
             report = new PlayReport(0, 0, 0);
             timeline = song;
             rangeEnd = until;
@@ -140,7 +153,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             isAtEnd = false;
             IsPlaying = true;
             double start = Math.Clamp(from, 0, endAt);
-            StartAt(start, clock.Milliseconds + LeadMilliseconds);
+            StartAt(start, null);
             if (countIn is not null)
             {
                 countInClicks = countIn.Clicks;
@@ -195,6 +208,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             SilenceAll();
             // The channels go back to their plain settings, so a short preview after playing sounds as it should.
             ResetControllers();
+            isQuiet = true;
         }
     }
 
@@ -211,7 +225,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
             SilenceAll();
             isAtEnd = false;
-            StartAt(Math.Clamp(milliseconds, 0, endAt), clock.Milliseconds + LeadMilliseconds);
+            StartAt(Math.Clamp(milliseconds, 0, endAt), null);
         }
     }
 
@@ -270,7 +284,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             SilenceNotes();
             double wrapClock = clockStart + ((range.End - songStart) / speed);
             // Far behind (the PC slept): start the loop now instead of going round it many times at once.
-            StartAt(range.Start, now - wrapClock > range.End - range.Start ? now : wrapClock);
+            // A loop with nothing but notes in it leaves the channels as they were, so the next round needs no reset and no chase: they would make its first notes late.
+            StartAt(range.Start, now - wrapClock > range.End - range.Start ? now : wrapClock, sendsSettings: LoopHasSettings(range));
             songTime = SongTimeAt(now);
         }
 
@@ -297,21 +312,54 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         return true;
     }
 
+    private bool LoopHasSettings((double Start, double End) range)
+    {
+        if (loopScan is { } scan && ReferenceEquals(scan.Song, timeline) && scan.Start == range.Start && scan.End == range.End)
+        {
+            return scan.HasSettings;
+        }
+
+        var events = timeline!.Events;
+        bool hasSettings = false;
+        for (int index = timeline.IndexAt(range.Start); index < events.Count && events[index].Milliseconds < range.End && !hasSettings; index++)
+        {
+            hasSettings = !events[index].IsNoteOn && !events[index].IsNoteOff;
+        }
+
+        loopScan = (timeline, range.Start, range.End, hasSettings);
+        return hasSettings;
+    }
+
     private double EndOf(SoundTimeline song) => Math.Min(rangeEnd ?? song.LengthMilliseconds, song.LengthMilliseconds);
 
     private double SongTimeAt(double clockMilliseconds) => songStart + ((clockMilliseconds - clockStart) * speed);
 
-    private void StartAt(double from, double clockMilliseconds)
+    /// <summary>
+    /// Sets the channels for the place and starts the clock there. The clock starts one lead after the settings are sent (when <paramref name="clockMilliseconds"/> is null),
+    /// so a long chase never makes the first notes late; a settings message the device already holds is not sent again.
+    /// </summary>
+    private void StartAt(double from, double? clockMilliseconds, bool sendsSettings = true)
     {
         var song = timeline!;
-        ResetControllers();
         next = song.IndexAt(from);
-        foreach (var setting in ChannelState.ChaseBefore(song, next))
+        if (sendsSettings)
         {
-            output.Send(setting.Packed);
+            if (!isQuiet)
+            {
+                ResetControllers();
+            }
+
+            foreach (var setting in ChannelState.ChaseBefore(song, next))
+            {
+                if (!output.HasSetting(setting.Packed))
+                {
+                    output.Send(setting.Packed);
+                }
+            }
         }
 
-        (songStart, clockStart) = (from, clockMilliseconds);
+        isQuiet = false;
+        (songStart, clockStart) = (from, clockMilliseconds ?? (clock.Milliseconds + LeadMilliseconds));
         (floor, lastPosition) = (from, from);
         countInClicks = [];
         countInNext = 0;
@@ -372,6 +420,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             sounding[message.Channel, message.Data1]--;
         }
 
+        isQuiet = false;
         output.Send(message.Packed);
         if (message.IsNoteOn)
         {

@@ -15,10 +15,22 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
     private const int MidiMapper = -1;
     private const string WavetableName = "Microsoft GS Wavetable";
     private const long RetryMilliseconds = 1000;
+    private const int ChannelCount = 16;
+    private const int ProgramSlot = 128;
+    private const int SlotCount = 129;
+    private const int Unknown = -1;
+    private const int BankSelectHigh = 0;
+    private const int BankSelectLow = 32;
+    private const int VolumeController = 7;
+    private const int PanController = 10;
 
     private readonly object gate = new();
     private readonly Stopwatch sinceFailure = new();
     private IntPtr handle;
+
+    // The settings the synth keeps through a reset of the controllers (instrument, bank, volume, pan), as last sent to it on each channel: a Play from the middle of a
+    // song sends about 190 setting messages at 0.1 ms each, and most are what the synth holds already. Everything else is sent every time.
+    private readonly int[,] held = NewHeld();
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct MidiOutCaps
@@ -72,8 +84,50 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
             {
                 Close();
                 sinceFailure.Restart();
+                return;
+            }
+
+            if (HeldSlotOf(message) is { } slot)
+            {
+                held[message & 0x0F, slot.Index] = slot.Value;
             }
         }
+    }
+
+    public bool HasSetting(int message)
+    {
+        lock (gate)
+        {
+            return handle != IntPtr.Zero && HeldSlotOf(message) is { } slot && held[message & 0x0F, slot.Index] == slot.Value;
+        }
+    }
+
+    private static int[,] NewHeld()
+    {
+        var slots = new int[ChannelCount, SlotCount];
+        for (int channel = 0; channel < ChannelCount; channel++)
+        {
+            for (int slot = 0; slot < SlotCount; slot++)
+            {
+                slots[channel, slot] = Unknown;
+            }
+        }
+
+        return slots;
+    }
+
+    // The slot of a message that sets something the synth keeps through a reset of the controllers; null for any other message.
+    private static (int Index, int Value)? HeldSlotOf(int message)
+    {
+        int kind = message & 0xF0;
+        int first = (message >> 8) & 0x7F;
+        if (kind == SoundEvent.ProgramKind)
+        {
+            return (ProgramSlot, first);
+        }
+
+        bool isHeldController = first is BankSelectHigh or BankSelectLow or VolumeController or PanController;
+        return kind == SoundEvent.ControllerKind && isHeldController ? (first, (message >> 16) & 0x7F) : null;
     }
 
     /// <summary>Ends every sound of the output at once, also notes the engine does not know of.</summary>
@@ -146,6 +200,7 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
         _ = midiOutReset(handle);
         _ = midiOutClose(handle);
         handle = IntPtr.Zero;
+        Array.Copy(NewHeld(), held, held.Length);
     }
 
     [DllImport("winmm.dll")]

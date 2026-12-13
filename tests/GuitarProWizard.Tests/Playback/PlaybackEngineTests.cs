@@ -22,6 +22,11 @@ public class PlaybackEngineTests
         /// <summary>False like a Windows output that has not been opened yet.</summary>
         public bool IsOpen { get; set; } = true;
 
+        /// <summary>The setting messages the device is said to hold already, as packed numbers.</summary>
+        public HashSet<int> Holds { get; } = [];
+
+        public bool HasSetting(int message) => Holds.Contains(message);
+
         public void Send(int message)
         {
             int status = message & 0xFF;
@@ -63,6 +68,136 @@ public class PlaybackEngineTests
         return SoundTimeline.From(stream.ToArray());
     }
 
+    /// <summary>A device that takes time: every message moves the hand clock on, as a Windows synth does (about a tenth of a millisecond each).</summary>
+    private sealed class SlowOutput(HandClock clock, double millisecondsPerMessage) : ISoundOutput
+    {
+        public int Count { get; private set; }
+
+        public void Send(int message)
+        {
+            Count++;
+            clock.Milliseconds += millisecondsPerMessage;
+        }
+    }
+
+    /// <summary>Notes only, no instrument message: nothing in it changes a channel.</summary>
+    private static SoundTimeline NotesOnly(params int[] keys)
+    {
+        var chunk = new Dry.TrackChunk();
+        for (int index = 0; index < keys.Length; index++)
+        {
+            chunk.Events.Add(new Dry.NoteOnEvent((SevenBitNumber)keys[index], (SevenBitNumber)100) { DeltaTime = index == 0 ? 0 : 96 });
+            chunk.Events.Add(new Dry.NoteOffEvent((SevenBitNumber)keys[index], (SevenBitNumber)0) { DeltaTime = 384 });
+        }
+
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunk) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+        return SoundTimeline.From(stream.ToArray());
+    }
+
+    private static int Resets(SentList output) => output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal) || word.StartsWith("cc 123", StringComparison.Ordinal));
+
+    [Fact]
+    public void Play_RightAfterAStop_DoesNotEndTheNotesAndResetTheChannelsAgain()
+    {
+        var (engine, _, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        engine.Stop();
+        output.Sent.Clear();
+
+        engine.Play(Song(60, 62), 0);
+
+        Assert.Equal(0, Resets(output));
+        Assert.Empty(output.Take());
+    }
+
+    [Fact]
+    public void Play_AfterNotesWentOut_EndsThemAndResetsTheChannels()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        output.Sent.Clear();
+
+        engine.Play(Song(60, 62), 0);
+
+        Assert.Equal(16 + 16, Resets(output));
+        Assert.Contains("off 60", output.Sent);
+    }
+
+    [Fact]
+    public void Play_LeavesOutASettingTheDeviceHoldsAlready_AndSendsTheOthers()
+    {
+        var (engine, _, output) = NewEngine();
+        output.Holds.Add(0xC0 | (25 << 8));
+
+        engine.Play(Song(60, 62, 64), 700);
+
+        Assert.Empty(output.Take());
+    }
+
+    [Fact]
+    public void Play_StartsTheClockAfterTheSettingsAreSent_SoASlowDeviceNeverMakesTheFirstNoteLate()
+    {
+        var clock = new HandClock { Milliseconds = 1000 };
+        var output = new SlowOutput(clock, 1);
+        var engine = new PlaybackEngine(output, clock);
+
+        engine.Play(Song(60, 62), 0);
+
+        double sentAt = clock.Milliseconds;
+        Assert.True(sentAt >= 1000 + 32);
+        int before = output.Count;
+        PumpAt(engine, clock, sentAt + PlaybackEngine.LeadMilliseconds - 1);
+        Assert.Equal(before, output.Count);
+        PumpAt(engine, clock, sentAt + PlaybackEngine.LeadMilliseconds);
+        Assert.Equal(before + 2, output.Count);
+        Assert.Equal(0, engine.Report.MostLateMilliseconds);
+    }
+
+    [Fact]
+    public void ALoopWithOnlyNotes_GoesRoundWithoutAResetOrAChase_SoItsFirstNoteIsNotLate()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 1000);
+        engine.Play(NotesOnly(60, 62, 64), 0);
+        PumpAt(engine, clock, 1010 + 600);
+        output.Sent.Clear();
+
+        PumpAt(engine, clock, 1010 + 1000);
+
+        Assert.Equal(["off 62", "on 60"], output.Take());
+        Assert.Equal(0, Resets(output));
+    }
+
+    [Fact]
+    public void ALoopWithASettingInIt_ResetsAndChasesAtEveryRound()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 1000);
+        engine.Play(Song(60, 62, 64), 0);
+        PumpAt(engine, clock, 1010 + 600);
+        output.Sent.Clear();
+
+        PumpAt(engine, clock, 1010 + 1000);
+
+        Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
+        Assert.Contains("program 25", output.Sent);
+    }
+
+    [Fact]
+    public void Seek_WhilePlaying_ResetsTheChannelsAgain()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        output.Sent.Clear();
+
+        engine.Seek(500);
+
+        Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
+    }
+
     private static (PlaybackEngine Engine, HandClock Clock, SentList Output) NewEngine()
     {
         var clock = new HandClock { Milliseconds = 1000 };
@@ -82,9 +217,9 @@ public class PlaybackEngineTests
         var (engine, clock, _) = NewEngine();
         engine.Play(Song(60, 62, 64), 0);
 
-        PumpAt(engine, clock, 1025);
-        PumpAt(engine, clock, 1525 + 80);
-        PumpAt(engine, clock, 2025 + 500 + 250);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1510 + 80);
+        PumpAt(engine, clock, 2010 + 500 + 250);
 
         Assert.Equal(new PlayReport(2, 1, 80), engine.Report);
         engine.Play(Song(60), 0);
@@ -101,9 +236,9 @@ public class PlaybackEngineTests
         Assert.Empty(output.Take());
         PumpAt(engine, clock, 1000 + PlaybackEngine.LeadMilliseconds - 1);
         Assert.Empty(output.Take());
-        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1010);
         Assert.Equal(["program 25", "on 60"], output.Take());
-        PumpAt(engine, clock, 1525);
+        PumpAt(engine, clock, 1510);
         Assert.Equal(["off 60", "on 62"], output.Take());
         Assert.Equal(500, engine.Position, 3);
         Assert.True(engine.IsPlaying);
@@ -117,9 +252,9 @@ public class PlaybackEngineTests
         engine.Play(Song(60, 62, 64), 700);
 
         Assert.Equal(["program 25"], output.Take());
-        PumpAt(engine, clock, 1025 + 299);
+        PumpAt(engine, clock, 1010 + 299);
         Assert.Empty(output.Take());
-        PumpAt(engine, clock, 1025 + 300);
+        PumpAt(engine, clock, 1010 + 300);
         Assert.Equal(["on 64"], output.Take());
     }
 
@@ -137,7 +272,7 @@ public class PlaybackEngineTests
         Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
         Assert.Equal(16, output.Sent.Count(word => word.StartsWith("cc 123", StringComparison.Ordinal)));
         Assert.False(engine.IsPlaying);
-        Assert.Equal(75, engine.Position, 3);
+        Assert.Equal(100 - PlaybackEngine.LeadMilliseconds, engine.Position, 3);
     }
 
     [Fact]
@@ -148,9 +283,9 @@ public class PlaybackEngineTests
         engine.Finished += () => finished++;
         engine.Play(Song(60), 0);
 
-        PumpAt(engine, clock, 1025 + 400 + PlaybackEngine.TailMilliseconds - 1);
+        PumpAt(engine, clock, 1010 + 400 + PlaybackEngine.TailMilliseconds - 1);
         Assert.Equal(0, finished);
-        PumpAt(engine, clock, 1025 + 400 + PlaybackEngine.TailMilliseconds);
+        PumpAt(engine, clock, 1010 + 400 + PlaybackEngine.TailMilliseconds);
         PumpAt(engine, clock, 9000);
 
         Assert.Equal(1, finished);
@@ -163,10 +298,10 @@ public class PlaybackEngineTests
     {
         var (engine, clock, output) = NewEngine();
         engine.Play(Song(60, 62, 64, 65), 0);
-        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1010);
         output.Take();
 
-        PumpAt(engine, clock, 1025 + 1600);
+        PumpAt(engine, clock, 1010 + 1600);
 
         Assert.Equal(["off 60", "on 65"], output.Take());
     }
@@ -176,15 +311,15 @@ public class PlaybackEngineTests
     {
         var (engine, clock, output) = NewEngine();
         engine.Play(Song(60, 62), 0);
-        PumpAt(engine, clock, 1025);
-        PumpAt(engine, clock, 1025 + 250);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 250);
         output.Take();
 
         engine.SetSpeed(10);
         Assert.Equal(PlaybackEngine.SlowestSpeedPercent, engine.SpeedPercent);
-        PumpAt(engine, clock, 1275 + 499);
+        PumpAt(engine, clock, 1260 + 499);
         Assert.Equal(["off 60"], output.Take());
-        PumpAt(engine, clock, 1275 + 500);
+        PumpAt(engine, clock, 1260 + 500);
         Assert.Equal(["on 62"], output.Take());
         engine.SetSpeed(400);
         Assert.Equal(PlaybackEngine.FastestSpeedPercent, engine.SpeedPercent);
@@ -196,14 +331,14 @@ public class PlaybackEngineTests
         var (engine, clock, output) = NewEngine();
         engine.SetLoop(0, 1000);
         engine.Play(Song(60, 62, 64), 0);
-        PumpAt(engine, clock, 1025 + 600);
+        PumpAt(engine, clock, 1010 + 600);
         output.Take();
 
-        PumpAt(engine, clock, 1025 + 1000);
+        PumpAt(engine, clock, 1010 + 1000);
 
         Assert.Equal(["off 62", "program 25", "on 60"], output.Take());
         Assert.Equal(0, engine.Position, 3);
-        PumpAt(engine, clock, 1025 + 1500);
+        PumpAt(engine, clock, 1010 + 1500);
         Assert.Equal(["off 60", "on 62"], output.Take());
     }
 
@@ -214,14 +349,14 @@ public class PlaybackEngineTests
         bool finished = false;
         engine.Finished += () => finished = true;
         engine.Play(Song(60, 62, 64), 0, until: 700);
-        PumpAt(engine, clock, 1025 + 600);
+        PumpAt(engine, clock, 1010 + 600);
         output.Take();
 
-        PumpAt(engine, clock, 1025 + 700);
+        PumpAt(engine, clock, 1010 + 700);
         Assert.Equal(["off 62"], output.Take());
-        PumpAt(engine, clock, 1025 + 1200);
+        PumpAt(engine, clock, 1010 + 1200);
         Assert.Empty(output.Take());
-        PumpAt(engine, clock, 1025 + 700 + PlaybackEngine.TailMilliseconds);
+        PumpAt(engine, clock, 1010 + 700 + PlaybackEngine.TailMilliseconds);
 
         Assert.True(finished);
         Assert.Equal(700, engine.Position, 3);
@@ -232,15 +367,15 @@ public class PlaybackEngineTests
     {
         var (engine, clock, output) = NewEngine();
         engine.Play(Song(60, 62, 64), 0);
-        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1010);
         output.Take();
 
         engine.SetSilentChunks([0]);
         Assert.Equal(["off 60"], output.Take());
-        PumpAt(engine, clock, 1525);
+        PumpAt(engine, clock, 1510);
         Assert.Empty(output.Take());
         engine.SetSilentChunks([]);
-        PumpAt(engine, clock, 2025);
+        PumpAt(engine, clock, 2010);
         Assert.Equal(["on 64"], output.Take());
     }
 
@@ -252,12 +387,12 @@ public class PlaybackEngineTests
 
         engine.Play(Song(60, 62), 500, countIn: countIn);
         output.Take();
-        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1010);
         Assert.Equal(["on 76 ch9"], output.Take());
         Assert.Equal(500, engine.Position, 3);
-        PumpAt(engine, clock, 1025 + 1500);
+        PumpAt(engine, clock, 1010 + 1500);
         Assert.Equal(["off 76 ch9", "on 77 ch9"], output.Take());
-        PumpAt(engine, clock, 1025 + 2000);
+        PumpAt(engine, clock, 1010 + 2000);
         Assert.Equal(["off 77 ch9", "on 62"], output.Take());
     }
 
@@ -268,11 +403,11 @@ public class PlaybackEngineTests
         var countIn = ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4));
 
         engine.Play(Song(60, 62), 500, countIn: countIn);
-        PumpAt(engine, clock, 2025);
+        PumpAt(engine, clock, 2010);
         Assert.Equal(500, engine.Position, 3);
         Assert.Equal(-500, engine.HeardSongTime, 3);
 
-        PumpAt(engine, clock, 3025 + 100);
+        PumpAt(engine, clock, 3010 + 100);
         Assert.Equal(600, engine.HeardSongTime, 3);
     }
 
@@ -286,11 +421,11 @@ public class PlaybackEngineTests
         Assert.Equal([76, 77, 77, 77, 77, 77, 76, 77], clicks.Where(click => click.IsNoteOn).Select(click => (int)click.Data1));
         Assert.All(clicks, click => Assert.Equal((ClickTrack.ClickChunk, ClickTrack.DrumChannel), (click.Chunk, click.Channel)));
         engine.Play(Song(60, 62), 0);
-        PumpAt(engine, clock, 1025);
+        PumpAt(engine, clock, 1010);
         PumpAt(engine, clock, 1100);
         output.Take();
         engine.ChangeTimeline(Song(60, 62).With(clicks));
-        PumpAt(engine, clock, 1525);
+        PumpAt(engine, clock, 1510);
         Assert.Equal(["off 60", "on 62", "on 77 ch9"], output.Take());
     }
 
@@ -309,8 +444,8 @@ public class PlaybackEngineTests
         var (engine, clock, output) = NewEngine();
         engine.OutputDelayMilliseconds = 40;
         engine.Play(Song(60, 62, 64), 0);
-        PumpAt(engine, clock, 1025);
-        PumpAt(engine, clock, 1025 + 300);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 300);
         Assert.Equal(260, engine.Position, 3);
         output.Take();
 
