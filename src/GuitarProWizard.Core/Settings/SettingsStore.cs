@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Core.Settings;
@@ -19,7 +20,9 @@ public sealed class SettingsStore
     // Settings sections hold single values and lists, so two levels (file, section) reach every setting.
     private const int SalvageDepth = 2;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    // Only the salvage of a damaged file reads a value by its run-time type, so only that path uses reflection;
+    // loading and saving use the generated code of SettingsJsonContext (no reflection metadata is built at start).
+    private static readonly JsonSerializerOptions SalvageOptions = new()
     {
         WriteIndented = true,
         // Hand-edited files often have comments or a comma too many; both are harmless.
@@ -56,7 +59,8 @@ public sealed class SettingsStore
         return settings;
     }
 
-    public void SaveLast(WizardSettings settings) => WriteJson(Path.Combine(folder, LastSettingsFileName), Stamped(settings));
+    public void SaveLast(WizardSettings settings) =>
+        WriteJson(Path.Combine(folder, LastSettingsFileName), Stamped(settings), SettingsJsonContext.Default.WizardSettings);
 
     public Dictionary<string, WizardSettings> LoadUserPresets()
     {
@@ -113,7 +117,7 @@ public sealed class SettingsStore
         var copy = Stamped(settings);
         copy.PresetName = name;
         presets[name] = copy;
-        WriteJson(Path.Combine(folder, PresetsFileName), presets);
+        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
     }
 
     /// <summary>Gives a saved preset another name. False when there is no preset with the old name or the new name is already taken.</summary>
@@ -127,7 +131,7 @@ public sealed class SettingsStore
 
         preset.PresetName = newName;
         presets[newName] = preset;
-        WriteJson(Path.Combine(folder, PresetsFileName), presets);
+        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
         return true;
     }
 
@@ -140,7 +144,7 @@ public sealed class SettingsStore
             return false;
         }
 
-        WriteJson(Path.Combine(folder, PresetsFileName), presets);
+        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
         return true;
     }
 
@@ -158,7 +162,7 @@ public sealed class SettingsStore
     /// </summary>
     private static WizardSettings? ReadSettings(string json, string path, bool keepCopies)
     {
-        WizardSettings? settings = TryDeserialize<WizardSettings>(json);
+        WizardSettings? settings = TryDeserialize(json);
         if (settings == null)
         {
             JsonObject? root = ParseObject(json);
@@ -257,11 +261,11 @@ public sealed class SettingsStore
         }
     }
 
-    private static T? TryDeserialize<T>(string json) where T : class
+    private static WizardSettings? TryDeserialize(string json)
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(json, JsonOptions);
+            return JsonSerializer.Deserialize(json, SettingsJsonContext.Default.WizardSettings);
         }
         catch (JsonException)
         {
@@ -273,7 +277,7 @@ public sealed class SettingsStore
     {
         try
         {
-            return node.Deserialize(type, JsonOptions);
+            return node.Deserialize(type, SalvageOptions);
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
         {
@@ -308,9 +312,9 @@ public sealed class SettingsStore
         }
     }
 
-    private void WriteJson<T>(string path, T value)
+    private void WriteJson<T>(string path, T value, JsonTypeInfo<T> typeInfo)
     {
         Directory.CreateDirectory(folder);
-        SafeFile.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions), new UTF8Encoding(false));
+        SafeFile.WriteAllText(path, JsonSerializer.Serialize(value, typeInfo), new UTF8Encoding(false));
     }
 }

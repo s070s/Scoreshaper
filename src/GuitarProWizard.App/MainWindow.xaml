@@ -1169,14 +1169,16 @@
     </Grid>
     </ScrollViewer>
 
-    <!-- The Editor area (its own file, EditorView.xaml); the Start area above and this one stay built while the other shows. -->
-    <app:EditorView x:Name="EditorArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowEditorArea, Converter={StaticResource ShowWhenTrue}}" />
+    <!-- The three pages below are built the first time they are shown (MainWindow.xaml.cs sets what each one makes), so the start builds only the Start area.
+         Once built, a page stays built while another shows. -->
+    <!-- The Editor area (its own file, EditorView.xaml). -->
+    <app:LazyArea x:Name="EditorArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowEditorArea, Converter={StaticResource ShowWhenTrue}}" />
 
     <!-- The Audio area (its own file, AudioView.xaml). -->
-    <app:AudioView x:Name="AudioArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowAudioArea, Converter={StaticResource ShowWhenTrue}}" />
+    <app:LazyArea x:Name="AudioArea" Grid.Row="1" Grid.Column="1" Visibility="{Binding ShowAudioArea, Converter={StaticResource ShowWhenTrue}}" />
 
     <!-- All settings: a page over the whole window, opened by the gear (its own file, SettingsPage.xaml). -->
-    <app:SettingsPage Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource ShowWhenTrue}}" />
+    <app:LazyArea x:Name="SettingsArea" Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource ShowWhenTrue}}" />
 
     <!-- Points at the Editor rail item once; Got it saves that in the settings (SeenTips). -->
     <app:TeachingTip x:Name="EditorTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,124,0,0"

@@ -80,8 +80,8 @@ public sealed class WizardSettings
 
     public WizardSettings Clone()
     {
-        string json = JsonSerializer.Serialize(this);
-        return JsonSerializer.Deserialize<WizardSettings>(json)!;
+        string json = JsonSerializer.Serialize(this, CloneJsonContext.Default.WizardSettings);
+        return JsonSerializer.Deserialize(json, CloneJsonContext.Default.WizardSettings)!;
     }
 }
 

@@ -77,9 +77,18 @@ internal static class MidiInputHub
         input.Received += OnReceived;
         input.DeviceClosed += OnDeviceClosed;
         RescanTimer.Tick += (_, _) => Rescan();
-        Rescan();
         RescanTimer.Start();
+        LookFirstTimeBesideTheWindow(input, dispatcher);
     }
+
+    // The first list of devices takes Windows about 100 ms (it starts its MIDI service), so it is asked on a pool thread; the window's thread then
+    // looks at the devices with that list, and the calls after it are quick.
+    private static void LookFirstTimeBesideTheWindow(WindowsMidiInput windowsInput, Dispatcher windowDispatcher) =>
+        _ = Task.Run(() =>
+        {
+            IReadOnlyList<string> names = windowsInput.ListDevices();
+            windowDispatcher.BeginInvoke(() => Rescan(names));
+        });
 
     /// <summary>The active track's sound changed (null: no roll shows a track). Notes already held end on the channel they began on.</summary>
     public static void SetVoice(LiveVoice? newVoice)
@@ -113,7 +122,16 @@ internal static class MidiInputHub
             return;
         }
 
-        var names = input.ListDevices();
+        Rescan(input.ListDevices());
+    }
+
+    private static void Rescan(IReadOnlyList<string> names)
+    {
+        if (list is null || input is null)
+        {
+            return;
+        }
+
         foreach (string gone in list.Devices.Select(device => device.Name).Where(name => !names.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList())
         {
             Lose(gone, list.Devices.First(device => device.Name == gone).IsOn);

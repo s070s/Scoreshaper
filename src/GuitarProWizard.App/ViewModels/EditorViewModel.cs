@@ -92,18 +92,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         };
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
-        LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, $"{words.Name} note length ({EditorKeys.LengthKeys()})",
+        LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, () => $"{words.Name} note length ({EditorKeys.LengthKeys()})",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
         MarkChoices =
         [
-            new ToolbarChoice("•", "Dot", EditorKeys.WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
-            new ToolbarChoice("••", "Double dot", EditorKeys.WithKey("Double dotted: one and three quarter times as long", EditorAction.DoubleDot), () => toolbar?.HasDoubleDot == true, () => Run(current => current.ToggleDoubleDot())),
-            new ToolbarChoice("3", "Triplet", EditorKeys.WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
-            new ToolbarChoice("⁀", "Tie", EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
-            new ToolbarChoice("Split", "Split note", EditorKeys.WithKey("Split the note into two of half the length", EditorAction.SplitNote), () => false, () => Run(current => current.Split())),
-            new ToolbarChoice("Join", "Join notes", EditorKeys.WithKey("Join the selected notes into one", EditorAction.JoinNotes), () => false, () => Run(current => current.Join())),
-            new ToolbarChoice("Rest", "Rest", EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
-            new ToolbarChoice("Insert", "Insert mode", EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
+            new ToolbarChoice("•", "Dot", () => EditorKeys.WithKey("Dotted: one and a half times as long", EditorAction.Dot), () => toolbar?.HasDot == true, () => Run(current => current.ToggleDot())),
+            new ToolbarChoice("••", "Double dot", () => EditorKeys.WithKey("Double dotted: one and three quarter times as long", EditorAction.DoubleDot), () => toolbar?.HasDoubleDot == true, () => Run(current => current.ToggleDoubleDot())),
+            new ToolbarChoice("3", "Triplet", () => EditorKeys.WithKey("Triplet: three in the time of two", EditorAction.Triplet), () => toolbar?.IsTuplet == true, () => Run(current => current.Triplet())),
+            new ToolbarChoice("⁀", "Tie", () => EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
+            new ToolbarChoice("Split", "Split note", () => EditorKeys.WithKey("Split the note into two of half the length", EditorAction.SplitNote), () => false, () => Run(current => current.Split())),
+            new ToolbarChoice("Join", "Join notes", () => EditorKeys.WithKey("Join the selected notes into one", EditorAction.JoinNotes), () => false, () => Run(current => current.Join())),
+            new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("Insert", "Insert mode", () => EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];
     }
 
@@ -213,11 +213,21 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(RedoCommand))]
     private bool canRedo;
 
-    [ObservableProperty]
-    private string undoTip = EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
+    // The tips are made when the Editor page first asks for them, so the start does not build the key table (EditorKeys) for a page nobody has opened.
+    private string? undoTip;
+    private string? redoTip;
 
-    [ObservableProperty]
-    private string redoTip = EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
+    public string UndoTip
+    {
+        get => undoTip ??= EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
+        private set => SetProperty(ref undoTip, value);
+    }
+
+    public string RedoTip
+    {
+        get => redoTip ??= EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
+        private set => SetProperty(ref redoTip, value);
+    }
 
     /// <summary>The words of the status line under the music.</summary>
     [ObservableProperty]

@@ -135,6 +135,11 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
   to drawn screen, Play (or a typed note) to the first note sent, every UI freeze over 100 ms with the input before it,
   and memory when the Editor opens a song and when the app closes. Piano-roll lines (`roll`) time opening the roll,
   a scroll or zoom paint, a drag step and an edit. Without the variable nothing is measured or written.
+- **Start-up:** the window builds only the Start area before it shows. The Editor, Audio and All settings pages sit in `LazyArea`
+  slots (`MainWindow.xaml`) and are built when first shown (`MainWindow` sets what each slot makes); a new page goes in a
+  slot the same way, and a slot keeps `Visibility` Collapsed until its binding runs (WPF applies the bindings at the first
+  layout, so a Visible slot would build its page for the first window). The Editor key table and the MIDI keyboard look start
+  after the first window (`MainWindow.OnFirstRendered`). The release is published ready-to-run (`PublishReadyToRun`).
 - **Profiling a running app:** `dotnet-trace` (where the time goes) and `dotnet-counters` (memory, garbage collection,
   thread pool), installed with `dotnet tool install -g dotnet-trace` and `dotnet tool install -g dotnet-counters`.
   `dotnet-trace collect --name ScoreShaper --output %TEMP%\scoreshaper.nettrace` records a trace (open it in Visual Studio
