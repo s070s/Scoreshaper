@@ -14,6 +14,8 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <!-- Declares per-monitor DPI awareness (v2), so the window stays sharp on a second monitor and at 125-200 % scaling. -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The published program is compiled ahead of time, so the start does not wait for the JIT (measured: SS-PERF-START). Only a publish for Windows has it. -->
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>
