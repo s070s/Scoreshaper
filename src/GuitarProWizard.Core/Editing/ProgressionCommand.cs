@@ -31,13 +31,14 @@ public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, 
         var positions = BeatPositions(score);
         var messages = new List<string> { written.Message };
         var ids = new IdSource(score);
+        var shapes = new ShapeCache();
         foreach (var slot in slots)
         {
             var beats = slot.BeatStarts.Select(tick => positions[tick]).ToList();
-            var builds = new List<ChordBuilderCommand> { new([new SelectedItem(beats[0], null)], slot.Spec, slot.Label, ids) };
+            var builds = new List<ChordBuilderCommand> { new([new SelectedItem(beats[0], null)], slot.Spec, slot.Label, ids, shapes) };
             if (beats.Count > 1)
             {
-                builds.Add(new([.. beats.Skip(1).Select(position => new SelectedItem(position, null))], slot.Spec, null, ids));
+                builds.Add(new([.. beats.Skip(1).Select(position => new SelectedItem(position, null))], slot.Spec, null, ids, shapes));
             }
 
             foreach (var build in builds)
