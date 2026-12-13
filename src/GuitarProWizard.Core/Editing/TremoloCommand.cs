@@ -34,8 +34,10 @@ public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration s
     protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
         beat.TremoloPicking = new TremoloPickingEffect { Marks = StrokesFor(beat)!.Value };
 
-    /// <summary>How many strokes make the beat repeat at the speed; null when that is not 1 to 3.</summary>
-    private int? StrokesFor(Beat beat)
+    private int? StrokesFor(Beat beat) => StrokesFor(beat, speed);
+
+    /// <summary>How many strokes make the beat repeat at the speed (the drum roll uses the same count); null when that is not 1 to 3.</summary>
+    internal static int? StrokesFor(Beat beat, Duration speed)
     {
         if (beat.Duration <= 0)
         {

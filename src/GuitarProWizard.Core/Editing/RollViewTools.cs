@@ -57,6 +57,9 @@ public interface IRollViewHost
     /// <summary>Lights the notes that carry one of the marks and dims the others; <see cref="RollMark.None"/> shows every note as usual (FR-Q31).</summary>
     EditResult HighlightTechnique(RollMark marks) => EditResult.Refused("The piano roll cannot highlight techniques here.");
 
+    /// <summary>Switches the key column and the note names between the sounding pitch and the written pitch of a transposing instrument (FR-S11); the result says which.</summary>
+    EditResult ToggleWrittenPitchRows() => EditResult.Refused("The piano roll cannot show written pitch here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -122,6 +125,8 @@ public static class RollViewTools
     public static EditResult MergeMidiFile(EditorScreen screen, ToolValues values) => Run(screen, host => host.MergeMidiFile());
 
     public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
+
+    public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

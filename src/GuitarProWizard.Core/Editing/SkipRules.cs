@@ -40,6 +40,9 @@ public enum SkipReason
 
     /// <summary>A harmonic that cannot sound the note's pitch on its string (no harmonic place there, or the fret falls off the neck).</summary>
     NoHarmonicPlace,
+
+    /// <summary>A beat that is not on a drum track: the drum tools (rolls, flams) work on drum hits only.</summary>
+    NotDrum,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -167,6 +170,7 @@ public static class SkipRules
         SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
         SkipReason.NoWrittenLength => "whose new length cannot be written as one note",
         SkipReason.NoHarmonicPlace => "where no harmonic of this kind sounds that pitch on its string",
+        SkipReason.NotDrum => "that are not on a drum track",
         _ => "with a note that cannot be played there",
     };
 
@@ -184,6 +188,7 @@ public static class SkipRules
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
         SkipReason.NoWrittenLength => "Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.",
         SkipReason.NoHarmonicPlace => "A natural harmonic rings only at the 12th, 7th, 5th and 4th frets, so the note must sound one of those; an artificial, pinch or tapped harmonic needs the note to sound at least an octave above its open string.",
+        SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

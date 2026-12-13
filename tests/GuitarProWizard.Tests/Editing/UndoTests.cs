@@ -20,6 +20,8 @@ public class UndoTests(ITestOutputHelper output)
     private const string CurveSong = Header + "\\track \"A\" :4 0.6{b (0 4)} 2.6 3.6{v} 0.6 | 5.6 5.6 5.6 5.6 | ";
     private const string MidiTracks = Header + "\\track \"M\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string DrumSong = Header + "\\track \"D\" \\instrument percussion :4 r 42 38 42 |";
+    private const string KeysSong = Header + "\\track \"K\" \\instrument 0 :4 c4 d4 e4 f4 |";
+    private const string GuitarAndEmptyTrack = Header + TrackA + "\\track \"E\" :4 r r r r | r r r r | r r r r | r r r r | ";
     private const string EmptyEnd = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r.1 | r.1 |";
     private const int OverdrivenGuitar = 29;
     private const int LowE = 40;
@@ -166,6 +168,10 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new GrooveCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 40, 15, GrooveFeel.LaidBack)),
         On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)])),
+        On(DrumSong, () => new FlamCommand([new SelectedItem(Beat(0, 1), null)], isOn: true)),
+        On(DrumSong, () => new DrumRollCommand([new SelectedItem(Beat(0, 1), null)], Duration.Sixteenth, isOn: true)),
+        On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
+        new Case(GuitarAndEmptyTrack, score => RollOperations.MoveToTrack(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], 1).Command!),
         OnThreeTracks(() => new DisplaceCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), 480, DisplaceEdge.Wrap)),
         OnThreeTracks(() => new BendCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Both, 2, 100, BendShape.Triangle, 480))),
         OnThreeTracks(() => new RollCurvePointCommand(new SelectedItem(Beat(0, 0), null), CurveEdit.Add, 0, RollQuarter / 2, BendCurve.WheelPerSemitone, RollCurveLimit.Guitar)),

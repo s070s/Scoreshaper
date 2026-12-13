@@ -400,6 +400,8 @@ public sealed class EditorSettings
     public bool RollShowDegrees { get; set; }
     /// <summary>Fold to scale: only the rows of the lit scale show (FR-I10).</summary>
     public bool RollFoldToScale { get; set; }
+    /// <summary>The roll's key column and note names show the written pitch of a transposing instrument instead of the sounding pitch (FR-S11); off shows the sounding pitch.</summary>
+    public bool RollShowsWrittenPitch { get; set; }
     /// <summary>The chord type the Stamp tool places, by its name in the chord list.</summary>
     public string RollStampChord { get; set; } = RollChordStamp.DefaultType.Name;
     /// <summary>The Stamp tool's inversion: 0 is the root lowest.</summary>

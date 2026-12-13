@@ -83,7 +83,10 @@ public sealed record RollRulerMarks(
 /// play (FR-Q06), mark the open strings and the capo on the key column (FR-Q05, Q07) and number the strings inside the notes as Guitar Pro does;
 /// <paramref name="OtherTracks"/> are the notes of the other visible tracks, drawn faintly behind the notes in their track's colour (FR-A29, FR-A30; null = none);
 /// <paramref name="TimeSelection"/> is the stretch of time chosen on the ruler, whose arrows and x the ruler shows (FR-D08; null = none);
-/// <paramref name="ShowDegrees"/> numbers the rows of the lit scale in the key column, 1 for its root (FR-I08).
+/// <paramref name="ShowDegrees"/> numbers the rows of the lit scale in the key column, 1 for its root (FR-I08);
+/// <paramref name="PitchLabelShift"/> is added to every pitch the key column and the note labels name, so a transposing instrument can show its written pitch (FR-S11);
+/// <paramref name="ShowsHands"/> draws the notes below middle C of a keyboard track in the left-hand colour (FR-S03);
+/// <paramref name="Pedals"/> are the stretches with the sustain pedal down, drawn as a bar under the notes (FR-S01; null = none).
 /// </summary>
 public sealed record RollPaintInput(
     RollModel Model,
@@ -100,7 +103,10 @@ public sealed record RollPaintInput(
     RollStringView? Strings = null,
     RollOtherTracks? OtherTracks = null,
     RollTimeRange? TimeSelection = null,
-    bool ShowDegrees = false)
+    bool ShowDegrees = false,
+    int PitchLabelShift = 0,
+    bool ShowsHands = false,
+    IReadOnlyList<RollPedalSpan>? Pedals = null)
 {
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);

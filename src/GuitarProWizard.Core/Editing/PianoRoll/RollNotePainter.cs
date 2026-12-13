@@ -32,6 +32,10 @@ internal static class RollNotePainter
     private const float LetterGap = 1;
     private const float DimmedOpacity = 0.3f;
     private const string WideStretchLetters = "wide";
+    private const float GraceHitShare = 0.6f;
+    private const float RollStrokeGap = 3;
+    private const float RollStrokeSize = 3;
+    private const float RollStrokeAbove = 2;
 
     public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
     {
@@ -71,6 +75,12 @@ internal static class RollNotePainter
         float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
         float fullRadius = (float)Math.Min(RollHitTest.DrumHitWidth(view), view.RowHeight) / 2;
         float radius = Math.Max(2, fullRadius * (QuietHitShare + ((1 - QuietHitShare) * loudness)));
+        if (note.IsGrace)
+        {
+            // The grace hit of a flam (FR-R10) is a smaller diamond just before its main hit.
+            radius *= GraceHitShare;
+        }
+
         float centerX = (float)view.XOf(note.Start);
         float centerY = (float)(view.YOf(note.Pitch) + (view.RowHeight / 2));
         float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
@@ -80,11 +90,29 @@ internal static class RollNotePainter
         canvas.DrawPath(diamond, paints.Fill);
         paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteBorder, opacity);
         canvas.DrawPath(diamond, paints.Line);
+        PaintRollStrokes(canvas, note, centerX, centerY - radius, opacity, input, paints);
         if (!note.IsFaint && input.Selected.Contains(note.Item))
         {
             using var outline = DiamondPath(centerX, centerY, fullRadius + 1);
             paints.Outline.Color = input.Colours.Selected;
             canvas.DrawPath(outline, paints.Outline);
+        }
+    }
+
+    /// <summary>The roll of a drum hit (FR-R11): one, two or three short slashes above the hit, as the score marks tremolo.</summary>
+    private static void PaintRollStrokes(SKCanvas canvas, RollNote note, float centerX, float top, float opacity, RollPaintInput input, NotePaints paints)
+    {
+        if (note.RollStrokes <= 0)
+        {
+            return;
+        }
+
+        paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteBorder, opacity);
+        float firstX = centerX - ((note.RollStrokes - 1) * RollStrokeGap / 2);
+        for (int stroke = 0; stroke < note.RollStrokes; stroke++)
+        {
+            float x = firstX + (stroke * RollStrokeGap);
+            canvas.DrawLine(x - (RollStrokeSize / 2), top - RollStrokeAbove, x + (RollStrokeSize / 2), top - RollStrokeAbove - RollStrokeSize, paints.Line);
         }
     }
 
@@ -169,10 +197,13 @@ internal static class RollNotePainter
     internal static SKColor FillColour(RollPaintInput input, RollNote note, int velocity)
     {
         var colours = input.Colours;
-        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : colours.Note;
+        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : IsLeftHand(input, note) ? colours.LeftHand : colours.Note;
         float loudness = Math.Clamp(velocity, 0, MaxVelocity) / (float)MaxVelocity;
         return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
     }
+
+    /// <summary>True when the roll colours the hands (a keyboard track) and the note is below middle C (FR-S03).</summary>
+    private static bool IsLeftHand(RollPaintInput input, RollNote note) => input.ShowsHands && RollHands.IsLeftHand(note.Pitch);
 
     /// <summary>A dead note is an x on its pitch instead of a bar (BR-GC10).</summary>
     private static void PaintDeadNote(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, float opacity, NotePaints paints)
@@ -394,7 +425,7 @@ internal static class RollNotePainter
         }
 
         bool isStringed = note.StringNumber is not null && note.Fret is not null;
-        string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : NoteNames.ToName(note.Pitch);
+        string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : NoteNames.ToName(note.Pitch + input.PitchLabelShift);
         main = note.IsGhost ? $"({main})" : main;
         string small = isStringed ? RollStrings.StringText(note.StringNumber!.Value, input.Strings) : "";
         float mainWidth = paints.LabelFont.MeasureText(main);

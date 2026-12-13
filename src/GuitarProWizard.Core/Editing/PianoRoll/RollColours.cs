@@ -25,6 +25,12 @@ public sealed record RollColours(
     SKColor RulerText,
     SKColor Marker)
 {
+    /// <summary>The colour of left-hand notes on a keyboard track (FR-S03), the notes below middle C; a warm orange that reads on the light and the dark sheet.</summary>
+    public SKColor LeftHand { get; init; } = new(214, 120, 40);
+
+    /// <summary>The colour of the sustain pedal bar under the notes of a keyboard track (FR-S01).</summary>
+    public SKColor Pedal { get; init; } = new(110, 150, 120);
+
     /// <summary>A white sheet with light grey black-key rows (BR-GF10).</summary>
     public static RollColours Light { get; } = new(
         Sheet: new SKColor(255, 255, 255),

@@ -40,5 +40,6 @@ public static class TremoloTool
         return $"{notes} {(notes == 1 ? "beat gets" : "beats get")} tremolo picking in {values.Text(SpeedKey).ToLowerInvariant()} notes (a beat as short as that speed is only found when OK runs).";
     }
 
-    private static Duration Read(ToolValues values) => Array.Find(Speeds, entry => entry.Words == values.Text(SpeedKey)).Speed;
+    /// <summary>The speed the settings name (the drum roll tool reads the same setting).</summary>
+    internal static Duration Read(ToolValues values) => Array.Find(Speeds, entry => entry.Words == values.Text(SpeedKey)).Speed;
 }

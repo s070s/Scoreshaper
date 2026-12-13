@@ -171,8 +171,8 @@ internal static class RollKeyColumnPainter
     /// <summary>The C name ("C4") of a row that is a C, else null; with folded rows the row's pitch is looked at, not its slot.</summary>
     private static string? NoteNameOfRow(RollPaintInput input, int value)
     {
-        int pitch = input.View.PitchOfValue(value);
-        return pitch % SemitonesPerOctave == 0 ? NoteNames.ToName(pitch) : null;
+        int pitch = input.View.PitchOfValue(value) + input.PitchLabelShift;
+        return pitch >= 0 && pitch % SemitonesPerOctave == 0 ? NoteNames.ToName(pitch) : null;
     }
 
     /// <summary>The name of the drum row of the slot, or null when the view has no drum rows (or no row at the slot).</summary>
