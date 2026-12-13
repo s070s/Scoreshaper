@@ -104,6 +104,21 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     }
 
     /// <summary>
+    /// The song time that is heard now, not held at the start like <see cref="Position"/>: during a count-in (and the short lead before the first sound) it is
+    /// before the start, so a recording knows when the music will begin. Meaningful only while playing.
+    /// </summary>
+    public double HeardSongTime
+    {
+        get
+        {
+            lock (gate)
+            {
+                return SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds);
+            }
+        }
+    }
+
+    /// <summary>
     /// Starts the song at <paramref name="from"/> and plays it to <paramref name="until"/> (the end of the song when null),
     /// after the clicks of <paramref name="countIn"/> when there is one.
     /// </summary>

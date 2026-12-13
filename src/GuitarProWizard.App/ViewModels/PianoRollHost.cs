@@ -102,7 +102,22 @@ public interface IPianoRollHost
 
     /// <summary>Whether a play option (loop, metronome, count-in) is on, for the check mark of its menu line.</summary>
     bool IsPlayOptionOn(EditorAction action);
+
+    /// <summary>
+    /// Starts the song for a recording (FR-N06): from the cursor with the Editor's count-in and metronome (BR-GH13, BR-GH14), or, when it already plays, joins
+    /// it where it is. Play is null, with a plain sentence, when the song cannot be played now (looping is on, nothing to play there).
+    /// </summary>
+    (RollRecordingPlay? Play, string Problem) PlayForRecording();
+
+    /// <summary>Applies a finished take as one undo step (FR-N18), the way the Editor applies its own edits. False when it was refused (the Editor's message line says why).</summary>
+    bool ApplyRollTake(RollRecordTakeCommand command);
 }
+
+/// <summary>
+/// Where a recording's music starts: the written tick, the song time of that tick in the sound, the song time heard at the moment the host answered (before
+/// the start during a count-in) and the play speed in percent. The roll pairs the heard time with the device clock to know when the first beat comes.
+/// </summary>
+public sealed record RollRecordingPlay(long StartTick, double StartMilliseconds, double HeardMilliseconds, int SpeedPercent);
 
 /// <summary>
 /// One line of a menu of the roll: either a line of the Editor's own menu (<paramref name="Editor"/>, run by the Editor), or the roll's own line
@@ -123,11 +138,12 @@ public sealed record RollLoopFlags(double StartX, double EndX, bool IsOn);
 /// <summary>
 /// What the roll shows over its picture for playing and for time: the play line or the whole sounding bar, the notes lit under the line, the time selection,
 /// the loop flags and the start marker (where playing starts while nothing plays). All are rectangles or x positions in the roll's DIPs, already cut to the grid.
-/// <paramref name="SelectedBars"/> are the bars the score shows selected (FR-T05) and <paramref name="UnsureNotes"/> the notes the Audio add-on was unsure about (FR-L09).
+/// <paramref name="SelectedBars"/> are the bars the score shows selected (FR-T05), <paramref name="UnsureNotes"/> the notes the Audio add-on was unsure about (FR-L09)
+/// and <paramref name="RecordedNotes"/> the notes of the take being recorded, which grow as they are played (FR-N16).
 /// </summary>
 public sealed record RollPlayMarks(
     System.Windows.Rect? Line, System.Windows.Rect? Band, IReadOnlyList<System.Windows.Rect> LitNotes, System.Windows.Rect? TimeBand, RollLoopFlags? Loop, double? StartMarkerX,
-    IReadOnlyList<System.Windows.Rect>? SelectedBars = null, IReadOnlyList<System.Windows.Rect>? UnsureNotes = null)
+    IReadOnlyList<System.Windows.Rect>? SelectedBars = null, IReadOnlyList<System.Windows.Rect>? UnsureNotes = null, IReadOnlyList<System.Windows.Rect>? RecordedNotes = null)
 {
     public static RollPlayMarks None { get; } = new(null, null, [], null, null, null);
 }

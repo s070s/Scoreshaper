@@ -49,6 +49,9 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Where the sound is now (what is heard, the output's delay taken into account).</summary>
     public TimeSpan Position => isOwner ? TimeSpan.FromMilliseconds(SoundDevice.Engine.Position) : TimeSpan.Zero;
 
+    /// <summary>The song time heard now in milliseconds, before the start during a count-in (see <see cref="PlaybackEngine.HeardSongTime"/>); 0 when this player does not play.</summary>
+    public double HeardMilliseconds => isOwner ? SoundDevice.Engine.HeardSongTime : 0;
+
     /// <summary>
     /// Starts the MIDI bytes at <paramref name="start"/>. With both loop ends the engine plays the loop itself; with only its
     /// start, <see cref="GoBackToLoopStart"/> goes back.

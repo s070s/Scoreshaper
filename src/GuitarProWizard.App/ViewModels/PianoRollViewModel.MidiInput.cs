@@ -11,7 +11,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// The MIDI keyboard in the roll (FR-N04, FR-N15, FR-N17): the input light that names the keyboard playing, and the active track's sound given to the
 /// keyboard, so its notes sound through the Windows synth with that instrument, also while a song plays. The devices, their list and the live sound are
 /// <see cref="MidiInputHub"/>. Step entry from the keyboard (FR-N05) and the name of the held chord (FR-N28) are here too; the rules are in
-/// <see cref="RollMidiStepEntry"/> and <see cref="RollHeldKeys"/>. Recording is a separate part.
+/// <see cref="RollMidiStepEntry"/> and <see cref="RollHeldKeys"/>. Recording is <see cref="RollRecordingSession"/> and the Recording part.
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
@@ -103,13 +103,15 @@ public sealed partial class PianoRollViewModel
 
     private void HandleMidiEvent(MidiInputEvent played)
     {
+        // A take hears every key, also when the roll was switched away from meanwhile.
+        recording.Feed(played);
         if (!isShown || Model is null || screen is null)
         {
             return;
         }
 
         // The same switch as the computer keyboard's entering (BR-GH9: the same step length too).
-        midiEntry.IsOn = entersKeyboardNotes;
+        midiEntry.IsOn = entersKeyboardNotes && !recording.IsRecording;
         var finished = midiEntry.Accept(played);
         if (finished is not null)
         {
@@ -145,6 +147,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The rest key of the Editor (R) adds a rest while a MIDI keyboard is on and entering is on (BR-GH11); without a MIDI keyboard the letter stays a piano key.</summary>
     private bool IsMidiRestKey(string keyName) =>
         entersKeyboardNotes
+        && !recording.IsRecording
         && EditorKeys.Find(keyName, ctrl: false, shift: false)?.Action == EditorAction.Rest
         && MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0);
 

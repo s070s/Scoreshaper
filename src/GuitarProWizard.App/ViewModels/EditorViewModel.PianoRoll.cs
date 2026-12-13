@@ -29,7 +29,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
         EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
         EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
-        EditorAction.HearStampChord, EditorAction.ArpeggioLast,
+        EditorAction.HearStampChord, EditorAction.ArpeggioLast, EditorAction.RecordWhilePlaying,
     ];
 
     /// <summary>The roll's lane and ghost-note tools (FR-K19, FR-L02) that the note menu lists as lines of their own, after the note tools above.</summary>
@@ -153,6 +153,25 @@ public sealed partial class EditorViewModel : IPianoRollHost
         ChangeSelection(command.Placed, SelectionMode.Add);
         Finished(result);
         PlayAgainIfWasPlaying(wasPlaying);
+    }
+
+    /// <summary>A finished take (FR-N06) runs like any other edit of the Editor: one undo step, redrawn, marked unsaved; the Demo records too, only saving is off (FR-N20).</summary>
+    public bool ApplyRollTake(RollRecordTakeCommand command)
+    {
+        if (screen is null)
+        {
+            return false;
+        }
+
+        var result = screen.Apply(command);
+        Message = result.Success ? command.Notice : result.Message;
+        if (!result.Success)
+        {
+            return false;
+        }
+
+        Finished(result);
+        return true;
     }
 
     /// <summary>An edit made while playing stops the sound with the change; playing starts again at the cursor so the new music is heard at once (FR-M14, BR-GL19, BR-GL51).</summary>

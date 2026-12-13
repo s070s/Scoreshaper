@@ -904,6 +904,22 @@
               </ItemsControl>
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Midi.Notice}"
                          AutomationProperties.LiveSetting="Polite" />
+
+              <TextBlock Text="Recording" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Timing offset" Description="Moves a recorded take later (or earlier, below 0) to make up for the delay of your keyboard and sound. In milliseconds.">
+                <StackPanel Orientation="Horizontal">
+                  <Slider Width="160" Minimum="{Binding Midi.LowestRecordOffset}" Maximum="{Binding Midi.HighestRecordOffset}" Ticks="0" TickPlacement="BottomRight"
+                          SmallChange="1" LargeChange="10" IsSnapToTickEnabled="False" VerticalAlignment="Center" Value="{Binding Midi.RecordOffsetMilliseconds}"
+                          AutomationProperties.Name="Record timing offset" />
+                  <TextBlock Width="52" VerticalAlignment="Center" Margin="8,0,0,0" TextAlignment="Right" Text="{Binding Midi.RecordOffsetMilliseconds, StringFormat={}{0} ms}" />
+                </StackPanel>
+              </app:SettingRow>
+              <app:SettingRow Title="Tidy takes" Description="Light: a note played close to a beat also sounds exactly on it. Off: the timing stays as you played it.">
+                <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Midi.RecordTidyingIndex}" AutomationProperties.Name="Tidy takes">
+                  <ListBoxItem Content="Off" />
+                  <ListBoxItem Content="Light" />
+                </ListBox>
+              </app:SettingRow>
               </StackPanel>
             </Grid>
           </ScrollViewer>

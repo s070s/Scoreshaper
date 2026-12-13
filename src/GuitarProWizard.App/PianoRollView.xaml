@@ -244,6 +244,9 @@
               ToolTip="The tempo at the play line (or at the cursor). Click to change the tempo of the bar: the song's tempo marks do the rest" AutomationProperties.Name="Tempo" />
       <Button Content="Tap" Command="{Binding TapTheTempoCommand}" Focusable="False" Margin="4,0,0,0" VerticalAlignment="Center"
               ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop" AutomationProperties.Name="Tap tempo" />
+      <!-- Record (FR-N06): plays the song from the cursor and records the MIDI keyboard into the active track; the same button stops the take. -->
+      <Button Content="{Binding RecordButtonText}" Command="{Binding ToggleRecordingCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
+              ToolTip="{Binding RecordButtonToolTip}" AutomationProperties.Name="Record" />
     </WrapPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"
           MouseDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove" MouseUp="OnSurfaceMouseUp" MouseLeave="OnSurfaceMouseLeave" LostMouseCapture="OnSurfaceLostCapture"
@@ -313,5 +316,9 @@
         </Style>
       </Ellipse.Style>
     </Ellipse>
+    <!-- The record dot: red while a take runs, next to the input light. -->
+    <Ellipse Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Width="10" Height="10" Margin="0,4,22,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+             Fill="{DynamicResource SystemFillColorCriticalBrush}" ToolTip="Recording" AutomationProperties.Name="Recording"
+             Visibility="{Binding IsRecording, Converter={StaticResource ShowWhenTrue}}" />
   </Grid>
 </UserControl>

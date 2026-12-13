@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
@@ -14,8 +15,11 @@ public sealed partial class MidiInputViewModel : ObservableObject
 {
     private readonly Action saveSettings;
 
+    private readonly Func<MidiInputSettings> settingsOf;
+
     public MidiInputViewModel(Func<MidiInputSettings> settingsOf, Action saveSettings)
     {
+        this.settingsOf = settingsOf;
         this.saveSettings = saveSettings;
         MidiInputHub.Start(settingsOf);
         MidiInputHub.DevicesChanged += ShowDevices;
@@ -32,6 +36,46 @@ public sealed partial class MidiInputViewModel : ObservableObject
     /// <summary>The last thing that happened to a keyboard (found, unplugged), in plain words; "" before anything did.</summary>
     [ObservableProperty]
     private string notice = "";
+
+    public int LowestRecordOffset => RollTakeRecorder.LowestOffsetMilliseconds;
+
+    public int HighestRecordOffset => RollTakeRecorder.HighestOffsetMilliseconds;
+
+    /// <summary>Record timing offset (FR-N09), in milliseconds, kept between the limits; remembered at once.</summary>
+    public int RecordOffsetMilliseconds
+    {
+        get => RollTakeRecorder.ClampOffset(settingsOf().RecordOffsetMilliseconds);
+        set
+        {
+            int offset = RollTakeRecorder.ClampOffset(value);
+            if (offset == settingsOf().RecordOffsetMilliseconds)
+            {
+                return;
+            }
+
+            settingsOf().RecordOffsetMilliseconds = offset;
+            saveSettings();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Takes cleaned up (FR-N26) as the index of the segmented switch: 0 Off, 1 Light.</summary>
+    public int RecordTidyingIndex
+    {
+        get => settingsOf().RecordTidying == RollTidying.Off ? 0 : 1;
+        set
+        {
+            var tidying = value == 0 ? RollTidying.Off : RollTidying.Light;
+            if (tidying == settingsOf().RecordTidying)
+            {
+                return;
+            }
+
+            settingsOf().RecordTidying = tidying;
+            saveSettings();
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>The MIDI input page came on screen: looks for keyboards again at once, so one plugged in a moment ago is listed.</summary>
     public void LookAgain() => MidiInputHub.Rescan();

@@ -28,6 +28,9 @@ public readonly record struct RecordedNote(int Pitch, int Velocity, long ExactSt
 /// <summary>A stretch where the sustain pedal was down, in exact ticks.</summary>
 public readonly record struct RecordedPedal(long StartTick, int LengthTicks);
 
+/// <summary>A note of a take that is still being played or just finished, for drawing: exact ticks (FR-N16).</summary>
+public readonly record struct RollLiveNote(int Pitch, int Velocity, long StartTick, long EndTick);
+
 /// <summary>One take, from record start to stop (BR-GH12). Notes are in the order they start, then by pitch.</summary>
 public sealed record RollTake(long StartTick, long EndTick, IReadOnlyList<RecordedNote> Notes, IReadOnlyList<RecordedPedal> Pedals);
 
@@ -136,6 +139,44 @@ public sealed class RollTakeRecorder
         var notes = finishedNotes.Select(ToRecordedNote).OfType<RecordedNote>().OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
         var pedals = finishedPedals.Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
         return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals);
+    }
+
+    /// <summary>
+    /// The notes of the take so far, for drawing them while it runs (FR-N16): the finished notes and the keys held now, which end at the clock time. Exact ticks,
+    /// not rounded to the grid; nothing is changed. Empty when no take runs. A key held less than 20 ms is not shown yet, as it may be an accidental touch.
+    /// </summary>
+    public IReadOnlyList<RollLiveNote> LiveNotes(double clockMilliseconds)
+    {
+        if (!IsRecording)
+        {
+            return [];
+        }
+
+        var notes = new List<RollLiveNote>();
+        foreach (var finished in finishedNotes)
+        {
+            AddLiveNote(notes, finished.On, finished.Off, finished.Pitch, finished.Velocity);
+        }
+
+        foreach (var (key, held) in heldNotes)
+        {
+            if (clockMilliseconds - held.On >= ShortestNoteMilliseconds)
+            {
+                AddLiveNote(notes, held.On, clockMilliseconds, key.Pitch, held.Velocity);
+            }
+        }
+
+        return notes;
+    }
+
+    private void AddLiveNote(List<RollLiveNote> notes, double onClock, double offClock, int pitch, int velocity)
+    {
+        long start = ExactTick(onClock);
+        long end = ExactTick(offClock);
+        if (end > start)
+        {
+            notes.Add(new RollLiveNote(pitch, velocity, start, end));
+        }
     }
 
     private void KeyDown(MidiInputEvent input)

@@ -27,6 +27,7 @@ internal static class MidiInputHub
     private static volatile object? voice;
     private static int isActivityPosted;
     private static string lastDevice = "";
+    private static Func<MidiInputSettings>? settingsOf;
 
     /// <summary>The device list changed (found, unplugged, turned on or off, a problem).</summary>
     public static event Action? DevicesChanged;
@@ -42,6 +43,15 @@ internal static class MidiInputHub
     /// must not touch the window.
     /// </summary>
     public static event Action<MidiInputEvent>? EventReceived;
+
+    /// <summary>A keyboard that was on is gone (unplugged or switched off by Windows); raised on the window's thread with the sentence that says why (BR-GH4), so a take can stop cleanly.</summary>
+    public static event Action<string>? DeviceLost;
+
+    /// <summary>The clock of <see cref="MidiInputEvent.Milliseconds"/> now, in milliseconds (0 before the input started): a take reads it to place its start and stop.</summary>
+    public static double NowMilliseconds => input?.NowMilliseconds ?? 0;
+
+    /// <summary>The MIDI input settings now (the recording offset and tidying); the defaults before the input started.</summary>
+    public static MidiInputSettings Settings => settingsOf?.Invoke() ?? new MidiInputSettings();
 
     public static IReadOnlyList<MidiInputDevice> Devices => list?.Devices ?? [];
 
@@ -60,6 +70,7 @@ internal static class MidiInputHub
         }
 
         dispatcher = Dispatcher.CurrentDispatcher;
+        MidiInputHub.settingsOf = settingsOf;
         list = new MidiInputDeviceList(settingsOf);
         input = new WindowsMidiInput();
         input.Received += OnReceived;
@@ -152,8 +163,15 @@ internal static class MidiInputHub
         ReleaseHeldNotes();
         if (wasOn)
         {
-            Notice?.Invoke($"MIDI keyboard {name} {UnpluggedSentence}");
+            ReportLost(name);
         }
+    }
+
+    private static void ReportLost(string name)
+    {
+        string sentence = $"MIDI keyboard {name} {UnpluggedSentence}";
+        Notice?.Invoke(sentence);
+        DeviceLost?.Invoke(sentence);
     }
 
     private static void ReleaseHeldNotes()
@@ -222,7 +240,7 @@ internal static class MidiInputHub
         dispatcher?.BeginInvoke(() =>
         {
             ReleaseHeldNotes();
-            Notice?.Invoke($"MIDI keyboard {name} {UnpluggedSentence}");
+            ReportLost(name);
             Rescan();
         });
     }

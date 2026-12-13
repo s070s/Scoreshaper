@@ -259,6 +259,21 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void HeardSongTime_IsBeforeTheStartDuringACountIn_WherePositionStaysAtTheStart()
+    {
+        var (engine, clock, _) = NewEngine();
+        var countIn = ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4));
+
+        engine.Play(Song(60, 62), 500, countIn: countIn);
+        PumpAt(engine, clock, 2025);
+        Assert.Equal(500, engine.Position, 3);
+        Assert.Equal(-500, engine.HeardSongTime, 3);
+
+        PumpAt(engine, clock, 3025 + 100);
+        Assert.Equal(600, engine.HeardSongTime, 3);
+    }
+
+    [Fact]
     public void Clicks_FallOnEveryBeatOfTheTimeSignature_TheFirstHigher_AndTheMetronomeCanJoinWhilePlaying()
     {
         var clicks = ClickTrack.For([new PlayedBar(0, 3000, 6, 8), new PlayedBar(3000, 4000, 2, 4)]);

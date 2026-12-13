@@ -1,0 +1,91 @@
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>Where a take goes and how its notes are written: the track, staff and voice that were active when recording started, and the roll's grid (FR-N23).</summary>
+public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex, int VoiceIndex, int GridStepTicks, bool TripletGrid);
+
+/// <summary>
+/// What ended a recording: the command that writes the take (null when nothing was played, so there is no undo step) and one plain line for the status
+/// (why it stopped, and what happened to the take). <paramref name="NoteCount"/> is the number of notes of the take.
+/// </summary>
+public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0);
+
+/// <summary>
+/// One recording of the piano roll without any window or device (FR-N06, FR-N16, FR-N18, FR-N27; BR-GH4, BR-GH8, BR-GH12, BR-GH24): it owns a
+/// <see cref="RollTakeRecorder"/> and the clock of the take. The app gives it the device events and the clock; tests give it fake ones.
+/// The device clock runs in real time, the song at the play speed (50 to 150 percent): the session turns every clock time into song time before the recorder
+/// sees it, so a take played at a slower speed is written at the song's own tempo. Keys pressed during the count-in, before the music starts, are not part
+/// of the take. It changes nothing in the song: <see cref="Stop"/> hands back the command and the caller applies it as one edit.
+/// </summary>
+public sealed class RollRecordingSession
+{
+    private const double PercentPerWhole = 100;
+    private const string NothingPlayed = "Nothing was played, so the song stays as it is.";
+
+    private readonly RollTakeRecorder recorder = new();
+    private RollRecordingTarget target;
+    private double startClock;
+    private double speedFactor = 1;
+
+    public bool IsRecording => recorder.IsRecording;
+
+    /// <summary>
+    /// Starts a take at <paramref name="startTick"/>. <paramref name="startSongMilliseconds"/> is the song time where the music starts and
+    /// <paramref name="heardSongMilliseconds"/> the song time heard when the device clock read <paramref name="clockMilliseconds"/> (before the start while a count-in
+    /// runs), so the clock time of the first beat is known. Starting again drops the take that ran.
+    /// </summary>
+    public void Start(
+        RollTempoMap tempoMap, long startTick, double startSongMilliseconds, double heardSongMilliseconds, double clockMilliseconds, int speedPercent,
+        RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying)
+    {
+        speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
+        startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
+        target = recordingTarget;
+        recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying);
+    }
+
+    /// <summary>One event of a device. Ignored when no take runs, and a key or pedal that goes down before the music started (during the count-in).</summary>
+    public void Feed(MidiInputEvent input)
+    {
+        bool goesDown = input.Kind == MidiInputKind.NoteOn || (input.Kind == MidiInputKind.Sustain && input.IsSustainDown);
+        if (!recorder.IsRecording || (goesDown && input.Milliseconds < startClock))
+        {
+            return;
+        }
+
+        recorder.Feed(input with { Milliseconds = SongClock(input.Milliseconds) });
+    }
+
+    /// <summary>The notes played so far, for drawing them (FR-N16).</summary>
+    public IReadOnlyList<RollLiveNote> LiveNotes(double clockMilliseconds) => recorder.LiveNotes(SongClock(clockMilliseconds));
+
+    /// <summary>
+    /// Ends the take at the clock time (held keys end there, FR-N27). <paramref name="reason"/> is why it ended when that was not the person's own stop (a keyboard
+    /// unplugged, BR-GH4); it leads the message. With no note played the command is null.
+    /// </summary>
+    public RollRecordingResult Stop(double clockMilliseconds, string reason = "")
+    {
+        if (!recorder.IsRecording)
+        {
+            return new RollRecordingResult(null, "");
+        }
+
+        var take = recorder.Stop(SongClock(clockMilliseconds));
+        if (take.Notes.Count == 0)
+        {
+            return new RollRecordingResult(null, Joined(reason, NothingPlayed));
+        }
+
+        var command = new RollRecordTakeCommand(target.TrackIndex, target.StaffIndex, target.VoiceIndex, take, target.GridStepTicks, target.TripletGrid);
+        return new RollRecordingResult(command, reason, take.Notes.Count);
+    }
+
+    /// <summary>Drops the take without a result (the song was closed).</summary>
+    public void Cancel() => recorder.Stop(startClock);
+
+    /// <summary>A device clock time as the clock the recorder counts in: the time since the first beat, stretched by the play speed.</summary>
+    private double SongClock(double clockMilliseconds) => startClock + ((clockMilliseconds - startClock) * speedFactor);
+
+    private static string Joined(string first, string second) => first.Length == 0 ? second : $"{first} {second}";
+}

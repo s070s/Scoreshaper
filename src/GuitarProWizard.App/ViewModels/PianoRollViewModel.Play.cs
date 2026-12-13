@@ -105,7 +105,8 @@ public sealed partial class PianoRollViewModel
         }
 
         double? startX = playTick is null ? StartMarkerX() : null;
-        PlayMarks = new RollPlayMarks(line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX, SelectedBarAreas(grid), UnsureNoteAreas(grid));
+        PlayMarks = new RollPlayMarks(
+            line, band, lit, CutTo(TimeBandArea(column.Height), column), LoopFlagsNow(), startX, SelectedBarAreas(grid), UnsureNoteAreas(grid), RecordedNoteAreas(grid));
         ShowTempo();
         ShowIdleStatus();
     }

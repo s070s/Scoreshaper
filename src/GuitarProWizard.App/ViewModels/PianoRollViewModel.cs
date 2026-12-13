@@ -103,6 +103,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        DropRecording();
         autoScrollTimer.Stop();
         StopMidiInput();
         DropPendingTaps();
@@ -123,6 +124,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>A song was opened (or closed, with null): the roll gets a new keeper at its first paint, reads the song from scratch and opens at the cursor.</summary>
     public void SetSong(EditorScreen? newScreen)
     {
+        DropRecording();
         DropPendingTaps();
         FlushZoom();
         CancelGesture();
@@ -674,6 +676,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         if (screen is null || Model is null || isHovering)
         {
+            return;
+        }
+
+        if (recording.IsRecording)
+        {
+            StatusText = RecordingStatus;
             return;
         }
 

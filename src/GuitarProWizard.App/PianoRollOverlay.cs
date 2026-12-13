@@ -30,6 +30,7 @@ public sealed class PianoRollOverlay : FrameworkElement
     private const double TimeBandOpacity = 0.18;
     private const double SelectedBarOpacity = 0.1;
     private const double UnsureFillOpacity = 0.22;
+    private const double RecordedNoteOpacity = 0.45;
     private const double UnsureRingGrowth = 2;
     private const double LoopOffOpacity = 0.4;
     private const double FlagHeight = 10;
@@ -106,6 +107,7 @@ public sealed class PianoRollOverlay : FrameworkElement
         }
 
         DrawUnsureNotes(drawingContext, marks.UnsureNotes ?? []);
+        DrawRecordedNotes(drawingContext, marks.RecordedNotes ?? []);
         FillRect(drawingContext, playing, marks.Line, 1);
         if (marks.Loop is { } loop)
         {
@@ -132,6 +134,18 @@ public sealed class PianoRollOverlay : FrameworkElement
             ring.Inflate(UnsureRingGrowth, UnsureRingGrowth);
             FillRect(drawingContext, amber, ring, UnsureFillOpacity);
             drawingContext.DrawRectangle(null, dotted, ring);
+        }
+    }
+
+    /// <summary>The notes of the take being recorded (FR-N16): the record colour, faint, with an outline; the song itself does not change until the take ends.</summary>
+    private void DrawRecordedNotes(DrawingContext drawingContext, IReadOnlyList<Rect> notes)
+    {
+        Brush recording = ResourceBrush("SystemFillColorCriticalBrush", Brushes.Red);
+        var outline = new Pen(recording, OutlineThickness);
+        foreach (var note in notes)
+        {
+            FillRect(drawingContext, recording, note, RecordedNoteOpacity);
+            drawingContext.DrawRectangle(null, outline, note);
         }
     }
 

@@ -1588,6 +1588,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         get => Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
         set
         {
+            // A take is timed at one speed: a change while recording ends it, with what was played kept.
+            PianoRoll.PlaybackRestarted();
             ChangePlaySetting(nameof(PlaySpeedPercent), settings => settings.PlaySpeedPercent = value);
             player.SetSpeed(PlaySpeedPercent);
         }
@@ -1720,6 +1722,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         PerfLog.PlayRequested(selectionOnly ? "Editor play selection" : "Editor play");
+
+        // A take belongs to one play from its start: playing again from another place ends it, with what was played kept.
+        if (!isStartingRecording)
+        {
+            PianoRoll.PlaybackRestarted();
+        }
+
         player.Stop();
         var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor);
         Message = problem;
@@ -1731,6 +1740,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        lastPlayStart = start;
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
             PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn);
         playTimer.Start();
@@ -1789,6 +1799,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (transport?.IsPlaying != true)
         {
             PianoRoll.ShowPlayLine(null, follows: false);
+            PianoRoll.PlaybackStopped();
         }
 
         OnPropertyChanged(nameof(PlayButtonText));
