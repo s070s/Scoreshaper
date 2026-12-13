@@ -46,12 +46,19 @@ public partial class MainWindow : Window
 
     private bool fitQueued;
 
+    /// <summary>The layout the window has now (null before the first one), for the pages that are built later.</summary>
+    private LayoutMode? layoutMode;
+
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
 
     public MainWindow()
     {
         InitializeComponent();
+        // The Editor, Audio and All settings pages are built when first shown; a page built later takes the layout the window has by then.
+        EditorArea.CreatePage = CreateEditorPage;
+        AudioArea.CreatePage = CreateAudioPage;
+        SettingsArea.CreatePage = () => new SettingsPage();
         // The version in the title helps when someone asks for help with a problem.
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
@@ -73,6 +80,28 @@ public partial class MainWindow : Window
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
         ContentRendered += OnFirstRendered;
+    }
+
+    private EditorView CreateEditorPage()
+    {
+        var page = new EditorView();
+        if (layoutMode is { } mode)
+        {
+            page.ApplyLayout(mode);
+        }
+
+        return page;
+    }
+
+    private AudioView CreateAudioPage()
+    {
+        var page = new AudioView();
+        if (layoutMode is { } mode)
+        {
+            page.ApplyLayout(mode);
+        }
+
+        return page;
     }
 
     /// <summary>Once the window is on screen: offers the backup copies a crash left behind (a question needs a window to sit on).</summary>
@@ -109,8 +138,9 @@ public partial class MainWindow : Window
         StartColumn.Width = new GridLength(isCompact ? 0 : WindowLayout.StartColumnWidth(mode));
         StartGapColumn.Width = new GridLength(isCompact ? 0 : WindowLayout.StartGapWidth);
         ResultsColumn.MinWidth = isCompact ? 0 : WindowLayout.ResultsMinimumWidth;
-        EditorArea.ApplyLayout(mode);
-        AudioArea.ApplyLayout(mode);
+        layoutMode = mode;
+        (EditorArea.Page as EditorView)?.ApplyLayout(mode);
+        (AudioArea.Page as AudioView)?.ApplyLayout(mode);
 
         Grid.SetColumn(LeftPanel, 0);
         Grid.SetColumnSpan(LeftPanel, isCompact ? 3 : 1);
