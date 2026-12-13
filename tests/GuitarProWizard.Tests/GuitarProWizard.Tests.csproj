@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The budget tests (Budgets/) measure the 1000-bar song the benchmarks use; one source file makes it, so the two cannot drift apart. -->
+    <Compile Include="..\GuitarProWizard.Benchmarks\StressSongs.cs" Link="Budgets\StressSongs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
     <ProjectReference Include="..\..\src\GuitarProWizard.AudioAddon\GuitarProWizard.AudioAddon.csproj" />
     <ProjectReference Include="..\GuitarProWizard.AudioAccuracy\GuitarProWizard.AudioAccuracy.csproj" />

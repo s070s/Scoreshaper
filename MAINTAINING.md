@@ -130,6 +130,15 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
   times the Core side of the budgets (open, every score tool with Undo and Redo, piano roll, Play to the first note-on,
   MIDI key to note-on; stopwatch with warm-up, minutes not hours) and writes `baseline.md` and `baseline.json` into the folder.
   The stress songs default to `<temp>\claude\ss-corpus` (made by `corpus`), the library to `Metal` on the Desktop; both stay read-only.
+- **Budget tests:** `tests/GuitarProWizard.Tests/Budgets` fail when a measured speed or memory budget of the Core code is missed, so a refactor
+  can be checked: Editor edits (type a fret, length, delete, paste, roll pencil and velocity) under 50 ms p95 on the 1000-bar song, Play and a MIDI key
+  to the first note-on under 30 ms p95, every Editor tool with its Undo and Redo under 1 s (Repeat Selected 1.5 s, Half Double 2 s), opening the
+  1000-bar song under 2.5 s (a regression guard: the owner budget of 1 s is not met), 50 songs opened and closed grow the memory under 10 %, the
+  open 1000-bar song under 500 MB. They measure the clock, so `dotnet test` lists them as skipped; run them on a quiet PC (no other build, test run
+  or game) in Release, without `--cache`, with
+  `$env:SCORESHAPER_BUDGETS=1; dotnet test tests/GuitarProWizard.Tests -c Release --filter Category=Budget --logger "console;verbosity=detailed"`
+  (about 3 minutes; the detailed log shows p50, p95 and the slowest sample of each test). Cold start and UI freezes are not guarded by a test: only
+  the hidden-desktop script `handoffs/ScoreShaper/media-pipeline/capture-perf-baseline.ps1` measures them.
 - **Built-in timing:** start the app with the environment variable `SCORESHAPER_PERF=1` and it writes
   `%LocalAppData%\ScoreShaper\logs\perf.log` (`PerfLog`, `PerfProbes`): startup marks with memory, Editor key or click
   to drawn screen, Play (or a typed note) to the first note sent, every UI freeze over 100 ms with the input before it,
