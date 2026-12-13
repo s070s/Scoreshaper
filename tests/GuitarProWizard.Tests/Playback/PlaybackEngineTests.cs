@@ -19,6 +19,9 @@ public class PlaybackEngineTests
     {
         public List<string> Sent { get; } = [];
 
+        /// <summary>False like a Windows output that has not been opened yet.</summary>
+        public bool IsOpen { get; set; } = true;
+
         public void Send(int message)
         {
             int status = message & 0xFF;
@@ -315,5 +318,31 @@ public class PlaybackEngineTests
         Assert.Equal(["off 60", "program 25"], output.Take());
         PumpAt(engine, clock, 1325 + PlaybackEngine.LeadMilliseconds);
         Assert.Equal(["on 64"], output.Take());
+    }
+
+    [Fact]
+    public void Stop_WithAnOutputThatIsNotOpen_SendsNothing_SoItIsNotOpened()
+    {
+        var output = new SentList { IsOpen = false };
+        var engine = new PlaybackEngine(output, new HandClock());
+
+        engine.Stop();
+        engine.Play(Song(60), 0);
+        engine.Stop();
+
+        Assert.Empty(output.Sent);
+    }
+
+    [Fact]
+    public void Stop_WithAnOpenOutput_StillEndsEveryNoteAndResetsEveryChannel()
+    {
+        const int Channels = 16;
+        var output = new SentList();
+        var engine = new PlaybackEngine(output, new HandClock());
+
+        engine.Stop();
+
+        Assert.Equal(Channels, output.Sent.Count(word => word.StartsWith("cc 123", StringComparison.Ordinal)));
+        Assert.Equal(Channels, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
     }
 }

@@ -26,6 +26,7 @@ internal static class MidiInputHub
     // A boxed LiveVoice (or null): one reference is read and written in one step, so the Windows thread never sees half of a new voice.
     private static volatile object? voice;
     private static int isActivityPosted;
+    private static int isOpeningSynth;
     private static string lastDevice = "";
     private static Func<MidiInputSettings>? settingsOf;
 
@@ -84,10 +85,11 @@ internal static class MidiInputHub
     public static void SetVoice(LiveVoice? newVoice)
     {
         voice = newVoice is { } value ? value : null;
-        if (newVoice is not null)
+        if (newVoice is not null && Interlocked.Exchange(ref isOpeningSynth, 1) == 0)
         {
-            // Opens the synth now, so the first key is not slowed by opening it.
-            _ = SoundDevice.IsAvailable;
+            // Opens the synth now, so the first key is not slowed by opening it; opening takes about 400 ms, so it is done beside the window. A key
+            // played before it is open waits for it in SendLive (the output is locked), as it would have without this.
+            _ = Task.Run(() => SoundDevice.IsAvailable);
         }
     }
 

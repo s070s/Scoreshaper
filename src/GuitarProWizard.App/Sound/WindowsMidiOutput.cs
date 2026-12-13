@@ -47,6 +47,18 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
         }
     }
 
+    /// <summary>True while the Windows output is open: before the first message (or after a failed one) there is nothing to silence.</summary>
+    public bool IsOpen
+    {
+        get
+        {
+            lock (gate)
+            {
+                return handle != IntPtr.Zero;
+            }
+        }
+    }
+
     public void Send(int message)
     {
         lock (gate)
