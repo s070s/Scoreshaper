@@ -164,6 +164,45 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public async Task AnEditThatRanBesideAStuckReading_CountsAsATouch_AndTheSoundIsMadeAgain()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var history = new EditHistory(score);
+        var playback = new EditorPlayback(score, history.ReadGate);
+        var firstNote = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        int keyBefore = (int)firstNote.RealValue;
+        using var holding = new ManualResetEventSlim();
+        var stuckReader = Task.Run(() => history.ReadGate.Read(() =>
+        {
+            holding.Set();
+            Thread.Sleep(SongReadGate.LongestEditWaitMilliseconds + 500);
+            return 0;
+        }));
+        holding.Wait();
+        playback.PrepareInBackground();
+
+        // The command waits for the gate for its longest time, then changes the song beside the reading.
+        Assert.True(history.Do(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), (int)firstNote.String, (int)firstNote.Fret + 3)).Success);
+        await stuckReader;
+
+        Assert.Equal(1, history.ReadGate.Touches);
+        Assert.True(playback.TryPrepare(out var sound, out string problem), problem);
+        Assert.Equal(keyBefore + 3, sound!.Events.First(message => message.IsNoteOn).Data1);
+    }
+
+    [Fact]
+    public void AnEditWithNoReadingGoingOn_IsNoTouch_AndMarkTouchedCountsWithoutWaiting()
+    {
+        var gate = new SongReadGate();
+
+        gate.Edit(() => { });
+
+        Assert.Equal(0, gate.Touches);
+        gate.MarkTouched();
+        Assert.Equal(1, gate.Touches);
+    }
+
+    [Fact]
     public void ASoundPreparedInTheBackgroundWhileEditsAreMade_IsTheSoundOfTheSongAfterTheLastEdit()
     {
         var score = TestSongs.FromAlphaTex(Tempos);

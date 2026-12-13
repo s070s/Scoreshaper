@@ -11,6 +11,20 @@ public sealed class SongReadGate
     public const int LongestEditWaitMilliseconds = 3000;
 
     private readonly object sync = new();
+    private int touches;
+
+    /// <summary>
+    /// How many times the song was changed without the gate (an edit whose wait timed out, or a temporary change marked with <see cref="MarkTouched"/>).
+    /// A reading that was going on meanwhile may have seen a song that changed under it, so whoever started it compares this number before and
+    /// after and throws the reading away when it grew.
+    /// </summary>
+    public int Touches => Volatile.Read(ref touches);
+
+    /// <summary>
+    /// Says the song is about to change for a moment and be put back (drawing, a save), without waiting for a reader: the window must not freeze for it.
+    /// A reading going on now is thrown away and made again.
+    /// </summary>
+    public void MarkTouched() => Interlocked.Increment(ref touches);
 
     /// <summary>Runs the reading with the song held still.</summary>
     public T Read<T>(Func<T> reading)
@@ -32,6 +46,11 @@ public sealed class SongReadGate
     public T Edit<T>(Func<T> change)
     {
         bool isHeld = Monitor.TryEnter(sync, LongestEditWaitMilliseconds);
+        if (!isHeld)
+        {
+            MarkTouched();
+        }
+
         try
         {
             return change();

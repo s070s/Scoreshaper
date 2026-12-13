@@ -85,6 +85,7 @@ public sealed class EditorPage : IDisposable
     private readonly double width;
     private readonly bool hideEmptyStaves;
     private readonly EditorColours? colours;
+    private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
     private List<EditorLine> lines = [];
@@ -92,8 +93,9 @@ public sealed class EditorPage : IDisposable
     /// <param name="tracks">Indexes of the tracks shown.</param>
     /// <param name="width">Page width in drawing units (the line's width for the one-line layout is as long as the bars need).</param>
     /// <param name="hideEmptyStaves">alphaTab's own setting: a track whose bars in a line are all empty is left out of that line (TRK-015).</param>
+    /// <param name="readGate">The song's gate (<see cref="EditHistory.ReadGate"/>): drawing changes the song for a moment, so it tells the gate, and a sound being written on a pool thread is made again.</param>
     public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
-        EditorColours? colours = null)
+        EditorColours? colours = null, SongReadGate? readGate = null)
     {
         this.score = score;
         trackIndexes = tracks.Select(track => (double)track).ToList();
@@ -101,6 +103,7 @@ public sealed class EditorPage : IDisposable
         this.width = width;
         this.hideEmptyStaves = hideEmptyStaves;
         this.colours = colours;
+        gate = readGate ?? new SongReadGate();
     }
 
     /// <summary>The lines of the last drawn window, top to bottom.</summary>
@@ -222,6 +225,8 @@ public sealed class EditorPage : IDisposable
 
         // Drawing reads the song's display rules, so they are set for the drawing only and put back (they are saved in the file).
         var style = score.Stylesheet;
+        // The change below is put back, but a sound being written on a pool thread may have seen it: the gate tells it to start again. No wait: scrolling must not freeze.
+        gate.MarkTouched();
         var cutTies = CutTiesFromBefore(firstBar, barCount);
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;

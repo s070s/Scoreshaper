@@ -41,6 +41,33 @@ public class EditorTieWindowTests
             .ToList();
 
     [Fact]
+    public async Task Drawing_WhileAReaderHoldsTheGate_DoesNotWait_ButTellsTheGate()
+    {
+        var score = TestSongs.FromAlphaTex(TiedSong());
+        var gate = new SongReadGate();
+        using var page = new EditorPage(score, [0, 1], EditorLayout.Page, PageWidth, readGate: gate);
+        int tiesBefore = TiesOf(score).Count;
+        using var reading = new ManualResetEventSlim();
+        using var drawn = new ManualResetEventSlim();
+        var reader = Task.Run(() => gate.Read(() =>
+        {
+            reading.Set();
+            drawn.Wait(TimeSpan.FromSeconds(10));
+            return 0;
+        }));
+        reading.Wait();
+
+        // A window that starts at bar 5 draws the ties into it as plain notes for a moment; the reader still holds the gate, and the draw goes on.
+        page.DrawWindow(5, 3);
+        int touchesAfterDrawing = gate.Touches;
+        drawn.Set();
+        await reader;
+
+        Assert.Equal(1, touchesAfterDrawing);
+        Assert.Equal(tiesBefore, TiesOf(score).Count);
+    }
+
+    [Fact]
     public void GeneratedSong_HasTiesAcrossBarLines()
     {
         var ties = TiesOf(TestSongs.FromAlphaTex(TiedSong()));

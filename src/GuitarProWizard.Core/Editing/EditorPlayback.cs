@@ -41,7 +41,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem);
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
-    private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel);
+    private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
 
     /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
@@ -77,6 +77,12 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             var running = inFlight!;
             var made = running.Work.Result;
             inFlight = null;
+            if (running.TouchesAtStart != gate.Touches)
+            {
+                // The song was changed beside the reading (a timed-out edit, a drawing or a save), so the sound may be spoiled: it is made again, now that nothing reads.
+                return StartPrepare(out problem) && TryPrepare(out sound, out problem);
+            }
+
             if (made.Sound is null || made.Clock is null)
             {
                 problem = made.Problem;
@@ -117,10 +123,11 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         problem = "";
         try
         {
+            int touchesAtStart = gate.Touches;
             MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
             var work = Task.Run(() => MakeFromScore(cancel.Token), cancel.Token);
-            inFlight = new PreparationInFlight(work, cancel);
+            inFlight = new PreparationInFlight(work, cancel, touchesAtStart);
             return true;
         }
         catch (Exception error)

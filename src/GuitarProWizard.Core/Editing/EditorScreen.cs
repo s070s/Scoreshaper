@@ -577,7 +577,7 @@ public sealed class EditorScreen : IDisposable
     {
         if (page is null)
         {
-            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours);
+            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate);
             windowStart = -1;
         }
 
