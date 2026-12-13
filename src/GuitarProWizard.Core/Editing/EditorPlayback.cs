@@ -20,7 +20,7 @@ public sealed record PlayPosition(int Bar, int Beat);
 /// made again only after <see cref="MarkChanged"/>. A bar that repeats is played more than once, so a position has one
 /// start tick per time it is played. Only the sound output stays in the app's player.
 /// </summary>
-public sealed class EditorPlayback(Score score)
+public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 {
     private const int PercussionChannel = 9;
     private const int MaxKey = 127;
@@ -34,13 +34,14 @@ public sealed class EditorPlayback(Score score)
     private int withClicksVolume;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
+    private readonly SongReadGate gate = readGate ?? new SongReadGate();
     private PreparationInFlight? inFlight;
 
     /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
-    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, string Problem);
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem);
 
-    /// <summary>A preparation that runs on a pool thread: its bytes were written from the score before the last change and nothing else is read from the score.</summary>
-    private sealed record PreparationInFlight(Task<Made> Work, IReadOnlyList<PlayedMasterBar> PlayedBars, CancellationTokenSource Cancel);
+    /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
+    private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel);
 
     /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
@@ -81,7 +82,7 @@ public sealed class EditorPlayback(Score score)
             }
 
             clock = made.Clock;
-            playedBars = running.PlayedBars;
+            playedBars = made.PlayedBars;
             timeline = made.Sound;
             sound = timeline;
             return true;
@@ -96,8 +97,9 @@ public sealed class EditorPlayback(Score score)
     }
 
     /// <summary>
-    /// Starts making the song's sound without waiting for it. Only the writing of the MIDI bytes reads the live score, so it runs here, on the
-    /// caller's thread; reading the bytes (the clock and the sound) runs on a pool thread. Does nothing when the sound is there or on its way.
+    /// Starts making the song's sound without waiting for it: the MIDI is written from the score and read on a pool thread. While it reads the
+    /// score an edit waits (<see cref="SongReadGate"/>); only the tidying of the song, which can change it, runs here on the caller's thread.
+    /// Does nothing when the sound is there or on its way.
     /// A failure is not reported here: <see cref="TryPrepare"/> tries again and reports it.
     /// </summary>
     public void PrepareInBackground()
@@ -113,12 +115,10 @@ public sealed class EditorPlayback(Score score)
         problem = "";
         try
         {
-            long started = Stopwatch.GetTimestamp();
-            var draft = MidiWriter.ToBytesInTwoSteps(score);
-            PerfLog.Write(PrepareKind, "Song sound: MIDI written from the song (the window waits)", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => MakeFrom(draft, cancel.Token), cancel.Token);
-            inFlight = new PreparationInFlight(work, draft.PlayedBars, cancel);
+            var work = Task.Run(() => MakeFromScore(cancel.Token), cancel.Token);
+            inFlight = new PreparationInFlight(work, cancel);
             return true;
         }
         catch (Exception error)
@@ -128,19 +128,20 @@ public sealed class EditorPlayback(Score score)
         }
     }
 
-    /// <summary>Finishes the MIDI bytes, reads them once and makes the clock and the sound from that one reading.</summary>
-    private static Made MakeFrom(MidiWriter.MidiDraft draft, CancellationToken cancelled)
+    /// <summary>Writes the MIDI bytes while the score is held still, then finishes them, reads them once and makes the clock and the sound from that one reading.</summary>
+    private Made MakeFromScore(CancellationToken cancelled)
     {
         try
         {
             long started = Stopwatch.GetTimestamp();
-            var file = MidiFileReader.ReadFile(MidiWriter.Finish(draft.Bytes, draft.TrackNames));
-            cancelled.ThrowIfCancellationRequested();
-            var clock = new TempoClock(MidiFileReader.SongOf(file));
-            cancelled.ThrowIfCancellationRequested();
-            var sound = SoundTimeline.From(file);
-            PerfLog.Write(PrepareKind, "Song sound: MIDI read on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            return new Made(sound, clock, "");
+            var draft = gate.Read(() =>
+            {
+                // A change that came before this thread got the score makes the writing pointless.
+                cancelled.ThrowIfCancellationRequested();
+                return MidiWriter.ToBytesInTwoSteps(score);
+            });
+            PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            return MakeFrom(draft, cancelled);
         }
         catch (OperationCanceledException)
         {
@@ -148,8 +149,20 @@ public sealed class EditorPlayback(Score score)
         }
         catch (Exception error)
         {
-            return new Made(null, null, $"This song cannot be played: {error.Message}");
+            return new Made(null, null, [], $"This song cannot be played: {error.Message}");
         }
+    }
+
+    private static Made MakeFrom(MidiWriter.MidiDraft draft, CancellationToken cancelled)
+    {
+        long started = Stopwatch.GetTimestamp();
+        var file = MidiFileReader.ReadFile(MidiWriter.Finish(draft.Bytes, draft.TrackNames));
+        cancelled.ThrowIfCancellationRequested();
+        var clock = new TempoClock(MidiFileReader.TimingOf(file));
+        cancelled.ThrowIfCancellationRequested();
+        var sound = SoundTimeline.From(file);
+        PerfLog.Write(PrepareKind, "Song sound: MIDI read on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        return new Made(sound, clock, draft.PlayedBars, "");
     }
 
     /// <summary>Every start of the beat in the MIDI, in milliseconds (one per time its bar is played); empty before <see cref="TryPrepare"/> or when the beat is not there.</summary>

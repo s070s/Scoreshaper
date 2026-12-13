@@ -102,6 +102,12 @@ public static class MidiWriter
     /// </summary>
     public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyDictionary<int, string> TrackNames);
 
+    /// <summary>
+    /// Takes out of the song what the writer would take out of it (instrument changes with no instrument), so a later <see cref="ToBytesInTwoSteps"/> on
+    /// another thread only reads the song. Run it on the thread that owns the song.
+    /// </summary>
+    public static void TidyForWriting(Score score) => RemoveEmptyInstrumentChanges(score);
+
     /// <summary>The first step of <see cref="ToBytes(Score, out IReadOnlyList{PlayedMasterBar})"/> under the time limit; the caller runs <see cref="Finish"/> later.</summary>
     public static MidiDraft ToBytesInTwoSteps(Score score) => TimeLimit.Run(() => Draft(score), WriterStuck);
 

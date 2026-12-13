@@ -142,6 +142,45 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public async Task AnEditWaitsForTheGateOfAReadingThatIsGoingOn()
+    {
+        var gate = new SongReadGate();
+        var reading = new ManualResetEventSlim();
+        bool editRanDuringReading = false;
+        bool isReading = true;
+        var reader = Task.Run(() => gate.Read(() =>
+        {
+            reading.Set();
+            Thread.Sleep(300);
+            isReading = false;
+            return 0;
+        }));
+        reading.Wait();
+
+        gate.Edit(() => editRanDuringReading = isReading);
+        await reader;
+
+        Assert.False(editRanDuringReading);
+    }
+
+    [Fact]
+    public void ASoundPreparedInTheBackgroundWhileEditsAreMade_IsTheSoundOfTheSongAfterTheLastEdit()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var history = new EditHistory(score);
+        var playback = new EditorPlayback(score, history.ReadGate);
+        var firstNote = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        int keyBefore = (int)firstNote.RealValue;
+
+        playback.PrepareInBackground();
+        Assert.True(history.Do(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), (int)firstNote.String, (int)firstNote.Fret + 3)).Success);
+        playback.MarkChanged();
+
+        Assert.True(playback.TryPrepare(out var sound, out string problem), problem);
+        Assert.Equal(keyBefore + 3, sound!.Events.First(message => message.IsNoteOn).Data1);
+    }
+
+    [Fact]
     public void PreviewHoldsExactlyThePitchesOfTheBeatOnTheTracksInstrument()
     {
         var score = TestSongs.FromAlphaTex("\\tempo 120 \\track \"G\" \\instrument 29 . :4 (0.6 2.5) 3.4 r 5.3 |");

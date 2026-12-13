@@ -79,6 +79,17 @@ public static class MidiFileReader
     /// </summary>
     internal static MidiSong SongOf(MidiFile file)
     {
+        var song = TimingOf(file);
+        AddParts(song, file);
+        return song;
+    }
+
+    /// <summary>
+    /// The song of a MIDI file without its parts: the title, the tempos and the time signatures (what a <see cref="TempoClock"/> needs). Making the parts
+    /// reads every note of the file again, which a caller that has the sound from the same file does not need.
+    /// </summary>
+    internal static MidiSong TimingOf(MidiFile file)
+    {
         if (file.TimeDivision is not TicksPerQuarterNoteTimeDivision division)
         {
             throw new InvalidDataException(ReadFailures.UnsupportedMidi);
@@ -93,7 +104,6 @@ public static class MidiFileReader
         var tempoMap = file.GetTempoMap();
         AddTimeSignatures(song, tempoMap);
         AddTempos(song, tempoMap);
-        AddParts(song, file);
         return song;
     }
 

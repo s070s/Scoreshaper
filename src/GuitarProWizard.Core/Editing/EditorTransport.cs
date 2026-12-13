@@ -48,7 +48,7 @@ public sealed class EditorTransport : IDisposable
     public EditorTransport(EditorScreen screen)
     {
         this.screen = screen;
-        playback = new EditorPlayback(screen.Score);
+        playback = new EditorPlayback(screen.Score, screen.History.ReadGate);
         screen.History.Changed += OnSongChanged;
     }
 

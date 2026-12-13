@@ -16,6 +16,9 @@ public sealed class EditHistory(Score score)
     private int savedSteps;
     private IEditCommand? savedLastCommand;
 
+    /// <summary>Held by a pool thread that reads the song; every change of the song waits for it.</summary>
+    public SongReadGate ReadGate { get; } = new();
+
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
 
@@ -62,7 +65,7 @@ public sealed class EditHistory(Score score)
     {
         var place = PlaceSource?.Invoke();
         var outsideBefore = TrackRanges.OutsideKeys(score);
-        var result = command.Apply(score);
+        var result = ReadGate.Edit(() => command.Apply(score));
         if (!result.Success)
         {
             return result;
@@ -113,7 +116,7 @@ public sealed class EditHistory(Score score)
         for (int step = 0; step < steps; step++)
         {
             var command = undoList[^1];
-            command.Undo(score);
+            ReadGate.Edit(() => command.Undo(score));
             LastMovedPlace = PlaceOf(command);
             undoList.RemoveAt(undoList.Count - 1);
         }
@@ -142,7 +145,7 @@ public sealed class EditHistory(Score score)
         }
 
         var command = undoList[^1];
-        command.Undo(score);
+        ReadGate.Edit(() => command.Undo(score));
         LastMovedPlace = PlaceOf(command);
         undoList.RemoveAt(undoList.Count - 1);
         redoList.Add(command);
@@ -159,7 +162,7 @@ public sealed class EditHistory(Score score)
         }
 
         var command = redoList[^1];
-        var result = command.Apply(score);
+        var result = ReadGate.Edit(() => command.Apply(score));
         if (!result.Success)
         {
             // The song is not as it was when the command was undone, so the rest of the redo list no longer fits it.
