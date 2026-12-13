@@ -21,11 +21,13 @@ public sealed partial class MidiInputViewModel : ObservableObject
     {
         this.settingsOf = settingsOf;
         this.saveSettings = saveSettings;
-        MidiInputHub.Start(settingsOf);
         MidiInputHub.DevicesChanged += ShowDevices;
         MidiInputHub.Notice += sentence => Notice = sentence;
         ShowDevices();
     }
+
+    /// <summary>Starts looking for keyboards. Called once the window is on screen, because Windows is slow to list them the first time.</summary>
+    public void StartLooking() => MidiInputHub.Start(settingsOf);
 
     /// <summary>The keyboards Windows lists now; empty with none connected.</summary>
     public ObservableCollection<MidiDeviceRow> Devices { get; } = [];

@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Layout;
@@ -110,6 +111,9 @@ public partial class MainWindow : Window
         ContentRendered -= OnFirstRendered;
         PerfLog.StartupMark("first window shown");
         PerfProbes.StartHeartbeat(Dispatcher);
+        // What the first window does not need is made now, beside it: the Editor's key table (about 40 ms) and the look for MIDI keyboards (about 100 ms).
+        _ = Task.Run(() => EditorKeys.All);
+        viewModel.Midi.StartLooking();
         viewModel.OfferBackups();
     }
 
