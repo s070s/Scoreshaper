@@ -5,6 +5,7 @@ using GuitarProWizard.Benchmarks;
 // Speed measurements of the core code; never shipped (MAINTAINING.md, "Performance").
 // Usage: dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- --filter *
 //        dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- corpus <empty temp folder>
+//        dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- open-probe <song file> [number of opens]
 //        dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- baseline <output folder> [stress songs folder] [song library folder]
 // "corpus" writes the stress songs into the folder and opens each one the way the Editor does.
 // "baseline" measures the Core-side budgets (open, score tools, piano roll, Play, MIDI key) and writes baseline.md and baseline.json into the output
@@ -26,6 +27,12 @@ if (args.Length > 0 && args[0] == CorpusCommand)
     List<string> paths = StressSongs.WriteAll(folder);
     Console.WriteLine($"Wrote {paths.Count} files to {folder}");
     return StressSongs.OpenAll(paths, folder) ? 0 : 1;
+}
+
+if (args.Length >= 2 && args[0] == OpenProbe.CommandName)
+{
+    int opens = args.Length > 2 ? int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : OpenProbe.DefaultOpenCount;
+    return OpenProbe.Run(Path.GetFullPath(args[1]), opens);
 }
 
 // The baseline starts this itself, once per score tool; it is not meant to be typed.

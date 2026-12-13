@@ -101,7 +101,12 @@ public static class ScoreReader
     {
         lock (ImportLock)
         {
-            var score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+            Score score;
+            using (BigLoadMemory.StartFor(bytes))
+            {
+                score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+            }
+
             DrumKitFixer.Fix(score);
             BendSimplifier.Fix(score);
             return score;
