@@ -1282,7 +1282,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
-        songOverview?.Rebuild();
+        songOverview?.RebuildIfSongChanged();
         UpdateOverlay();
     }
 

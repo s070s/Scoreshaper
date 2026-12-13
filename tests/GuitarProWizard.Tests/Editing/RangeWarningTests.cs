@@ -58,6 +58,24 @@ public sealed class RangeWarningTests
     }
 
     [Fact]
+    public void WhichNotesAreOutsideIsKeptBetweenEdits_SoAnEditInAnotherBarListsOnlyItsOwnNote_AndAnUndoDoesNotLoseTrackOfThem()
+    {
+        var screen = Open(InC);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 45))).Success);
+
+        // Bar 1 holds notes above A2 already; the first edit names only the note it adds, the second (in bar 2) only its own.
+        var first = screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), 6, 9));
+        var second = screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 6, 9));
+        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1 beat 1", first.Message);
+        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 2 beat 1", second.Message);
+
+        // After an undo the next edit works out which notes are outside from the song again, and gives the same answer as before.
+        screen.Undo();
+        var again = screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 6, 9));
+        Assert.Equal(second.Message, again.Message);
+    }
+
+    [Fact]
     public void ADrumTrackHasNoRange_SoNoNoteOfItIsOutside()
     {
         var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 46 |");

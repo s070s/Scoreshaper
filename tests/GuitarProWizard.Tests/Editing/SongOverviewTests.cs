@@ -64,6 +64,30 @@ public class SongOverviewTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void RebuildIfSongChanged_ReadsTheSongOnlyAfterAnEditAnUndoOrARedo_AndThenIsTheSameAsARebuild()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        overview.RebuildIfSongChanged();
+        Assert.False(overview.IsFilled(0, 1));
+
+        screen.Cursor.GoToBar(1);
+        Assert.True(screen.Entry.TypeFret(3).Success);
+        overview.RebuildIfSongChanged();
+        Assert.True(overview.IsFilled(0, 1));
+
+        screen.Undo();
+        overview.RebuildIfSongChanged();
+        Assert.False(overview.IsFilled(0, 1));
+
+        screen.Redo();
+        overview.RebuildIfSongChanged();
+        var incremental = Enumerable.Range(0, 2).SelectMany(track => Enumerable.Range(0, 5).Select(bar => overview.IsFilled(track, bar))).ToList();
+        overview.Rebuild();
+        Assert.Equal(Enumerable.Range(0, 2).SelectMany(track => Enumerable.Range(0, 5).Select(bar => overview.IsFilled(track, bar))), incremental);
+        Assert.True(overview.IsFilled(0, 1));
+    }
+
+    [Fact]
     public void CellAt_FindsTheTrackRowAndTheBarColumn_AndClampsOutsidePoints()
     {
         var (_, overview) = Open(TwoTracks);

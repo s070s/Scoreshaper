@@ -14,10 +14,15 @@ public sealed class EditHistory(Score score)
     private readonly List<IEditCommand> redoList = [];
     private readonly ConditionalWeakTable<IEditCommand, CursorPlace> places = new();
     private int savedSteps;
+    // The notes outside their track's range as the song is now (null when not known: after an undo or redo); an edit needs it twice and the song has 64,000 notes.
+    private HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
     private IEditCommand? savedLastCommand;
 
     /// <summary>Held by a pool thread that reads the song; every change of the song waits for it.</summary>
     public SongReadGate ReadGate { get; } = new();
+
+    /// <summary>Counts the changes of the song itself (every do, undo, redo and withdraw), so what was worked out from the song can tell it is out of date.</summary>
+    public int SongRevision { get; private set; }
 
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
@@ -64,15 +69,23 @@ public sealed class EditHistory(Score score)
     public EditResult Do(IEditCommand command)
     {
         var place = PlaceSource?.Invoke();
-        var outsideBefore = TrackRanges.OutsideKeys(score);
+        var outsideBefore = outsideKeys ?? TrackRanges.OutsideKeys(score);
+        int tracksBefore = score.Tracks.Count;
+        int barsBefore = score.MasterBars.Count;
         var result = ReadGate.Edit(() => command.Apply(score));
+        SongRevision++;
         if (!result.Success)
         {
+            outsideKeys = outsideBefore;
             return result;
         }
 
         // Every edit that leaves notes outside the pitch range of their track still works, and says so (the notes are drawn red).
-        string warning = TrackRanges.Warning(score, outsideBefore);
+        // An edit that names its changed bars and leaves the tracks and bars as they were can only have moved notes in those bars.
+        bool isLocal = result.ChangedBars.Count > 0 && score.Tracks.Count == tracksBefore && score.MasterBars.Count == barsBefore;
+        var outsideNow = (isLocal ? TrackRanges.OutsideNotes(score, result.ChangedBars) : TrackRanges.OutsideNotes(score)).ToList();
+        outsideKeys = isLocal ? TrackRanges.KeysAfter(outsideBefore, result.ChangedBars, outsideNow) : [.. outsideNow.Select(TrackRanges.KeyOf)];
+        string warning = TrackRanges.Warning(outsideNow, outsideBefore);
         result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
         Remember(command, place, result);
@@ -117,6 +130,8 @@ public sealed class EditHistory(Score score)
         {
             var command = undoList[^1];
             ReadGate.Edit(() => command.Undo(score));
+            SongRevision++;
+            outsideKeys = null;
             LastMovedPlace = PlaceOf(command);
             undoList.RemoveAt(undoList.Count - 1);
         }
@@ -146,6 +161,8 @@ public sealed class EditHistory(Score score)
 
         var command = undoList[^1];
         ReadGate.Edit(() => command.Undo(score));
+        SongRevision++;
+        outsideKeys = null;
         LastMovedPlace = PlaceOf(command);
         undoList.RemoveAt(undoList.Count - 1);
         redoList.Add(command);
@@ -163,6 +180,8 @@ public sealed class EditHistory(Score score)
 
         var command = redoList[^1];
         var result = ReadGate.Edit(() => command.Apply(score));
+        SongRevision++;
+        outsideKeys = null;
         if (!result.Success)
         {
             // The song is not as it was when the command was undone, so the rest of the redo list no longer fits it.

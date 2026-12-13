@@ -38,6 +38,7 @@ public sealed class SongOverview(EditorScreen screen)
     private bool[][] selected = [];
     private OverviewMarks[] marks = [];
     private OverviewCell? anchor;
+    private int builtRevision = -1;
 
     public int TrackCount { get; private set; }
 
@@ -61,7 +62,22 @@ public sealed class SongOverview(EditorScreen screen)
         BarCount = score.MasterBars.Count;
         filled = score.Tracks.Select(track => Enumerable.Range(0, BarCount).Select(bar => HasNotes(track, bar)).ToArray()).ToArray();
         marks = MarksOf(score);
+        builtRevision = screen.History.SongRevision;
         RefreshSelection();
+    }
+
+    /// <summary>
+    /// <see cref="Rebuild"/> only when the song changed since it was last read (an edit, undo or redo), so a move of the cursor does not read all
+    /// the cells again. The selection is not read here: <see cref="RefreshSelection"/> does that.
+    /// </summary>
+    public void RebuildIfSongChanged()
+    {
+        bool isUpToDate = builtRevision == screen.History.SongRevision
+            && TrackCount == screen.Score.Tracks.Count && BarCount == screen.Score.MasterBars.Count;
+        if (!isUpToDate)
+        {
+            Rebuild();
+        }
     }
 
     /// <summary>Reads the selection again, for the selected cells.</summary>
