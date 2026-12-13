@@ -7,7 +7,7 @@ namespace GuitarProWizard.Tests.Budgets;
 
 /// <summary>
 /// Budget (owner 2026-12-11): every Editor score tool, run on the whole 1000-bar song, and its Undo and Redo, take under 1 s. Repeat Selected is accepted at
-/// about 1.2 s (SS-PERF-TOOLSRUN), so its ceiling is 1.5 s; Half Double (a refusal that takes 1.3-1.7 s) has 2 s until it is fixed. The tools run the way <see cref="ToolRunner"/> runs them (the dialog answers with the tool's default
+/// about 1.2 s (SS-PERF-TOOLSRUN), so its ceiling is 1.5 s. The tools run the way <see cref="ToolRunner"/> runs them (the dialog answers with the tool's default
 /// settings); nothing is drawn. The tools that have an outside effect or are view commands are left out, as in the Benchmarks <c>baseline</c> command (BaselineTools).
 /// </summary>
 [Collection(BudgetCollection.Name)]
@@ -16,12 +16,10 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
 {
     private const double BudgetMilliseconds = 1000;
 
-    // Accepted misses, each with its own ceiling: Repeat Selected runs 1.2 s (accepted by the owner, SS-PERF-TOOLSRUN); Half Double refuses a whole-song
-    // selection after 1.3-1.7 s (found by this guard, not accepted: lower its ceiling when the refusal gets faster).
+    // Accepted misses, each with its own ceiling: Repeat Selected runs 1.2 s (real alphaTab work, accepted in SS-PERF-TOOLSRUN).
     private static readonly Dictionary<string, double> AcceptedCeilings = new()
     {
         ["repeat-selected"] = 1500,
-        ["half-double"] = 2000,
     };
     private const string WarmUpBar = ":8 0.6 2.6 3.5 0.4 2.4 3.3 0.2 2.2";
     private const int WarmUpBars = 8;

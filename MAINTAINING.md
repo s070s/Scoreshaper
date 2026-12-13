@@ -132,7 +132,7 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
   The stress songs default to `<temp>\claude\ss-corpus` (made by `corpus`), the library to `Metal` on the Desktop; both stay read-only.
 - **Budget tests:** `tests/GuitarProWizard.Tests/Budgets` fail when a measured speed or memory budget of the Core code is missed, so a refactor
   can be checked: Editor edits (type a fret, length, delete, paste, roll pencil and velocity) under 50 ms p95 on the 1000-bar song, Play and a MIDI key
-  to the first note-on under 30 ms p95, every Editor tool with its Undo and Redo under 1 s (Repeat Selected 1.5 s, Half Double 2 s), opening the
+  to the first note-on under 30 ms p95, every Editor tool with its Undo and Redo under 1 s (Repeat Selected 1.5 s), opening the
   1000-bar song under 2.5 s (a regression guard: the owner budget of 1 s is not met), 50 songs opened and closed grow the memory under 10 %, the
   open 1000-bar song under 500 MB. They measure the clock, so `dotnet test` lists them as skipped; run them on a quiet PC (no other build, test run
   or game) in Release, without `--cache`, with

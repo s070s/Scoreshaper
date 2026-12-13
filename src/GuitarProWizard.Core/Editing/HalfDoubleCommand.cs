@@ -58,7 +58,9 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         }
 
         string skippedSentence = SkippedSentence(skipped);
-        if (skipped.Count == selectedBeats.Count(beat => beats.Contains(beat)))
+        // A set, not the list: a whole-song selection holds tens of thousands of beats, and a list search per beat took over a second.
+        var beatsInRange = beats.ToHashSet();
+        if (skipped.Count == selectedBeats.Count(beatsInRange.Contains))
         {
             SpanProblem = skippedSentence;
             return [];
