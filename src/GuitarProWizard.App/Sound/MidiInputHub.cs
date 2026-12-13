@@ -17,7 +17,7 @@ internal static class MidiInputHub
     private const string UnpluggedSentence = "was unplugged or switched off, so MIDI input from it stopped.";
     private const string NoDevicesSentence = "No MIDI keyboard found. Plug one in and it appears here.";
 
-    private static readonly MidiLiveSound LiveSound = new();
+    private static readonly LiveKeyPlayer Keys = new(new LiveOutput(), () => SoundDevice.IsPlaying);
     private static readonly DispatcherTimer RescanTimer = new() { Interval = TimeSpan.FromSeconds(RescanSeconds) };
     private static WindowsMidiInput? input;
     private static MidiInputDeviceList? list;
@@ -214,10 +214,7 @@ internal static class MidiInputHub
 
     private static void ReleaseHeldNotes()
     {
-        foreach (int message in LiveSound.ReleaseAll())
-        {
-            SoundDevice.SendLive(message);
-        }
+        Keys.ReleaseAll();
     }
 
     // Runs on a Windows thread: sound first (nothing else may delay it), then the news for the window.
@@ -225,21 +222,20 @@ internal static class MidiInputHub
     {
         long started = Stopwatch.GetTimestamp();
         // Without a track in the roll nothing new sounds, but a key or the pedal let go still ends what it started.
-        bool hasVoice = voice is LiveVoice;
-        bool endsSomething = played.Kind == MidiInputKind.NoteOff || (played.Kind == MidiInputKind.Sustain && !played.IsSustainDown);
-        if (hasVoice || endsSomething)
+        LiveVoice? activeVoice = voice is LiveVoice current ? current : null;
+        if (Keys.Play(played, activeVoice))
         {
-            var activeVoice = hasVoice ? (LiveVoice)voice! : default;
-            foreach (int message in LiveSound.MessagesFor(played, activeVoice, SoundDevice.IsPlaying))
-            {
-                SoundDevice.SendLive(message);
-            }
-
             RecordLatency(played, started);
         }
 
         EventReceived?.Invoke(played);
         PostActivity(played.DeviceName);
+    }
+
+    /// <summary>The sound output of the keyboard's messages: the app's one Windows output, shared with the song.</summary>
+    private sealed class LiveOutput : ISoundOutput
+    {
+        public void Send(int message) => SoundDevice.SendLive(message);
     }
 
     [Conditional("DEBUG")]
