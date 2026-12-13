@@ -12,9 +12,9 @@ Piano roll
 - Arrows resize the time selection; the selection has a box with handles to stretch it and a repeat button to copy it on.
 - Cut and Brush tools: slice notes, or paint them freehand. The Point tool edits bends; pitch curves and vibrato show
   on the notes, and a vibrato can be pulled up on a note.
-- New tools: Duplicate before and into the time selection, Flip, Stretch to another tempo, Exact timing nudge, Fixed
-  length percent, Chop notes, Groove and swing, Add a grace note, Ramp, Tension curve, Apply a bend preset, Copy and
-  paste lane values and Ghost note.
+- New tools: Duplicate before, Duplicate into time, Reverse order, Stretch to tempo, Exact timing nudge, Fixed
+  length percent, Chop notes, Groove and swing, Add grace note, Ramp note, Tension curve, Bend preset, Copy curve,
+  Copy lane values and Ghost note.
 - Keys and scales: the key is guessed, the three likeliest keys, scale degrees, notes off the scale and Fold to scale.
 - Guitar, bass, drums and keyboards: harmonics, tapping, tremolo picking, trills, accents, staccato, pick strokes, slap and pop,
   flams and drum rolls, the sustain pedal, two hands in two colours, and written pitch for transposing instruments.
@@ -22,7 +22,7 @@ Piano roll
   pitch, string or bend.
 - Play from a bar, metronome volume, tap tempo, Loop selection, and a new loop that covers the first 4 bars of an empty song.
 - Play notes with the computer keyboard (and enter them), drop or merge a MIDI file, and export the selection as MIDI.
-- Piano roll help searches the roll's keys and mouse gestures; Open in the piano roll in the files panel; each song reopens in
+- Piano roll help searches the roll's keys and mouse gestures; Open in roll in the files panel; each song reopens in
   the view it was last edited in.
 
 2.3.0 (2026-12)
