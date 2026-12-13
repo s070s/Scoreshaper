@@ -126,6 +126,10 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
 - **Stress songs:** `dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- corpus <empty temp folder>` writes
   very long, wide, dense, changing and damaged songs as `.gp` and `.mid` (`StressSongs.cs`), opens each one the way the
   Editor does and exits 1 when one gives an unexpected result.
+- **Baseline:** `dotnet run -c Release --project tests/GuitarProWizard.Benchmarks -- baseline <output folder> [stress songs folder] [song library folder]`
+  times the Core side of the budgets (open, every score tool with Undo and Redo, piano roll, Play to the first note-on,
+  MIDI key to note-on; stopwatch with warm-up, minutes not hours) and writes `baseline.md` and `baseline.json` into the folder.
+  The stress songs default to `<temp>\claude\ss-corpus` (made by `corpus`), the library to `Metal` on the Desktop; both stay read-only.
 - **Built-in timing:** start the app with the environment variable `SCORESHAPER_PERF=1` and it writes
   `%LocalAppData%\ScoreShaper\logs\perf.log` (`PerfLog`, `PerfProbes`): startup marks with memory, Editor key or click
   to drawn screen, Play (or a typed note) to the first note sent, every UI freeze over 100 ms with the input before it,
