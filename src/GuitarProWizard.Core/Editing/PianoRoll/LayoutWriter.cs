@@ -15,6 +15,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     private const int TupletInTimeOf = 2;
 
     private double nextBeatId = firstBeatId;
+    private long[]? latestEndUpTo;
 
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
     private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, bool InTuplet = false);
@@ -57,7 +58,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     {
         var pieces = new List<Piece>();
         int cursor = 0;
-        foreach (var beat in beats.Where(beat => beat.Start < bar.End && beat.End > bar.Start))
+        foreach (var beat in BeatsInBar(bar))
         {
             int from = (int)(Math.Max(beat.Start, bar.Start) - bar.Start);
             int to = (int)(Math.Min(beat.End, bar.End) - bar.Start);
@@ -76,6 +77,65 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
         AddRests(pieces, bar, cursor, bar.Length, splits);
         return pieces;
+    }
+
+    /// <summary>
+    /// The beats that overlap the bar, in the order of the list. The planner gives the beats by start tick, so the first and last candidates are found by
+    /// a binary search (a pass over all the beats for each bar is slow for a whole song); a list in another order is searched whole.
+    /// </summary>
+    private IEnumerable<LayoutBeat> BeatsInBar(BarSpan bar)
+    {
+        latestEndUpTo ??= LatestEnds();
+        int first = 0;
+        int last = beats.Count;
+        if (latestEndUpTo.Length > 0)
+        {
+            first = FirstIndexWhere(beats.Count, index => latestEndUpTo[index] > bar.Start);
+            last = FirstIndexWhere(beats.Count, index => beats[index].Start >= bar.End);
+        }
+
+        return beats.Skip(first).Take(Math.Max(last - first, 0)).Where(beat => beat.Start < bar.End && beat.End > bar.Start);
+    }
+
+    /// <summary>For each beat the latest end of it and the beats before it; empty when the beats are not in order of their start (then every bar looks at all of them).</summary>
+    private long[] LatestEnds()
+    {
+        var latest = new long[beats.Count];
+        long latestEnd = long.MinValue;
+        for (int index = 0; index < beats.Count; index++)
+        {
+            bool isOutOfOrder = index > 0 && beats[index].Start < beats[index - 1].Start;
+            if (isOutOfOrder)
+            {
+                return [];
+            }
+
+            latestEnd = Math.Max(latestEnd, beats[index].End);
+            latest[index] = latestEnd;
+        }
+
+        return latest;
+    }
+
+    /// <summary>The first index below <paramref name="count"/> where the test holds, for a test that is false up to some index and true from there on; <paramref name="count"/> when it never holds.</summary>
+    private static int FirstIndexWhere(int count, Func<int, bool> test)
+    {
+        int low = 0;
+        int high = count;
+        while (low < high)
+        {
+            int middle = low + ((high - low) / 2);
+            if (test(middle))
+            {
+                high = middle;
+            }
+            else
+            {
+                low = middle + 1;
+            }
+        }
+
+        return low;
     }
 
     /// <summary>The stretch cut into parts at the split offsets that fall inside it (a split at its start or end cuts nothing).</summary>

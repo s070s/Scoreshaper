@@ -143,7 +143,21 @@ public static class RollChordStamp
         int stepTicks = 0, bool tripletGrid = false)
     {
         var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToBuild(staff, note, chordType, inversion, voicing));
+
+        // The chord on a pitch is worked out once (many selected notes share a pitch, and the placing of a chord on the strings is slow).
+        var chordsByPitch = new Dictionary<int, IReadOnlyList<RollStampNote>?>();
+        IReadOnlyList<RollStampNote>? ChordOn(int pitch)
+        {
+            if (!chordsByPitch.TryGetValue(pitch, out var chord))
+            {
+                chord = Notes(staff, pitch, chordType, inversion, voicing);
+                chordsByPitch[pitch] = chord;
+            }
+
+            return chord;
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToBuild(staff, note, ChordOn));
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -154,7 +168,7 @@ public static class RollChordStamp
         foreach (var note in chosen.Notes)
         {
             removals.Add(note.Item);
-            foreach (var chordNote in Notes(staff, note.Pitch, chordType, inversion, voicing)!)
+            foreach (var chordNote in ChordOn(note.Pitch)!)
             {
                 var from = chordNote.Pitch == note.Pitch ? note.Item : null;
                 additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber, WrittenStart: note.WrittenStart));
@@ -225,7 +239,7 @@ public static class RollChordStamp
         return new RollOperationResult(command, "");
     }
 
-    private static SkipReason? ReasonNotToBuild(Staff staff, RollNote note, ChordQuality chordType, int inversion, ChordVoicing voicing)
+    private static SkipReason? ReasonNotToBuild(Staff staff, RollNote note, Func<int, IReadOnlyList<RollStampNote>?> chordOn)
     {
         if (staff.IsPercussion)
         {
@@ -242,7 +256,7 @@ public static class RollChordStamp
             return SkipReason.Harmonic;
         }
 
-        return Notes(staff, note.Pitch, chordType, inversion, voicing) is null ? SkipReason.NoPlayablePlace : null;
+        return chordOn(note.Pitch) is null ? SkipReason.NoPlayablePlace : null;
     }
 
     /// <summary>The spec of a chord on a root pitch: the pitch class is the root, the octave of the pitch is the root's octave.</summary>
