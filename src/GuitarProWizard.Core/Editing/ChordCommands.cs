@@ -52,6 +52,7 @@ internal static class ChordWriting
     public static EditResult Write(List<BeatChange> plan, out BeatSnapshot snapshot, Action<Beat>? alsoChange = null)
     {
         snapshot = BeatSnapshot.Take(plan.Select(change => change.Beat));
+        var ids = plan.Count > 0 ? IdSource.For(plan[0].Beat) : null;
         foreach (var (beat, remove, add) in plan)
         {
             foreach (var note in remove)
@@ -61,7 +62,7 @@ internal static class ChordWriting
 
             foreach (var place in add)
             {
-                NoteCommand.AddNote(beat, place.String, place.Fret);
+                NoteCommand.AddNote(beat, place.String, place.Fret, ids);
             }
 
             NoteCommand.NumberNotes(beat);

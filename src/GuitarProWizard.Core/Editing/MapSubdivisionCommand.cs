@@ -18,11 +18,13 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
 
     private readonly List<Beat> skipped = [];
     private int targetCount;
+    private IdSource? ids;
 
     public override string Description => $"Map to {grid}";
 
     public override EditResult Apply(Score score)
     {
+        ids = new IdSource(score);
         var result = base.Apply(score);
         if (result.Success)
         {
@@ -73,7 +75,7 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
         // The rest of the old length is rests of the grid length, one per grid step (not the fewest rests).
         for (int step = 1; step < beatTicks / gridTicks; step++)
         {
-            InsertRest(voice, ++index, gridDuration, 0);
+            InsertRest(voice, ++index, gridDuration, 0, ids);
             MakeGridBeat(voice.Beats[index], gridDuration, isTriplet);
         }
     }

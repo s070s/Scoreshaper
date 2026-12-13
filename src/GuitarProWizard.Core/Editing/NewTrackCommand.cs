@@ -90,10 +90,11 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         CopyStaff(source.Staves[0], target);
         var copies = new List<Beat>();
         var bars = new List<Bar>();
+        var ids = new IdSource(score).ScanNow(); // CopyBar clears the new track's rests, which the highest id may belong to
         for (int barIndex = trackItems.Min(item => item.Position.Bar); barIndex <= trackItems.Max(item => item.Position.Bar); barIndex++)
         {
             bars.Add(target.Bars[barIndex]);
-            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], trackItems.Where(item => item.Position.Bar == barIndex).ToList(), copies);
+            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], trackItems.Where(item => item.Position.Bar == barIndex).ToList(), copies, ids);
         }
 
         NoteCommand.RenumberCopiedNotes(copies);
@@ -122,7 +123,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     }
 
     /// <summary>The bar of the new track gets the source bar's clef and key, and its first voice the source voice's beats, as copies or as rests.</summary>
-    private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, List<Beat> copies)
+    private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, List<Beat> copies, IdSource ids)
     {
         target.Clef = source.Clef;
         var sourceVoice = source.Voices[0];
@@ -132,7 +133,6 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         }
 
         var voice = target.Voices[0];
-        double nextBeatId = RhythmCommand.NextBeatId(voice);
         voice.Beats.Clear();
         foreach (var beat in sourceVoice.Beats)
         {
@@ -156,7 +156,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
             copy.ChordId = null; // a chord diagram belongs to the track it was written in
             copy.Voice = voice;
-            copy.Id = nextBeatId++;
+            copy.Id = ids.TakeBeatId();
             voice.Beats.Add(copy);
             copy.Index = voice.Beats.Count - 1;
             NoteCommand.NumberNotes(copy);

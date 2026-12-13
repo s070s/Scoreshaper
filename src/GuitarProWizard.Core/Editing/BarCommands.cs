@@ -192,6 +192,13 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     /// <summary>The first voice gets rests for the whole bar; the other voices get alphaTab's empty-voice beat, as an opened song has.</summary>
     internal static void FillWithRests(List<Bar> bars)
     {
+        if (bars.Count == 0)
+        {
+            return;
+        }
+
+        // One source for all the new beats: a scan of the song for each rest would make many new bars slow.
+        var ids = new IdSource(bars[0].Staff.Track.Score);
         foreach (var bar in bars)
         {
             foreach (var voice in bar.Voices)
@@ -199,13 +206,13 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
                 if (voice.Index > 0)
                 {
                     ScoreFacts.AddEmptyBeat(voice);
-                    voice.Beats[0].Id = RhythmCommand.NextBeatId(voice);
+                    voice.Beats[0].Id = ids.TakeBeatId();
                     continue;
                 }
 
                 foreach (var piece in BeatChunker.RestPieces((int)bar.MasterBar.CalculateDuration()))
                 {
-                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
                 }
             }
         }

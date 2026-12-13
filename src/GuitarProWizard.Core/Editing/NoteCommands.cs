@@ -99,17 +99,20 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     }
 
     /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>
-    internal static void AddNote(Beat beat, int stringNumber, int fret)
+    /// <param name="ids">A command that adds many notes hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once and not for each note.</param>
+    internal static void AddNote(Beat beat, int stringNumber, int fret, IdSource? ids = null)
     {
-        var note = new Note { String = stringNumber, Fret = fret, Id = NextNoteId(beat) };
+        var note = new Note { String = stringNumber, Fret = fret, Id = ids?.TakeNoteId() ?? NextNoteId(beat) };
         beat.IsEmpty = false;
         beat.AddNote(note);
     }
 
     /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
-    internal static double NextNoteId(Beat beat)
+    internal static double NextNoteId(Beat beat) => NextNoteId(beat.Voice.Bar.Staff.Track.Score);
+
+    /// <summary>The next free note id of the song: one more than the highest one (0 when the song has no note).</summary>
+    internal static double NextNoteId(Score score)
     {
-        var score = beat.Voice.Bar.Staff.Track.Score;
         double highest = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(other => other.Notes)
             .Select(note => note.Id).DefaultIfEmpty(-1).Max();
@@ -120,7 +123,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// A copy of a beat starts with note numbers from alphaTab's own counter, which would make the next free number depend on how often the song was edited;
     /// take those numbers out, then give the copied notes the next free ones.
     /// </summary>
-    internal static void RenumberCopiedNotes(IEnumerable<Beat> copies)
+    internal static void RenumberCopiedNotes(IEnumerable<Beat> copies, IdSource? ids = null)
     {
         var copiedNotes = copies.SelectMany(beat => beat.Notes).ToList();
         foreach (var note in copiedNotes)
@@ -130,6 +133,12 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 
         if (copiedNotes.Count == 0)
         {
+            return;
+        }
+
+        if (ids is not null)
+        {
+            copiedNotes.ForEach(note => note.Id = ids.TakeNoteId());
             return;
         }
 
@@ -308,4 +317,39 @@ public sealed class AddChordNoteCommand(BeatPosition position, int stringNumber,
     }
 
     protected override void Change(Beat beat) => AddNote(beat, stringNumber, fret);
+}
+
+/// <summary>
+/// The next free beat and note ids of one command. The song is scanned for the highest id once, at the first id asked for, then the ids count up
+/// (the same numbers one scan for each new beat or note gives, as long as the command removes no beat or note that holds the highest id).
+/// A command makes its own source in Apply, so Redo scans the song as it was and gets the same ids as the first run.
+/// </summary>
+public sealed class IdSource(Score score)
+{
+    private double? nextBeatId;
+    private double? nextNoteId;
+
+    public static IdSource For(Beat beat) => new(beat.Voice.Bar.Staff.Track.Score);
+
+    /// <summary>Scans the song now, for a command that removes beats before it asks for the first id (the scan has to see them, as a scan for each new beat did).</summary>
+    public IdSource ScanNow()
+    {
+        nextBeatId = RhythmCommand.NextBeatId(score);
+        nextNoteId = NoteCommand.NextNoteId(score);
+        return this;
+    }
+
+    public double TakeBeatId()
+    {
+        double id = nextBeatId ?? RhythmCommand.NextBeatId(score);
+        nextBeatId = id + 1;
+        return id;
+    }
+
+    public double TakeNoteId()
+    {
+        double id = nextNoteId ?? NoteCommand.NextNoteId(score);
+        nextNoteId = id + 1;
+        return id;
+    }
 }

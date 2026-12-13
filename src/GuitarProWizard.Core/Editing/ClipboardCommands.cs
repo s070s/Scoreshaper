@@ -189,9 +189,10 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         bars = voices.Select(voice => voice.Bar).Distinct().ToList();
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
+        var ids = new IdSource(score);
         foreach (var target in targets)
         {
-            problem = Write(target, pasted);
+            problem = Write(target, pasted, ids);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -293,7 +294,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     }
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -321,8 +322,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
             SetNoteIds(beat, _ => -1);
             voice.Beats.Insert(at, beat);
             RhythmCommand.Renumber(voice, at);
-            beat.Id = RhythmCommand.NextBeatId(voice);
-            SetNoteIds(beat, NoteCommand.NextNoteId);
+            beat.Id = ids.TakeBeatId();
+            SetNoteIds(beat, _ => ids.TakeNoteId());
             NoteCommand.NumberNotes(beat);
             written.Add((beat, clip.Pitches));
             at++;
@@ -331,7 +332,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         // Time the copy does not fill becomes rests, so the beats after it keep their time.
         foreach (var piece in BeatChunker.RestPieces(Math.Max((int)Math.Round(covered - group.Ticks), 0)))
         {
-            RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots);
+            RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots, ids);
         }
 
         pasted.AddRange(written);

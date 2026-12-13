@@ -270,7 +270,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// Puts a copy of the beat (same notes, no text, chord name or lyrics) with this length into the voice. Its notes are tie ends
     /// when <paramref name="tied"/> (finishing links them to the beat before), else plain notes of the same pitches.
     /// </summary>
-    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied)
+    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource? ids = null)
     {
         var copy = BeatSnapshot.Copy(source);
         copy.Automations.Clear();
@@ -280,7 +280,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         copy.Voice = voice;
         copy.Duration = duration;
         copy.Dots = dots;
-        copy.Id = NextBeatId(voice);
+        copy.Id = ids?.TakeBeatId() ?? NextBeatId(voice);
         foreach (var note in copy.Notes)
         {
             note.IsTieDestination = tied;
@@ -291,7 +291,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
         voice.Beats.Insert(index, copy);
         Renumber(voice, index);
-        NoteCommand.RenumberCopiedNotes([copy]);
+        NoteCommand.RenumberCopiedNotes([copy], ids);
         return copy;
     }
 
@@ -307,7 +307,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
-    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots)
+    /// <param name="ids">A command that adds many rests hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once.</param>
+    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots, IdSource? ids = null)
     {
         // A new beat starts with alphaTab's default dynamic (forte), which would draw a stray "f"; it takes its neighbour's.
         var neighbour = index > 0 ? voice.Beats[index - 1] : voice.Beats.ElementAtOrDefault(index);
@@ -316,16 +317,18 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             Voice = voice,
             Duration = duration,
             Dots = dots,
-            Id = NextBeatId(voice),
+            Id = ids?.TakeBeatId() ?? NextBeatId(voice),
             Dynamics = neighbour?.Dynamics ?? DynamicValue.F,
         });
         Renumber(voice, index);
     }
 
     /// <summary>alphaTab numbers new beats from one shared counter that opening any song resets; the saved file needs every id once, so take the next free one.</summary>
-    internal static double NextBeatId(Voice voice)
+    internal static double NextBeatId(Voice voice) => NextBeatId(voice.Bar.Staff.Track.Score);
+
+    /// <summary>The next free beat id of the song: one more than the highest one (0 when the song has no beat).</summary>
+    internal static double NextBeatId(Score score)
     {
-        var score = voice.Bar.Staff.Track.Score;
         return score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
             .SelectMany(bar => bar.Voices).SelectMany(other => other.Beats).Select(beat => beat.Id).DefaultIfEmpty(-1).Max() + 1;
     }
