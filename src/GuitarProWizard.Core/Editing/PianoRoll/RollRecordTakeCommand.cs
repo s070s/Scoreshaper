@@ -1,0 +1,161 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// Puts a recorded take (<see cref="RollTake"/>) into one voice of the active track as ONE undo step (FR-N18, FR-N23, BR-GH21). The notes already in the
+/// recorded time (the take's start up to its end) are replaced (BR-GH22). Every note is written where the grid rounding put it; its exact start, length and
+/// velocity are kept as <see cref="NotePerformance"/> values (FR-N32), so playback and MIDI export use the exact take while a Guitar Pro save rounds them with
+/// the one existing warning. The written notes, the tied chains over bar lines, the empty bars added at the end of a take that runs past the song and the
+/// strings of a guitar or bass (the fret choice, FR-N19, BR-GH19) all come from <see cref="RollChangeCommand"/>; a note that no string can play refuses the
+/// whole take, as it does for any note of the roll. On a drum track a key is the General MIDI drum sound of a row of the roll (BR-GH20); keys without a row
+/// are left out and <see cref="Notice"/> says so. On a keyboard track the sustain pedal of the take is written as the roll's own pedal marks; the other
+/// tracks keep no pedal. A take without notes is refused, so it leaves no undo step.
+/// </summary>
+public sealed class RollRecordTakeCommand(
+    int trackIndex, int staffIndex, int voiceIndex, RollTake take, int gridStepTicks = 0, bool tripletGrid = false) : IEditCommand
+{
+    private const string EmptyTake = "Nothing was played, so the song stays as it is.";
+    private const string NoDrumRow = "None of the keys played is a drum of this track.";
+    private const string NoSuchTrack = "There is no such track in this song.";
+
+    private RollChangeCommand? notes;
+    private readonly List<SustainPedalCommand> pedals = [];
+
+    public string Description => "Record a take";
+
+    /// <summary>Valid after Apply: "" or one line about what the take could not keep (techniques of replaced notes, keys without a drum, a pedal on a track without one).</summary>
+    public string Notice { get; private set; } = "";
+
+    public EditResult Apply(Score score)
+    {
+        notes = null;
+        pedals.Clear();
+        Notice = "";
+        var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(staffIndex);
+        if (staff is null)
+        {
+            return EditResult.Refused(NoSuchTrack);
+        }
+
+        if (take.Notes.Count == 0)
+        {
+            return EditResult.Refused(EmptyTake);
+        }
+
+        var model = RollModel.Build(score, trackIndex, staffIndex, voiceIndex);
+        var playable = PlayableNotes(staff, model, out int leftOut);
+        if (playable.Count == 0)
+        {
+            return EditResult.Refused(NoDrumRow);
+        }
+
+        var changes = playable.Select(note => ChangeOf(note, RollDrumRows.IsDrumView(staff))).ToList();
+        var command = new RollChangeCommand(trackIndex, staffIndex, voiceIndex, RemovalsIn(model), changes, Description, gridStepTicks, tripletGrid, addsBarsAtEnd: true);
+        var result = command.Apply(score);
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        notes = command;
+        var changedBars = result.ChangedBars.ToHashSet();
+        string pedalNotice = WritePedals(score, staff, changedBars);
+        Notice = string.Join(" ", new[] { command.Notice, DrumNotice(leftOut), pedalNotice }.Where(text => text.Length > 0));
+        return EditResult.Done([.. changedBars.Order()]);
+    }
+
+    public void Undo(Score score)
+    {
+        // The pedals were written after the notes (and the bars they may have added), so they go first.
+        for (int index = pedals.Count - 1; index >= 0; index--)
+        {
+            pedals[index].Undo(score);
+        }
+
+        pedals.Clear();
+        notes?.Undo(score);
+        notes = null;
+    }
+
+    // ----- Notes -----
+
+    /// <summary>The notes of the take the track can hold: on a drum track only the keys that are a row of the roll (BR-GH20).</summary>
+    private List<RecordedNote> PlayableNotes(Staff staff, RollModel model, out int leftOut)
+    {
+        leftOut = 0;
+        if (!RollDrumRows.IsDrumView(staff))
+        {
+            return [.. take.Notes];
+        }
+
+        var rows = RollDrumRows.Build(staff, model);
+        var onRows = take.Notes.Where(note => rows.SlotOf(note.Pitch) is not null).ToList();
+        leftOut = take.Notes.Count - onRows.Count;
+        return onRows;
+    }
+
+    /// <summary>The note as the roll writes it: exact start, length and velocity for playback, the rounded values for the score.</summary>
+    private RollNoteChange ChangeOf(RecordedNote note, bool isDrum)
+    {
+        int velocity = Math.Clamp(note.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
+
+        // A drum hit is one grid step long (BR-GC17); how long the key was held means nothing for a drum.
+        if (isDrum)
+        {
+            int hitTicks = gridStepTicks > 0 ? gridStepTicks : Math.Max(note.WrittenLengthTicks, 1);
+            return new RollNoteChange(note.ExactStartTick, hitTicks, hitTicks, note.Pitch, Velocity: velocity, WrittenStart: note.WrittenStartTick);
+        }
+
+        return new RollNoteChange(
+            note.ExactStartTick, note.WrittenLengthTicks, note.ExactLengthTicks, note.Pitch, Velocity: velocity, WrittenStart: note.WrittenStartTick);
+    }
+
+    /// <summary>The notes of the edited voice that start in the recorded time: the take replaces them (BR-GH22). A tie chain is addressed by its first note.</summary>
+    private List<SelectedItem> RemovalsIn(RollModel model) =>
+        [.. model.NotesIn(take.StartTick, take.EndTick, 0, RollViewport.MaxPitch)
+            .Where(note => !note.IsFaint && note.Start >= take.StartTick && note.Start < take.EndTick)
+            .Select(note => note.Item)];
+
+    private static string DrumNotice(int leftOut) =>
+        leftOut == 0 ? "" : $"{leftOut} played {(leftOut == 1 ? "key was" : "keys were")} left out: not a drum of this track.";
+
+    // ----- Sustain pedal -----
+
+    /// <summary>Writes the pedal stretches of the take as the roll's pedal marks (keyboard tracks only); returns the notice for pedals that were dropped.</summary>
+    private string WritePedals(Score score, Staff staff, HashSet<int> changedBars)
+    {
+        if (take.Pedals.Count == 0)
+        {
+            return "";
+        }
+
+        if (!RollSustainPedals.IsKeyboard(staff.Track))
+        {
+            return "The sustain pedal of the take was not kept: only keyboard tracks have a pedal.";
+        }
+
+        long songEnd = RollTimeMap.From(score).SongEnd;
+        foreach (var pedal in take.Pedals)
+        {
+            long start = Math.Max(pedal.StartTick, 0);
+            long end = Math.Min(pedal.StartTick + pedal.LengthTicks, songEnd);
+            if (end <= start)
+            {
+                continue;
+            }
+
+            var command = new SustainPedalCommand(trackIndex, staffIndex, start, end, isOn: true);
+            var result = command.Apply(score);
+            if (!result.Success)
+            {
+                continue;
+            }
+
+            pedals.Add(command);
+            changedBars.UnionWith(result.ChangedBars);
+        }
+
+        return "";
+    }
+}
