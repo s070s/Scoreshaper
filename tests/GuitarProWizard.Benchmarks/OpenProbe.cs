@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Benchmarks;
 
@@ -32,6 +33,21 @@ public static class OpenProbe
                 + $"GCs {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}, GC pause {GC.GetTotalPauseDuration().TotalMilliseconds:0} ms, {result.Song.Score.Tracks.Count} tracks, {result.Song.Score.MasterBars.Count} bars");
         }
 
+        PrintStages(path);
         return 0;
+    }
+
+    /// <summary>The parts of one open timed on their own (a separate pass, so it is not part of the numbers above).</summary>
+    public static void PrintStages(string path)
+    {
+        var watch = Stopwatch.StartNew();
+        byte[] bytes = ScoreReader.ReadSongFile(path);
+        double readMilliseconds = watch.Elapsed.TotalMilliseconds;
+        watch.Restart();
+        NestingGuard.Check(bytes);
+        double guardMilliseconds = watch.Elapsed.TotalMilliseconds;
+        watch.Restart();
+        ScoreReader.Load(bytes);
+        Console.WriteLine($"stages: read file {readMilliseconds:0} ms, nesting check {guardMilliseconds:0} ms, ScoreReader.Load {watch.Elapsed.TotalMilliseconds:0} ms");
     }
 }

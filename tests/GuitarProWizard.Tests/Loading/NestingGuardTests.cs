@@ -72,4 +72,30 @@ public class NestingGuardTests
         // Binary entries (audio, images) are not read as XML.
         NestingGuard.Check(ZipWith("Content/Assets/audio.bin", string.Concat(Enumerable.Repeat("<x", 5_000))));
     }
+
+    [Fact]
+    public void Check_AcceptsLargeShallowFileThatIsReadInSeveralBlocks()
+    {
+        // Far more than one read block of text, with tag marks at every position of a block; the depth never passes 3.
+        string siblings = string.Concat(Enumerable.Repeat("<b><c/></b>", 50_000));
+        byte[] file = ZipWith("Content/score.gpif", "<a>" + siblings + "</a>");
+
+        NestingGuard.Check(file);
+    }
+
+    [Theory]
+    [InlineData(1000, false)]
+    [InlineData(1001, true)]
+    public void Check_RefusesOnlyAboveTheMostLevels(int depth, bool refused)
+    {
+        byte[] file = ZipWith("Content/score.gpif", "<?xml version=\"1.0\"?>" + string.Concat(Enumerable.Repeat("<a>", depth)));
+
+        if (refused)
+        {
+            Assert.Throws<InvalidDataException>(() => NestingGuard.Check(file));
+            return;
+        }
+
+        NestingGuard.Check(file);
+    }
 }

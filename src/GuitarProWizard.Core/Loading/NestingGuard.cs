@@ -13,6 +13,7 @@ public static class NestingGuard
     /// <summary>Real Guitar Pro files nest about 15 levels deep; binary parts of a .gpx add a few false levels.</summary>
     private const int MostXmlLevels = 1000;
     /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
+    private const int ReadBlockCharacters = 64 * 1024;
     private const int LargestUnpackedGpx = 200 * 1024 * 1024;
     private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
@@ -66,23 +67,28 @@ public static class NestingGuard
 
     private static void CheckXmlText(byte[] text) => CheckXmlText(new StreamReader(new MemoryStream(text), Encoding.UTF8));
 
-    /// <summary>Counts opening and closing tags in one pass, without building the XML.</summary>
+    /// <summary>Counts opening and closing tags in one pass, without building the XML. Reads big blocks: one call for each character was as slow as the whole unzip.</summary>
     private static void CheckXmlText(TextReader reader)
     {
+        var block = new char[ReadBlockCharacters];
         int depth = 0;
+        // The character before the block's first one; a tag mark can be cut between two blocks.
         int previous = -1;
-        int current;
-        while ((current = reader.Read()) != -1)
+        int count;
+        while ((count = reader.Read(block, 0, block.Length)) > 0)
         {
-            bool opensTag = previous == '<' && current != '/' && current != '?' && current != '!';
-            bool closesTag = (previous == '<' && current == '/') || (previous == '/' && current == '>');
-            depth += opensTag ? 1 : closesTag ? -1 : 0;
-            if (depth > MostXmlLevels)
+            foreach (char current in block.AsSpan(0, count))
             {
-                throw new InvalidDataException(TooDeepMessage);
-            }
+                bool opensTag = previous == '<' && current != '/' && current != '?' && current != '!';
+                bool closesTag = (previous == '<' && current == '/') || (previous == '/' && current == '>');
+                depth += opensTag ? 1 : closesTag ? -1 : 0;
+                if (depth > MostXmlLevels)
+                {
+                    throw new InvalidDataException(TooDeepMessage);
+                }
 
-            previous = current;
+                previous = current;
+            }
         }
     }
 
