@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Runtime;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -18,6 +19,7 @@ public sealed class BigLoadMemory : IDisposable
     /// <summary>The most memory one load reserves; a bigger song starts the normal collector again when this is used up.</summary>
     private const long LargestRegionBytes = 2L * 1024 * 1024 * 1024;
 
+    private bool isBigSong;
     private bool regionStarted;
 
     private BigLoadMemory()
@@ -35,20 +37,29 @@ public sealed class BigLoadMemory : IDisposable
         }
 
         long regionBytes = Math.Min(unpackedBytes * AllocatedPerUnpackedByte, LargestRegionBytes);
+        memory.isBigSong = true;
         memory.regionStarted = TryStartRegion(regionBytes);
+        PerfLog.Write(PerfLog.LoadKind, memory.regionStarted ? "Big song: the quiet region started" : "Big song: the runtime refused the quiet region", 0);
         return memory;
     }
 
-    /// <summary>Ends the region (also when it was already ended because the load used more than reserved) and returns the memory.</summary>
+    /// <summary>
+    /// Ends the region (also when it was already ended because the load used more than reserved) and returns the memory. A big song whose region the
+    /// runtime refused gives its memory back too: its load then ran with the normal collector, which keeps what it had reserved (measured: 1.3 GB at the open).
+    /// </summary>
     public void Dispose()
     {
-        if (!regionStarted)
+        if (!isBigSong)
         {
             return;
         }
 
-        regionStarted = false;
-        EndRegion();
+        isBigSong = false;
+        if (regionStarted)
+        {
+            regionStarted = false;
+            EndRegion();
+        }
 
         // One aggressive compacting pass gives the load's memory back at once (measured: the working set falls from 3.7 GB after four opens to
         // 190 MB; with a normal pass the server collector keeps what it had reserved).

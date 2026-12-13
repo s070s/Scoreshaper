@@ -22,6 +22,7 @@ public static class PerfLog
     public const string PlayKind = "play";
     public const string FreezeKind = "freeze";
     public const string GarbageKind = "gc";
+    public const string LoadKind = "load";
     public const string MemoryKind = "memory";
     public const string RollKind = "roll";
 
