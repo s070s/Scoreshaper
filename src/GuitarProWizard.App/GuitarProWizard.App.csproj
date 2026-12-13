@@ -41,6 +41,10 @@
     <!-- The garbage collector keeps the memory smaller (measured: peak 2.2 GB to 1.8 GB for 146 songs with
          repeats written out, about 6% slower), which matters on PCs with little memory. -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <!-- Arrays up to 3 MB are made in the ordinary heap, where the short-lived ones die in a cheap collection. The Editor makes the song's sound
+         after every edit (about 140 MB of arrays and objects), and the 85 KB default put each of those arrays in the large object heap, which only
+         a full collection empties (measured: the working set grew 100 MB more in 15 edits). -->
+    <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="3000000" />
   </ItemGroup>
 
 </Project>
