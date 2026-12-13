@@ -848,5 +848,13 @@ public static class EditorTools
             RollViewTools.ToggleCurvePoints)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Export the selection as MIDI (FR-O03, O10, O21, O22): the selected notes or the time selection, of the active track, the tracks of the selection or all tracks, as a .mid file written by the one MIDI writer with the exact values; "Notes-only" leaves every bend out. The window keeps its last choices; the Demo refuses before it asks for a file. No song change, no undo step.
+        .Register(new EditorTool("export-selection-midi", "Export the selection as MIDI", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ExportSelectionMidi, "Write the selected notes, or the time selection, as a MIDI file"),
+            RollMidiExportTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMidiExportTool.Fields,
         });
 }

@@ -224,7 +224,7 @@ public sealed partial class PianoRollViewModel
 
     // ----- Menu -----
 
-    /// <summary>The roll's menu lines for the computer keyboard (FR-N01, N03, N29) and for merging a MIDI file (FR-N22).</summary>
+    /// <summary>The roll's menu lines for the computer keyboard (FR-N01, N03, N29), for merging a MIDI file (FR-N22) and for exporting the selection as MIDI (FR-O03).</summary>
     private void AddKeyboardLines(List<RollMenuLine> lines)
     {
         List<RollMenuLine> keyboard =
@@ -237,5 +237,6 @@ public sealed partial class PianoRollViewModel
         ];
         lines.Add(new RollMenuLine("Computer keyboard", Children: keyboard));
         lines.Add(ToolLine("Merge MIDI into the track...", EditorAction.MergeMidi));
+        lines.Add(ToolLine("Export the selection as MIDI...", EditorAction.ExportSelectionMidi));
     }
 }

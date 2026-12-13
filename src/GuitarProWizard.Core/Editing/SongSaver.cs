@@ -30,13 +30,16 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     private const string CheckingEnding = ".checking";
     private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
     private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
-    private const string DemoMessage = "The Demo does not save songs. The full version saves them as Guitar Pro or MIDI files.";
+    public const string DemoMessage = "The Demo does not save songs. The full version saves them as Guitar Pro or MIDI files.";
     internal static readonly string PathTooLongMessage = $"The path of the file would be longer than {DragMidi.LongestPath} characters. Choose a shorter folder or name.";
     private const string OnlyTheseTypes = "A song is saved as a Guitar Pro (.gp) or a MIDI (.mid) file. Choose a name that ends in .gp or .mid.";
 
     private readonly Func<string, string> moveOldFile = moveToRecycleBin ?? RecycleBin.Move;
     private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
     private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
+
+    /// <summary>True in the Demo edition, which never saves: a tool that would save asks this first, so it refuses before it asks for a file.</summary>
+    public bool IsDemo => demo;
 
     /// <summary>"" when the song is saved as the file, otherwise why not (the target and any old file are then unchanged).</summary>
     public string Save(Score score, string targetPath, SaveOptions? options = null) => Save(score, targetPath, options, out _);

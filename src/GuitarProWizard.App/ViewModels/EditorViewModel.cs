@@ -1038,6 +1038,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             // The song opens after the tool has finished, so the window is not replaced while the tool still runs.
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
+            MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver()),
         };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
@@ -1319,6 +1320,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private const string SaveCopyTitle = "Save a copy";
     private const string SaveAsTitle = "Save as";
+    private const string ExportMidiTitle = "Export the selection as MIDI";
 
     /// <summary>The song as opened or last saved: its file and where it lives. Null when no song is open.</summary>
     private EditorSong? openSong;
@@ -1461,6 +1463,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         return Write(path, isCopy);
     }
+
+    /// <summary>Where the MIDI export's file dialog starts: the folder of the open song's file, else the songs folder.</summary>
+    private string ExportFolder() =>
+        openSong is { FilePath.Length: > 0 } ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
 
     private bool ChooseFileAndSave(bool isCopy)
     {

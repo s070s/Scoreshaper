@@ -199,6 +199,27 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? EditorSaving.TargetPath(dialog.FileName, dialog.FilterIndex) : null;
     }
 
+    /// <summary>The save window for a MIDI export: only .mid files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
+    public static string? PickMidiSavePath(string title, string suggestedName, string folder)
+    {
+        string midi = EditorSaving.SaveEndings[1];
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            FileName = suggestedName,
+            Filter = $"MIDI (*{midi})|*{midi}",
+            DefaultExt = midi,
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     public static void ShowText(string title, string text, PageExtras? extras = null)
     {
         var window = new TextWindow(title, HelpPage.Parse(text), extras ?? new PageExtras()) { Owner = CurrentOwner() };

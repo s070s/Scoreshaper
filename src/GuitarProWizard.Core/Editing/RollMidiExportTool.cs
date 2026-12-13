@@ -1,0 +1,76 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Where Export the selection as MIDI writes: the window's file dialog (null when the musician cancels) and the saver. The window sets it; null where
+/// nothing can be saved (the tool then says so).
+/// </summary>
+/// <param name="PickPath">Asks for the .mid file to write, starting with the suggested name; returns the path, or null on Cancel.</param>
+public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver);
+
+/// <summary>
+/// Export the selection as MIDI (FR-O03, O10, O21, O22): one tool with a window of three choices. The window is the tools dialog, which keeps the last choices
+/// of each tool (FR-O21); the roll's right-click menu and the Tools menu open it. The tool changes no music and makes no undo step.
+/// </summary>
+public static class RollMidiExportTool
+{
+    public const string RangeKey = "range";
+    public const string TracksKey = "tracks";
+    public const string NotesOnlyKey = "notes-only";
+
+    public const string SelectedNotesChoice = "The selected notes";
+    public const string TimeSelectionChoice = "The time selection";
+    public const string ActiveTrackChoice = "The active track";
+    public const string SelectionTracksChoice = "The tracks of the selection";
+    public const string AllTracksChoice = "All tracks";
+
+    /// <summary>Which notes, which tracks (the active track to begin with), and whether to leave the bends out.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Choice(RangeKey, "Write", SelectedNotesChoice, SelectedNotesChoice, TimeSelectionChoice),
+        ToolField.Choice(TracksKey, "Tracks", ActiveTrackChoice, ActiveTrackChoice, SelectionTracksChoice, AllTracksChoice),
+        ToolField.Toggle(NotesOnlyKey, "Notes-only MIDI export (no bends)", false),
+    ];
+
+    /// <summary>The choices of the window as the export's options.</summary>
+    public static RollMidiExportOptions OptionsOf(ToolValues values) => new(
+        values.Text(RangeKey) == TimeSelectionChoice ? RollMidiExportRange.TimeSelection : RollMidiExportRange.SelectedNotes,
+        values.Text(TracksKey) switch
+        {
+            SelectionTracksChoice => RollMidiExportTracks.SelectionTracks,
+            AllTracksChoice => RollMidiExportTracks.AllTracks,
+            _ => RollMidiExportTracks.ActiveTrack,
+        },
+        values.Flag(NotesOnlyKey));
+
+    /// <summary>Builds the song of the chosen notes, asks for the file, and writes it; every refusal is one plain sentence, and the Demo refuses before it asks for a file.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        if (screen.MidiExportTarget is not { } target)
+        {
+            return EditResult.Refused("This window cannot save a MIDI file.");
+        }
+
+        if (target.Saver.IsDemo)
+        {
+            return EditResult.Refused(SongSaver.DemoMessage);
+        }
+
+        var options = OptionsOf(values);
+        var part = RollMidiExport.Build(screen.Score, screen.Selection.Items, screen.RollView?.TimeSelection, screen.ActiveTrack, options, out string problem);
+        if (part is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        string? path = target.PickPath(RollMidiExport.SuggestedName(screen.Score.Title));
+        if (path is null)
+        {
+            return EditResult.Done([]);
+        }
+
+        problem = target.Saver.Save(part, path);
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, false) };
+    }
+}

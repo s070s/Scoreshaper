@@ -1137,6 +1137,7 @@ program uses.
 | `No key` | How hard the notes of the computer keyboard are played |
 | `No key` | Choose a MIDI file and add its notes to the active track |
 | `Shift+P` | Show or hide the points of the pitch curves |
+| `No key` | Write the selected notes, or the time selection, as a MIDI file |
 
 <!-- keys:end -->
 
@@ -1278,6 +1279,16 @@ Drag a **.mid** file onto the roll and its first track's notes are added with th
 **Merge MIDI into the track** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
 time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
 A drum track takes the drum notes of the file, any other track the other notes. Either way it is one undo step.
+
+**Export the selection as MIDI** (right-click menu or **Tools**, **View**) writes part of the song as a **.mid** file; the song itself does not change.
+Its window has three choices, and it keeps them for the next time:
+
+- **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
+- **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
+- **Notes-only MIDI export (no bends)**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
+
+The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
+The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.
 
 ### Drums
 
