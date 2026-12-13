@@ -64,11 +64,13 @@ public sealed partial class EditorViewModel
         var score = song.Score;
         var audioCheck = song.Review?.Check;
         var gate = song.History.ReadGate;
+        // Taken here on the window's thread, never inside one of its short changes of the song (drawing, a save).
+        var start = gate.MarkNow();
         long started = Stopwatch.GetTimestamp();
         BackupCopy? copy;
         try
         {
-            copy = await Task.Run(() => gate.ReadWithoutHolding(() => EditorBackups.MakeCopy(score, audioCheck)));
+            copy = await Task.Run(() => gate.ReadWithoutHolding(start, () => EditorBackups.MakeCopy(score, audioCheck)));
         }
         finally
         {

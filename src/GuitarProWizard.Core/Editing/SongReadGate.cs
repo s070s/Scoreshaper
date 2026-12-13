@@ -41,20 +41,35 @@ public sealed class SongReadGate
     }
 
     /// <summary>
-    /// Runs a long reading without holding edits back: a backup copy of a very long song takes seconds, and no edit may wait that long for it.
-    /// Null when the song changed while it was read (an edit, a timed-out edit or a <see cref="MarkTouched"/>), also when the reading failed
-    /// because of that change: what it read may be half old, half new, so it is thrown away and made again later.
+    /// The song's change counts at one moment. Taken on the thread that changes the song (the window's), before a reading without holding starts
+    /// elsewhere: the window changes the song for a moment (drawing, a save) only inside one call, so a mark taken there never falls inside such a change.
     /// </summary>
-    public T? ReadWithoutHolding<T>(Func<T> reading) where T : class
+    public readonly record struct ChangeMark(int Edits, int Touches, bool IsEditGoingOn);
+
+    /// <summary>The change counts now; see <see cref="ChangeMark"/>.</summary>
+    public ChangeMark MarkNow() => new(Volatile.Read(ref edits), Touches, Volatile.Read(ref editsGoingOn) > 0);
+
+    /// <summary>The same, with the change counts taken now, on this thread (the one that changes the song).</summary>
+    public T? ReadWithoutHolding<T>(Func<T> reading) where T : class => ReadWithoutHolding(MarkNow(), reading);
+
+    /// <summary>
+    /// Runs a long reading without holding edits back: a backup copy of a very long song takes seconds, and no edit may wait that long for it.
+    /// Null when the song changed after <paramref name="start"/> (an edit, a timed-out edit or a <see cref="MarkTouched"/>), also when the reading
+    /// failed because of that change: what it read may be half old, half new, so it is thrown away and made again later.
+    /// </summary>
+    public T? ReadWithoutHolding<T>(ChangeMark start, Func<T> reading) where T : class
     {
-        int editsAtStart = Volatile.Read(ref edits);
-        int touchesAtStart = Touches;
-        if (Volatile.Read(ref editsGoingOn) > 0)
+        if (start.IsEditGoingOn)
         {
             return null;
         }
 
-        bool IsUnchanged() => Volatile.Read(ref editsGoingOn) == 0 && Volatile.Read(ref edits) == editsAtStart && Touches == touchesAtStart;
+        bool IsUnchanged() => MarkNow() == start;
+        if (!IsUnchanged())
+        {
+            return null;
+        }
+
         try
         {
             var result = reading();

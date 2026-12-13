@@ -190,6 +190,18 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public void PreparingTheSound_MarksTheSongTouched_BecauseItsTidyingCanChangeTheSongWithoutAnEdit()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var history = new EditHistory(score);
+        var playback = new EditorPlayback(score, history.ReadGate);
+
+        playback.PrepareInBackground();
+
+        Assert.Equal(1, history.ReadGate.Touches);
+    }
+
+    [Fact]
     public void AReadingWithoutHolding_GivesItsResultForAnUnchangedSong_AndNoneAfterAMarkTouched()
     {
         var gate = new SongReadGate();
@@ -200,6 +212,18 @@ public class EditorPlaybackTests
             gate.MarkTouched();
             return "read";
         }));
+    }
+
+    [Fact]
+    public async Task AReadingWithoutHolding_FromAMarkTakenBeforeItsThreadStarted_IsThrownAwayAfterAChangeInBetween()
+    {
+        var gate = new SongReadGate();
+        var markBeforeChange = gate.MarkNow();
+        gate.MarkTouched();
+        var markAfterChange = gate.MarkNow();
+
+        Assert.Null(await Task.Run(() => gate.ReadWithoutHolding(markBeforeChange, () => "read")));
+        Assert.Equal("read", await Task.Run(() => gate.ReadWithoutHolding(markAfterChange, () => "read")));
     }
 
     [Fact]
@@ -232,12 +256,13 @@ public class EditorPlaybackTests
         }));
         holding.Wait();
         playback.PrepareInBackground();
+        int touchesBeforeEdit = history.ReadGate.Touches;
 
         // The command waits for the gate for its longest time, then changes the song beside the reading.
         Assert.True(history.Do(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), (int)firstNote.String, (int)firstNote.Fret + 3)).Success);
         await stuckReader;
 
-        Assert.Equal(1, history.ReadGate.Touches);
+        Assert.Equal(touchesBeforeEdit + 1, history.ReadGate.Touches);
         Assert.True(playback.TryPrepare(out var sound, out string problem), problem);
         Assert.Equal(keyBefore + 3, sound!.Events.First(message => message.IsNoteOn).Data1);
     }

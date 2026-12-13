@@ -123,6 +123,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         problem = "";
         try
         {
+            // The tidying may change the song without an edit: a backup copy being read beside it is thrown away and made again.
+            gate.MarkTouched();
             int touchesAtStart = gate.Touches;
             MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
