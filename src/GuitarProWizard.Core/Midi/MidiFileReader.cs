@@ -58,6 +58,27 @@ public static class MidiFileReader
             file = MidiFile.Read(stream, TolerantReading);
         }
 
+        var song = SongOf(file);
+        if (cutShort != null)
+        {
+            bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);
+            if (!hasNotes)
+            {
+                throw new InvalidDataException(ReadFailures.CutShort);
+            }
+
+            warnings.Add(cutShort.Value.Describe());
+        }
+
+        return song;
+    }
+
+    /// <summary>
+    /// The song of a MIDI file that is already read (with <see cref="TolerantReading"/>), so a caller that needs the file for more than the song
+    /// reads the bytes once.
+    /// </summary>
+    internal static MidiSong SongOf(MidiFile file)
+    {
         if (file.TimeDivision is not TicksPerQuarterNoteTimeDivision division)
         {
             throw new InvalidDataException(ReadFailures.UnsupportedMidi);
@@ -73,18 +94,14 @@ public static class MidiFileReader
         AddTimeSignatures(song, tempoMap);
         AddTempos(song, tempoMap);
         AddParts(song, file);
-        if (cutShort != null)
-        {
-            bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);
-            if (!hasNotes)
-            {
-                throw new InvalidDataException(ReadFailures.CutShort);
-            }
-
-            warnings.Add(cutShort.Value.Describe());
-        }
-
         return song;
+    }
+
+    /// <summary>Reads the bytes with <see cref="TolerantReading"/> into the library's file.</summary>
+    internal static MidiFile ReadFile(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        return MidiFile.Read(stream, TolerantReading);
     }
 
     /// <summary>True when the file stops before the tracks it announces are complete.</summary>

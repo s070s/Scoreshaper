@@ -109,6 +109,39 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public void PreparedInTheBackground_IsTheSameSoundAsPreparedAtOnce()
+    {
+        var atOnce = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
+        var inBackground = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
+
+        Assert.True(atOnce.TryPrepare(out var expected, out _));
+        inBackground.PrepareInBackground();
+        Assert.True(inBackground.TryPrepare(out var made, out string problem), problem);
+        Assert.True(inBackground.TryPrepare(out var again, out _));
+
+        Assert.Equal(expected!.Events, made!.Events);
+        Assert.Same(made, again);
+        Assert.Equal(atOnce.StartsInMilliseconds(0, new PlayPosition(1, 2)), inBackground.StartsInMilliseconds(0, new PlayPosition(1, 2)));
+    }
+
+    [Fact]
+    public void APreparationStartedBeforeAnEdit_IsNotUsedAfterIt()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var playback = new EditorPlayback(score);
+        playback.PrepareInBackground();
+
+        var firstNote = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        int keyBefore = (int)firstNote.RealValue;
+        firstNote.Fret += 2;
+        playback.MarkChanged();
+
+        Assert.True(playback.TryPrepare(out var sound, out string problem), problem);
+        var firstKey = sound!.Events.First(message => message.IsNoteOn).Data1;
+        Assert.Equal(keyBefore + 2, firstKey);
+    }
+
+    [Fact]
     public void PreviewHoldsExactlyThePitchesOfTheBeatOnTheTracksInstrument()
     {
         var score = TestSongs.FromAlphaTex("\\tempo 120 \\track \"G\" \\instrument 29 . :4 (0.6 2.5) 3.4 r 5.3 |");

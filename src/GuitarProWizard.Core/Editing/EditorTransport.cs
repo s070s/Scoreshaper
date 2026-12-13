@@ -95,6 +95,12 @@ public sealed class EditorTransport : IDisposable
     /// <summary>Makes the song's sound now, while nothing happens (a short wait after the last edit), so Play starts at once. False with no change when it cannot be made.</summary>
     public bool PrepareAhead() => playback.TryPrepare(out _, out _);
 
+    /// <summary>
+    /// The same, but only the writing of the MIDI bytes waits (it reads the live song); reading them runs on a pool thread, so the window is not held
+    /// for more than that. Play uses the result when it is there, else waits for it.
+    /// </summary>
+    public void PrepareAheadInBackground() => playback.PrepareInBackground();
+
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()
     {

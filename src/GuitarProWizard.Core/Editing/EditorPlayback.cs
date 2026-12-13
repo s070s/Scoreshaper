@@ -31,10 +31,19 @@ public sealed class EditorPlayback(Score score)
     private int withClicksVolume;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
+    private PreparationInFlight? inFlight;
 
-    /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again.</summary>
+    /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, string Problem);
+
+    /// <summary>A preparation that runs on a pool thread: its bytes were written from the score before the last change and nothing else is read from the score.</summary>
+    private sealed record PreparationInFlight(Task<Made> Work, IReadOnlyList<PlayedMasterBar> PlayedBars, CancellationTokenSource Cancel);
+
+    /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
     {
+        inFlight?.Cancel.Cancel();
+        inFlight = null;
         timeline = null;
         withClicks = null;
         clock = null;
@@ -53,18 +62,85 @@ public sealed class EditorPlayback(Score score)
 
         try
         {
-            byte[] bytes = MidiWriter.ToBytes(score, out var played);
-            clock = new TempoClock(MidiFileReader.Read(bytes));
-            playedBars = played;
-            timeline = SoundTimeline.From(bytes);
+            if (inFlight is null && !StartPrepare(out problem))
+            {
+                return false;
+            }
+
+            // A preparation that was started ahead is waited for (it is nearly always finished); nothing else is needed from the score.
+            var running = inFlight!;
+            var made = running.Work.Result;
+            inFlight = null;
+            if (made.Sound is null || made.Clock is null)
+            {
+                problem = made.Problem;
+                return false;
+            }
+
+            clock = made.Clock;
+            playedBars = running.PlayedBars;
+            timeline = made.Sound;
             sound = timeline;
             return true;
         }
         catch (Exception error)
         {
             // Any reader or writer failure means this song cannot be played now; the editor shows the sentence, never a crash.
+            inFlight = null;
             problem = $"This song cannot be played: {error.Message}";
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Starts making the song's sound without waiting for it. Only the writing of the MIDI bytes reads the live score, so it runs here, on the
+    /// caller's thread; reading the bytes (the clock and the sound) runs on a pool thread. Does nothing when the sound is there or on its way.
+    /// A failure is not reported here: <see cref="TryPrepare"/> tries again and reports it.
+    /// </summary>
+    public void PrepareInBackground()
+    {
+        if (timeline == null && inFlight is null)
+        {
+            StartPrepare(out _);
+        }
+    }
+
+    private bool StartPrepare(out string problem)
+    {
+        problem = "";
+        try
+        {
+            byte[] bytes = MidiWriter.ToBytes(score, out var played);
+            var cancel = new CancellationTokenSource();
+            var work = Task.Run(() => MakeFrom(bytes, cancel.Token), cancel.Token);
+            inFlight = new PreparationInFlight(work, played, cancel);
+            return true;
+        }
+        catch (Exception error)
+        {
+            problem = $"This song cannot be played: {error.Message}";
+            return false;
+        }
+    }
+
+    /// <summary>Reads the MIDI bytes once and makes the clock and the sound from that one reading.</summary>
+    private static Made MakeFrom(byte[] bytes, CancellationToken cancelled)
+    {
+        try
+        {
+            var file = MidiFileReader.ReadFile(bytes);
+            cancelled.ThrowIfCancellationRequested();
+            var clock = new TempoClock(MidiFileReader.SongOf(file));
+            cancelled.ThrowIfCancellationRequested();
+            return new Made(SoundTimeline.From(file), clock, "");
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            return new Made(null, null, $"This song cannot be played: {error.Message}");
         }
     }
 

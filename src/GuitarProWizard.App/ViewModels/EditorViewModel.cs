@@ -87,7 +87,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         prepareTimer.Tick += (_, _) =>
         {
             prepareTimer.Stop();
-            transport?.PrepareAhead();
+            transport?.PrepareAheadInBackground();
         };
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
