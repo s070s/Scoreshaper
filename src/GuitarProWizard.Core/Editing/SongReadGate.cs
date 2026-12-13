@@ -4,6 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 /// Keeps an edit from changing the song while a pool thread reads it (the sound of the song is written there, so the window is not held for it).
 /// The reader holds the gate while it reads; an edit waits for the reader, which is at most the time of one reading. A reading that is stuck
 /// does not hold the window for ever: the edit goes on after <see cref="LongestEditWaitMilliseconds"/>, and the reading it spoiled is thrown away.
+/// A reading too long for any edit to wait for (a backup copy) uses <see cref="ReadWithoutHolding{T}"/>: edits go on, and a spoiled reading is thrown away.
 /// </summary>
 public sealed class SongReadGate
 {
@@ -12,6 +13,10 @@ public sealed class SongReadGate
 
     private readonly object sync = new();
     private int touches;
+
+    // Edits made through the gate so far, and the ones going on now: a reading that does not hold the gate compares them before and after.
+    private int edits;
+    private int editsGoingOn;
 
     /// <summary>
     /// How many times the song was changed without the gate (an edit whose wait timed out, or a temporary change marked with <see cref="MarkTouched"/>).
@@ -35,6 +40,33 @@ public sealed class SongReadGate
         }
     }
 
+    /// <summary>
+    /// Runs a long reading without holding edits back: a backup copy of a very long song takes seconds, and no edit may wait that long for it.
+    /// Null when the song changed while it was read (an edit, a timed-out edit or a <see cref="MarkTouched"/>), also when the reading failed
+    /// because of that change: what it read may be half old, half new, so it is thrown away and made again later.
+    /// </summary>
+    public T? ReadWithoutHolding<T>(Func<T> reading) where T : class
+    {
+        int editsAtStart = Volatile.Read(ref edits);
+        int touchesAtStart = Touches;
+        if (Volatile.Read(ref editsGoingOn) > 0)
+        {
+            return null;
+        }
+
+        bool IsUnchanged() => Volatile.Read(ref editsGoingOn) == 0 && Volatile.Read(ref edits) == editsAtStart && Touches == touchesAtStart;
+        try
+        {
+            var result = reading();
+            return IsUnchanged() ? result : null;
+        }
+        catch (Exception) when (!IsUnchanged())
+        {
+            // The song changed under the reading; a failure of a song that did not change is the reading's own and goes to the caller.
+            return null;
+        }
+    }
+
     /// <summary>The same for a change that gives nothing back.</summary>
     public void Edit(Action change) => Edit(() =>
     {
@@ -51,12 +83,16 @@ public sealed class SongReadGate
             MarkTouched();
         }
 
+        Interlocked.Increment(ref editsGoingOn);
+        Interlocked.Increment(ref edits);
         try
         {
             return change();
         }
         finally
         {
+            Interlocked.Increment(ref edits);
+            Interlocked.Decrement(ref editsGoingOn);
             if (isHeld)
             {
                 Monitor.Exit(sync);

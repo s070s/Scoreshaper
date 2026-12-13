@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Threading;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
@@ -11,8 +12,17 @@ public sealed partial class EditorViewModel
     private readonly DispatcherTimer backupTimer = new();
     private string newSongId = Guid.NewGuid().ToString("N");
 
+    /// <summary>A copy an edit spoiled while it was made is tried again this soon, not a whole interval later.</summary>
+    private static readonly TimeSpan SpoiledBackupRetry = TimeSpan.FromSeconds(30);
+
     /// <summary>True when the song has changed since the last backup copy was written (or since it was opened).</summary>
     private bool changedSinceBackup;
+
+    /// <summary>True while a copy is made on a pool thread: a tick meanwhile does not start a second one.</summary>
+    private bool isMakingBackup;
+
+    /// <summary>Grows when the song's copies are removed (closed, saved, replaced), so a copy still on its way is not written after them.</summary>
+    private int backupRound;
 
     private BackupInfo CurrentBackupInfo => new(OpenFilePath, newSongId, EditorSaving.NameOf(OpenFilePath, SongTitle));
 
@@ -34,13 +44,58 @@ public sealed partial class EditorViewModel
     {
         // The setting may have changed since the last tick.
         backupTimer.Interval = EditorBackups.IntervalFor(backupMinutes());
-        if (screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
+        if (isMakingBackup || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
         {
             return;
         }
 
+        // A change from now on is not in this copy, so it makes the next one due.
+        changedSinceBackup = false;
+        _ = MakeBackup(screen, CurrentBackupInfo, backupRound);
+    }
+
+    /// <summary>
+    /// The copy is made on a pool thread (alphaTab writes a 1000-bar song in about 5 seconds, which froze the window) without holding edits back;
+    /// a copy that an edit spoiled meanwhile is thrown away and made again soon. The file is written here on the window's thread (a few milliseconds).
+    /// </summary>
+    private async Task MakeBackup(EditorScreen song, BackupInfo info, int round)
+    {
+        isMakingBackup = true;
+        var score = song.Score;
+        var audioCheck = song.Review?.Check;
+        var gate = song.History.ReadGate;
+        long started = Stopwatch.GetTimestamp();
+        BackupCopy? copy;
+        try
+        {
+            copy = await Task.Run(() => gate.ReadWithoutHolding(() => EditorBackups.MakeCopy(score, audioCheck)));
+        }
+        finally
+        {
+            isMakingBackup = false;
+        }
+
+        double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        // The song was closed, saved or replaced meanwhile: its copies were removed, and this one must not come back.
+        if (round != backupRound)
+        {
+            return;
+        }
+
+        if (copy is null)
+        {
+            PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread, thrown away: the song changed meanwhile", milliseconds);
+            changedSinceBackup = true;
+            backupTimer.Interval = SpoiledBackupRetry;
+            return;
+        }
+
+        PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread", milliseconds);
         // A failed backup is tried again at the next tick; the song and the musician's work are not touched by it.
-        changedSinceBackup = backups.Write(CurrentBackupInfo, screen.Score, screen.Review?.Check).Length > 0;
+        if (backups.Write(info, copy).Length > 0)
+        {
+            changedSinceBackup = true;
+        }
     }
 
     /// <summary>The song is closed or replaced by another: its backup copies are not needed any more, and the timer stops.</summary>
@@ -58,6 +113,7 @@ public sealed partial class EditorViewModel
         }
 
         changedSinceBackup = false;
+        backupRound++;
     }
 
     /// <summary>

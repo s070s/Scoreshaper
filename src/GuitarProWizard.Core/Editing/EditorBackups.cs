@@ -15,6 +15,9 @@ public sealed record BackupInfo(string SongPath, string NewSongId, string Name);
 /// <summary>The newest backup copy of one song: the song it belongs to and the file that holds the copy.</summary>
 public sealed record Backup(BackupInfo Info, string FilePath);
 
+/// <summary>The bytes of a backup copy made from the song, or null and why the song could not be written.</summary>
+public sealed record BackupCopy(byte[]? Bytes, string Problem);
+
 /// <summary>
 /// Backup copies of the unsaved changes of the Editor's song (ED-RECOVER). Each copy is a Guitar Pro file in the backup folder, written under a
 /// temporary name first so a crash never leaves a half file; the last three of a song are kept. A small ".song" file next to the copies says
@@ -59,31 +62,62 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             return "";
         }
 
+        var copy = MakeCopy(score, audioCheck);
+        return Write(info, copy);
+    }
+
+    /// <summary>
+    /// The bytes of a backup copy of the song, or why there are none. Only reads the song and touches no file: this is the slow part (alphaTab
+    /// writes a 1000-bar song in about 5 seconds), so the Editor makes it on a pool thread.
+    /// </summary>
+    public static BackupCopy MakeCopy(Score score, AudioCheck? audioCheck = null)
+    {
         try
         {
             // The copy holds the exact MIDI values too (BR-GG11), so a restored song keeps what the roll gave its notes.
             byte[] bytes = NotePerformanceEntry.AddTo(GuitarProWriter.ToBytes(score), score);
             // A song made from audio keeps its notes to check in the copy, so a restored song still stays out of runs.
-            if (audioCheck is not null)
-            {
-                bytes = AudioCheckFile.AddTo(bytes, audioCheck);
-            }
+            return new BackupCopy(audioCheck is null ? bytes : AudioCheckFile.AddTo(bytes, audioCheck), "");
+        }
+        catch (Exception error)
+        {
+            // Writing the song can fail in many ways; a backup must never stop the Editor, so every one becomes a sentence.
+            return new BackupCopy(null, CannotWrite(error));
+        }
+    }
 
+    /// <summary>Writes a copy made by <see cref="MakeCopy"/> and removes the older ones beyond the last three. "" when done, otherwise why not (the older copies stay).</summary>
+    public string Write(BackupInfo info, BackupCopy copy)
+    {
+        if (demo)
+        {
+            return "";
+        }
+
+        if (copy.Bytes is null)
+        {
+            return copy.Problem;
+        }
+
+        try
+        {
             Directory.CreateDirectory(folder);
             string baseName = BaseNameOf(info);
             SafeFile.WriteAllText(Path.Combine(folder, baseName + InfoEnding), JsonSerializer.Serialize(info), new UTF8Encoding(false));
             var copies = CopiesOf(baseName);
             int nextNumber = copies.Count == 0 ? 1 : NumberOf(copies[^1]) + 1;
-            SafeFile.WriteAllBytes(Path.Combine(folder, $"{baseName}.{nextNumber:D6}{CopyEnding}"), bytes);
+            SafeFile.WriteAllBytes(Path.Combine(folder, $"{baseName}.{nextNumber:D6}{CopyEnding}"), copy.Bytes);
             copies.Take(copies.Count - (KeepPerSong - 1)).ToList().ForEach(TryDelete);
             return "";
         }
         catch (Exception error)
         {
-            // Writing the song can fail in many ways; a backup must never stop the Editor, so every one becomes a sentence.
-            return $"The backup copy could not be written: {error.Message}";
+            // A full disk, a locked file or a missing right; the backup must never stop the Editor either.
+            return CannotWrite(error);
         }
     }
+
+    private static string CannotWrite(Exception error) => $"The backup copy could not be written: {error.Message}";
 
     /// <summary>Deletes every backup copy of the song (it was saved, closed, renamed or deleted).</summary>
     public void Remove(BackupInfo info)

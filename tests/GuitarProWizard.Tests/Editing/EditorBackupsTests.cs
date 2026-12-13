@@ -229,6 +229,21 @@ public class EditorBackupsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void MakeCopy_ThenWrite_IsACopyThatOpensAsTheSong_AndACopyWithoutBytesWritesNoFile()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+
+        var copy = EditorBackups.MakeCopy(Song());
+        Assert.Equal("", copy.Problem);
+        Assert.Equal("", backups.Write(Saved(folder.Path), copy));
+        Assert.Equal(8, GuitarProWizard.Core.Building.ScoreFacts.CountNotes(ScoreReader.LoadFile(Assert.Single(Copies(folder.Path)))));
+
+        Assert.Equal("why not", backups.Write(Saved(folder.Path, "Other.gp"), new BackupCopy(null, "why not")));
+        Assert.Single(Copies(folder.Path));
+    }
+
+    [Fact]
     public void IsDue_NeedsUnsavedChangesThatNoCopyHoldsYetAndNeverInTheDemo()
     {
         Assert.True(EditorBackups.IsDue(demoEdition: false, hasUnsavedChanges: true, changedSinceBackup: true));

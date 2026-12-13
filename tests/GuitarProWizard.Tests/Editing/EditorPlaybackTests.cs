@@ -164,6 +164,58 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public async Task AReadingWithoutHolding_KeepsNoEditWaiting_AndIsThrownAwayWhenAnEditRanBesideIt()
+    {
+        var gate = new SongReadGate();
+        using var reading = new ManualResetEventSlim();
+        using var editDone = new ManualResetEventSlim();
+        bool editRanDuringReading = false;
+        bool isReading = true;
+        var reader = Task.Run(() => gate.ReadWithoutHolding(() =>
+        {
+            reading.Set();
+            editDone.Wait();
+            isReading = false;
+            return "read";
+        }));
+        reading.Wait();
+
+        // The reading waits for the edit: an edit that waited for the reading would give up after its longest wait and count as a touch.
+        gate.Edit(() => editRanDuringReading = isReading);
+        editDone.Set();
+
+        Assert.True(editRanDuringReading);
+        Assert.Null(await reader);
+        Assert.Equal(0, gate.Touches);
+    }
+
+    [Fact]
+    public void AReadingWithoutHolding_GivesItsResultForAnUnchangedSong_AndNoneAfterAMarkTouched()
+    {
+        var gate = new SongReadGate();
+
+        Assert.Equal("read", gate.ReadWithoutHolding(() => "read"));
+        Assert.Null(gate.ReadWithoutHolding(() =>
+        {
+            gate.MarkTouched();
+            return "read";
+        }));
+    }
+
+    [Fact]
+    public void AReadingWithoutHolding_ThatFailsOnAnUnchangedSong_ThrowsItsOwnError_AndOneSpoiledByAnEditGivesNull()
+    {
+        var gate = new SongReadGate();
+
+        Assert.Throws<InvalidOperationException>(() => gate.ReadWithoutHolding<string>(() => throw new InvalidOperationException("its own")));
+        Assert.Null(gate.ReadWithoutHolding<string>(() =>
+        {
+            gate.Edit(() => { });
+            throw new InvalidOperationException("half old, half new");
+        }));
+    }
+
+    [Fact]
     public async Task AnEditThatRanBesideAStuckReading_CountsAsATouch_AndTheSoundIsMadeAgain()
     {
         var score = TestSongs.FromAlphaTex(Tempos);
