@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Playback;
+
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>FR-N26 "Recorded takes cleaned up": how much the exact timing of a take is tidied.</summary>
@@ -103,12 +105,12 @@ public sealed class RollTakeRecorder
                 KeyDown(input);
                 break;
             case MidiInputKind.NoteOff:
-                KeyUp(input.DeviceName, input.Pitch, input.Milliseconds);
+                KeyUp(input.DeviceName, input.Key, input.Milliseconds);
                 break;
-            case MidiInputKind.SustainOn:
+            case MidiInputKind.Sustain when input.IsSustainDown:
                 pedalDownAt ??= input.Milliseconds;
                 break;
-            case MidiInputKind.SustainOff:
+            case MidiInputKind.Sustain:
                 PedalUp(input.Milliseconds);
                 break;
         }
@@ -138,11 +140,11 @@ public sealed class RollTakeRecorder
 
     private void KeyDown(MidiInputEvent input)
     {
-        var key = (input.DeviceName, input.Pitch);
+        var key = (input.DeviceName, input.Key);
         if (heldNotes.ContainsKey(key))
         {
             // The same key went down again without going up: the first press ends where the second begins.
-            KeyUp(input.DeviceName, input.Pitch, input.Milliseconds);
+            KeyUp(input.DeviceName, input.Key, input.Milliseconds);
         }
 
         heldNotes[key] = new HeldNote(input.Milliseconds, input.Velocity);

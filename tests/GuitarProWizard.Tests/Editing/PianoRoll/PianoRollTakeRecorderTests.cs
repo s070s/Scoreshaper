@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 

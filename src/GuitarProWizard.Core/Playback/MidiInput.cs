@@ -7,7 +7,39 @@ public enum MidiInputKind { NoteOn, NoteOff, Sustain }
 /// <see cref="IsSustainDown"/> is the pedal for <see cref="MidiInputKind.Sustain"/>. <see cref="Milliseconds"/> is the time the app got it, from one clock
 /// shared by every device (so a take can order the events of two keyboards).
 /// </summary>
-public readonly record struct MidiInputEvent(MidiInputKind Kind, int Channel, int Key, int Velocity, bool IsSustainDown, string DeviceName, double Milliseconds);
+public readonly record struct MidiInputEvent(MidiInputKind Kind, int Channel, int Key, int Velocity, bool IsSustainDown, string DeviceName, double Milliseconds)
+{
+    public const int HighestKey = 127;
+    public const int LowestNoteOnVelocity = 1;
+    public const int HighestVelocity = 127;
+
+    /// <summary>A key goes down on channel 0; the velocity is as played, 1 to 127 (FR-N25). For tests and code that makes events itself; the device code uses <see cref="MidiInputMessage"/>.</summary>
+    public static MidiInputEvent NoteOn(int key, int velocity, double milliseconds, string deviceName = "")
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(velocity, LowestNoteOnVelocity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(velocity, HighestVelocity);
+        return new MidiInputEvent(MidiInputKind.NoteOn, 0, CheckedKey(key), velocity, false, deviceName, milliseconds);
+    }
+
+    /// <summary>A key goes up on channel 0.</summary>
+    public static MidiInputEvent NoteOff(int key, double milliseconds, string deviceName = "") =>
+        new(MidiInputKind.NoteOff, 0, CheckedKey(key), 0, false, deviceName, milliseconds);
+
+    /// <summary>The sustain pedal goes down.</summary>
+    public static MidiInputEvent SustainOn(double milliseconds, string deviceName = "") =>
+        new(MidiInputKind.Sustain, 0, 0, 0, true, deviceName, milliseconds);
+
+    /// <summary>The sustain pedal comes up.</summary>
+    public static MidiInputEvent SustainOff(double milliseconds, string deviceName = "") =>
+        new(MidiInputKind.Sustain, 0, 0, 0, false, deviceName, milliseconds);
+
+    private static int CheckedKey(int key)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(key);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(key, HighestKey);
+        return key;
+    }
+}
 
 /// <summary>
 /// Where MIDI keyboard events come from: Windows' MIDI input in the app, a list fed by hand in the tests. <see cref="Received"/> is raised on the thread
