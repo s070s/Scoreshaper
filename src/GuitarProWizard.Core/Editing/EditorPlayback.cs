@@ -54,6 +54,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         playedBars = [];
     }
 
+    private static string CannotPlay(Exception error) => $"This song cannot be played: {error.Message}";
+
     /// <summary>Makes the song's sound unless it is still there from before. Problem is a short plain sentence when it cannot be played.</summary>
     public bool TryPrepare(out SoundTimeline? sound, out string problem)
     {
@@ -91,7 +93,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         {
             // Any reader or writer failure means this song cannot be played now; the editor shows the sentence, never a crash.
             inFlight = null;
-            problem = $"This song cannot be played: {error.Message}";
+            problem = CannotPlay(error);
             return false;
         }
     }
@@ -123,7 +125,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
         catch (Exception error)
         {
-            problem = $"This song cannot be played: {error.Message}";
+            problem = CannotPlay(error);
             return false;
         }
     }
@@ -149,7 +151,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
         catch (Exception error)
         {
-            return new Made(null, null, [], $"This song cannot be played: {error.Message}");
+            return new Made(null, null, [], CannotPlay(error));
         }
     }
 

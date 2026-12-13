@@ -176,8 +176,9 @@ public static class TrackRanges
     /// <summary>The keys of the notes outside the range now, from the keys before the edit and the notes outside in the bars it changed (every other bar is as it was).</summary>
     public static HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> KeysAfter(HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> before, IReadOnlyList<int> changedBars, IEnumerable<Note> outsideInChangedBars)
     {
-        var after = before.Where(key => !changedBars.Contains(key.Bar)).ToHashSet();
-        after.UnionWith(outsideInChangedBars.Select(note => KeyOf(note)));
+        var changed = changedBars.ToHashSet();
+        var after = before.Where(key => !changed.Contains(key.Bar)).ToHashSet();
+        after.UnionWith(outsideInChangedBars.Select(KeyOf));
         return after;
     }
 

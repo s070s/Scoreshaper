@@ -52,13 +52,7 @@ public static class MidiFileReader
             throw new InvalidDataException(ReadFailures.CutShort);
         }
 
-        MidiFile file;
-        using (var stream = new MemoryStream(bytes))
-        {
-            file = MidiFile.Read(stream, TolerantReading);
-        }
-
-        var song = SongOf(file);
+        var song = SongOf(ReadFile(bytes));
         if (cutShort != null)
         {
             bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);

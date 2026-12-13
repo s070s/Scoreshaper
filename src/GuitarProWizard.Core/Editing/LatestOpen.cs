@@ -15,5 +15,5 @@ public sealed class LatestOpen
     public bool IsLatest(int ticket) => Volatile.Read(ref newest) == ticket;
 
     /// <summary>Makes every opening that is still running stale (the Editor is closing or a new song was made).</summary>
-    public void DropAll() => Interlocked.Increment(ref newest);
+    public void DropAll() => Begin();
 }

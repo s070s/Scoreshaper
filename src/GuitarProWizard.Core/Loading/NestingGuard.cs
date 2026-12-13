@@ -12,8 +12,9 @@ public static class NestingGuard
 {
     /// <summary>Real Guitar Pro files nest about 15 levels deep; binary parts of a .gpx add a few false levels.</summary>
     private const int MostXmlLevels = 1000;
-    /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
     private const int ReadBlockCharacters = 64 * 1024;
+
+    /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
     private const int LargestUnpackedGpx = 200 * 1024 * 1024;
     private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
