@@ -110,7 +110,7 @@ public enum RollRampEnd
 }
 
 /// <summary>
-/// Ramp into or out of a note (FR-F17): a pitch glide of a semitone at the start of each selected note (it rises into the note's own pitch) or at its end (it falls
+/// Ramp note (FR-F17): a pitch glide of a semitone at the start of each selected note (it rises into the note's own pitch) or at its end (it falls
 /// away from it), straight or slow or fast to start. The glide lasts half the note, at most an eighth note. It is added to the curve the note has: the two are
 /// summed and kept inside the bend limit (FR-F12).
 /// </summary>
@@ -164,7 +164,7 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
 /// </summary>
 public sealed class RollBendPresetCommand(IReadOnlyList<SelectedItem> items, BendSettings settings) : RollCurveCommand(items)
 {
-    public override string Description => "Apply a bend preset";
+    public override string Description => "Bend preset";
 
     protected override string NothingChangesSentence => "The selected notes have this bend already.";
 

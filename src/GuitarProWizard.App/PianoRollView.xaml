@@ -181,7 +181,7 @@
                     ToolTip="Show only the rows of the lit scale. The notes stay as they are; notes off the scale are hidden" AutomationProperties.Name="Fold to scale" />
       <!-- The notes outside the lit scale, each with a button that snaps it to the nearest scale note. -->
       <ToggleButton x:Name="OffScaleButton" Style="{StaticResource TextToggle}" Content="{Binding OutOfScaleText}" IsChecked="{Binding IsOutOfScaleListOpen}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="List the notes outside the lit scale and snap them into it" AutomationProperties.Name="Notes off the scale" />
+                    ToolTip="List the notes outside the lit scale and snap them into it" AutomationProperties.Name="Off scale notes" />
       <Popup IsOpen="{Binding IsOutOfScaleListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OffScaleButton}" Placement="Bottom" StaysOpen="False">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">

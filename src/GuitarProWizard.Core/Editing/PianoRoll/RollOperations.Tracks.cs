@@ -3,13 +3,13 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// Move notes to another track (FR-S08) as one undo step: the notes leave the edited voice (<see cref="RollChangeCommand"/> with only removals) and are
+/// Move to track (FR-S08) as one undo step: the notes leave the edited voice (<see cref="RollChangeCommand"/> with only removals) and are
 /// written into the first voice of the other track (the roll's paste, <see cref="RollOperations.PasteAt"/>, so every note keeps its techniques and exact
 /// values). If the second half is refused, the first is taken back and the song is as it was. <see cref="Placed"/> names the notes in their new track.
 /// </summary>
 public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand addition) : IEditCommand
 {
-    public string Description => "Move notes to another track";
+    public string Description => "Move to track";
 
     /// <summary>Valid after Apply: the selection items of the notes in the other track.</summary>
     public IReadOnlyList<SelectedItem> Placed => addition.Placed;
@@ -72,7 +72,7 @@ public static partial class RollOperations
             return new MoveResult(null, pasted.Refusal);
         }
 
-        var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move notes to another track");
+        var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
         return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command), "");
     }
 

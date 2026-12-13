@@ -236,7 +236,7 @@ public sealed partial class PianoRollViewModel
             ToolLine("Velocity of the keyboard...", EditorAction.ComputerKeyboardVelocity),
         ];
         lines.Add(new RollMenuLine("Computer keyboard", Children: keyboard));
-        lines.Add(ToolLine("Merge MIDI into the track...", EditorAction.MergeMidi));
-        lines.Add(ToolLine("Export the selection as MIDI...", EditorAction.ExportSelectionMidi));
+        lines.Add(ToolLine("Merge MIDI...", EditorAction.MergeMidi));
+        lines.Add(ToolLine("Export selection MIDI...", EditorAction.ExportSelectionMidi));
     }
 }

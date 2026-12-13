@@ -341,7 +341,7 @@ public class PianoRollLanesColoursTests
         Assert.Equal(RollNoteColourMode.String, loaded.Editor.RollNoteColourMode);
     }
 
-    // ----- Copy and paste lane values (FR-K19) -----
+    // ----- Copy lane values (FR-K19) -----
 
     private static EditResult SetVelocities(EditorScreen screen, int bar, params int[] velocities) =>
         screen.Apply(new SetVelocitiesCommand([.. velocities.Select((velocity, beat) => (new SelectedItem(BeatPosition.Of(BeatAt(screen, bar, beat)), null), velocity))]));
@@ -501,7 +501,7 @@ public class PianoRollLanesColoursTests
     {
         var tool = EditorTools.Registry.ForId("ghost-note")!;
 
-        Assert.Equal("Edit", tool.Group);
+        Assert.Equal(TrackTools.Group, tool.Group);
         Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
         Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
     }

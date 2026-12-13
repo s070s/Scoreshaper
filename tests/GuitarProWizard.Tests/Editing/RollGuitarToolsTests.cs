@@ -28,21 +28,21 @@ public sealed class RollGuitarToolsTests
         screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]);
 
     [Theory]
-    [InlineData("change-string-up", "Edit")]
-    [InlineData("change-string-down", "Edit")]
-    [InlineData("move-to-string", "Edit")]
+    [InlineData("change-string-up", "Guitar techniques")]
+    [InlineData("change-string-down", "Guitar techniques")]
+    [InlineData("move-to-string", "Guitar techniques")]
     [InlineData("set-fret", "Pitch")]
-    [InlineData("hammer-pull-off", "Edit")]
-    [InlineData("palm-mute", "Edit")]
-    [InlineData("let-ring", "Rhythm and timing")]
-    [InlineData("dead-note", "Edit")]
-    [InlineData("roll-slide", "Edit")]
+    [InlineData("hammer-pull-off", "Guitar techniques")]
+    [InlineData("palm-mute", "Guitar techniques")]
+    [InlineData("let-ring", "Guitar techniques")]
+    [InlineData("dead-note", "Guitar techniques")]
+    [InlineData("roll-slide", "Guitar techniques")]
     [InlineData("tie-to-next", "Rhythm and timing")]
     [InlineData("untie", "Rhythm and timing")]
-    [InlineData("loop-time-selection", "View")]
-    [InlineData("clear-loop", "View")]
-    [InlineData("stop-all-sound", "View")]
-    [InlineData("hide-empty-drum-rows", "View")]
+    [InlineData("loop-time-selection", "Roll playback")]
+    [InlineData("clear-loop", "Roll playback")]
+    [InlineData("stop-all-sound", "Roll playback")]
+    [InlineData("hide-empty-drum-rows", "Roll view")]
     public void RollTools_AreRegistered_WithNoKey_InTheirGroup_AndNeedOnlyASong(string toolId, string group)
     {
         var tool = EditorTools.Registry.ForId(toolId);

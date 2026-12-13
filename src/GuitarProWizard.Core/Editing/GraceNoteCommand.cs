@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Add a grace note (FR-Q20): a grace beat (a short note before the beat, Guitar Pro's "grace before the beat"; on the beat for the first beat of a bar) with one
+/// Add grace note (FR-Q20): a grace beat (a short note before the beat, Guitar Pro's "grace before the beat"; on the beat for the first beat of a bar) with one
 /// note a semitone below each selected note is put in front of the beat of the selected notes. The grace beat takes no written time, so the bar keeps its length. A note on a string gets the grace
 /// note on the same string one fret lower, or on a string chosen near the hand when the note is an open string; a track without strings gets the written pitch.
 /// A tied note gets its grace note before the first note of its tie. A selected grace note, a drum track and a note with no pitch a semitone below it are left

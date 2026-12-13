@@ -122,7 +122,7 @@ public class PianoRollEditCommandTests
         EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
     }
 
-    // ----- Duplicate into the time selection (FR-E44) -----
+    // ----- Duplicate into time (FR-E44) -----
 
     [Fact]
     public void DuplicateIntoTimeSelection_RepeatsTheSelectionUntilTheTimeIsFull()
@@ -268,7 +268,7 @@ public class PianoRollEditCommandTests
         Assert.Equal($"0+{2 * Quarter}:45 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
     }
 
-    // ----- Flip back to front (FR-E19) -----
+    // ----- Reverse order (FR-E19) -----
 
     [Fact]
     public void FlipBackToFront_ReversesTheOrderOfTheNotesInTime()
@@ -329,7 +329,7 @@ public class PianoRollEditCommandTests
         EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
     }
 
-    // ----- Stretch to another tempo (FR-E20) -----
+    // ----- Stretch to tempo (FR-E20) -----
 
     [Fact]
     public void StretchToTempo_FromADoubleTempoToTheSongsTempo_HalvesStartsAndLengths()

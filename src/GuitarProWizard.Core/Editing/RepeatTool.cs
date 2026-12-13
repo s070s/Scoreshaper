@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class RepeatTool
 {
     /// <summary>The group of the repeat tools in the Tools menus.</summary>
-    public const string Group = "Repeat";
+    public const string Group = BarTools.Group;
 
     private const string CopiesKey = "copies";
 

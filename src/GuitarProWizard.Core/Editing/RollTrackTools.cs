@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's tools for several tracks and for keyboards (FR-S08 Move notes to another track, FR-S09 Copy notes to a new track, FR-S02 the sustain pedal)
+/// The piano roll's tools for several tracks and for keyboards (FR-S08 Move to track, FR-S09 Copy to track, FR-S02 the sustain pedal)
 /// as score tools (<see cref="EditorTools"/>). Like <see cref="RollNoteTools"/> each works on the active track as the roll edits it and is one undo step.
 /// Move and Copy leave the new notes in their track selected; the roll shows them faintly until that track is active.
 /// </summary>
@@ -56,7 +56,7 @@ public static class RollTrackTools
     }
 
     /// <summary>
-    /// Copy notes to a new track: the Editor's own New Track (<see cref="NewTrackCommand"/>) on the notes selected in the roll, one undo step. The copied notes
+    /// Copy to track: the Editor's own New Track (<see cref="NewTrackCommand"/>) on the notes selected in the roll, one undo step. The copied notes
     /// in the new track are the selection afterwards.
     /// </summary>
     public static EditResult CopyToNewTrack(EditorScreen screen, ToolValues values)

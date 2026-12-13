@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class HumanizeNotes
 {
     /// <summary>The group of the humanize tools in the Tools menus.</summary>
-    public const string Group = "Humanize";
+    public const string Group = VelocityNotes.Group;
 
     /// <summary>The key of the seed setting; the tool dialog shows a Roll button beside the field with this key.</summary>
     public const string SeedKey = "seed";

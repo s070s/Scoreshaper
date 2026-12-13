@@ -42,7 +42,7 @@ public class SlideToolTests
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Slides...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Techniques").Children!.Single(item => item.Label == "Slides...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Slides...");
 
         Assert.Equal("Ctrl+Shift+F6", barLine.KeyText);
         Assert.Equal(EditorAction.Slides, EditorKeys.Find("F6", true, true)!.Action);

@@ -4,5 +4,5 @@ namespace GuitarProWizard.Core.Editing;
 public static class BarTools
 {
     /// <summary>The group of the bar tools in the Tools menus.</summary>
-    public const string Group = "Bars";
+    public const string Group = "Bars and repeats";
 }

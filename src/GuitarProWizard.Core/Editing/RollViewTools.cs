@@ -89,7 +89,9 @@ public interface IRollViewHost
 /// </summary>
 public static class RollViewTools
 {
-    public const string ViewGroup = "View";
+    public const string ViewGroup = "Roll view";
+
+    public const string PlaybackGroup = "Roll playback";
 
     public const string BarKey = "bar";
     public const string VolumeKey = "volume";
@@ -111,7 +113,7 @@ public static class RollViewTools
     public static IReadOnlyList<ToolField> KeyboardVelocityFields { get; } =
         [ToolField.Number(KeyboardVelocityKey, "Velocity", RollComputerKeyboard.DefaultVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity)];
 
-    /// <summary>The setting of Note colour by velocity or controller: what decides the colour of a note; Velocity to begin with (FR-K24).</summary>
+    /// <summary>The setting of Colour notes by: what decides the colour of a note; Velocity to begin with (FR-K24).</summary>
     public static IReadOnlyList<ToolField> ColourByFields { get; } =
         [ToolField.Choice(ColourByKey, "Colour by", RollNoteColours.NameOf(RollNoteColours.Default), RollNoteColours.Choices.Select(choice => choice.Name).ToArray())];
 

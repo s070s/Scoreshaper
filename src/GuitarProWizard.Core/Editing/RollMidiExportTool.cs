@@ -3,14 +3,14 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Where Export the selection as MIDI writes: the window's file dialog (null when the musician cancels) and the saver. The window sets it; null where
+/// Where Export selection MIDI writes: the window's file dialog (null when the musician cancels) and the saver. The window sets it; null where
 /// nothing can be saved (the tool then says so).
 /// </summary>
 /// <param name="PickPath">Asks for the .mid file to write, starting with the suggested name; returns the path, or null on Cancel.</param>
 public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver);
 
 /// <summary>
-/// Export the selection as MIDI (FR-O03, O10, O21, O22): one tool with a window of three choices. The window is the tools dialog, which keeps the last choices
+/// Export selection MIDI (FR-O03, O10, O21, O22): one tool with a window of three choices. The window is the tools dialog, which keeps the last choices
 /// of each tool (FR-O21); the roll's right-click menu and the Tools menu open it. The tool changes no music and makes no undo step.
 /// </summary>
 public static class RollMidiExportTool

@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's rhythm and grace-note tools (FR-H11 Chop notes, FR-H08 Groove and swing, FR-Q20 Add a grace note) as score tools (<see cref="EditorTools"/>).
+/// The piano roll's rhythm and grace-note tools (FR-H11 Chop notes, FR-H08 Groove and swing, FR-Q20 Add grace note) as score tools (<see cref="EditorTools"/>).
 /// Like <see cref="RollNoteTools"/>, each works on the selected notes of the active track as the roll edits it (staff 0, voice 0) and is one undo step;
 /// Groove and swing works on the whole track when nothing is selected. Notes of other tracks and grace notes are left.
 /// </summary>
@@ -49,7 +49,7 @@ public static class RollRhythmTools
         return screen.Apply(command);
     }
 
-    /// <summary>Add a grace note: a grace beat with a note a semitone below goes before each selected note; the new grace notes are the selection afterwards.</summary>
+    /// <summary>Add grace note: a grace beat with a note a semitone below goes before each selected note; the new grace notes are the selection afterwards.</summary>
     public static EditResult AddGraceNote(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);

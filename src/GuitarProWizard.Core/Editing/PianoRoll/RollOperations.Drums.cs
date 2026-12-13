@@ -2,7 +2,7 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The drum operation of the roll that needs no selection: Fill a drum row every N steps (FR-R08).</summary>
+/// <summary>The drum operation of the roll that needs no selection: Fill drum row (FR-R08).</summary>
 public static partial class RollOperations
 {
     /// <summary>The fewest and most grid steps between two hits of Fill a drum row.</summary>
@@ -10,7 +10,7 @@ public static partial class RollOperations
     public const int MostFillSteps = 64;
 
     /// <summary>
-    /// Fill a drum row every N steps (FR-R08): a hit of one grid step on the drum in every N-th grid step of each bar (counted from the bar's start, so the
+    /// Fill drum row (FR-R08): a hit of one grid step on the drum in every N-th grid step of each bar (counted from the bar's start, so the
     /// hits stay on the beat), in the time selection, or in the whole song when none is chosen. A step that has a hit on that drum already is left as it
     /// is. Refused on a track that is not a drum view, on a drum the track's kit lacks, and when every step already has its hit.
     /// </summary>

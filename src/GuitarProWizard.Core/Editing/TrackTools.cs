@@ -7,7 +7,7 @@ public sealed record NewPartTarget(Func<string> SongsFolder, SongSaver Saver, Ac
 public static class TrackTools
 {
     /// <summary>The group of the track tools in the Tools menus.</summary>
-    public const string Group = "Tracks";
+    public const string Group = "Drums and tracks";
 
     /// <summary>New Track: copies the selected notes into a new track of the same song, as one undo step (<see cref="NewTrackCommand"/>).</summary>
     public static EditResult RunNewTrack(EditorScreen screen, ToolValues values) => screen.Apply(new NewTrackCommand(screen.Selection.Items));

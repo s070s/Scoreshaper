@@ -109,7 +109,7 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
     public string Description => what switch
     {
         RollCurveClear.Bends => "Remove bends",
-        RollCurveClear.All => "Turn a bent note into a plain one",
+        RollCurveClear.All => "Make note plain",
         _ => "Delete vibrato",
     };
 

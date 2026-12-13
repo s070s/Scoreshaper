@@ -43,7 +43,7 @@ public class TrillToolTests
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "To Trill...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Techniques").Children!.Single(item => item.Label == "To Trill...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "To Trill...");
 
         Assert.Equal("Ctrl+Shift+F4", barLine.KeyText);
         Assert.Equal(EditorAction.Trill, EditorKeys.Find("F4", true, true)!.Action);

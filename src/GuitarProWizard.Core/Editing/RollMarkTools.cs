@@ -95,7 +95,7 @@ public static class RollMarkTools
         ToolField.Choice(SpeedKey, "Speed", TrillSpeeds[1].Words, [.. TrillSpeeds.Select(entry => entry.Words)]).ShownOnlyWhen(SecondKey, "Semitone up", "Semitone down", "Chosen fret"),
     ];
 
-    /// <summary>The setting of "Show only notes with a technique": the technique to light (any, one, or nothing to show every note as usual).</summary>
+    /// <summary>The setting of "Show technique only": the technique to light (any, one, or nothing to show every note as usual).</summary>
     public static IReadOnlyList<ToolField> HighlightFields { get; } = [ToolField.Choice(TechniqueKey, "Technique", RollMarks.AnyChoice, RollMarks.ChoiceWords)];
 
     public static EditResult NaturalHarmonic(EditorScreen screen, ToolValues values) => Toggle(screen, RollMark.NaturalHarmonic, RollMark.AnyHarmonic, needsStrings: true);

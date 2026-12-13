@@ -138,7 +138,7 @@ public sealed class PianoRollTechniqueTests
         Assert.Contains("tied", result.Message);
     }
 
-    // ----- Artificial, pinch and tapped harmonics (FR-Q16) -----
+    // ----- Other harmonics (FR-Q16) -----
 
     [Theory]
     [InlineData("Artificial harmonic", RollMark.ArtificialHarmonic, HarmonicType.Artificial)]
@@ -394,7 +394,7 @@ public sealed class PianoRollTechniqueTests
         Assert.Equal((written.Marks, written.Pitch, written.Fret, written.StringNumber), (reopened.Marks, reopened.Pitch, reopened.Fret, reopened.StringNumber));
     }
 
-    // ----- Show only notes with a technique (FR-Q31) -----
+    // ----- Show technique only (FR-Q31) -----
 
     [Fact]
     public void LitRule_NothingChosenLightsEveryNote_ElseOnlyTheNotesWithOneOfTheMarks()

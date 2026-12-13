@@ -16,7 +16,7 @@ public sealed record OutOfScaleRow(string Text, SelectedItem Item);
 public sealed partial class PianoRollViewModel
 {
     private const string KeyListLabel = "Likeliest keys";
-    private const string OffScaleLabel = "Notes off the scale";
+    private const string OffScaleLabel = "Off scale notes";
     private const string FoldLabel = "Fold to scale";
     private const string DrumTrackHasNoScale = "A drum track has no keys or scales.";
     private const string NoScaleLit = "Choose a scale in the Scale box first.";

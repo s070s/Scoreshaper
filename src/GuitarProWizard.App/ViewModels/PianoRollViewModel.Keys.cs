@@ -81,7 +81,7 @@ public sealed partial class PianoRollViewModel
         return EditResult.Done([]);
     }
 
-    /// <summary>Show only notes with a technique (FR-Q31): the notes that carry it stay lit and the others step back; the song is not changed.</summary>
+    /// <summary>Show technique only (FR-Q31): the notes that carry it stay lit and the others step back; the song is not changed.</summary>
     EditResult IRollViewHost.HighlightTechnique(RollMark marks)
     {
         if (Model is null || !isShown)
@@ -96,7 +96,7 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>The roll's own menu line for the curve points; it shows its key and is greyed out on a drum track, which has no pitch curves (BR-GC18).</summary>
     private RollMenuLine CurvePointsLine() =>
-        new("Show or hide curve points", EditorKeys.ShortcutOf(EditorAction.ToggleCurvePoints), IsChecked: View.ShowCurvePoints, Run: () => RunKeyTool(((IRollViewHost)this).ToggleCurvePoints), IsEnabled: !IsDrumTrack);
+        new("Curve points", EditorKeys.ShortcutOf(EditorAction.ToggleCurvePoints), IsChecked: View.ShowCurvePoints, Run: () => RunKeyTool(((IRollViewHost)this).ToggleCurvePoints), IsEnabled: !IsDrumTrack);
 
     /// <summary>Ctrl+Up or Ctrl+Down: the selected notes an octave up or down; with nothing selected the Editor's cursor goes an octave (FR-E02).</summary>
     public bool MoveByOctave(int direction)

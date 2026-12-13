@@ -138,7 +138,7 @@ internal static class RollNotePainter
         float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
         if (!RollMarks.IsLit(view.HighlightMarks, note.Marks))
         {
-            // "Show only notes with a technique" (FR-Q31): the notes without it step back.
+            // "Show technique only" (FR-Q31): the notes without it step back.
             opacity = Math.Min(opacity, DimmedOpacity);
         }
 

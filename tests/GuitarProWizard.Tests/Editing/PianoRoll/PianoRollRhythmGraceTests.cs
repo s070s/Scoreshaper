@@ -341,7 +341,7 @@ public class PianoRollRhythmGraceTests
     private static double Distance(SKColor first, SKColor second) =>
         Math.Sqrt(Math.Pow(first.Red - second.Red, 2) + Math.Pow(first.Green - second.Green, 2) + Math.Pow(first.Blue - second.Blue, 2));
 
-    // ----- Add a grace note (FR-Q20) -----
+    // ----- Add grace note (FR-Q20) -----
 
     [Fact]
     public void AddGraceNote_PutsAGraceBeatWithANoteASemitoneBelowBeforeTheSelectedNote_AsOneUndoStep()

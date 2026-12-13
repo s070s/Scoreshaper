@@ -17,6 +17,8 @@ public static class RollNoteTools
     public const string PitchGroup = "Pitch";
     public const string EditGroup = "Edit";
     public const string SelectionGroup = "Selection";
+    public const string TechniqueGroup = "Guitar techniques";
+    public const string CurveGroup = BendTool.Group;
 
     private const int RollStaff = 0;
     private const int RollVoice = 0;

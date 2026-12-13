@@ -201,7 +201,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         });
     }
 
-    // ----- Copy and paste a curve (FR-F15) -----
+    // ----- Copy curve (FR-F15) -----
 
     private static EditResult Copy(EditorScreen screen) => Run(screen, EditorAction.CopyCurve, ("action", "Copy the curve of the selected note"));
 
@@ -247,7 +247,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         AssertRefusedWithoutChange(screen, Paste(screen), "Copy the curve of a note first.");
     }
 
-    // ----- Ramp into or out of a note (FR-F17) -----
+    // ----- Ramp note (FR-F17) -----
 
     [Fact]
     public void Ramp_AtTheStart_RisesIntoTheNoteFromASemitoneBelow_AndHoldsItsPitch()
@@ -318,7 +318,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
             Assert.Equal(BendCurve.Points(settings, Quarter).Select(point => (point.Tick, point.Value)), Wheel(Notes(screen)[0])));
     }
 
-    // ----- Tension curve between two notes (FR-F23) -----
+    // ----- Tension curve (FR-F23) -----
 
     [Fact]
     public void Tension_TurnsTwoNeighbouringNotesIntoOneSlidingNote_AsOneUndoStep()

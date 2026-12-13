@@ -566,7 +566,7 @@ These tools turn a melody round. A chord moves as one unit.
   In a scale of 5 or 6 notes (pentatonic, blues) a third is a real minor or major third of the scale; when the scale has none
   there, the scale note nearest to a third (the wider one on a tie). Triads and seventh chords stack these thirds.
 
-#### Techniques
+#### Strum and trill
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -691,7 +691,7 @@ These tools change how long a note sounds or is written.
 - **Split Notes**: **Split** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **The pieces are** (**Attack
   again** or **Tied**). A tied note, a tuplet, a grace note and a drum note are skipped and named.
 
-#### Bars
+#### Bars and repeats
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -718,7 +718,7 @@ length and bars are added at the end of the song when needed. Only the selected 
 and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat Last Tool** is
 explained above.
 
-#### Tracks
+#### Drums and tracks
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -1199,7 +1199,7 @@ the other way round. Nothing changes in a song file until you save.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
 - Every song reopens in the view it was last edited in: the score, the roll or the split view. In the files panel, right-click a song
-  and choose **Open in the piano roll** to open it with the roll alone; **Open a song in the piano roll** (**Tools**, **View**, or the roll's
+  and choose **Open in the piano roll** to open it with the roll alone; **Open in roll** (**Tools**, **View**, or the roll's
   menu) asks for a song file and does the same.
 
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.3.0-roll.png)
@@ -1244,7 +1244,7 @@ More ways to work:
   The song does not change.
 - The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
   and **Velocity**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step. The
-  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggio with the last settings**. **Side tool bar buttons** (**Tools**, **View**, or **Find a tool**) has a check box for each
+  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Quick arpeggio**. **Side buttons** (**Tools**, **View**, or **Find a tool**) has a check box for each
   button the strip can show (also **Legato**, **Split**, **Length** and **Clean up**); the choice is kept.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - Draw a note after the last bar, and empty bars are added to the song to hold it. The roll scrolls two bars past the end for this; one
@@ -1299,13 +1299,13 @@ With the roll in front, these keys work on the selected notes (the full list is 
 note. Drag a bar to change it, draw a line across several bars to give them a ramp, or drag across bars to give them all
 one value. The height of the lane is kept. A new note takes the loudness of the last note you touched.
 
-- **Lane shows velocity or dynamics** (**Tools**, **View**, or the roll's menu, **Lane shows**) switches the lane between the velocities and
+- **Lane shows** (**Tools**, **View**, or the roll's menu, **Lane shows**) switches the lane between the velocities and
   the **Dynamics** the score writes (ppp to fff): a bar for every beat at the height of its dynamics, with the letters where the dynamics change.
   The dynamics lane only shows; change the dynamics in the score. The choice is kept.
-- **Copy and paste lane values** (right-click menu or **Tools**, **Edit**) copies the velocities of the selected notes, and pastes them onto
+- **Copy lane values** (right-click menu or **Tools**, **Edit**) copies the velocities of the selected notes, and pastes them onto
   the selected notes in time order (when there are more notes than values, the values start again). It is one undo step. The velocities are
   exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning; a MIDI file keeps them.
-- **Note colour by velocity or controller** (**Tools**, **View**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
+- **Colour notes by** (**Tools**, **View**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
   notes: **Velocity** (the usual: the louder, the darker), **Pitch** (each note name has its own colour), **String** (each string of a guitar or
   bass has its own colour) or **Controller (pitch bend)** (the more a note bends, the more it takes the marker colour). Nothing is saved in the song;
   the choice is kept.
@@ -1329,7 +1329,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   chords, the wheel with **Shift** held changes the inversion and with **Ctrl** held the chord family. The song does not change.
 - The **bass note** list of the Stamp places the whole chord, only its bass note (the lowest), or the chord with a second bass
   note an octave below it. The **speaker** button next to it turns the chord preview on or off: on, a chord is played when it
-  is placed. **Stamp: hear the chord under the mouse** (right-click menu, **Tools**, **View**, or **Find a tool**) plays the
+  is placed. **Hear stamp chord** (right-click menu, **Tools**, **View**, or **Find a tool**) plays the
   chord at the mouse before you place it, whatever the speaker button says.
 - **Stamp: build chord** (in the **Tools** menu, **Pitch**) turns each selected note into a chord with that note as its root.
 - The status line names the chord that the notes under the cursor make.
@@ -1354,7 +1354,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   before**; **Other time signature...** opens the tool below), **Key signature from bar** (choose a major or minor key, or **Same as the bar
   before**), **Insert a bar before bar** and **Insert a bar after bar**, and **Delete bar**. A time signature or a key holds from that bar
   until the next change. Each is one undo step, for every track.
-- The same four things are tools, with the bar number in their window: **Time signature from a bar**, **Key signature from a bar**,
+- The same four things are tools, with the bar number in their window: **Bar time signature**, **Bar key signature**,
   **Insert bars** and **Delete bars** (**Tools**, **Edit**, or **Find a tool**). A song made from audio cannot have bars put in or taken out
   while it still has notes to check.
 - **Stop all sound** stops every note that is still ringing. It is also in the **Tools** menu, **View**.
@@ -1367,24 +1367,24 @@ sounds as one.
 
 ### Play notes with the computer keyboard
 
-**Computer keyboard as piano** (right-click menu, **Computer keyboard**, or **Tools**, **View**) turns the letter keys into two octaves of a piano
+**Keyboard piano** (right-click menu, **Computer keyboard**, or **Tools**, **View**) turns the letter keys into two octaves of a piano
 while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
 **Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
 or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
 Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as I enter them** must be on.
 **Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
-**Enter notes from the computer keyboard** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
+**Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
 together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
 
 ### MIDI files in the roll
 
 Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).
-**Merge MIDI into the track** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
+**Merge MIDI** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
 time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
 A drum track takes the drum notes of the file, any other track the other notes. Either way it is one undo step.
 
-**Export the selection as MIDI** (right-click menu or **Tools**, **View**) writes part of the song as a **.mid** file; the song itself does not change.
+**Export selection MIDI** (right-click menu or **Tools**, **View**) writes part of the song as a **.mid** file; the song itself does not change.
 Its window has three choices, and it keeps them for the next time:
 
 - **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
@@ -1401,14 +1401,14 @@ is a small diamond.
 
 - Click an empty place with the **Pencil** to add a hit. Drag across a row to paint a line of hits. Click a hit with the
   **Erase** tool to remove it.
-- **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **View**).
-- **Fill a drum row every N steps** (right-click menu or **Tools**, **Edit**) puts a hit on one drum on every N-th grid step of each bar, in the
+- **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **Roll view**).
+- **Fill drum row** (right-click menu or **Tools**, **Drums and tracks**) puts a hit on one drum on every N-th grid step of each bar, in the
   time selection or else in the whole song; **Every** starts at 2 steps, and the window keeps it. The steps are counted from the start of each
   bar, so the hits stay on the beat. Choose the **Drum** in the window, or leave it on **The row of the selected hit**. A step that has a hit
   already is left alone, and the new hits are selected afterwards. It is one undo step.
-- **Flam** (**Tools**, **Edit**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
+- **Flam** (**Tools**, **Drums and tracks**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
   as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
-- **Drum roll** (**Tools**, **Rhythm and timing**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
+- **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
   Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
 
@@ -1423,7 +1423,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   over the selected notes from the first one to the end of the last one; a stretch that touches a pedal that is down already joins it.
   **Remove sustain pedal** takes away every pedal stretch that overlaps the time selection or the selected notes. Each is one undo step, and
   Guitar Pro keeps the pedal.
-- **Rows show written pitch** (**Tools**, **View**, or the roll's menu) switches the names of the keys and the notes between the sounding pitch
+- **Written pitch rows** (**Tools**, **Roll view**, or the roll's menu) switches the names of the keys and the notes between the sounding pitch
   (the usual) and the pitch as the staff of the track writes it, for a transposing instrument. Only the names move; the notes stay where they
   sound.
 
@@ -1434,16 +1434,16 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
   active track.
-- **Move notes to another track** (**Tools**, **Pitch**) takes the selected notes to the track whose number you type, at the same time and pitch; a
+- **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track whose number you type, at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks.
-- **Copy notes to a new track** (**Tools**, **Edit**) copies the selected notes into a new track (the same as **New Track** in the score) and
+- **Copy to track** (**Tools**, **Drums and tracks**) copies the selected notes into a new track (the same as **New Track** in the score) and
   selects the copies.
 
 ### Keys and scales
 
 - The first time you open a song in the roll with no scale chosen, the roll guesses the scale from the notes and lights it. Change it in the **Scale** box.
-- **Keys** (or **Key detection top three** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
+- **Keys** (or **Top three keys** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
 - **Fold** (or **Fold to scale**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
@@ -1460,7 +1460,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes; the note keeps its pitch and moves to the fret
   where its string rings it as a harmonic (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named.
-  **Artificial, pinch and tapped harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
+  **Other harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
   **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
   slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at an eighth, sixteenth or thirty-second speed, and **Trill**
   gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
@@ -1469,7 +1469,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   **NH**, **AH**, **PH** and **TH** (natural, artificial, pinch and tapped harmonic), **Tap**, **Trem**, **tr**, **>** and **^** (accent and heavy
   accent), **St**, **Dn** and **Up** (pick stroke), **Slap** and **Pop**; they are kept in a Guitar Pro file. A chord whose fretted notes lie more
   than 5 frets apart shows **wide** (open strings do not count).
-- **Show only notes with a technique** (right-click menu or **Tools**, **View**) lights the notes that carry the technique you choose (or any
+- **Show technique only** (right-click menu or **Tools**, **Roll view**) lights the notes that carry the technique you choose (or any
   technique) and dims the others; choose **Nothing** to show every note again. The song does not change, so it is no undo step.
 
 ### Pitch curves
@@ -1479,18 +1479,18 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   release**, **Pre-bend**, **Release**); a Guitar Pro vibrato mark shows as a wave, a wide one bigger than a slight one.
 - Each point of a curve is a dot with a label that gives the pitch it reaches and how far it bends in the steps of a guitar: **+1/2**
   is a semitone, **+full** a whole tone, **+1 1/2** three semitones.
-- **Show or hide curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **View**) hides the dots and their labels so
+- **Curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **Roll view**) hides the dots and their labels so
   you can read the curves alone. It changes only what you see.
 - The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most 2 semitones up and 1 down. **Double-click** or
   **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
-- **Remove bends from notes** makes the selected notes straight again (a vibrato stays); **Turn a bent note into a plain one** drops every curve
-  of the notes, a vibrato too. **Copy and paste a curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
-  selected notes. **Ramp into or out of a note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
-  **Shape** are kept). **Apply a bend preset** gives the notes a preset saved with the Bend and Vibrato tool. **Tension curve between two notes**
+- **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve
+  of the notes, a vibrato too. **Copy curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
+  selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
+  **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool. **Tension curve**
   turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
-  (**Pitch**) and **Find a tool**, one undo step each, and greyed out on a drum track.
+  (**Pitch Bend**) and **Find a tool**, one undo step each, and greyed out on a drum track.
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
   deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
   at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
@@ -1503,32 +1503,41 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 notes, and each is one undo step. With no notes selected they say **Select notes first**.
 
 - **Rhythm and timing**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
-  before), **Duplicate into the time selection** (repeats them until the time chosen on the ruler is full),
-  **Flip back to front** (reverses their order in time), **Stretch to another tempo** (re-times them from a source tempo
+  before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),
+  **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
-  bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent (gate)** (the sound lasts a percentage of
+  bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
-  into the next one of the same pitch), **Set length** (one exact length), **Tie to next** and **Untie**, and **Let ring**.
+  into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next** and **Untie**.
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
   **Groove and swing** gives the part a swing (0 to 66 percent, as the off-beat eighths or sixteenths start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
   It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to Arpeggio** tool has the same
   swing setting.
 - **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**,
-  **Set fret**, **Add a grace note** (a short note a semitone below goes before each selected note, written as a Guitar Pro
-  grace note; not on a drum track) and **Notes off the scale** (lists the notes outside the lit scale, to snap them into it or
+  **Set fret**, **Add grace note** (a short note a semitone below goes before each selected note, written as a Guitar Pro
+  grace note; not on a drum track) and **Off scale notes** (lists the notes outside the lit scale, to snap them into it or
   delete them; not on a drum track). Grace notes show in the roll as short, slim notes just before their main note; they cannot be
   dragged.
-- **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
-  **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**; **Time signature from a bar**, **Key signature from a bar**,
-  **Insert bars** and **Delete bars** (see **The ruler**).
+- **Pitch Bend**: the curve tools of **Pitch curves** (**Remove bends**, **Make note plain**, **Copy curve**, **Ramp note**,
+  **Bend preset**, **Tension curve**, **Vibrato quick key**, **Vibrato settings** and **Delete vibrato**).
+- **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
+  **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
+  **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **Copy to track**.
+- **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
+- **Edit**: **Remove duplicate notes**, **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal** and **Copy lane values**.
 - **Selection**: **Select note underneath**.
-- **View**: **Piano roll help**, **Open a song in the piano roll**, **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three**, **Fold to scale**,
-  **Play from bar** (type a bar number and the sound starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
-  the metronome and the count-in; a change while playing is heard at once) and **Tap tempo** (also the **Tap** button next to the tempo: tap to
-  the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step). They change what the roll
-  shows or plays, never the song, except that Tap tempo sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
+- **Roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
+  starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
+  the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (also the **Tap** button next to the tempo: tap to
+  the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step), **Keyboard piano**,
+  **Keyboard entry** and **Computer keyboard velocity**.
+- **Roll view**: **Piano roll help**, **Open in roll**, **Hide empty rows**, **Top three keys**, **Fold to scale**, **Curve points**,
+  **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**
+  and **Side buttons**. The **Roll view** and **Roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
+  sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
   and **Loop** (**F4**) on a song without notes loops its first 4 bars.
 
 The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set Velocity**, **Change Velocity**, **Velocity Ramp**
@@ -1541,7 +1550,7 @@ techniques and exact values, and you can paste into another song. Pasted notes g
 
 ### Find a key: the roll's help
 
-**Piano roll help** (the roll's right-click menu, **Tools**, **View**, or **Find a tool**) opens a list of the keys of the roll and the things the mouse does in it.
+**Piano roll help** (the roll's right-click menu, **Tools**, **Roll view**, or **Find a tool**) opens a list of the keys of the roll and the things the mouse does in it.
 Type in the box at the top to narrow the list: every word you type must be in the line, so **double click** finds the two double-click lines
 and **pencil** finds the key of the Pencil. Press **Esc** or click outside the list to close it. Tools that have no key are found with **Find a tool** (**Ctrl+Q**).
 

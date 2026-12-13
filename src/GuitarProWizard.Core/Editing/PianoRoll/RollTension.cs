@@ -53,7 +53,7 @@ public static class RollTension
         int length = (int)(Math.Max(first.Start + first.WrittenTicks, second.Start + second.WrittenTicks) - first.Start);
         var join = new RollChangeCommand(
             model.TrackIndex, model.StaffIndex, model.EditedVoice, [first.Item, second.Item],
-            [new RollNoteChange(first.Start, length, length, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart)], "Tension curve between two notes");
+            [new RollNoteChange(first.Start, length, length, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart)], "Tension curve");
         var curve = CurveOf(slide, (int)(second.Start - first.Start), Math.Min(second.WrittenTicks, MostGlideTicks), length);
         return new RollTensionResult(new RollTensionCommand(join, curve, length), "");
     }

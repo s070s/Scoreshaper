@@ -35,7 +35,7 @@ public static class RollEditTools
 
     private const string PositionHelp = "Position: type the bar, the beat and the tick as bar.beat.tick, such as 3.2.120 (the tick may be left out).";
 
-    /// <summary>The settings of Stretch to another tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
+    /// <summary>The settings of Stretch to tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
     public static IReadOnlyList<ToolField> TempoFields { get; } =
         [ToolField.Number(SourceTempoKey, "Source tempo", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
 
@@ -55,7 +55,7 @@ public static class RollEditTools
         RollNoteTools.Run(screen, (model, selection) =>
             RollOperations.DuplicateBefore(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
 
-    /// <summary>Duplicate into the time selection: the time selection comes from the roll's ruler (without a roll there is none).</summary>
+    /// <summary>Duplicate into time: the time selection comes from the roll's ruler (without a roll there is none).</summary>
     public static EditResult DuplicateIntoTimeSelection(EditorScreen screen, ToolValues values) =>
         RollNoteTools.Run(screen, (model, selection) =>
             RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, screen.RollView?.TimeSelection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));

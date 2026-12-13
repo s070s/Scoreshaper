@@ -54,7 +54,7 @@ public class ArpeggioToolTests
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Chord to Arpeggio...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Techniques").Children!.Single(item => item.Label == "Chord to Arpeggio...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Chord to Arpeggio...");
 
         Assert.Equal("Ctrl+Shift+F2", barLine.KeyText);
         Assert.Equal(EditorAction.Arpeggio, EditorKeys.Find("F2", true, true)!.Action);

@@ -6,8 +6,8 @@ using SkiaSharp;
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
 /// <summary>
-/// The roll's drum, keyboard and several-track capabilities (SS-PR-S2-15): Fill a drum row every N steps (FR-R08), flams (FR-R10), drum rolls (FR-R11),
-/// Copy notes to a new track (FR-S09), the sustain pedal shown and edited (FR-S01, S02), the two hands (FR-S03), the track list (FR-S07), Move notes to another
+/// The roll's drum, keyboard and several-track capabilities (SS-PR-S2-15): Fill drum row (FR-R08), flams (FR-R10), drum rolls (FR-R11),
+/// Copy to track (FR-S09), the sustain pedal shown and edited (FR-S01, S02), the two hands (FR-S03), the track list (FR-S07), Move notes to another
 /// track (FR-S08) and written pitch (FR-S11). Song changes are checked with exact undo; view-only state without it.
 /// </summary>
 public class PianoRollTracksTests
@@ -95,7 +95,7 @@ public class PianoRollTracksTests
         }
     }
 
-    // ----- Fill a drum row every N steps (FR-R08) -----
+    // ----- Fill drum row (FR-R08) -----
 
     [Fact]
     public void FillDrumRow_EveryTwoEighths_PutsAHitOnEveryBeat_AsOneUndoStep_AndTheNewHitsAreTheSelection()
@@ -120,7 +120,7 @@ public class PianoRollTracksTests
         var tool = EditorTools.Registry.ForId("fill-drum-row")!;
 
         Assert.Equal("2", tool.Fields.Single(field => field.Key == "every").Default);
-        Assert.Equal("Edit", tool.Group);
+        Assert.Equal(TrackTools.Group, tool.Group);
         Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
         Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
     }
@@ -395,7 +395,7 @@ public class PianoRollTracksTests
         Assert.True(Run(screen, "drum-roll", ("speed", "Thirty-second")).Success);
 
         Assert.Equal(3, (int)DrumBeat(screen.Score, 0).TremoloPicking!.Marks);
-        Assert.Equal("Rhythm and timing", EditorTools.Registry.ForId("drum-roll")!.Group);
+        Assert.Equal(TrackTools.Group, EditorTools.Registry.ForId("drum-roll")!.Group);
     }
 
     [Fact]
@@ -700,7 +700,7 @@ public class PianoRollTracksTests
         Assert.Equal([2], others.Models.Select(model => model.TrackIndex));
     }
 
-    // ----- Move notes to another track (FR-S08) -----
+    // ----- Move to track (FR-S08) -----
 
     [Fact]
     public void MoveToTrack_TakesTheSelectedNotesToTheOtherTrack_AtTheSameTimeAndPitch_AsOneUndoStep()
@@ -793,10 +793,10 @@ public class PianoRollTracksTests
         string preview = tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("track", "2"));
 
         Assert.Equal("2 notes move to track 2 (B).", preview);
-        Assert.Equal("Pitch", tool.Group);
+        Assert.Equal(TrackTools.Group, tool.Group);
     }
 
-    // ----- Copy notes to a new track (FR-S09) -----
+    // ----- Copy to track (FR-S09) -----
 
     [Fact]
     public void CopyToNewTrack_MakesANewTrackWithTheSelectedNotes_AsOneUndoStep_AndTheCopiesAreTheSelection()
@@ -897,7 +897,7 @@ public class PianoRollTracksTests
         Assert.True(withRoll.Success);
         Assert.Equal(1, roll.WrittenPitchSwitches);
         Assert.Equal(0, screen.History.UndoSteps);
-        Assert.Equal("View", EditorTools.Registry.ForId("written-pitch-rows")!.Group);
+        Assert.Equal(RollViewTools.ViewGroup, EditorTools.Registry.ForId("written-pitch-rows")!.Group);
     }
 
     [Fact]

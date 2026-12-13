@@ -1321,7 +1321,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private const string SaveCopyTitle = "Save a copy";
     private const string SaveAsTitle = "Save as";
-    private const string ExportMidiTitle = "Export the selection as MIDI";
+    private const string ExportMidiTitle = "Export selection MIDI";
 
     /// <summary>The song as opened or last saved: its file and where it lives. Null when no song is open.</summary>
     private EditorSong? openSong;

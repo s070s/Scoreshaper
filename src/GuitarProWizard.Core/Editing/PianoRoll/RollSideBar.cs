@@ -39,7 +39,7 @@ public static class RollSideBar
     /// <summary>The ids of the buttons a tool dialog has switched on (each button is a check box named by its id).</summary>
     public static List<string> IdsFrom(ToolValues values) => [.. Offered.Where(button => values.Flag(button.Id)).Select(button => button.Id)];
 
-    /// <summary>The check boxes of the Side tool bar buttons tool: one per offered button, on for the default ones.</summary>
+    /// <summary>The check boxes of the Side buttons tool: one per offered button, on for the default ones.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
         [.. Offered.Select(button => ToolField.Toggle(button.Id, button.Label, DefaultIds.Contains(button.Id)))];
 

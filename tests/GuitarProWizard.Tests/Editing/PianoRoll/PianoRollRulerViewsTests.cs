@@ -266,7 +266,7 @@ public class PianoRollRulerViewsTests
         {
             var tool = EditorTools.Registry.ForId(id)!;
 
-            Assert.Equal("Edit", tool.Group);
+            Assert.Equal(BarTools.Group, tool.Group);
             Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
             Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
             Assert.Equal(ToolNeeds.Song, tool.Needs);
@@ -341,7 +341,7 @@ public class PianoRollRulerViewsTests
     {
         var tool = EditorTools.Registry.ForId("roll-help")!;
 
-        Assert.Equal("View", tool.Group);
+        Assert.Equal(RollViewTools.ViewGroup, tool.Group);
         Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
         Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
     }
@@ -366,7 +366,7 @@ public class PianoRollRulerViewsTests
     {
         var tool = EditorTools.Registry.ForId("open-song-in-roll")!;
 
-        Assert.Equal("View", tool.Group);
+        Assert.Equal(RollViewTools.ViewGroup, tool.Group);
         Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
     }
 

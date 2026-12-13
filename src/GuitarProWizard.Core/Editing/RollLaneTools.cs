@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's lane and ghost-note tools as score tools (<see cref="EditorTools"/>): Copy and paste lane values (FR-K19) and Ghost note (FR-L02).
+/// The piano roll's lane and ghost-note tools as score tools (<see cref="EditorTools"/>): Copy lane values (FR-K19) and Ghost note (FR-L02).
 /// Each works on the selected notes of the active track as the roll edits it and is one undo step; the lane values are exact MIDI velocities, which a
 /// Guitar Pro save rounds with one warning.
 /// </summary>
@@ -16,7 +16,7 @@ public static class RollLaneTools
     private const string CopiedSentence = "The velocities are copied.";
     private const string NothingCopied = "Copy the velocities of some notes first.";
 
-    /// <summary>The setting of Copy and paste lane values: copy the velocities of the selected notes, or paste them.</summary>
+    /// <summary>The setting of Copy lane values: copy the velocities of the selected notes, or paste them.</summary>
     public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice)];
 
     public static EditResult CopyOrPasteLaneValues(EditorScreen screen, ToolValues values) =>

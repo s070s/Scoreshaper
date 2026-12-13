@@ -16,7 +16,7 @@ public static partial class RollOperations
     private const double MillisecondsPerMinute = 60000;
     private const double SameTempoLimit = 0.005;
 
-    /// <summary>Flip back to front (FR-E19): the order of the selected notes in time is reversed; each note keeps its length and a note that ended the selection starts it.</summary>
+    /// <summary>Reverse order (FR-E19): the order of the selected notes in time is reversed; each note keeps its length and a note that ended the selection starts it.</summary>
     public static RollOperationResult FlipBackToFront(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
@@ -36,11 +36,11 @@ public static partial class RollOperations
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing.Select(note => MovedWritten(note, MirroredWrittenStart(note, first, last))).ToList();
-        return RollOperationSupport.Make(model, chosen, removals, changes, "Flip back to front");
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Reverse order");
     }
 
     /// <summary>
-    /// Stretch to another tempo (FR-E20): the selection was played at <paramref name="sourceTempo"/> and is re-timed to sound the same at the song's tempo
+    /// Stretch to tempo (FR-E20): the selection was played at <paramref name="sourceTempo"/> and is re-timed to sound the same at the song's tempo
     /// (the tempo of the bar of the first selected note): every start and length is multiplied by song tempo / source tempo, counted from the first note.
     /// </summary>
     public static RollOperationResult StretchToTempo(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, double sourceTempo)
@@ -71,7 +71,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, end));
         }
 
-        return RollOperationSupport.Make(model, chosen, chosen.Notes.Select(note => note.Item).ToList(), changes, "Stretch to another tempo");
+        return RollOperationSupport.Make(model, chosen, chosen.Notes.Select(note => note.Item).ToList(), changes, "Stretch to tempo");
     }
 
     /// <summary>

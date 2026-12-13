@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 public static partial class RollOperations
 {
-    /// <summary>The most notes Duplicate into the time selection makes: a very long time selection with a tiny selection would otherwise make a huge song.</summary>
+    /// <summary>The most notes Duplicate into time makes: a very long time selection with a tiny selection would otherwise make a huge song.</summary>
     private const int MostNotesIntoTime = 2000;
 
     public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
@@ -30,7 +30,7 @@ public static partial class RollOperations
     }
 
     /// <summary>
-    /// Duplicate into the time selection (FR-E44): the selected notes are copied one after the other, each copy as far on as the selection is long (rounded
+    /// Duplicate into time (FR-E44): the selected notes are copied one after the other, each copy as far on as the selection is long (rounded
     /// up to the grid), starting at the start of the time selection, until the time selected is full. A note that would start after the end is left out and
     /// one that runs over the end is cut there; a copy that would sit exactly on a selected note is not made.
     /// </summary>
@@ -76,7 +76,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Nothing to copy. The selected notes already fill the time selected.");
         }
 
-        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate into the time selection", stepTicks, tripletGrid);
+        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate into time", stepTicks, tripletGrid);
     }
 
     /// <summary>

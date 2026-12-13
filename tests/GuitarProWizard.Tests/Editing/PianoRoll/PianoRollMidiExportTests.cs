@@ -6,7 +6,7 @@ using Melanchall.DryWetMidi.Interaction;
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
 /// <summary>
-/// SS-PR-S2-13: Export the selection as MIDI (FR-O03), notes only (FR-O10), the choices the window keeps (FR-O21), which tracks (FR-O22) and bends that end on the
+/// SS-PR-S2-13: Export selection MIDI (FR-O03), notes only (FR-O10), the choices the window keeps (FR-O21), which tracks (FR-O22) and bends that end on the
 /// drawn pitch (FR-O23). The written file is read back with the same MIDI reader the other save tests use.
 /// </summary>
 public class PianoRollMidiExportTests

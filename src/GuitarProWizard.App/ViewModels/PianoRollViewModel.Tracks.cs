@@ -13,7 +13,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const string WrittenPitchLabel = "Rows show written pitch";
+    private const string WrittenPitchLabel = "Written pitch rows";
     private const string RowsShowWritten = "The rows show written pitch.";
     private const string RowsShowSounding = "The rows show sounding pitch.";
     private const string WrittenAsItSounds = " This track is written as it sounds, so nothing moves.";

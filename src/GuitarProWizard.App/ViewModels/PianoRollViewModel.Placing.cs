@@ -98,7 +98,7 @@ public sealed partial class PianoRollViewModel
 
     // ----- Side tool bar -----
 
-    /// <summary>The Side tool bar buttons tool: the strip shows these buttons from now on, and the choice is kept in the settings (FR-B27).</summary>
+    /// <summary>The Side buttons tool: the strip shows these buttons from now on, and the choice is kept in the settings (FR-B27).</summary>
     EditResult IRollViewHost.SetSideBarButtons(IReadOnlyList<string> ids)
     {
         if (!isShown)

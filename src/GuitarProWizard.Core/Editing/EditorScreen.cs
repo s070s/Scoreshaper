@@ -115,13 +115,13 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Where New Part saves its song and what happens to it afterwards; the window sets it, null where nothing can be saved (the tool then says so).</summary>
     public NewPartTarget? PartTarget { get; set; }
 
-    /// <summary>Where Export the selection as MIDI asks for its file and saves; the window sets it, null where nothing can be saved (the tool then says so).</summary>
+    /// <summary>Where Export selection MIDI asks for its file and saves; the window sets it, null where nothing can be saved (the tool then says so).</summary>
     public MidiExportTarget? MidiExportTarget { get; set; }
 
     /// <summary>The piano roll's view commands (loops, Stop all sound, Hide empty drum rows) as the roll runs them; the window sets it, null where there is no roll (the tools then say so).</summary>
     public IRollViewHost? RollView { get; set; }
 
-    /// <summary>The velocities that Copy and paste lane values last copied, in time order (FR-K19); empty before the first copy.</summary>
+    /// <summary>The velocities that Copy lane values last copied, in time order (FR-K19); empty before the first copy.</summary>
     public IReadOnlyList<int> LaneClipboard { get; set; } = [];
 
     /// <summary>

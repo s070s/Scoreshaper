@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's drum tools (FR-R08 Fill a drum row every N steps, FR-R10 Flam, FR-R11 Drum roll) as score tools (<see cref="EditorTools"/>). Like
+/// The piano roll's drum tools (FR-R08 Fill drum row, FR-R10 Flam, FR-R11 Drum roll) as score tools (<see cref="EditorTools"/>). Like
 /// <see cref="RollNoteTools"/> each works on the active track as the roll edits it and is one undo step. Fill adds hits (the new hits are the selection
 /// afterwards); Flam and Drum roll are toggles on the selected hits (off when every selected hit has it, else on), as Palm mute is.
 /// </summary>

@@ -49,17 +49,17 @@ public static class RollCurveTools
         ("Saw", BendShape.Saw),
     ];
 
-    /// <summary>The settings of Ramp into or out of a note (FR-F17): which end of the note, and the shape of the glide.</summary>
+    /// <summary>The settings of Ramp note (FR-F17): which end of the note, and the shape of the glide.</summary>
     public static IReadOnlyList<ToolField> RampFields { get; } =
     [
         ToolField.Choice(WhereKey, "Where", StartChoice, StartChoice, EndChoice),
         ToolField.Choice(ShapeKey, "Shape", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice),
     ];
 
-    /// <summary>The setting of Copy and paste a curve (FR-F15): copy the curve of one note, or paste it onto the selected notes.</summary>
+    /// <summary>The setting of Copy curve (FR-F15): copy the curve of one note, or paste it onto the selected notes.</summary>
     public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice)];
 
-    /// <summary>The setting of Apply a bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
+    /// <summary>The setting of Bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
     public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.Text(PresetKey, "Preset name", "")];
 
     /// <summary>The settings of the vibrato (FR-G03): shape, depth, speed and fade. The defaults are a sine, a quarter tone and 4 swings in a beat.</summary>
@@ -86,7 +86,7 @@ public static class RollCurveTools
         return Apply(screen, items => new RollCurveRampCommand(items, end, ShapeOf(values), RollCurveLimit.Guitar));
     }
 
-    /// <summary>Apply a bend preset: the preset saved under the typed name goes on the selected notes.</summary>
+    /// <summary>Bend preset: the preset saved under the typed name goes on the selected notes.</summary>
     public static EditResult ApplyPreset(EditorScreen screen, ToolValues values)
     {
         string name = values.Text(PresetKey);
