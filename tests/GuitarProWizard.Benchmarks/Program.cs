@@ -36,6 +36,11 @@ if (args.Length >= 2 && args[0] == OpenProbe.CommandName)
     return OpenProbe.Run(Path.GetFullPath(args[1]), opens);
 }
 
+if (args.Length >= 2 && args[0] == SetupProbe.CommandName)
+{
+    return SetupProbe.Run(args[1]);
+}
+
 if (args.Length >= 1 && args[0] == PlayProbe.CommandName)
 {
     return PlayProbe.Run(args);
