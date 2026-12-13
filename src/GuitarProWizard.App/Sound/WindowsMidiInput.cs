@@ -28,7 +28,8 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
     private delegate void MidiInProc(IntPtr handle, int message, IntPtr instance, IntPtr parameter1, IntPtr parameter2);
 
-    private sealed record Connection(IntPtr Handle, string Name);
+    /// <summary>An open device: its handle, its unique name, and the device number and device count it was opened with (see <see cref="MidiInputDeviceList.MustReopen"/>).</summary>
+    private sealed record Connection(IntPtr Handle, string Name, int Index, int DeviceCount);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct MidiInCaps
@@ -78,6 +79,16 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
         }
     }
 
+    /// <summary>The device number and the device count an open device was opened with; null when it is not open.</summary>
+    public (int Index, int DeviceCount)? OpenedWith(string name)
+    {
+        lock (gate)
+        {
+            var found = connections.Values.FirstOrDefault(connection => connection.Name == name);
+            return found is null ? null : (found.Index, found.DeviceCount);
+        }
+    }
+
     /// <summary>Opens the device with this unique name and starts it. A device already open stays open.</summary>
     public MidiOpenResult Open(string name)
     {
@@ -86,7 +97,8 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
             return MidiOpenResult.Opened;
         }
 
-        int index = ListDevices().ToList().IndexOf(name);
+        var names = ListDevices().ToList();
+        int index = names.IndexOf(name);
         if (index < 0)
         {
             return MidiOpenResult.Failed;
@@ -101,7 +113,7 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
         lock (gate)
         {
-            connections[id] = new Connection(handle, name);
+            connections[id] = new Connection(handle, name, index, names.Count);
         }
 
         if (midiInStart(handle) == NoError)

@@ -218,4 +218,145 @@ public class PianoRollRecordingSessionTests
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions SettingsStoreOptions = new() { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
+    // ----- A key just before the first beat -----
+
+    private static List<long> WrittenStarts(RollRecordingResult result)
+    {
+        var screen = Open(TwoEmptyBars);
+        Assert.True(screen.Apply(result.Command!).Success);
+        return [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0)).Select(note => note.Start)];
+    }
+
+    [Fact]
+    public void AKeyTenMillisecondsBeforeTheFirstBeat_IsKeptAndPlayedOnTheBeat()
+    {
+        var session = Started();
+        Play(session, 60, 3000 - 10, 3000 + 500);
+
+        Assert.Equal([0L], WrittenStarts(session.Stop(3000 + 1000)));
+    }
+
+    [Fact]
+    public void AKeyFiveHundredMillisecondsBeforeTheFirstBeat_StaysOutOfTheTake()
+    {
+        var session = Started();
+        Play(session, 60, 3000 - 500, 3000 + 500);
+
+        Assert.Null(session.Stop(3000 + 1000).Command);
+    }
+
+    [Fact]
+    public void TheEarlyWindow_CountsAfterTheTimingOffset()
+    {
+        // 40 ms early with an offset of +30 is 10 ms early once the offset is applied: kept. With -30 it is 70 ms early: out.
+        var later = Started(offset: 30);
+        Play(later, 60, 3000 - 40, 3000 + 500);
+        var earlier = Started(offset: -30);
+        Play(earlier, 60, 3000 - 40, 3000 + 500);
+
+        Assert.Equal([0L], WrittenStarts(later.Stop(3000 + 1000)));
+        Assert.Null(earlier.Stop(3000 + 1000).Command);
+    }
+
+    // ----- Play speed: the touch rule and the offset are real time -----
+
+    [Fact]
+    public void AtHalfSpeed_AKeyHeldThirtyRealMilliseconds_IsNotATouch()
+    {
+        // 30 ms of the clock are only 15 ms of song, but the 20 ms rule is about the finger, not the song.
+        var session = Started(speedPercent: 50);
+        Play(session, 60, 5000 + 500, 5000 + 530);
+
+        Assert.NotNull(session.Stop(5000 + 1000).Command);
+    }
+
+    [Fact]
+    public void AtFastSpeed_AKeyHeldFifteenRealMilliseconds_IsStillATouch()
+    {
+        // The music starts at the clock 1000 + 2000 / 1.5. 15 ms of the clock are 22.5 ms of song, yet the finger touched for under 20 ms.
+        double firstBeat = ClockAtStart + (CountInMilliseconds / 1.5);
+        var session = Started(speedPercent: 150);
+        Play(session, 60, firstBeat + 500, firstBeat + 515);
+
+        Assert.Null(session.Stop(firstBeat + 1000).Command);
+    }
+
+    [Fact]
+    public void AtHalfSpeed_ATimingOffsetOfOneHundredMilliseconds_MovesTheNoteHundredRealMilliseconds()
+    {
+        // A key one real second after the beat is song time 500 ms (tick 960). 100 real ms later is 50 song ms: 96 ticks, so tick 1056 (not 1152, as a 100 ms song shift would give).
+        var session = Started(speedPercent: 50, offset: 100, tidying: RollTidying.Off);
+        Play(session, 60, 5000 + 1000, 5000 + 1500);
+
+        Assert.Equal([Quarter + 96L], WrittenStarts(session.Stop(5000 + 2000)));
+    }
+
+    [Fact]
+    public void AtFastSpeed_ATimingOffsetOfOneHundredFiftyMilliseconds_MovesTheNoteByAsMuchSongTimeAsTheClockRunsFaster()
+    {
+        // A key one real second after the beat is song time 1500 ms (tick 2880). +150 real ms is 225 song ms (432 ticks): tick 3312 (not 3168, as a 150 ms song shift would give).
+        double firstBeat = ClockAtStart + (CountInMilliseconds / 1.5);
+        var session = Started(speedPercent: 150, offset: 150, tidying: RollTidying.Off);
+        Play(session, 60, firstBeat + 1000, firstBeat + 1200);
+
+        Assert.Equal([3312L], WrittenStarts(session.Stop(firstBeat + 2000)));
+    }
+
+    // ----- The track of the take -----
+
+    private const string TwoTracks = "\\title \"T\" \\track \"A\" :4 r r r r | \\track \"B\" :4 r r r r |";
+
+    private static RollRecordingResult TakeOnSecondTrack(EditorScreen screen)
+    {
+        var session = new RollRecordingSession();
+        var target = new RollRecordingTarget(1, 0, 0, Step, false, screen.Score.Tracks[1]);
+        session.Start(RollTempoMap.Steady(120), 0, 0, -CountInMilliseconds, ClockAtStart, 100, target, 0, RollTidying.Light);
+        Play(session, 60, 3000 + 500, 3000 + 1000);
+        return session.Stop(3000 + 1500);
+    }
+
+    [Fact]
+    public void ATake_WhoseTrackMovedDuringTheRecording_IsWrittenIntoThatTrackNotItsNeighbour()
+    {
+        var screen = Open(TwoTracks);
+        var result = TakeOnSecondTrack(screen);
+        var moved = screen.Score.Tracks[1];
+        screen.Score.Tracks.RemoveAt(1);
+        screen.Score.Tracks.Insert(0, moved);
+
+        var (command, problem) = result.CommandIn(screen.Score);
+
+        Assert.Equal("", problem);
+        Assert.Equal(0, command!.TrackIndex);
+        Assert.True(screen.Apply(command).Success);
+        Assert.Single(RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0)));
+        Assert.Empty(RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 1, 0)));
+    }
+
+    [Fact]
+    public void ATake_WhoseTrackIsGone_IsNotWritten_AndSaysWhy()
+    {
+        var screen = Open(TwoTracks);
+        var result = TakeOnSecondTrack(screen);
+        screen.Score.Tracks.RemoveAt(1);
+
+        var (command, problem) = result.CommandIn(screen.Score);
+
+        Assert.Null(command);
+        Assert.Equal(RollRecordingResult.TrackGoneSentence, problem);
+    }
+
+    [Fact]
+    public void ATake_OfAnotherSong_IsNotWrittenIntoTheSongThatIsOpenNow()
+    {
+        var recorded = Open(TwoTracks);
+        var result = TakeOnSecondTrack(recorded);
+        var opened = Open(TwoTracks);
+
+        var (command, problem) = result.CommandIn(opened.Score);
+
+        Assert.Null(command);
+        Assert.NotEqual("", problem);
+    }
 }

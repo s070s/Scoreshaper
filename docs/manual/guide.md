@@ -1401,7 +1401,7 @@ While you hold keys, the status line names the chord they make. This works with 
 #### Record while playing
 
 1. Open a song and show the roll (**F3**). Choose the track to record into; it is the active track.
-2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). The song plays from the cursor with a count-in and the metronome, and the button reads **Stop**.
+2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). The song plays from the cursor with the Editor's count-in and metronome when they are on, and the button reads **Stop**.
 3. After the count-in, play. The notes grow in the roll while you play.
 4. Press **Stop**. The take is in the track.
 
@@ -1409,7 +1409,8 @@ Good to know:
 
 - The whole take is one undo step: **Undo** removes all of it.
 - The take replaces the notes of the active track in the time you recorded. Other tracks are not touched.
-- On a guitar or bass track, the strings and frets are chosen for you. On a drum track, the keys are the General MIDI drum numbers.
+- On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note.
+  On a drum track, the keys are the General MIDI drum numbers.
 - The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid.
 - In **Settings**, **MIDI input**, **Recording**: **Timing offset** (from -150 to 150 ms) moves the take later or earlier to make up for the delay of your keyboard and sound.
   **Tidy takes** is **Off** (timing as you played it) or **Light** (a note played close to a beat also sounds exactly on it).

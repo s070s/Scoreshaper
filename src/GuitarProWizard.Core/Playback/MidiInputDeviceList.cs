@@ -49,6 +49,18 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
     }
 
     /// <summary>
+    /// Whether a device that is open must be closed and opened again: Windows numbers the devices, and the handle belongs to that number. When the name now
+    /// stands at another number (two identical keyboards, one renamed "A (2)" to "A") or the number of devices changed (a quick unplug and replug), the handle
+    /// may belong to another device or to none, so it is not trusted. <paramref name="openIndex"/> and <paramref name="openDeviceCount"/> are what the device had
+    /// when it was opened; <paramref name="names"/> are the unique names now.
+    /// </summary>
+    public static bool MustReopen(int openIndex, int openDeviceCount, IReadOnlyList<string> names, string name)
+    {
+        int indexNow = names.ToList().FindIndex(listed => listed.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return indexNow != openIndex || names.Count != openDeviceCount;
+    }
+
+    /// <summary>
     /// Makes the list match the device names Windows lists now (unique names). A device still there keeps its problem; one that went is dropped; a new one
     /// takes its remembered state. Returns the names that are new since the last scan (not the first scan), and whether anything changed.
     /// </summary>

@@ -21,6 +21,7 @@ public sealed partial class PianoRollViewModel
     private const string RecordingStatus = "Recording: play on your MIDI keyboard. Press Stop to end the take.";
     private const string RestartedSentence = "Playing started again, so recording stopped.";
     private const string RecordToolTip = "Play the song from the cursor and record what you play on your MIDI keyboard into the active track";
+    private const string OtherSongSentence = "Another song is open now, so the take was not written.";
     private const string StopToolTip = "End the take and write it into the track: one undo step";
 
     private readonly RollRecordingSession recording = new();
@@ -77,7 +78,7 @@ public sealed partial class PianoRollViewModel
         double clockNow = MidiInputHub.NowMilliseconds;
         var settings = MidiInputHub.Settings;
         var step = GridStep;
-        var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid && step.IsTriplet);
+        var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid && step.IsTriplet, screen.Score.Tracks[ModelTrack]);
         var tempoMap = RollTempoMap.From(screen.Score, Model.Time);
         recording.Start(
             tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying,
@@ -122,14 +123,30 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.DeviceLost -= OnDeviceLostWhileRecording;
         IsRecording = false;
         var result = recording.Stop(MidiInputHub.NowMilliseconds, reason);
-        lightTimer.Dispatcher.BeginInvoke(() => WriteTake(result));
+
+        // The write runs later: by then another song may be open, or the track may have moved, so it checks both.
+        var recordedScreen = screen;
+        lightTimer.Dispatcher.BeginInvoke(() => WriteTake(result, recordedScreen));
     }
 
-    private void WriteTake(RollRecordingResult result)
+    private void WriteTake(RollRecordingResult result, EditorScreen? recordedScreen)
     {
-        if (result.Command is not { } command)
+        if (result.Command is null)
         {
             host.ShowMessage(result.Message);
+            return;
+        }
+
+        if (screen is null || !ReferenceEquals(screen, recordedScreen))
+        {
+            host.ShowMessage(OtherSongSentence);
+            return;
+        }
+
+        var (command, problem) = result.CommandIn(screen.Score);
+        if (command is null)
+        {
+            host.ShowMessage(problem);
             return;
         }
 

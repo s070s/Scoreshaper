@@ -1,15 +1,43 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>Where a take goes and how its notes are written: the track, staff and voice that were active when recording started, and the roll's grid (FR-N23).</summary>
-public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex, int VoiceIndex, int GridStepTicks, bool TripletGrid);
+/// <summary>
+/// Where a take goes and how its notes are written: the track, staff and voice that were active when recording started, and the roll's grid (FR-N23).
+/// <paramref name="Track"/> is the track itself: its place in the song may change while the take runs (null: the index alone is trusted).
+/// </summary>
+public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex, int VoiceIndex, int GridStepTicks, bool TripletGrid, Track? Track = null);
 
 /// <summary>
 /// What ended a recording: the command that writes the take (null when nothing was played, so there is no undo step) and one plain line for the status
 /// (why it stopped, and what happened to the take). <paramref name="NoteCount"/> is the number of notes of the take.
 /// </summary>
-public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0);
+public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0, Track? Track = null)
+{
+    public const string TrackGoneSentence = "The track of the take is no longer in this song, so the take was not written.";
+
+    /// <summary>
+    /// The command that writes the take into <paramref name="score"/>, with the track looked up again by the track itself (an edit during the take may have moved
+    /// it to another index). Command is null, with a plain sentence, when the song has no such track: it was deleted, or another song is open now.
+    /// With no command to write, or no track kept, the command is returned as it is.
+    /// </summary>
+    public (RollRecordTakeCommand? Command, string Problem) CommandIn(Score score)
+    {
+        if (Command is null || Track is null)
+        {
+            return (Command, "");
+        }
+
+        int index = score.Tracks.IndexOf(Track);
+        if (index < 0)
+        {
+            return (null, TrackGoneSentence);
+        }
+
+        return (index == Command.TrackIndex ? Command : Command.ForTrack(index), "");
+    }
+}
 
 /// <summary>
 /// One recording of the piano roll without any window or device (FR-N06, FR-N16, FR-N18, FR-N27; BR-GH4, BR-GH8, BR-GH12, BR-GH24): it owns a
@@ -21,12 +49,20 @@ public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string 
 public sealed class RollRecordingSession
 {
     private const double PercentPerWhole = 100;
+
+    /// <summary>
+    /// A key pressed up to this long before the first beat still counts, as played on the beat: players hit the first note a moment early. Anything earlier is
+    /// the count-in and stays out. Measured on the device clock, after the timing offset.
+    /// </summary>
+    public const double EarlyWindowMilliseconds = 50;
+
     private const string NothingPlayed = "Nothing was played, so the song stays as it is.";
 
     private readonly RollTakeRecorder recorder = new();
     private RollRecordingTarget target;
     private double startClock;
     private double speedFactor = 1;
+    private int offsetMilliseconds;
 
     public bool IsRecording => recorder.IsRecording;
 
@@ -43,14 +79,19 @@ public sealed class RollRecordingSession
         speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
         startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
         target = recordingTarget;
-        recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying, playOrder, startSongMilliseconds);
+        this.offsetMilliseconds = RollTakeRecorder.ClampOffset(offsetMilliseconds);
+        recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying, playOrder, startSongMilliseconds, speedFactor);
     }
 
-    /// <summary>One event of a device. Ignored when no take runs, and a key or pedal that goes down before the music started (during the count-in).</summary>
+    /// <summary>
+    /// One event of a device. Ignored when no take runs, and a key or pedal that goes down before the music started (during the count-in), except within
+    /// <see cref="EarlyWindowMilliseconds"/> of the first beat: that one is taken as played on the beat.
+    /// </summary>
     public void Feed(MidiInputEvent input)
     {
         bool goesDown = input.Kind == MidiInputKind.NoteOn || (input.Kind == MidiInputKind.Sustain && input.IsSustainDown);
-        if (!recorder.IsRecording || (goesDown && input.Milliseconds < startClock))
+        bool isInCountIn = input.Milliseconds + offsetMilliseconds < startClock - EarlyWindowMilliseconds;
+        if (!recorder.IsRecording || (goesDown && isInCountIn))
         {
             return;
         }
@@ -79,7 +120,7 @@ public sealed class RollRecordingSession
         }
 
         var command = new RollRecordTakeCommand(target.TrackIndex, target.StaffIndex, target.VoiceIndex, take, target.GridStepTicks, target.TripletGrid);
-        return new RollRecordingResult(command, reason, take.Notes.Count);
+        return new RollRecordingResult(command, reason, take.Notes.Count, target.Track);
     }
 
     /// <summary>Drops the take without a result (the song was closed).</summary>

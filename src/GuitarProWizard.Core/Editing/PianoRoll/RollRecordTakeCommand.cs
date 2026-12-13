@@ -24,6 +24,12 @@ public sealed class RollRecordTakeCommand(
 
     public string Description => "Record a take";
 
+    /// <summary>The track the take is written into.</summary>
+    public int TrackIndex => trackIndex;
+
+    /// <summary>The same take for the track at <paramref name="newTrackIndex"/>: the track moved while the take ran.</summary>
+    public RollRecordTakeCommand ForTrack(int newTrackIndex) => new(newTrackIndex, staffIndex, voiceIndex, take, gridStepTicks, tripletGrid);
+
     /// <summary>Valid after Apply: "" or one line about what the take could not keep (techniques of replaced notes, keys without a drum, a pedal on a track without one).</summary>
     public string Notice { get; private set; } = "";
 

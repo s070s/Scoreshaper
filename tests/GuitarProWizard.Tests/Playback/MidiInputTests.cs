@@ -250,4 +250,61 @@ public sealed class MidiInputTests
         Assert.Empty(old.MidiInput.OnDevices);
         Assert.True(old.HasAllParts());
     }
+
+    // ----- The sustain pedal never hangs -----
+
+    private static MidiInputEvent PedalDown => new(MidiInputKind.Sustain, 0, 0, 0, true, "Keys", 0);
+
+    private static MidiInputEvent PedalUp => new(MidiInputKind.Sustain, 0, 0, 0, false, "Keys", 0);
+
+    [Fact]
+    public void ReleaseAll_AlsoLiftsAPedalThatIsStillDown()
+    {
+        var sound = new MidiLiveSound();
+        sound.MessagesFor(PedalDown, Piano, songPlays: false);
+
+        Assert.Equal([Pack(0xB2, 64, 0)], sound.ReleaseAll());
+        Assert.Empty(sound.ReleaseAll());
+    }
+
+    [Fact]
+    public void APedalUp_WithNoTrackInTheRoll_StillLiftsThePedalWhereItWentDown()
+    {
+        var sound = new MidiLiveSound();
+        sound.MessagesFor(PedalDown, Piano, songPlays: false);
+
+        Assert.Equal([Pack(0xB2, 64, 0)], sound.MessagesFor(PedalUp, default, songPlays: false));
+    }
+
+    [Fact]
+    public void APedalUp_AfterTheTrackChanged_GoesToTheChannelOfTheDownAndNotTheNewOne()
+    {
+        var sound = new MidiLiveSound();
+        var other = new LiveVoice(Channel: 5, Program: 0, IsDrums: false);
+        sound.MessagesFor(PedalDown, Piano, songPlays: false);
+
+        Assert.Equal([Pack(0xB2, 64, 0)], sound.MessagesFor(PedalUp, other, songPlays: false));
+    }
+
+    // ----- A handle that no longer belongs to its device -----
+
+    [Fact]
+    public void MustReopen_IsFalse_WhenTheNameStaysAtItsNumberAndTheCountIsTheSame()
+    {
+        Assert.False(MidiInputDeviceList.MustReopen(1, 2, ["A", "B"], "B"));
+    }
+
+    [Fact]
+    public void MustReopen_IsTrue_WhenTheNameNowStandsAtAnotherNumber()
+    {
+        // Two identical keyboards: the first was unplugged, so "A (2)" became "A" at number 0 (and the count fell too).
+        Assert.True(MidiInputDeviceList.MustReopen(1, 2, ["A"], "A (2)"));
+        Assert.True(MidiInputDeviceList.MustReopen(0, 2, ["B", "A"], "A"));
+    }
+
+    [Fact]
+    public void MustReopen_IsTrue_WhenTheNumberOfDevicesChanged()
+    {
+        Assert.True(MidiInputDeviceList.MustReopen(0, 1, ["A", "B"], "A"));
+    }
 }

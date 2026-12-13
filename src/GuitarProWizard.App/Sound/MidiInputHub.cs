@@ -118,15 +118,33 @@ internal static class MidiInputHub
         }
 
         var (hasChanged, newNames) = list.Refresh(names);
+        CloseStaleConnections(names);
         foreach (string name in newNames)
         {
-            Notice?.Invoke($"MIDI keyboard found: {name}. Turn it on in Settings, MIDI input.");
+            bool isOn = list.Devices.Any(device => device.IsOn && device.Name == name);
+            Notice?.Invoke(isOn ? $"MIDI keyboard found: {name}." : $"MIDI keyboard found: {name}. Turn it on in Settings, MIDI input.");
         }
 
         bool hasProblemChanged = Reconcile();
         if (hasChanged || hasProblemChanged)
         {
             DevicesChanged?.Invoke();
+        }
+    }
+
+    // A device whose number in Windows' list changed since it was opened (renamed twin, quick replug) has a handle that may be dead or another device's: it is
+    // closed here, and Reconcile opens it again under its new number.
+    private static void CloseStaleConnections(IReadOnlyList<string> names)
+    {
+        foreach (var device in list!.Devices)
+        {
+            if (input!.OpenedWith(device.Name) is not { } opened || !MidiInputDeviceList.MustReopen(opened.Index, opened.DeviceCount, names, device.Name))
+            {
+                continue;
+            }
+
+            input.Close(device.Name);
+            ReleaseHeldNotes();
         }
     }
 
@@ -186,9 +204,10 @@ internal static class MidiInputHub
     private static void OnReceived(MidiInputEvent played)
     {
         long started = Stopwatch.GetTimestamp();
-        // Without a track in the roll nothing new sounds, but a key let go still ends its note.
+        // Without a track in the roll nothing new sounds, but a key or the pedal let go still ends what it started.
         bool hasVoice = voice is LiveVoice;
-        if (hasVoice || played.Kind == MidiInputKind.NoteOff)
+        bool endsSomething = played.Kind == MidiInputKind.NoteOff || (played.Kind == MidiInputKind.Sustain && !played.IsSustainDown);
+        if (hasVoice || endsSomething)
         {
             var activeVoice = hasVoice ? (LiveVoice)voice! : default;
             foreach (int message in LiveSound.MessagesFor(played, activeVoice, SoundDevice.IsPlaying))

@@ -4,10 +4,10 @@ SCORESHAPER - VERSION HISTORY
 A MIDI keyboard in the piano roll.
 
 Piano roll
-- Play with any connected MIDI keyboard: a MIDI input section in Settings switches each keyboard on or off (remembered by name), a light in the roll names the keyboard, and the notes sound through the active track's instrument, also while the song plays. A keyboard that another program uses, or that is unplugged, is named in a message.
+- Play with any connected MIDI keyboard: a MIDI input section in Settings switches each keyboard on or off (remembered by name), a light in the roll names the keyboard, and the notes sound through the active track's instrument, also while the song plays. A keyboard that another program uses, or that is unplugged, is marked in Settings, MIDI input.
 - Step entry from the keyboard: the existing Keyboard entry switch enters the notes you play at the cursor; keys pressed together become a chord, R enters a rest, and the sustain pedal is ignored.
 - The status line names the chord you hold, from a MIDI or a computer keyboard.
-- Record while playing: a Record and Stop button in the roll's tool bar, with a count-in and the metronome. Notes grow while you play, the take is one undo step, replaces the notes of the recorded time in the active track, chooses strings and frets on guitar and uses General MIDI numbers on drums.
+- Record while playing: a Record and Stop button in the roll's tool bar, with the Editor's count-in and metronome when they are on. Notes grow while you play, the take is one undo step, replaces the notes of the recorded time in the active track, chooses strings and frets on guitar and uses General MIDI numbers on drums.
 - A take keeps its exact timing for playback while the score shows the rounded values. Settings has a Timing offset (-150 to 150 ms) and Tidy takes (Off or Light). The Demo records too; only saving is off.
 
 2.4.0 (2026-12)

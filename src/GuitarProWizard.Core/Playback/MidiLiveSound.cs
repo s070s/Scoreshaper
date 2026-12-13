@@ -16,6 +16,7 @@ public sealed class MidiLiveSound
 
     private readonly object gate = new();
     private readonly Dictionary<int, int> channelOfHeldKey = [];
+    private readonly HashSet<int> channelsWithPedalDown = [];
 
     /// <summary>The messages to send for the event; none for a note-off of a key that was never struck here.</summary>
     public int[] MessagesFor(MidiInputEvent played, LiveVoice voice, bool songPlays)
@@ -27,20 +28,53 @@ public sealed class MidiLiveSound
             case MidiInputKind.NoteOff:
                 return NoteOff(played);
             default:
-                int value = played.IsSustainDown ? SustainDownValue : 0;
-                return [SoundEvent.Of(0, 0, SoundEvent.ControllerKind, voice.Channel, SustainController, value).Packed];
+                return played.IsSustainDown ? PedalDown(voice) : PedalUp(voice);
         }
     }
 
-    /// <summary>Releases every key still held (a keyboard was unplugged or switched off, or the track changed under the fingers), so no note hangs.</summary>
+    /// <summary>
+    /// Releases every key still held and every pedal still down (a keyboard was unplugged or switched off, or the track changed under the fingers), so nothing
+    /// hangs in the synth.
+    /// </summary>
     public int[] ReleaseAll()
     {
         lock (gate)
         {
             var messages = channelOfHeldKey
                 .Select(held => SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, held.Value, held.Key, 0).Packed)
+                .Concat(channelsWithPedalDown.Select(PedalMessage(0)))
                 .ToArray();
             channelOfHeldKey.Clear();
+            channelsWithPedalDown.Clear();
+            return messages;
+        }
+    }
+
+    private static Func<int, int> PedalMessage(int value) =>
+        channel => SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, SustainController, value).Packed;
+
+    private int[] PedalDown(LiveVoice voice)
+    {
+        lock (gate)
+        {
+            channelsWithPedalDown.Add(voice.Channel);
+        }
+
+        return [PedalMessage(SustainDownValue)(voice.Channel)];
+    }
+
+    // The pedal lifts on every channel it went down on, even when the track changed or no track shows now; else the synth would hold those notes on.
+    private int[] PedalUp(LiveVoice voice)
+    {
+        lock (gate)
+        {
+            if (channelsWithPedalDown.Count == 0)
+            {
+                return [PedalMessage(0)(voice.Channel)];
+            }
+
+            var messages = channelsWithPedalDown.Select(PedalMessage(0)).ToArray();
+            channelsWithPedalDown.Clear();
             return messages;
         }
     }

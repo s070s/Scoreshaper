@@ -66,6 +66,7 @@ public sealed class RollTakeRecorder
     private long startTick;
     private int stepTicks = DefaultStepTicks;
     private int offsetMilliseconds;
+    private double clockSpeed = 1;
     private RollTidying tidying = RollTidying.Light;
     private RollPlayOrder? playOrder;
     private double playStartMilliseconds;
@@ -82,11 +83,12 @@ public sealed class RollTakeRecorder
     /// <paramref name="offsetMilliseconds"/> moves the recorded notes later, a negative one earlier (FR-N09). A grid step of 0 or less uses a sixteenth note.
     /// Starting again drops what the last take held. With a <paramref name="playOrderOfSong"/> (the song plays its bars in the order the play line follows) the
     /// take starts at the song time <paramref name="playStartSongMilliseconds"/> and every clock time becomes the written tick that was sounding; without one the
-    /// song is taken as played in its written order, at the tempos of the map.
+    /// song is taken as played in its written order, at the tempos of the map. <paramref name="clockSpeedFactor"/> is how much faster the song runs than the
+    /// clock (play speed 150 percent = 1.5): the offset and the 20 ms rule are real time, so they are measured on the clock and not in song time.
     /// </summary>
     public void Start(
         RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, int gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light,
-        RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0)
+        RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0, double clockSpeedFactor = 1)
     {
         ArgumentNullException.ThrowIfNull(tempoMap);
         tempo = tempoMap;
@@ -95,6 +97,7 @@ public sealed class RollTakeRecorder
         startSongMilliseconds = tempoMap.MillisecondsAt(startTick);
         stepTicks = gridStepTicks > 0 ? gridStepTicks : DefaultStepTicks;
         this.offsetMilliseconds = ClampOffset(offsetMilliseconds);
+        clockSpeed = clockSpeedFactor > 0 ? clockSpeedFactor : 1;
         this.tidying = tidying;
         playOrder = playOrderOfSong;
         playStartMilliseconds = playStartSongMilliseconds;
@@ -194,7 +197,10 @@ public sealed class RollTakeRecorder
     }
 
     /// <summary>The song time of a clock time: where the music started, plus the time since the take began, moved by the offset.</summary>
-    private double SongMilliseconds(double clockMilliseconds) => playStartMilliseconds + Math.Max(0, clockMilliseconds - startClock + offsetMilliseconds);
+    private double SongMilliseconds(double clockMilliseconds) => playStartMilliseconds + Math.Max(0, clockMilliseconds - startClock + OffsetInClock);
+
+    /// <summary>The timing offset in the unit of the clock the recorder is fed: real time, so at another play speed it is that many song milliseconds more or fewer.</summary>
+    private double OffsetInClock => offsetMilliseconds * clockSpeed;
 
     /// <summary>
     /// The notes of the take so far, for drawing them while it runs (FR-N16): the finished notes and the keys held now, which end at the clock time. Exact ticks,
@@ -215,7 +221,7 @@ public sealed class RollTakeRecorder
 
         foreach (var (key, held) in heldNotes)
         {
-            if (clockMilliseconds - held.On >= ShortestNoteMilliseconds)
+            if (IsLongEnough(held.On, clockMilliseconds))
             {
                 AddLiveNote(notes, held.On, clockMilliseconds, key.Pitch, held.Velocity);
             }
@@ -254,13 +260,16 @@ public sealed class RollTakeRecorder
         }
 
         // The 20 ms rule looks at how long the key was really held, before the timing offset moves anything.
-        if (clockMilliseconds - held.On < ShortestNoteMilliseconds)
+        if (!IsLongEnough(held.On, clockMilliseconds))
         {
             return;
         }
 
         finishedNotes.Add((held.On, clockMilliseconds, pitch, held.Velocity));
     }
+
+    /// <summary>The 20 ms rule in real time: the clock runs at the play speed, so the time held is divided by it.</summary>
+    private bool IsLongEnough(double downClock, double upClock) => (upClock - downClock) / clockSpeed >= ShortestNoteMilliseconds;
 
     private void PedalUp(double clockMilliseconds)
     {
@@ -305,7 +314,7 @@ public sealed class RollTakeRecorder
             return playOrder.TickAt(SongMilliseconds(clockMilliseconds), playStartMilliseconds);
         }
 
-        double sinceStart = Math.Max(0, clockMilliseconds - startClock + offsetMilliseconds);
+        double sinceStart = Math.Max(0, clockMilliseconds - startClock + OffsetInClock);
         return (long)Math.Round(tempo.TickAt(startSongMilliseconds + sinceStart), MidpointRounding.AwayFromZero);
     }
 
