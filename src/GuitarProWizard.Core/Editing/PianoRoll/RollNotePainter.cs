@@ -189,7 +189,8 @@ internal static class RollNotePainter
     internal static SKColor FillColour(RollPaintInput input, RollNote note, int velocity)
     {
         var colours = input.Colours;
-        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : IsLeftHand(input, note) ? colours.LeftHand : colours.Note;
+        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange
+            : RollNoteColours.Of(input.ColourMode, note, colours) ?? (IsLeftHand(input, note) ? colours.LeftHand : colours.Note);
         float loudness = Math.Clamp(velocity, 0, MaxVelocity) / (float)MaxVelocity;
         return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
     }

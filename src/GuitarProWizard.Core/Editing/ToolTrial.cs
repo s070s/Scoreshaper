@@ -40,16 +40,20 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
 
         heldRedo ??= screen.History.HoldRedo();
         int stepsBefore = screen.History.UndoSteps;
+        // The roll draws the notes of before the change faintly (FR-L07); only a screen that has a roll needs them read.
+        var notesBefore = screen.RollView is null ? null : RollNoteTools.ModelOf(screen);
         var result = tool.Run(screen, values);
         shownSteps = screen.History.UndoSteps - stepsBefore;
         Shown = result.Success ? values : null;
         shownResult = result.Success ? result : null;
+        screen.TrialOriginal = result.Success && shownSteps > 0 ? notesBefore : null;
         return result;
     }
 
     /// <summary>OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown).</summary>
     public bool Keep(ToolValues values)
     {
+        screen.TrialOriginal = null;
         bool isShown = Shown is { } shown && SameValues(shown, values);
         if (!isShown)
         {
@@ -83,6 +87,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         }
 
         Shown = null;
+        screen.TrialOriginal = null;
         screen.Selection.Restore(selection, anchor);
     }
 

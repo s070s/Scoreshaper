@@ -28,6 +28,7 @@ public sealed partial class PianoRollViewModel
         }
 
         AddWrittenPitchLine(lines);
+        AddColourAndLaneLines(lines);
         AddKeyAndScaleLines(lines);
         AddKeyboardLines(lines);
         lines.Add(new RollMenuLine(StopAllSoundLabel, Run: host.StopAllSound));

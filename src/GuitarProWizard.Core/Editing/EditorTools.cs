@@ -989,5 +989,37 @@ public static class EditorTools
             RollViewTools.ToggleWrittenPitchRows)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
+        .Register(new EditorTool("ghost-note", "Ghost note", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.GhostNote, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),
+            RollLaneTools.GhostNote)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Copy and paste lane values (FR-K19): copies the velocities of the selected notes, or pastes them in time order onto the selected notes; one undo step. A Guitar Pro save rounds the exact velocities.
+        .Register(new EditorTool("copy-paste-lane-values", "Copy and paste lane values", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.CopyPasteLaneValues, "Copy the velocities of the selected notes and paste them onto other notes"),
+            RollLaneTools.CopyOrPasteLaneValues)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollLaneTools.CopyPasteFields,
+            Preview = RollLaneTools.PreviewCopyPaste,
+        })
+        // Note colour by velocity or controller (FR-K24, FR-Q02): what decides the colour of the notes in the roll (velocity, pitch, string, pitch bend). A view setting; no undo step.
+        .Register(new EditorTool("note-colour-by", "Note colour by velocity or controller", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.NoteColourBy, "Colour the notes by velocity, pitch, string or pitch bend"),
+            RollViewTools.SetNoteColourMode)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.ColourByFields,
+        })
+        // Lane shows (FR-K06): the lane under the notes shows the velocities, or the written dynamics (ppp to fff) of every beat. A view setting; no undo step.
+        .Register(new EditorTool("lane-shows", "Lane shows velocity or dynamics", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.LaneShows, "Show the velocities or the written dynamics in the lane under the notes"),
+            RollViewTools.SetLaneKind)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.LaneShowsFields,
         });
 }

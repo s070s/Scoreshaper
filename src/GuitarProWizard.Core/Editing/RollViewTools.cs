@@ -57,6 +57,12 @@ public interface IRollViewHost
     /// <summary>Switches the key column and the note names between the sounding pitch and the written pitch of a transposing instrument (FR-S11); the result says which.</summary>
     EditResult ToggleWrittenPitchRows() => EditResult.Refused("The piano roll cannot show written pitch here.");
 
+    /// <summary>Colours the notes by the mode with these words (<see cref="RollNoteColours.Choices"/>): velocity, pitch, string or pitch bend (FR-K24, FR-Q02).</summary>
+    EditResult SetNoteColourMode(string name) => EditResult.Refused("The piano roll cannot colour notes here.");
+
+    /// <summary>Makes the lane panel show the kind with these words (<see cref="RollDynamicsLane.Choices"/>): the velocities or the written dynamics (FR-K06).</summary>
+    EditResult SetLaneKind(string name) => EditResult.Refused("The piano roll cannot change its lane here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -73,6 +79,8 @@ public static class RollViewTools
     public const string BarKey = "bar";
     public const string VolumeKey = "volume";
     public const string KeyboardVelocityKey = "keyboard-velocity";
+    public const string ColourByKey = "colour-by";
+    public const string LaneShowsKey = "lane-shows";
 
     private const string NoRoll = "The piano roll is not open for this song.";
     private const int MostBarNumber = 99999;
@@ -87,6 +95,14 @@ public static class RollViewTools
     /// <summary>The setting of Computer keyboard velocity: how hard the keyboard's notes are played, 1 to 127.</summary>
     public static IReadOnlyList<ToolField> KeyboardVelocityFields { get; } =
         [ToolField.Number(KeyboardVelocityKey, "Velocity", RollComputerKeyboard.DefaultVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity)];
+
+    /// <summary>The setting of Note colour by velocity or controller: what decides the colour of a note; Velocity to begin with (FR-K24).</summary>
+    public static IReadOnlyList<ToolField> ColourByFields { get; } =
+        [ToolField.Choice(ColourByKey, "Colour by", RollNoteColours.NameOf(RollNoteColours.Default), RollNoteColours.Choices.Select(choice => choice.Name).ToArray())];
+
+    /// <summary>The setting of Lane shows: the velocities of the notes, or their written dynamics (FR-K06).</summary>
+    public static IReadOnlyList<ToolField> LaneShowsFields { get; } =
+        [ToolField.Choice(LaneShowsKey, "Lane shows", RollDynamicsLane.NameOf(RollDynamicsLane.Default), RollDynamicsLane.Choices.Select(choice => choice.Name).ToArray())];
 
     public static EditResult LoopTimeSelection(EditorScreen screen, ToolValues values) => Run(screen, host => host.LoopTimeSelection());
 
@@ -124,6 +140,10 @@ public static class RollViewTools
     public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
 
     public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
+
+    public static EditResult SetNoteColourMode(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetNoteColourMode(values.Text(ColourByKey)));
+
+    public static EditResult SetLaneKind(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetLaneKind(values.Text(LaneShowsKey)));
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

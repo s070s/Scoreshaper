@@ -69,6 +69,11 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        if (IsDynamicsLaneHover(hit))
+        {
+            return true;
+        }
+
         var lane = ReadyLane();
         lane.Press(x, y, button, modifiers);
         ShowLaneFeedback(lane.Feedback);
@@ -81,6 +86,13 @@ public sealed partial class PianoRollViewModel
         if (splitterDrag is { } drag)
         {
             ResizeLane(drag.Height + (drag.Y - y));
+            return true;
+        }
+
+        if (IsDynamicsLaneHover(hit))
+        {
+            isHovering = true;
+            PointerCursor = Cursors.Arrow;
             return true;
         }
 

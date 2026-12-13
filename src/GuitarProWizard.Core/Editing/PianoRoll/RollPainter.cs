@@ -37,6 +37,7 @@ public static class RollPainter
         PaintScaleRows(canvas, input);
         PaintDrumRowLines(canvas, input, scale);
         PaintGridLines(canvas, input, scale);
+        RollOriginalPainter.Paint(canvas, input, scale);
         RollNotePainter.Paint(canvas, input, scale);
         RollPedalPainter.Paint(canvas, input, scale);
         RollSelectionPainter.PaintBox(canvas, input, scale);

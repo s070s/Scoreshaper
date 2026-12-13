@@ -121,6 +121,15 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The piano roll's view commands (loops, Stop all sound, Hide empty drum rows) as the roll runs them; the window sets it, null where there is no roll (the tools then say so).</summary>
     public IRollViewHost? RollView { get; set; }
 
+    /// <summary>The velocities that Copy and paste lane values last copied, in time order (FR-K19); empty before the first copy.</summary>
+    public IReadOnlyList<int> LaneClipboard { get; set; } = [];
+
+    /// <summary>
+    /// The roll's notes of the active track as they were before the tool whose dialog is open showed its change (FR-L07), so the roll can draw them
+    /// faintly; null while no change is shown. <see cref="ToolTrial"/> sets and clears it.
+    /// </summary>
+    public RollModel? TrialOriginal { get; set; }
+
     /// <summary>"Tracks: all 3" or "Tracks: 2 of 3".</summary>
     public string TracksText => shownTracks.Count == score.Tracks.Count ? $"Tracks: all {score.Tracks.Count}" : $"Tracks: {shownTracks.Count} of {score.Tracks.Count}";
 

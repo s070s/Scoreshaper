@@ -164,6 +164,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new QuantizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new QuantizeSettings(240, 100)), SetUpOffsets),
         On(EmptyEnd, () => new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(RollNoteStart, RollQuarter, RollQuarter, LowE + 12)], "Add note", RollQuarter / 4)),
         OnThreeTracks(() => new SetVelocitiesCommand([(new SelectedItem(Beat(0, 0), null), 100), (new SelectedItem(Beat(0, 1), null), 40)])),
+        OnThreeTracks(() => new PasteLaneValuesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], [100, 40])),
+        OnThreeTracks(() => new RollGhostNoteCommand([new SelectedItem(Beat(0, 0), null)], isOn: true)),
         OnThreeTracks(() => new RollTechniqueCommand([new SelectedItem(Beat(0, 0), null)], RollTechnique.PalmMute, true)),
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new SwingCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 66)),
         On(NoteCommandTests.Song("0.6.8 2.6.8 3.6.8 5.6.8 0.6.8 2.6.8 3.6.8 5.6.8 |"), () => new GrooveCommand(At(0, 1, 2, 3).Select(position => new SelectedItem(position, null)).ToList(), SwingUnit.Eighth, 40, 15, GrooveFeel.LaidBack)),

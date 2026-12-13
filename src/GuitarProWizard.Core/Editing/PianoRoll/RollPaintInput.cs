@@ -108,6 +108,18 @@ public sealed record RollPaintInput(
     bool ShowsHands = false,
     IReadOnlyList<RollPedalSpan>? Pedals = null)
 {
+    /// <summary>What decides the colour of the note bars (FR-K24, FR-Q02); the velocity as before unless the view says otherwise.</summary>
+    public RollNoteColourMode ColourMode { get; init; } = RollNoteColourMode.Velocity;
+
+    /// <summary>What the lane panel shows (FR-K06).</summary>
+    public RollLaneKind LaneKind { get; init; } = RollLaneKind.Velocity;
+
+    /// <summary>The written dynamics of every beat, for the dynamics lane (<see cref="RollDynamicsLane.Beats"/>); null = none.</summary>
+    public IReadOnlyList<RollDynamicsBeat>? DynamicsBeats { get; init; }
+
+    /// <summary>The notes as they were before the tool whose settings are open changed them (FR-L07), drawn faintly where they differ from the notes now; null = none.</summary>
+    public RollModel? Original { get; init; }
+
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);
 }

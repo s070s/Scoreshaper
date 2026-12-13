@@ -304,7 +304,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         var selection = SelectedNotes();
         bool haveOtherTracksChanged = sync!.OtherTracks.Version != paintedOtherTracksVersion;
-        if (needsPaint || haveOtherTracksChanged || !paintedSelection.SetEquals(selection))
+        if (needsPaint || haveOtherTracksChanged || HasOriginalChanged() || !paintedSelection.SetEquals(selection))
         {
             Paint(selection);
         }
@@ -498,6 +498,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         GuessFirstKey();
         marks = RollRulerMarks.From(screen!.Score);
         dynamics = RollDynamicsMark.From(screen.Score, model);
+        ReadDynamicsBeats();
         isScaleViewStale = true;
         View.SetSong(model.Time);
         AfterScaleOrSongRead();
@@ -562,7 +563,13 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         paintedOtherTracksVersion = otherTracks.Version;
         var input = new RollPaintInput(
             Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
-            otherTracks, TimeSelection, editorSettings().RollShowDegrees, PitchLabelShift(), RollHands.IsKeyboard(track), PedalSpans());
+            otherTracks, TimeSelection, editorSettings().RollShowDegrees, PitchLabelShift(), RollHands.IsKeyboard(track), PedalSpans())
+        {
+            ColourMode = NoteColourMode,
+            LaneKind = LaneKind,
+            DynamicsBeats = dynamicsBeats,
+            Original = OriginalToShow(),
+        };
         RefreshTrackItems();
         using SKBitmap frame = RollPainter.Render(input);
         double dpi = 96 * View.Scale;

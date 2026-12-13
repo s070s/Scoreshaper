@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 internal static class RollLanePainter
 {
-    private const string LaneName = "Velocity";
+    private const float LabelGap = 2;
     private const float GripWidth = 32;
     private const float GripHeight = 3;
     private const float NameLeft = 4;
@@ -35,8 +35,16 @@ internal static class RollLanePainter
 
         canvas.Save();
         canvas.ClipRect(gridArea);
-        PaintDynamicsBands(canvas, input, paint);
-        PaintStems(canvas, input, paint);
+        if (input.LaneKind == RollLaneKind.Dynamics)
+        {
+            PaintDynamicsBeats(canvas, input, paint);
+        }
+        else
+        {
+            PaintDynamicsBands(canvas, input, paint);
+            PaintStems(canvas, input, paint);
+        }
+
         canvas.Restore();
 
         PaintNameArea(canvas, input, paint);
@@ -80,6 +88,36 @@ internal static class RollLanePainter
         }
     }
 
+    /// <summary>
+    /// The dynamics lane (FR-K06): a stem with a small head for the written dynamics of every beat, at the height of the velocity they stand for; where
+    /// the dynamics change, the mark's letters (ppp to fff) stand beside the head, when the lane has room for them.
+    /// </summary>
+    private static void PaintDynamicsBeats(SKCanvas canvas, RollPaintInput input, SKPaint paint)
+    {
+        var beats = input.DynamicsBeats;
+        if (beats is null || beats.Count == 0)
+        {
+            return;
+        }
+
+        var view = input.View;
+        float bottom = (float)RollLane.ContentBottom(view);
+        using var font = RollDrawing.NewFont(RollDrawing.SmallSize);
+        foreach (var beat in beats.Where(beat => view.XOf(beat.Tick) >= RollViewport.KeyColumnWidth - HeadRadius && view.XOf(beat.Tick) <= view.Width + HeadRadius))
+        {
+            float x = (float)view.XOf(beat.Tick);
+            float y = (float)RollLane.YOf(view, beat.Velocity);
+            paint.Color = input.Colours.Marker;
+            canvas.DrawRect(x - (StemWidth / 2), y, StemWidth, bottom - y, paint);
+            canvas.DrawCircle(x, y, HeadRadius, paint);
+            if (beat.IsChange || beat == beats[0])
+            {
+                paint.Color = input.Colours.RulerText;
+                RollDrawing.DrawText(canvas, beat.Text, x + HeadRadius + LabelGap, Math.Max(y, (float)RollLane.ContentTop(view) + (font.Size / 2)), font, paint);
+            }
+        }
+    }
+
     /// <summary>The lane's name where the key column is (FR-K01); the column's own colour so it reads like the keys beside it.</summary>
     private static void PaintNameArea(SKCanvas canvas, RollPaintInput input, SKPaint paint)
     {
@@ -89,7 +127,7 @@ internal static class RollLanePainter
         paint.Color = input.Colours.KeyText;
         using var font = RollDrawing.NewFont(RollDrawing.LabelSize);
         float middleY = (float)(RollLane.ContentTop(view) + (RollLane.ContentBottom(view) - RollLane.ContentTop(view)) / 2);
-        RollDrawing.DrawText(canvas, LaneName, NameLeft, middleY, font, paint);
+        RollDrawing.DrawText(canvas, RollDynamicsLane.NameOf(input.LaneKind), NameLeft, middleY, font, paint);
     }
 
     /// <summary>A thin line along the top of the lane with a small grip in the middle to drag (BR-GF32).</summary>

@@ -386,6 +386,10 @@ public sealed class EditorSettings
     public bool RollLaneShown { get; set; } = true;
     /// <summary>The height of the roll's lane panel in pixels (40 to 240).</summary>
     public double RollLaneHeight { get; set; } = RollLane.DefaultHeight;
+    /// <summary>What the lane panel shows: the velocity of the notes, or the written dynamics (FR-K06).</summary>
+    public RollLaneKind RollLaneKind { get; set; } = RollLaneKind.Velocity;
+    /// <summary>What decides the colour of the roll's notes: their velocity, pitch, string or pitch bend (FR-K24, FR-Q02).</summary>
+    public RollNoteColourMode RollNoteColourMode { get; set; } = RollNoteColourMode.Velocity;
     /// <summary>Which scale the roll lights up: none, the song's key, or the chosen scale.</summary>
     public RollScaleMode RollScaleMode { get; set; } = RollScaleMode.Off;
     /// <summary>The chosen scale's root note, 0 (C) to 11 (B).</summary>

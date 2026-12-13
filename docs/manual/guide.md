@@ -1155,6 +1155,10 @@ program uses.
 | `No key` | Hold the sustain pedal down over the selected notes or the time selection |
 | `No key` | Take the sustain pedal away over the selected notes or the time selection |
 | `No key` | Show the written pitch of a transposing instrument in the rows, or the sounding pitch again |
+| `No key` | Mark the selected notes as ghost notes (soft, in brackets), or take the mark away |
+| `No key` | Copy the velocities of the selected notes and paste them onto other notes |
+| `No key` | Colour the notes by velocity, pitch, string or pitch bend |
+| `No key` | Show the velocities or the written dynamics in the lane under the notes |
 
 <!-- keys:end -->
 
@@ -1247,6 +1251,21 @@ With the roll in front, these keys work on the selected notes (the full list is 
 **Velocity lane** (in the tool bar and in the **View** menu) shows a bar under each note: the higher the bar, the louder the
 note. Drag a bar to change it, draw a line across several bars to give them a ramp, or drag across bars to give them all
 one value. The height of the lane is kept. A new note takes the loudness of the last note you touched.
+
+- **Lane shows velocity or dynamics** (**Tools**, **View**, or the roll's menu, **Lane shows**) switches the lane between the velocities and
+  the **Dynamics** the score writes (ppp to fff): a bar for every beat at the height of its dynamics, with the letters where the dynamics change.
+  The dynamics lane only shows; change the dynamics in the score. The choice is kept.
+- **Copy and paste lane values** (right-click menu or **Tools**, **Edit**) copies the velocities of the selected notes, and pastes them onto
+  the selected notes in time order (when there are more notes than values, the values start again). It is one undo step. The velocities are
+  exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning; a MIDI file keeps them.
+- **Note colour by velocity or controller** (**Tools**, **View**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
+  notes: **Velocity** (the usual: the louder, the darker), **Pitch** (each note name has its own colour), **String** (each string of a guitar or
+  bass has its own colour) or **Controller (pitch bend)** (the more a note bends, the more it takes the marker colour). Nothing is saved in the song;
+  the choice is kept.
+- **Ghost note** (right-click menu or **Tools**, **Edit**) marks the selected notes as Guitar Pro ghost notes, which are soft and written in brackets;
+  run it again on notes that are all ghost notes to take the mark away. It is one undo step, and a Guitar Pro file keeps it.
+- While a tool's window shows its change in the music, the notes as they were before the change that the tool moved, resized or removed stay
+  as faint outlined bars, so you can compare; they go when the window closes.
 
 ### Scales and Scale Lock
 
