@@ -887,6 +887,8 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = RollCurveTools.CopyPasteFields,
             Preview = RollCurveTools.PreviewCopyPaste,
+            // Copying fills a clipboard that undo does not track, so the dialog never tries it.
+            NoTrial = true,
         })
         // Ramp note: a semitone glide at the start or the end of the selected notes, straight or slow or fast to start; the dialog's choices are kept.
         .Register(new EditorTool("ramp-note", "Ramp note", RollNoteTools.CurveGroup,
@@ -1101,6 +1103,8 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = RollLaneTools.CopyPasteFields,
             Preview = RollLaneTools.PreviewCopyPaste,
+            // Copying fills a clipboard that undo does not track, so the dialog never tries it.
+            NoTrial = true,
         })
         // Colour notes by (FR-K24, FR-Q02): what decides the colour of the notes in the roll (velocity, pitch, string, pitch bend). A view setting; no undo step.
         .Register(new EditorTool("note-colour-by", "Colour notes by", RollViewTools.ViewGroup,

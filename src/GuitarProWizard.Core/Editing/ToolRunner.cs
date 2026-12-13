@@ -79,7 +79,8 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         var trial = new ToolTrial(screen, tool);
         var chosen = ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
         {
-            Trial = trial,
+            // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
+            Trial = tool.NoTrial ? null : trial,
             ShowsChange = ShowsChange,
             ShowsChangeSet = OnShowsChangeSet,
             TrialChanged = TrialChanged,

@@ -347,6 +347,11 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         var slider = Notes(screen).First(note => !note.IsTieDestination);
         Assert.Equal([(0, 0), (Quarter, 0), (Quarter + 480, 2 * Semitone), (2 * Quarter, 2 * Semitone)], Wheel(slider));
         Assert.Equal(2 * Quarter, NotePerformances.Get(slider)!.LengthTicks);
+
+        // The sound is exactly the written tied chain, so a Guitar Pro save adds no let ring and names no longer sound.
+        string warning = NotePerformances.RoundingWarning(screen.Score);
+        Assert.DoesNotContain("let ring", warning);
+        Assert.Contains("pitch wheel became bend or vibrato (1 note)", warning);
     }
 
     [Fact]
