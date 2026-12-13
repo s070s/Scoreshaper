@@ -17,6 +17,13 @@ public sealed partial class RollGestures
         return roundToNearest ? RollGrid.Snap(Model.Time, tick, GridStepTicks, allowsPastEnd) : RollGrid.SnapDown(Model.Time, tick, GridStepTicks);
     }
 
+    /// <summary>The nearest grid tick whether snapping is on or not; the tick itself when the song has no grid to speak of.</summary>
+    private long GridTick(long tick)
+    {
+        bool hasGrid = GridStepTicks > 0 && Model.Time.BarCount > 0;
+        return hasGrid ? RollGrid.Snap(Model.Time, tick, GridStepTicks) : Math.Max(0, tick);
+    }
+
     private RollAction? DragResult() => dragKind switch
     {
         DragKind.Box => new RollSelect(NotesInBox(), modifiers.HasFlag(RollModifiers.Shift) ? SelectionMode.Add : SelectionMode.New),
@@ -191,7 +198,7 @@ public sealed partial class RollGestures
             return ClickResult();
         }
 
-        var resized = new RollNoteChange(draftStart, draftTicks, draftTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart + (draftStart - note.Start));
+        var resized = new RollNoteChange(draftStart, draftWrittenTicks, draftTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: draftWrittenStart);
         return Edit([note.Item], [resized], "Resize note");
     }
 

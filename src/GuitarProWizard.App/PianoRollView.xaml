@@ -9,6 +9,7 @@
       <ColumnDefinition Width="*" />
       <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="Auto" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -133,6 +134,19 @@
       <ComboBox ItemsSource="{Binding StampVoicings}" SelectedItem="{Binding StampVoicing}" MinWidth="100" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
                 ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play" AutomationProperties.Name="Stamp voicing" />
+      <ComboBox ItemsSource="{Binding StampBassModes}" SelectedItem="{Binding StampBassMode}" MinWidth="140" Margin="6,0,0,0" VerticalAlignment="Center"
+                Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
+                ToolTip="Place the whole chord, only its bass note (the lowest), or the chord with a second bass note an octave below" AutomationProperties.Name="Stamp bass note mode" />
+      <ToggleButton Style="{StaticResource ToolbarToggle}" IsChecked="{Binding IsStampPreviewOn}" Focusable="False" Margin="6,0,0,0"
+                    Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
+                    ToolTip="Chord preview: on, the Stamp plays each chord it places. The wheel changes the chord; with Shift held it changes the inversion, with Ctrl held the chord family"
+                    AutomationProperties.Name="Stamp chord preview on or off">
+        <Grid Width="26" Height="26">
+          <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                Data="M2,6 H5 L9,3 V13 L5,10 H2 Z M11,5.5 Q13,8 11,10.5 M12.5,3.5 Q16,8 12.5,12.5" />
+        </Grid>
+      </ToggleButton>
       <!-- The scale the roll lights up, and Scale Lock. -->
       <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleChoice}" IsEnabled="{Binding CanUseScale}" MinWidth="110" Margin="12,0,0,0" VerticalAlignment="Center"
                 ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list" AutomationProperties.Name="Scale" />
@@ -243,8 +257,18 @@
     </Grid>
     <ScrollBar Grid.Row="1" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding VerticalMaximum}" Value="{Binding VerticalValue, Mode=TwoWay}"
                ViewportSize="{Binding VerticalPage}" SmallChange="1" LargeChange="{Binding VerticalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll up and down" />
+    <!-- The side tool bar (FR-B27): one-click buttons at the right edge of the roll; each runs its tool on the selected notes with the tool's last settings. -->
+    <ItemsControl Grid.Row="1" Grid.RowSpan="2" Grid.Column="2" ItemsSource="{Binding SideButtons}" Margin="4,0,0,0" Focusable="False" AutomationProperties.Name="Side tool bar">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Content="{Binding Label}" Margin="0,0,0,2" MinWidth="72" Focusable="False"
+                  Command="{Binding DataContext.RunSideButtonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                  ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     <!-- The track list beside the roll (FR-S07): a colour mark, an eye that shows or hides the track's faint notes, and the track's name (a click makes it the active track). -->
-    <ItemsControl Grid.Row="1" Grid.RowSpan="2" Grid.Column="2" ItemsSource="{Binding TrackItems}" Margin="6,0,0,0" MinWidth="110" MaxWidth="190" Focusable="False"
+    <ItemsControl Grid.Row="1" Grid.RowSpan="2" Grid.Column="3" ItemsSource="{Binding TrackItems}" Margin="6,0,0,0" MinWidth="110" MaxWidth="190" Focusable="False"
                   AutomationProperties.Name="Track list">
       <ItemsControl.ItemTemplate>
         <DataTemplate>

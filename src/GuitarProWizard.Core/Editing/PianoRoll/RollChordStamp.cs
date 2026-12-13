@@ -7,6 +7,14 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>One note of a stamped chord: its pitch and, on a stringed track, the string it is played on (null = chosen by the fret choice).</summary>
 public sealed record RollStampNote(int Pitch, int? StringNumber);
 
+/// <summary>What the stamp places of its chord (FR-B18): the whole chord, only its bass note (the lowest), or the chord with a second bass note an octave below.</summary>
+public enum RollStampBass
+{
+    Chord,
+    BassOnly,
+    ChordWithBassBelow,
+}
+
 /// <summary>A group of chord types in the chord list (FR-I14).</summary>
 public sealed record RollChordFamily(string Name, IReadOnlyList<ChordQuality> Types);
 
@@ -59,8 +67,49 @@ public static class RollChordStamp
     /// The notes of the chord on the root pitch as the track can play them (FR-I16). A staff with strings gets the nearest shape the strings and the hand
     /// can play, each note with its string; any other staff gets <see cref="Pitches"/>. Null when nothing can be played or placed.
     /// </summary>
-    public static IReadOnlyList<RollStampNote>? Notes(Staff? staff, int root, ChordQuality chordType, int inversion, ChordVoicing voicing) =>
-        NotesOf(staff, SpecOn(root, chordType, inversion, voicing));
+    public static IReadOnlyList<RollStampNote>? Notes(
+        Staff? staff, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, RollStampBass bass = RollStampBass.Chord)
+    {
+        var chord = NotesOf(staff, SpecOn(root, chordType, inversion, voicing));
+        return chord is null ? null : WithBassMode(staff, chord, bass);
+    }
+
+    /// <summary>
+    /// The chord as the bass mode wants it (FR-B18): the bass note is the lowest note of the chord; "bass only" keeps just that one, "bass below" adds a copy an octave
+    /// lower (on a staff with strings on a free string). Null when that lower note cannot be placed, so nothing half-done is stamped.
+    /// </summary>
+    private static List<RollStampNote>? WithBassMode(Staff? staff, List<RollStampNote> chord, RollStampBass bass)
+    {
+        if (bass == RollStampBass.Chord || chord.Count == 0)
+        {
+            return chord;
+        }
+
+        var lowest = chord.MinBy(note => note.Pitch)!;
+        if (bass == RollStampBass.BassOnly)
+        {
+            return [lowest];
+        }
+
+        int lowerPitch = lowest.Pitch - MusicLimits.SemitonesPerOctave;
+        if (lowerPitch < MusicLimits.LowestMidiNumber)
+        {
+            return null;
+        }
+
+        int? lowerString = null;
+        if (staff is { IsStringed: true })
+        {
+            var taken = chord.Select(note => note.StringNumber).OfType<int>().ToHashSet();
+            lowerString = StaffPitch.ChooseStrings(staff, [lowerPitch], taken, 0)[0];
+            if (lowerString is null)
+            {
+                return null;
+            }
+        }
+
+        return [new RollStampNote(lowerPitch, lowerString), .. chord];
+    }
 
     /// <summary>The name above the chord a stamp would place, such as "C" or "Am7" (spelled with flats in a key with flats).</summary>
     public static string NameOn(int root, ChordQuality chordType, int inversion, int keySignature)
@@ -71,9 +120,10 @@ public static class RollChordStamp
 
     /// <summary>The edit that places the chord with its root on the row at the tick (FR-B16): every note one beat or the given length long, one undo step.</summary>
     public static RollEdit? StampEdit(
-        Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, bool tripletGrid)
+        Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, bool tripletGrid,
+        RollStampBass bass = RollStampBass.Chord)
     {
-        var notes = Notes(staff, root, chordType, inversion, voicing);
+        var notes = Notes(staff, root, chordType, inversion, voicing, bass);
         if (notes is null)
         {
             return null;

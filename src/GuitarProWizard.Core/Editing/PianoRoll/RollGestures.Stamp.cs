@@ -21,6 +21,25 @@ public sealed partial class RollGestures
     /// <summary>The staff the roll edits: a staff with strings gets playable chords with a string for each note; null or another staff gets plain pitches.</summary>
     public Staff? StampStaff { get; set; }
 
+    /// <summary>What the stamp places of its chord (FR-B18): the whole chord, its bass note only, or the chord with a bass note below.</summary>
+    public RollStampBass StampBass { get; set; } = RollStampBass.Chord;
+
+    /// <summary>The chord preview (FR-B33): a placed chord is played once when this is on. The hear key (FR-B21) plays the chord whatever this says.</summary>
+    public bool StampPreviews { get; set; } = true;
+
+    /// <summary>The pitches of the chord the stamp would place where the pointer was last on the grid (FR-B21); empty off the grid, on a drum staff, or when the chord cannot be played there.</summary>
+    public IReadOnlyList<int> StampPitchesAtPointer()
+    {
+        var hit = RollHitTest.At(Model, View, lastX, lastY);
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        if (!isInGrid || IsDrumStaff)
+        {
+            return [];
+        }
+
+        return [.. StampNotesOn(hit.Pitch).Select(note => note.Pitch)];
+    }
+
     /// <summary>Esc while a chord is being placed (FR-B32): the chord preview goes away until the pointer moves again.</summary>
     public void CancelStamp()
     {
@@ -79,7 +98,7 @@ public sealed partial class RollGestures
         }
 
         var edit = StampEditAt(SnapTick(anchorTick, roundToNearest: false), anchorPitch);
-        if (edit is not null)
+        if (edit is not null && StampPreviews)
         {
             pitchesToHear = [.. StampNotesOn(anchorPitch).Select(note => note.Pitch)];
         }
@@ -89,10 +108,10 @@ public sealed partial class RollGestures
 
     private RollEdit? StampEditAt(long start, int pitch) =>
         RollChordStamp.StampEdit(
-            StampStaff, Model, start, Math.Max(MinimumTicks, PencilTicks), Locked(pitch), StampChord, StampInversion, StampVoicing, SnapsNow ? GridStepTicks : 0, TripletGrid);
+            StampStaff, Model, start, Math.Max(MinimumTicks, PencilTicks), Locked(pitch), StampChord, StampInversion, StampVoicing, SnapsNow ? GridStepTicks : 0, TripletGrid, StampBass);
 
     private IReadOnlyList<RollStampNote> StampNotesOn(int pitch) =>
-        RollChordStamp.Notes(StampStaff, Locked(pitch), StampChord, StampInversion, StampVoicing) ?? [];
+        RollChordStamp.Notes(StampStaff, Locked(pitch), StampChord, StampInversion, StampVoicing, StampBass) ?? [];
 
     /// <summary>Hovering with the stamp shows a faint outline of the chord a click would place, and its name (FR-B20, FR-B32).</summary>
     private RollFeedback StampHover(RollHit hit)

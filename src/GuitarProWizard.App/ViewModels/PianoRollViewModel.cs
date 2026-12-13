@@ -334,6 +334,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>The wheel: up and down (pitch), with Shift sideways (time), with Ctrl zoom in time at the mouse, with Alt zoom in pitch (FR-A11 to A13).</summary>
     public void Wheel(int delta, double x, double y, bool shift, bool ctrl, bool alt)
     {
+        if (ChangeStampByWheel(delta, x, y, shift, ctrl, alt))
+        {
+            return;
+        }
+
         double notches = delta / WheelDelta;
         double zoom = Math.Pow(ZoomPerNotch, notches);
         if (ctrl)

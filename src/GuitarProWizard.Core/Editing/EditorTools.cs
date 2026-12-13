@@ -1142,5 +1142,27 @@ public static class EditorTools
             RollViewTools.OpenSongInRoll)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Stamp: hear before placing (FR-B21): plays the chord the Stamp would place where the mouse is in the roll. No song change, no undo step.
+        .Register(new EditorTool("hear-stamp-chord", "Stamp: hear the chord under the mouse", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.HearStampChord, "Play the chord the Stamp would place under the mouse, before you place it"),
+            RollViewTools.HearStampChord)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Arpeggio side button (FR-J06): the selected chords become arpeggios at once with the settings Chord to Arpeggio last had; its dialog is the Tools menu's Chord to Arpeggio.
+        .Register(new EditorTool("arpeggio-last", "Arpeggio with the last settings", ArpeggioTool.Group,
+            RollNoKey(EditorAction.ArpeggioLast, "Turn the selected chords into arpeggios with the last Chord to Arpeggio settings"),
+            ArpeggioTool.Run)
+        {
+            SettingsFromTool = "arpeggio",
+        })
+        // Side tool bar buttons (FR-B27): which one-click buttons the strip at the roll's right edge shows; a check box per offered button. A view setting; no undo step.
+        .Register(new EditorTool("side-tool-bar-buttons", "Side tool bar buttons", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.SideBarButtons, "Choose the buttons on the side tool bar of the roll"),
+            RollViewTools.SetSideBarButtons)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PianoRoll.RollSideBar.Fields,
         });
 }

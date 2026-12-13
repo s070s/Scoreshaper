@@ -414,6 +414,12 @@ public sealed class EditorSettings
     public int RollStampInversion { get; set; }
     /// <summary>The Stamp tool's voicing; the guitar shape is the nearest one the strings can play.</summary>
     public ChordVoicing RollStampVoicing { get; set; } = ChordVoicing.GuitarShape;
+    /// <summary>What the Stamp places of its chord: the whole chord, only its bass note, or the chord with a bass note below it (FR-B18).</summary>
+    public RollStampBass RollStampBass { get; set; } = RollStampBass.Chord;
+    /// <summary>The Stamp plays a chord when it places it (FR-B33); the speaker button in the roll's tool bar turns it off and on.</summary>
+    public bool RollStampPreview { get; set; } = true;
+    /// <summary>The buttons on the roll's side tool bar, by id (FR-B27): Strum, Join, Arpeggio, Quantize and Velocity at first.</summary>
+    public List<string> RollSideBarButtons { get; set; } = [.. RollSideBar.DefaultIds];
     /// <summary>The one-time tip on the roll's status line has been shown (BR-GI13), so it does not come back.</summary>
     public bool RollTipShown { get; set; }
 }

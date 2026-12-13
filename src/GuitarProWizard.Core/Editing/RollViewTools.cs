@@ -72,6 +72,12 @@ public interface IRollViewHost
     /// <summary>Asks for a song file, opens it and shows it in the piano roll alone (FR-T15).</summary>
     EditResult OpenSongInRoll() => EditResult.Refused("The piano roll cannot open a song here.");
 
+    /// <summary>Plays the chord the Stamp would place where the mouse is in the roll (FR-B21), whether chord previews are on or off.</summary>
+    EditResult HearStampChord() => EditResult.Refused("The piano roll cannot play a chord here.");
+
+    /// <summary>Shows exactly these buttons (ids of <see cref="RollSideBar.Offered"/>) on the roll's side tool bar, and keeps the choice (FR-B27).</summary>
+    EditResult SetSideBarButtons(IReadOnlyList<string> ids) => EditResult.Refused("The piano roll cannot show a side tool bar here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -151,6 +157,10 @@ public static class RollViewTools
     public static EditResult ShowHelp(EditorScreen screen, ToolValues values) => Run(screen, host => host.ShowHelp());
 
     public static EditResult OpenSongInRoll(EditorScreen screen, ToolValues values) => Run(screen, host => host.OpenSongInRoll());
+
+    public static EditResult HearStampChord(EditorScreen screen, ToolValues values) => Run(screen, host => host.HearStampChord());
+
+    public static EditResult SetSideBarButtons(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetSideBarButtons(RollSideBar.IdsFrom(values)));
 
     public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
 

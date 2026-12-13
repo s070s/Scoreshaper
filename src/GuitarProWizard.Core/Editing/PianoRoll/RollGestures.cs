@@ -35,6 +35,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Brush,
         CurvePoint,
         Vibrato,
+        Scrub,
     }
 
     private enum ClickKind
@@ -88,6 +89,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private int movePitch;
     private long draftStart;
     private int draftTicks;
+
+    /// <summary>Where a resized note is written and how long it is written: on the grid when its sound is placed freely (FR-B03), else the same as its sound.</summary>
+    private long draftWrittenStart;
+    private int draftWrittenTicks;
+
+    /// <summary>The notes the scrub (FR-C14) played last, so a note is played once and again only after the scrub left it.</summary>
+    private List<RollNote> scrubbedNotes = [];
     private (double Dx, double Dy)? pan;
     private List<int> pitchesToHear = [];
 
@@ -238,6 +246,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         movingNotes = [];
         moveTicks = 0;
         movePitch = 0;
+        scrubbedNotes = [];
         pan = null;
         pitchesToHear = [];
     }
@@ -252,6 +261,14 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
         if (pressedButton == RollButton.Right)
         {
+            if (modifiers.HasFlag(RollModifiers.Alt))
+            {
+                // Scrub (FR-C14): it plays from the first press, so it counts as a drag at once, and it never opens the menu.
+                dragKind = DragKind.Scrub;
+                isDragging = true;
+                return;
+            }
+
             if (StartPointDelete())
             {
                 return;
@@ -420,6 +437,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             case DragKind.Vibrato:
                 UpdateVibratoDrag(y);
                 break;
+            case DragKind.Scrub:
+                UpdateScrub(x);
+                break;
             case DragKind.Move:
                 UpdateMove(x, y);
                 break;
@@ -443,6 +463,20 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         double anchorX = RollViewport.KeyColumnWidth + ((boxAnchor.Tick - View.ScrollTick) * View.PixelsPerTick);
         double anchorY = RollViewport.RulerHeight + ((View.TopPitch - boxAnchor.Pitch) * View.RowHeight);
         return (Math.Min(anchorX, x), Math.Min(anchorY, y), Math.Abs(x - anchorX), Math.Abs(y - anchorY));
+    }
+
+    /// <summary>The notes under the pointer's moment are played when they change (FR-C14): every note of the voice that sounds at that tick, once each time the scrub enters them.</summary>
+    private void UpdateScrub(double x)
+    {
+        long tick = View.TickAt(x);
+        var sounding = Model.NotesIn(tick, tick + 1, 0, RollViewport.MaxPitch).Where(note => !note.IsFaint).OrderBy(note => note.Pitch).ToList();
+        if (sounding.SequenceEqual(scrubbedNotes))
+        {
+            return;
+        }
+
+        scrubbedNotes = sounding;
+        pitchesToHear = [.. sounding.Select(note => note.Pitch).Distinct()];
     }
 
     private void UpdateNewNote(double x)
@@ -473,9 +507,17 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         return Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
     }
 
-    /// <summary>A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid.</summary>
+    /// <summary>
+    /// A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid.
+    /// With Alt the note goes to the exact spot of the mouse (FR-C04): no vertical lock and no grid.
+    /// </summary>
     private long SnappedMoveTicks(long rawTicks)
     {
+        if (modifiers.HasFlag(RollModifiers.Alt))
+        {
+            return rawTicks;
+        }
+
         double stepPixels = Math.Max(GridStepTicks, 0) * View.PixelsPerTick;
         double lockPixels = Math.Max(VerticalLockPixels, stepPixels / 4);
         if (Math.Abs(rawTicks) * View.PixelsPerTick < lockPixels)
@@ -499,12 +541,41 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         {
             draftStart = note.Start;
             draftTicks = (int)Math.Max(MinimumTicks, pointerTick - note.Start);
+        }
+        else
+        {
+            long end = note.Start + note.SoundTicks;
+            draftStart = Math.Max(0, Math.Min(pointerTick, end - MinimumTicks));
+            draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
+        }
+
+        SetDraftWritten(note, pointerTick);
+    }
+
+    /// <summary>
+    /// Where the resized note is written. On the grid the written note is the sound. Placed freely (Alt, FR-B03) the sound is exact and the written note
+    /// is the nearest grid place, so the exact length is kept as a MIDI value and a Guitar Pro save rounds it.
+    /// </summary>
+    private void SetDraftWritten(RollNote note, long pointerTick)
+    {
+        if (SnapsNow)
+        {
+            draftWrittenStart = note.WrittenStart + (draftStart - note.Start);
+            draftWrittenTicks = draftTicks;
             return;
         }
 
-        long end = note.Start + note.SoundTicks;
-        draftStart = Math.Max(0, Math.Min(pointerTick, end - MinimumTicks));
-        draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
+        long writtenPointer = GridTick(pointerTick);
+        if (dragKind == DragKind.ResizeEnd)
+        {
+            draftWrittenStart = note.WrittenStart;
+            draftWrittenTicks = (int)Math.Max(MinimumTicks, writtenPointer - note.WrittenStart);
+            return;
+        }
+
+        long writtenEnd = note.WrittenStart + note.WrittenTicks;
+        draftWrittenStart = Math.Max(0, Math.Min(writtenPointer, writtenEnd - MinimumTicks));
+        draftWrittenTicks = (int)Math.Max(MinimumTicks, writtenEnd - draftWrittenStart);
     }
 
     private void MarkErased(double x, double y)

@@ -29,6 +29,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
         EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
         EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
+        EditorAction.HearStampChord, EditorAction.ArpeggioLast,
     ];
 
     /// <summary>The roll's lane and ghost-note tools (FR-K19, FR-L02) that the note menu lists as lines of their own, after the note tools above.</summary>
@@ -419,7 +420,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         EditorAction[] actions = onNote
             ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. RollNoteMenuTools, .. RollLaneMenuTools]
-            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression];
+            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression, EditorAction.HearStampChord];
         var entries = actions.Select(menu.EntryFor).OfType<MenuEntry>().ToList();
         if (!onNote)
         {
