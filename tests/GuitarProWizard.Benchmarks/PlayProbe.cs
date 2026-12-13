@@ -201,7 +201,7 @@ public static class PlayProbe
         session.Pump.Wake();
         var beside = KeyRun(session, keys, voice, events);
         session.Engine.Stop();
-        Console.WriteLine(ProbeStats.Line("key to note-on, song playing beside it", beside));
+        Console.WriteLine(ProbeStats.Line("key to note-on, song playing beside it", beside) + $" (the song sent {session.Output.NoteOns.Count} note-ons meanwhile)");
         return 0;
     }
 
