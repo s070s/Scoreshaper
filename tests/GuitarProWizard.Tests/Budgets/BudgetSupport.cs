@@ -35,7 +35,7 @@ public static class BudgetSupport
 {
     public const string ThousandBarName = "long-1000-bars-6-tracks";
     public const int WarmUps = 5;
-    public const int Samples = 40;
+    public const int Samples = 100;
     public const double BytesPerMegabyte = 1024 * 1024;
     private const double P50 = 0.5;
     private const double P95 = 0.95;
