@@ -25,6 +25,7 @@ public static class PerfLog
     public const string LoadKind = "load";
     public const string MemoryKind = "memory";
     public const string RollKind = "roll";
+    public const string BackupKind = "backup";
 
     private const double BytesPerMegabyte = 1024 * 1024;
 
@@ -128,6 +129,23 @@ public static class PerfLog
             return;
         }
 
+        Append(LineOf(DateTime.Now, MemoryKind, what, 0, MemoryText()));
+    }
+
+    /// <summary>
+    /// The memory still in use after a full collection: what is kept alive, not what waits for the collector (a song closed and opened
+    /// again and again must not keep growing this). The collection blocks the caller, so it is made only when the log is on.
+    /// </summary>
+    public static void LiveMemoryMark(string what)
+    {
+        if (!IsOn)
+        {
+            return;
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
         Append(LineOf(DateTime.Now, MemoryKind, what, 0, MemoryText()));
     }
 

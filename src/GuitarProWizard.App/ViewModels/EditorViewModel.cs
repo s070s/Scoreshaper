@@ -807,6 +807,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowsSidePanel));
         RefreshReview();
         RefreshSaveState();
+        if (PerfLog.IsOn)
+        {
+            // After the window has let go of the song (idle priority), so the mark says what a closed song still keeps alive.
+            Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => PerfLog.LiveMemoryMark("Editor closed, after a full collection"));
+        }
     }
 
     /// <summary>A change made in the side panel: runs it, shows it, and says in plain words when it was refused.</summary>
