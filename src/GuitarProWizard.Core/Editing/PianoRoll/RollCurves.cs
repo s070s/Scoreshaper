@@ -205,6 +205,26 @@ public static class RollCurves
         return points[^1].Value;
     }
 
+    /// <summary>The curve stretched or squeezed from a note <paramref name="fromTicks"/> long to one <paramref name="toTicks"/> long: every tick scales, the values stay; points that land on the same tick keep the last.</summary>
+    public static List<PitchWheelPoint> Stretch(IReadOnlyList<PitchWheelPoint> points, int fromTicks, int toTicks)
+    {
+        var stretched = new List<PitchWheelPoint>();
+        foreach (var point in points)
+        {
+            int tick = (int)Math.Clamp((long)point.Tick * toTicks / Math.Max(1, fromTicks), 0, toTicks);
+            var scaled = point with { Tick = tick };
+            if (stretched.Count > 0 && stretched[^1].Tick == tick)
+            {
+                stretched[^1] = scaled;
+                continue;
+            }
+
+            stretched.Add(scaled);
+        }
+
+        return stretched;
+    }
+
     /// <summary>The wheel value (not snapped) of a y in the roll for a note: how far the pointer is above or below the middle of the note's row.</summary>
     public static double WheelAt(RollViewport view, RollNote note, double y) => (RowMiddle(view, note) - y) / view.RowHeight * SemitoneWheel;
 

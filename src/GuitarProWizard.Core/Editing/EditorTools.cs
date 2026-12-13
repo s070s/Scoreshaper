@@ -801,5 +801,78 @@ public static class EditorTools
             RollViewTools.ToggleCurvePoints)
         {
             Needs = ToolNeeds.Song,
+        })
+        // The piano roll's pitch-curve commands (RollCurveTools): each works on the selected notes of the active track as the roll edits it and is one undo step; the curves are the exact MIDI wheel, which a Guitar Pro save rounds with one warning; on a drum staff they refuse.
+        // Remove bends from notes: the selected notes lose their bends (an exact curve, a Guitar Pro bend, a whammy-bar dip); a vibrato stays.
+        .Register(new EditorTool("remove-bends", "Remove bends from notes", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.RemoveBends, "Make the selected notes straight again"),
+            RollCurveTools.RemoveBends)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Turn a bent note into a plain one: every pitch curve of the selected notes goes, a vibrato too.
+        .Register(new EditorTool("bent-to-plain", "Turn a bent note into a plain one", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.BentToPlain, "Drop a note's curve and keep a plain note"),
+            RollCurveTools.BentToPlain)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Copy and paste a curve: copies the curve of one selected note, or pastes it (stretched to each note's length) onto the selected notes.
+        .Register(new EditorTool("copy-paste-curve", "Copy and paste a curve", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.CopyCurve, "Copy one note's bend curve onto other notes"),
+            RollCurveTools.CopyOrPasteCurve)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollCurveTools.CopyPasteFields,
+            Preview = RollCurveTools.PreviewCopyPaste,
+        })
+        // Ramp into or out of a note: a semitone glide at the start or the end of the selected notes, straight or slow or fast to start; the dialog's choices are kept.
+        .Register(new EditorTool("ramp-note", "Ramp into or out of a note", RollNoteTools.PitchGroup,
+            RollKey(EditorAction.RampNote, "R", "Add a pitch glide at the start or end of the selected notes"),
+            RollCurveTools.RampNote)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollCurveTools.RampFields,
+            Preview = RollCurveTools.PreviewRamp,
+        })
+        // Apply a bend preset: a preset saved with the Bend and Vibrato tool goes on the selected notes.
+        .Register(new EditorTool("apply-bend-preset", "Apply a bend preset", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.ApplyBendPreset, "Give the selected notes a saved bend preset"),
+            RollCurveTools.ApplyPreset)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollCurveTools.PresetFields,
+            Preview = RollCurveTools.PreviewPreset,
+        })
+        // Tension curve between two notes: two neighbouring notes become one note that slides from the first pitch to the second.
+        .Register(new EditorTool("tension-curve", "Tension curve between two notes", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.TensionCurve, "Turn two neighbouring notes into one sliding note"),
+            RollCurveTools.TensionCurve)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Vibrato quick key: the selected notes get a vibrato at once, with the settings the Vibrato settings dialog last had.
+        .Register(new EditorTool("vibrato-quick-key", "Vibrato quick key", RollNoteTools.PitchGroup,
+            RollKey(EditorAction.VibratoQuick, "L", "Add vibrato to the selected notes with the last vibrato settings"),
+            RollCurveTools.Vibrato)
+        {
+            Needs = ToolNeeds.Song,
+            SettingsFromTool = RollCurveTools.VibratoSettingsId,
+        })
+        // Vibrato settings: shape, depth, speed and fade of a vibrato, which the selected notes get; the choices are kept and the quick key uses them.
+        .Register(new EditorTool(RollCurveTools.VibratoSettingsId, "Vibrato settings", RollNoteTools.PitchGroup,
+            RollShiftKey(EditorAction.VibratoSettings, "L", "Choose the shape, depth, speed and fade of a vibrato"),
+            RollCurveTools.Vibrato)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollCurveTools.VibratoFields,
+            Preview = RollCurveTools.PreviewVibrato,
+        })
+        // Delete vibrato: the Guitar Pro vibrato marks and the drawn vibrato curves of the selected notes go; a bend stays.
+        .Register(new EditorTool("delete-vibrato", "Delete vibrato", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.DeleteVibrato, "Remove vibrato from the selected notes"),
+            RollCurveTools.DeleteVibrato)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

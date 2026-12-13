@@ -517,6 +517,9 @@ public sealed partial class PianoRollViewModel
             case RollCurveEdit curveEdit:
                 host.ApplyRollCurve(curveEdit.Command);
                 break;
+            case RollVibratoEdit vibratoEdit:
+                host.ApplyRollCurve(vibratoEdit.Command);
+                break;
             case RollSelect select:
                 SelectFromClick(select);
                 break;

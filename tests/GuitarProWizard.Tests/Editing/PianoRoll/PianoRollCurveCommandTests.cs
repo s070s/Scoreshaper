@@ -1,0 +1,624 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using SkiaSharp;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>
+/// The roll's curve commands and vibrato (SS-PR-S2-07): remove bends and make a plain note (FR-E28, E31), copy and paste a curve (F15), ramp into or out of a
+/// note (F17), a saved bend preset (F19), the tension curve between two notes (F23), vibrato pulled up, its quick key, settings and delete (G01, G02, G03, G12).
+/// The tools keep a bend preset store and a copied curve in static places, so these tests run one at a time.
+/// </summary>
+[Collection(PatternStoreCollection.Name)]
+public sealed class PianoRollCurveCommandTests : IDisposable
+{
+    private const int Quarter = 960;
+    private const int Semitone = RollCurves.SemitoneWheel;
+    private const string NoneSelected = "Select notes first";
+    private const string Header = "\\title \"T\" . ";
+    private const string OneNote = Header + ":4 3.5 r r r | r.1 |";
+    private const string Chord = Header + ":4 (3.5 5.4) r r r | r.1 |";
+    private const string Tied = Header + ":4 3.5{b (0 4)} -.5 5.5 5.5 | r.1 |";
+    private const string Whammy = Header + ":4 3.5{tb (0 0 30 -4 60 0)} r r r | r.1 |";
+    private const string Both = Header + ":4 3.5 5.5{b (0 4)} 7.5{v} r | r.1 |";
+    private const string Mixed = Header + ":4 3.5 5.5 7.5 r | r.1 |";
+    private const string QuarterThenHalf = Header + ":4 3.5 :2 5.5 :4 r | r.1 |";
+    private const string TwoNotes = Header + ":4 0.6 2.6 r r | r.1 |";
+    private const string Drums = Header + "\\track \"Drums\" \\instrument percussion :4 36 42 38 42 |";
+
+    private readonly TempFolder folder = new("curvecommands");
+    private readonly BendPresetStore bendStore = BendTool.Store;
+
+    public PianoRollCurveCommandTests()
+    {
+        BendTool.Store = new BendPresetStore(folder.Path);
+        RollCurveClipboard.Clear();
+    }
+
+    public void Dispose()
+    {
+        BendTool.Store = bendStore;
+        RollCurveClipboard.Clear();
+        folder.Dispose();
+    }
+
+    // ----- Helpers -----
+
+    private static EditorScreen Open(string alphaTex) => new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    private static List<Note> Notes(EditorScreen screen) => [.. ScoreFacts.AllNotes(screen.Score)];
+
+    private static EditorScreen OpenSelected(string alphaTex, params int[] noteIndexes)
+    {
+        var screen = Open(alphaTex);
+        var notes = Notes(screen);
+        screen.Selection.SelectNotes(noteIndexes.Length == 0 ? notes : noteIndexes.Select(index => notes[index]));
+        return screen;
+    }
+
+    private static EditorTool Tool(EditorAction action) => EditorTools.Registry.ForAction(action)!;
+
+    private static EditResult Run(EditorScreen screen, EditorAction action) => Tool(action).Run(screen, ToolValues.Defaults(Tool(action).Fields));
+
+    private static EditResult Run(EditorScreen screen, EditorAction action, params (string Key, string Text)[] settings)
+    {
+        var values = settings.Aggregate(ToolValues.Defaults(Tool(action).Fields), (current, setting) => current.With(setting.Key, setting.Text));
+        return Tool(action).Run(screen, values);
+    }
+
+    private static void SetWheel(Note note, params (int Tick, int Value)[] points) =>
+        NotePerformances.Set(note, new NotePerformance(PitchWheel: [.. points.Select(point => new PitchWheelPoint(point.Tick, point.Value))]));
+
+    private static List<(int Tick, int Value)> Wheel(Note note) =>
+        [.. (NotePerformances.Get(note)?.Wheel ?? []).Select(point => (point.Tick, point.Value))];
+
+    private static RollNote RollNoteOf(EditorScreen screen, int index) => RollModel.Build(screen.Score, 0, 0).NotesInBar(0)[index];
+
+    private static IReadOnlyList<SelectedItem> ItemsOf(EditorScreen screen, params int[] noteIndexes) =>
+        [.. noteIndexes.Select(index => RollNoteOf(screen, index).Item)];
+
+    /// <summary>Runs the action, checks it was one undo step that changed the song, and that Undo gives back exactly the saved content it had.</summary>
+    private static EditResult RunAndUndo(EditorScreen screen, Func<EditResult> run, Action? afterRun = null)
+    {
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var result = run();
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.False(SameContent(before, EditTestHelper.SavedContent(screen.Score)), "the command changed nothing");
+        afterRun?.Invoke();
+        Assert.True(screen.Undo().Success);
+        Assert.True(SameContent(before, EditTestHelper.SavedContent(screen.Score)), "undo did not give the song back");
+        return result;
+    }
+
+    private static bool SameContent(Dictionary<string, string> first, Dictionary<string, string> second) =>
+        first.Count == second.Count && first.All(entry => second.TryGetValue(entry.Key, out string? value) && value == entry.Value);
+
+    private static void AssertRefusedWithoutChange(EditorScreen screen, EditResult result, string sentence)
+    {
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    // ----- Remove bends (FR-E28) and a plain note (FR-E31) -----
+
+    [Fact]
+    public void RemoveBends_TakesAnExactCurve_AGuitarProBend_AndAWhammyDip_ButKeepsAVibrato_AsOneUndoStep()
+    {
+        var screen = OpenSelected(Both, 0, 1, 2);
+        SetWheel(Notes(screen)[0], (0, 0), (480, Semitone));
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () =>
+        {
+            var after = Notes(screen);
+            Assert.Null(RollCurves.Of(after[0]));
+            Assert.Null(RollCurves.Of(after[1]));
+            Assert.Equal(RollCurveKind.Vibrato, RollCurves.Of(after[2])!.Kind);
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_OnAWhammyDip_MakesTheBeatStraight()
+    {
+        var screen = OpenSelected(Whammy);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () => Assert.Null(RollCurves.Of(Notes(screen)[0])));
+    }
+
+    [Fact]
+    public void BentToPlain_TakesEveryCurve_AVibratoToo_AndTheNoteKeepsItsPitchAndRhythm()
+    {
+        var screen = OpenSelected(Both, 0, 1, 2);
+        SetWheel(Notes(screen)[0], (0, 0), (480, Semitone));
+        var facts = EditTestHelper.NoteFacts(screen.Score);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.BentToPlain), () =>
+        {
+            Assert.All(Notes(screen).Take(3), note => Assert.Null(RollCurves.Of(note)));
+            Assert.Equal(facts, EditTestHelper.NoteFacts(screen.Score));
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_OnAChord_ChangesOnlyTheSelectedNote()
+    {
+        var screen = OpenSelected(Chord, 0);
+        var notes = Notes(screen);
+        SetWheel(notes[0], (0, 0), (480, Semitone));
+        SetWheel(notes[1], (0, 0), (480, Semitone));
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () =>
+        {
+            var after = Notes(screen);
+            Assert.Null(RollCurves.Of(after[0]));
+            Assert.NotNull(RollCurves.Of(after[1]));
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_OnATiedNote_TakesTheBendOfTheWholeTie_AndUndoGivesItBack()
+    {
+        var screen = OpenSelected(Tied, 0, 1);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () =>
+        {
+            Assert.Null(RollCurves.Of(Notes(screen)[0]));
+            Assert.Equal(BendType.None, Notes(screen)[0].BendType);
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_BentToPlain_AndDeleteVibrato_SayWhyWhenThereIsNothingToTake()
+    {
+        var screen = OpenSelected(OneNote);
+
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.RemoveBends), "The selected notes have no bend.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.BentToPlain), "The selected notes have no pitch curve.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.DeleteVibrato), "The selected notes have no vibrato.");
+        screen.Selection.Clear();
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.RemoveBends), NoneSelected);
+    }
+
+    // ----- Delete vibrato (FR-G12) -----
+
+    [Fact]
+    public void DeleteVibrato_TakesAGuitarProMarkAndADrawnVibrato_ButKeepsABend()
+    {
+        var screen = OpenSelected(Header + ":4 3.5{v} 5.5 7.5{v b (0 4)} r | r.1 |", 0, 1, 2);
+        var notes = Notes(screen);
+        NotePerformances.Set(notes[1], new NotePerformance(PitchWheel: RollVibratoSettings.Default.Wave(Quarter)));
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.DeleteVibrato), () =>
+        {
+            var after = Notes(screen);
+            Assert.Null(RollCurves.Of(after[0]));
+            Assert.Null(RollCurves.Of(after[1]));
+            Assert.Equal(VibratoType.None, after[2].Vibrato);
+            Assert.Equal(RollCurveKind.Bend, RollCurves.Of(after[2])!.Kind);
+        });
+    }
+
+    // ----- Copy and paste a curve (FR-F15) -----
+
+    private static EditResult Copy(EditorScreen screen) => Run(screen, EditorAction.CopyCurve, ("action", "Copy the curve of the selected note"));
+
+    private static EditResult Paste(EditorScreen screen) => Run(screen, EditorAction.CopyCurve, ("action", "Paste the curve onto the selected notes"));
+
+    [Fact]
+    public void CopyThenPaste_PutsTheCurveOnOtherNotes_StretchedToTheirLength_AsOneUndoStep()
+    {
+        var screen = OpenSelected(QuarterThenHalf, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (480, Semitone), (Quarter, Semitone));
+
+        var copied = Copy(screen);
+        Assert.True(copied.Success, copied.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        screen.Selection.SelectNotes([Notes(screen)[1]]);
+        RunAndUndo(screen, () => Paste(screen), () => Assert.Equal([(0, 0), (Quarter, Semitone), (2 * Quarter, Semitone)], Wheel(Notes(screen)[1])));
+    }
+
+    [Fact]
+    public void Paste_GoesOnEveryNoteOfAChord_AndTheCopiedCurveStaysForAnotherPaste()
+    {
+        var screen = OpenSelected(Chord, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (480, Semitone));
+        Assert.True(Copy(screen).Success);
+
+        screen.Selection.SelectNotes(Notes(screen));
+        Assert.True(Paste(screen).Success);
+        Assert.Equal([(0, 0), (480, Semitone)], Wheel(Notes(screen)[1]));
+        Assert.True(screen.Undo().Success);
+        Assert.True(Paste(screen).Success);
+    }
+
+    [Fact]
+    public void Copy_NeedsOneNoteWithACurve_AndPasteNeedsACopy()
+    {
+        var screen = OpenSelected(Mixed);
+        SetWheel(Notes(screen)[0], (0, 0), (480, Semitone));
+
+        AssertRefusedWithoutChange(screen, Copy(screen), "Select one note to copy its curve.");
+        screen.Selection.SelectNotes([Notes(screen)[1]]);
+        AssertRefusedWithoutChange(screen, Copy(screen), "That note has no pitch curve to copy.");
+        AssertRefusedWithoutChange(screen, Paste(screen), "Copy the curve of a note first.");
+    }
+
+    // ----- Ramp into or out of a note (FR-F17) -----
+
+    [Fact]
+    public void Ramp_AtTheStart_RisesIntoTheNoteFromASemitoneBelow_AndHoldsItsPitch()
+    {
+        var screen = OpenSelected(OneNote);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RampNote), () =>
+            Assert.Equal([(0, -512), (120, -384), (240, -256), (360, -128), (480, 0), (Quarter, 0)], Wheel(Notes(screen)[0])));
+    }
+
+    [Fact]
+    public void Ramp_AtTheEnd_FallsAwayFromTheNote_AndTheShapeChangesTheGlide()
+    {
+        var straight = OpenSelected(OneNote);
+        var slow = OpenSelected(OneNote);
+
+        Assert.True(Run(straight, EditorAction.RampNote, ("where", "End of the note")).Success);
+        Assert.True(Run(slow, EditorAction.RampNote, ("where", "End of the note"), ("shape", "Slow start")).Success);
+
+        Assert.Equal([(0, 0), (480, 0), (600, -128), (720, -256), (840, -384), (Quarter, -512)], Wheel(Notes(straight)[0]));
+        Assert.Equal([(0, 0), (480, 0), (600, -32), (720, -128), (840, -288), (Quarter, -512)], Wheel(Notes(slow)[0]));
+    }
+
+    [Fact]
+    public void Ramp_IsAddedToTheCurveTheNoteHas_AndKeptInsideTheBendLimit_AndGoesOnEveryNoteOfAChord()
+    {
+        var screen = OpenSelected(Chord);
+        SetWheel(Notes(screen)[0], (0, 0), (Quarter, Semitone));
+
+        Assert.True(Run(screen, EditorAction.RampNote).Success);
+
+        var bent = Wheel(Notes(screen)[0]);
+        Assert.Equal((0, -Semitone), bent[0]);
+        Assert.Contains((120, (Semitone / 8) - 384), bent);
+        Assert.Equal((Quarter, Semitone), bent[^1]);
+        Assert.Equal(-Semitone, Wheel(Notes(screen)[1])[0].Value);
+    }
+
+    [Fact]
+    public void Ramp_SettingsAreKeptByTheToolRunner_AndStartWithTheDefaults()
+    {
+        var tool = Tool(EditorAction.RampNote);
+        var defaults = ToolValues.Defaults(tool.Fields);
+        Assert.Equal(("Start of the note", "Straight"), (defaults.Text("where"), defaults.Text("shape")));
+
+        var screen = OpenSelected(OneNote);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("where", "End of the note").With("shape", "Fast start"));
+        Assert.True(runner.Run(tool, screen).Success);
+
+        var reopened = new ToolSettingsStore(folder.Path).Load(tool);
+        Assert.Equal(("End of the note", "Fast start"), (reopened.Text("where"), reopened.Text("shape")));
+        Assert.Equal("R", EditorKeys.ShortcutOf(EditorAction.RampNote));
+    }
+
+    // ----- Bend presets (FR-F19) -----
+
+    [Fact]
+    public void BendPreset_GivesTheNotesTheSavedCurve_AndSaysSoWhenThePresetIsMissing()
+    {
+        var settings = new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480);
+        Assert.Equal("", BendTool.Store.Save("Slow bend", settings));
+        var screen = OpenSelected(OneNote);
+
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset, ("presetName", "Nothing")), "There is no saved preset called Nothing.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset), "Type the name of a saved bend preset.");
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.ApplyBendPreset, ("presetName", "slow bend")), () =>
+            Assert.Equal(BendCurve.Points(settings, Quarter).Select(point => (point.Tick, point.Value)), Wheel(Notes(screen)[0])));
+    }
+
+    // ----- Tension curve between two notes (FR-F23) -----
+
+    [Fact]
+    public void Tension_TurnsTwoNeighbouringNotesIntoOneSlidingNote_AsOneUndoStep()
+    {
+        var screen = OpenSelected(TwoNotes);
+        int firstPitch = RollNoteOf(screen, 0).Pitch;
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.TensionCurve), () =>
+        {
+            var notes = RollModel.Build(screen.Score, 0, 0).NotesInBar(0);
+            var slider = Assert.Single(notes);
+            Assert.Equal((firstPitch, 2 * Quarter), (slider.Pitch, slider.SoundTicks));
+            Assert.Equal([(0, 0), (Quarter, 0), (Quarter + 480, 2 * Semitone), (2 * Quarter, 2 * Semitone)], Wheel(Notes(screen)[0]));
+            Assert.Single(screen.Selection.Items);
+        });
+    }
+
+    [Fact]
+    public void Tension_GoesDownToo_ButNotBeyondTheBendLimit_AndNeedsTwoDifferentNotesOneAfterTheOther()
+    {
+        var down = OpenSelected(Header + ":4 2.6 1.6 r r | r.1 |");
+        Assert.True(Run(down, EditorAction.TensionCurve).Success);
+        Assert.Equal(-Semitone, Wheel(Notes(down)[0])[^1].Value);
+
+        var far = OpenSelected(Header + ":4 0.6 5.6 r r | r.1 |");
+        AssertRefusedWithoutChange(far, Run(far, EditorAction.TensionCurve), RollCurveLimit.Guitar.Sentence);
+
+        var same = OpenSelected(Header + ":4 3.6 3.6 r r | r.1 |");
+        AssertRefusedWithoutChange(same, Run(same, EditorAction.TensionCurve), "The two notes have the same pitch. Join notes makes them one note.");
+
+        var chord = OpenSelected(Chord);
+        AssertRefusedWithoutChange(chord, Run(chord, EditorAction.TensionCurve), "Select two notes one after the other, not a chord.");
+
+        var one = OpenSelected(TwoNotes, 0);
+        AssertRefusedWithoutChange(one, Run(one, EditorAction.TensionCurve), "Select two neighbouring notes.");
+    }
+
+    // ----- Drums are refused (every command) -----
+
+    [Fact]
+    public void EveryCurveCommand_IsRefusedOnADrumStaff_WithoutAnUndoStep()
+    {
+        Assert.Equal("", BendTool.Store.Save("Any", new BendSettings()));
+        RollCurveClipboard.Hold([new PitchWheelPoint(0, 0), new PitchWheelPoint(480, Semitone)], Quarter);
+        EditorAction[] actions =
+        [
+            EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.RampNote, EditorAction.TensionCurve, EditorAction.DeleteVibrato,
+        ];
+
+        foreach (var action in actions)
+        {
+            var screen = OpenSelected(Drums);
+            AssertRefusedWithoutChange(screen, Run(screen, action), RollCurveCommand.DrumRefusal);
+        }
+
+        var preset = OpenSelected(Drums);
+        AssertRefusedWithoutChange(preset, Run(preset, EditorAction.ApplyBendPreset, ("presetName", "Any")), RollCurveCommand.DrumRefusal);
+        var vibrato = OpenSelected(Drums);
+        AssertRefusedWithoutChange(vibrato, Run(vibrato, EditorAction.VibratoSettings), RollCurveCommand.DrumRefusal);
+        var paste = OpenSelected(Drums);
+        AssertRefusedWithoutChange(paste, Paste(paste), RollCurveCommand.DrumRefusal);
+        var copy = OpenSelected(Drums, 0);
+        AssertRefusedWithoutChange(copy, Copy(copy), RollCurveCommand.DrumRefusal);
+    }
+
+    // ----- Vibrato settings and quick key (FR-G02, G03) -----
+
+    [Fact]
+    public void VibratoSettings_StartAsASineOfAQuarterToneWith4SwingsInABeat_AndGiveTheNotesThatWave()
+    {
+        var values = ToolValues.Defaults(Tool(EditorAction.VibratoSettings).Fields);
+        Assert.Equal(("Sine", "Quarter tone", 4, "No fade"), (values.Text("shape"), values.Text("depth"), values.Int("speed"), values.Text("fade")));
+
+        var screen = OpenSelected(OneNote);
+        RunAndUndo(screen, () => Run(screen, EditorAction.VibratoSettings), () =>
+        {
+            var wheel = Wheel(Notes(screen)[0]);
+            Assert.Equal((0, 0), wheel[0]);
+            Assert.Equal((Semitone / 2, -Semitone / 2), (wheel.Max(point => point.Value), wheel.Min(point => point.Value)));
+            Assert.Equal(60, wheel.First(point => point.Value == Semitone / 2).Tick);
+            Assert.Equal(RollCurveKind.Vibrato, RollCurves.Of(Notes(screen)[0])!.Kind);
+        });
+    }
+
+    [Fact]
+    public void VibratoFade_GrowsFromNothingOrDiesAway()
+    {
+        var growing = (RollVibratoSettings.Default with { Fade = VibratoFade.In }).Wave(Quarter);
+        var dying = (RollVibratoSettings.Default with { Fade = VibratoFade.Out }).Wave(Quarter);
+
+        Assert.True(growing.Take(growing.Count / 2).Max(point => Math.Abs(point.Value)) < growing.Skip(growing.Count / 2).Max(point => Math.Abs(point.Value)));
+        Assert.True(dying.Take(dying.Count / 2).Max(point => Math.Abs(point.Value)) > dying.Skip(dying.Count / 2).Max(point => Math.Abs(point.Value)));
+    }
+
+    [Fact]
+    public void VibratoQuickKey_UsesTheSettingsOfTheLastDialog_AndTheDefaultsBefore_AndTheSettingsAreKept()
+    {
+        var settingsTool = Tool(EditorAction.VibratoSettings);
+        var quickTool = Tool(EditorAction.VibratoQuick);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("shape", "Triangle").With("depth", "Semitone").With("speed", "2"));
+
+        var first = OpenSelected(OneNote);
+        Assert.True(runner.RunSaved(quickTool, first).Success);
+        Assert.Equal(Semitone / 2, Wheel(Notes(first)[0]).Max(point => point.Value));
+
+        var dialog = OpenSelected(OneNote);
+        Assert.True(runner.Run(settingsTool, dialog).Success);
+        var second = OpenSelected(OneNote);
+        Assert.True(runner.Run(quickTool, second).Success);
+
+        var wheel = Wheel(Notes(second)[0]);
+        Assert.Equal((Semitone, -Semitone), (wheel.Max(point => point.Value), wheel.Min(point => point.Value)));
+        Assert.Contains((Quarter / 8, Semitone), wheel);
+        Assert.Equal(wheel, Wheel(Notes(dialog)[0]));
+
+        var reopened = new ToolSettingsStore(folder.Path).Load(settingsTool);
+        Assert.Equal(("Triangle", "Semitone", 2), (reopened.Text("shape"), reopened.Text("depth"), reopened.Int("speed")));
+    }
+
+    [Fact]
+    public void VibratoOnAChordAndATiedNote_GivesEveryNoteItsOwnWave()
+    {
+        var chord = OpenSelected(Chord);
+        Assert.True(Run(chord, EditorAction.VibratoSettings).Success);
+        Assert.Equal(Wheel(Notes(chord)[0]), Wheel(Notes(chord)[1]));
+
+        var tied = OpenSelected(Tied, 0, 1);
+        Assert.True(Run(tied, EditorAction.VibratoSettings).Success);
+        Assert.Single(Notes(tied), note => NotePerformances.Get(note) is not null);
+    }
+
+    [Fact]
+    public void ACurveWrittenByTheCommands_IsRoundedInAGuitarProSave_WithOneWarning()
+    {
+        var vibrato = OpenSelected(OneNote);
+        var bend = OpenSelected(OneNote);
+        Assert.True(Run(vibrato, EditorAction.VibratoSettings).Success);
+        Assert.Equal("", BendTool.Store.Save("Up", new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480)));
+        Assert.True(Run(bend, EditorAction.ApplyBendPreset, ("presetName", "Up")).Success);
+
+        Assert.Contains("pitch wheel became bend or vibrato (1 note)", NotePerformances.RoundingWarning(vibrato.Score));
+        Assert.Contains("pitch wheel became bend or vibrato (1 note)", NotePerformances.RoundingWarning(bend.Score));
+    }
+
+    // ----- Keys -----
+
+    [Fact]
+    public void Keys_RLAndShiftL_AreTheRollsOwn_WhileTheEditorKeepsRestAndTie()
+    {
+        Assert.Equal(EditorAction.RampNote, EditorKeys.Find("R", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.VibratoQuick, EditorKeys.Find("L", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.VibratoSettings, EditorKeys.Find("L", false, true, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(("R", "L", "Shift+L"), (EditorKeys.ShortcutOf(EditorAction.RampNote), EditorKeys.ShortcutOf(EditorAction.VibratoQuick), EditorKeys.ShortcutOf(EditorAction.VibratoSettings)));
+        Assert.Equal(EditorAction.Rest, EditorKeys.Find("R", false, false)?.Action);
+        Assert.Equal(EditorAction.Tie, EditorKeys.Find("L", false, false)?.Action);
+        Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)?.Action);
+
+        EditorAction[] withoutKey =
+        [
+            EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.ApplyBendPreset, EditorAction.TensionCurve, EditorAction.DeleteVibrato,
+        ];
+        Assert.All(withoutKey, action => Assert.Equal("No key", EditorKeys.ShortcutOf(action)));
+    }
+
+    // ----- Draw vibrato by pulling up (FR-G01) -----
+
+    [Theory]
+    [InlineData(-10, 0)]
+    [InlineData(0, 0)]
+    [InlineData(3, 25)]
+    [InlineData(7, 25)]
+    [InlineData(14, 50)]
+    [InlineData(21, 75)]
+    [InlineData(28, 100)]
+    [InlineData(200, 100)]
+    public void PullDepth_GrowsWithTheHeight_InStepsOfAnEighthTone_UpToTheBendLimit(double pixelsUp, int cents)
+    {
+        var view = new RollViewport { RowHeight = 14 };
+
+        Assert.Equal(cents, RollVibratoHandle.DepthOf(pixelsUp, view, RollCurveLimit.Guitar));
+    }
+
+    private sealed class PullRig
+    {
+        public PullRig(string alphaTex, RollTool tool = RollTool.Select, bool isDrums = false)
+        {
+            Screen = Open(alphaTex);
+            Model = RollModel.Build(Screen.Score, 0, 0);
+            View = new RollViewport { Width = 900, Height = 400 };
+            if (Screen.Score.Tracks[0].Staves[0].IsPercussion)
+            {
+                View.DrumRows = RollDrumRows.Build(Screen.Score.Tracks[0].Staves[0], Model, false);
+            }
+
+            View.SetSong(Model.Time);
+            View.BeatWidth = 96;
+            View.RowHeight = 14;
+            if (!isDrums)
+            {
+                View.TopPitch = 70;
+            }
+
+            Gestures = new RollGestures(Model, View) { Tool = tool, IsDrumStaff = isDrums, Selection = new HashSet<SelectedItem> { Model.NotesInBar(0)[0].Item } };
+        }
+
+        public EditorScreen Screen { get; }
+
+        public RollModel Model { get; }
+
+        public RollViewport View { get; }
+
+        public RollGestures Gestures { get; }
+
+        public RollNote Note => Model.NotesInBar(0)[0];
+
+        /// <summary>The place on the amber line above the first note.</summary>
+        public (double X, double Y) OnLine => (View.XOf(Note.Start) + 10, RollVibratoHandle.LineY(View, Note));
+
+        public RollAction? Pull(double pixelsUp, (double X, double Y)? from = null)
+        {
+            var (x, y) = from ?? OnLine;
+            Gestures.Press(x, y, RollButton.Left, RollModifiers.None, 1);
+            Gestures.Move(x, y - pixelsUp, RollModifiers.None);
+            Gestures.Release(x, y - pixelsUp);
+            return Gestures.Finished;
+        }
+    }
+
+    [Fact]
+    public void Pull_OnTheLineAboveASelectedNote_AddsVibratoThatIsDeeperTheHigherItGoes_AsOneUndoStep()
+    {
+        var shallow = new PullRig(OneNote);
+        var deep = new PullRig(OneNote);
+
+        var shallowEdit = Assert.IsType<RollVibratoEdit>(shallow.Pull(14));
+        var deepEdit = Assert.IsType<RollVibratoEdit>(deep.Pull(28));
+        Assert.True(shallow.Screen.Apply(shallowEdit.Command).Success);
+        Assert.True(deep.Screen.Apply(deepEdit.Command).Success);
+
+        Assert.Equal(Semitone / 2, Wheel(Notes(shallow.Screen)[0]).Max(point => point.Value));
+        Assert.Equal(Semitone, Wheel(Notes(deep.Screen)[0]).Max(point => point.Value));
+        Assert.Equal(1, deep.Screen.History.UndoSteps);
+
+        var undoRig = new PullRig(OneNote);
+        EditTestHelper.AssertUndoRestoresBytes(undoRig.Screen.Score, Assert.IsType<RollVibratoEdit>(undoRig.Pull(14)).Command);
+    }
+
+    [Fact]
+    public void Pull_ShowsTheDepthWhileDragging_UsesTheGesturesVibratoSettings_AndGoesOnEverySelectedNote()
+    {
+        var rig = new PullRig(Mixed);
+        rig.Gestures.Selection = new HashSet<SelectedItem>(rig.Model.NotesInBar(0).Take(2).Select(note => note.Item));
+        rig.Gestures.VibratoSettings = new RollVibratoSettings(BendShape.Triangle, 50, 2, VibratoFade.None);
+        var (x, y) = rig.OnLine;
+
+        rig.Gestures.Press(x, y, RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x, y - 28, RollModifiers.None);
+        Assert.Equal("Vibrato 100 cents", rig.Gestures.Feedback.Status);
+        rig.Gestures.Release(x, y - 28);
+
+        var edit = Assert.IsType<RollVibratoEdit>(rig.Gestures.Finished);
+        Assert.True(rig.Screen.Apply(edit.Command).Success);
+        var notes = Notes(rig.Screen);
+        Assert.Contains((Quarter / 8, Semitone), Wheel(notes[0]));
+        Assert.Equal(Wheel(notes[0]), Wheel(notes[1]));
+        Assert.Empty(Wheel(notes[2]));
+    }
+
+    [Fact]
+    public void Pull_DoesNothingWithoutADrag_WhenPulledDown_ForAnUnselectedNote_WithOtherToolsOrOnDrums()
+    {
+        var click = new PullRig(OneNote);
+        var (x, y) = click.OnLine;
+        click.Gestures.Press(x, y, RollButton.Left, RollModifiers.None, 1);
+        click.Gestures.Release(x, y);
+        Assert.Null(click.Gestures.Finished);
+
+        Assert.Null(new PullRig(OneNote).Pull(-30));
+        Assert.IsNotType<RollVibratoEdit>(new PullRig(OneNote, RollTool.Point).Pull(28));
+        Assert.IsNotType<RollVibratoEdit>(new PullRig(OneNote, RollTool.Pencil).Pull(28));
+
+        var unselected = new PullRig(OneNote);
+        unselected.Gestures.Selection = new HashSet<SelectedItem>();
+        Assert.IsNotType<RollVibratoEdit>(unselected.Pull(28));
+
+        var drums = new PullRig(Drums, isDrums: true);
+        Assert.IsNotType<RollVibratoEdit>(drums.Pull(28, (drums.View.XOf(drums.Note.Start), drums.View.YOf(drums.Note.Pitch) - RollVibratoHandle.Gap)));
+    }
+
+    [Fact]
+    public void TheAmberLine_IsDrawnAboveASelectedNote_AndNotAboveAnUnselectedOne()
+    {
+        var rig = new PullRig(OneNote);
+        var amber = new SKColor(0xFF, 0xB3, 0x00);
+        var (x, y) = rig.OnLine;
+
+        using var selected = RollPainter.Render(new RollPaintInput(rig.Model, rig.View, RollColours.Light, new HashSet<SelectedItem> { rig.Note.Item }, 0, RollRulerMarks.None));
+        using var plain = RollPainter.Render(new RollPaintInput(rig.Model, rig.View, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None));
+
+        Assert.Equal(amber, selected.GetPixel((int)x, (int)y));
+        Assert.NotEqual(amber, plain.GetPixel((int)x, (int)y));
+    }
+}

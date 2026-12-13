@@ -13,6 +13,10 @@ internal static class RollSelectionPainter
     private const float RepeatBarWidth = 3;
     private const float RepeatDotRadius = 1.5f;
     private const float RepeatCornerRadius = 3;
+    private const float VibratoHandleWidth = 2;
+
+    /// <summary>The amber of the vibrato line, the same in the light and the dark roll (the roll's colours have no amber).</summary>
+    private static readonly SKColor VibratoHandleColour = new(0xFF, 0xB3, 0x00);
 
     /// <summary>The box outline and its handles (from two notes on; one note has its own edges), and the repeat button; nothing with no note selected or on a drum staff.</summary>
     public static void PaintBox(SKCanvas canvas, RollPaintInput input, float scale)
@@ -32,6 +36,24 @@ internal static class RollSelectionPainter
         }
 
         PaintRepeatButton(canvas, RollSelectionExtras.RepeatButtonArea(area), input, paint);
+    }
+
+    /// <summary>The amber line above each selected note that a drag pulls up to add vibrato (FR-G01); none on a drum staff.</summary>
+    public static void PaintVibratoHandles(SKCanvas canvas, RollPaintInput input, float scale)
+    {
+        if (input.IsDrumStaff || input.View.DrumRows is not null)
+        {
+            return;
+        }
+
+        using var paint = new SKPaint { Color = VibratoHandleColour, IsAntialias = false, StrokeWidth = VibratoHandleWidth / scale, Style = SKPaintStyle.Stroke };
+        foreach (var note in input.Selected.Select(input.Model.Find).OfType<RollNote>().Where(note => !note.IsFaint && !note.IsGrace))
+        {
+            float left = (float)RollHitTest.DrawnLeft(input.View, note);
+            float right = left + (float)RollHitTest.DrawnWidth(input.View, note);
+            float y = (float)RollVibratoHandle.LineY(input.View, note);
+            canvas.DrawLine(left, y, right, y, paint);
+        }
     }
 
     /// <summary>The arrow at each end of the time selection and the x that clears it, in the ruler's lower row.</summary>

@@ -34,6 +34,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Cut,
         Brush,
         CurvePoint,
+        Vibrato,
     }
 
     private enum ClickKind
@@ -310,6 +311,11 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     private void ChooseForPencilOrSelect()
     {
+        if (pressedTool == RollTool.Select && StartVibrato())
+        {
+            return;
+        }
+
         var note = pressHit.Note;
         clickKind = note is null ? ClickKind.Empty : ClickKind.Note;
         if (note is null)
@@ -410,6 +416,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
                 break;
             case DragKind.CurvePoint:
                 UpdateCurveDrag(x, y);
+                break;
+            case DragKind.Vibrato:
+                UpdateVibratoDrag(y);
                 break;
             case DragKind.Move:
                 UpdateMove(x, y);
@@ -574,7 +583,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         DragKind.Erase => RollPointer.Erase,
         DragKind.Cut => RollPointer.Cut,
         DragKind.Brush => RollPointer.Brush,
-        DragKind.CurvePoint => RollPointer.Move,
+        DragKind.CurvePoint or DragKind.Vibrato => RollPointer.Move,
         DragKind.NewNote => RollPointer.Pencil,
         DragKind.Move => modifiers.HasFlag(RollModifiers.Shift) && isDragging ? RollPointer.Copy : RollPointer.Move,
         DragKind.ResizeStart or DragKind.ResizeEnd => RollPointer.ResizeLeftRight,
@@ -613,6 +622,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             DragKind.Cut when CutsNow().Count > 0 => $"Cut {RollOperationSupport.Plural(CutsNow().Count, "note")}",
             DragKind.Brush when brushCells.Count > 0 => StatusText(brushCells[^1].Pitch, brushCells[^1].Tick),
             DragKind.CurvePoint => CurveStatus(),
+            DragKind.Vibrato => VibratoStatus(),
             _ => "",
         };
     }

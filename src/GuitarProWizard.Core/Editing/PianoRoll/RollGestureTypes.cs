@@ -79,6 +79,9 @@ public sealed record RollEdit(RollChangeCommand Command) : RollAction;
 /// <summary>A pitch-curve edit of the Point tool (one undo step): a point added, moved or deleted.</summary>
 public sealed record RollCurveEdit(RollCurvePointCommand Command) : RollAction;
 
+/// <summary>A vibrato pulled up over the selected notes (one undo step); it goes to the Editor the way a curve point edit does.</summary>
+public sealed record RollVibratoEdit(RollVibratoCommand Command) : RollAction;
+
 /// <summary>A velocity-lane edit (one undo step): the exact velocities of several notes.</summary>
 public sealed record RollVelocityEdit(SetVelocitiesCommand Command) : RollAction;
 

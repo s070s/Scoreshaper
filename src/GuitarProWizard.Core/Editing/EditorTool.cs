@@ -36,6 +36,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The drum sounds the dialog lists as rows of a pair list, by drum name (the drums of the selected notes).</summary>
     public Func<EditorScreen, IReadOnlyList<int>>? FoundDrums { get; init; }
 
+    /// <summary>The id of another tool whose saved settings this tool runs with, at once and with no dialog (the roll's quick keys, such as the vibrato quick key); null: its own.</summary>
+    public string? SettingsFromTool { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

@@ -1,0 +1,234 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The piano roll's pitch-curve commands as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat Last Tool and the key list cover them:
+/// remove bends, turn a bent note into a plain one, copy and paste a curve, ramp into or out of a note, apply a saved bend preset, the tension curve between two
+/// notes, and vibrato (quick key, settings, delete). Like <see cref="RollNoteTools"/> each works on the selected notes of the active track as the roll edits it
+/// (staff 0, voice 0), is one undo step, and says "Select notes first" with nothing selected. All of them are refused on a drum staff, which has no pitch curve.
+/// The commands are in <see cref="RollCurveCommand"/>, <see cref="RollCurveClearCommand"/> and <see cref="RollTension"/>.
+/// </summary>
+public static class RollCurveTools
+{
+    /// <summary>The id of the tool whose saved settings the vibrato quick key uses.</summary>
+    public const string VibratoSettingsId = "vibrato-settings";
+
+    private const string WhereKey = "where";
+    private const string ShapeKey = "shape";
+    private const string ActionKey = "action";
+    private const string PresetKey = "presetName";
+    private const string DepthKey = "depth";
+    private const string SpeedKey = "speed";
+    private const string FadeKey = "fade";
+
+    private const string StartChoice = "Start of the note";
+    private const string EndChoice = "End of the note";
+    private const string StraightChoice = "Straight";
+    private const string SlowStartChoice = "Slow start";
+    private const string FastStartChoice = "Fast start";
+    private const string CopyChoice = "Copy the curve of the selected note";
+    private const string PasteChoice = "Paste the curve onto the selected notes";
+    private const string NoFadeChoice = "No fade";
+    private const string FadeInChoice = "Fade in";
+    private const string FadeOutChoice = "Fade out";
+
+    private static readonly (string Words, int Cents)[] Depths =
+    [
+        ("Eighth tone", 25),
+        ("Quarter tone", 50),
+        ("Semitone", 100),
+        ("Whole tone", 200),
+    ];
+
+    private static readonly (string Words, BendShape Shape)[] VibratoShapes =
+    [
+        ("Sine", BendShape.Sine),
+        ("Triangle", BendShape.Triangle),
+        ("Square", BendShape.Square),
+        ("Saw", BendShape.Saw),
+    ];
+
+    /// <summary>The settings of Ramp into or out of a note (FR-F17): which end of the note, and the shape of the glide.</summary>
+    public static IReadOnlyList<ToolField> RampFields { get; } =
+    [
+        ToolField.Choice(WhereKey, "Where", StartChoice, StartChoice, EndChoice),
+        ToolField.Choice(ShapeKey, "Shape", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice),
+    ];
+
+    /// <summary>The setting of Copy and paste a curve (FR-F15): copy the curve of one note, or paste it onto the selected notes.</summary>
+    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice)];
+
+    /// <summary>The setting of Apply a bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
+    public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.Text(PresetKey, "Preset name", "")];
+
+    /// <summary>The settings of the vibrato (FR-G03): shape, depth, speed and fade. The defaults are a sine, a quarter tone and 4 swings in a beat.</summary>
+    public static IReadOnlyList<ToolField> VibratoFields { get; } =
+    [
+        ToolField.Choice(ShapeKey, "Shape", VibratoShapes[0].Words, [.. VibratoShapes.Select(entry => entry.Words)]),
+        ToolField.Choice(DepthKey, "Depth", Depths[1].Words, [.. Depths.Select(entry => entry.Words)]),
+        ToolField.Number(SpeedKey, "Speed (swings in a beat)", RollVibratoSettings.Default.CyclesPerBeat, RollVibratoSettings.FewestCyclesPerBeat, RollVibratoSettings.MostCyclesPerBeat),
+        ToolField.Choice(FadeKey, "Fade", NoFadeChoice, NoFadeChoice, FadeInChoice, FadeOutChoice),
+    ];
+
+    public static EditResult RemoveBends(EditorScreen screen, ToolValues values) =>
+        Apply(screen, items => new RollCurveClearCommand(items, RollCurveClear.Bends));
+
+    public static EditResult BentToPlain(EditorScreen screen, ToolValues values) =>
+        Apply(screen, items => new RollCurveClearCommand(items, RollCurveClear.All));
+
+    public static EditResult DeleteVibrato(EditorScreen screen, ToolValues values) =>
+        Apply(screen, items => new RollCurveClearCommand(items, RollCurveClear.Vibrato));
+
+    public static EditResult RampNote(EditorScreen screen, ToolValues values)
+    {
+        var end = values.Text(WhereKey) == EndChoice ? RollRampEnd.End : RollRampEnd.Start;
+        return Apply(screen, items => new RollCurveRampCommand(items, end, ShapeOf(values), RollCurveLimit.Guitar));
+    }
+
+    /// <summary>Apply a bend preset: the preset saved under the typed name goes on the selected notes.</summary>
+    public static EditResult ApplyPreset(EditorScreen screen, ToolValues values)
+    {
+        string name = values.Text(PresetKey);
+        if (BendTool.Store.Find(name) is not { } preset)
+        {
+            return EditResult.Refused(name.Trim().Length == 0 ? "Type the name of a saved bend preset." : $"There is no saved preset called {name.Trim()}.");
+        }
+
+        return Apply(screen, items => new RollBendPresetCommand(items, preset));
+    }
+
+    /// <summary>Vibrato settings and the vibrato quick key: the selected notes get the vibrato of the settings.</summary>
+    public static EditResult Vibrato(EditorScreen screen, ToolValues values) =>
+        Apply(screen, items => new RollVibratoCommand(items, VibratoOf(values)));
+
+    public static EditResult CopyOrPasteCurve(EditorScreen screen, ToolValues values) =>
+        values.Text(ActionKey) == PasteChoice ? PasteCurve(screen) : CopyCurve(screen);
+
+    /// <summary>The tension curve between two neighbouring notes: they become one sliding note, which is the selection afterwards.</summary>
+    public static EditResult TensionCurve(EditorScreen screen, ToolValues values)
+    {
+        var model = RollNoteTools.ModelOf(screen);
+        var made = RollTension.Make(screen.Score, model, RollNoteTools.SelectedItems(screen, model), RollCurveLimit.Guitar);
+        if (made.Command is not { } command)
+        {
+            return EditResult.Refused(made.Refusal);
+        }
+
+        var result = screen.Apply(command);
+        if (result.Success && command.Placed.Count > 0)
+        {
+            screen.Selection.Clear();
+            screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+        }
+
+        return result;
+    }
+
+    /// <summary>The sentence under the Ramp settings: how many notes get a glide at which end.</summary>
+    public static string PreviewRamp(EditorScreen screen, ToolValues values)
+    {
+        int count = SelectedCount(screen);
+        string where = values.Text(WhereKey) == EndChoice ? "at the end" : "at the start";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} glide {where}.";
+    }
+
+    /// <summary>The sentence under the Copy and paste settings: what copying or pasting does with the selection.</summary>
+    public static string PreviewCopyPaste(EditorScreen screen, ToolValues values)
+    {
+        int count = SelectedCount(screen);
+        if (count == 0)
+        {
+            return RollOperationSupport.NoneSelected;
+        }
+
+        return values.Text(ActionKey) == PasteChoice
+            ? $"{RollOperationSupport.Plural(count, "note")} get the copied curve."
+            : "The curve of the selected note is copied. Select one note.";
+    }
+
+    /// <summary>The sentence under the preset name: how many notes get it, and the saved presets.</summary>
+    public static string PreviewPreset(EditorScreen screen, ToolValues values)
+    {
+        string presets = BendTool.Store.Names.Count == 0 ? "No bend preset is saved yet." : $"Saved presets: {string.Join(", ", BendTool.Store.Names)}.";
+        int count = SelectedCount(screen);
+        return count == 0 ? $"{RollOperationSupport.NoneSelected}. {presets}" : $"{RollOperationSupport.Plural(count, "note")} get the preset. {presets}";
+    }
+
+    /// <summary>The sentence under the Vibrato settings: how many notes get which vibrato.</summary>
+    public static string PreviewVibrato(EditorScreen screen, ToolValues values)
+    {
+        var settings = VibratoOf(values);
+        int count = SelectedCount(screen);
+        return count == 0
+            ? RollOperationSupport.NoneSelected
+            : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} vibrato of {settings.DepthCents} cents, {settings.CyclesPerBeat} swings in a beat.";
+    }
+
+    private static EditResult CopyCurve(EditorScreen screen)
+    {
+        var items = SelectedItems(screen);
+        string problem = VelocityNotes.Collect(screen.Score, items, out var notes);
+        if (problem.Length > 0 || items.Count == 0)
+        {
+            return EditResult.Refused(items.Count == 0 ? RollOperationSupport.NoneSelected : problem);
+        }
+
+        if (notes.Count != 1)
+        {
+            return EditResult.Refused("Select one note to copy its curve.");
+        }
+
+        var curve = RollCurves.Of(notes[0]);
+        if (curve is null)
+        {
+            return EditResult.Refused(notes[0].Beat.Voice.Bar.Staff.IsPercussion ? RollCurveCommand.DrumRefusal : "That note has no pitch curve to copy.");
+        }
+
+        RollCurveClipboard.Hold(curve.Points, RollCurves.CurveTicks(notes[0], NotePerformances.Get(notes[0])));
+        return EditResult.Done([]) with { Message = "The curve is copied." };
+    }
+
+    private static EditResult PasteCurve(EditorScreen screen)
+    {
+        if (RollCurveClipboard.Held is not { } copied)
+        {
+            return EditResult.Refused("Copy the curve of a note first.");
+        }
+
+        return Apply(screen, items => new RollCurvePasteCommand(items, copied));
+    }
+
+    /// <summary>The notes the roll edits that are selected, as the items a command takes; none: "Select notes first".</summary>
+    private static List<SelectedItem> SelectedItems(EditorScreen screen)
+    {
+        var model = RollNoteTools.ModelOf(screen);
+        return [.. RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Select(note => note.Item)];
+    }
+
+    private static int SelectedCount(EditorScreen screen) => SelectedItems(screen).Count;
+
+    private static EditResult Apply(EditorScreen screen, Func<IReadOnlyList<SelectedItem>, IEditCommand> make)
+    {
+        var items = SelectedItems(screen);
+        return items.Count == 0 ? EditResult.Refused(RollOperationSupport.NoneSelected) : screen.Apply(make(items));
+    }
+
+    private static RampCurve ShapeOf(ToolValues values) => values.Text(ShapeKey) switch
+    {
+        SlowStartChoice => RampCurve.SlowStart,
+        FastStartChoice => RampCurve.FastStart,
+        _ => RampCurve.Straight,
+    };
+
+    private static RollVibratoSettings VibratoOf(ToolValues values) => new(
+        Array.Find(VibratoShapes, entry => entry.Words == values.Text(ShapeKey)).Shape,
+        Array.Find(Depths, entry => entry.Words == values.Text(DepthKey)).Cents,
+        values.Int(SpeedKey),
+        values.Text(FadeKey) switch
+        {
+            FadeInChoice => VibratoFade.In,
+            FadeOutChoice => VibratoFade.Out,
+            _ => VibratoFade.None,
+        });
+}

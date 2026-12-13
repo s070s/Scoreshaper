@@ -26,6 +26,7 @@ public sealed partial class RollGestures
         DragKind.Cut => CutResult(),
         DragKind.Brush => BrushResult(),
         DragKind.CurvePoint => CurveMoveResult(),
+        DragKind.Vibrato => VibratoResult(),
         DragKind.Move => MoveResult(),
         DragKind.Stamp => StampResult(),
         DragKind.ResizeStart or DragKind.ResizeEnd => ResizeResult(),
