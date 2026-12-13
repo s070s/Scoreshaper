@@ -37,6 +37,9 @@ public enum SkipReason
 
     /// <summary>The new length has no written note value (shorter than a 64th, or not a plain or dotted value).</summary>
     NoWrittenLength,
+
+    /// <summary>A harmonic that cannot sound the note's pitch on its string (no harmonic place there, or the fret falls off the neck).</summary>
+    NoHarmonicPlace,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -163,6 +166,7 @@ public static class SkipRules
         SkipReason.LengthDoesNotFit => "whose length does not fit this speed",
         SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
         SkipReason.NoWrittenLength => "whose new length cannot be written as one note",
+        SkipReason.NoHarmonicPlace => "where no harmonic of this kind sounds that pitch on its string",
         _ => "with a note that cannot be played there",
     };
 
@@ -179,6 +183,7 @@ public static class SkipRules
         SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
         SkipReason.NoWrittenLength => "Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.",
+        SkipReason.NoHarmonicPlace => "A natural harmonic rings only at the 12th, 7th, 5th and 4th frets, so the note must sound one of those; an artificial, pinch or tapped harmonic needs the note to sound at least an octave above its open string.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

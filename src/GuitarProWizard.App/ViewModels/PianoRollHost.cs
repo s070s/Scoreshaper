@@ -18,6 +18,9 @@ public interface IPianoRollHost
     /// <summary>Applies an edit of a pitch curve (a curve point of the Point tool, or a vibrato pulled up) as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollCurve(IEditCommand command);
 
+    /// <summary>The vibrato the Vibrato settings tool last kept (shape, speed, fade; its default before): a vibrato pulled up in the roll uses all of it but the depth (FR-G01).</summary>
+    RollVibratoSettings VibratoSettings { get; }
+
     /// <summary>Changes the Editor's selection, which the score shares.</summary>
     void SelectFromRoll(IReadOnlyList<SelectedItem> items, SelectionMode mode);
 

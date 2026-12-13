@@ -69,6 +69,12 @@ public sealed record RollNote(
     /// <summary>The pitch curve of the note (FR-F01): its exact wheel, Guitar Pro bend, whammy bar or vibrato mark; null when it has none.</summary>
     public RollCurve? Curve { get; init; }
 
+    /// <summary>Every playing technique and mark the note has (FR-Q15 to Q25); drawn as small letters and used by "show only notes with a technique" (FR-Q31).</summary>
+    public RollMark Marks { get; init; }
+
+    /// <summary>How many frets apart the fretted notes of the note's chord lie (0 for a single note); a chord wider than the roll's widest stretch is marked (FR-Q34).</summary>
+    public int FretSpan { get; init; }
+
     /// <summary>Reads the note; <paramref name="barStart"/> is the tick where its bar starts.</summary>
     internal static RollNote Of(Note note, long barStart, int editedVoice)
     {
@@ -110,6 +116,8 @@ public sealed record RollNote(
             SlideOut = note.SlideOutType,
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
             Curve = RollCurves.Of(note),
+            Marks = RollMarks.Of(note),
+            FretSpan = isStringed ? RollMarks.FretSpanOf(beat) : 0,
         };
     }
 

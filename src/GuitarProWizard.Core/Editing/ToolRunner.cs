@@ -98,7 +98,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool));
 
     /// <summary>The settings a tool opens with: its own saved ones, or those of the tool it borrows them from (<see cref="EditorTool.SettingsFromTool"/>).</summary>
-    private ToolValues SavedValues(EditorTool tool) =>
+    public ToolValues SavedValues(EditorTool tool) =>
         tool.SettingsFromTool is { } sourceId && EditorTools.Registry.ForId(sourceId) is { } source ? settings.Load(source) : settings.Load(tool);
 
     /// <summary>Runs the last tool again with the settings it last ran with, on the selection as it is now, with no dialog.</summary>

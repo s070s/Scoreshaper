@@ -200,7 +200,7 @@ public static class RollCurveTools
     }
 
     /// <summary>The notes the roll edits that are selected, as the items a command takes; none: "Select notes first".</summary>
-    private static List<SelectedItem> SelectedItems(EditorScreen screen)
+    internal static List<SelectedItem> SelectedItems(EditorScreen screen)
     {
         var model = RollNoteTools.ModelOf(screen);
         return [.. RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Select(note => note.Item)];
@@ -221,7 +221,8 @@ public static class RollCurveTools
         _ => RampCurve.Straight,
     };
 
-    private static RollVibratoSettings VibratoOf(ToolValues values) => new(
+    /// <summary>The vibrato the Vibrato settings (or their saved values) stand for: shape, depth, speed and fade.</summary>
+    public static RollVibratoSettings VibratoOf(ToolValues values) => new(
         Array.Find(VibratoShapes, entry => entry.Words == values.Text(ShapeKey)).Shape,
         Array.Find(Depths, entry => entry.Words == values.Text(DepthKey)).Cents,
         values.Int(SpeedKey),

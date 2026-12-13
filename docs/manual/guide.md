@@ -1147,6 +1147,16 @@ program uses.
 | `Shift+L` | Choose the shape, depth, speed and fade of a vibrato |
 | `No key` | Remove vibrato from the selected notes |
 | `No key` | Write the selected notes, or the time selection, as a MIDI file |
+| `No key` | Turn natural harmonics on or off for the selected notes, keeping their pitch |
+| `No key` | Make the selected notes artificial, pinch or tapped harmonics, keeping their pitch |
+| `No key` | Turn tapping on or off for the selected notes |
+| `No key` | Set tremolo picking on the selected notes, or take it off |
+| `No key` | Turn the selected notes into trills, or take the trill off |
+| `No key` | Give the selected notes a normal or heavy accent, or take it off |
+| `No key` | Turn staccato on or off for the selected notes |
+| `No key` | Give the selected notes a down or up pick stroke, or take it off |
+| `No key` | Give the selected notes a slap or a pop, or take it off |
+| `No key` | Light the notes that carry a chosen technique and dim the others |
 
 <!-- keys:end -->
 
@@ -1326,6 +1336,19 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Guitar** submenu of the roll's right-click menu holds **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead
   note**, **Slide**, **Tie to next** and **Untie**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
+- **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes; the note keeps its pitch and moves to the fret
+  where its string rings it as a harmonic (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named.
+  **Artificial, pinch and tapped harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
+  **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
+  slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at an eighth, sixteenth or thirty-second speed, and **Trill**
+  gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
+  tapping, pick strokes, slap, pop and trills need a track with strings, and every one of these tools is refused on a drum track.
+- **Accent** (a normal or a heavy one) and **Staccato** also work on a track without strings. Each mark is written over the note as small letters:
+  **NH**, **AH**, **PH** and **TH** (natural, artificial, pinch and tapped harmonic), **Tap**, **Trem**, **tr**, **>** and **^** (accent and heavy
+  accent), **St**, **Dn** and **Up** (pick stroke), **Slap** and **Pop**; they are kept in a Guitar Pro file. A chord whose fretted notes lie more
+  than 5 frets apart shows **wide** (open strings do not count).
+- **Show only notes with a technique** (right-click menu or **Tools**, **View**) lights the notes that carry the technique you choose (or any
+  technique) and dims the others; choose **Nothing** to show every note again. The song does not change, so it is no undo step.
 
 ### Pitch curves
 

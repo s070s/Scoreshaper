@@ -26,6 +26,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
         EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
+        EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
+        EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
     ];
 
     /// <summary>The roll's own lines for Quantize, Strum and Arpeggio (<see cref="EditorMenu.RollEntryFor"/>), listed after the lines above.</summary>

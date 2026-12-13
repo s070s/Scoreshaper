@@ -54,6 +54,9 @@ public interface IRollViewHost
     /// <summary>Shows or hides the points of the pitch curves, so the curves can be read alone (FR-F14).</summary>
     EditResult ToggleCurvePoints() => EditResult.Refused("The piano roll cannot show or hide curve points here.");
 
+    /// <summary>Lights the notes that carry one of the marks and dims the others; <see cref="RollMark.None"/> shows every note as usual (FR-Q31).</summary>
+    EditResult HighlightTechnique(RollMark marks) => EditResult.Refused("The piano roll cannot highlight techniques here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
