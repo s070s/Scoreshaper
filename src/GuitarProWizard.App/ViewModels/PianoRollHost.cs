@@ -18,6 +18,9 @@ public interface IPianoRollHost
     /// <summary>Applies an edit of a pitch curve (a curve point of the Point tool, or a vibrato pulled up) as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollCurve(IEditCommand command);
 
+    /// <summary>The vibrato the Vibrato settings tool last kept (shape, speed, fade; its default before): a vibrato pulled up in the roll uses all of it but the depth (FR-G01).</summary>
+    RollVibratoSettings VibratoSettings { get; }
+
     /// <summary>The eye of a track in the roll's track list was clicked (FR-S07): the track is shown or hidden as the Editor's Tracks box does it; the active track stays shown. Nothing is edited, so no undo step.</summary>
     void ToggleTrackShownFromRoll(int track) { }
 

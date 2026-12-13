@@ -30,6 +30,8 @@ internal static class RollNotePainter
     private const float RingOpacity = 0.55f;
     private const float RingCapHeight = 3;
     private const float LetterGap = 1;
+    private const float DimmedOpacity = 0.3f;
+    private const string WideStretchLetters = "wide";
     private const float GraceHitShare = 0.6f;
     private const float RollStrokeGap = 3;
     private const float RollStrokeSize = 3;
@@ -134,6 +136,12 @@ internal static class RollNotePainter
         float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
         var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
         float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
+        if (!RollMarks.IsLit(view.HighlightMarks, note.Marks))
+        {
+            // "Show only notes with a technique" (FR-Q31): the notes without it step back.
+            opacity = Math.Min(opacity, DimmedOpacity);
+        }
+
         if (note.IsGrace)
         {
             // A grace note is a short, slimmer bar just before its main note (FR-H19).
@@ -333,6 +341,14 @@ internal static class RollNotePainter
         {
             bool isPull = NextOnString(input, note)?.Fret < note.Fret;
             letters.Add(isPull ? "P" : "H");
+        }
+
+        // The harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap and pop marks (FR-Q15 to Q25).
+        letters.AddRange(RollMarks.LettersOf(note.Marks));
+
+        if (note.FretSpan > input.View.WidestStretch)
+        {
+            letters.Add(WideStretchLetters);
         }
 
         // The kind of the bend in words (FR-Q11); a vibrato shows as its wave and needs none.

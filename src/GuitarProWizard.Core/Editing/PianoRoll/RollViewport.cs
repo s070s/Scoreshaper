@@ -103,6 +103,12 @@ public sealed class RollViewport
     /// <summary>True when the points of the pitch curves are drawn, labelled and can be picked (FR-F14); the curves themselves always show.</summary>
     public bool ShowCurvePoints { get; set; } = true;
 
+    /// <summary>The techniques whose notes are lit while the others are dimmed (FR-Q31); <see cref="RollMark.None"/> lights every note.</summary>
+    public RollMark HighlightMarks { get; set; }
+
+    /// <summary>A chord whose fretted notes lie more than this many frets apart is marked as a wide stretch (FR-Q34).</summary>
+    public int WidestStretch { get; set; } = RollMarks.DefaultWidestStretch;
+
     /// <summary>The curve a drag of a point is making now, drawn instead of the note's own (FR-F03); null when no point is dragged.</summary>
     public RollCurvePreview? CurvePreview { get; set; }
 

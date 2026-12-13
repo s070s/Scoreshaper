@@ -26,6 +26,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
         EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
+        EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
+        EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
     ];
 
     /// <summary>The roll's lane and ghost-note tools (FR-K19, FR-L02) that the note menu lists as lines of their own, after the note tools above.</summary>

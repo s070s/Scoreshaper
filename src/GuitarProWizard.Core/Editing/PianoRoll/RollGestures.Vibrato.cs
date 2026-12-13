@@ -10,7 +10,10 @@ public sealed partial class RollGestures
     private IReadOnlyList<SelectedItem> vibratoItems = [];
     private int vibratoDepth;
 
-    /// <summary>The shape, speed and fade of the vibrato a pull adds; its depth comes from the pull. The sine, 4 swings in a beat and no fade unless the App sets others.</summary>
+    /// <summary>
+    /// The shape, speed and fade of the vibrato a pull adds; its depth comes from the pull. The App sets the ones the Vibrato settings tool last kept
+    /// (<see cref="RollCurveTools.VibratoOf"/>); until then the sine, 4 swings in a beat and no fade.
+    /// </summary>
     public RollVibratoSettings VibratoSettings { get; set; } = RollVibratoSettings.Default;
 
     /// <summary>A press with the Select tool on the line above a selected note starts the pull. False when the press is on a note or on no line.</summary>

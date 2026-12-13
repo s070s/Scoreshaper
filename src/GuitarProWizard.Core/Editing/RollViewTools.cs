@@ -54,6 +54,9 @@ public interface IRollViewHost
     /// <summary>Shows or hides the points of the pitch curves, so the curves can be read alone (FR-F14).</summary>
     EditResult ToggleCurvePoints() => EditResult.Refused("The piano roll cannot show or hide curve points here.");
 
+    /// <summary>Lights the notes that carry one of the marks and dims the others; <see cref="RollMark.None"/> shows every note as usual (FR-Q31).</summary>
+    EditResult HighlightTechnique(RollMark marks) => EditResult.Refused("The piano roll cannot highlight techniques here.");
+
     /// <summary>Switches the key column and the note names between the sounding pitch and the written pitch of a transposing instrument (FR-S11); the result says which.</summary>
     EditResult ToggleWrittenPitchRows() => EditResult.Refused("The piano roll cannot show written pitch here.");
 

@@ -930,6 +930,84 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = RollMidiExportTool.Fields,
         })
+        // The piano roll's guitar techniques and marks (RollMarkTools): each works on the selected notes of the active track, is one undo step and is shown as small letters over the note; a drum track refuses them, and a track without strings the ones that need strings.
+        // Natural harmonic: on or off for the selected notes; the note moves to the harmonic place of its string that sounds the same pitch (12th, 7th, 5th or 4th fret), and back to a plain fret when turned off.
+        .Register(new EditorTool("natural-harmonic", "Natural harmonic", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.NaturalHarmonic, "Turn natural harmonics on or off for the selected notes, keeping their pitch"),
+            RollMarkTools.NaturalHarmonic)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Artificial, pinch and tapped harmonics: the selected notes become the chosen kind (an octave above the fretted note, keeping their pitch), or plain notes again.
+        .Register(new EditorTool("other-harmonics", "Artificial, pinch and tapped harmonics", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.OtherHarmonics, "Make the selected notes artificial, pinch or tapped harmonics, keeping their pitch"),
+            RollMarkTools.OtherHarmonic)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.OtherHarmonicFields,
+        })
+        // Tapping: on or off for the beats of the selected notes (a chord taps as one).
+        .Register(new EditorTool("roll-tapping", "Tapping", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.RollTapping, "Turn tapping on or off for the selected notes"),
+            RollMarkTools.Tapping)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Tremolo picking: the beats of the selected notes repeat at the chosen speed, or lose it; the Editor's own Convert to Tremolo does the work.
+        .Register(new EditorTool("roll-tremolo-picking", "Tremolo picking", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.RollTremoloPicking, "Set tremolo picking on the selected notes, or take it off"),
+            RollMarkTools.TremoloPicking)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.TremoloFields,
+        })
+        // Trill: the selected notes trill to a second note (a semitone up or down, or a chosen fret) at a speed, or lose the trill; the Editor's own To Trill does the work.
+        .Register(new EditorTool("roll-trill", "Trill", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.RollTrill, "Turn the selected notes into trills, or take the trill off"),
+            RollMarkTools.Trill)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.TrillFields,
+        })
+        // Accent: the selected notes get a normal or a heavy accent, or none.
+        .Register(new EditorTool("roll-accent", "Accent", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.RollAccent, "Give the selected notes a normal or heavy accent, or take it off"),
+            RollMarkTools.Accent)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.AccentFields,
+        })
+        // Staccato: on or off for the selected notes.
+        .Register(new EditorTool("roll-staccato", "Staccato", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.RollStaccato, "Turn staccato on or off for the selected notes"),
+            RollMarkTools.Staccato)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Pick stroke: the beats of the selected notes get a down or an up pick stroke, or none.
+        .Register(new EditorTool("pick-stroke", "Pick stroke", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.PickStroke, "Give the selected notes a down or up pick stroke, or take it off"),
+            RollMarkTools.PickStroke)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.PickStrokeFields,
+        })
+        // Slap and pop: the beats of the selected notes get a slap or a pop (bass), or neither; either one takes tapping off.
+        .Register(new EditorTool("slap-and-pop", "Slap and pop", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.SlapAndPop, "Give the selected notes a slap or a pop, or take it off"),
+            RollMarkTools.SlapAndPop)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.SlapAndPopFields,
+        })
+        // Show only notes with a technique: the notes that carry the chosen technique (any, or one) stay lit and the others step back; nothing shows every note as usual. No song change, no undo step.
+        .Register(new EditorTool("show-only-technique", "Show only notes with a technique", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ShowOnlyTechnique, "Light the notes that carry a chosen technique and dim the others"),
+            RollMarkTools.HighlightTechnique)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMarkTools.HighlightFields,
+        })
         // The piano roll's drum tools (RollDrumTools), each one undo step. Fill a drum row: a hit on every N-th grid step in the time selection or the whole song; the new hits are the selection afterwards.
         .Register(new EditorTool("fill-drum-row", "Fill a drum row every N steps", RollNoteTools.EditGroup,
             RollNoKey(EditorAction.FillDrumRow, "Put a hit on a drum row every N grid steps"),

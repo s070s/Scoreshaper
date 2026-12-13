@@ -1,0 +1,197 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// Sets or takes off a playing technique of the selected notes (FR-Q15 to Q25): a natural, artificial, pinch or tapped harmonic, tapping, an accent, staccato,
+/// a pick stroke, slap or pop; and takes off a trill or tremolo picking (setting those is <see cref="TrillCommand"/> and <see cref="TremoloCommand"/>). The marks
+/// are the song's own note and beat settings, so a Guitar Pro save keeps them. Tapping, pick strokes, slap, pop and tremolo picking belong to the beat, so a
+/// selected note sets them for its whole chord. A harmonic keeps the pitch the note sounds now: the note moves to the fret of its string that rings that
+/// pitch as the harmonic (and a plain note goes back to the fret that sounds it), and a note that no such fret can give is skipped and named. A drum hit,
+/// and a track without strings where the mark needs them, is skipped too. One undo step.
+/// </summary>
+public sealed class RollMarkCommand : NoteEffectCommand
+{
+    private const double NoTrill = -1;
+
+    private readonly RollMark mark;
+    private readonly bool isOn;
+
+    /// <param name="items">The notes to change.</param>
+    /// <param name="mark">The mark; turning off may name a whole family (<see cref="RollMark.AnyAccent"/>), turning on names one mark.</param>
+    /// <param name="isOn">True to set the mark, false to take it (or the whole family) off.</param>
+    public RollMarkCommand(IReadOnlyList<SelectedItem> items, RollMark mark, bool isOn)
+        : base(items)
+    {
+        bool setsTrillOrTremolo = isOn && (mark & (RollMark.Trill | RollMark.Tremolo)) != RollMark.None;
+        if (setsTrillOrTremolo)
+        {
+            throw new ArgumentException("A trill or tremolo picking is set with its own command.", nameof(mark));
+        }
+
+        this.mark = mark;
+        this.isOn = isOn;
+    }
+
+    public override string Description => $"{(isOn ? "Set" : "Remove")} {Words}";
+
+    protected override string NothingChangesSentence => isOn ? $"The selected notes have the {Words} already." : $"The selected notes have no {Words}.";
+
+    private string Words => mark switch
+    {
+        RollMark.NaturalHarmonic => "natural harmonic",
+        RollMark.ArtificialHarmonic => "artificial harmonic",
+        RollMark.PinchHarmonic => "pinch harmonic",
+        RollMark.TappedHarmonic => "tapped harmonic",
+        RollMark.AnyHarmonic => "harmonic",
+        RollMark.Tapping => "tapping",
+        RollMark.Tremolo => "tremolo picking",
+        RollMark.Trill => "trill",
+        RollMark.Accent => "accent",
+        RollMark.HeavyAccent => "heavy accent",
+        RollMark.AnyAccent => "accent",
+        RollMark.Staccato => "staccato",
+        RollMark.PickDown => "down pick stroke",
+        RollMark.PickUp => "up pick stroke",
+        RollMark.AnyPickStroke => "pick stroke",
+        RollMark.Slap => "slap",
+        RollMark.Pop => "pop",
+        RollMark.AnySlapPop => "slap or pop",
+        _ => "technique",
+    };
+
+    /// <summary>Tapping, pick strokes, slap, pop and every harmonic need strings; the other marks go on any pitched staff.</summary>
+    private bool NeedsStrings => (mark & (RollMark.AnyHarmonic | RollMark.Tapping | RollMark.AnyPickStroke | RollMark.AnySlapPop)) != RollMark.None;
+
+    private bool IsHarmonic => (mark & RollMark.AnyHarmonic) != RollMark.None;
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (WhyNot(beat, notes) is not null)
+        {
+            return EffectPlan.Skip;
+        }
+
+        bool isDone = notes.All(note => isOn ? (RollMarks.Of(note) & mark) == mark : (RollMarks.Of(note) & mark) == RollMark.None);
+        return isDone ? EffectPlan.Already : EffectPlan.Write;
+    }
+
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => WhyNot(beat, notes) ?? SkipReason.NoHarmonicPlace;
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (IsHarmonic)
+        {
+            notes.ToList().ForEach(WriteHarmonic);
+        }
+        else if ((mark & (RollMark.Tapping | RollMark.AnySlapPop)) != RollMark.None)
+        {
+            WriteBeatStyle(beat);
+        }
+        else if ((mark & RollMark.AnyPickStroke) != RollMark.None)
+        {
+            beat.PickStroke = !isOn ? PickStroke.None : mark == RollMark.PickUp ? PickStroke.Up : PickStroke.Down;
+        }
+        else if ((mark & RollMark.Tremolo) != RollMark.None)
+        {
+            beat.TremoloPicking = null;
+        }
+        else
+        {
+            notes.ToList().ForEach(WriteNoteMark);
+        }
+    }
+
+    /// <summary>Why the beat cannot take the mark: a drum hit, no strings, a tied note, or a harmonic with no place; null when it can.</summary>
+    private SkipReason? WhyNot(Beat beat, IReadOnlyList<Note> notes)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return SkipReason.Drum;
+        }
+
+        if (NeedsStrings && !staff.IsStringed)
+        {
+            return SkipReason.NoStrings;
+        }
+
+        if (!IsHarmonic)
+        {
+            return null;
+        }
+
+        // A tied note holds the fret of the note before it, so changing one piece would break the tie.
+        if (!notes.All(ChordWriting.IsRemovable))
+        {
+            return SkipReason.Tied;
+        }
+
+        return notes.All(note => HarmonicPlaceOf(note) is not null) ? null : SkipReason.NoHarmonicPlace;
+    }
+
+    /// <summary>Tapping, slap and pop are one choice on a beat: setting one takes the others off.</summary>
+    private void WriteBeatStyle(Beat beat)
+    {
+        if (!isOn)
+        {
+            beat.Tap = (mark & RollMark.Tapping) == RollMark.None && beat.Tap;
+            beat.Slap = (mark & RollMark.Slap) == RollMark.None && beat.Slap;
+            beat.Pop = (mark & RollMark.Pop) == RollMark.None && beat.Pop;
+            return;
+        }
+
+        beat.Tap = mark == RollMark.Tapping;
+        beat.Slap = mark == RollMark.Slap;
+        beat.Pop = mark == RollMark.Pop;
+    }
+
+    private void WriteNoteMark(Note note)
+    {
+        if ((mark & RollMark.AnyAccent) != RollMark.None)
+        {
+            note.Accentuated = !isOn ? AccentuationType.None : mark == RollMark.HeavyAccent ? AccentuationType.Heavy : AccentuationType.Normal;
+        }
+        else if ((mark & RollMark.Staccato) != RollMark.None)
+        {
+            note.IsStaccato = isOn;
+        }
+        else
+        {
+            note.TrillValue = NoTrill;
+        }
+    }
+
+    private void WriteHarmonic(Note note)
+    {
+        // Taking one kind off leaves a note that has another kind alone.
+        bool isOtherKind = !isOn && (RollMarks.Of(note) & mark) == RollMark.None;
+        if (isOtherKind)
+        {
+            return;
+        }
+
+        var place = HarmonicPlaceOf(note)!.Value;
+        note.Fret = place.Fret;
+        note.HarmonicType = place.Type;
+        note.HarmonicValue = place.Value;
+    }
+
+    /// <summary>The fret and harmonic that sound the pitch the note sounds now with the harmonic asked for (or with none, when turning off); null when there is no such place.</summary>
+    private (int Fret, HarmonicType Type, double Value)? HarmonicPlaceOf(Note note)
+    {
+        var staff = note.Beat.Voice.Bar.Staff;
+        // How far above the open string the note sounds now, whatever its fret and harmonic.
+        int reach = (int)note.Fret + (int)(note.RealValue - note.RealValueWithoutHarmonic);
+        (int Fret, HarmonicType Type, double Value)? place = (isOn ? mark : RollMark.None) switch
+        {
+            RollMark.NaturalHarmonic => HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, HarmonicType.Natural, node) : null,
+            RollMark.ArtificialHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Artificial, RollMarks.OctaveHarmonicValue),
+            RollMark.PinchHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Pinch, RollMarks.OctaveHarmonicValue),
+            RollMark.TappedHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Tap, RollMarks.OctaveHarmonicValue),
+            _ => (reach, HarmonicType.None, 0),
+        };
+        return place is { } found && StaffPitch.FretFits(staff, found.Fret) ? place : null;
+    }
+}

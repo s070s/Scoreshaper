@@ -588,6 +588,28 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void Pull_UsesTheShapeSpeedAndFadeTheVibratoSettingsToolKept_AndTheDepthOfThePull()
+    {
+        var settingsTool = Tool(EditorAction.VibratoSettings);
+        var dialog = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("shape", "Triangle").With("depth", "Whole tone").With("speed", "2").With("fade", "Fade in"));
+        Assert.True(dialog.Run(settingsTool, OpenSelected(OneNote)).Success);
+
+        // What the Editor hands the roll: the kept settings read from a store opened again, as after a restart.
+        var kept = RollCurveTools.VibratoOf(new ToolRunner(new ToolSettingsStore(folder.Path), request => null).SavedValues(settingsTool));
+        Assert.Equal(new RollVibratoSettings(BendShape.Triangle, 200, 2, VibratoFade.In), kept);
+
+        var rig = new PullRig(OneNote);
+        rig.Gestures.VibratoSettings = kept;
+        var edit = Assert.IsType<RollVibratoEdit>(rig.Pull(14));
+        Assert.True(rig.Screen.Apply(edit.Command).Success);
+
+        // A pull of 14 pixels is a quarter tone (50 cents), the first test of the pull above; the kept whole tone is not used.
+        const int QuarterToneCents = 50;
+        var expected = (kept with { DepthCents = QuarterToneCents }).Wave(Quarter).Select(point => (point.Tick, point.Value));
+        Assert.Equal(expected, Wheel(Notes(rig.Screen)[0]));
+    }
+
+    [Fact]
     public void Pull_DoesNothingWithoutADrag_WhenPulledDown_ForAnUnselectedNote_WithOtherToolsOrOnDrums()
     {
         var click = new PullRig(OneNote);
