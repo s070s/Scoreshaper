@@ -85,6 +85,8 @@ internal sealed class VoiceFlow
     {
         layout = [];
         var queue = Start.ToList();
+        // Found once: asking "is there a changed bar after this one" bar by bar read every later bar each time (a 1,000-bar push took 200 ms for it).
+        int lastBarWithNewLength = from.FindLastIndex(HasNewLength);
         for (int number = 0; queue.Count > 0; number++)
         {
             int capacity = (int)from[Math.Min(number, from.Count - 1)].MasterBar.CalculateDuration();
@@ -102,7 +104,7 @@ internal sealed class VoiceFlow
 
             layout.Add(placed);
             var next = number + 1 < from.Count ? from[number + 1] : null;
-            bool changesLeft = from.Skip(number + 1).Any(HasNewLength);
+            bool changesLeft = lastBarWithNewLength > number;
             // A length push ends in the first silent bar it reaches: what is left of that bar's silence is dropped.
             bool endsInSilentBar = cutsNotes && number > 0 && number < from.Count && IsSilent(from[number]);
             bool onlyRestsLeft = queue.All(slot => slot.IsRest) && !changesLeft && (next is null || IsSilent(next) || endsInSilentBar);
