@@ -1081,5 +1081,13 @@ public static class EditorTools
             ArpeggioTool.Run)
         {
             SettingsFromTool = "arpeggio",
+        })
+        // Side tool bar buttons (FR-B27): which one-click buttons the strip at the roll's right edge shows; a check box per offered button. A view setting; no undo step.
+        .Register(new EditorTool("side-tool-bar-buttons", "Side tool bar buttons", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.SideBarButtons, "Choose the buttons on the side tool bar of the roll"),
+            RollViewTools.SetSideBarButtons)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PianoRoll.RollSideBar.Fields,
         });
 }

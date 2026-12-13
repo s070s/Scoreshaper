@@ -39,7 +39,7 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The strip of one-click buttons at the right edge of the roll (FR-B27).</summary>
-    public IReadOnlyList<RollSideButton> SideButtons => RollSideBar.Buttons;
+    public IReadOnlyList<RollSideButton> SideButtons => RollSideBar.ButtonsFor(editorSettings().RollSideBarButtons);
 
     // ----- The wheel -----
 
@@ -97,6 +97,20 @@ public sealed partial class PianoRollViewModel
     }
 
     // ----- Side tool bar -----
+
+    /// <summary>The Side tool bar buttons tool: the strip shows these buttons from now on, and the choice is kept in the settings (FR-B27).</summary>
+    EditResult IRollViewHost.SetSideBarButtons(IReadOnlyList<string> ids)
+    {
+        if (!isShown)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        editorSettings().RollSideBarButtons = [.. ids];
+        saveSettings();
+        OnPropertyChanged(nameof(SideButtons));
+        return EditResult.Done([]);
+    }
 
     /// <summary>A button of the side tool bar: the tool runs on the selected notes with its last settings, like its menu line.</summary>
     [RelayCommand]

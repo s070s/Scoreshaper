@@ -1167,6 +1167,7 @@ program uses.
 | `No key` | Show the written pitch of a transposing instrument in the rows, or the sounding pitch again |
 | `No key` | Play the chord the Stamp would place under the mouse, before you place it |
 | `No key` | Turn the selected chords into arpeggios with the last Chord to Arpeggio settings |
+| `No key` | Choose the buttons on the side tool bar of the roll |
 
 <!-- keys:end -->
 
@@ -1222,7 +1223,8 @@ More ways to work:
   The song does not change.
 - The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
   and **Velocity**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step. The
-  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggio with the last settings**.
+  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggio with the last settings**. **Side tool bar buttons** (**Tools**, **View**, or **Find a tool**) has a check box for each
+  button the strip can show (also **Legato**, **Split**, **Length** and **Clean up**); the choice is kept.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
 - A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note

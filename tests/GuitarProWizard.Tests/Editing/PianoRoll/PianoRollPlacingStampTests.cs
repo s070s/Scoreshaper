@@ -405,8 +405,8 @@ public class PianoRollPlacingStampTests
     [Fact]
     public void SideBar_HasTheFiveDefaultButtons_InOrder()
     {
-        Assert.Equal(["Strum", "Join", "Arpeggio", "Quantize", "Velocity"], RollSideBar.Buttons.Select(button => button.Label));
-        Assert.All(RollSideBar.Buttons, button => Assert.NotEqual("", button.ToolTip));
+        Assert.Equal(["Strum", "Join", "Arpeggio", "Quantize", "Velocity"], RollSideBar.ButtonsFor(new GuitarProWizard.Core.Settings.EditorSettings().RollSideBarButtons).Select(button => button.Label));
+        Assert.All(RollSideBar.Offered, button => Assert.NotEqual("", button.ToolTip));
     }
 
     [Fact]
@@ -415,7 +415,7 @@ public class PianoRollPlacingStampTests
         var rollLines = new List<EditorAction>();
         var tools = new List<EditorAction>();
 
-        foreach (var button in RollSideBar.Buttons)
+        foreach (var button in RollSideBar.ButtonsFor(RollSideBar.DefaultIds))
         {
             RollSideBar.Run(button, rollLines.Add, tools.Add);
         }
@@ -424,6 +424,84 @@ public class PianoRollPlacingStampTests
         Assert.Equal([EditorAction.JoinRollNotes, EditorAction.ArpeggioLast, EditorAction.SetVelocity], tools);
         Assert.All(tools, action => Assert.NotNull(EditorTools.Registry.ForAction(action)));
     }
+
+
+    // ----- FR-B27: the buttons on the strip are a setting -----
+
+    private sealed class StripHost : IRollViewHost
+    {
+        public List<string> Shown { get; private set; } = [];
+
+        public EditResult LoopTimeSelection() => EditResult.Done([]);
+
+        public EditResult ClearLoop() => EditResult.Done([]);
+
+        public EditResult StopAllSound() => EditResult.Done([]);
+
+        public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+
+        public EditResult ShowKeyGuesses() => EditResult.Done([]);
+
+        public EditResult ShowOutOfScaleList() => EditResult.Done([]);
+
+        public EditResult ToggleFoldToScale() => EditResult.Done([]);
+
+        public EditResult SetSideBarButtons(IReadOnlyList<string> ids)
+        {
+            Shown = [.. ids];
+            return EditResult.Done([]);
+        }
+    }
+
+    [Fact]
+    public void SideBarButtons_AreStrumJoinArpeggioQuantizeVelocity_ByDefault()
+    {
+        var editor = new GuitarProWizard.Core.Settings.WizardSettings().Editor;
+
+        Assert.Equal(["strum", "join", "arpeggio", "quantize", "velocity"], editor.RollSideBarButtons);
+        Assert.Equal(["strum", "join", "arpeggio", "quantize", "velocity"], RollSideBar.IdsFrom(ToolValues.Defaults(RollSideBar.Fields)));
+    }
+
+    [Fact]
+    public void SideBarButtons_ChosenSet_IsKeptAfterSaveAndReload()
+    {
+        using var folder = new TempFolder("sidebarsetting");
+        var settings = new GuitarProWizard.Core.Settings.WizardSettings();
+        settings.Editor.RollSideBarButtons = ["legato", "velocity"];
+
+        new GuitarProWizard.Core.Settings.SettingsStore(folder.Path).SaveLast(settings);
+        var reloaded = new GuitarProWizard.Core.Settings.SettingsStore(folder.Path).LoadLast().Editor;
+
+        Assert.Equal(["legato", "velocity"], reloaded.RollSideBarButtons);
+    }
+
+    [Fact]
+    public void SideBarButtons_Tool_GivesTheChosenButtons_AndTheStripShowsThemInItsOwnOrder()
+    {
+        var screen = Open(Empty);
+        var host = new StripHost();
+        screen.RollView = host;
+        var tool = EditorTools.Registry.ForAction(EditorAction.SideBarButtons)!;
+        var values = ToolValues.Defaults(tool.Fields)
+            .With("strum", ToolField.ToggleText(false))
+            .With("legato", ToolField.ToggleText(true));
+
+        var result = tool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["join", "arpeggio", "quantize", "velocity", "legato"], host.Shown);
+        Assert.Equal(["Join", "Arpeggio", "Quantize", "Velocity", "Legato"], RollSideBar.ButtonsFor(host.Shown).Select(button => button.Label));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SideBarButtons_NoneChosen_GivesAnEmptyStrip()
+    {
+        Assert.Empty(RollSideBar.ButtonsFor([]));
+        Assert.Empty(RollSideBar.ButtonsFor(["nobody"]));
+    }
+
+    private static EditorScreen Open(string alphaTex) => new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
 
     [Fact]
     public void ArpeggioButton_RunsTheArpeggioWithTheLastSettings_InOneUndoStep()
