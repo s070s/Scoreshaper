@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.ExceptionServices;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -915,12 +916,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var (songsFolder, saveFolder) = folders();
         // A second opening makes this one stale; its result is dropped when it arrives.
         int ticket = openings.Begin();
+        var leavingScreen = screen;
+        int revisionAtStart = leavingScreen?.History.SongRevision ?? 0;
         OpeningText = $"Opening {Path.GetFileName(path)}...";
         IsOpening = true;
-        _ = ReadAndShow(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), ticket, whenShown);
+        _ = ReadAndShow(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), ticket, whenShown, leavingScreen, revisionAtStart);
     }
 
-    private async Task ReadAndShow(string path, string songsFolder, string saveFolder, int ticket, Action? whenShown)
+    private async Task ReadAndShow(string path, string songsFolder, string saveFolder, int ticket, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
     {
         EditorSongResult result;
         try
@@ -939,8 +942,24 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         IsOpening = false;
-        // Changes made to the old song while it was read are asked about again, so they are never lost without a word.
-        if (!ConfirmLeave())
+        try
+        {
+            ShowRead(path, result, whenShown, leavingScreen, revisionAtStart);
+        }
+        catch (Exception error)
+        {
+            // Nobody awaits this task: the error goes to the window's thread, where the app's normal error handler reports it.
+            var captured = ExceptionDispatchInfo.Capture(error);
+            Application.Current?.Dispatcher.BeginInvoke(() => captured.Throw());
+        }
+    }
+
+    private void ShowRead(string path, EditorSongResult result, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
+    {
+        // Changes made to the old song while it was read are asked about again, so they are never lost without a word; a song that was
+        // asked about before the read and not changed since is not asked about twice.
+        bool changedWhileReading = leavingScreen is not null && ReferenceEquals(screen, leavingScreen) && leavingScreen.History.SongRevision != revisionAtStart;
+        if (changedWhileReading && !ConfirmLeave())
         {
             return;
         }
@@ -1568,6 +1587,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
         var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path), AudioCheck: screen!.Review?.Check);
+        // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread may see that, so the gate tells it to start again (no wait).
+        screen!.History.ReadGate.MarkTouched();
         string problem = new SongSaver().Save(screen!.Score, path, options, out string roundedWarning);
         if (problem.Length > 0)
         {

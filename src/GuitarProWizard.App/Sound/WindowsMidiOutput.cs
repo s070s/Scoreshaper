@@ -89,7 +89,16 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
 
             if (HeldSlotOf(message) is { } slot)
             {
-                held[message & 0x0F, slot.Index] = slot.Value;
+                int channel = message & 0x0F;
+                // A bank select takes effect only at the next program change, so the program held for the channel no longer says what sounds:
+                // the next program change, even to the same program, must be sent.
+                bool isBankChange = (slot.Index == BankSelectHigh || slot.Index == BankSelectLow) && held[channel, slot.Index] != slot.Value;
+                if (isBankChange)
+                {
+                    held[channel, ProgramSlot] = Unknown;
+                }
+
+                held[channel, slot.Index] = slot.Value;
             }
         }
     }
