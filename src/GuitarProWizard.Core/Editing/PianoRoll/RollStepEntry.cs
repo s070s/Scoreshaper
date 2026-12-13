@@ -38,7 +38,11 @@ public sealed class RollStepEntry
     /// undo step. A note that ends after the last bar adds the bars it needs, as drawing does (FR-A21). A pitch that already sounds there is left out; refused when
     /// none is left, on a drum track, or with no pitch.
     /// </summary>
-    public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<int> pitches, int velocity)
+    public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<int> pitches, int velocity) =>
+        EnterChord(model, context, tick, pitches.Select(pitch => new PlayedKey(pitch, velocity)).ToList());
+
+    /// <summary>The same edit for keys that each have their own velocity, as played on a MIDI keyboard (FR-N05): every note keeps the velocity of its key.</summary>
+    public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<PlayedKey> keys)
     {
         if (context.IsDrumStaff)
         {
@@ -46,18 +50,21 @@ public sealed class RollStepEntry
         }
 
         var inSong = RollKeyEdits.EditedNotes(model);
-        var newPitches = pitches.Distinct().Where(pitch => pitch is >= 0 and <= RollViewport.MaxPitch && !inSong.Any(note => note.Start == tick && note.Pitch == pitch)).ToList();
-        if (newPitches.Count == 0)
+        var newKeys = keys.DistinctBy(key => key.Pitch).Where(key => key.Pitch is >= 0 and <= RollViewport.MaxPitch && !inSong.Any(note => note.Start == tick && note.Pitch == key.Pitch)).ToList();
+        if (newKeys.Count == 0)
         {
             return RollKeyEdit.Refused(AllThere);
         }
 
         int ticks = StepTicks(context);
-        var added = newPitches.Select(pitch => new RollNoteChange(tick, ticks, ticks, pitch, Velocity: velocity)).ToList();
+        var added = newKeys.Select(key => new RollNoteChange(tick, ticks, ticks, key.Pitch, Velocity: key.Velocity)).ToList();
         var command = new RollChangeCommand(
-            context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], added, ChordDescription(newPitches.Count), context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
-        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, newPitches.Min(), newPitches.Max()));
+            context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], added, ChordDescription(newKeys.Count), context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
+        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, newKeys.Min(key => key.Pitch), newKeys.Max(key => key.Pitch)));
     }
+
+    /// <summary>The place after a rest at <paramref name="tick"/>: one step on, with no note (BR-GH11).</summary>
+    public static long TickAfterRest(long tick, RollKeyContext context) => tick + StepTicks(context);
 
     private static string ChordDescription(int noteCount) => noteCount == 1 ? "Enter note from the keyboard" : "Enter chord from the keyboard";
 }

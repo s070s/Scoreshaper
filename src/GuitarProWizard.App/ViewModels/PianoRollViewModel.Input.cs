@@ -33,9 +33,16 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        if (IsMidiRestKey(keyName))
+        {
+            EnterMidiRest();
+            return true;
+        }
+
         if (computerKeyboard.KeyDown(keyName) is { } pitch)
         {
             Hear([pitch], computerKeyboard.Velocity);
+            ShowHeldChord();
         }
 
         return true;
@@ -44,7 +51,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>A piano key went up. With entering on, the keys of a finished chord become notes at the cursor, one undo step (FR-N03, N30).</summary>
     public void PianoKeyUp(string keyName)
     {
-        if (computerKeyboard.KeyUp(keyName) is not { } chord || !entersKeyboardNotes)
+        var chord = computerKeyboard.KeyUp(keyName);
+        ShowHeldChord();
+        if (chord is null || !entersKeyboardNotes)
         {
             return;
         }
@@ -53,7 +62,11 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The keyboard left the roll: keys held down are forgotten, so none stays down and no half chord is entered.</summary>
-    public void ReleaseKeyboard() => computerKeyboard.ReleaseAll();
+    public void ReleaseKeyboard()
+    {
+        computerKeyboard.ReleaseAll();
+        ShowHeldChord();
+    }
 
     /// <summary>Minus or Equals while the keyboard is a piano: the octave moves (FR-N02). False when it is not, so the Editor's own key runs.</summary>
     private bool ShiftKeyboardOctave(int direction)
@@ -70,7 +83,10 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    private void EnterChord(IReadOnlyList<int> chord)
+    private void EnterChord(IReadOnlyList<int> chord) => EnterKeys([.. chord.Select(pitch => new PlayedKey(pitch, computerKeyboard.Velocity))]);
+
+    /// <summary>Enters the keys as one chord at the step place, one undo step: the end of both the computer keyboard's chord and the MIDI keyboard's (FR-N03, N05).</summary>
+    private void EnterKeys(IReadOnlyList<PlayedKey> keys)
     {
         if (Model is null || screen is null)
         {
@@ -79,7 +95,7 @@ public sealed partial class PianoRollViewModel
 
         var context = KeyContext();
         long tick = stepEntry.TickFor(CursorTick());
-        var edit = RollStepEntry.EnterChord(Model, context, tick, chord, computerKeyboard.Velocity);
+        var edit = RollStepEntry.EnterChord(Model, context, tick, keys);
         if (edit.Command is not { } command)
         {
             host.ShowMessage(edit.Message);
@@ -159,6 +175,8 @@ public sealed partial class PianoRollViewModel
     {
         computerKeyboard.ReleaseAll();
         stepEntry.Reset();
+        midiEntry.Reset();
+        chordTimer.Stop();
     }
 
     // ----- MIDI files -----

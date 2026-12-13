@@ -36,6 +36,9 @@ public sealed class RollComputerKeyboard
     /// <summary>True while at least one piano key is held down.</summary>
     public bool HasHeldKeys => heldPitches.Count > 0;
 
+    /// <summary>The pitches of the keys held down now (for the chord name of FR-N28).</summary>
+    public IEnumerable<int> HeldPitches => heldPitches.Values;
+
     /// <summary>The letter and number keys that play a note, in pitch order from the lowest.</summary>
     public static IReadOnlyList<string> PianoKeys { get; } = [.. LowerOctaveKeys.Select(letter => letter.ToString()), .. UpperOctaveKeys.Select(letter => letter.ToString())];
 
