@@ -27,6 +27,7 @@ public sealed partial class PianoRollViewModel
             lines.Add(new RollMenuLine(HideEmptyDrumRowsLabel, IsChecked: editorSettings().RollHideEmptyDrumRows, Run: ToggleHideEmptyDrumRows));
         }
 
+        AddWrittenPitchLine(lines);
         AddKeyAndScaleLines(lines);
         AddKeyboardLines(lines);
         lines.Add(new RollMenuLine(StopAllSoundLabel, Run: host.StopAllSound));

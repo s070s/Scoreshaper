@@ -37,6 +37,9 @@ public enum SkipReason
 
     /// <summary>The new length has no written note value (shorter than a 64th, or not a plain or dotted value).</summary>
     NoWrittenLength,
+
+    /// <summary>A beat that is not on a drum track: the drum tools (rolls, flams) work on drum hits only.</summary>
+    NotDrum,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -163,6 +166,7 @@ public static class SkipRules
         SkipReason.LengthDoesNotFit => "whose length does not fit this speed",
         SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
         SkipReason.NoWrittenLength => "whose new length cannot be written as one note",
+        SkipReason.NotDrum => "that are not on a drum track",
         _ => "with a note that cannot be played there",
     };
 
@@ -179,6 +183,7 @@ public static class SkipRules
         SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes.",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
         SkipReason.NoWrittenLength => "Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.",
+        SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

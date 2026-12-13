@@ -294,6 +294,18 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void ActivateTrackFromRoll(int track) => ActiveTrackIndex = track;
 
+    /// <summary>An eye of the roll's track list was clicked: the Tracks box's own check for that track changes, so the score and the roll follow.</summary>
+    public void ToggleTrackShownFromRoll(int track)
+    {
+        if (screen is null || track < 0 || track >= TrackChoices.Count)
+        {
+            return;
+        }
+
+        var shown = RollTrackList.Toggled(screen.ShownTracks, track, screen.Cursor.Track, TrackChoices.Count);
+        TrackChoices[track].IsShown = shown.Contains(track);
+    }
+
     public void ClearSelectionFromRoll()
     {
         screen?.Selection.Clear();

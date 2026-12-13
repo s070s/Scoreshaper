@@ -54,6 +54,9 @@ public interface IRollViewHost
     /// <summary>Shows or hides the points of the pitch curves, so the curves can be read alone (FR-F14).</summary>
     EditResult ToggleCurvePoints() => EditResult.Refused("The piano roll cannot show or hide curve points here.");
 
+    /// <summary>Switches the key column and the note names between the sounding pitch and the written pitch of a transposing instrument (FR-S11); the result says which.</summary>
+    EditResult ToggleWrittenPitchRows() => EditResult.Refused("The piano roll cannot show written pitch here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }
@@ -119,6 +122,8 @@ public static class RollViewTools
     public static EditResult MergeMidiFile(EditorScreen screen, ToolValues values) => Run(screen, host => host.MergeMidiFile());
 
     public static EditResult ToggleCurvePoints(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleCurvePoints());
+
+    public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
 
     private static EditResult Run(EditorScreen screen, Func<IRollViewHost, EditResult> action) =>
         screen.RollView is { } host ? action(host) : EditResult.Refused(NoRoll);

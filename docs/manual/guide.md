@@ -1138,6 +1138,14 @@ program uses.
 | `No key` | Choose a MIDI file and add its notes to the active track |
 | `Shift+P` | Show or hide the points of the pitch curves |
 | `No key` | Write the selected notes, or the time selection, as a MIDI file |
+| `No key` | Put a hit on a drum row every N grid steps |
+| `No key` | Add or remove a flam on the selected drum hits |
+| `No key` | Add or remove a roll on the selected drum hits |
+| `No key` | Move the selected notes to another track, same time and pitch |
+| `No key` | Copy the selected notes into a new track |
+| `No key` | Hold the sustain pedal down over the selected notes or the time selection |
+| `No key` | Take the sustain pedal away over the selected notes or the time selection |
+| `No key` | Show the written pitch of a transposing instrument in the rows, or the sounding pitch again |
 
 <!-- keys:end -->
 
@@ -1298,6 +1306,40 @@ is a small diamond.
 - Click an empty place with the **Pencil** to add a hit. Drag across a row to paint a line of hits. Click a hit with the
   **Erase** tool to remove it.
 - **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **View**).
+- **Fill a drum row every N steps** (right-click menu or **Tools**, **Edit**) puts a hit on one drum on every N-th grid step of each bar, in the
+  time selection or else in the whole song; **Every** starts at 2 steps, and the window keeps it. The steps are counted from the start of each
+  bar, so the hits stay on the beat. Choose the **Drum** in the window, or leave it on **The row of the selected hit**. A step that has a hit
+  already is left alone, and the new hits are selected afterwards. It is one undo step.
+- **Flam** (**Tools**, **Edit**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
+  as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
+- **Drum roll** (**Tools**, **Rhythm and timing**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
+  Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed is skipped
+  and named. Flams and rolls are saved in a Guitar Pro file.
+
+### Keyboards
+
+On a keyboard track (a piano, an organ or another keys sound) the roll shows more of the song.
+
+- **Hands**: the notes below middle C (the left hand) have their own colour, an orange; the notes from middle C up (the right hand) keep the
+  note colour. Nothing is saved: it only helps you read the two hands.
+- **Sustain pedal**: a bar along the bottom of the roll, under the notes, shows every stretch with the pedal down, with a short upright line
+  where the pedal goes down and where it comes up. **Sustain pedal down** (**Tools**, **Edit**) puts the pedal down over the time selection, or
+  over the selected notes from the first one to the end of the last one; a stretch that touches a pedal that is down already joins it.
+  **Remove sustain pedal** takes away every pedal stretch that overlaps the time selection or the selected notes. Each is one undo step, and
+  Guitar Pro keeps the pedal.
+- **Rows show written pitch** (**Tools**, **View**, or the roll's menu) switches the names of the keys and the notes between the sounding pitch
+  (the usual) and the pitch as the staff of the track writes it, for a transposing instrument. Only the names move; the notes stay where they
+  sound.
+
+### Several tracks
+
+- The **track list** at the right of the roll has a line for every track: its colour in the roll, an **eye** that shows or hides its faint notes
+  (the same as the **Tracks** box; the active track stays shown), and its name. Click a name to edit that track.
+- **Move notes to another track** (**Tools**, **Pitch**) takes the selected notes to the track whose number you type, at the same time and pitch; a
+  note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
+  step, and it is not for drum tracks.
+- **Copy notes to a new track** (**Tools**, **Edit**) copies the selected notes into a new track (the same as **New Track** in the score) and
+  selects the copies.
 
 ### Keys and scales
 

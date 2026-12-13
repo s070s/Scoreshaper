@@ -856,5 +856,65 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollMidiExportTool.Fields,
+        })
+        // The piano roll's drum tools (RollDrumTools), each one undo step. Fill a drum row: a hit on every N-th grid step in the time selection or the whole song; the new hits are the selection afterwards.
+        .Register(new EditorTool("fill-drum-row", "Fill a drum row every N steps", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.FillDrumRow, "Put a hit on a drum row every N grid steps"),
+            RollDrumTools.FillDrumRow)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollDrumTools.FillFields,
+            Preview = RollDrumTools.PreviewFill,
+        })
+        // Flam: a short grace hit on the same drum before each selected hit, or taken away when every selected hit has one.
+        .Register(new EditorTool("flam", "Flam", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.Flam, "Add or remove a flam on the selected drum hits"),
+            RollDrumTools.Flam)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Drum roll: the selected hits get a roll (tremolo) at the chosen speed, or lose it when every one has it.
+        .Register(new EditorTool("drum-roll", "Drum roll", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.DrumRoll, "Add or remove a roll on the selected drum hits"),
+            RollDrumTools.DrumRoll)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollDrumTools.RollFields,
+        })
+        // The piano roll's tools for tracks and keyboards (RollTrackTools). Move notes to another track: the selected notes leave the active track for the typed one (not drums); one undo step.
+        .Register(new EditorTool("move-to-track", "Move notes to another track", RollNoteTools.PitchGroup,
+            RollNoKey(EditorAction.MoveToTrack, "Move the selected notes to another track, same time and pitch"),
+            RollTrackTools.MoveToTrack)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollTrackTools.MoveFields,
+            Preview = RollTrackTools.PreviewMove,
+        })
+        // Copy notes to a new track: the Editor's New Track on the notes selected in the roll; the copies are the selection afterwards.
+        .Register(new EditorTool("copy-to-new-track", "Copy notes to a new track", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.CopyToNewTrack, "Copy the selected notes into a new track"),
+            RollTrackTools.CopyToNewTrack)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Sustain pedal (keyboard tracks): put the pedal down over the time selection or the selected notes, or take it away there; one undo step each.
+        .Register(new EditorTool("set-sustain-pedal", "Sustain pedal down", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.SetSustainPedal, "Hold the sustain pedal down over the selected notes or the time selection"),
+            RollTrackTools.SetSustainPedal)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("remove-sustain-pedal", "Remove sustain pedal", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.RemoveSustainPedal, "Take the sustain pedal away over the selected notes or the time selection"),
+            RollTrackTools.RemoveSustainPedal)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Rows show: the key column and the note names show the sounding pitch or the written pitch of a transposing instrument. A view setting; no undo step.
+        .Register(new EditorTool("written-pitch-rows", "Rows show written pitch", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.WrittenPitchRows, "Show the written pitch of a transposing instrument in the rows, or the sounding pitch again"),
+            RollViewTools.ToggleWrittenPitchRows)
+        {
+            Needs = ToolNeeds.Song,
         });
 }

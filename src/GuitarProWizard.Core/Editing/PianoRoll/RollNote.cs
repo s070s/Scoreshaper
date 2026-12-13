@@ -66,6 +66,9 @@ public sealed record RollNote(
     /// </summary>
     public int RingTicks { get; init; }
 
+    /// <summary>How many strokes the roll of a drum hit has (FR-R11): the tremolo marks of its beat, 1 to 3; 0 for no roll and on a staff that is not a drum staff.</summary>
+    public int RollStrokes { get; init; }
+
     /// <summary>The pitch curve of the note (FR-F01): its exact wheel, Guitar Pro bend, whammy bar or vibrato mark; null when it has none.</summary>
     public RollCurve? Curve { get; init; }
 
@@ -110,6 +113,7 @@ public sealed record RollNote(
             SlideOut = note.SlideOutType,
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
             Curve = RollCurves.Of(note),
+            RollStrokes = beat.Voice.Bar.Staff.IsPercussion && beat.TremoloPicking is { } roll ? (int)roll.Marks : 0,
         };
     }
 
