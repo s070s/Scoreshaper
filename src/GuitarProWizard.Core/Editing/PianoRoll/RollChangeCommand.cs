@@ -410,10 +410,17 @@ public sealed class RollChangeCommand(
     private void SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> startsWithNotes)
     {
         var items = new SelectedItem?[plans.Count];
+
+        // The first plan of each template note, found at once (a search of the plans for each written note is slow for a whole song).
+        var planIndexes = new Dictionary<Note, int>(ReferenceEqualityComparer.Instance);
+        for (int planIndex = 0; planIndex < plans.Count; planIndex++)
+        {
+            planIndexes.TryAdd(plans[planIndex].Note.Template, planIndex);
+        }
+
         foreach (var result in written.Placed)
         {
-            int index = plans.FindIndex(plan => ReferenceEquals(plan.Note.Template, result.Note.Template));
-            if (index < 0)
+            if (!planIndexes.TryGetValue(result.Note.Template, out int index))
             {
                 continue;
             }

@@ -72,10 +72,12 @@ internal static class RollOperationSupport
     public static List<RollNote> SelectedNotes(Score score, RollModel model, IEnumerable<SelectedItem> selection)
     {
         var found = new List<RollNote>();
+        // The set tells at once whether a note is in the list already (a search of the list for each item is slow for a whole song).
+        var seen = new HashSet<RollNote>();
         foreach (var item in selection)
         {
             var note = model.Find(item) ?? FindThroughTie(score, model, item);
-            if (note is not null && !note.IsFaint && !found.Contains(note))
+            if (note is not null && !note.IsFaint && seen.Add(note))
             {
                 found.Add(note);
             }

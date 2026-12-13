@@ -48,6 +48,27 @@ public class IdSourceTests
     }
 
     [Fact]
+    public void InsertBars_GivesTheNewBarsAndVoicesTheIdsAfterTheHighestOne_AndRedoGivesTheSameIds()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 1.6 2.6 3.6 4.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 |");
+        var barsBefore = ScoreFacts.AllBars(score).ToList();
+        double highestBar = barsBefore.Max(bar => bar.Id);
+        double highestVoice = barsBefore.SelectMany(bar => bar.Voices).Max(voice => voice.Id);
+        var command = new InsertBarsCommand(1, 3);
+
+        Assert.True(command.Apply(score).Success);
+        var firstRun = ScoreFacts.AllBars(score).ToList();
+        var firstBarIds = firstRun.Select(bar => bar.Id).ToList();
+        var firstVoiceIds = firstRun.SelectMany(bar => bar.Voices).Select(voice => voice.Id).ToList();
+        command.Undo(score);
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(Enumerable.Range(1, 6).Select(step => highestBar + step), firstBarIds.Where(id => id > highestBar).Order());
+        Assert.Equal(Enumerable.Range(1, 6).Select(step => highestVoice + step), firstVoiceIds.Where(id => id > highestVoice).Order());
+        Assert.Equal(firstBarIds, ScoreFacts.AllBars(score).Select(bar => bar.Id));
+    }
+
+    [Fact]
     public void ChordBuilder_GivesTheNewNotesTheIdsAfterTheHighestOne_AndRedoGivesTheSameIds()
     {
         var score = TestSongs.FromAlphaTex(FourQuarters);

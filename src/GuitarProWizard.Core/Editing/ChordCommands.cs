@@ -51,10 +51,10 @@ internal static class ChordWriting
     /// refuses). <paramref name="snapshot"/> holds the beats as they were, for the undo. <paramref name="alsoChange"/> is more writing of the same
     /// command, run for each beat after its notes.
     /// </summary>
-    public static EditResult Write(List<BeatChange> plan, out BeatSnapshot snapshot, Action<Beat>? alsoChange = null)
+    public static EditResult Write(List<BeatChange> plan, out BeatSnapshot snapshot, Action<Beat>? alsoChange = null, IdSource? sharedIds = null)
     {
         snapshot = BeatSnapshot.Take(plan.Select(change => change.Beat));
-        var ids = plan.Count > 0 ? IdSource.For(plan[0].Beat) : null;
+        var ids = sharedIds ?? (plan.Count > 0 ? IdSource.For(plan[0].Beat) : null);
         foreach (var (beat, remove, add) in plan)
         {
             foreach (var note in remove)
@@ -95,8 +95,9 @@ internal static class ChordWriting
 /// in (a rest becomes the chord), the rhythm stays. A beat where the chord cannot be played on the track (no strings, a tied note, no voicing
 /// that fits the tuning) is skipped whole and named in the result's message; the other beats are built. Nothing is written when every beat is skipped.
 /// A <paramref name="label"/> (the chord name or Roman numeral) is written above every built beat as the staff's chord of that name, without a diagram.
+/// A command that builds many chords one after another (the chord progression) hands them one <paramref name="sharedIds"/>, so the song is scanned for the next free note id once.
 /// </summary>
-public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label = null) : IEditCommand
+public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label = null, IdSource? sharedIds = null) : IEditCommand
 {
     private const string LabelIdStart = "ss:";
 
@@ -140,7 +141,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         }
 
         addedChords.Clear();
-        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? null : WriteLabel);
+        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? null : WriteLabel, sharedIds);
         snapshot = before;
         if (!result.Success)
         {

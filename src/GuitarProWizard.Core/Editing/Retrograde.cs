@@ -176,7 +176,9 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     /// </summary>
     private static string Layout(VoiceRange range, List<List<Piece>> perBar)
     {
-        var capacities = range.Bars.Select(bar => range.Beats.Where(beat => beat.Voice.Bar == bar).Sum(beat => beat.DisplayDuration)).ToList();
+        // The beats of each bar, grouped once (a pass over all the beats for each bar is slow for a whole song).
+        var beatsByBar = range.Beats.ToLookup(beat => beat.Voice.Bar, ReferenceEqualityComparer.Instance);
+        var capacities = range.Bars.Select(bar => beatsByBar[bar].Sum(beat => beat.DisplayDuration)).ToList();
         perBar.AddRange(range.Bars.Select(_ => new List<Piece>()));
         int barIndex = 0;
         double left = capacities[0];

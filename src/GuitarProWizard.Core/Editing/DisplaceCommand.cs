@@ -233,7 +233,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// </summary>
     private string Layout(VoiceRange range, List<List<Piece>> perBar)
     {
-        var capacities = range.Bars.Select(bar => CapacityOf(bar, range.Beats.Where(beat => beat.Voice.Bar == bar))).ToList();
+        // The beats of each bar, grouped once (a pass over all the beats for each bar is slow for a whole song).
+        var beatsByBar = range.Beats.ToLookup(beat => beat.Voice.Bar, ReferenceEqualityComparer.Instance);
+        var capacities = range.Bars.Select(bar => CapacityOf(bar, beatsByBar[bar])).ToList();
         int total = capacities.Sum();
         string shiftProblem = CheckShift(total);
         if (shiftProblem.Length > 0)

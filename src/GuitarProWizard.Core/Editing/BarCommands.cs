@@ -140,9 +140,13 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
             return EditResult.Refused(problem);
         }
 
+        // The next free ids are looked up once and counted up for each new bar and voice (a scan of the song for each new column is slow for many bars).
+        var allBars = ScoreFacts.AllBars(score).ToList();
+        double nextBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
+        double nextVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
         for (int step = 0; step < count; step++)
         {
-            BarLayout.Put(score, beforeBar + step, NewColumn(score));
+            BarLayout.Put(score, beforeBar + step, NewColumn(score, ref nextBarId, ref nextVoiceId));
         }
 
         added = count;
@@ -164,15 +168,12 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     }
 
     /// <summary>An empty column whose bars copy clef and key from the bar before (the first bar when the new bars come first); the ids are the next free ones.</summary>
-    private BarColumn NewColumn(Score score)
+    private BarColumn NewColumn(Score score, ref double nextBarId, ref double nextVoiceId)
     {
         int referenceIndex = Math.Max(beforeBar - 1, 0);
         var reference = score.MasterBars[referenceIndex];
         var masterBar = new MasterBar { TimeSignatureNumerator = reference.TimeSignatureNumerator, TimeSignatureDenominator = reference.TimeSignatureDenominator };
 
-        var allBars = ScoreFacts.AllBars(score).ToList();
-        double nextBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
-        double nextVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
         var bars = new List<Bar>();
         foreach (var staff in BarLayout.StavesOf(score))
         {

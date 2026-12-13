@@ -30,13 +30,14 @@ public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, 
         applied.Add(write);
         var positions = BeatPositions(score);
         var messages = new List<string> { written.Message };
+        var ids = new IdSource(score);
         foreach (var slot in slots)
         {
             var beats = slot.BeatStarts.Select(tick => positions[tick]).ToList();
-            var builds = new List<ChordBuilderCommand> { new([new SelectedItem(beats[0], null)], slot.Spec, slot.Label) };
+            var builds = new List<ChordBuilderCommand> { new([new SelectedItem(beats[0], null)], slot.Spec, slot.Label, ids) };
             if (beats.Count > 1)
             {
-                builds.Add(new([.. beats.Skip(1).Select(position => new SelectedItem(position, null))], slot.Spec));
+                builds.Add(new([.. beats.Skip(1).Select(position => new SelectedItem(position, null))], slot.Spec, null, ids));
             }
 
             foreach (var build in builds)
