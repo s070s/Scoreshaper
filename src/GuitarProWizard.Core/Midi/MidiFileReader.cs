@@ -238,8 +238,14 @@ public static class MidiFileReader
         for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++)
         {
             var chunk = chunks[chunkIndex];
-            var instruments = chunk.GetNotes()
-                .GroupBy(note => KeyFor(chunks, chunk, note.Channel))
+            var notes = chunk.GetNotes().ToList();
+            // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
+            var keyOfChannel = notes
+                .Select(note => (int)note.Channel)
+                .Distinct()
+                .ToDictionary(channel => channel, channel => KeyFor(chunks, chunk, channel));
+            var instruments = notes
+                .GroupBy(note => keyOfChannel[note.Channel])
                 .ToList();
             string chunkName = TrackName(chunk);
             foreach (var instrumentNotes in instruments)

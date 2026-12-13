@@ -154,6 +154,30 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_FindsTheInstrumentOfAChannelInAnotherTrackOnceForAllItsNotes()
+    {
+        // Track 1 has the notes of channels 1, 2 and 10 and sets no instrument; track 2 sets the guitar of channel 1 and has no notes.
+        var notes = Chunk(
+            (0, new NoteOnEvent((SevenBitNumber)52, (SevenBitNumber)100) { Channel = (FourBitNumber)0 }),
+            (Quarter, new NoteOffEvent((SevenBitNumber)52, (SevenBitNumber)0) { Channel = (FourBitNumber)0 }),
+            (Quarter, new NoteOnEvent((SevenBitNumber)55, (SevenBitNumber)100) { Channel = (FourBitNumber)0 }),
+            (2 * Quarter, new NoteOffEvent((SevenBitNumber)55, (SevenBitNumber)0) { Channel = (FourBitNumber)0 }),
+            (0, new NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100) { Channel = (FourBitNumber)1 }),
+            (Quarter, new NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { Channel = (FourBitNumber)1 }),
+            (0, new NoteOnEvent((SevenBitNumber)36, (SevenBitNumber)100) { Channel = (FourBitNumber)9 }),
+            (Quarter, new NoteOffEvent((SevenBitNumber)36, (SevenBitNumber)0) { Channel = (FourBitNumber)9 }));
+        var instrument = Chunk((0, new ProgramChangeEvent((SevenBitNumber)30) { Channel = (FourBitNumber)0 }));
+        var file = new MidiFile(notes, instrument) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+
+        var song = MidiFileReader.Read(BytesOf(file));
+
+        Assert.Equal(3, song.Parts.Count);
+        Assert.Equal([30, 0, 0], song.Parts.Select(part => part.Program));
+        Assert.Equal([false, false, true], song.Parts.Select(part => part.IsDrums));
+        Assert.Equal([2, 1, 1], song.Parts.Select(part => part.Notes.Count));
+    }
+
+    [Fact]
     public void Import_GivesTheSixChannelsOfAFormat0FileSixDifferentNames()
     {
         // One unnamed MIDI track with six instruments: guitar, piano, bass, drums, violin and flute.
