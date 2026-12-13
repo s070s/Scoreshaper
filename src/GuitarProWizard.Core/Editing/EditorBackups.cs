@@ -19,6 +19,27 @@ public sealed record Backup(BackupInfo Info, string FilePath);
 public sealed record BackupCopy(byte[]? Bytes, string Problem);
 
 /// <summary>
+/// Backup copies made beside the window that an edit spoiled, counted in a row. Someone who edits without a pause would never get a copy that way,
+/// so after <see cref="MostSpoiledInARow"/> of them the next copy is made on the window's thread (one short freeze, as all copies were before).
+/// A copy that was made, on either thread, starts the count again.
+/// </summary>
+public sealed class SpoiledBackups
+{
+    public const int MostSpoiledInARow = 3;
+
+    private int spoiledInARow;
+
+    /// <summary>True when the next copy is made on the window's thread, which no edit can spoil.</summary>
+    public bool IsNextMadeOnWindowThread => spoiledInARow >= MostSpoiledInARow;
+
+    /// <summary>A copy was thrown away because an edit changed the song while it was made.</summary>
+    public void Spoiled() => spoiledInARow++;
+
+    /// <summary>A copy was made (beside the window or on its thread), or the song's copies were removed: the count starts again.</summary>
+    public void Reset() => spoiledInARow = 0;
+}
+
+/// <summary>
 /// Backup copies of the unsaved changes of the Editor's song (ED-RECOVER). Each copy is a Guitar Pro file in the backup folder, written under a
 /// temporary name first so a crash never leaves a half file; the last three of a song are kept. A small ".song" file next to the copies says
 /// which song they belong to. A copy still there at the next start means the Editor did not close normally. The folder is passed in, so tests never touch the real one.

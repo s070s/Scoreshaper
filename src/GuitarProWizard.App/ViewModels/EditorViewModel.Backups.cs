@@ -21,6 +21,9 @@ public sealed partial class EditorViewModel
     /// <summary>True while a copy is made on a pool thread: a tick meanwhile does not start a second one.</summary>
     private bool isMakingBackup;
 
+    /// <summary>Copies an edit spoiled in a row: after a few, the next copy is made on the window's thread, so nonstop editing still gets one.</summary>
+    private readonly SpoiledBackups spoiledBackups = new();
+
     /// <summary>Grows when the song's copies are removed (closed, saved, replaced), so a copy still on its way is not written after them.</summary>
     private int backupRound;
 
@@ -51,7 +54,27 @@ public sealed partial class EditorViewModel
 
         // A change from now on is not in this copy, so it makes the next one due.
         changedSinceBackup = false;
+        if (spoiledBackups.IsNextMadeOnWindowThread)
+        {
+            MakeBackupOnWindowThread(screen, CurrentBackupInfo);
+            return;
+        }
+
         _ = MakeBackup(screen, CurrentBackupInfo, backupRound);
+    }
+
+    /// <summary>The copy made the old way, holding the window (about 5 seconds for a 1000-bar song): no edit can spoil it.</summary>
+    private void MakeBackupOnWindowThread(EditorScreen song, BackupInfo info)
+    {
+        long started = Stopwatch.GetTimestamp();
+        string problem = backups.Write(info, song.Score, song.Review?.Check);
+        PerfLog.Write(PerfLog.BackupKind, $"Backup copy made on the window's thread after {SpoiledBackups.MostSpoiledInARow} spoiled copies", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        spoiledBackups.Reset();
+        // A failed backup is tried again at the next tick, beside the window.
+        if (problem.Length > 0)
+        {
+            changedSinceBackup = true;
+        }
     }
 
     /// <summary>
@@ -88,9 +111,12 @@ public sealed partial class EditorViewModel
         {
             PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread, thrown away: the song changed meanwhile", milliseconds);
             changedSinceBackup = true;
+            spoiledBackups.Spoiled();
             backupTimer.Interval = SpoiledBackupRetry;
             return;
         }
+
+        spoiledBackups.Reset();
 
         PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread", milliseconds);
         // A failed backup is tried again at the next tick; the song and the musician's work are not touched by it.
@@ -115,6 +141,7 @@ public sealed partial class EditorViewModel
         }
 
         changedSinceBackup = false;
+        spoiledBackups.Reset();
         backupRound++;
     }
 

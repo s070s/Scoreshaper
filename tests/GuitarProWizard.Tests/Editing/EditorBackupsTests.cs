@@ -372,6 +372,38 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.True(clock.ElapsedMilliseconds < SlowestWriteMilliseconds, $"{clock.ElapsedMilliseconds} ms");
     }
 
+    [Fact]
+    public void SpoiledBackups_AfterThreeSpoiledCopiesInARow_TheNextIsMadeOnTheWindowThread_ThenTheCountStartsAgain()
+    {
+        var spoiled = new SpoiledBackups();
+
+        for (int copy = 1; copy <= SpoiledBackups.MostSpoiledInARow; copy++)
+        {
+            Assert.False(spoiled.IsNextMadeOnWindowThread);
+            spoiled.Spoiled();
+        }
+
+        Assert.True(spoiled.IsNextMadeOnWindowThread);
+        spoiled.Reset();
+        Assert.False(spoiled.IsNextMadeOnWindowThread);
+    }
+
+    [Fact]
+    public void SpoiledBackups_ACopyMadeBetweenSpoiledOnes_StartsTheCountAgain()
+    {
+        var spoiled = new SpoiledBackups();
+
+        spoiled.Spoiled();
+        spoiled.Spoiled();
+        spoiled.Reset();
+        spoiled.Spoiled();
+        spoiled.Spoiled();
+
+        Assert.False(spoiled.IsNextMadeOnWindowThread);
+        spoiled.Spoiled();
+        Assert.True(spoiled.IsNextMadeOnWindowThread);
+    }
+
     private sealed class AnsweringQuestions(string? typedName = null) : IFileQuestions
     {
         public string? AskName(string question, string currentName, Func<string, string> check) => typedName ?? currentName;
