@@ -30,13 +30,13 @@ public sealed class BigLoadMemory : IDisposable
     public static BigLoadMemory StartFor(byte[] songBytes)
     {
         var memory = new BigLoadMemory();
-        long unpackedBytes = UnpackedBytes(songBytes);
-        if (unpackedBytes < SmallestUnpackedBytes)
+        long regionBytes = RegionBytesFor(UnpackedBytes(songBytes));
+        // A song is playing: the sound thread holds the collector in sustained low latency, and a quiet region would end that (or be refused).
+        if (regionBytes == 0 || GCSettings.LatencyMode == GCLatencyMode.SustainedLowLatency)
         {
             return memory;
         }
 
-        long regionBytes = Math.Min(unpackedBytes * AllocatedPerUnpackedByte, LargestRegionBytes);
         memory.isBigSong = true;
         memory.regionStarted = TryStartRegion(regionBytes);
         PerfLog.Write(PerfLog.LoadKind, memory.regionStarted ? "Big song: the quiet region started" : "Big song: the runtime refused the quiet region", 0);
@@ -64,6 +64,21 @@ public sealed class BigLoadMemory : IDisposable
         // One aggressive compacting pass gives the load's memory back at once (measured: the working set falls from 3.7 GB after four opens to
         // 190 MB; with a normal pass the server collector keeps what it had reserved).
         GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+    }
+
+    /// <summary>
+    /// The memory to reserve for a song of this unpacked size; 0 for a small song and for a size no song has. A song never unpacks to more than
+    /// NestingGuard allows: a file that only claims it, such as a crafted or damaged one, must not make the program reserve gigabytes. It is then read
+    /// with the normal collector, and alphaTab reports what is wrong. A cap by the real file size would also cut real big songs, which unpack to 10 times their size or more.
+    /// </summary>
+    public static long RegionBytesFor(long unpackedBytes)
+    {
+        if (unpackedBytes < SmallestUnpackedBytes || unpackedBytes > NestingGuard.LargestUnpackedGpx)
+        {
+            return 0;
+        }
+
+        return Math.Min(unpackedBytes * AllocatedPerUnpackedByte, LargestRegionBytes);
     }
 
     private static void EndRegion()

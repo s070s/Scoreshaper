@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime;
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.Sound;
@@ -61,7 +62,8 @@ internal sealed class SoundThread : IDisposable
     {
         var oldMode = GCSettings.LatencyMode;
         _ = timeBeginPeriod(TimerMilliseconds);
-        GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+        // Refused while a big song loads in a quiet region: the song then plays with the collector as it is.
+        bool isLatencySet = GcLatency.TrySet(GCLatencyMode.SustainedLowLatency);
         try
         {
             while (engine.IsPlaying && !isClosing)
@@ -72,7 +74,11 @@ internal sealed class SoundThread : IDisposable
         }
         finally
         {
-            GCSettings.LatencyMode = oldMode;
+            if (isLatencySet)
+            {
+                _ = GcLatency.TrySet(GcLatency.RestoreTargetFor(oldMode));
+            }
+
             _ = timeEndPeriod(TimerMilliseconds);
         }
     }

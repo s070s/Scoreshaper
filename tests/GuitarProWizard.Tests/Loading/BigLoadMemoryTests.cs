@@ -37,6 +37,76 @@ public class BigLoadMemoryTests
     }
 
     [Fact]
+    public void RegionBytesFor_SmallSongsAndSizesNoSongHas_AreZero_RealBigSongsGetTheirRegion()
+    {
+        Assert.Equal(0, BigLoadMemory.RegionBytesFor(BigLoadMemory.SmallestUnpackedBytes - 1));
+        Assert.Equal(0, BigLoadMemory.RegionBytesFor(NestingGuard.LargestUnpackedGpx + 1L));
+        Assert.Equal(0, BigLoadMemory.RegionBytesFor(-1));
+        // A 36 MB song (a real one from the Metal library) must keep its region, whatever size its file has.
+        Assert.Equal(36L * 36 * 1024 * 1024, BigLoadMemory.RegionBytesFor(36L * 1024 * 1024));
+        Assert.Equal(2L * 1024 * 1024 * 1024, BigLoadMemory.RegionBytesFor(NestingGuard.LargestUnpackedGpx));
+    }
+
+    [Fact]
+    public void StartFor_AFileThatOnlyClaimsAHugeSize_StartsNothing()
+    {
+        // "BCFZ" and a claimed unpacked size of 1 GB in a file of 8 bytes.
+        byte[] crafted = [(byte)'B', (byte)'C', (byte)'F', (byte)'Z', 0, 0, 0, 0x40];
+
+        using (BigLoadMemory.StartFor(crafted))
+        {
+            Assert.NotEqual(GCLatencyMode.NoGCRegion, GCSettings.LatencyMode);
+        }
+    }
+
+    [Fact]
+    public void StartFor_WhileASongPlaysInSustainedLowLatency_StartsNothing()
+    {
+        byte[] file = ZipWith("Content/score.gpif", new string('a', BigXmlBytes));
+        var before = GCSettings.LatencyMode;
+        Assert.True(GcLatency.TrySet(GCLatencyMode.SustainedLowLatency));
+        Assert.Equal(GCLatencyMode.SustainedLowLatency, GCSettings.LatencyMode);
+        try
+        {
+            using (BigLoadMemory.StartFor(file))
+            {
+                // Without the skip the region would start (or be refused) and the mode would change.
+                Assert.Equal(GCLatencyMode.SustainedLowLatency, GCSettings.LatencyMode);
+            }
+        }
+        finally
+        {
+            _ = GcLatency.TrySet(GcLatency.RestoreTargetFor(before));
+        }
+    }
+
+    [Fact]
+    public void TrySet_WhileARegionIsActive_ReturnsFalseAndDoesNotThrow()
+    {
+        // Big enough that the tests running beside this one do not use it up.
+        Assert.True(GC.TryStartNoGCRegion(64L * 1024 * 1024));
+        try
+        {
+            Assert.False(GcLatency.TrySet(GCLatencyMode.SustainedLowLatency));
+        }
+        finally
+        {
+            if (GCSettings.LatencyMode == GCLatencyMode.NoGCRegion)
+            {
+                GC.EndNoGCRegion();
+            }
+        }
+    }
+
+    [Fact]
+    public void RestoreTargetFor_NeverNamesNoGCRegion()
+    {
+        Assert.Equal(GCLatencyMode.Interactive, GcLatency.RestoreTargetFor(GCLatencyMode.NoGCRegion));
+        Assert.Equal(GCLatencyMode.Batch, GcLatency.RestoreTargetFor(GCLatencyMode.Batch));
+        Assert.Equal(GCLatencyMode.SustainedLowLatency, GcLatency.RestoreTargetFor(GCLatencyMode.SustainedLowLatency));
+    }
+
+    [Fact]
     public void StartFor_SmallSongStartsNothing()
     {
         byte[] file = ZipWith("Content/score.gpif", "<GPIF/>");

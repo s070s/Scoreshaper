@@ -15,7 +15,7 @@ public static class NestingGuard
     private const int ReadBlockCharacters = 64 * 1024;
 
     /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
-    private const int LargestUnpackedGpx = 200 * 1024 * 1024;
+    public const int LargestUnpackedGpx = 200 * 1024 * 1024;
     private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
     public static void Check(byte[] bytes)
