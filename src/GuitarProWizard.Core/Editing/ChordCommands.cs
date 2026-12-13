@@ -17,6 +17,8 @@ internal static class ChordWriting
             return "Nothing is selected.";
         }
 
+        // Beats are compared by reference; the set tells at once whether a beat is in the list already (a chord has one item for each note).
+        var seen = new HashSet<Beat>(beats, ReferenceEqualityComparer.Instance);
         foreach (var item in items)
         {
             var beat = Selection.Find(score, item.Position);
@@ -25,7 +27,7 @@ internal static class ChordWriting
                 return "A selected note is no longer in the song.";
             }
 
-            if (!beats.Contains(beat))
+            if (seen.Add(beat))
             {
                 beats.Add(beat);
             }
