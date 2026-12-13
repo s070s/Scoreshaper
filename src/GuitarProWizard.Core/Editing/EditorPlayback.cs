@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
 using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
@@ -25,6 +27,7 @@ public sealed class EditorPlayback(Score score)
     private const double MillisecondsPerSecond = 1000;
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
+    private const string PrepareKind = "prepare";
 
     private SoundTimeline? timeline;
     private SoundTimeline? withClicks;
@@ -110,10 +113,12 @@ public sealed class EditorPlayback(Score score)
         problem = "";
         try
         {
-            byte[] bytes = MidiWriter.ToBytes(score, out var played);
+            long started = Stopwatch.GetTimestamp();
+            var draft = MidiWriter.ToBytesInTwoSteps(score);
+            PerfLog.Write(PrepareKind, "Song sound: MIDI written from the song (the window waits)", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => MakeFrom(bytes, cancel.Token), cancel.Token);
-            inFlight = new PreparationInFlight(work, played, cancel);
+            var work = Task.Run(() => MakeFrom(draft, cancel.Token), cancel.Token);
+            inFlight = new PreparationInFlight(work, draft.PlayedBars, cancel);
             return true;
         }
         catch (Exception error)
@@ -123,16 +128,19 @@ public sealed class EditorPlayback(Score score)
         }
     }
 
-    /// <summary>Reads the MIDI bytes once and makes the clock and the sound from that one reading.</summary>
-    private static Made MakeFrom(byte[] bytes, CancellationToken cancelled)
+    /// <summary>Finishes the MIDI bytes, reads them once and makes the clock and the sound from that one reading.</summary>
+    private static Made MakeFrom(MidiWriter.MidiDraft draft, CancellationToken cancelled)
     {
         try
         {
-            var file = MidiFileReader.ReadFile(bytes);
+            long started = Stopwatch.GetTimestamp();
+            var file = MidiFileReader.ReadFile(MidiWriter.Finish(draft.Bytes, draft.TrackNames));
             cancelled.ThrowIfCancellationRequested();
             var clock = new TempoClock(MidiFileReader.SongOf(file));
             cancelled.ThrowIfCancellationRequested();
-            return new Made(SoundTimeline.From(file), clock, "");
+            var sound = SoundTimeline.From(file);
+            PerfLog.Write(PrepareKind, "Song sound: MIDI read on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            return new Made(sound, clock, "");
         }
         catch (OperationCanceledException)
         {

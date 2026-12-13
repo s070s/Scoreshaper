@@ -143,6 +143,18 @@ public class SoundTimelineTests
         Assert.Equal(expected, timeline.Events);
     }
 
+    [Fact]
+    public void MidiWriter_InTwoSteps_MakesTheSameBytesAsAtOnce()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTracks);
+
+        byte[] atOnce = MidiWriter.ToBytes(score, out var playedAtOnce);
+        var draft = MidiWriter.ToBytesInTwoSteps(score);
+
+        Assert.Equal(atOnce, MidiWriter.Finish(draft.Bytes, draft.TrackNames));
+        Assert.Equal(playedAtOnce.Select(bar => (bar.StartTick, bar.EndTick)), draft.PlayedBars.Select(bar => (bar.StartTick, bar.EndTick)));
+    }
+
     private static int OrderOf(SoundEvent message) => message.IsNoteOff ? 0 : message.IsNoteOn ? 2 : 1;
 
     private static SoundEvent Described(Dry.MidiEvent midiEvent, int chunk, double milliseconds) => midiEvent switch

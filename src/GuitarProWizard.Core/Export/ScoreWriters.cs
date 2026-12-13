@@ -91,6 +91,26 @@ public static class MidiWriter
 
     private static (byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars) GenerateWithBars(Score score)
     {
+        var draft = Draft(score);
+        return (Finish(draft.Bytes, draft.TrackNames), draft.PlayedBars);
+    }
+
+    /// <summary>
+    /// What the writer makes from the score itself (the only part that reads it): the MIDI before the end markers are moved and the tracks are named, the
+    /// bars as played, and the track names. <see cref="Finish"/> needs nothing of the score, so it may run on another thread while the score is edited.
+    /// Runs on this thread, without the time limit (<see cref="ToBytesInTwoSteps"/> adds it).
+    /// </summary>
+    public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyDictionary<int, string> TrackNames);
+
+    /// <summary>The first step of <see cref="ToBytes(Score, out IReadOnlyList{PlayedMasterBar})"/> under the time limit; the caller runs <see cref="Finish"/> later.</summary>
+    public static MidiDraft ToBytesInTwoSteps(Score score) => TimeLimit.Run(() => Draft(score), WriterStuck);
+
+    /// <summary>The second step: the end markers and the track names, on the bytes only.</summary>
+    public static byte[] Finish(byte[] draftBytes, IReadOnlyDictionary<int, string> trackNames) =>
+        MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames);
+
+    private static MidiDraft Draft(Score score)
+    {
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
         // SMF1 mode: MIDI 2.0 note-bend events cannot be stored in a standard MIDI file.
@@ -99,9 +119,9 @@ public static class MidiWriter
         generator.Generate();
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
-        byte[] bytes = MidiTrackEndFixer.Fix(AlphaTabBytes.ToArray(midiFile.ToBinary()));
+        byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
         var playedBars = generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar)).ToList();
-        return (MidiTrackNamer.Name(bytes, TrackNamesByChannel(score)), playedBars);
+        return new MidiDraft(bytes, playedBars, TrackNamesByChannel(score));
     }
 
     /// <summary>

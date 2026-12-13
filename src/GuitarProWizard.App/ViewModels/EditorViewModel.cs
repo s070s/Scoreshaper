@@ -29,8 +29,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private const int LineDelayStep = 25;
     private const int MostLineDelay = 300;
 
-    /// <summary>How long after the last edit the song's sound is made ahead, so typing never waits for it.</summary>
-    private const int PrepareAfterMilliseconds = 400;
+    /// <summary>How long after the last edit or key the song's sound is made ahead, so typing never waits for it.</summary>
+    private const int PrepareAfterMilliseconds = 1000;
     private const string NotASong = "That file is not a song ScoreShaper can read.";
     private static readonly (string Label, string Name)[] LengthWords =
         [("1", "Whole"), ("1/2", "Half"), ("1/4", "Quarter"), ("1/8", "Eighth"), ("1/16", "16th"), ("1/32", "32nd")];
@@ -547,10 +547,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The Go to box's label: always "Bar number".</summary>
     public string GoToPrompt => EditorGoTo.Prompt;
 
+    /// <summary>
+    /// The song's sound is made ahead only after a quiet second (no edit and no key): its first step reads the live song and holds the window for about 80 ms,
+    /// which must not fall between two keys of a person who is typing.
+    /// </summary>
+    private void RestartPrepareWait()
+    {
+        if (!prepareTimer.IsEnabled)
+        {
+            return;
+        }
+
+        prepareTimer.Stop();
+        prepareTimer.Start();
+    }
+
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
     public bool PressKey(string keyName, bool ctrl, bool shift)
     {
         EditTiming.Begin($"key:{keyName}");
+        RestartPrepareWait();
         var key = EditorKeys.Find(keyName, ctrl, shift);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
