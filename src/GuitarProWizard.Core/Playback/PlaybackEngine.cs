@@ -7,6 +7,12 @@ public interface ISoundOutput
 {
     /// <summary>One channel message, packed as <see cref="SoundEvent.Packed"/>.</summary>
     void Send(int message);
+
+    /// <summary>
+    /// False while the output is not open (it opens with the first message), so there is nothing to silence or reset and sending to it would only open it.
+    /// An output that is always ready need not say.
+    /// </summary>
+    bool IsOpen => true;
 }
 
 /// <summary>Clicks played before the song starts (a bar of the metronome): their times count from the start of the count-in.</summary>
@@ -402,8 +408,14 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     private void ResetControllers() => SendToEveryChannel(ResetAllControllers);
 
+    // An output that is not open has no sound to end and no channel to reset, and opening it costs about 400 ms (at the app's close too).
     private void SendToEveryChannel(int controller)
     {
+        if (!output.IsOpen)
+        {
+            return;
+        }
+
         for (int channel = 0; channel < ChannelCount; channel++)
         {
             output.Send(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, 0).Packed);

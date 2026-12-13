@@ -60,9 +60,14 @@ public sealed class SoundTimeline
     public static SoundTimeline From(byte[] midi)
     {
         using var stream = new MemoryStream(midi);
-        var file = Dry.MidiFile.Read(stream);
+        return From(Dry.MidiFile.Read(stream));
+    }
+
+    /// <summary>The same from a MIDI file that is already read, so a caller that needs the file for more than the sound reads the bytes once.</summary>
+    public static SoundTimeline From(Dry.MidiFile file)
+    {
         var tempoMap = file.GetTempoMap();
-        var events = new List<(SoundEvent Event, int Order, long Sequence)>();
+        var events = new List<PlayOrderItem>();
         long sequence = 0;
         int chunk = 0;
         foreach (var trackChunk in file.GetTrackChunks())
@@ -75,7 +80,7 @@ public sealed class SoundTimeline
                 }
 
                 double milliseconds = TimeConverter.ConvertTo<MetricTimeSpan>(timed.Time, tempoMap).TotalMicroseconds / MicrosecondsPerMillisecond;
-                events.Add((message with { Milliseconds = milliseconds }, OrderOf(message), sequence++));
+                events.Add(new PlayOrderItem(message with { Milliseconds = milliseconds }, OrderOf(message), sequence++));
             }
 
             chunk++;
@@ -88,11 +93,39 @@ public sealed class SoundTimeline
     public SoundTimeline With(IEnumerable<SoundEvent> added)
     {
         long sequence = 0;
-        return new SoundTimeline(InPlayOrder([.. Events.Concat(added).Select(message => (message, OrderOf(message), sequence++))]));
+        return new SoundTimeline(InPlayOrder([.. Events.Concat(added).Select(message => new PlayOrderItem(message, OrderOf(message), sequence++))]));
     }
 
-    private static List<SoundEvent> InPlayOrder(List<(SoundEvent Event, int Order, long Sequence)> events) =>
-        [.. events.OrderBy(item => item.Event.Milliseconds).ThenBy(item => item.Order).ThenBy(item => item.Sequence).Select(item => item.Event)];
+    /// <summary>A message with the three keys of the play order: time, then kind (note-offs, settings, note-ons), then the order it was read in.</summary>
+    private readonly record struct PlayOrderItem(SoundEvent Event, int Order, long Sequence) : IComparable<PlayOrderItem>
+    {
+        public int CompareTo(PlayOrderItem other)
+        {
+            int byTime = Event.Milliseconds.CompareTo(other.Event.Milliseconds);
+            if (byTime != 0)
+            {
+                return byTime;
+            }
+
+            int byKind = Order.CompareTo(other.Order);
+            return byKind != 0 ? byKind : Sequence.CompareTo(other.Sequence);
+        }
+    }
+
+    // An array sort on the keys: a song has about 190,000 messages and the LINQ three-key sort cost 42 ms of every edit's wait. The read order is
+    // the last key and is never equal, so the order is the same as the stable LINQ sort gave, ties included.
+    private static List<SoundEvent> InPlayOrder(List<PlayOrderItem> events)
+    {
+        var items = events.ToArray();
+        Array.Sort(items);
+        var sorted = new List<SoundEvent>(items.Length);
+        foreach (var item in items)
+        {
+            sorted.Add(item.Event);
+        }
+
+        return sorted;
+    }
 
     /// <summary>The index of the first message at or after the time (the count of messages when none is).</summary>
     public int IndexAt(double milliseconds)

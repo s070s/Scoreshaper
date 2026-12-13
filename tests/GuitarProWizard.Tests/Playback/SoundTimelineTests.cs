@@ -86,6 +86,87 @@ public class SoundTimelineTests
     }
 
     [Fact]
+    public void From_ManyMessagesAtTheSameTimes_KeepTheOrderTheThreeKeySortGave()
+    {
+        // 120 beats per minute: a quarter is 500 ms, and the ticks below are whole quarters, so the times are exact.
+        const double MillisecondsPerQuarter = 500;
+        var random = new Random(7);
+        var tracks = new List<List<(long Tick, Dry.MidiEvent Event)>>();
+        for (int track = 0; track < 3; track++)
+        {
+            var events = new List<(long Tick, Dry.MidiEvent Event)>();
+            for (int index = 0; index < 600; index++)
+            {
+                long tick = random.Next(0, 12) * TicksPerQuarter;
+                int key = random.Next(40, 80);
+                Dry.MidiEvent midiEvent = random.Next(4) switch
+                {
+                    0 => On(key, channel: track),
+                    1 => Off(key, channel: track),
+                    2 => Control(7, random.Next(0, 127), channel: track),
+                    _ => new Dry.ProgramChangeEvent((SevenBitNumber)random.Next(0, 127)) { Channel = (FourBitNumber)track },
+                };
+                events.Add((tick, midiEvent));
+            }
+
+            tracks.Add([.. events.OrderBy(item => item.Tick)]);
+        }
+
+        var chunks = new List<Dry.TrackChunk> { new(new Dry.SetTempoEvent(500_000)) };
+        foreach (var track in tracks)
+        {
+            var chunk = new Dry.TrackChunk();
+            long previous = 0;
+            foreach (var (tick, midiEvent) in track)
+            {
+                midiEvent.DeltaTime = tick - previous;
+                previous = tick;
+                chunk.Events.Add(midiEvent);
+            }
+
+            chunks.Add(chunk);
+        }
+
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunks) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+
+        var timeline = SoundTimeline.From(stream.ToArray());
+
+        // The expected order is made the way the sort was written before: time, then note-offs / settings / note-ons, then the order in the file.
+        var expected = tracks.SelectMany((track, chunk) => track.Select(item => Described(item.Event, chunk + 1, item.Tick * MillisecondsPerQuarter / TicksPerQuarter)))
+            .Select((message, sequence) => (Message: message, Sequence: sequence))
+            .OrderBy(item => item.Message.Milliseconds).ThenBy(item => OrderOf(item.Message)).ThenBy(item => item.Sequence)
+            .Select(item => item.Message)
+            .ToList();
+
+        Assert.Equal(expected.Count, timeline.Events.Count);
+        Assert.Equal(expected, timeline.Events);
+    }
+
+    [Fact]
+    public void MidiWriter_InTwoSteps_MakesTheSameBytesAsAtOnce()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTracks);
+
+        byte[] atOnce = MidiWriter.ToBytes(score, out var playedAtOnce);
+        var draft = MidiWriter.ToBytesInTwoSteps(score);
+
+        Assert.Equal(atOnce, MidiWriter.Finish(draft.Bytes, draft.TrackNames));
+        Assert.Equal(playedAtOnce.Select(bar => (bar.StartTick, bar.EndTick)), draft.PlayedBars.Select(bar => (bar.StartTick, bar.EndTick)));
+    }
+
+    private static int OrderOf(SoundEvent message) => message.IsNoteOff ? 0 : message.IsNoteOn ? 2 : 1;
+
+    private static SoundEvent Described(Dry.MidiEvent midiEvent, int chunk, double milliseconds) => midiEvent switch
+    {
+        Dry.NoteOnEvent on => SoundEvent.Of(milliseconds, chunk, SoundEvent.NoteOnKind, on.Channel, on.NoteNumber, on.Velocity),
+        Dry.NoteOffEvent off => SoundEvent.Of(milliseconds, chunk, SoundEvent.NoteOffKind, off.Channel, off.NoteNumber, off.Velocity),
+        Dry.ControlChangeEvent control => SoundEvent.Of(milliseconds, chunk, SoundEvent.ControllerKind, control.Channel, control.ControlNumber, control.ControlValue),
+        Dry.ProgramChangeEvent program => SoundEvent.Of(milliseconds, chunk, SoundEvent.ProgramKind, program.Channel, program.ProgramNumber, 0),
+        _ => throw new InvalidOperationException("not used"),
+    };
+
+    [Fact]
     public void ChaseBefore_KeepsTheLastValueOfEachSetting_EveryParameterMessage_AndNoNotes()
     {
         var timeline = SoundTimeline.From(Midi(
