@@ -28,6 +28,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
         EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
         EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
+        EditorAction.HearStampChord, EditorAction.ArpeggioLast,
     ];
 
     /// <summary>The roll's own lines for Quantize, Strum and Arpeggio (<see cref="EditorMenu.RollEntryFor"/>), listed after the lines above.</summary>
@@ -371,7 +372,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         EditorAction[] actions = onNote
             ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. RollNoteMenuTools]
-            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression];
+            : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression, EditorAction.HearStampChord];
         var entries = actions.Select(menu.EntryFor).OfType<MenuEntry>().ToList();
         if (!onNote)
         {

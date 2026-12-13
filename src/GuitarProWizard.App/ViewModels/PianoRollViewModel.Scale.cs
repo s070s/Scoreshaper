@@ -234,6 +234,8 @@ public sealed partial class PianoRollViewModel
         roll.StampChord = RollStampChoices.TypeNamed(settings.RollStampChord);
         roll.StampInversion = settings.RollStampInversion;
         roll.StampVoicing = settings.RollStampVoicing;
+        roll.StampBass = settings.RollStampBass;
+        roll.StampPreviews = settings.RollStampPreview;
         roll.StampStaff = screen!.Score.Tracks[ModelTrack].Staves[StaffIndex];
         roll.ScaleLock = ScaleLockAt(RollHitTest.At(Model!, View, lastPoint.X, lastPoint.Y).Tick);
     }

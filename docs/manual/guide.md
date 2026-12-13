@@ -1165,6 +1165,8 @@ program uses.
 | `No key` | Hold the sustain pedal down over the selected notes or the time selection |
 | `No key` | Take the sustain pedal away over the selected notes or the time selection |
 | `No key` | Show the written pitch of a transposing instrument in the rows, or the sounding pitch again |
+| `No key` | Play the chord the Stamp would place under the mouse, before you place it |
+| `No key` | Turn the selected chords into arpeggios with the last Chord to Arpeggio settings |
 
 <!-- keys:end -->
 
@@ -1216,6 +1218,11 @@ More ways to work:
 
 - **Double-click** an empty place to add a note; double-click a note to select every note of that pitch in the bar.
 - **Alt** while dragging puts a note anywhere, not only on a grid line (see **Snap and the grid step**).
+- Hold **Alt** and drag with the right mouse button across the grid to hear the notes under the mouse at each moment (scrub).
+  The song does not change.
+- The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
+  and **Velocity**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step. The
+  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggio with the last settings**.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
 - A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note
@@ -1235,6 +1242,9 @@ More ways to work:
 ### Snap and the grid step
 
 - **Snap** makes new and moved notes land on the grid lines. Hold **Alt** while dragging to place a note off the grid.
+- **Alt** while you drag the start or the end of a note gives it the exact length you drag to, and **Alt** while you move a
+  note puts it on the exact spot of the mouse. The exact length or start is a MIDI value: a **.mid** file keeps it, and a
+  Guitar Pro file rounds it with one warning when you save. Undo takes it back exactly.
 - The **grid step** list sets the distance between lines: **1/1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32** and
   **1/64**; the triplet steps **1/2 triplet**, **1/4 triplet**, **1/8 triplet** and **1/16 triplet**; and the dotted steps **1/4 dotted**,
   **1/8 dotted** and **1/16 dotted**. The roll can also pick the finest straight step that still leaves room between the lines at
@@ -1269,6 +1279,12 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **Stamp** tool places a whole chord with one click. Choose the **chord family** (for example triads, sevenths or
   power chords), the chord, which **inversion** is used and, on a guitar or bass track, the shape. On a track with strings the
   chord is laid out in the nearest shape the strings can play. **Enter** places the chord at the mouse; **Esc** cancels.
+- With the **Stamp** tool the mouse wheel over the grid changes the chord instead of scrolling: the wheel steps through the
+  chords, the wheel with **Shift** held changes the inversion and with **Ctrl** held the chord family. The song does not change.
+- The **bass note** list of the Stamp places the whole chord, only its bass note (the lowest), or the chord with a second bass
+  note an octave below it. The **speaker** button next to it turns the chord preview on or off: on, a chord is played when it
+  is placed. **Stamp: hear the chord under the mouse** (right-click menu, **Tools**, **View**, or **Find a tool**) plays the
+  chord at the mouse before you place it, whatever the speaker button says.
 - **Stamp: build chord** (in the **Tools** menu, **Pitch**) turns each selected note into a chord with that note as its root.
 - The status line names the chord that the notes under the cursor make.
 
