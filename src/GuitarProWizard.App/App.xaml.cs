@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -7,8 +8,10 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using Microsoft.Win32;
 
 namespace GuitarProWizard.App;
@@ -59,7 +62,20 @@ public partial class App : Application
         EventManager.RegisterClassHandler(typeof(RepeatButton), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(NamePartButton));
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);
         base.OnStartup(e);
+        // Once the first window has been drawn and the app is idle; the first song then does not pay for them.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, StartWarmUps);
     }
+
+    /// <summary>
+    /// alphaTab's shared tables are filled by the static constructors of ScoreReader (an import, an export and a MIDI write of a small song) and
+    /// SheetRenderer (a small drawing); together about 1 s, which the first opened song of a session paid for. They run here on a pool thread, in the
+    /// order SheetRenderer needs (it uses ScoreReader), so a song opened meanwhile only waits for what is still running, and never in a cycle.
+    /// </summary>
+    private static void StartWarmUps() => Task.Run(() =>
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(ScoreReader).TypeHandle);
+        RuntimeHelpers.RunClassConstructor(typeof(SheetRenderer).TypeHandle);
+    });
 
     /// <summary>A screen reader says the name of a button; a scroll bar's or slider's own page buttons get one here, so none is read as just "button".</summary>
     private static void NamePartButton(object sender, RoutedEventArgs eventArgs)
