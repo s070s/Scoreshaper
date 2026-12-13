@@ -1,0 +1,78 @@
+namespace GuitarProWizard.Core.Playback;
+
+/// <summary>The sound the active track has: the MIDI channel (9 for drums), its instrument number, and whether the track is a drum kit.</summary>
+public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums);
+
+/// <summary>
+/// Turns what is played on a MIDI keyboard into the messages that sound it on the Windows synth with the active track's instrument (FR-N17, BR-GH7, BR-GH8):
+/// the same note-on and note-off messages the computer-keyboard piano's preview makes, but sent live, so a key held sounds until it is let go.
+/// Velocity is as played. While a song plays the channel already has its instrument, so none is sent then. Safe to call from several driver threads.
+/// </summary>
+public sealed class MidiLiveSound
+{
+    private const int SustainController = 64;
+    private const int SustainDownValue = 127;
+    private static readonly int[] NoMessages = [];
+
+    private readonly object gate = new();
+    private readonly Dictionary<int, int> channelOfHeldKey = [];
+
+    /// <summary>The messages to send for the event; none for a note-off of a key that was never struck here.</summary>
+    public int[] MessagesFor(MidiInputEvent played, LiveVoice voice, bool songPlays)
+    {
+        switch (played.Kind)
+        {
+            case MidiInputKind.NoteOn:
+                return NoteOn(played, voice, songPlays);
+            case MidiInputKind.NoteOff:
+                return NoteOff(played);
+            default:
+                int value = played.IsSustainDown ? SustainDownValue : 0;
+                return [SoundEvent.Of(0, 0, SoundEvent.ControllerKind, voice.Channel, SustainController, value).Packed];
+        }
+    }
+
+    /// <summary>Releases every key still held (a keyboard was unplugged or switched off, or the track changed under the fingers), so no note hangs.</summary>
+    public int[] ReleaseAll()
+    {
+        lock (gate)
+        {
+            var messages = channelOfHeldKey
+                .Select(held => SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, held.Value, held.Key, 0).Packed)
+                .ToArray();
+            channelOfHeldKey.Clear();
+            return messages;
+        }
+    }
+
+    private int[] NoteOn(MidiInputEvent played, LiveVoice voice, bool songPlays)
+    {
+        lock (gate)
+        {
+            channelOfHeldKey[played.Key] = voice.Channel;
+        }
+
+        int note = SoundEvent.Of(0, 0, SoundEvent.NoteOnKind, voice.Channel, played.Key, played.Velocity).Packed;
+        if (songPlays || voice.IsDrums)
+        {
+            return [note];
+        }
+
+        int instrument = SoundEvent.Of(0, 0, SoundEvent.ProgramKind, voice.Channel, voice.Program, 0).Packed;
+        return [instrument, note];
+    }
+
+    private int[] NoteOff(MidiInputEvent played)
+    {
+        lock (gate)
+        {
+            // The note ends on the channel it started on, even when the active track changed meanwhile.
+            if (!channelOfHeldKey.Remove(played.Key, out int channel))
+            {
+                return NoMessages;
+            }
+
+            return [SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, channel, played.Key, 0).Packed];
+        }
+    }
+}

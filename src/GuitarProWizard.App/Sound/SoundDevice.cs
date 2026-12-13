@@ -33,6 +33,15 @@ internal static class SoundDevice
         return Engine;
     }
 
+    /// <summary>True while a song plays through the engine (read from any thread).</summary>
+    public static bool IsPlaying => Engine.IsPlaying;
+
+    /// <summary>
+    /// Sends one message straight to the output, beside a song that may be playing: a key played on a MIDI keyboard. Any thread; the output
+    /// is locked, so it never mixes with the engine's own messages.
+    /// </summary>
+    public static void SendLive(int message) => Parts.Value.Output.Send(message);
+
     /// <summary>The engine started (or changed) playing: the sound thread begins pumping.</summary>
     public static void Started() => Parts.Value.Thread.Wake();
 

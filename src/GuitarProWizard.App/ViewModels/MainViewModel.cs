@@ -102,6 +102,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings = new SettingsViewModel(startSettings);
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes);
+        Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings);
         Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea);
         lastSongsFolder = startSettings.Input.InputFolder;
         AppLook.Apply(startSettings.Look);
@@ -223,6 +224,7 @@ public sealed partial class MainViewModel : ObservableObject
         presetSettings.Editor = Settings.CurrentSettings.Editor;
         // The look is the person's own, like the tips: a preset never changes it.
         presetSettings.Look = Settings.CurrentSettings.Look;
+        presetSettings.MidiInput = Settings.CurrentSettings.MidiInput;
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
@@ -450,6 +452,11 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedSettingsTabChanged(int value)
     {
         Settings.Songs.ShowPage(IsSettingsOpen ? value : -1);
+        if (IsSettingsOpen && value == SettingsPages.MidiInput)
+        {
+            Midi.LookAgain();
+        }
+
         CheckSettings();
     }
 

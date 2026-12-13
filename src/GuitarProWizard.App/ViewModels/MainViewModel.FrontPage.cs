@@ -110,6 +110,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void SelectAudio() => ShowArea(AppArea.Audio);
 
+    /// <summary>The MIDI input page of All settings: the connected MIDI keyboards.</summary>
+    public MidiInputViewModel Midi { get; }
+
     /// <summary>The Audio area: the stage list, or the screen for a missing add-on.</summary>
     public AudioViewModel Audio { get; }
 

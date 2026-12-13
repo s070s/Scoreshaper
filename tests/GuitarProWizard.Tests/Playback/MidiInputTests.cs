@@ -1,0 +1,253 @@
+using System.Text.Json;
+using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Tests.Playback;
+
+public sealed class MidiInputTests
+{
+    private static readonly LiveVoice Piano = new(Channel: 2, Program: 4, IsDrums: false);
+    private static readonly LiveVoice Drums = new(Channel: 9, Program: 0, IsDrums: true);
+
+    private static int Pack(int status, int first, int second) => status | (first << 8) | (second << 16);
+
+    private static MidiInputEvent NoteOn(int key, int velocity) => new(MidiInputKind.NoteOn, 0, key, velocity, false, "Keys", 0);
+
+    private static MidiInputEvent NoteOff(int key) => new(MidiInputKind.NoteOff, 0, key, 0, false, "Keys", 0);
+
+    // ----- Reading messages -----
+
+    [Fact]
+    public void Decode_NoteOn_KeepsKeyAndVelocityAsPlayed()
+    {
+        var played = MidiInputMessage.Decode(Pack(0x93, 60, 101), "Keys", 12.5);
+
+        Assert.Equal(new MidiInputEvent(MidiInputKind.NoteOn, 3, 60, 101, false, "Keys", 12.5), played);
+    }
+
+    [Theory]
+    [InlineData(0x90, 60, 0)]
+    [InlineData(0x80, 60, 64)]
+    public void Decode_NoteOffOrNoteOnWithVelocityZero_IsANoteOff(int status, int key, int velocity)
+    {
+        var played = MidiInputMessage.Decode(Pack(status, key, velocity), "Keys", 0);
+
+        Assert.Equal(MidiInputKind.NoteOff, played!.Value.Kind);
+        Assert.Equal(key, played.Value.Key);
+        Assert.Equal(0, played.Value.Velocity);
+    }
+
+    [Theory]
+    [InlineData(127, true)]
+    [InlineData(64, true)]
+    [InlineData(63, false)]
+    [InlineData(0, false)]
+    public void Decode_SustainPedal_IsDownFromSixtyFour(int value, bool isDown)
+    {
+        var played = MidiInputMessage.Decode(Pack(0xB0, 64, value), "Keys", 0);
+
+        Assert.Equal(MidiInputKind.Sustain, played!.Value.Kind);
+        Assert.Equal(isDown, played.Value.IsSustainDown);
+    }
+
+    [Theory]
+    [InlineData(0xE0)]
+    [InlineData(0xC0)]
+    [InlineData(0xB0)]
+    public void Decode_MessagesTheAppDoesNotUse_AreNull(int status)
+    {
+        Assert.Null(MidiInputMessage.Decode(Pack(status, 1, 50), "Keys", 0));
+    }
+
+    // ----- Sounding the notes -----
+
+    [Fact]
+    public void MessagesFor_NoteOnWhileIdle_SetsTheInstrumentThenStrikesTheNoteAtItsVelocity()
+    {
+        int[] messages = new MidiLiveSound().MessagesFor(NoteOn(64, 77), Piano, songPlays: false);
+
+        Assert.Equal([Pack(0xC2, 4, 0), Pack(0x92, 64, 77)], messages);
+    }
+
+    [Fact]
+    public void MessagesFor_NoteOnWhileTheSongPlays_SendsNoInstrumentChange()
+    {
+        int[] messages = new MidiLiveSound().MessagesFor(NoteOn(64, 77), Piano, songPlays: true);
+
+        Assert.Equal([Pack(0x92, 64, 77)], messages);
+    }
+
+    [Fact]
+    public void MessagesFor_DrumTrack_PlaysOnChannelTenWithoutAnInstrumentChange()
+    {
+        int[] messages = new MidiLiveSound().MessagesFor(NoteOn(38, 100), Drums, songPlays: false);
+
+        Assert.Equal([Pack(0x99, 38, 100)], messages);
+    }
+
+    [Fact]
+    public void MessagesFor_NoteOff_EndsTheNoteOnTheChannelItStartedOn_EvenAfterTheTrackChanged()
+    {
+        var sound = new MidiLiveSound();
+        sound.MessagesFor(NoteOn(60, 90), Piano, songPlays: false);
+
+        int[] messages = sound.MessagesFor(NoteOff(60), Drums, songPlays: false);
+
+        Assert.Equal([Pack(0x82, 60, 0)], messages);
+    }
+
+    [Fact]
+    public void MessagesFor_NoteOffOfAKeyNeverStruck_SendsNothing()
+    {
+        Assert.Empty(new MidiLiveSound().MessagesFor(NoteOff(60), Piano, songPlays: false));
+    }
+
+    [Fact]
+    public void MessagesFor_SustainPedal_IsSentOnTheVoiceChannel()
+    {
+        var down = new MidiInputEvent(MidiInputKind.Sustain, 0, 0, 0, true, "Keys", 0);
+
+        Assert.Equal([Pack(0xB2, 64, 127)], new MidiLiveSound().MessagesFor(down, Piano, songPlays: false));
+    }
+
+    [Fact]
+    public void ReleaseAll_EndsEveryHeldKeyOnce()
+    {
+        var sound = new MidiLiveSound();
+        sound.MessagesFor(NoteOn(60, 90), Piano, songPlays: false);
+        sound.MessagesFor(NoteOn(64, 90), Drums, songPlays: false);
+
+        int[] released = sound.ReleaseAll();
+
+        Assert.Equal(new[] { Pack(0x82, 60, 0), Pack(0x89, 64, 0) }.Order(), released.Order());
+        Assert.Empty(sound.ReleaseAll());
+    }
+
+    // ----- The device list -----
+
+    private static MidiInputDeviceList ListWith(MidiInputSettings settings) => new(() => settings);
+
+    [Fact]
+    public void NoDevices_GiveAnEmptyList()
+    {
+        var list = ListWith(new MidiInputSettings());
+
+        var (hasChanged, newNames) = list.Refresh([]);
+
+        Assert.False(hasChanged);
+        Assert.Empty(newNames);
+        Assert.Empty(list.Devices);
+        Assert.Empty(list.OnNames);
+    }
+
+    [Fact]
+    public void FirstScan_PutsEveryDeviceOn_AndRemembersThem()
+    {
+        var settings = new MidiInputSettings();
+        var list = ListWith(settings);
+
+        list.Refresh(["Keys", "Pads"]);
+
+        Assert.Equal(["Keys", "Pads"], list.OnNames);
+        Assert.Equal(["Keys", "Pads"], settings.OnDevices);
+    }
+
+    [Fact]
+    public void DeviceTurnedOff_StaysOffNextTime_ByName()
+    {
+        var settings = new MidiInputSettings();
+        var first = ListWith(settings);
+        first.Refresh(["Keys", "Pads"]);
+        first.SetOn("Pads", false);
+
+        var second = ListWith(settings);
+        second.Refresh(["Pads", "Keys"]);
+
+        Assert.Equal(["Keys"], second.OnNames);
+        Assert.Equal("Off", second.Devices.Single(device => device.Name == "Pads").StatusText);
+    }
+
+    [Fact]
+    public void DevicePluggedInLater_IsListedOffUntilClicked_AndIsReportedAsNew()
+    {
+        var list = ListWith(new MidiInputSettings());
+        list.Refresh(["Keys"]);
+
+        var (hasChanged, newNames) = list.Refresh(["Keys", "Pads"]);
+
+        Assert.True(hasChanged);
+        Assert.Equal(["Pads"], newNames);
+        Assert.Equal(["Keys"], list.OnNames);
+        Assert.True(list.SetOn("Pads", true));
+        Assert.Equal(["Keys", "Pads"], list.OnNames);
+    }
+
+    [Fact]
+    public void DevicePluggedInLater_ThatWasOnBefore_IsOnAgain()
+    {
+        var settings = new MidiInputSettings();
+        var list = ListWith(settings);
+        list.Refresh(["Keys"]);
+        list.Refresh([]);
+
+        list.Refresh(["Keys"]);
+
+        Assert.Equal(["Keys"], list.OnNames);
+    }
+
+    [Fact]
+    public void DeviceUnplugged_LeavesTheList()
+    {
+        var list = ListWith(new MidiInputSettings());
+        list.Refresh(["Keys", "Pads"]);
+
+        var (hasChanged, _) = list.Refresh(["Pads"]);
+
+        Assert.True(hasChanged);
+        Assert.Equal(["Pads"], list.Devices.Select(device => device.Name));
+    }
+
+    [Fact]
+    public void SameScanAgain_ChangesNothing()
+    {
+        var list = ListWith(new MidiInputSettings());
+        list.Refresh(["Keys"]);
+
+        Assert.False(list.Refresh(["Keys"]).HasChanged);
+    }
+
+    [Fact]
+    public void Problem_ShowsInTheStatus_AndTurningTheDeviceOnClearsIt()
+    {
+        var list = ListWith(new MidiInputSettings());
+        list.Refresh(["Keys"]);
+
+        Assert.True(list.SetProblem("Keys", MidiInputDeviceList.InUseSentence));
+        Assert.False(list.SetProblem("Keys", MidiInputDeviceList.InUseSentence));
+        Assert.Equal("In use by another program", list.Devices[0].StatusText);
+
+        list.SetOn("Keys", false);
+        list.SetOn("Keys", true);
+        Assert.Equal("On, ready to play", list.Devices[0].StatusText);
+    }
+
+    [Fact]
+    public void UniqueNames_NumberTheSecondAndThirdDeviceOfTheSameName()
+    {
+        Assert.Equal(["Keys", "Pads", "Keys (2)", "Keys (3)"], MidiInputDeviceList.UniqueNames(["Keys", "Pads", "Keys", "Keys"]));
+    }
+
+    [Fact]
+    public void Settings_SaveAndLoad_AndOldFilesWithoutTheSectionLoadEmptyLists()
+    {
+        var settings = new WizardSettings { MidiInput = { OnDevices = ["Keys"], OffDevices = ["Pads"] } };
+
+        var loaded = JsonSerializer.Deserialize<WizardSettings>(JsonSerializer.Serialize(settings))!;
+        var old = JsonSerializer.Deserialize<WizardSettings>("{}")!;
+
+        Assert.Equal(["Keys"], loaded.MidiInput.OnDevices);
+        Assert.Equal(["Pads"], loaded.MidiInput.OffDevices);
+        Assert.Empty(old.MidiInput.OnDevices);
+        Assert.True(old.HasAllParts());
+    }
+}

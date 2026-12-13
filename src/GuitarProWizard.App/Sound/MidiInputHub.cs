@@ -1,0 +1,237 @@
+using System.Diagnostics;
+using System.Windows.Threading;
+using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.App.Sound;
+
+/// <summary>
+/// The app's one MIDI keyboard input: the list of devices (on or off, remembered by name), the open devices, the notes sounding through the Windows synth with
+/// the active track's instrument, and the news for the window (a light, a sentence). Everything but <see cref="EventReceived"/> is used on the window's thread.
+/// New and removed devices are found by looking again every <see cref="RescanSeconds"/> seconds (and when the MIDI input page opens): a timer is simpler and
+/// more reliable than Windows' device-change message, which does not name MIDI devices.
+/// </summary>
+internal static class MidiInputHub
+{
+    private const int RescanSeconds = 2;
+    private const string UnpluggedSentence = "was unplugged or switched off, so MIDI input from it stopped.";
+    private const string NoDevicesSentence = "No MIDI keyboard found. Plug one in and it appears here.";
+
+    private static readonly MidiLiveSound LiveSound = new();
+    private static readonly DispatcherTimer RescanTimer = new() { Interval = TimeSpan.FromSeconds(RescanSeconds) };
+    private static WindowsMidiInput? input;
+    private static MidiInputDeviceList? list;
+    private static Dispatcher? dispatcher;
+
+    // A boxed LiveVoice (or null): one reference is read and written in one step, so the Windows thread never sees half of a new voice.
+    private static volatile object? voice;
+    private static int isActivityPosted;
+    private static string lastDevice = "";
+
+    /// <summary>The device list changed (found, unplugged, turned on or off, a problem).</summary>
+    public static event Action? DevicesChanged;
+
+    /// <summary>A plain sentence for the person (a device was unplugged, a new one was found).</summary>
+    public static event Action<string>? Notice;
+
+    /// <summary>MIDI arrived from the named device; raised for the first event after the last one was handled, so a fast run does not flood the window.</summary>
+    public static event Action<string>? Activity;
+
+    /// <summary>
+    /// Every note and pedal event, on a Windows thread, with one clock for all devices: for recording and step entry. Handlers must be quick and
+    /// must not touch the window.
+    /// </summary>
+    public static event Action<MidiInputEvent>? EventReceived;
+
+    public static IReadOnlyList<MidiInputDevice> Devices => list?.Devices ?? [];
+
+    /// <summary>The line for the Settings page when there is no device ("" otherwise).</summary>
+    public static string EmptyText => Devices.Count == 0 ? NoDevicesSentence : "";
+
+    /// <summary>The longest time from Windows handing over a key to the note sent to the synth, since the app started (milliseconds); for the debug line.</summary>
+    public static double WorstMilliseconds { get; private set; }
+
+    /// <summary>Starts looking for keyboards. Call once, on the window's thread, after the settings are loaded.</summary>
+    public static void Start(Func<MidiInputSettings> settingsOf)
+    {
+        if (list is not null)
+        {
+            return;
+        }
+
+        dispatcher = Dispatcher.CurrentDispatcher;
+        list = new MidiInputDeviceList(settingsOf);
+        input = new WindowsMidiInput();
+        input.Received += OnReceived;
+        input.DeviceClosed += OnDeviceClosed;
+        RescanTimer.Tick += (_, _) => Rescan();
+        Rescan();
+        RescanTimer.Start();
+    }
+
+    /// <summary>The active track's sound changed (null: no roll shows a track). Notes already held end on the channel they began on.</summary>
+    public static void SetVoice(LiveVoice? newVoice)
+    {
+        voice = newVoice is { } value ? value : null;
+        if (newVoice is not null)
+        {
+            // Opens the synth now, so the first key is not slowed by opening it.
+            _ = SoundDevice.IsAvailable;
+        }
+    }
+
+    /// <summary>The person turned a device on or off in Settings: it is opened or closed now and remembered.</summary>
+    public static void SetDeviceOn(string name, bool isOn)
+    {
+        if (list is null || !list.SetOn(name, isOn))
+        {
+            return;
+        }
+
+        Reconcile();
+        DevicesChanged?.Invoke();
+    }
+
+    /// <summary>Looks at the connected devices again: new ones are listed, gone ones leave (with a sentence), wanted ones are opened and unwanted ones closed.</summary>
+    public static void Rescan()
+    {
+        if (list is null || input is null)
+        {
+            return;
+        }
+
+        var names = input.ListDevices();
+        foreach (string gone in list.Devices.Select(device => device.Name).Where(name => !names.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList())
+        {
+            Lose(gone, list.Devices.First(device => device.Name == gone).IsOn);
+        }
+
+        var (hasChanged, newNames) = list.Refresh(names);
+        foreach (string name in newNames)
+        {
+            Notice?.Invoke($"MIDI keyboard found: {name}. Turn it on in Settings, MIDI input.");
+        }
+
+        bool hasProblemChanged = Reconcile();
+        if (hasChanged || hasProblemChanged)
+        {
+            DevicesChanged?.Invoke();
+        }
+    }
+
+    // Opens every device that is on and not open, closes every device that is off. True when a device's problem sentence changed.
+    private static bool Reconcile()
+    {
+        bool hasProblemChanged = false;
+        foreach (var device in list!.Devices.ToList())
+        {
+            if (!device.IsOn)
+            {
+                input!.Close(device.Name);
+                continue;
+            }
+
+            hasProblemChanged |= list.SetProblem(device.Name, OpenProblem(device.Name));
+        }
+
+        return hasProblemChanged;
+    }
+
+    // "" when the device is open (or opens now), else the sentence that says why not (BR-GH35: busy in another program says so and the app carries on).
+    private static string OpenProblem(string name) => input!.Open(name) switch
+    {
+        MidiOpenResult.Opened => "",
+        MidiOpenResult.InUse => MidiInputDeviceList.InUseSentence,
+        _ => MidiInputDeviceList.NotOpenedSentence,
+    };
+
+    // The device is gone: it stops cleanly (held notes end) and a sentence says why (BR-GH4).
+    private static void Lose(string name, bool wasOn)
+    {
+        input!.Close(name);
+        ReleaseHeldNotes();
+        if (wasOn)
+        {
+            Notice?.Invoke($"MIDI keyboard {name} {UnpluggedSentence}");
+        }
+    }
+
+    private static void ReleaseHeldNotes()
+    {
+        foreach (int message in LiveSound.ReleaseAll())
+        {
+            SoundDevice.SendLive(message);
+        }
+    }
+
+    // Runs on a Windows thread: sound first (nothing else may delay it), then the news for the window.
+    private static void OnReceived(MidiInputEvent played)
+    {
+        long started = Stopwatch.GetTimestamp();
+        // Without a track in the roll nothing new sounds, but a key let go still ends its note.
+        bool hasVoice = voice is LiveVoice;
+        if (hasVoice || played.Kind == MidiInputKind.NoteOff)
+        {
+            var activeVoice = hasVoice ? (LiveVoice)voice! : default;
+            foreach (int message in LiveSound.MessagesFor(played, activeVoice, SoundDevice.IsPlaying))
+            {
+                SoundDevice.SendLive(message);
+            }
+
+            RecordLatency(played, started);
+        }
+
+        EventReceived?.Invoke(played);
+        PostActivity(played.DeviceName);
+    }
+
+    [Conditional("DEBUG")]
+    private static void WriteLatency(double milliseconds) =>
+        Debug.WriteLine($"MIDI input to synth: {milliseconds:0.000} ms (worst {WorstMilliseconds:0.000} ms)");
+
+    private static void RecordLatency(MidiInputEvent played, long started)
+    {
+        if (played.Kind != MidiInputKind.NoteOn)
+        {
+            return;
+        }
+
+        double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        WorstMilliseconds = Math.Max(WorstMilliseconds, milliseconds);
+        WriteLatency(milliseconds);
+    }
+
+    private static void PostActivity(string deviceName)
+    {
+        lastDevice = deviceName;
+        if (Interlocked.Exchange(ref isActivityPosted, 1) == 1)
+        {
+            return;
+        }
+
+        dispatcher?.BeginInvoke(() =>
+        {
+            Interlocked.Exchange(ref isActivityPosted, 0);
+            Activity?.Invoke(lastDevice);
+        });
+    }
+
+    // Windows closed an open device by itself (it was unplugged): handled on the window's thread, which says why and looks again (BR-GH4).
+    private static void OnDeviceClosed(string name)
+    {
+        dispatcher?.BeginInvoke(() =>
+        {
+            ReleaseHeldNotes();
+            Notice?.Invoke($"MIDI keyboard {name} {UnpluggedSentence}");
+            Rescan();
+        });
+    }
+
+    /// <summary>The app closes: devices are closed and held notes end.</summary>
+    public static void Close()
+    {
+        RescanTimer.Stop();
+        input?.Dispose();
+        ReleaseHeldNotes();
+    }
+}

@@ -299,5 +299,19 @@
                ViewportSize="{Binding HorizontalPage}" SmallChange="960" LargeChange="{Binding HorizontalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll sideways" />
     <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding StatusText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
                AutomationProperties.Name="Piano roll status" />
+    <!-- The MIDI input light (FR-N15): lit for a moment when a MIDI keyboard plays; the tooltip names the keyboard. -->
+    <Ellipse Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Width="10" Height="10" Margin="0,4,6,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+             ToolTip="{Binding MidiLightToolTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="MIDI input light" AutomationProperties.HelpText="{Binding MidiLightToolTip}">
+      <Ellipse.Style>
+        <Style TargetType="Ellipse">
+          <Setter Property="Fill" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMidiLit}" Value="True">
+              <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Ellipse.Style>
+    </Ellipse>
   </Grid>
 </UserControl>

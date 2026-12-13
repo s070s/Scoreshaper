@@ -31,6 +31,7 @@ public partial class App : Application
     /// <summary>The sound stops and Windows' MIDI output is let go when the app closes.</summary>
     protected override void OnExit(ExitEventArgs e)
     {
+        MidiInputHub.Close();
         SoundDevice.Close();
         PerfLog.MemoryMark("app closing");
         base.OnExit(e);

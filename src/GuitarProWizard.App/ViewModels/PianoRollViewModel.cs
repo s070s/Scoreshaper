@@ -59,6 +59,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         this.saveSettings = saveSettings;
         saveTimer.Tick += (_, _) => SaveZoom();
         autoScrollTimer.Tick += (_, _) => OnAutoScrollTick();
+        StartMidiInput();
     }
 
     /// <summary>True while the keyboard is in the roll (set by its view): F1 then opens the guide's Piano roll chapter (BR-GI14).</summary>
@@ -103,6 +104,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         autoScrollTimer.Stop();
+        StopMidiInput();
         DropPendingTaps();
         FlushZoom();
         DropSync();
@@ -136,6 +138,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         DropSync();
         ResetKeyboardInput();
         screen = newScreen;
+        PublishLiveVoice();
         editNotice = "";
         if (newScreen is not null)
         {
@@ -167,6 +170,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         isShown = shown;
         needsPaint = true;
         Update();
+        PublishLiveVoice();
     }
 
     /// <summary>The keeper of this song's roll (one per open song, made at the first paint): the Editor's changes run through it, so it knows what to read again.</summary>
@@ -495,6 +499,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         {
             OnPropertyChanged(nameof(PencilToolTip));
             NotifyTrackKindChanged();
+            PublishLiveVoice();
         }
     }
 

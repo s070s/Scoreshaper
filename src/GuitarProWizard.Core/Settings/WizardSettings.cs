@@ -37,6 +37,9 @@ public sealed class WizardSettings
     /// <summary>Theme, main colour and motion of the window. Old settings files have none and load the defaults.</summary>
     public LookSettings Look { get; set; } = new();
 
+    /// <summary>Which MIDI keyboards are used, by name. Old settings files have none and load empty lists.</summary>
+    public MidiInputSettings MidiInput { get; set; } = new();
+
     /// <summary>The Audio Add-on version whose files were all checked (SHA-256) and passed; "" = never. Old settings files load "".</summary>
     public string CheckedAddonVersion { get; set; } = "";
 
@@ -57,7 +60,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, CheckedAddonVersion];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, CheckedAddonVersion];
         if (sections.Any(section => section == null))
         {
             return false;
@@ -68,6 +71,7 @@ public sealed class WizardSettings
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
             Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs,
+            MidiInput.OnDevices, MidiInput.OffDevices,
         ];
         return inner.All(part => part != null)
             && Tracks.Operations.All(operation => operation != null)

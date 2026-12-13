@@ -88,6 +88,9 @@
         <ListBoxItem AutomationProperties.Name="Look">
           <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE706;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Look" /></StackPanel>
         </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="MIDI input">
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE772;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="MIDI input" /></StackPanel>
+        </ListBoxItem>
       </ListBox>
 
       <Grid Grid.Column="1">
@@ -873,6 +876,34 @@
                   <ListBoxItem Content="Off" />
                 </ListBox>
               </app:SettingRow>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+
+        <!-- ============ MIDI input ============ -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="MIDI input settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=9}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
+              <TextBlock Text="Keyboards" Style="{StaticResource GroupTitle}" />
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
+                         Text="Every connected MIDI keyboard can play in the piano roll. A keyboard plugged in later is listed here; switch it on to use it." />
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Midi.EmptyText}"
+                         AutomationProperties.LiveSetting="Polite" />
+              <ItemsControl ItemsSource="{Binding Midi.Devices}" Focusable="False" AutomationProperties.Name="MIDI keyboards">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <app:SettingRow Title="{Binding Name}" Description="{Binding Status}">
+                      <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding IsOn}" />
+                    </app:SettingRow>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Midi.Notice}"
+                         AutomationProperties.LiveSetting="Polite" />
               </StackPanel>
             </Grid>
           </ScrollViewer>
