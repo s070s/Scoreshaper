@@ -6,8 +6,8 @@
 6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
 
 Check the file (optional): in PowerShell run Get-FileHash <zip file> -Algorithm SHA256 and compare the result with the SHA-256 of your zip:
-ScoreShaper-2.3.0-win-x64.zip: 343C6FB6330CD75446F7839E058B54E2879097DFBBA8368E6412FFEC5D2FF088
-ScoreShaper-Demo-2.3.0-win-x64.zip: 7167FFAA2992F69A7AE2F30E3D8762D5F8691A5AB9D481D5285747D8536F8821
+ScoreShaper-2.4.0-win-x64.zip: 19F46CF1882EBF7A7240EEA4E31ECB1DAC7FA378CC65AEEA6280D8697C15D2B1
+ScoreShaper-Demo-2.4.0-win-x64.zip: 9FE761BF29C90260B29BB25D47279BCEA58C16A1CD72760E7BFDF23D6BB29DEC
 
 Audio Add-on (optional, free; turns a recording into a song)
 1. Download ScoreShaper-Audio-Addon-2.0.0-win-x64.zip from the same page (the same add-on works with ScoreShaper 2.0.0 and later). Its SHA-256: 88915BE2FA90953ABBF9AB6D2FA3D22F84F76019A737C8BF1857E551AC28C0AE It is a separate file, not part of the ScoreShaper zip.
