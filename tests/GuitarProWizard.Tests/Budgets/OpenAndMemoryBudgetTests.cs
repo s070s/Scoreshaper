@@ -10,7 +10,8 @@ namespace GuitarProWizard.Tests.Budgets;
 /// Opening a song in Core (<see cref="EditorSongs.Open"/>) and the memory it keeps.
 /// - The owner budget "the 1000-bar song opens within 1 s" is NOT met (1.3-1.6 s, the alphaTab parse is the floor). <see cref="OpenCeilingMilliseconds"/> is a
 ///   regression guard, not the budget: it fails when an open becomes much slower than it is now.
-/// - Budget: opening and closing 50 songs grows the memory by less than 10 % (measured -8 %, 6.5 % in the baseline).
+/// - Budget: opening and closing 50 songs grows the memory by less than 10 % (measured -8 %, 6.5 % in the baseline). The test judges the live managed heap after
+///   a full collection (steady, so a leak shows and a Windows page return does not), and the working set only against a looser limit (it moves by about 8 points between runs).
 /// - Regression guard (the owner's 500 MB line): the process holds under <see cref="BigSongCeilingMegabytes"/> of working set with the 1000-bar song open and
 ///   a full collection done (about 330 MB in the app, about 260 MB in this test process).
 /// </summary>
@@ -21,6 +22,7 @@ public sealed class OpenAndMemoryBudgetTests(ITestOutputHelper output)
     private const double OpenCeilingMilliseconds = 2500;
     private const double BigSongCeilingMegabytes = 500;
     private const double GrowthBudgetPercent = 10;
+    private const double WorkingSetLimitPercent = 25;
     private const int OpenRuns = 5;
     private const int SongCount = 50;
     private const int FirstReadAfter = 10;
@@ -79,21 +81,26 @@ public sealed class OpenAndMemoryBudgetTests(ITestOutputHelper output)
         BudgetSupport.UseNormalPriority();
         using var folder = new TempFolder("budget-fifty");
         var paths = Enumerable.Range(0, SongCount).Select(index => WriteSong(folder.Path, index)).ToList();
-        double afterTen = 0;
-        double afterFifty = 0;
+        double workingSetTen = 0;
+        double heapTen = 0;
         for (int index = 0; index < paths.Count; index++)
         {
             OpenAndClose(paths[index], folder.Path);
             if (index + 1 == FirstReadAfter)
             {
-                afterTen = SettledWorkingSetMegabytes();
+                workingSetTen = SettledWorkingSetMegabytes();
+                heapTen = SettledHeapMegabytes();
             }
         }
 
-        afterFifty = SettledWorkingSetMegabytes();
-        double growth = (afterFifty - afterTen) / afterTen * 100;
-        output.WriteLine($"50 songs opened and closed: working set {afterTen:0} MB after 10, {afterFifty:0} MB after 50, growth {growth:0.0} % (budget {GrowthBudgetPercent:0} %)");
-        Assert.True(growth < GrowthBudgetPercent, $"The memory grew {growth:0.0} % from the 10th to the 50th song (budget {GrowthBudgetPercent:0} %).");
+        double workingSetFifty = SettledWorkingSetMegabytes();
+        double heapFifty = SettledHeapMegabytes();
+        double heapGrowth = (heapFifty - heapTen) / heapTen * 100;
+        double workingSetGrowth = (workingSetFifty - workingSetTen) / workingSetTen * 100;
+        output.WriteLine($"50 songs opened and closed: live heap {heapTen:0.0} MB after 10, {heapFifty:0.0} MB after 50, growth {heapGrowth:0.0} % (budget {GrowthBudgetPercent:0} %); "
+            + $"working set {workingSetTen:0} MB after 10, {workingSetFifty:0} MB after 50, growth {workingSetGrowth:0.0} % (limit {WorkingSetLimitPercent:0} %)");
+        Assert.True(heapGrowth < GrowthBudgetPercent, $"The live memory grew {heapGrowth:0.0} % from the 10th to the 50th song (budget {GrowthBudgetPercent:0} %).");
+        Assert.True(workingSetGrowth < WorkingSetLimitPercent, $"The working set grew {workingSetGrowth:0.0} % from the 10th to the 50th song (limit {WorkingSetLimitPercent:0} %).");
     }
 
     /// <summary>The Editor's path for a song: open it, show its first window, close it.</summary>
@@ -116,6 +123,9 @@ public sealed class OpenAndMemoryBudgetTests(ITestOutputHelper output)
         File.WriteAllBytes(path, GuitarProWriter.ToBytes(ScoreReader.ImportAlphaTex(alphaTex)));
         return path;
     }
+
+    /// <summary>The live managed memory after a full collection, in megabytes: it does not move with when Windows takes pages back.</summary>
+    private static double SettledHeapMegabytes() => GC.GetTotalMemory(true) / BudgetSupport.BytesPerMegabyte;
 
     /// <summary>The process's working set after a full, compacting collection, in megabytes.</summary>
     private static double SettledWorkingSetMegabytes()
