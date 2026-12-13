@@ -304,12 +304,14 @@ public sealed class Selection
     private static List<SelectedItem> Atoms(Score score, IEnumerable<SelectedItem> source)
     {
         var atoms = new List<SelectedItem>();
+        // The set tells at once whether an item is in the list already (a search of the list for each item is slow for a whole song).
+        var seen = new HashSet<SelectedItem>();
         foreach (var item in source.Where(item => Exists(score, item)))
         {
             var beat = Find(score, item.Position)!;
             bool splitIntoNotes = item.IsWholeBeat && beat.Notes.Count > 0;
             var parts = splitIntoNotes ? beat.Notes.Select(note => new SelectedItem(item.Position, NoteKey(note))) : [item];
-            atoms.AddRange(parts.Where(part => !atoms.Contains(part)));
+            atoms.AddRange(parts.Where(part => seen.Add(part)));
         }
 
         return atoms;

@@ -230,6 +230,20 @@ public class SelectionTests
     }
 
     [Fact]
+    public void Combine_ReplaceDropsRepeatedItems_AndKeepsTheOrderOfTheFirstOnes()
+    {
+        var score = Song();
+        var selection = new Selection();
+        var single = NoteItem(score, 0, 0, 1, 0);
+        var chordLow = NoteItem(score, 0, 0, 0, 0);
+        var otherTrack = NoteItem(score, 1, 0, 0, 0);
+
+        selection.Combine(score, [single, chordLow, single, otherTrack, chordLow, otherTrack], SelectionCombine.Replace);
+
+        Assert.Equal([single, chordLow, otherTrack], selection.Items);
+    }
+
+    [Fact]
     public void Combine_AddJoinsNoteByNote_AndKeepsNothingTwice()
     {
         var score = Song();
