@@ -39,6 +39,10 @@ public static class PlayProbe
             return 1;
         }
 
+        // heavy.mjs starts jobs at below-normal priority; the app runs at normal priority, and its sound thread must be measured in that class.
+        using var self = Process.GetCurrentProcess();
+        self.PriorityClass = ProcessPriorityClass.Normal;
+        Console.WriteLine($"process priority class: {self.PriorityClass}");
         string path = Path.GetFullPath(args[2]);
         using var session = ProbeSession.Open(path);
         if (session is null)
@@ -176,7 +180,13 @@ public static class PlayProbe
             var due = expected[(int)(position % expected.Count)];
             long round = position / expected.Count;
             double firstDue = expected[0].Milliseconds;
-            lateness.Add(milliseconds - (lead + (due.Milliseconds - firstDue) + (round * loopLength)));
+            double late = milliseconds - (lead + (due.Milliseconds - firstDue) + (round * loopLength));
+            lateness.Add(late);
+            if (late > LateReportMilliseconds)
+            {
+                Console.WriteLine($"  late note: {late:0.0} ms, round {round}, note {position % expected.Count} of {expected.Count} in the round, {milliseconds / MillisecondsPerSecond:0.0} s into the run");
+            }
+
             position++;
         }
 
