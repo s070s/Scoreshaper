@@ -1169,6 +1169,12 @@ program uses.
 | `No key` | Copy the velocities of the selected notes and paste them onto other notes |
 | `No key` | Colour the notes by velocity, pitch, string or pitch bend |
 | `No key` | Show the velocities or the written dynamics in the lane under the notes |
+| `No key` | Set a time signature from a bar on, until the next change |
+| `No key` | Set a key signature from a bar on, until the next change |
+| `No key` | Put empty bars in every track before a bar |
+| `No key` | Take bars out of every track |
+| `No key` | Search the keys and mouse gestures of the piano roll |
+| `No key` | Pick a song file and show it in the piano roll |
 
 <!-- keys:end -->
 
@@ -1189,24 +1195,29 @@ the other way round. Nothing changes in a song file until you save.
 - In the split view **F6** moves the keyboard to the other half, and **Tab** in the roll goes back to the score.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
+- Every song reopens in the view it was last edited in: the score, the roll or the split view. In the files panel, right-click a song
+  and choose **Open in the piano roll** to open it with the roll alone; **Open a song in the piano roll** (**Tools**, **View**, or the roll's
+  menu) asks for a song file and does the same.
 
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.3.0-roll.png)
 
-- The **tool bar** above the grid has the four tools, **Snap**, the **grid step**, **Scale Lock**, the scale and chord
-  choices and **Velocity lane**.
-- The **ruler** along the top shows the bar numbers, the beats, and where the tempo, the time signature or a repeat changes.
+- The **tool bar** above the grid has the tools (**Pencil**, **Select**, **Erase**, **Stamp**, **Point**, **Cut** and **Brush**), **Snap**, the
+  **grid step**, **Scale Lock**, the scale and chord choices and **Velocity lane**.
+- The **ruler** along the top shows the section names, the bar numbers, the beats, where the tempo, the time signature or a repeat
+  changes, and the chord names of the song (see **The ruler**).
 - The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
   the last edit did or why it did not work.
 - The **keyboard** at the left names every C. Click a key to hear its note.
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
   **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that all the notes of the track fit. Drag with the
-  middle mouse button to move the view.
+  middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
+- The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
 
 ![The piano roll in the split view: the score on top and the roll under it](images/guide-2.3.0-roll-split.png)
 
 ### Draw, move, resize and erase notes
 
-The tool bar has four tools. The key of each is shown on its button.
+The tool bar has seven tools. The key of each is shown on its button.
 
 - **Pencil** (**V**): click an empty place to put a note there, with the length of the grid step. Drag to the right to make
   it longer. Drag a note to move it up, down, earlier or later; drag the start or the end of a note to change its length.
@@ -1215,12 +1226,20 @@ The tool bar has four tools. The key of each is shown on its button.
 - **Erase** (hold **X**): drag over notes to remove them. You can also right-drag with any tool. Let go of **X** and the
   tool you had comes back.
 - **Stamp** (**S**): click to place a whole chord (see **Chords and chord names**).
+- **Point** (**P**): drag the points of a note's pitch curve (see **Pitch curves**).
+- **Cut** (**C**): click a note to split it where you click (on the nearest grid line when **Snap** is on). Drag across notes to
+  slice every note the line crosses. Hold **Ctrl** when you let go to delete the part after the cut, or **Shift** to delete the part
+  before it. Both halves keep the loudness, bends and techniques of the note. It is one undo step and it does not work on a drum track.
+- **Brush** (**B**): drag across the grid to paint notes freehand, one of the grid step's length in every cell the mouse crosses. A
+  stroke that turns back in time starts new notes, so the way back does not join the way there. It does not work on a drum track.
 
 More ways to work:
 
 - **Double-click** an empty place to add a note; double-click a note to select every note of that pitch in the bar.
 - **Alt** while dragging puts a note anywhere, not only on a grid line (see **Snap and the grid step**).
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
+- Draw a note after the last bar, and empty bars are added to the song to hold it. The roll scrolls two bars past the end for this; one
+  undo takes the note and the bars away together.
 - **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
 - A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note
   that no string can play is refused and the status line says why. A chord never puts two notes on one string.
@@ -1232,8 +1251,14 @@ More ways to work:
 - Click one note; **Ctrl+click** adds or takes away one note.
 - Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool).
 - **Ctrl+A** selects all the notes of the track.
+- Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.
+- With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
+  time and in pitch; the box never gets smaller than a quarter of a beat by one semitone. A note on a guitar track keeps its string when the
+  new pitch plays there, and drum hits cannot be stretched.
+- The **repeat button** beside the selected notes copies them: click it for one copy right after the selection, or drag it to the right
+  for more copies. It is one undo step.
 - The selection is the same as in the score: select notes in the roll and use any score tool on them.
 
 ### Snap and the grid step
@@ -1296,9 +1321,24 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - **Space** plays from the cursor. While it plays the **play line** runs across the roll, notes light up as they sound
   and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
 - Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
+  The selection has an arrow at each end: drag an arrow to change the stretch, and click the **x** after it to clear it.
 - **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F4** loops the selection or the whole
   song, as in the score.
 - The tempo button in the tool bar shows the tempo at the play line; click it to change the tempo of that bar.
+
+### The ruler
+
+- The **section names** of the song (Intro, Verse and so on) are written in a strip along the top of the ruler, at the bar where each section starts.
+- The **bar numbers** and a tick for each beat come next, with the tempo and the time signature where they change and the repeat signs.
+  When the tempo changes in the song, a **tempo line** runs behind the numbers: it goes up where the music gets faster and down where it gets slower.
+- The **chord names** the song has above its beats are written in the strip under the bar numbers, at the beat of each chord.
+- Right-click the ruler for the loop lines and for the bar under the mouse: **Time signature from bar** (choose one, or **Same as the bar
+  before**; **Other time signature...** opens the tool below), **Key signature from bar** (choose a major or minor key, or **Same as the bar
+  before**), **Insert a bar before bar** and **Insert a bar after bar**, and **Delete bar**. A time signature or a key holds from that bar
+  until the next change. Each is one undo step, for every track.
+- The same four things are tools, with the bar number in their window: **Time signature from a bar**, **Key signature from a bar**,
+  **Insert bars** and **Delete bars** (**Tools**, **Edit**, or **Find a tool**). A song made from audio cannot have bars put in or taken out
+  while it still has notes to check.
 - **Stop all sound** stops every note that is still ringing. It is also in the **Tools** menu, **View**.
 
 ### Hear notes
@@ -1373,6 +1413,9 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 
 - The **track list** at the right of the roll has a line for every track: its colour in the roll, an **eye** that shows or hides its faint notes
   (the same as the **Tracks** box; the active track stays shown), and its name. Click a name to edit that track.
+- The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
+  colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
+  active track.
 - **Move notes to another track** (**Tools**, **Pitch**) takes the selected notes to the track whose number you type, at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks.
@@ -1460,22 +1503,29 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   delete them; not on a drum track). Grace notes show in the roll as short, slim notes just before their main note; they cannot be
   dragged.
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
-  **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
+  **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**; **Time signature from a bar**, **Key signature from a bar**,
+  **Insert bars** and **Delete bars** (see **The ruler**).
 - **Selection**: **Select note underneath**.
-- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three**, **Fold to scale**,
+- **View**: **Piano roll help**, **Open a song in the piano roll**, **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three**, **Fold to scale**,
   **Play from bar** (type a bar number and the sound starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
   the metronome and the count-in; a change while playing is heard at once) and **Tap tempo** (also the **Tap** button next to the tempo: tap to
   the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step). They change what the roll
   shows or plays, never the song, except that Tap tempo sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
   and **Loop** (**F4**) on a song without notes loops its first 4 bars.
 
-The score tools (**Transpose**, **Humanize**, **Quantize** and the others under **Score tools**) work on the same selection.
-The roll's right-click menu has a **Tools** submenu with them.
+The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set Velocity**, **Change Velocity**, **Velocity Ramp**
+and **Compress/Expand Velocity**, and the others under **Score tools**) work on the same selection. The roll's right-click menu has a **Tools** submenu with them.
 
 ### Copy and paste
 
 **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the selected notes with ScoreShaper's own copy buffer. Notes keep their
 techniques and exact values, and you can paste into another song. Pasted notes go where the cursor is, in time.
+
+### Find a key: the roll's help
+
+**Piano roll help** (the roll's right-click menu, **Tools**, **View**, or **Find a tool**) opens a list of the keys of the roll and the things the mouse does in it.
+Type in the box at the top to narrow the list: every word you type must be in the line, so **double click** finds the two double-click lines
+and **pencil** finds the key of the Pencil. Press **Esc** or click outside the list to close it. Tools that have no key are found with **Find a tool** (**Ctrl+Q**).
 
 ### The roll and your Guitar Pro file
 

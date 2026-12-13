@@ -1,5 +1,30 @@
 SCORESHAPER - VERSION HISTORY
 
+2.4.0 (2026-12)
+The piano roll grows: more tools, more tracks, curves and playing in notes.
+
+Piano roll
+- Draw past the end of the song and empty bars are added; a touchpad swipe pans and a pinch zooms.
+- The other tracks show as faint notes in their own colours, with an eye for each in a track list; click a faint note to edit
+  its track. Section names, chord names and a tempo line sit in the ruler.
+- Right-click the ruler to set a time signature or a key from a bar, or to insert and delete bars. Double-click the
+  ruler to select the notes of a bar, and a key to select every note of that pitch.
+- Arrows resize the time selection; the selection has a box with handles to stretch it and a repeat button to copy it on.
+- Cut and Brush tools: slice notes, or paint them freehand. The Point tool edits bends; pitch curves and vibrato show
+  on the notes, and a vibrato can be pulled up on a note.
+- New tools: Duplicate before and into the time selection, Flip, Stretch to another tempo, Exact timing nudge, Fixed
+  length percent, Chop notes, Groove and swing, Add a grace note, Ramp, Tension curve, Apply a bend preset, Copy and
+  paste lane values and Ghost note.
+- Keys and scales: the key is guessed, the three likeliest keys, scale degrees, notes off the scale and Fold to scale.
+- Guitar, bass, drums and keyboards: harmonics, tapping, tremolo picking, trills, accents, staccato, pick strokes, slap and pop,
+  flams and drum rolls, the sustain pedal, two hands in two colours, and written pitch for transposing instruments.
+- Move notes to another track or copy them to a new one; a lane for written dynamics; notes coloured by velocity,
+  pitch, string or bend.
+- Play from a bar, metronome volume, tap tempo, Loop selection, and a new loop that covers the first 4 bars of an empty song.
+- Play notes with the computer keyboard (and enter them), drop or merge a MIDI file, and export the selection as MIDI.
+- Piano roll help searches the roll's keys and mouse gestures; Open in the piano roll in the files panel; each song reopens in
+  the view it was last edited in.
+
 2.3.0 (2026-12)
 A piano roll in the Editor.
 
