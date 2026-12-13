@@ -11,6 +11,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
@@ -178,6 +179,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string goToMessage = "";
+
+    /// <summary>True while a song is read on a pool thread; the Editor shows OpeningText over the old song, which cannot be edited meanwhile.</summary>
+    [ObservableProperty]
+    private bool isOpening;
+
+    [ObservableProperty]
+    private string openingText = "";
+
+    /// <summary>Tells which song opening is the newest, so the result of an older one is dropped.</summary>
+    private readonly LatestOpen openings = new();
 
     /// <summary>The cursor, selection and red bar marks drawn over the picture (ScoreOverlay).</summary>
     [ObservableProperty]
@@ -878,7 +889,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Opens a song file in the Editor (the files panel, the file dialog and a dropped file all come here).</summary>
-    public void OpenPath(string path)
+    public void OpenPath(string path) => OpenPath(path, null);
+
+    /// <summary>
+    /// The song is read on a pool thread so the window keeps answering; "Opening..." covers the Editor meanwhile (the old song cannot be edited), and
+    /// the song shows when it is ready. <paramref name="whenShown"/> runs after the song showed, never when it did not open.
+    /// </summary>
+    private void OpenPath(string path, Action? whenShown)
     {
         if (!ConfirmLeave())
         {
@@ -886,14 +903,47 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var (songsFolder, saveFolder) = folders();
-        var result = EditorSongs.Open(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+        // A second opening makes this one stale; its result is dropped when it arrives.
+        int ticket = openings.Begin();
+        OpeningText = $"Opening {Path.GetFileName(path)}...";
+        IsOpening = true;
+        _ = ReadAndShow(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), ticket, whenShown);
+    }
+
+    private async Task ReadAndShow(string path, string songsFolder, string saveFolder, int ticket, Action? whenShown)
+    {
+        EditorSongResult result;
+        try
+        {
+            result = await Task.Run(() => EditorSongs.Open(path, songsFolder, saveFolder));
+        }
+        catch (Exception error)
+        {
+            // EditorSongs.Open answers a reading problem itself; this is the same sentence for anything it did not expect.
+            result = new EditorSongResult(null, ReadFailures.Describe(error, path));
+        }
+
+        if (!openings.IsLatest(ticket))
+        {
+            return;
+        }
+
+        IsOpening = false;
+        // Changes made to the old song while it was read are asked about again, so they are never lost without a word.
+        if (!ConfirmLeave())
+        {
+            return;
+        }
+
         if (result.Song is null && OfferBackupFor(path))
         {
+            whenShown?.Invoke();
             return;
         }
 
         Show(result);
         PerfLog.MemoryMark("Editor opened " + Path.GetFileName(path));
+        whenShown?.Invoke();
     }
 
     /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
@@ -936,6 +986,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var result = Dialogs.AskNewSong(NewSongTitle);
         if (result is not null && ConfirmLeave())
         {
+            // A song still being read would replace this new song when it arrives.
+            openings.DropAll();
+            IsOpening = false;
             Show(result);
         }
     }

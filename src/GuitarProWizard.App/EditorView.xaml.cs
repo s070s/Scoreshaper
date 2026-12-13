@@ -1044,6 +1044,13 @@ public partial class EditorView : UserControl
     /// </summary>
     private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
     {
+        // While a song is read in the background the old song takes no key (the files panel stays usable: another song may be chosen).
+        if (Model?.IsOpening == true && !FilesPanel.IsKeyboardFocusWithin)
+        {
+            eventArgs.Handled = true;
+            return;
+        }
+
         keyPressedButton = eventArgs.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is ButtonBase;
         if (eventArgs.Key != Key.F6)
         {

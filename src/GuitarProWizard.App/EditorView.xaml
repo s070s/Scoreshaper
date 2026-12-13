@@ -558,6 +558,12 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
+
+      <!-- While a song is read in the background: covers everything but the files panel, so the old song cannot be changed and no second click reaches it. -->
+      <Grid Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="6" Panel.ZIndex="10" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Opacity="0.85"
+            Visibility="{Binding IsOpening, Converter={StaticResource ShowWhenTrue}}" x:Name="OpeningCover">
+        <TextBlock Text="{Binding OpeningText}" Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center" local:LiveText.Announces="True" />
+      </Grid>
     </Grid>
   </Border>
 </UserControl>

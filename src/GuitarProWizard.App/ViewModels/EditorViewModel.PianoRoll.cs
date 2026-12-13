@@ -90,12 +90,15 @@ public sealed partial class EditorViewModel : IPianoRollHost
     /// <summary>The Files panel's "Open in the piano roll" and the tool of the same name (FR-T15): the song opens and the roll shows alone. Nothing changes when the song did not open (the unsaved song stays, a question was answered No).</summary>
     public void OpenPathInRoll(string path)
     {
-        OpenPath(path);
-        bool hasOpened = openSong is { FilePath.Length: > 0 } song && Path.GetFullPath(song.FilePath).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
-        if (hasOpened)
+        // The song is read in the background, so the roll is chosen when the song has shown.
+        OpenPath(path, () =>
         {
-            MusicView = MusicViewKind.Roll;
-        }
+            bool hasOpened = openSong is { FilePath.Length: > 0 } song && Path.GetFullPath(song.FilePath).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+            if (hasOpened)
+            {
+                MusicView = MusicViewKind.Roll;
+            }
+        });
     }
 
     /// <summary>The tool Open in roll: the file dialog, then <see cref="OpenPathInRoll"/>.</summary>
