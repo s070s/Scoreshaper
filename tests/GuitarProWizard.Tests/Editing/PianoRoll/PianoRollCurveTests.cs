@@ -257,6 +257,22 @@ public class PianoRollCurveTests
         Assert.Null(RollCurves.PointAt(rig.Model, rig.View, x, y));
     }
 
+    [Fact]
+    public void PointAt_FindsNothingWhileTheRowsAreFoldedToAScale_AndTheSamePointAgainOnceUnfolded()
+    {
+        var rig = new Rig(OneNote, Bend((0, 0), (30, FullBend), (WholeNotePosition, FullBend)));
+        var point = rig.Note.Curve!.Points[1];
+
+        rig.View.FoldTo(RollFold.Of(RollScale.MajorOn(0)));
+        var (foldedX, foldedY) = RollCurves.PlaceOf(rig.View, rig.Note, point);
+        Assert.Null(RollCurves.PointAt(rig.Model, rig.View, foldedX, foldedY));
+
+        // The unfolded view scrolls to keep the middle pitch, so the point is placed again.
+        rig.View.FoldTo(null);
+        var (x, y) = RollCurves.PlaceOf(rig.View, rig.Note, point);
+        Assert.NotNull(RollCurves.PointAt(rig.Model, rig.View, x, y));
+    }
+
     // ----- The curve rules (FR-F02, FR-F03, FR-F10, FR-F12) -----
 
     private static readonly PitchWheelPoint[] Rise = [new(0, 0), new(480, Semitone), new(960, 2 * Semitone)];

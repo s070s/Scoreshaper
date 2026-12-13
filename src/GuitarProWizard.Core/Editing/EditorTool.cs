@@ -39,6 +39,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The id of another tool whose saved settings this tool runs with, at once and with no dialog (the roll's quick keys, such as the vibrato quick key); null: its own.</summary>
     public string? SettingsFromTool { get; init; }
 
+    /// <summary>True for a tool whose run has an effect outside the undo history (a file dialog or file, playback, a view or setting): its dialog never shows the change before OK, because Cancel could not take it back.</summary>
+    public bool NoTrial { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

@@ -338,6 +338,13 @@ public sealed partial class PianoRollViewModel
         return EditResult.Done([]);
     }
 
+    /// <summary>Taps that wait to be set belong to the song they were tapped in: a new song (or closing the roll) drops them, so they never set another song's tempo.</summary>
+    private void DropPendingTaps()
+    {
+        tapSettleTimer?.Stop();
+        tapTempo.Reset();
+    }
+
     private void SetTappedTempo(object? sender, EventArgs e)
     {
         tapSettleTimer?.Stop();

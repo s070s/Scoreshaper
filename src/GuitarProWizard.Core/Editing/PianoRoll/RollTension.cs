@@ -101,6 +101,14 @@ public sealed class RollTensionCommand(RollChangeCommand join, IReadOnlyList<Pit
         }
 
         var now = NotePerformances.Get(note) ?? new NotePerformance();
+
+        // A joined note that crosses a bar line is written as tied pieces and the first piece is shorter than the sound. The wheel points are placed from the
+        // start of the first piece and play across the ties, so the sound length is kept and the curve is not squeezed into the first piece.
+        if (RollCurves.CurveTicks(note, now) < length)
+        {
+            now = now with { LengthTicks = length };
+        }
+
         NotePerformances.Set(note, now with { PitchWheel = RollCurves.Stretch(curve, length, RollCurves.CurveTicks(note, now)) });
         return joined;
     }

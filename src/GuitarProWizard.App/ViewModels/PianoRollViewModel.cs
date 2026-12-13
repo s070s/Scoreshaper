@@ -103,6 +103,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         autoScrollTimer.Stop();
+        DropPendingTaps();
         FlushZoom();
         DropSync();
     }
@@ -120,6 +121,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>A song was opened (or closed, with null): the roll gets a new keeper at its first paint, reads the song from scratch and opens at the cursor.</summary>
     public void SetSong(EditorScreen? newScreen)
     {
+        DropPendingTaps();
         FlushZoom();
         CancelGesture();
         gestures = null;
@@ -368,6 +370,14 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             ScrolledByHand();
         }
 
+        Repaint();
+    }
+
+    /// <summary>A sideways touchpad swipe (FR-A16): scrolls in time only. It never reaches the Stamp's wheel, which changes the chord inversion with Shift. A positive delta means right.</summary>
+    public void ScrollSideways(int delta)
+    {
+        View.ScrollBy(delta / WheelDelta * View.BeatWidth, 0);
+        ScrolledByHand();
         Repaint();
     }
 

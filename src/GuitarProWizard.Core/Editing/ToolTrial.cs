@@ -27,6 +27,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     /// <summary>Whether a run with these settings may be shown before OK.</summary>
     public static bool CanTry(EditorTool tool, ToolValues values) =>
         !NeverTried.Contains(tool.Id)
+        && !tool.NoTrial
         && !tool.Fields.Any(field => SavingWords.Any(word => values.Text(field.Key).StartsWith(word, StringComparison.Ordinal)));
 
     /// <summary>Shows the change of these settings instead of the one shown before. The tool's result; nothing is shown when it is refused.</summary>

@@ -757,24 +757,28 @@ public static class EditorTools
             RollViewTools.LoopTimeSelection)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("clear-loop", "Clear the loop", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.ClearLoop, "Take the loop away"),
             RollViewTools.ClearLoop)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("stop-all-sound", "Stop all sound", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.StopAllSound, "Stop every hanging note at once"),
             RollViewTools.StopAllSound)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("hide-empty-drum-rows", "Hide empty rows", RollViewTools.ViewGroup,
             RollNoKey(EditorAction.HideEmptyDrumRows, "Hide the drum rows that have no hits, or show them again"),
             RollViewTools.HideEmptyDrumRows)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Keys and scales (FR-I05, FR-I09, FR-I10): the roll opens its key list and its off-scale list, and folds its rows to the scale; no song change.
         .Register(new EditorTool("key-detection-top-three", "Top three keys", RollViewTools.ViewGroup,
@@ -782,18 +786,21 @@ public static class EditorTools
             RollViewTools.ShowKeyGuesses)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("out-of-scale-notes", "Off scale notes", RollNoteTools.PitchGroup,
             RollNoKey(EditorAction.OutOfScaleNotes, "List the notes outside the lit scale, to snap them in or delete them"),
             RollViewTools.ShowOutOfScaleList)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("fold-to-scale", "Fold to scale", RollViewTools.ViewGroup,
             RollNoKey(EditorAction.FoldToScale, "Show only the rows of the lit scale, or every row again"),
             RollViewTools.ToggleFoldToScale)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Playback extras (FR-M09, FR-M12, FR-M23): start at a typed bar, the metronome's loudness, and tapping the tempo; none changes the notes.
         .Register(new EditorTool("play-from-bar", "Play from bar", RollViewTools.PlaybackGroup,
@@ -801,6 +808,7 @@ public static class EditorTools
             RollViewTools.PlayFromBar)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollViewTools.BarFields,
         })
         .Register(new EditorTool("metronome-volume", "Metronome volume", RollViewTools.PlaybackGroup,
@@ -808,6 +816,7 @@ public static class EditorTools
             RollViewTools.SetMetronomeVolume)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollViewTools.VolumeFields,
         })
         .Register(new EditorTool("tap-tempo", "Tap tempo", RollViewTools.PlaybackGroup,
@@ -815,6 +824,7 @@ public static class EditorTools
             RollViewTools.TapTempo)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Playing notes (FR-N01, N03, N29, N22): the computer keyboard as a piano, entering its notes at the cursor, its velocity, and merging a MIDI file; the keyboard tools change no music, the entry and the merge make one undo step each.
         .Register(new EditorTool("computer-keyboard-piano", "Keyboard piano", RollViewTools.PlaybackGroup,
@@ -822,18 +832,21 @@ public static class EditorTools
             RollViewTools.ToggleComputerKeyboard)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("computer-keyboard-entry", "Keyboard entry", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.ComputerKeyboardStepEntry, "Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord"),
             RollViewTools.ToggleKeyboardEntry)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         .Register(new EditorTool("computer-keyboard-velocity", "Computer keyboard velocity", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.ComputerKeyboardVelocity, "How hard the notes of the computer keyboard are played"),
             RollViewTools.SetKeyboardVelocity)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollViewTools.KeyboardVelocityFields,
         })
         .Register(new EditorTool("merge-midi", "Merge MIDI", RollNoteTools.EditGroup,
@@ -841,6 +854,7 @@ public static class EditorTools
             RollViewTools.MergeMidiFile)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Pitch curves (FR-F14): hide the points of the curves to read the curves alone; no song change.
         .Register(new EditorTool("show-hide-curve-points", "Curve points", RollViewTools.ViewGroup,
@@ -848,6 +862,7 @@ public static class EditorTools
             RollViewTools.ToggleCurvePoints)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // The piano roll's pitch-curve commands (RollCurveTools): each works on the selected notes of the active track as the roll edits it and is one undo step; the curves are the exact MIDI wheel, which a Guitar Pro save rounds with one warning; on a drum staff they refuse.
         // Remove bends: the selected notes lose their bends (an exact curve, a Guitar Pro bend, a whammy-bar dip); a vibrato stays.
@@ -928,6 +943,7 @@ public static class EditorTools
             RollMidiExportTool.Run)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollMidiExportTool.Fields,
         })
         // The piano roll's guitar techniques and marks (RollMarkTools): each works on the selected notes of the active track, is one undo step and is shown as small letters over the note; a drum track refuses them, and a track without strings the ones that need strings.
@@ -1006,6 +1022,7 @@ public static class EditorTools
             RollMarkTools.HighlightTechnique)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollMarkTools.HighlightFields,
         })
         // The piano roll's drum tools (RollDrumTools), each one undo step. Fill a drum row: a hit on every N-th grid step in the time selection or the whole song; the new hits are the selection afterwards.
@@ -1067,6 +1084,7 @@ public static class EditorTools
             RollViewTools.ToggleWrittenPitchRows)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
@@ -1090,6 +1108,7 @@ public static class EditorTools
             RollViewTools.SetNoteColourMode)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollViewTools.ColourByFields,
         })
         // Lane shows (FR-K06): the lane under the notes shows the velocities, or the written dynamics (ppp to fff) of every beat. A view setting; no undo step.
@@ -1098,6 +1117,7 @@ public static class EditorTools
             RollViewTools.SetLaneKind)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = RollViewTools.LaneShowsFields,
         })
         // The ruler's song-structure tools (RollBarTools, FR-S17 to S19), also the lines of the ruler's right-click menu: each is the Editor's own bar command for every track, one undo step.
@@ -1135,6 +1155,7 @@ public static class EditorTools
             RollViewTools.ShowHelp)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Open in roll (FR-T15): the file dialog, then the song shows in the roll alone. The Files panel's right-click menu has the same line.
         .Register(new EditorTool("open-song-in-roll", "Open in roll", RollViewTools.ViewGroup,
@@ -1142,6 +1163,7 @@ public static class EditorTools
             RollViewTools.OpenSongInRoll)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Stamp: hear before placing (FR-B21): plays the chord the Stamp would place where the mouse is in the roll. No song change, no undo step.
         .Register(new EditorTool("hear-stamp-chord", "Hear stamp chord", RollViewTools.ViewGroup,
@@ -1149,6 +1171,7 @@ public static class EditorTools
             RollViewTools.HearStampChord)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
         })
         // Arpeggio side button (FR-J06): the selected chords become arpeggios at once with the settings Chord to Arpeggio last had; its dialog is the Tools menu's Chord to Arpeggio.
         .Register(new EditorTool("arpeggio-last", "Quick arpeggio", ArpeggioTool.Group,
@@ -1163,6 +1186,7 @@ public static class EditorTools
             RollViewTools.SetSideBarButtons)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true,
             Fields = PianoRoll.RollSideBar.Fields,
         });
 }

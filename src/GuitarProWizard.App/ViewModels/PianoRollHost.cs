@@ -56,6 +56,9 @@ public interface IPianoRollHost
     /// <summary>Runs a registered tool (a key of the roll's scope, such as J for Join notes) the way its menu line does: its dialog, its undo step, its message.</summary>
     void RunTool(EditorAction action);
 
+    /// <summary>Runs a tool of the ruler's bar tools like <see cref="RunTool"/>, with its dialog starting at this bar (counted from 0).</summary>
+    void RunToolAtBar(EditorAction action, int bar);
+
     /// <summary>Runs one of the roll's own lines for a tool (Q: Quantize selected notes, Shift+Q: its settings, G and Shift+G for Strum) as the line of the note menu does.</summary>
     void RunRollTool(EditorAction action);
 

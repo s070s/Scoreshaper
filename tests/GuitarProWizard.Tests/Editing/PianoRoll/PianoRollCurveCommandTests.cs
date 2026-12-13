@@ -337,6 +337,19 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void Tension_AcrossABarLine_KeepsTheGlideWhereTheSecondNoteBegan_AndTheWholeSoundLength()
+    {
+        // The joined note starts on beat 4 of bar 1 and is written as two tied pieces; the first piece alone is only one quarter long.
+        var screen = OpenSelected(Header + ":4 r r r 0.6 | :4 2.6 r r r |");
+
+        Assert.True(Run(screen, EditorAction.TensionCurve).Success);
+
+        var slider = Notes(screen).First(note => !note.IsTieDestination);
+        Assert.Equal([(0, 0), (Quarter, 0), (Quarter + 480, 2 * Semitone), (2 * Quarter, 2 * Semitone)], Wheel(slider));
+        Assert.Equal(2 * Quarter, NotePerformances.Get(slider)!.LengthTicks);
+    }
+
+    [Fact]
     public void Tension_GoesDownToo_ButNotBeyondTheBendLimit_AndNeedsTwoDifferentNotesOneAfterTheOther()
     {
         var down = OpenSelected(Header + ":4 2.6 1.6 r r | r.1 |");

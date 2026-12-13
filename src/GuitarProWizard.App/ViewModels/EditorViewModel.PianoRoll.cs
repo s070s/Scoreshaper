@@ -211,7 +211,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Clear();
         screen.Cursor.GoToBar(bar);
         ShowCursorMove();
-        Play();
+        Play(atCursor: true);
     }
 
     public void ShowMessage(string message) => Message = message;
@@ -229,6 +229,14 @@ public sealed partial class EditorViewModel : IPianoRollHost
     }
 
     public void RunTool(EditorAction action) => RunMenuLine(action);
+
+    public void RunToolAtBar(EditorAction action, int bar)
+    {
+        string barNumber = (bar + 1).ToString(System.Globalization.CultureInfo.InvariantCulture); // the dialog counts bars from 1, as the ruler does
+        toolRunner.StartNextRunWith([(RollBarTools.BarKey, barNumber)]);
+        RunMenuLine(action);
+        toolRunner.StartNextRunWith(); // a line that did not reach the runner must not leave the bar for a later run
+    }
 
     public void RunRollTool(EditorAction action)
     {

@@ -217,4 +217,23 @@ public class ToolRunnerTests
         Assert.True(result.Success);
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void StartNextRunWith_OpensOnlyTheNextDialogWithThoseSettings_AndTheSavedOnesAfterwards()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var opened = new List<int>();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            opened.Add(request.Values.Int("bar"));
+            return null;
+        });
+
+        runner.StartNextRunWith([("bar", "2")]);
+        runner.Run(Sample, screen);
+        runner.Run(Sample, screen);
+
+        Assert.Equal([2, 1], opened);
+    }
 }

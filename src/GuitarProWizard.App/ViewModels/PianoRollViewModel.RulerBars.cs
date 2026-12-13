@@ -98,7 +98,7 @@ public sealed partial class PianoRollViewModel
             .Select(signature => new RollMenuLine($"{signature.Beats}/{signature.Unit}", Run: () => ApplyStructureChange(new TimeSignatureCommand(bar, signature.Beats, signature.Unit))))
             .ToList();
         lines.AddRange(SameAsBeforeLines(bar, TimeSignatureCommand.Remove(bar)));
-        lines.Add(new RollMenuLine(OtherSignatureLabel, Run: () => host.RunTool(EditorAction.TimeSignatureFromBar)));
+        lines.Add(new RollMenuLine(OtherSignatureLabel, Run: () => host.RunToolAtBar(EditorAction.TimeSignatureFromBar, bar)));
         return lines;
     }
 

@@ -1003,7 +1003,7 @@ public partial class EditorView : UserControl
     /// </summary>
     private bool RunRollKey(KeyEventArgs eventArgs)
     {
-        if (!RollView.IsKeyboardFocusWithin)
+        if (!RollView.IsKeyboardFocusWithin || PianoRollView.KeyboardIsInTextOrPopup())
         {
             return false;
         }

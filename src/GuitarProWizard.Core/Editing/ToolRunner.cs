@@ -48,8 +48,18 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>A dialog showed a change or took it back: the window draws the music again.</summary>
     public Action? TrialChanged { get; set; }
 
+    private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
+
+    /// <summary>
+    /// The next <see cref="Run"/> opens with these settings in place of the saved ones for the same keys (the ruler's "Other time signature..." starts at the
+    /// clicked bar); only that one run uses them. None (the default) clears them.
+    /// </summary>
+    public void StartNextRunWith(IReadOnlyList<(string Key, string Text)>? values = null) => nextRunStart = values ?? [];
+
     public EditResult Run(EditorTool tool, EditorScreen screen)
     {
+        var startWith = nextRunStart;
+        nextRunStart = [];
         if (tool.Id == RepeatLastTool.Id)
         {
             return RepeatLast(screen, EditorTools.Registry);
@@ -60,7 +70,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingSelected);
         }
 
-        var values = SavedValues(tool);
+        var values = startWith.Aggregate(SavedValues(tool), (current, start) => current.With(start.Key, start.Text));
         if (tool.Fields.Count == 0)
         {
             return RunWith(tool, screen, values);

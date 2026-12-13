@@ -56,8 +56,7 @@ public partial class PianoRollView : UserControl
         }
 
         int delta = (short)((wordParameter.ToInt64() >> WordBits) & 0xFFFF);
-        var point = Mouse.GetPosition(Surface);
-        model.Wheel(-delta, point.X, point.Y, shift: true, ctrl: false, alt: false);
+        model.ScrollSideways(delta);
         isHandled = true;
         return IntPtr.Zero;
     }
@@ -76,7 +75,7 @@ public partial class PianoRollView : UserControl
     /// </summary>
     public bool HandleKey(KeyEventArgs eventArgs)
     {
-        if (Model is not { } model)
+        if (Model is not { } model || KeyboardIsInTextOrPopup())
         {
             return false;
         }
@@ -89,7 +88,29 @@ public partial class PianoRollView : UserControl
         return HandleMenuKey(eventArgs, model) || HandlePianoKey(eventArgs, model) || HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
     }
 
-    /// <summary>The menu key or Shift+F10 (Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>
+    /// <summary>
+    /// Whether the keyboard is in a text box or inside one of the roll's pop-ups (the keys list, the off-scale list, the help search): typed letters, Space,
+    /// Delete and Esc belong to it there, not to the roll's tools.
+    /// </summary>
+    public static bool KeyboardIsInTextOrPopup()
+    {
+        var element = Keyboard.FocusedElement as DependencyObject;
+        while (element is not null)
+        {
+            if (element is TextBoxBase or Popup)
+            {
+                return true;
+            }
+
+            // A pop-up's content has no visual parent that leads to the pop-up, but its logical parent does.
+            bool hasVisualParent = element is Visual or System.Windows.Media.Media3D.Visual3D;
+            element = LogicalTreeHelper.GetParent(element) ?? (hasVisualParent ? VisualTreeHelper.GetParent(element) : null);
+        }
+
+        return false;
+    }
+
+    /// <summary>The menu key or Shift+F10(Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>
     private static bool HandleMenuKey(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
         var modifiers = Keyboard.Modifiers;

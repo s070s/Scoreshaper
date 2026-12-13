@@ -232,10 +232,11 @@ public static class RollCurves
     public static (double X, double Y) PlaceOf(RollViewport view, RollNote note, PitchWheelPoint point) =>
         (view.XOf(note.Start + point.Tick), RowMiddle(view, note) - ((double)point.Value / SemitoneWheel * view.RowHeight));
 
-    /// <summary>The curve point nearest to the pixel within <see cref="PickRadius"/>, among the curves of the edited voice; null on a drum staff, with the points hidden, or when none is near.</summary>
+    /// <summary>The curve point nearest to the pixel within <see cref="PickRadius"/>, among the curves of the edited voice; null on a drum staff, with the points hidden, with the rows folded to a scale, or when none is near.</summary>
     public static RollCurveHit? PointAt(RollModel model, RollViewport view, double x, double y)
     {
-        if (view.DrumRows is not null || !view.ShowCurvePoints)
+        // A folded row is not one semitone high (and rows of other pitches are hidden), so a point's height cannot be turned into a wheel value; unfold to edit points.
+        if (view.DrumRows is not null || view.Fold is not null || !view.ShowCurvePoints)
         {
             return null;
         }

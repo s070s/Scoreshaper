@@ -86,4 +86,34 @@ public class ToolTrialTests
         Assert.Equal(2, screen.Score.MasterBars.Count);
         Assert.False(trial.Keep(Bar(1, "Save the bar")));
     }
+
+    [Fact]
+    public void EveryRollViewPlaybackAndFileTool_IsNeverTried_BecauseCancelCannotTakeItsEffectBack()
+    {
+        var outsideTheUndoHistory = EditorTools.Registry.All.Where(tool =>
+            tool.Group is RollViewTools.ViewGroup or RollViewTools.PlaybackGroup
+            || tool.Run.Method.DeclaringType == typeof(RollViewTools)
+            || tool.Run.Method.DeclaringType == typeof(RollMidiExportTool)
+            || tool.Id is "merge-midi" or "out-of-scale-notes").ToList();
+
+        Assert.Contains(outsideTheUndoHistory, tool => tool.Id == "export-selection-midi");
+        Assert.Contains(outsideTheUndoHistory, tool => tool.Id == "play-from-bar");
+        Assert.All(outsideTheUndoHistory, tool => Assert.True(tool.NoTrial, $"{tool.Id} may run before OK."));
+        Assert.All(outsideTheUndoHistory, tool => Assert.False(ToolTrial.CanTry(tool, ToolValues.Defaults(tool.Fields)), tool.Id));
+    }
+
+    [Fact]
+    public void TryingTheMidiExport_RunsNothing_NotEvenItsRefusal()
+    {
+        var screen = OpenSelected();
+        var export = EditorTools.Registry.ForId("export-selection-midi")!;
+        var trial = new ToolTrial(screen, export);
+
+        var result = trial.Try(ToolValues.Defaults(export.Fields));
+
+        // A run would say why it cannot (no roll here); a trial that does not run says nothing.
+        Assert.False(result.Success);
+        Assert.Equal("", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

@@ -1709,9 +1709,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).
     /// With the piano roll shown and looping on, it loops the roll's loop and starts at its start when <paramref name="atLoopStart"/> (FR-M29);
-    /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02).
+    /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
+    /// first note of the track (Play from bar).
     /// </summary>
-    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null)
+    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false)
     {
         if (transport is null)
         {
@@ -1720,7 +1721,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         PerfLog.PlayRequested(selectionOnly ? "Editor play selection" : "Editor play");
         player.Stop();
-        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection);
+        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor);
         Message = problem;
         if (start is null)
         {
@@ -1736,7 +1737,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowPlayState();
     }
 
-    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection)
+    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor)
     {
         if (timeSelection is not null)
         {
@@ -1748,7 +1749,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
         }
 
-        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll);
+        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll && !atCursor);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
