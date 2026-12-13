@@ -124,6 +124,8 @@ public static class ProgressionTool
         var steps = new List<PatternStep>();
         var slots = new List<ProgressionSlot>();
         var unplayable = new List<string>();
+        // The chords repeat through the song, so each one is placed on the strings once (a search for every slot is slow for a whole song).
+        var placedChords = new Dictionary<ChordSpec, IReadOnlyList<ChordPlace>?>();
         int barStart = 0;
         for (int bar = 0; bar < span.BarTicks.Count; bar++)
         {
@@ -139,7 +141,12 @@ public static class ProgressionTool
             {
                 var spec = specs[(bar * perBar + slot) % specs.Count];
                 int slotStart = barStart + slot * slotTicks;
-                var places = ChordPlacement.Place(span.Staff, spec, 0);
+                if (!placedChords.TryGetValue(spec, out var places))
+                {
+                    places = ChordPlacement.Place(span.Staff, spec, 0);
+                    placedChords[spec] = places;
+                }
+
                 if (places is null)
                 {
                     unplayable.Add($"{ChordLabel.Name(spec, useFlats)} (bar {span.Start.Bar + bar + 1})");

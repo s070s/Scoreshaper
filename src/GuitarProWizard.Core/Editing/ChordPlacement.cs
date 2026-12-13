@@ -15,12 +15,16 @@ internal static class ChordPlacement
 {
     private static readonly int[] OctaveShifts = [0, 1, -1];
 
-    public static IReadOnlyList<ChordPlace>? Place(Staff staff, ChordSpec spec, int handPosition)
+    /// <param name="shapes">
+    /// The guitar shape found for each staff, for one chord on many beats: the shape does not depend on the beat, so it is searched once for a staff
+    /// (a search for each of thousands of beats is slow). One cache is for one <paramref name="spec"/> only.
+    /// </param>
+    public static IReadOnlyList<ChordPlace>? Place(Staff staff, ChordSpec spec, int handPosition, Dictionary<Staff, List<ChordPlace>?>? shapes = null)
     {
         foreach (var voicing in VoicingOrder(spec.Voicing))
         {
             var chosen = spec with { Voicing = voicing };
-            var places = voicing == ChordVoicing.GuitarShape ? PlaceShape(staff, chosen) : PlaceVoiced(staff, chosen, handPosition);
+            var places = voicing == ChordVoicing.GuitarShape ? PlaceShape(staff, chosen, shapes) : PlaceVoiced(staff, chosen, handPosition);
             if (places is not null)
             {
                 return places;
@@ -60,7 +64,23 @@ internal static class ChordPlacement
         return null;
     }
 
-    private static List<ChordPlace>? PlaceShape(Staff staff, ChordSpec spec)
+    private static List<ChordPlace>? PlaceShape(Staff staff, ChordSpec spec, Dictionary<Staff, List<ChordPlace>?>? shapes)
+    {
+        if (shapes is null)
+        {
+            return FindShape(staff, spec);
+        }
+
+        if (!shapes.TryGetValue(staff, out var places))
+        {
+            places = FindShape(staff, spec);
+            shapes[staff] = places;
+        }
+
+        return places;
+    }
+
+    private static List<ChordPlace>? FindShape(Staff staff, ChordSpec spec)
     {
         // The sounding pitch of a note is its fret plus this (the open string with the capo, less the staff's transposition).
         var openPitches = Enumerable.Range(1, staff.Tuning.Count).Select(number => StaffPitch.OpenPitch(staff, number) - (int)staff.TranspositionPitch).ToList();

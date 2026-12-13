@@ -89,7 +89,8 @@ public static class ChordBuilderTool
             return problem;
         }
 
-        int playable = beats.Count(beat => ChordWriting.PlaceOn(beat, spec) is not null);
+        var shapes = new Dictionary<Staff, List<ChordPlace>?>();
+        int playable = beats.Count(beat => ChordWriting.PlaceOn(beat, spec, shapes) is not null);
         string name = ChordLabel.Name(spec, SongKey(screen.Score).UseFlats);
         string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
         return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{skipped}.";

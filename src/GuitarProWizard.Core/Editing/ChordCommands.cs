@@ -40,10 +40,10 @@ internal static class ChordWriting
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
 
     /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
-    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec)
+    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, Dictionary<Staff, List<ChordPlace>?>? shapes = null)
     {
         var staff = beat.Voice.Bar.Staff;
-        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat)) : null;
+        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat), shapes) : null;
     }
 
     /// <summary>
@@ -122,9 +122,10 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 
         var plan = new List<BeatChange>();
         var skipped = new List<Beat>();
+        var shapes = new Dictionary<Staff, List<ChordPlace>?>();
         foreach (var beat in beats)
         {
-            var places = ChordWriting.PlaceOn(beat, spec);
+            var places = ChordWriting.PlaceOn(beat, spec, shapes);
             if (places is null)
             {
                 skipped.Add(beat);
