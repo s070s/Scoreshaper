@@ -1,0 +1,108 @@
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
+
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>The result of reading a .mid file for the roll: the song, or a plain sentence saying why not.</summary>
+public sealed record RollMidiRead(MidiSong? Song, string Problem);
+
+/// <summary>
+/// Notes of a MIDI file into the roll (FR-N21 drop a .mid on the roll, FR-N22 merge a MIDI file into the track), without any window. The notes keep their
+/// pitch and loudness; starts and lengths are put on the roll's grid so the written bars stay clean, and each clip is one <see cref="RollChangeCommand"/>,
+/// so one undo step. The file's tempo and time signature are not used: its beats are the song's beats.
+/// </summary>
+public static class RollMidiImport
+{
+    private const string NoNotes = "This MIDI file has no notes for this track.";
+    private const string NoDrumNotes = "This MIDI file has no drum notes for this drum track.";
+    private const string AllThere = "These notes are already in the track.";
+    private const string Changes = "Add notes from a MIDI file";
+    private const int DefaultStepTicks = 240;
+
+    private sealed record ClipNote(long Start, long Length, int Pitch, int Velocity);
+
+    /// <summary>True for a file the roll takes as MIDI by its ending (a drag over the roll only accepts these; the Editor opens any other song file).</summary>
+    public static bool HasMidiEnding(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mid" or ".midi" or ".rmi";
+
+    /// <summary>Reads the file; a file that is not a MIDI file, is damaged or cannot be opened gives a plain sentence and no song.</summary>
+    public static RollMidiRead Read(string path)
+    {
+        try
+        {
+            return new RollMidiRead(MidiFileReader.Read(ScoreReader.ReadSongFile(path)), "");
+        }
+        catch (Exception error)
+        {
+            return new RollMidiRead(null, ReadFailures.Describe(error, path));
+        }
+    }
+
+    /// <summary>FR-N22: the notes of every part of the file that fits the track (drum parts for a drum track, the others for the rest) go in at the time the file has them.</summary>
+    public static RollKeyEdit Merge(RollModel model, RollKeyContext context, MidiSong song) => Add(model, context, song, firstPartOnly: false, dropTick: null);
+
+    /// <summary>FR-N21: the notes of the file's first part that fits the track go in with the first note at <paramref name="dropTick"/>, the others after it as in the file.</summary>
+    public static RollKeyEdit Drop(RollModel model, RollKeyContext context, MidiSong song, long dropTick) => Add(model, context, song, firstPartOnly: true, dropTick);
+
+    private static RollKeyEdit Add(RollModel model, RollKeyContext context, MidiSong song, bool firstPartOnly, long? dropTick)
+    {
+        var parts = song.Parts.Where(part => part.IsDrums == context.IsDrumStaff && part.Notes.Count > 0).ToList();
+        if (parts.Count == 0)
+        {
+            return RollKeyEdit.Refused(context.IsDrumStaff ? NoDrumNotes : NoNotes);
+        }
+
+        var chosen = firstPartOnly ? parts.Take(1) : parts;
+        int stepTicks = context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
+        var clip = ClipNotes(model.Time, song, chosen.SelectMany(part => part.Notes).ToList(), stepTicks, dropTick);
+        var present = RollKeyEdits.EditedNotes(model).Select(note => (note.Start, note.Pitch)).ToHashSet();
+        var added = clip.Where(note => !present.Contains((note.Start, note.Pitch))).ToList();
+        if (added.Count == 0)
+        {
+            return RollKeyEdit.Refused(AllThere);
+        }
+
+        var changes = added.Select(note => new RollNoteChange(note.Start, (int)note.Length, (int)note.Length, note.Pitch, Velocity: note.Velocity)).ToList();
+        var command = new RollChangeCommand(
+            context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], changes, Changes, context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
+        var area = new RollArea(added.Min(note => note.Start), added.Max(note => note.Start + note.Length), added.Min(note => note.Pitch), added.Max(note => note.Pitch));
+        return new RollKeyEdit(command, "", area);
+    }
+
+    /// <summary>The notes in the roll's ticks, on the grid, one per start and pitch (the longest wins), and no note running into the next note of its own pitch.</summary>
+    private static List<ClipNote> ClipNotes(RollTimeMap time, MidiSong song, List<MidiNote> notes, int stepTicks, long? dropTick)
+    {
+        double toRoll = (double)BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
+        long firstStart = (long)Math.Round(notes.Min(note => note.StartTick) * toRoll);
+        long shift = dropTick is { } drop ? drop - firstStart : 0;
+        var onGrid = notes
+            .Select(note => OnGrid(time, note, toRoll, shift, stepTicks))
+            .Where(note => note.Pitch is >= 0 and <= RollViewport.MaxPitch)
+            .GroupBy(note => (note.Start, note.Pitch))
+            .Select(group => group.MaxBy(note => note.Length)!)
+            .ToList();
+
+        var result = new List<ClipNote>();
+        foreach (var pitchNotes in onGrid.GroupBy(note => note.Pitch))
+        {
+            var ordered = pitchNotes.OrderBy(note => note.Start).ToList();
+            for (int index = 0; index < ordered.Count; index++)
+            {
+                long room = index + 1 < ordered.Count ? ordered[index + 1].Start - ordered[index].Start : long.MaxValue;
+                result.Add(ordered[index] with { Length = Math.Min(ordered[index].Length, room) });
+            }
+        }
+
+        return [.. result.Where(note => note.Length > 0).OrderBy(note => note.Start).ThenBy(note => note.Pitch)];
+    }
+
+    private static ClipNote OnGrid(RollTimeMap time, MidiNote note, double toRoll, long shift, int stepTicks)
+    {
+        long start = Math.Max(0, (long)Math.Round(note.StartTick * toRoll) + shift);
+        long length = (long)Math.Round((note.EndTick - note.StartTick) * toRoll);
+        long steps = Math.Max(1, (long)Math.Round(length / (double)stepTicks));
+        long snappedStart = time.BarCount == 0 ? start : RollGrid.Snap(time, start, stepTicks, allowsPastEnd: true);
+        int velocity = Math.Clamp(note.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
+        return new ClipNote(snappedStart, steps * stepTicks, note.Pitch, velocity);
+    }
+}

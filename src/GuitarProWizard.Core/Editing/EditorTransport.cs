@@ -74,6 +74,9 @@ public sealed class EditorTransport : IDisposable
     /// <summary>A bar of clicks comes before the music.</summary>
     public bool HasCountIn { get; set; }
 
+    /// <summary>How loud the metronome's clicks and the count-in are, in percent of the usual click (FR-M12).</summary>
+    public int MetronomeVolumePercent { get; set; } = ClickTrack.LoudestVolumePercent;
+
     /// <summary>The user scrolled, so the window stays where it is until <see cref="ResumeFollowing"/>.</summary>
     public bool IsFollowPaused { get; private set; }
 
@@ -101,9 +104,10 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>
     /// Plays from the cursor's beat (the first time its bar is played), or only the selected beats when
-    /// <paramref name="selectionOnly"/>. Start is null, with a plain sentence, when there is nothing to play there.
+    /// <paramref name="selectionOnly"/>. With <paramref name="fromFirstNote"/> a cursor before the track's first note starts at that note (FR-M21).
+    /// Start is null, with a plain sentence, when there is nothing to play there.
     /// </summary>
-    public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false)
+    public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false, bool fromFirstNote = false)
     {
         var cursor = screen.Cursor;
         if (!selectionOnly && cursor.IsAtEnd)
@@ -122,7 +126,7 @@ public sealed class EditorTransport : IDisposable
         }
 
         var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position)) : null;
-        var starts = selectionOnly ? [] : playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+        var starts = selectionOnly ? [] : playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote));
         if (range is null && starts.Count == 0)
         {
             return (null, "This place cannot be played.");
@@ -135,6 +139,20 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
         return (start, "");
+    }
+
+    /// <summary>The cursor's beat, or the track's first note when asked and the cursor is before it (FR-M21); a song without notes starts at the cursor.</summary>
+    private PlayPosition StartPlace(bool fromFirstNote)
+    {
+        var cursor = screen.Cursor;
+        var place = new PlayPosition(cursor.Bar, cursor.Beat);
+        if (!fromFirstNote || playback.FirstNote(cursor.Track) is not { } first)
+        {
+            return place;
+        }
+
+        bool isBeforeFirstNote = (place.Bar, place.Beat).CompareTo((first.Bar, first.Beat)) < 0;
+        return isBeforeFirstNote ? first : place;
     }
 
     /// <summary>
@@ -179,13 +197,13 @@ public sealed class EditorTransport : IDisposable
     public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
 
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
-    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks() : sound!;
+    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent) : sound!;
 
     /// <summary>A bar of clicks in the time signature and tempo of the bar where playing starts.</summary>
     private CountIn? CountInAt(double milliseconds)
     {
         var bar = playback.PlayedBars().FirstOrDefault(played => played.EndMilliseconds > milliseconds);
-        return bar is null ? null : ClickTrack.CountInFor(bar);
+        return bar is null ? null : ClickTrack.CountInFor(bar, MetronomeVolumePercent);
     }
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>

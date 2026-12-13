@@ -1,0 +1,242 @@
+using System.IO;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.App.ViewModels;
+
+/// <summary>
+/// Playing notes into the roll: the computer keyboard as a piano with its octave keys, velocity and chords, entering the played notes at the cursor, and MIDI
+/// files dropped on the roll or merged into the track (FR-N01 to N03, N21, N22, N29, N30). The rules are in <see cref="RollComputerKeyboard"/>,
+/// <see cref="RollStepEntry"/> and <see cref="RollMidiImport"/>; this part plays the keys, hands each edit to the Editor and says what happened.
+/// </summary>
+public sealed partial class PianoRollViewModel
+{
+    private const string MergeTitle = "Choose a MIDI file to merge into the track";
+
+    private readonly RollComputerKeyboard computerKeyboard = new();
+    private readonly RollStepEntry stepEntry = new();
+    private bool isKeyboardPiano;
+    private bool entersKeyboardNotes;
+
+    /// <summary>True while the letter keys of the roll play notes (the roll's own letter keys then wait).</summary>
+    public bool IsKeyboardPiano => isKeyboardPiano;
+
+    /// <summary>
+    /// A key went down in the roll. True when the keyboard is a piano and the key is one of its keys (the key is used, a held key's repeat too), so the roll's
+    /// own key of that letter does not run. The note is heard at once; a note is entered when the keys are up (<see cref="PianoKeyUp"/>).
+    /// </summary>
+    public bool PianoKeyDown(string keyName)
+    {
+        if (!isKeyboardPiano || Model is null || !RollComputerKeyboard.IsPianoKey(keyName))
+        {
+            return false;
+        }
+
+        if (computerKeyboard.KeyDown(keyName) is { } pitch)
+        {
+            Hear([pitch], computerKeyboard.Velocity);
+        }
+
+        return true;
+    }
+
+    /// <summary>A piano key went up. With entering on, the keys of a finished chord become notes at the cursor, one undo step (FR-N03, N30).</summary>
+    public void PianoKeyUp(string keyName)
+    {
+        if (computerKeyboard.KeyUp(keyName) is not { } chord || !entersKeyboardNotes)
+        {
+            return;
+        }
+
+        EnterChord(chord);
+    }
+
+    /// <summary>The keyboard left the roll: keys held down are forgotten, so none stays down and no half chord is entered.</summary>
+    public void ReleaseKeyboard() => computerKeyboard.ReleaseAll();
+
+    /// <summary>Minus or Equals while the keyboard is a piano: the octave moves (FR-N02). False when it is not, so the Editor's own key runs.</summary>
+    private bool ShiftKeyboardOctave(int direction)
+    {
+        if (!isKeyboardPiano)
+        {
+            return false;
+        }
+
+        bool moved = computerKeyboard.ShiftOctave(direction);
+        int lowest = computerKeyboard.LowestPitch;
+        string range = $"{NoteNames.ToName(lowest)} to {NoteNames.ToName(lowest + RollComputerKeyboard.KeyCount - 1)}";
+        host.ShowMessage(moved ? $"Computer keyboard: {range}." : $"The computer keyboard cannot go any {(direction < 0 ? "lower" : "higher")} ({range}).");
+        return true;
+    }
+
+    private void EnterChord(IReadOnlyList<int> chord)
+    {
+        if (Model is null || screen is null)
+        {
+            return;
+        }
+
+        var context = KeyContext();
+        long tick = stepEntry.TickFor(CursorTick());
+        var edit = RollStepEntry.EnterChord(Model, context, tick, chord, computerKeyboard.Velocity);
+        if (edit.Command is not { } command)
+        {
+            host.ShowMessage(edit.Message);
+            return;
+        }
+
+        ApplyToEditor(command);
+        if (command.Placed.Count == 0)
+        {
+            return;
+        }
+
+        // The cursor goes to the next step, so the score shows where the next chord lands; the roll keeps the exact place itself when the cursor cannot stand there.
+        long nextTick = tick + RollStepEntry.StepTicks(context);
+        MovePlayTo(nextTick);
+        stepEntry.Entered(CursorTick(), nextTick);
+        if (edit.Area is { } area)
+        {
+            RollFollow.Reveal(View, area);
+            Repaint();
+        }
+    }
+
+    // ----- The tools (IRollViewHost) -----
+
+    EditResult IRollViewHost.ToggleComputerKeyboard()
+    {
+        if (Model is null)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        isKeyboardPiano = !isKeyboardPiano;
+        entersKeyboardNotes &= isKeyboardPiano;
+        ResetKeyboardInput();
+        host.ShowMessage(isKeyboardPiano
+            ? "Computer keyboard as a piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave."
+            : "Computer keyboard as a piano is off.");
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.ToggleKeyboardEntry()
+    {
+        if (Model is null)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        entersKeyboardNotes = !entersKeyboardNotes;
+        isKeyboardPiano |= entersKeyboardNotes;
+        ResetKeyboardInput();
+        host.ShowMessage(entersKeyboardNotes
+            ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord."
+            : "Played keys no longer enter notes.");
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.SetKeyboardVelocity(int velocity)
+    {
+        computerKeyboard.SetVelocity(velocity);
+        host.ShowMessage($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.MergeMidiFile()
+    {
+        if (Model is null)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        string? path = Dialogs.PickMidiFile(MergeTitle);
+        return path is null ? EditResult.Done([]) : AddMidiFile(path, dropTick: null);
+    }
+
+    private void ResetKeyboardInput()
+    {
+        computerKeyboard.ReleaseAll();
+        stepEntry.Reset();
+    }
+
+    // ----- MIDI files -----
+
+    /// <summary>
+    /// A .mid file was dropped on the roll at the point (x, y) (FR-N21): its notes go in with the first one at the tick under the point (on the grid when
+    /// the roll snaps). Another kind of file is left to the Editor, which opens it as a song; False then.
+    /// </summary>
+    public bool DropMidiFile(string path, double x, double y)
+    {
+        if (Model is null || screen is null || !RollMidiImport.HasMidiEnding(path))
+        {
+            return false;
+        }
+
+        long tick = Math.Max(0, RollHitTest.At(Model, View, x, y).Tick);
+        if (SnapsToGrid && Model.Time.BarCount > 0)
+        {
+            tick = RollGrid.Snap(Model.Time, tick, GridStep.Ticks, allowsPastEnd: true);
+        }
+
+        var result = AddMidiFile(path, tick);
+        if (!result.Success)
+        {
+            host.ShowMessage(result.Message);
+        }
+
+        return true;
+    }
+
+    /// <summary>Reads the file and adds its notes: at the drop tick, or at their own time when it is a merge (null).</summary>
+    private EditResult AddMidiFile(string path, long? dropTick)
+    {
+        var read = RollMidiImport.Read(path);
+        if (read.Song is not { } song || Model is null)
+        {
+            return EditResult.Refused(read.Problem.Length > 0 ? read.Problem : NoRollShown);
+        }
+
+        var edit = dropTick is { } tick
+            ? RollMidiImport.Drop(Model, KeyContext(), song, tick)
+            : RollMidiImport.Merge(Model, KeyContext(), song);
+        if (edit.Command is not { } command)
+        {
+            return EditResult.Refused(edit.Message);
+        }
+
+        ApplyToEditor(command);
+        if (command.Placed.Count == 0)
+        {
+            return EditResult.Done([]);
+        }
+
+        if (edit.Area is { } area)
+        {
+            RollFollow.Reveal(View, area);
+            Repaint();
+        }
+
+        host.ShowMessage($"Added {command.Placed.Count} notes from {Path.GetFileName(path)}.");
+        return EditResult.Done([]);
+    }
+
+    // ----- Menu -----
+
+    /// <summary>The roll's menu lines for the computer keyboard (FR-N01, N03, N29), for merging a MIDI file (FR-N22) and for exporting the selection as MIDI (FR-O03).</summary>
+    private void AddKeyboardLines(List<RollMenuLine> lines)
+    {
+        List<RollMenuLine> keyboard =
+        [
+            new("Play the letter keys as a piano", IsChecked: isKeyboardPiano, Run: () => RunKeyTool(((IRollViewHost)this).ToggleComputerKeyboard)),
+            new("Enter the played notes at the cursor", IsChecked: entersKeyboardNotes, Run: () => RunKeyTool(((IRollViewHost)this).ToggleKeyboardEntry)),
+            new("Octave down", EditorKeys.ShortcutOf(EditorAction.RollOctaveDown), Run: () => ShiftKeyboardOctave(-1), IsEnabled: isKeyboardPiano),
+            new("Octave up", EditorKeys.ShortcutOf(EditorAction.RollOctaveUp), Run: () => ShiftKeyboardOctave(1), IsEnabled: isKeyboardPiano),
+            ToolLine("Velocity of the keyboard...", EditorAction.ComputerKeyboardVelocity),
+        ];
+        lines.Add(new RollMenuLine("Computer keyboard", Children: keyboard));
+        lines.Add(ToolLine("Merge MIDI into the track...", EditorAction.MergeMidi));
+        lines.Add(ToolLine("Export the selection as MIDI...", EditorAction.ExportSelectionMidi));
+    }
+}

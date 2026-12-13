@@ -132,6 +132,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         loopRange = null;
         playTick = null;
         DropSync();
+        ResetKeyboardInput();
         screen = newScreen;
         editNotice = "";
         if (newScreen is not null)

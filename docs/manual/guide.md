@@ -1090,6 +1090,8 @@ program uses.
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
+| `-` | Computer keyboard as a piano: play an octave lower (Minus) |
+| `+` | Computer keyboard as a piano: play an octave higher (Equals) |
 | `J` | Join the selected notes of one pitch into one longer note |
 | `No key` | Cut the selected notes into pieces of the grid step |
 | `No key` | Stretch each selected note to the start of the next one |
@@ -1127,6 +1129,13 @@ program uses.
 | `No key` | Show the three likeliest keys of the notes and how sure each is |
 | `No key` | List the notes outside the lit scale, to snap them in or delete them |
 | `No key` | Show only the rows of the lit scale, or every row again |
+| `No key` | Start playing at a bar you type |
+| `No key` | How loud the metronome and the count-in click |
+| `No key` | Tap to the beat to set the tempo of the cursor's bar |
+| `No key` | Play the letter keys as two octaves of a piano; Minus and Equals move the octave |
+| `No key` | Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord |
+| `No key` | How hard the notes of the computer keyboard are played |
+| `No key` | Choose a MIDI file and add its notes to the active track |
 | `Shift+P` | Show or hide the points of the pitch curves |
 | `No key` | Make the selected notes straight again |
 | `No key` | Drop a note's curve and keep a plain note |
@@ -1137,6 +1146,7 @@ program uses.
 | `L` | Add vibrato to the selected notes with the last vibrato settings |
 | `Shift+L` | Choose the shape, depth, speed and fade of a vibrato |
 | `No key` | Remove vibrato from the selected notes |
+| `No key` | Write the selected notes, or the time selection, as a MIDI file |
 
 <!-- keys:end -->
 
@@ -1260,6 +1270,35 @@ With **Hear notes as I enter them** on (the **More** list of **Play**), a note i
 draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one.
 
+### Play notes with the computer keyboard
+
+**Computer keyboard as piano** (right-click menu, **Computer keyboard**, or **Tools**, **View**) turns the letter keys into two octaves of a piano
+while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
+**Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
+or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
+Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as I enter them** must be on.
+**Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
+
+**Enter notes from the computer keyboard** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
+together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
+
+### MIDI files in the roll
+
+Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).
+**Merge MIDI into the track** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
+time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
+A drum track takes the drum notes of the file, any other track the other notes. Either way it is one undo step.
+
+**Export the selection as MIDI** (right-click menu or **Tools**, **View**) writes part of the song as a **.mid** file; the song itself does not change.
+Its window has three choices, and it keeps them for the next time:
+
+- **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
+- **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
+- **Notes-only MIDI export (no bends)**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
+
+The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
+The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.
+
 ### Drums
 
 On a drum track the rows are the drums of the kit, in the order of the **Percussion** pane, with a name for each row, and a hit
@@ -1339,8 +1378,12 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Edit**: **Join notes**, **Remove duplicate notes**, **Change string up**, **Change string down**, **Move to string**,
   **Hammer-on/pull-off**, **Palm mute**, **Dead note** and **Slide**.
 - **Selection**: **Select note underneath**.
-- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three** and **Fold to scale**. They change what the roll
-  shows or plays, never the song.
+- **View**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Hide empty rows**, **Key detection top three**, **Fold to scale**,
+  **Play from bar** (type a bar number and the sound starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
+  the metronome and the count-in; a change while playing is heard at once) and **Tap tempo** (also the **Tap** button next to the tempo: tap to
+  the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step). They change what the roll
+  shows or plays, never the song, except that Tap tempo sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
+  and **Loop** (**F4**) on a song without notes loops its first 4 bars.
 
 The score tools (**Transpose**, **Humanize**, **Quantize** and the others under **Score tools**) work on the same selection.
 The roll's right-click menu has a **Tools** submenu with them.

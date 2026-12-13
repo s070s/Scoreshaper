@@ -1,0 +1,375 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+/// <summary>
+/// SS-PR-S2-13: Export the selection as MIDI (FR-O03), notes only (FR-O10), the choices the window keeps (FR-O21), which tracks (FR-O22) and bends that end on the
+/// drawn pitch (FR-O23). The written file is read back with the same MIDI reader the other save tests use.
+/// </summary>
+public class PianoRollMidiExportTests
+{
+    private const int Quarter = 960;
+    private const int BarTicks = 3840;
+    private const int WheelCentre = 8192;
+    private const int LeadStringSixOpen = 40;
+    private const int BassStringFourOpen = 50;
+    private const string ExportToolId = "export-selection-midi";
+    private const string TwoTracks = "\\track \"Lead\" :4 0.6 2.6 3.6 0.6 | 5.6 r r r | \\track \"Bass\" :4 0.4 0.4 0.4 0.4 | 0.4 r r r |";
+
+    private static RollMidiExportOptions Options(RollMidiExportRange range = RollMidiExportRange.SelectedNotes, RollMidiExportTracks tracks = RollMidiExportTracks.ActiveTrack, bool notesOnly = false) =>
+        new(range, tracks, notesOnly);
+
+    /// <summary>The selection items of the given notes of a track (counted in the roll's time order).</summary>
+    private static List<SelectedItem> Items(RollSaveRig rig, int track, params int[] noteNumbers)
+    {
+        var notes = RollKeyEdits.EditedNotes(rig.Model(track));
+        return [.. noteNumbers.Select(number => notes[number].Item)];
+    }
+
+    /// <summary>Builds the export, writes it as a file of the rig's folder and gives the bytes.</summary>
+    private static byte[] Export(RollSaveRig rig, IReadOnlyList<SelectedItem> selection, RollMidiExportOptions options, RollTimeRange? time = null, int activeTrack = 0)
+    {
+        var part = RollMidiExport.Build(rig.Score, selection, time, activeTrack, options, out string problem);
+        Assert.True(part is not null, problem);
+        string path = Path.Combine(rig.FolderPath, "export.mid");
+        Assert.Equal("", RollSaveRig.Saver().Save(part!, path));
+        return File.ReadAllBytes(path);
+    }
+
+    private static List<(long Time, int Value)> WheelOf(byte[] midi) =>
+        [.. MidiFile.Read(new MemoryStream(midi)).GetTimedEvents().Where(timed => timed.Event is PitchBendEvent)
+            .Select(timed => (timed.Time, (int)((PitchBendEvent)timed.Event).PitchValue))];
+
+    private static List<int> PitchesOf(byte[] midi) => [.. RollSaveRig.MidiNotes(midi).Select(note => note.Pitch).Distinct().Order()];
+
+    // ----- FR-O03: the selection -----
+
+    [Fact]
+    public void TheSelectedNotes_AreTheOnlyNotesWritten_AtTheirOwnTimes()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        byte[] midi = Export(rig, Items(rig, 0, 1, 2), Options());
+
+        var notes = RollSaveRig.MidiNotes(midi);
+        Assert.Equal([(Quarter, 42), (2 * Quarter, 43)], notes.Select(note => (note.Time, note.Pitch)));
+    }
+
+    [Fact]
+    public void TheOpenSong_IsNotChanged_ByAnExport()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        rig.SetValues(1, new NotePerformance(Velocity: 90));
+        var before = RollSaveRig.Facts(rig.Model());
+
+        Export(rig, Items(rig, 0, 1), Options(notesOnly: true));
+
+        Assert.Equal(before, RollSaveRig.Facts(rig.Model()));
+        Assert.Equal(2, rig.Score.Tracks.Count);
+        Assert.False(rig.Screen.History.IsModified);
+        Assert.True(RollSaveRig.HasExactValues(rig.Score));
+    }
+
+    [Fact]
+    public void NothingSelected_IsRefused_WithAPlainSentence()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        var part = RollMidiExport.Build(rig.Score, [], null, 0, Options(), out string problem);
+
+        Assert.Null(part);
+        Assert.Equal("Select notes first.", problem);
+    }
+
+    // ----- FR-O03: exact values and curves are kept (BR-GG4, GG6) -----
+
+    [Fact]
+    public void ExactVelocityOffsetLengthAndPitchCurve_AreWrittenAsTheWholeSongWritesThem()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var curve = new PitchWheelPoint[] { new(0, 0), new(240, 1024), new(480, 512) };
+        rig.SetValues(1, new NotePerformance(Velocity: 93, OffsetTicks: 30, LengthTicks: 700, PitchWheel: curve));
+        Assert.Equal("", rig.Save("whole.mid", out _));
+        var wholeNote = RollSaveRig.MidiNotes(File.ReadAllBytes(Path.Combine(rig.FolderPath, "whole.mid"))).First(note => note.Pitch == 42);
+        var wholeWheel = WheelOf(File.ReadAllBytes(Path.Combine(rig.FolderPath, "whole.mid"))).Where(point => point.Value != WheelCentre).ToList();
+
+        byte[] midi = Export(rig, Items(rig, 0, 1), Options());
+
+        var note = Assert.Single(RollSaveRig.MidiNotes(midi));
+        Assert.Equal(wholeNote, note);
+        Assert.Equal((Quarter + 30, 700, 93), (note.Time, note.Length, note.Velocity));
+        var wheel = WheelOf(midi);
+        Assert.Equal(wholeWheel, wheel.Where(point => point.Value != WheelCentre));
+        Assert.Contains((Quarter + 30L + 240, WheelCentre + 1024), wheel);
+    }
+
+    // ----- FR-O03: a time range -----
+
+    [Fact]
+    public void ATimeSelection_WritesTheNotesThatStartInsideIt_AndNotTheOnesAtItsEnd()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        byte[] midi = Export(rig, [], Options(RollMidiExportRange.TimeSelection), new RollTimeRange(Quarter, 3 * Quarter));
+
+        Assert.Equal([(Quarter, 42), (2 * Quarter, 43)], RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)));
+    }
+
+    [Fact]
+    public void ATimeSelection_DraggedBackwards_IsTheSameStretch()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        byte[] midi = Export(rig, [], Options(RollMidiExportRange.TimeSelection), new RollTimeRange(3 * Quarter, Quarter));
+
+        Assert.Equal([42, 43], PitchesOf(midi));
+    }
+
+    [Fact]
+    public void ATimeSelection_ReachesIntoLaterBars()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        byte[] midi = Export(rig, [], Options(RollMidiExportRange.TimeSelection), new RollTimeRange(3 * Quarter, BarTicks + Quarter));
+
+        Assert.Equal([(3 * Quarter, 40), (BarTicks, 45)], RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATimeSelectionThatIsMissingOrEmptyOrHoldsNoNotes_IsRefused(bool hasEmptyOne)
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var empty = hasEmptyOne ? new RollTimeRange(Quarter, Quarter) : null;
+
+        var part = RollMidiExport.Build(rig.Score, [], empty, 0, Options(RollMidiExportRange.TimeSelection), out string problem);
+
+        Assert.Null(part);
+        Assert.Equal("Select a stretch of time on the ruler first.", problem);
+    }
+
+    [Fact]
+    public void ATimeSelectionOverRests_IsRefused()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        var part = RollMidiExport.Build(rig.Score, [], new RollTimeRange(BarTicks + Quarter, 2 * BarTicks), 0, Options(RollMidiExportRange.TimeSelection), out string problem);
+
+        Assert.Null(part);
+        Assert.Equal("There are no notes in the time selection.", problem);
+    }
+
+    // ----- FR-O22: which tracks -----
+
+    [Fact]
+    public void TheActiveTrack_IsTheDefault_AndWritesOnlyItsNotes()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var selection = Items(rig, 0, 0).Concat(Items(rig, 1, 1)).ToList();
+
+        Assert.Equal(RollMidiExportTracks.ActiveTrack, RollMidiExportTool.OptionsOf(ToolValues.Defaults(RollMidiExportTool.Fields)).Tracks);
+        Assert.Equal([LeadStringSixOpen], PitchesOf(Export(rig, selection, Options(), activeTrack: 0)));
+        Assert.Equal([BassStringFourOpen], PitchesOf(Export(rig, selection, Options(), activeTrack: 1)));
+    }
+
+    [Fact]
+    public void TheTracksOfTheSelection_AreAllWritten_ButOnlyTheirSelectedNotes()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var selection = Items(rig, 0, 0).Concat(Items(rig, 1, 1)).ToList();
+
+        byte[] midi = Export(rig, selection, Options(tracks: RollMidiExportTracks.SelectionTracks));
+
+        Assert.Equal([(0, LeadStringSixOpen), (Quarter, BassStringFourOpen)], RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)));
+    }
+
+    [Fact]
+    public void AllTracks_WriteEveryTracksNotesInTheTimeOfTheSelection()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        byte[] midi = Export(rig, Items(rig, 0, 1, 2), Options(tracks: RollMidiExportTracks.AllTracks));
+
+        var played = RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)).ToList();
+        Assert.Equal([(Quarter, 42), (Quarter, BassStringFourOpen), (2 * Quarter, 43), (2 * Quarter, BassStringFourOpen)], played.OrderBy(note => note.Time).ThenBy(note => note.Pitch));
+    }
+
+    [Fact]
+    public void ASelectionOutsideTheActiveTrack_SaysSoAndNamesTheWayOut()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        var part = RollMidiExport.Build(rig.Score, Items(rig, 1, 0), null, 0, Options(), out string problem);
+
+        Assert.Null(part);
+        Assert.Contains("no notes in the active track", problem);
+        Assert.Contains("The tracks of the selection", problem);
+    }
+
+    // ----- FR-O10: notes only -----
+
+    [Fact]
+    public void NotesOnly_WritesNoBendAtAll_ButTheSameNotes()
+    {
+        using var rig = new RollSaveRig(":4 3.3{b (0 4)} 5.6{v} 0.6 0.6 | r r r r |");
+        rig.SetValues(2, new NotePerformance(Velocity: 88, PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(480, 2000)]));
+        var all = Items(rig, 0, 0, 1, 2, 3);
+        byte[] withBends = Export(rig, all, Options());
+
+        byte[] midi = Export(rig, all, Options(notesOnly: true));
+
+        Assert.Contains(WheelOf(withBends), point => point.Value != WheelCentre);
+        Assert.All(WheelOf(midi), point => Assert.Equal(WheelCentre, point.Value));
+        Assert.Equal(RollSaveRig.MidiNotes(withBends).Select(note => (note.Time, note.Pitch)), RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)));
+        Assert.Contains(RollSaveRig.MidiNotes(midi), note => note.Velocity == 88);
+    }
+
+    // ----- FR-O23: bends end on the drawn pitch -----
+
+    [Fact]
+    public void ADrawnBend_ReachesItsLastDrawnPitchOnTheNoteEnd_AndThenGoesBackToTheCentre()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var drawn = new PitchWheelPoint[] { new(0, 0), new(480, 1024), new(Quarter, 1536) };
+        rig.SetValues(1, new NotePerformance(PitchWheel: drawn));
+
+        var wheel = WheelOf(Export(rig, Items(rig, 0, 1), Options()));
+
+        long noteEnd = 2 * Quarter;
+        var atEnd = wheel.Where(point => point.Time == noteEnd).Select(point => point.Value).ToList();
+        Assert.Equal([WheelCentre + 1536, WheelCentre], atEnd);
+        Assert.Contains((Quarter + 480L, WheelCentre + 1024), wheel);
+    }
+
+    [Fact]
+    public void ADrawnBendThatStopsEarly_HoldsItsLastPitchUpToTheNoteEnd()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        rig.SetValues(1, new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(240, 2048)]));
+
+        var wheel = WheelOf(Export(rig, Items(rig, 0, 1), Options()));
+
+        // The writer also puts a centre event at the note start; the same value twice is one position of the wheel.
+        var inside = wheel.Where(point => point.Time >= Quarter).Distinct().ToList();
+        Assert.Equal([(Quarter, WheelCentre), (Quarter + 240L, WheelCentre + 2048), (2 * Quarter - 1L, WheelCentre)], inside);
+    }
+
+    // ----- FR-O21 and the tool: the window keeps its choices -----
+
+    [Fact]
+    public void TheTool_ListsThreeChoices_AndTheTracksChoiceStartsAtTheActiveTrack()
+    {
+        var tool = EditorTools.Registry.ForId(ExportToolId)!;
+
+        Assert.Equal([RollMidiExportTool.RangeKey, RollMidiExportTool.TracksKey, RollMidiExportTool.NotesOnlyKey], tool.Fields.Select(field => field.Key));
+        Assert.Equal("The active track", tool.Fields.First(field => field.Key == RollMidiExportTool.TracksKey).Default);
+        Assert.Equal("No key", EditorKeys.ShortcutOf(EditorAction.ExportSelectionMidi));
+    }
+
+    [Fact]
+    public void TheLastChoices_ComeBackWhenTheWindowOpensAgain()
+    {
+        var saved = new Dictionary<string, string>
+        {
+            [RollMidiExportTool.RangeKey] = RollMidiExportTool.TimeSelectionChoice,
+            [RollMidiExportTool.TracksKey] = RollMidiExportTool.AllTracksChoice,
+            [RollMidiExportTool.NotesOnlyKey] = ToolField.ToggleText(true),
+        };
+
+        var options = RollMidiExportTool.OptionsOf(ToolValues.Merge(RollMidiExportTool.Fields, saved));
+
+        Assert.Equal(new RollMidiExportOptions(RollMidiExportRange.TimeSelection, RollMidiExportTracks.AllTracks, NotesOnly: true), options);
+    }
+
+    [Fact]
+    public void TheTool_AsksForTheFile_ThenWritesTheChosenNotes_AndSaysSo()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        string path = Path.Combine(rig.FolderPath, "picked.mid");
+        string? suggested = null;
+        rig.Screen.MidiExportTarget = new MidiExportTarget(name =>
+        {
+            suggested = name;
+            return path;
+        }, RollSaveRig.Saver());
+        rig.Screen.Selection.SelectNotes(RollKeyEdits.EditedNotes(rig.Model()).Skip(1).Take(2).Select(note => NoteOf(rig, note)));
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Saved picked.mid.", result.Message);
+        Assert.Equal("T selection.mid", suggested);
+        Assert.Equal([42, 43], PitchesOf(File.ReadAllBytes(path)));
+        Assert.False(rig.Screen.History.IsModified);
+    }
+
+    [Fact]
+    public void TheTool_WhenTheMusicianCancelsTheFileWindow_WritesNothing()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ => null, RollSaveRig.Saver());
+        rig.Screen.Selection.SelectNotes([NoteOf(rig, RollKeyEdits.EditedNotes(rig.Model())[0])]);
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.True(result.Success);
+        Assert.Empty(Directory.GetFiles(rig.FolderPath, "*.mid"));
+    }
+
+    [Fact]
+    public void TheTool_WithoutATarget_SaysItCannotSave()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.False(result.Success);
+        Assert.Equal("This window cannot save a MIDI file.", result.Message);
+    }
+
+    // ----- The Demo never saves -----
+
+    [Fact]
+    public void TheDemo_RefusesTheExport_BeforeAskingForAFile_AndWritesNothing()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        bool asked = false;
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ =>
+        {
+            asked = true;
+            return Path.Combine(rig.FolderPath, "demo.mid");
+        }, RollSaveRig.Saver(isDemo: true));
+        rig.Screen.Selection.SelectNotes([NoteOf(rig, RollKeyEdits.EditedNotes(rig.Model())[0])]);
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.False(result.Success);
+        Assert.StartsWith("The Demo does not save songs.", result.Message);
+        Assert.False(asked);
+        Assert.Empty(Directory.GetFiles(rig.FolderPath, "*.mid"));
+    }
+
+    [Fact]
+    public void TheDemoSaver_RefusesAnExportedSong_Too()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        var part = RollMidiExport.Build(rig.Score, Items(rig, 0, 1), null, 0, Options(), out _)!;
+        string path = Path.Combine(rig.FolderPath, "demo.mid");
+
+        string message = RollSaveRig.Saver(isDemo: true).Save(part, path);
+
+        Assert.StartsWith("The Demo does not save songs.", message);
+        Assert.False(File.Exists(path));
+    }
+
+    private static AlphaTab.Model.Note NoteOf(RollSaveRig rig, RollNote note)
+    {
+        var position = note.Position;
+        var beat = rig.Score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar].Voices[position.Voice].Beats[position.Beat];
+        return beat.Notes.First(candidate => (int)candidate.String == note.NoteKey);
+    }
+}

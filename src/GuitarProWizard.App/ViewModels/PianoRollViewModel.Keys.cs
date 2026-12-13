@@ -24,6 +24,8 @@ public sealed partial class PianoRollViewModel
         {
             EditorAction.RollPencil => ChoosePencilByKey(),
             EditorAction.RollSelect => ChooseToolByKey(RollTool.Select),
+            EditorAction.RollCut => ChooseCutOrBrushByKey(RollTool.Cut),
+            EditorAction.RollBrush => ChooseCutOrBrushByKey(RollTool.Brush),
             EditorAction.RollStamp => ChooseStampByKey(),
             EditorAction.RollPoint => ChooseToolByKey(RollTool.Point),
             EditorAction.RollStampPlace => PlaceStampByKey(),
@@ -38,6 +40,8 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => CancelByKey(),
             EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks), hearsOwnVelocity: false),
+            EditorAction.RollOctaveDown => ShiftKeyboardOctave(-1),
+            EditorAction.RollOctaveUp => ShiftKeyboardOctave(1),
             EditorAction.RollQuantize or EditorAction.RollQuantizeSettings or EditorAction.RollStrum or EditorAction.RollStrumSettings => RunRollToolKey(row.Action),
             _ => RunToolKey(row.Action),
         };
@@ -140,6 +144,17 @@ public sealed partial class PianoRollViewModel
     private bool ChooseToolByKey(RollTool tool)
     {
         ChooseTool(tool, true);
+        return true;
+    }
+
+    /// <summary>C and B: the Cut or Brush tool, unless the track is a drum track (like S for the Stamp).</summary>
+    private bool ChooseCutOrBrushByKey(RollTool tool)
+    {
+        if (CanUseCutAndBrush)
+        {
+            ChooseTool(tool, true);
+        }
+
         return true;
     }
 

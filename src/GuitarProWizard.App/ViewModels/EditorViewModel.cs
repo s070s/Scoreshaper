@@ -1038,6 +1038,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             // The song opens after the tool has finished, so the window is not replaced while the tool still runs.
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
+            MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver()),
         };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
@@ -1319,6 +1320,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private const string SaveCopyTitle = "Save a copy";
     private const string SaveAsTitle = "Save as";
+    private const string ExportMidiTitle = "Export the selection as MIDI";
 
     /// <summary>The song as opened or last saved: its file and where it lives. Null when no song is open.</summary>
     private EditorSong? openSong;
@@ -1462,6 +1464,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return Write(path, isCopy);
     }
 
+    /// <summary>Where the MIDI export's file dialog starts: the folder of the open song's file, else the songs folder.</summary>
+    private string ExportFolder() =>
+        openSong is { FilePath.Length: > 0 } ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
+
     private bool ChooseFileAndSave(bool isCopy)
     {
         if (screen is null || openSong is null || !CanSave)
@@ -1556,6 +1562,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         get => editorSettings().Metronome;
         set => ChangePlaySetting(nameof(HasMetronome), settings => settings.Metronome = value);
+    }
+
+    /// <summary>How loud the metronome and the count-in click, in percent of the usual click (0 to 100).</summary>
+    public int MetronomeVolumePercent
+    {
+        get => Math.Clamp(editorSettings().MetronomeVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent);
+        set => ChangePlaySetting(nameof(MetronomeVolumePercent), settings => settings.MetronomeVolumePercent = value);
     }
 
     public bool HasCountIn
@@ -1664,7 +1677,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             RestartIfPlaying();
         }
-        else if (transport?.IsPlaying == true && name == nameof(HasMetronome))
+        else if (transport?.IsPlaying == true && name is nameof(HasMetronome) or nameof(MetronomeVolumePercent))
         {
             player.ChangeTimeline(transport.SoundNow());
         }
@@ -1686,6 +1699,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.MutesHiddenTracks = settings.MuteHiddenTracks;
         transport.Loops = settings.PlayLoops;
         transport.HasMetronome = settings.Metronome;
+        transport.MetronomeVolumePercent = MetronomeVolumePercent;
         transport.HasCountIn = settings.CountIn;
         player.LineDelayMilliseconds = LineDelayMilliseconds;
         UpdateSilentTracks();
@@ -1733,7 +1747,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
         }
 
-        return started.Begin(selectionOnly);
+        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;

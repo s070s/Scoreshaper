@@ -795,6 +795,53 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
+        // Playback extras (FR-M09, FR-M12, FR-M23): start at a typed bar, the metronome's loudness, and tapping the tempo; none changes the notes.
+        .Register(new EditorTool("play-from-bar", "Play from bar", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.PlayFromBar, "Start playing at a bar you type"),
+            RollViewTools.PlayFromBar)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.BarFields,
+        })
+        .Register(new EditorTool("metronome-volume", "Metronome volume", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.MetronomeVolume, "How loud the metronome and the count-in click"),
+            RollViewTools.SetMetronomeVolume)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.VolumeFields,
+        })
+        .Register(new EditorTool("tap-tempo", "Tap tempo", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TapTempo, "Tap to the beat to set the tempo of the cursor's bar"),
+            RollViewTools.TapTempo)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Playing notes (FR-N01, N03, N29, N22): the computer keyboard as a piano, entering its notes at the cursor, its velocity, and merging a MIDI file; the keyboard tools change no music, the entry and the merge make one undo step each.
+        .Register(new EditorTool("computer-keyboard-piano", "Computer keyboard as piano", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardPiano, "Play the letter keys as two octaves of a piano; Minus and Equals move the octave"),
+            RollViewTools.ToggleComputerKeyboard)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("computer-keyboard-entry", "Enter notes from the computer keyboard", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardStepEntry, "Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord"),
+            RollViewTools.ToggleKeyboardEntry)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("computer-keyboard-velocity", "Computer keyboard velocity", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ComputerKeyboardVelocity, "How hard the notes of the computer keyboard are played"),
+            RollViewTools.SetKeyboardVelocity)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollViewTools.KeyboardVelocityFields,
+        })
+        .Register(new EditorTool("merge-midi", "Merge MIDI into the track", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.MergeMidi, "Choose a MIDI file and add its notes to the active track"),
+            RollViewTools.MergeMidiFile)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Pitch curves (FR-F14): hide the points of the curves to read the curves alone; no song change.
         .Register(new EditorTool("show-hide-curve-points", "Show or hide curve points", RollViewTools.ViewGroup,
             RollShiftKey(EditorAction.ToggleCurvePoints, "P", "Show or hide the points of the pitch curves"),
@@ -874,5 +921,13 @@ public static class EditorTools
             RollCurveTools.DeleteVibrato)
         {
             Needs = ToolNeeds.Song,
+        })
+        // Export the selection as MIDI (FR-O03, O10, O21, O22): the selected notes or the time selection, of the active track, the tracks of the selection or all tracks, as a .mid file written by the one MIDI writer with the exact values; "Notes-only" leaves every bend out. The window keeps its last choices; the Demo refuses before it asks for a file. No song change, no undo step.
+        .Register(new EditorTool("export-selection-midi", "Export the selection as MIDI", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.ExportSelectionMidi, "Write the selected notes, or the time selection, as a MIDI file"),
+            RollMidiExportTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollMidiExportTool.Fields,
         });
 }

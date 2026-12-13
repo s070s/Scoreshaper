@@ -320,6 +320,9 @@ public sealed partial class PianoRollViewModel
     {
         OnPropertyChanged(nameof(CanUseStamp));
         OnPropertyChanged(nameof(StampToolTip));
+        OnPropertyChanged(nameof(CanUseCutAndBrush));
+        OnPropertyChanged(nameof(CutToolTip));
+        OnPropertyChanged(nameof(BrushToolTip));
         OnPropertyChanged(nameof(CanUseScale));
         OnPropertyChanged(nameof(CanLockScale));
     }

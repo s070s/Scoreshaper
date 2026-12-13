@@ -23,6 +23,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
         EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
         EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
+        EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
         EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
     ];
@@ -128,6 +129,38 @@ public sealed partial class EditorViewModel : IPianoRollHost
             Finished(result);
             PlayAgainIfWasPlaying(wasPlaying);
         }
+    }
+
+    /// <summary>A tap tempo set the tempo of a bar: it runs like the Editor's own Tempo, as one undo step; playing starts again so the new tempo is heard.</summary>
+    public void ApplyRollTempo(TempoCommand command)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        bool wasPlaying = transport?.IsPlaying == true;
+        var result = screen.Apply(command);
+        Message = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            Finished(result);
+            PlayAgainIfWasPlaying(wasPlaying);
+        }
+    }
+
+    /// <summary>FR-M09: the cursor goes to the first beat of the bar and the sound starts there.</summary>
+    public void PlayFromBar(int bar)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(bar);
+        ShowCursorMove();
+        Play();
     }
 
     public void ShowMessage(string message) => Message = message;

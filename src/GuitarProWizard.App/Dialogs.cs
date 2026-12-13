@@ -49,6 +49,13 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    /// <summary>Returns the chosen MIDI file, or null when the musician cancels.</summary>
+    public static string? PickMidiFile(string title)
+    {
+        var dialog = new OpenFileDialog { Title = title, Filter = "MIDI files (*.mid;*.midi;*.rmi)|*.mid;*.midi;*.rmi|All files (*.*)|*.*" };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     /// <summary>Returns the chosen sound file (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
     public static string? PickSoundFile(string currentFolder)
     {
@@ -190,6 +197,27 @@ public static class Dialogs
         }
 
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? EditorSaving.TargetPath(dialog.FileName, dialog.FilterIndex) : null;
+    }
+
+    /// <summary>The save window for a MIDI export: only .mid files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
+    public static string? PickMidiSavePath(string title, string suggestedName, string folder)
+    {
+        string midi = EditorSaving.SaveEndings[1];
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            FileName = suggestedName,
+            Filter = $"MIDI (*{midi})|*{midi}",
+            DefaultExt = midi,
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
     public static void ShowText(string title, string text, PageExtras? extras = null)

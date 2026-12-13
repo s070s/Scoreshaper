@@ -86,7 +86,7 @@ public partial class PianoRollView : UserControl
             return HandleKeyDuringDrag(eventArgs, model);
         }
 
-        return HandleMenuKey(eventArgs, model) || HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
+        return HandleMenuKey(eventArgs, model) || HandlePianoKey(eventArgs, model) || HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
     }
 
     /// <summary>The menu key or Shift+F10 (Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>
@@ -96,6 +96,20 @@ public partial class PianoRollView : UserControl
         string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
         var row = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
         return row?.Action == EditorAction.ContextMenu && model.OpenMenuByKey();
+    }
+
+    /// <summary>
+    /// With the computer keyboard as a piano, a plain key of its two octaves plays a note and wins over the roll's key of the same letter (FR-N01). The number pad is
+    /// left out: its digits are the same key names as the number row.
+    /// </summary>
+    private static bool HandlePianoKey(KeyEventArgs eventArgs, PianoRollViewModel model)
+    {
+        if (!model.IsKeyboardPiano || Keyboard.Modifiers != ModifierKeys.None || eventArgs.Key is >= Key.NumPad0 and <= Key.NumPad9)
+        {
+            return false;
+        }
+
+        return model.PianoKeyDown(eventArgs.Key.ToString());
     }
 
     /// <summary>A row of the roll's scope: a plain key, or Shift with an arrow. A key held down repeats it (one undo step each, BR-GE42), except the tools.</summary>
@@ -161,7 +175,38 @@ public partial class PianoRollView : UserControl
         {
             Model?.ReleaseHeldTool();
         }
+
+        if (eventArgs.Key is not (>= Key.NumPad0 and <= Key.NumPad9))
+        {
+            Model?.PianoKeyUp(eventArgs.Key.ToString());
+        }
     }
+
+    /// <summary>A .mid file over the roll may be dropped on it (FR-N21); another file is left to the Editor, which opens it as a song.</summary>
+    private void OnSurfaceDragOver(object sender, DragEventArgs eventArgs)
+    {
+        if (DroppedMidiPath(eventArgs) is null)
+        {
+            return;
+        }
+
+        eventArgs.Effects = DragDropEffects.Copy;
+        eventArgs.Handled = true;
+    }
+
+    private void OnSurfaceDrop(object sender, DragEventArgs eventArgs)
+    {
+        if (DroppedMidiPath(eventArgs) is not { } path || Model is not { } model)
+        {
+            return;
+        }
+
+        var point = eventArgs.GetPosition(Surface);
+        eventArgs.Handled = model.DropMidiFile(path, point.X, point.Y);
+    }
+
+    private static string? DroppedMidiPath(DragEventArgs eventArgs) =>
+        eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && RollMidiImport.HasMidiEnding(paths[0]) ? paths[0] : null;
 
     private bool HandleKeyDuringDrag(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
@@ -334,6 +379,7 @@ public partial class PianoRollView : UserControl
         if (!IsKeyboardFocusWithin)
         {
             Model?.ReleaseHeldTool();
+            Model?.ReleaseKeyboard();
         }
 
         if (!IsKeyboardFocusWithin && Model is { IsGestureActive: true } model)

@@ -1,0 +1,328 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Playback;
+
+namespace GuitarProWizard.Tests.Editing.PianoRoll;
+
+public class PianoRollPlaybackTests : IDisposable
+{
+    private const int Bar = 960 * 4;
+    private const double TheSameMillisecond = 1;
+
+    // 120 beats per minute: a beat is 500 ms, a bar 2000 ms. Bar 1 is rests, the first note is the 3rd beat of bar 2.
+    private const string LateFirstNote = "\\tempo 120 . :4 r r r r | r r 1.6 1.6 |";
+    private const string TwoNoteBars = "\\tempo 120 . :4 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |";
+    private const string EmptyBars = "\\tempo 120 . :4 r r r r | r r r r | r r r r | r r r r | r r r r | r r r r |";
+
+    private readonly List<IDisposable> opened = [];
+
+    public void Dispose()
+    {
+        opened.ForEach(item => item.Dispose());
+        GC.SuppressFinalize(this);
+    }
+
+    private (EditorScreen Screen, EditorTransport Transport) Open(string alphaTex)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var transport = new EditorTransport(screen);
+        opened.Add(transport);
+        opened.Add(screen);
+        return (screen, transport);
+    }
+
+    private static EditResult RunTool(EditorScreen screen, string id, ToolValues values)
+    {
+        var tool = EditorTools.Registry.ForId(id)!;
+        return tool.Run(screen, values);
+    }
+
+    // ----- FR-M09: start at a typed bar -----
+
+    [Theory]
+    [InlineData(1, 3, "")]
+    [InlineData(3, 3, "")]
+    [InlineData(0, 3, "Type a bar from 1 to 3.")]
+    [InlineData(4, 3, "Type a bar from 1 to 3.")]
+    [InlineData(1, 0, "The song has no bars.")]
+    public void BarProblem_SaysWhyATypedBarCannotBePlayedFrom(int typed, int barCount, string expected) =>
+        Assert.Equal(expected, RollPlaybackRules.BarProblem(typed, barCount));
+
+    [Fact]
+    public void PlayFromBar_AsksTheRollToPlayFromTheBarCountedFromZero()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var roll = new FakeRoll();
+        screen.RollView = roll;
+
+        var result = RunTool(screen, "play-from-bar", ToolValues.Defaults(RollViewTools.BarFields).With(RollViewTools.BarKey, "3"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([2], roll.PlayedBars);
+    }
+
+    [Fact]
+    public void PlayFromBar_PastTheLastBar_IsRefusedAndNothingPlays()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var roll = new FakeRoll();
+        screen.RollView = roll;
+
+        var result = RunTool(screen, "play-from-bar", ToolValues.Defaults(RollViewTools.BarFields).With(RollViewTools.BarKey, "4"));
+
+        Assert.False(result.Success);
+        Assert.Contains("1 to 3", result.Message, StringComparison.Ordinal);
+        Assert.Empty(roll.PlayedBars);
+    }
+
+    // ----- FR-M12: metronome volume -----
+
+    [Theory]
+    [InlineData(100, 110)]
+    [InlineData(50, 55)]
+    [InlineData(1, 1)]
+    [InlineData(0, 1)]
+    [InlineData(250, 110)]
+    public void VelocityAt_ScalesTheClickAndNeverGoesSilentOrPastTheLimit(int percent, int expected) =>
+        Assert.Equal(expected, ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, percent));
+
+    [Fact]
+    public void Clicks_FollowTheVolume_AndAreGoneAtZero()
+    {
+        var bars = new[] { new PlayedBar(0, 2000, 4, 4) };
+
+        var quiet = ClickTrack.For(bars, 50).Where(click => click.IsNoteOn).Select(click => (int)click.Data2).ToList();
+        var usual = ClickTrack.For(bars).Where(click => click.IsNoteOn).Select(click => (int)click.Data2).ToList();
+
+        Assert.Equal(usual.Select(velocity => (int)Math.Round(velocity / 2.0)), quiet);
+        Assert.Empty(ClickTrack.For(bars, 0));
+        Assert.Empty(ClickTrack.CountInFor(bars[0], 0).Clicks);
+    }
+
+    [Fact]
+    public void TheTransportsSound_UsesTheMetronomeVolume_AndTheCountInToo()
+    {
+        var (_, transport) = Open(TwoNoteBars);
+        transport.HasMetronome = true;
+        transport.HasCountIn = true;
+        transport.MetronomeVolumePercent = 50;
+
+        var (start, _) = transport.Begin();
+
+        int firstClick = start!.Sound.Events.First(message => message.IsNoteOn && message.Chunk == ClickTrack.ClickChunk).Data2;
+        Assert.Equal(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, 50), firstClick);
+        Assert.Equal(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, 50), start.CountIn!.Clicks.First(message => message.IsNoteOn).Data2);
+    }
+
+    [Fact]
+    public void MetronomeVolumeTool_PassesThePercentToTheRoll()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var roll = new FakeRoll();
+        screen.RollView = roll;
+
+        RunTool(screen, "metronome-volume", ToolValues.Defaults(RollViewTools.VolumeFields).With(RollViewTools.VolumeKey, "40"));
+
+        Assert.Equal([40], roll.Volumes);
+    }
+
+    // ----- FR-M21: playing from the first note -----
+
+    [Fact]
+    public void Begin_FromTheFirstNote_SkipsTheRestsBeforeIt()
+    {
+        var (_, transport) = Open(LateFirstNote);
+
+        var (start, problem) = transport.Begin(fromFirstNote: true);
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 1000)), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_WithoutAsking_StartsAtTheCursorAsBefore()
+    {
+        var (_, transport) = Open(LateFirstNote);
+
+        var (start, _) = transport.Begin();
+
+        Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_FromTheFirstNote_KeepsACursorThatIsAlreadyPastIt()
+    {
+        var (screen, transport) = Open(LateFirstNote);
+        screen.Cursor.GoToBar(1);
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 1500)), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_FromTheFirstNote_OnASongWithoutNotes_StartsAtTheCursor()
+    {
+        var (_, transport) = Open(EmptyBars);
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
+    }
+
+    // ----- FR-M23: tap tempo -----
+
+    [Fact]
+    public void Tap_NeedsTwoTaps_ThenGivesTheTempoOfTheirGap()
+    {
+        var tap = new RollTapTempo();
+
+        Assert.Null(tap.Tap(1000));
+        Assert.Equal(120, tap.Tap(1500));
+        Assert.Equal(120, tap.Tap(2000));
+    }
+
+    [Fact]
+    public void Tap_AveragesTheLastTaps_SoOneUnevenTapMovesTheTempoLittle()
+    {
+        var tap = new RollTapTempo();
+        tap.Tap(0);
+        tap.Tap(500);
+        tap.Tap(1000);
+        double? tempo = tap.Tap(1550);
+
+        Assert.InRange(tempo!.Value, 114, 118);
+    }
+
+    [Fact]
+    public void Tap_AfterALongPause_StartsANewCount()
+    {
+        var tap = new RollTapTempo();
+        tap.Tap(0);
+        tap.Tap(500);
+
+        Assert.Null(tap.Tap(500 + RollTapTempo.ForgetAfterMilliseconds + 1));
+        Assert.Equal(1, tap.TapCount);
+    }
+
+    [Fact]
+    public void Tap_StaysInsideTheTemposABarMayHave()
+    {
+        var fast = new RollTapTempo();
+        fast.Tap(0);
+
+        Assert.Equal(TempoCommand.HighestTempo, fast.Tap(10));
+    }
+
+    [Fact]
+    public void Tap_ATempoThatTheTempoCommandAccepts()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var tap = new RollTapTempo();
+        tap.Tap(0);
+        double tempo = tap.Tap(461)!.Value;
+
+        Assert.True(screen.Apply(new TempoCommand(0, tempo)).Success);
+    }
+
+    [Fact]
+    public void TapTempoTool_IsOneTapOfTheRoll()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var roll = new FakeRoll();
+        screen.RollView = roll;
+
+        RunTool(screen, "tap-tempo", new ToolValues());
+
+        Assert.Equal(1, roll.Taps);
+    }
+
+    // ----- FR-M25: a new loop on an empty song -----
+
+    [Fact]
+    public void WhenSwitchedOn_OnAnEmptySong_CoversTheFirstFourBars()
+    {
+        var score = TestSongs.FromAlphaTex(EmptyBars);
+        var time = RollTimeMap.From(score);
+
+        var loop = RollLoopRules.WhenSwitchedOn(null, null, time, RollLoopRules.IsEmptySong(score));
+
+        Assert.Equal(new RollTimeRange(0, 4 * Bar), loop);
+    }
+
+    [Fact]
+    public void WhenSwitchedOn_OnAnEmptySongOfTwoBars_CoversBoth()
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . :4 r r r r | r r r r |");
+        var time = RollTimeMap.From(score);
+
+        Assert.Equal(new RollTimeRange(0, 2 * Bar), RollLoopRules.WhenSwitchedOn(null, null, time, songIsEmpty: true));
+    }
+
+    [Fact]
+    public void WhenSwitchedOn_OnASongWithNotes_StillTakesTheWholeSong()
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 |");
+        var time = RollTimeMap.From(score);
+
+        Assert.False(RollLoopRules.IsEmptySong(score));
+        Assert.Equal(new RollTimeRange(0, 5 * Bar), RollLoopRules.WhenSwitchedOn(null, null, time, RollLoopRules.IsEmptySong(score)));
+    }
+
+    [Fact]
+    public void WhenSwitchedOn_OnAnEmptySong_KeepsTheFlagsAndTheSelection()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(EmptyBars));
+        var flags = new RollTimeRange(Bar, 2 * Bar);
+        var selection = new RollTimeRange(0, Bar / 2);
+
+        Assert.Equal(flags, RollLoopRules.WhenSwitchedOn(null, flags, time, songIsEmpty: true));
+        Assert.Equal(selection, RollLoopRules.WhenSwitchedOn(selection, flags, time, songIsEmpty: true));
+    }
+
+    private sealed class FakeRoll : IRollViewHost
+    {
+        public List<int> PlayedBars { get; } = [];
+
+        public List<int> Volumes { get; } = [];
+
+        public int Taps { get; private set; }
+
+        public EditResult PlayFromBar(int bar)
+        {
+            PlayedBars.Add(bar);
+            return EditResult.Done([]);
+        }
+
+        public EditResult SetMetronomeVolume(int percent)
+        {
+            Volumes.Add(percent);
+            return EditResult.Done([]);
+        }
+
+        public EditResult TapTempo()
+        {
+            Taps++;
+            return EditResult.Done([]);
+        }
+
+        public EditResult LoopTimeSelection() => EditResult.Done([]);
+
+        public EditResult ClearLoop() => EditResult.Done([]);
+
+        public EditResult StopAllSound() => EditResult.Done([]);
+
+        public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+
+        public EditResult ShowKeyGuesses() => EditResult.Done([]);
+
+        public EditResult ShowOutOfScaleList() => EditResult.Done([]);
+
+        public EditResult ToggleFoldToScale() => EditResult.Done([]);
+    }
+}
