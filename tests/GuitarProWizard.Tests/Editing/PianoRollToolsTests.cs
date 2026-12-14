@@ -201,6 +201,21 @@ public sealed class PianoRollToolsTests
     }
 
     [Fact]
+    public void Arpeggio_Accented_UpDownAccentsWhereTheRoundStarts_WhichIsTwoNotesLessThanTwiceTheChord()
+    {
+        var screen = OpenWithAllNotesSelected();
+        var values = Defaults(EditorAction.Arpeggio).With("pattern", "Up-Down").With("velocity", "Accented").With("velocityValue", "110");
+
+        Assert.True(Tool(EditorAction.Arpeggio).Run(screen, values).Success);
+
+        // Three notes: a round is up, middle, top, middle again = four notes, not three.
+        int soft = 110 - ArpeggioCommand.AccentDrop;
+        int[] expected = [110, soft, soft, soft, 110, soft, soft, soft];
+        Assert.Equal(expected, Beats(screen).Take(8).Select(beat => NotePerformances.Get(beat.Notes[0])!.Velocity!.Value));
+        Assert.Equal([4, 6, 2, 3], new[] { ArpeggioCommand.RoundLength(ArpeggioPattern.UpDown, 3, 0), ArpeggioCommand.RoundLength(ArpeggioPattern.DownUp, 4, 0), ArpeggioCommand.RoundLength(ArpeggioPattern.Custom, 3, 2), ArpeggioCommand.RoundLength(ArpeggioPattern.Up, 3, 0) });
+    }
+
+    [Fact]
     public void Arpeggio_RepeatsThePatternToFillTheWholeLengthOfTheChord()
     {
         var screen = OpenWithAllNotesSelected();

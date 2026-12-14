@@ -133,6 +133,14 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         return order;
     }
 
+    /// <summary>How many notes one round of the pattern has: the chord's notes for Up and Down (and Random, which has no round), 2N-2 for Up-Down and Down-Up (the top and bottom note sound once), the typed numbers for Custom.</summary>
+    public static int RoundLength(ArpeggioPattern pattern, int noteCount, int customCount) => pattern switch
+    {
+        ArpeggioPattern.UpDown or ArpeggioPattern.DownUp => Math.Max(1, 2 * noteCount - 2),
+        ArpeggioPattern.Custom => customCount,
+        _ => noteCount,
+    };
+
     private static int RandomOther(Random random, int noteCount, int before)
     {
         if (before < 0 || noteCount == 1)
@@ -158,9 +166,10 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         // The chord's notes by pitch, each as its index in the beat's own list.
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
         var order = Order(pattern, lowestFirst.Count, slots, custom, random);
+        int roundLength = RoundLength(pattern, lowestFirst.Count, custom.Count);
         int swingDelay = SwingCommand.DelayTicks(noteTicks, swingAmount);
         return [.. order.Select((note, slot) => new BeatSlice([length], [lowestFirst[note]], Style: null,
-            EveryPiece: piece => PlainNote(piece, slot % lowestFirst.Count == 0, slot % 2 == 1 ? swingDelay : 0)))];
+            EveryPiece: piece => PlainNote(piece, slot % roundLength == 0, slot % 2 == 1 ? swingDelay : 0)))];
     }
 
     /// <summary>The velocity of an arpeggio note, or null to keep the chord's own.</summary>
