@@ -1719,7 +1719,7 @@ you need the full version.
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
-**Custom**, except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
+**Custom** (**Reset to the preset** at the top of the window puts the settings back to the preset), except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
 Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.
@@ -1776,7 +1776,7 @@ closed group **Advanced**. Whether PDF sheets are made is set on the **Output** 
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, One PDF per song (all parts), folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
-`{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number). With **Catalog only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed. The practice speeds are on the **Pitch** page.
+`{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number), and under **Processing**: **Use all processor cores** and **Verify files**. With **Catalog only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed. The practice speeds are on the **Pitch** page.
 
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.
@@ -1858,7 +1858,7 @@ as **Custom**, because its values differ from the new preset.
 
 - Song files are only read by the three steps. The Editor writes a song only when you save, asks before it replaces a file, and moves the old file to the Recycle Bin. Exact copies are only ever moved to the Recycle Bin, never deleted.
 - Every new file is written to a temporary file, opened again and checked (bars, tracks and notes; MIDI with a
-  strict reader; PDF sheets for completeness and page count) before it counts as done.
+  strict reader; PDF sheets for completeness and page count) before it counts as done (while **Verify files** is on, as it is to begin with; **All settings** > **Output**).
 - Every transposed or retuned song is compared note by note with the plan; a song that would change any note
   wrongly fails instead.
 - Every printed sheet is compared note by note with its part.

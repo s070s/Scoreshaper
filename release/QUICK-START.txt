@@ -128,7 +128,7 @@ protected your PC: click "More info", then "Run anyway". It works offline and se
   "Half" or "Double"). F1 in the Audio area opens the Audio input chapter of the user guide.
 
 GOOD TO KNOW
-- Every saved file is checked by opening it again. A file that fails the check is deleted and the
+- While "Verify files" is on (as it is to begin with), every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
 - "Delete..." moves only the .gp, .mid and .pdf files and the reports in the save folder to the
   Recycle Bin (use "Restore" there to get them back), and asks first.
