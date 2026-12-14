@@ -75,9 +75,9 @@ public static class PitchSelect
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(KindKey, "Select notes", nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Below), nameof(PitchSelectKind.Between)).WithKeys("above", "below", "between"),
-        ToolField.Pitch(FirstKey, "Reference pitch", "C4"),
+        ToolField.Pitch(FirstKey, "Reference pitch", "C4").ShownOnlyWhen(values => !values.Flag(FromSelectedKey)),
         ToolField.Toggle(FromSelectedKey, "Take the reference from the selected note", false),
-        ToolField.Pitch(SecondKey, "Second pitch (Between)", "C5"),
+        ToolField.Pitch(SecondKey, "Second pitch", "C5").ShownOnlyWhen(KindKey, nameof(PitchSelectKind.Between)),
         ToolField.Toggle(InclusiveKey, "Include the reference pitches", true),
         ToolField.Choice(ScopeKey, "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice).WithKeys("active-track", "selection"),
     ];

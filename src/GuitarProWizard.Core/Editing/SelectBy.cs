@@ -158,13 +158,13 @@ public static class SelectBy
         ToolField.Number("lowestVelocity", "Lowest velocity", NotePerformance.MinVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Number("highestVelocity", "Highest velocity", NotePerformance.MaxVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices).WithKeys("not-used", "up", "down", "either"),
-        ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber),
-        ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber),
+        ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
+        ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
         ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
         ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
         ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices).WithKeysThenNames("any"),
         ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice).WithKeys("any", "has-one", "has-none", "this-note"),
-        ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)),
+        ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)).ShownOnlyWhen("keyswitch", ThisKeyswitchChoice),
         ToolField.Choice("scope", "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice).WithKeys("active-track", "selection"),
     ];
 

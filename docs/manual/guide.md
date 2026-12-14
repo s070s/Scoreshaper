@@ -486,7 +486,7 @@ These tools change the selection, not the song.
 the first selection.
 
 **Select by Pitch** has **Select notes** (**Above**, **Below** or **Between**), **Reference pitch** (a note name such as C4;
-middle C is C4), **Take the reference from the selected note**, **Second pitch (Between)**, **Include the reference pitches**
+middle C is C4), **Take the reference from the selected note** (then **Reference pitch** is hidden), **Second pitch** (for **Between** only), **Include the reference pitches**
 and **Look in** (**Active track** or **Selection**).
 
 **Select by Criteria** has one row for each thing to test, and a row left on "Any", "Not used" or its full range tests nothing, so
@@ -556,8 +556,8 @@ These tools turn a melody round. A chord moves as one unit.
 | Rotate Selection... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
 
 - **Invert Intervals** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note** or **Typed
-  pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale (Diatonic)**,
-  **Root note (Diatonic)**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
+  pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale**,
+  **Root note**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
 - **Reverse Pitch Only** and **Retrograde Selection** have no dialog. Pitch Only writes the same pitches in reverse order
   on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. **Retrograde** reverses time:
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
@@ -574,11 +574,11 @@ These tools turn a melody round. A chord moves as one unit.
 
 - **Chord Builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash
-  chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** and **Write
+  chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** (hidden for **Guitar shape**) and **Write
   above the beat** (**Chord name**, **Roman numeral** in the song key, or **No label**). A beat that is tied, a track without strings and a
   beat that cannot play the chord are skipped.
 - **Harmonize**: **Add** (**Third**, **Fourth**, **Fifth**, **Sixth**, **Octave**, **Triad**, **Seventh chord**), **Interval goes** (**Above** or
-  **Below**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,
+  **Below**; hidden for **Triad** and **Seventh chord**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,
   **Custom notes** and **Notes outside the scale first go**. The notes are in the scale, so a third above E in C major is G.
   In a scale of 5 or 6 notes (pentatonic, blues) a third is a real minor or major third of the scale; when the scale has none
   there, the scale note nearest to a third (the wider one on a tie). Triads and seventh chords stack these thirds.

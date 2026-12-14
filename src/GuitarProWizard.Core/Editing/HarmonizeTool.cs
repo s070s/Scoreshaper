@@ -33,11 +33,14 @@ public static class HarmonizeTool
         ("Seventh chord", HarmonyKind.Seventh, "a seventh chord"),
     ];
 
+    /// <summary>A triad or seventh chord is built up from the note in the scale, so it has no Interval goes setting.</summary>
+    private static bool IsChord(string words) => Additions.Any(addition => addition.Words == words && addition.Kind is HarmonyKind.Triad or HarmonyKind.Seventh);
+
     /// <summary>The settings of the Harmonize tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(AddKey, "Add", Additions[0].Words, [.. Additions.Select(addition => addition.Words)]).WithKeys("third", "fourth", "fifth", "sixth", "octave", "triad", "seventh-chord"),
-        ToolField.Choice(DirectionKey, "Interval goes (not for chords)", AboveChoice, AboveChoice, BelowChoice).WithKeys("above", "below"),
+        ToolField.Choice(DirectionKey, "Interval goes", AboveChoice, AboveChoice, BelowChoice).WithKeys("above", "below").ShownOnlyWhen(values => !IsChord(values.Text(AddKey))),
         ToolField.Choice(ChordsKey, "Beats that are chords already", LeaveChoice, LeaveChoice, RebuildChoice).WithKeys("leave", "rebuild"),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData(),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
