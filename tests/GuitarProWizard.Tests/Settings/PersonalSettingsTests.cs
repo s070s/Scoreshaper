@@ -23,6 +23,20 @@ public sealed class PersonalSettingsTests
         Assert.Equal("1.2.3", preset.CheckedAddonVersion);
     }
 
+    [Theory]
+    [InlineData("BackupMinutes", true)]
+    [InlineData("DragGapBars", true)]
+    [InlineData("ParallelFiles", true)]
+    [InlineData("ValidateOutputs", false)]
+    [InlineData("IncludeSubfolders", false)]
+    [InlineData("IncludeMidi", false)]
+    [InlineData("BarsPerPart", false)]
+    [InlineData(null, false)]
+    public void DoesNotChangeRunOutput_IsTrueOnlyForSettingsTheOutputNeverReads(string? propertyName, bool expected)
+    {
+        Assert.Equal(expected, PersonalSettings.DoesNotChangeRunOutput(propertyName));
+    }
+
     [Fact]
     public void CopyInto_DoesNotTouchWhatThePresetDecides()
     {
