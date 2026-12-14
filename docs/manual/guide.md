@@ -1319,7 +1319,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 - The **scale** list lights the rows of a scale: none, the song's key, or one scale of the list (it holds the scales you made
   in **My scales…**).
-- **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** to place a note off the scale.
+- **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 
 ### Chords and chord names
 

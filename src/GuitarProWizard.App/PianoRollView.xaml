@@ -163,7 +163,7 @@
                 Visibility="{Binding ShowsScaleRoot, Converter={StaticResource ShowWhenTrue}}"
                 ToolTip="The first note of the scale" AutomationProperties.Name="Scale root" />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Scale Lock" IsChecked="{Binding IsScaleLocked}" IsEnabled="{Binding CanLockScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="New and moved notes snap to the lit scale. Hold Ctrl to place a note off the scale" AutomationProperties.Name="Scale Lock" />
+                    ToolTip="New and moved notes snap to the lit scale. Hold Ctrl while you drag to place a note off the scale" AutomationProperties.Name="Scale Lock" />
       <!-- The three likeliest keys of the notes, with how sure each is; a click lights that key's scale. -->
       <ToggleButton x:Name="KeysButton" Style="{StaticResource TextToggle}" Content="Keys" IsChecked="{Binding IsKeyListOpen}" IsEnabled="{Binding CanUseScale}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="Show the three likeliest keys of the notes (of the selected bars, else the whole track) and pick one" AutomationProperties.Name="Likeliest keys" />

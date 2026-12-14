@@ -71,11 +71,15 @@ public sealed partial class RollGestures
         return edit;
     }
 
-    /// <summary>The pitch Scale Lock gives a pitch: the nearest scale note; the pitch itself when the lock is off or the staff is a drum staff (GL39).</summary>
+    /// <summary>
+    /// The pitch Scale Lock gives a pitch: the nearest scale note; the pitch itself when the lock is off, the staff is a drum staff (GL39) or Ctrl is held
+    /// now (the current keys, not the ones at the press: Ctrl at the press starts a box selection).
+    /// </summary>
     private int Locked(int pitch)
     {
         bool onDrums = isPressed ? pressedOnDrums : IsDrumStaff;
-        return ScaleLock is { } scale && !onDrums ? scale.Nearest(pitch) : pitch;
+        bool isFreed = modifiers.HasFlag(RollModifiers.Ctrl);
+        return ScaleLock is { } scale && !onDrums && !isFreed ? scale.Nearest(pitch) : pitch;
     }
 
     /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale Lock is on; a move in time keeps the pitch.</summary>

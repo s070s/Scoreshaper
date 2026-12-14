@@ -58,11 +58,11 @@ public class PianoRollScaleAndChordTests
             return Gestures.Finished;
         }
 
-        public RollAction? Drag(double fromX, double fromY, double toX, double toY)
+        public RollAction? Drag(double fromX, double fromY, double toX, double toY, RollModifiers whileDragging = RollModifiers.None)
         {
             Gestures.Press(fromX, fromY, RollButton.Left, RollModifiers.None, 1);
-            Gestures.Move((fromX + toX) / 2, (fromY + toY) / 2, RollModifiers.None);
-            Gestures.Move(toX, toY, RollModifiers.None);
+            Gestures.Move((fromX + toX) / 2, (fromY + toY) / 2, whileDragging);
+            Gestures.Move(toX, toY, whileDragging);
             Gestures.Release(toX, toY);
             return Gestures.Finished;
         }
@@ -164,6 +164,17 @@ public class PianoRollScaleAndChordTests
         rig.Apply(edit);
 
         Assert.Equal("960+960:50", rig.Notes());
+    }
+
+    [Fact]
+    public void ScaleLock_CtrlHeldWhileDragging_MovesTheNoteToTheExactPitch()
+    {
+        var rig = new Rig(OneNote) { Gestures = { ScaleLock = CMajor } };
+
+        var edit = Assert.IsType<RollEdit>(rig.Drag(rig.X(Quarter) + 48, rig.Y(FretThreeOnA), rig.X(Quarter) + 48, rig.Y(FretThreeOnA + 1), RollModifiers.Ctrl));
+        rig.Apply(edit);
+
+        Assert.Equal($"960+960:{FretThreeOnA + 1}", rig.Notes());
     }
 
     [Fact]
