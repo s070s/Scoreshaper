@@ -51,7 +51,7 @@ public sealed partial class PianoRollViewModel
 
         if (computerKeyboard.KeyDown(keyName) is { } pitch)
         {
-            // The live voice of the MIDI keyboard: heard also while the song plays, whatever "Hear notes as you type" says.
+            // The live voice of the MIDI keyboard: heard also while the song plays, whatever "Hear the notes I enter" says.
             MidiInputHub.PlayLive(MidiInputEvent.NoteOn(pitch, computerKeyboard.Velocity, MidiInputHub.NowMilliseconds));
             ShowHeldChord();
         }

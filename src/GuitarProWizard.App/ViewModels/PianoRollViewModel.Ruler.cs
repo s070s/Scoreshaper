@@ -140,7 +140,7 @@ public sealed partial class PianoRollViewModel
         var lines = new List<RollMenuLine>();
         if (TimeSelection is { } selection)
         {
-            lines.Add(new RollMenuLine("Loop the time selection", Run: () => SetLoop(selection)));
+            lines.Add(new RollMenuLine("Loop selection", Run: () => SetLoop(selection)));
         }
 
         lines.Add(new RollMenuLine($"Loop bar {bar + 1}", Run: () => SetLoop(RollLoopRules.Bar(time, bar))));

@@ -43,16 +43,16 @@ public sealed partial class PianoRollViewModel
     private IEnumerable<RollMenuLine> RulerBarLines(int bar)
     {
         int number = bar + 1;
-        yield return new RollMenuLine($"Time signature from bar {number}", Children: TimeSignatureLines(bar));
-        yield return new RollMenuLine($"Key signature from bar {number}", Children:
+        yield return new RollMenuLine($"Bar time signature (bar {number})", Children: TimeSignatureLines(bar));
+        yield return new RollMenuLine($"Bar key signature (bar {number})", Children:
         [
             new RollMenuLine(MajorLabel, Children: KeyLines(bar, KeyQuality.Major)),
             new RollMenuLine(MinorLabel, Children: KeyLines(bar, KeyQuality.Minor)),
             .. SameAsBeforeLines(bar, KeySignatureCommand.Remove(bar)),
         ]);
-        yield return new RollMenuLine($"Insert a bar before bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar, 1)));
-        yield return new RollMenuLine($"Insert a bar after bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar + 1, 1)));
-        yield return new RollMenuLine($"Delete bar {number}", Run: () => ApplyBarChange(new DeleteBarsCommand(bar, bar)));
+        yield return new RollMenuLine($"Insert bars before bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar, 1)));
+        yield return new RollMenuLine($"Insert bars after bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar + 1, 1)));
+        yield return new RollMenuLine($"Delete bars (bar {number})", Run: () => ApplyBarChange(new DeleteBarsCommand(bar, bar)));
     }
 
     private List<RollMenuLine> TimeSignatureLines(int bar)

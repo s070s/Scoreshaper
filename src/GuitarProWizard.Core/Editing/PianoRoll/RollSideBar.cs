@@ -23,7 +23,7 @@ public static class RollSideBar
         new("legato", "Legato", "Stretch each selected note to the start of the next one", EditorAction.Legato, RunsRollLine: false),
         new("split", "Split", "Split the selected notes at the grid lines", EditorAction.SplitAtGrid, RunsRollLine: false),
         new("set-length", "Length", "Set the length of the selected notes", EditorAction.SetLength, RunsRollLine: false),
-        new("remove-duplicates", "Clean up", "Remove duplicate notes", EditorAction.RemoveDuplicates, RunsRollLine: false),
+        new("remove-duplicates", "Remove duplicate notes", "Remove duplicate notes", EditorAction.RemoveDuplicates, RunsRollLine: false),
     ];
 
     /// <summary>The ids of the buttons on the strip at first: Strum, Join, Arpeggio, Quantize, Velocity.</summary>

@@ -9,7 +9,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const string HideEmptyDrumRowsLabel = "Hide empty drum rows";
+    private const string HideEmptyDrumRowsLabel = "Hide empty rows";
     private const string StopAllSoundLabel = "Stop all sound";
 
     /// <summary>Builds the rows again from the notes just read: a drum view (BR-GC28) gets its rows, any other track none.</summary>

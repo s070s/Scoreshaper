@@ -826,7 +826,7 @@ that continue a tie carry no values of their own. A negative timing shift on the
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. **Start of song**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **End of song** move the cursor; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
-preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes as you type** and
+preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear the notes I enter** and
 **Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
@@ -1177,7 +1177,7 @@ the other way round. Nothing changes in a song file until you save.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
 - Every song reopens in the view it was last edited in: the score, the roll or the split view. In the files panel, right-click a song
-  and choose **Open in the piano roll** to open it with the roll alone; **Open in roll** (**Tools**, **Roll view**, or the roll's
+  and choose **Open in roll** to open it with the roll alone; **Open in roll** (**Tools**, **Roll view**, or the roll's
   menu) asks for a song file and does the same; it works with no song open too.
 
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.5.0-roll.png)
@@ -1223,7 +1223,7 @@ More ways to work:
 - The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
   and **Velocity**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step. The
   **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Quick arpeggio**. **Side buttons** (**Tools**, **Roll view**, or **Find a tool**) has a check box for each
-  button the strip can show (also **Legato**, **Split**, **Length** and **Clean up**); the choice is kept.
+  button the strip can show (also **Legato**, **Split**, **Length** and **Remove duplicate notes**); the choice is kept.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - Draw a note after the last bar, and empty bars are added to the song to hold it. The roll scrolls two bars past the end for this; one
   undo takes the note and the bars away together.
@@ -1330,9 +1330,9 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **bar numbers** and a tick for each beat come next, with the tempo and the time signature where they change and the repeat signs.
   When the tempo changes in the song, a **tempo line** runs behind the numbers: it goes up where the music gets faster and down where it gets slower.
 - The **chord names** the song has above its beats are written in the strip under the bar numbers, at the beat of each chord.
-- Right-click the ruler for the loop lines and for the bar under the mouse: **Time signature from bar** (choose one, or **Same as the bar
-  before**; **Other time signature...** opens the tool below), **Key signature from bar** (choose a major or minor key, or **Same as the bar
-  before**), **Insert a bar before bar** and **Insert a bar after bar**, and **Delete bar**. A time signature or a key holds from that bar
+- Right-click the ruler for the loop lines and for the bar under the mouse: **Bar time signature** (choose one, or **Same as the bar
+  before**; **Other time signature...** opens the tool below), **Bar key signature** (choose a major or minor key, or **Same as the bar
+  before**), **Insert bars before bar** and **Insert bars after bar**, and **Delete bars**. A time signature or a key holds from that bar
   until the next change. Each is one undo step, for every track.
 - The same four things are tools, with the bar number in their window: **Bar time signature**, **Bar key signature**,
   **Insert bars** and **Delete bars** (**Tools**, **Bars and repeats**, or **Find a tool**). A song made from audio cannot have bars put in or taken out
@@ -1341,7 +1341,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Hear notes
 
-With **Hear notes as you type** on (under **More**, and in the **Play** menu), a note is heard when you click a key of the keyboard,
+With **Hear the notes I enter** on (under **More**, and in the **Play** menu), a note is heard when you click a key of the keyboard,
 draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one.
 

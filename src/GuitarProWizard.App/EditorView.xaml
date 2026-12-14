@@ -109,7 +109,7 @@
                   <StackPanel.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
-                      <MenuItem Icon="&#xE8D6;" Header="Open in the piano roll" Click="OnOpenSongInRollClick" />
+                      <MenuItem Icon="&#xE8D6;" Header="Open in roll" Click="OnOpenSongInRollClick" />
                       <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
                       <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
                       <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
