@@ -500,7 +500,8 @@ and **Look in**.
 **Eighth**, **Sixteenth** or an eighth or sixteenth triplet, and **Select** is **Notes** or **Rests**. A beat means the time
 signature's note: a quarter in 4/4, an eighth in 6/8. In **Select Odd/Even Beats** (**Steps**: **Odd** or **Even**) the grid is
 counted from each bar start; a note that is off the grid is never picked. In **Select Alternating** you choose **Every** (every
-2nd, 3rd ...) and the count starts at the first selected point; a chord counts as one point. **Select with Offset** has **Pick**
+2nd, 3rd ...) and the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
+takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with Offset** has **Pick**
 (**Odd**, **Even** or **Every Nth**, with **Every**), **Offset** and **Offset in** (grid steps, beats, eighths, sixteenths or
 triplets), counted from the start of the selection. An offset longer than the selection is refused. With nothing selected these
 tools look at the active track.

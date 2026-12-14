@@ -150,8 +150,8 @@ public class GridSelectTests
         static EditorTool tool() => EditorTools.Registry.ForAction(EditorAction.SelectOddEven)!;
     }
 
-    private static string[] FoundEvery(EditorScreen screen, GridUnit unit, int every, NoteFilterTarget target = NoteFilterTarget.Notes) =>
-        Describe(screen, GridSelect.FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, unit, target, every));
+    private static string[] FoundEvery(EditorScreen screen, GridUnit unit, int every, NoteFilterTarget target = NoteFilterTarget.Notes, int first = 0) =>
+        Describe(screen, GridSelect.FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, unit, target, every, first));
 
     // Two 4/4 bars of eight eighths, frets 0-7 each.
     private const string TwoBars = "\\ts 4 4 :8 0.6 1.6 2.6 3.6 4.6 5.6 6.6 7.6 | 0.6 1.6 2.6 3.6 4.6 5.6 6.6 7.6 |";
@@ -182,10 +182,23 @@ public class GridSelectTests
     {
         var screen = Open("\\ts 4 4 :4 (0.6 0.5) r 2.6 r |");
 
-        // Notes are counted among notes: the chord is point 0 (both notes, "0:0" twice because Describe names a beat by its first note), fret 2 is point 1.
+        // Points are counted by time: the chord is point 0 (both notes, "0:0" twice because Describe names a beat by its first note), the rests are points 1 and 3, fret 2 is point 2.
         Assert.Equal(["0:0", "0:0", "0:2"], FoundEvery(screen, GridUnit.Beat, 1));
-        Assert.Equal(["0:0", "0:0"], FoundEvery(screen, GridUnit.Beat, 2));
-        Assert.Equal(["0:R"], FoundEvery(screen, GridUnit.Beat, 2, NoteFilterTarget.Rests));
+        Assert.Equal(["0:0", "0:0", "0:2"], FoundEvery(screen, GridUnit.Beat, 2));
+        Assert.Equal(["0:0", "0:0"], FoundEvery(screen, GridUnit.Beat, 3));
+        Assert.Empty(FoundEvery(screen, GridUnit.Beat, 2, NoteFilterTarget.Rests));
+    }
+
+    [Fact]
+    public void Alternating_CountsHeldNotesAndRestsAsBeats_SoEverySecondBeatPicksOnlyWhatStartsOnBeatsOneAndThree()
+    {
+        // A quarter, a half and a quarter note in 4/4: beats 1, 2-3 and 4.
+        var screen = Open("\\ts 4 4 :4 0.6 :2 1.6 :4 2.6 |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        // Beat 3 lies inside the half note, so only the first note starts on a picked beat (counting notes would have picked the first and the last).
+        Assert.Equal(["0:0"], FoundEvery(screen, GridUnit.Beat, 2));
+        Assert.Equal(["0:1", "0:2"], FoundEvery(screen, GridUnit.Beat, 2, NoteFilterTarget.Notes, 1));
     }
 
     [Fact]
@@ -216,7 +229,8 @@ public class GridSelectTests
         Assert.All(GridSelect.AlternatingFields, field => Assert.Equal("", field.Problem(field.Default)));
         Assert.Equal("5 notes match.", tool.Preview!(screen, defaults));
         Assert.Equal("5 notes match.", tool.Preview!(screen, defaults.With("every", "3").With("grid", "Eighth")));
-        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
+        // Every second sixteenth point holds every eighth note (all 14), where counting notes gave 7.
+        Assert.Equal("14 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
 
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
