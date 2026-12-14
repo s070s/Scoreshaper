@@ -164,4 +164,17 @@ public sealed class PracticeMarkingTests
 
         Assert.Equal(expectedDue, isDue);
     }
+
+    [Theory]
+    [InlineData(2000, 1, false)]
+    [InlineData(2000, 2, true)]
+    [InlineData(2000, 9, true)]
+    [InlineData(2000, null, false)]
+    [InlineData(0, 3, false)]
+    public void LoopCheck_ClicksThenJumpOnlyForACountInAndALaterLoop(int countInMilliseconds, int? firstBar, bool expected)
+    {
+        bool clicksFirst = PracticeLoopCheck.ClicksThenJumpToLoop(TimeSpan.FromMilliseconds(countInMilliseconds), firstBar);
+
+        Assert.Equal(expected, clicksFirst);
+    }
 }

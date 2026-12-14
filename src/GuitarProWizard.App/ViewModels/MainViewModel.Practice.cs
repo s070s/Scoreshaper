@@ -19,6 +19,9 @@ public sealed partial class MainViewModel
 
     /// <summary>The loop and the time map of the sound that plays now (null when nothing plays or there is no loop).</summary>
     private PracticeLoop? activeLoop;
+
+    /// <summary>Where the clicks before a later loop end (the sound then jumps to the loop's start); null when there is no jump to make.</summary>
+    private TimeSpan? countInJumpAt;
     private PracticeTimeMap activeTimeMap = new(PracticeSpeeds.FullSpeed, TimeSpan.Zero);
 
     /// <summary>The bars marked on the strip, null when nothing is marked; set by the strip, cleared with the selection.</summary>
@@ -69,9 +72,11 @@ public sealed partial class MainViewModel
             return activeTimeMap.ToPractice(stripSeconds);
         }
 
-        // A loop that begins at bar 1 starts at 0, so the count-in is heard once before the first round.
+        // A loop that begins at bar 1 starts at 0, so the count-in is heard once before the first round. A later loop
+        // starts at 0 too when a count-in is on: the clicks play, then LoopBackWhenDue jumps to the loop's start.
         bool beginsAtBarOne = MarkedBars?.FirstBar == 1;
-        return beginsAtBarOne ? TimeSpan.Zero : result.Loop.Start;
+        bool clicksFirst = PracticeLoopCheck.ClicksThenJumpToLoop(result.CountInLength, MarkedBars?.FirstBar);
+        return beginsAtBarOne || clicksFirst ? TimeSpan.Zero : result.Loop.Start;
     }
 
     /// <summary>A change of the mark or of the loop button while a part plays starts that part again, from the loop's start or the line.</summary>
@@ -90,6 +95,13 @@ public sealed partial class MainViewModel
     /// <summary>Seeks back to the loop's start when the sound is about to reach its end.</summary>
     private void LoopBackWhenDue()
     {
+        if (countInJumpAt is { } jumpAt && activeLoop != null && PracticeLoopCheck.IsDue(player.Position, jumpAt, LoopLead))
+        {
+            countInJumpAt = null;
+            player.Seek(activeLoop.Start);
+            return;
+        }
+
         if (activeLoop != null && PracticeLoopCheck.IsDue(player.Position, activeLoop.End, LoopLead))
         {
             player.GoBackToLoopStart();

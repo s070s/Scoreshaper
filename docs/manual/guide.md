@@ -243,7 +243,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
   line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (70%, 85% or 100%) and **Count-in**
-  (one bar of clicks before the music) apply from the next **Play**.
+  (one bar of clicks before the music, once before the loop's first bar when the loop starts later) apply from the next **Play**.
 - **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name; the chips
   **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the editor** (or press
   **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**.

@@ -216,7 +216,10 @@ public sealed partial class MainViewModel
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
         activeTimeMap = new PracticeTimeMap(practice.SpeedPercent, result!.CountInLength);
         activeLoop = result.Loop;
-        player.Play(result.Midi, PracticeStart(result, startSeconds), result.Loop?.Start, result.Loop?.End);
+        TimeSpan start = PracticeStart(result, startSeconds);
+        bool clicksFirst = result.Loop != null && start == TimeSpan.Zero && PracticeLoopCheck.ClicksThenJumpToLoop(result.CountInLength, practice.FirstBar);
+        countInJumpAt = clicksFirst ? result.CountInLength : null;
+        player.Play(result.Midi, start, result.Loop?.Start, result.Loop?.End);
         MarkStarted(GetStartedStep.PlayPart);
     }
 
@@ -225,6 +228,7 @@ public sealed partial class MainViewModel
         playRequest++;
         player.Stop();
         activeLoop = null;
+        countInJumpAt = null;
         activeTimeMap = new PracticeTimeMap(PracticeSpeeds.FullSpeed, TimeSpan.Zero);
         PlayingRow = null;
         PlayProblem = problem;

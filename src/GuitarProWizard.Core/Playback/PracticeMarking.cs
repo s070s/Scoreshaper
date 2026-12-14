@@ -95,4 +95,11 @@ public static class PracticeLoopCheck
     /// the file again at the start, so going back a little early keeps the beat of the loop steady.
     /// </summary>
     public static bool IsDue(TimeSpan position, TimeSpan loopEnd, TimeSpan lead) => position >= loopEnd - lead;
+
+    /// <summary>
+    /// True when the sound has to start at 0 for the count-in's clicks and then jump to the loop's start: a count-in is on
+    /// and the loop begins after bar 1 (a loop from bar 1 simply starts at 0, where the clicks already are).
+    /// </summary>
+    public static bool ClicksThenJumpToLoop(TimeSpan countInLength, int? loopFirstBar) =>
+        countInLength > TimeSpan.Zero && loopFirstBar > 1;
 }
