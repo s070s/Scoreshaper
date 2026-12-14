@@ -1178,7 +1178,7 @@ the other way round. Nothing changes in a song file until you save.
   The roll remembers its view, tool, grid step and sizes for the next start.
 - Every song reopens in the view it was last edited in: the score, the roll or the split view. In the files panel, right-click a song
   and choose **Open in the piano roll** to open it with the roll alone; **Open in roll** (**Tools**, **View**, or the roll's
-  menu) asks for a song file and does the same.
+  menu) asks for a song file and does the same; it works with no song open too.
 
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.5.0-roll.png)
 

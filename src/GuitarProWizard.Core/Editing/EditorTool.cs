@@ -8,6 +8,9 @@ public enum ToolNeeds
 
     /// <summary>Only an open song.</summary>
     Song,
+
+    /// <summary>Nothing: the tool runs with no song open (Open in roll, which asks for a file).</summary>
+    Nothing,
 }
 
 /// <summary>

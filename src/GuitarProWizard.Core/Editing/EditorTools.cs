@@ -51,9 +51,9 @@ public static class EditorTools
     /// <summary>The key row of a roll tool that has no key (menus and Find a tool only).</summary>
     public static EditorKey RollNoKey(EditorAction action, string words) => RollKey(action, EditorKeys.NoKey + action, words);
 
-    /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song.</summary>
+    /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song (or nothing).</summary>
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
-        state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool);
+        tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool));
 
     private static ToolRegistry Build() => new ToolRegistry()
         // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
@@ -1176,7 +1176,7 @@ public static class EditorTools
             RollNoKey(EditorAction.OpenSongInRoll, "Pick a song file and show it in the piano roll"),
             RollViewTools.OpenSongInRoll)
         {
-            Needs = ToolNeeds.Song,
+            Needs = ToolNeeds.Nothing,
             NoTrial = true,
         })
         // Stamp: hear before placing (FR-B21): plays the chord the Stamp would place where the mouse is in the roll. No song change, no undo step.

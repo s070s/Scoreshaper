@@ -236,6 +236,10 @@ public sealed partial class EditorViewModel
             case EditorAction.Save:
                 RunIfEnabled(SaveCommand);
                 return;
+            case EditorAction.OpenSongInRoll:
+                // Needs no song (and no roll): the file is picked and opened here, so the line works in an empty Editor too.
+                OpenSongInRoll();
+                return;
             case EditorAction.RenameSong:
                 RenameOpenSong();
                 return;

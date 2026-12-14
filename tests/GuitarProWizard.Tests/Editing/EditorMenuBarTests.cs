@@ -161,6 +161,17 @@ public class EditorMenuBarTests
     }
 
     [Fact]
+    public void OpenInRoll_IsOnWithNoSongOpen_InTheToolsMenuAndForFindATool()
+    {
+        var noSong = OpenSong with { HasSong = false, HasSelection = false };
+        var tool = EditorTools.Registry.ForAction(EditorAction.OpenSongInRoll)!;
+        var line = AllItems().Single(item => item.Action == EditorAction.OpenSongInRoll);
+
+        Assert.True(EditorTools.IsEnabled(tool, noSong));
+        Assert.True(EditorMenuBar.IsEnabled(line, noSong));
+    }
+
+    [Fact]
     public void PlayMenu_NamesTheThreeSwitchesAsTheMoreMenuDoes()
     {
         var labels = EditorMenuBar.Menus.Single(menu => menu.Title == "Play").Lines.Select(item => item.Label).ToList();
