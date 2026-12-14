@@ -221,7 +221,7 @@ public sealed class PianoRollTechniqueTests
     {
         var screen = OpenSelected(HighHarmonicNote, 0);
 
-        RunAndUndo(screen, () => Run(screen, EditorAction.RollTrill, ("second", "Semitone down"), ("speed", "Sixteenth")), () =>
+        RunAndUndo(screen, () => Run(screen, EditorAction.RollTrill, ("second", "Semitone down"), ("speed", "Sixteenth notes")), () =>
         {
             var note = Notes(screen)[0];
             Assert.True(note.IsTrill);
@@ -361,7 +361,7 @@ public sealed class PianoRollTechniqueTests
     {
         var screen = Open(Plain);
 
-        Assert.Equal("Select notes first", Run(screen, EditorAction.RollAccent).Message);
+        Assert.Equal("Select notes first.", Run(screen, EditorAction.RollAccent).Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
 

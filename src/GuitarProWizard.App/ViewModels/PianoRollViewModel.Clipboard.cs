@@ -10,7 +10,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const string NoNotesSelected = "Select notes first";
+    private const string NoNotesSelected = RollOperations.NoneSelected;
 
     private IReadOnlyList<RollClipboardNote> rollClipboard = [];
 

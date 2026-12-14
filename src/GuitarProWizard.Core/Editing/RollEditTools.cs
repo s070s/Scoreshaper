@@ -39,7 +39,7 @@ public static class RollEditTools
 
     /// <summary>The settings of Stretch to tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
     public static IReadOnlyList<ToolField> TempoFields { get; } =
-        [ToolField.Number(SourceTempoKey, "Source tempo", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
+        [ToolField.Number(SourceTempoKey, "Source tempo (bpm)", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
 
     /// <summary>The settings of Exact timing nudge: the unit, how many of it (or the exact place), and which part of the note moves.</summary>
     public static IReadOnlyList<ToolField> NudgeFields { get; } =
@@ -101,7 +101,7 @@ public static class RollEditTools
         }
 
         double songTempo = RollPlayLine.TempoAt(screen.Score, model.Time.BarAt(notes.Min(note => note.WrittenStart)));
-        return $"{RollOperationSupport.Plural(notes.Count, "note")} are re-timed from {values.Text(SourceTempoKey)} bpm to the song's {Math.Round(songTempo)} bpm.";
+        return $"{RollOperationSupport.Plural(notes.Count, "note", "is", "are")} re-timed from {values.Text(SourceTempoKey)} bpm to the song's {Math.Round(songTempo)} bpm.";
     }
 
     /// <summary>The sentence under the Nudge settings: how many notes move by how much.</summary>
@@ -114,9 +114,17 @@ public static class RollEditTools
             return RollOperationSupport.NoneSelected;
         }
 
-        string how = values.Text(UnitKey) == ExactPositionUnit ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {values.Text(UnitKey).ToLowerInvariant()}";
+        string how = values.Text(UnitKey) == ExactPositionUnit ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {UnitWords(values)}";
         string tickScale = values.Text(UnitKey) is TicksUnit or ExactPositionUnit ? TickScaleSentence : "";
-        return $"{RollOperationSupport.Plural(count, "note")} move {how} ({values.Text(PartKey).ToLowerInvariant()}).{tickScale}";
+        return $"{RollOperationSupport.Plural(count, "note", "moves", "move")} {how} ({values.Text(PartKey).ToLowerInvariant()}).{tickScale}";
+    }
+
+    /// <summary>The unit in lower case, in the singular for an amount of 1 or -1: "1 grid step", "2 grid steps".</summary>
+    private static string UnitWords(ToolValues values)
+    {
+        string unit = values.Text(UnitKey).ToLowerInvariant();
+        bool isOne = Math.Abs(values.Int(AmountKey)) == 1;
+        return isOne && unit.EndsWith('s') ? unit[..^1] : unit;
     }
 
     /// <summary>The sentence under the Percent settings: how many notes sound how long.</summary>
@@ -124,7 +132,7 @@ public static class RollEditTools
     {
         var model = RollNoteTools.ModelOf(screen);
         int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} sound {values.Text(PercentKey)}% of their written length.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "sounds", "sound")} {values.Text(PercentKey)}% of {RollOperationSupport.Verb(count, "its", "their")} written length.";
     }
 
     // ----- Helpers -----

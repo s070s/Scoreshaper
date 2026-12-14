@@ -20,7 +20,7 @@ public static class RollMarkTools
     private const string TechniqueKey = "technique";
     private const int RollStaff = 0;
     private const int DefaultTrillFret = 7;
-    private const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
+    public const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
     private const string NoStrings = "This track has no strings.";
     private const string NoRoll = RollViewTools.ShowRollFirst;
     private const string NoTrillWords = "No trill";
@@ -72,9 +72,9 @@ public static class RollMarkTools
 
     private static readonly (string Words, Duration Speed)[] TrillSpeeds =
     [
-        ("Sixteenth", Duration.Sixteenth),
-        ("Thirty-second", Duration.ThirtySecond),
-        ("Sixty-fourth", Duration.SixtyFourth),
+        ("Sixteenth notes", Duration.Sixteenth),
+        ("Thirty-second notes", Duration.ThirtySecond),
+        ("Sixty-fourth notes", Duration.SixtyFourth),
     ];
 
     public static IReadOnlyList<ToolField> OtherHarmonicFields { get; } = [ToolField.Choice(TypeKey, "Harmonic", OtherHarmonics[0].Words, [.. OtherHarmonics.Select(entry => entry.Words)]).WithKeys("artificial", "pinch", "tapped", "none")];
@@ -85,13 +85,13 @@ public static class RollMarkTools
 
     public static IReadOnlyList<ToolField> SlapAndPopFields { get; } = [ToolField.Choice(TypeKey, "Slap or pop", SlapAndPops[0].Words, [.. SlapAndPops.Select(entry => entry.Words)]).WithKeys("slap", "pop", "none")];
 
-    public static IReadOnlyList<ToolField> TremoloFields { get; } = [ToolField.Choice(SpeedKey, "Tremolo picking", TremoloSpeeds[1].Words, [.. TremoloSpeeds.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "none")];
+    public static IReadOnlyList<ToolField> TremoloFields { get; } = [ToolField.Choice(SpeedKey, "Speed", TremoloSpeeds[1].Words, [.. TremoloSpeeds.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "none")];
 
     /// <summary>The settings of the roll's Trill: where the second note lies (a semitone up or down, or a fret), how fast the two notes alternate, or no trill.</summary>
     public static IReadOnlyList<ToolField> TrillFields { get; } =
     [
         ToolField.Choice(SecondKey, "Second note", TrillSeconds[0].Words, [.. TrillSeconds.Select(entry => entry.Words)]).WithKeys("semitone-up", "semitone-down", "fret", "none"),
-        ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultTrillFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
+        ToolField.Number(FretKey, "Fret", DefaultTrillFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
         ToolField.Choice(SpeedKey, "Speed", TrillSpeeds[1].Words, [.. TrillSpeeds.Select(entry => entry.Words)]).WithKeys("sixteenth", "thirty-second", "sixty-fourth").ShownOnlyWhen(SecondKey, "Semitone up", "Semitone down", "Chosen fret"),
     ];
 

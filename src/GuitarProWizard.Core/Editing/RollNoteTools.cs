@@ -168,7 +168,7 @@ public static class RollNoteTools
     {
         int count = SelectedNoteCount(screen);
         string length = values.Text(LengthKey) == GridStepChoice ? $"the grid step ({screen.RollGridChoice.Name})" : values.Text(LengthKey);
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get the length {length}.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the length {length}.";
     }
 
     internal static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, RollStaff, RollVoice);

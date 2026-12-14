@@ -133,7 +133,7 @@ public static class RollCurveTools
     {
         int count = SelectedCount(screen);
         string where = values.Text(WhereKey) == EndChoice ? "out of the note" : "into the note";
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {Hyphenated(values.Text(ShapeKey))} glide {where}. {CurveBelowNoteSentence}";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} a {Hyphenated(values.Text(ShapeKey))} glide {where}. {CurveBelowNoteSentence}";
     }
 
     /// <summary>The words of a choice as one adjective: "Slow start" is "slow-start".</summary>
@@ -149,7 +149,7 @@ public static class RollCurveTools
         }
 
         return values.Text(ActionKey) == PasteChoice
-            ? $"{RollOperationSupport.Plural(count, "note")} get the copied curve."
+            ? $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the copied curve."
             : count == 1 ? "The curve of this note is copied." : "Select just one note to copy its curve.";
     }
 
@@ -158,7 +158,7 @@ public static class RollCurveTools
     {
         string presets = BendTool.Store.Names.Count == 0 ? "No bend preset is saved yet." : $"Saved presets: {string.Join(", ", BendTool.Store.Names)}.";
         int count = SelectedCount(screen);
-        return count == 0 ? $"{RollOperationSupport.NoneSelected}. {presets}" : $"{RollOperationSupport.Plural(count, "note")} get the preset. {presets}";
+        return count == 0 ? $"{RollOperationSupport.NoneSelected} {presets}" : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the preset. {presets}";
     }
 
     /// <summary>The sentence under the Vibrato settings: how many notes get which vibrato.</summary>
@@ -168,7 +168,7 @@ public static class RollCurveTools
         int count = SelectedCount(screen);
         return count == 0
             ? RollOperationSupport.NoneSelected
-            : $"{RollOperationSupport.Plural(count, "note")} get a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} swings in a beat.";
+            : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} swings in a beat.";
     }
 
     private static EditResult CopyCurve(EditorScreen screen)

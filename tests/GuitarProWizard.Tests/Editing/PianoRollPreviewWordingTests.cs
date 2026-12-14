@@ -29,6 +29,27 @@ public sealed class PianoRollPreviewWordingTests
         Assert.Equal(expected, PreviewOf("set-pitch", OpenWithNotesSelected(count), ("pitch", "C4")));
 
     [Theory]
+    [InlineData(1, "1 note is cut into 2 even parts each.")]
+    [InlineData(2, "2 notes are cut into 2 even parts each.")]
+    public void ChopPreview_PicksTheVerbFromTheCount(int count, string expected) =>
+        Assert.Equal(expected, PreviewOf("chop-notes", OpenWithNotesSelected(count), ("parts", "2")));
+
+    [Theory]
+    [InlineData(1, "80", "1 note sounds 80% of its written length.")]
+    [InlineData(2, "80", "2 notes sound 80% of their written length.")]
+    public void PercentPreview_PicksTheVerbAndThePossessiveFromTheCount(int count, string percent, string expected) =>
+        Assert.Equal(expected, PreviewOf("fixed-length-percent", OpenWithNotesSelected(count), ("percent", percent)));
+
+    [Theory]
+    [InlineData("1", "1 note moves by 1 grid step (whole note).")]
+    [InlineData("2", "1 note moves by 2 grid steps (whole note).")]
+    public void NudgePreview_SaysOneGridStepInTheSingular(string amount, string expected)
+    {
+        string preview = PreviewOf("exact-nudge", OpenWithNotesSelected(1), ("unit", "Grid steps"), ("amount", amount));
+        Assert.StartsWith(expected, preview, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(1, "1 note becomes the root of an Augmented chord.")]
     [InlineData(2, "2 notes become the root of an Augmented chord.")]
     public void BuildChordPreview_PicksTheVerbFromTheCountAndAnBeforeAVowel(int count, string expected) =>

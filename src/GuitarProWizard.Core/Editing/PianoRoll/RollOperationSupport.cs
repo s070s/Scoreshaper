@@ -19,7 +19,7 @@ internal sealed record ChosenNotes(IReadOnlyList<RollNote> Notes, SkipReport Ski
 /// <summary>The steps every roll operation shares: finding the selected notes, skipping what cannot change, shortening overlaps, building the command.</summary>
 internal static class RollOperationSupport
 {
-    public const string NoneSelected = "Select notes first";
+    public const string NoneSelected = "Select notes first.";
 
     private const int AnyPitch = int.MaxValue;
     private const int MostTicksBeforeSong = 1 << 40;
@@ -167,7 +167,10 @@ internal static class RollOperationSupport
     public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
     /// <summary>The count with its noun and the verb that agrees with it: "1 note gets", "2 notes get".</summary>
-    public static string Plural(int count, string noun, string verbForOne, string verbForMany) => $"{Plural(count, noun)} {(count == 1 ? verbForOne : verbForMany)}";
+    public static string Plural(int count, string noun, string verbForOne, string verbForMany) => $"{Plural(count, noun)} {Verb(count, verbForOne, verbForMany)}";
+
+    /// <summary>The verb or word that agrees with the count: "gets" for 1, "get" for more.</summary>
+    public static string Verb(int count, string forOne, string forMany) => count == 1 ? forOne : forMany;
 
     /// <summary>The word with "a" or "an" before it, by its first letter: "an Augmented", "a Major".</summary>
     public static string WithArticle(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? $"an {word}" : $"a {word}";

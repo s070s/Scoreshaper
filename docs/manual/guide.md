@@ -1558,7 +1558,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 ### The note tools
 
 **Find a tool** (**Ctrl+Q**) and the **Tools** menu list the roll's own tools next to the score tools. They work on the selected
-notes, and each is one undo step. With no notes selected they say **Select notes first**.
+notes, and each is one undo step. With no notes selected they say **Select notes first.**
 
 - **Roll rhythm**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),

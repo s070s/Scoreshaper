@@ -314,7 +314,7 @@ public class PianoRollTracksTests
         var result = Run(screen, "flam");
 
         Assert.False(result.Success);
-        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal("Select notes first.", result.Message);
     }
 
     [Fact]
@@ -800,7 +800,7 @@ public class PianoRollTracksTests
 
         Assert.False(fromDrums.Success);
         Assert.Contains("Drum notes", fromDrums.Message, StringComparison.Ordinal);
-        Assert.Equal("Select notes first", nothing.Message);
+        Assert.Equal("Select notes first.", nothing.Message);
     }
 
     [Fact]
@@ -850,7 +850,7 @@ public class PianoRollTracksTests
         var result = Run(screen, "new-track");
 
         Assert.False(result.Success);
-        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal("Select notes first.", result.Message);
         Assert.Single(screen.Score.Tracks);
     }
 

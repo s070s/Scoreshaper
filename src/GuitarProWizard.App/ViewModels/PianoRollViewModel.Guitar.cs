@@ -11,7 +11,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel : IRollViewHost
 {
-    private const string NoTimeSelection = "Drag on the ruler to choose a stretch of time first.";
+    private const string NoTimeSelection = RollOperations.NoTimeSelection;
     private const string NoLoop = "There is no loop to clear.";
     private const string NotADrumTrack = "The track in the roll is not a drum track.";
     private const string NoRollShown = RollViewTools.ShowRollFirst;

@@ -123,7 +123,7 @@ public class PianoRollRhythmGraceTests
 
         var result = Run(screen, "chop-notes", ("parts", "2"));
         Assert.False(result.Success);
-        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal("Select notes first.", result.Message);
 
         SelectFirstBeatNote(screen);
         Assert.False(RollOperations.Chop(screen.Score, ModelOf(screen), screen.Selection.Items, 1).Command is not null);
@@ -488,7 +488,7 @@ public class PianoRollRhythmGraceTests
         var empty = Open(NoteOnBeatTwo);
         var result = Run(empty, "add-grace-note");
         Assert.False(result.Success);
-        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal("Select notes first.", result.Message);
     }
 
     // ----- The tools in the lists -----

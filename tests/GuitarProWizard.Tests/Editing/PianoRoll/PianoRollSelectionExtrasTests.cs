@@ -253,7 +253,7 @@ public class PianoRollSelectionExtrasTests
         var pastEnd = RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), box with { EndTick = 10 * BarTicks });
         var drum = RollOperations.StretchBox(drums.Score, drumModel, PickAll(drums.Score), RollNoteBox.Of(Sorted(drumModel))! with { EndTick = 4 * Quarter });
 
-        Assert.Equal("Select notes first", none.Refusal);
+        Assert.Equal("Select notes first.", none.Refusal);
         Assert.True(same.IsRefused);
         Assert.Contains("Add", pastEnd.Refusal);
         Assert.True(drum.IsRefused);
@@ -324,7 +324,7 @@ public class PianoRollSelectionExtrasTests
         var pastEnd = RollOperations.Repeat(screen.Score, model, PickAll(screen.Score), 2, Quarter);
 
         Assert.True(none.IsRefused);
-        Assert.Equal("Select notes first", nothing.Refusal);
+        Assert.Equal("Select notes first.", nothing.Refusal);
         Assert.Contains("Add 1 bar at the end", pastEnd.Refusal);
     }
 

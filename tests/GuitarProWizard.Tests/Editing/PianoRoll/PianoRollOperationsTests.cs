@@ -74,7 +74,7 @@ public class PianoRollOperationsTests
             RollOperations.SetLength(score, model, nothing, Eighth),
         };
 
-        Assert.All(results, result => Assert.Equal("Select notes first", result.Refusal));
+        Assert.All(results, result => Assert.Equal("Select notes first.", result.Refusal));
         Assert.All(results, result => Assert.Null(result.Command));
     }
 

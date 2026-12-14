@@ -73,7 +73,7 @@ public static class RollTrackTools
         }
 
         return target >= 0 && target < screen.Score.Tracks.Count
-            ? $"{RollOperationSupport.Plural(count, "note")} move to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name})."
+            ? $"{RollOperationSupport.Plural(count, "note", "moves", "move")} to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name})."
             : ChooseTrack;
     }
 

@@ -9,7 +9,7 @@ public sealed class RollNoteToolsTests
     private const string Title = "\\title \"Roll\" . ";
     private const string OneNote = ":4 3.6 r r r | r.1 |";
     private const string TwoNotesOnTop = ":4 (5.5 0.4) r r r | r.1 |";
-    private const string NoneSelected = "Select notes first";
+    private const string NoneSelected = "Select notes first.";
     private const int Quarter = 960;
 
     private static EditorScreen Open(string alphaTex) =>

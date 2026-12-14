@@ -113,7 +113,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
 /// <summary>Tie and untie from the roll (FR-Q29, Q30), on the Editor's own commands: the roll's note is a whole tie chain addressed by its first note.</summary>
 public static class RollTies
 {
-    private const string NothingSelected = "Select a note first.";
+    private const string NothingSelected = RollOperationSupport.NoneSelected;
 
     /// <summary>
     /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. Only the strings of the found notes are tied: the other

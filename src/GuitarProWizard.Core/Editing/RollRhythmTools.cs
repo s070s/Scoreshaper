@@ -76,7 +76,7 @@ public static class RollRhythmTools
     {
         var model = RollNoteTools.ModelOf(screen);
         int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} are cut into {values.Int(PartsKey)} even parts each.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "is", "are")} cut into {values.Int(PartsKey)} even parts each.";
     }
 
     /// <summary>The sentence under the Groove settings: how many notes the groove reaches, and whether that is the selection or the whole track.</summary>
@@ -86,7 +86,7 @@ public static class RollRhythmTools
         string where = isWholeTrack ? "the whole track" : "the selection";
         return items.Count == 0
             ? "This track has no notes."
-            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} get {values.Int(SwingKey)} percent swing, accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
+            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} {RollOperationSupport.Verb(items.Count, "gets", "get")} {values.Int(SwingKey)} percent swing, accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
     }
 
     /// <summary>The selected notes of the roll, else every note of the track; grace notes (no time of their own) are left out.</summary>

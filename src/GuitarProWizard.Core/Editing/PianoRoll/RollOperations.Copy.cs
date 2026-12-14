@@ -7,6 +7,9 @@ public static partial class RollOperations
     /// <summary>The most notes Duplicate into time makes: a very long time selection with a tiny selection would otherwise make a huge song.</summary>
     private const int MostNotesIntoTime = 2000;
 
+    /// <summary>The sentence of every roll tool that needs notes and has none selected (the roll's own one source).</summary>
+    public const string NoneSelected = RollOperationSupport.NoneSelected;
+
     public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
 
     /// <summary>Duplicate before (FR-E10): copies of the selected notes right before the selection, as far back as the selection is long (rounded up to the grid); the originals are kept.</summary>

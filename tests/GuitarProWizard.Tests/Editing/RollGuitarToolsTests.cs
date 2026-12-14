@@ -221,7 +221,7 @@ public sealed class RollGuitarToolsTests
         var result = Run(screen, "palm-mute");
 
         Assert.False(result.Success);
-        Assert.Equal("This track has no strings.", result.Message);
+        Assert.Equal("A drum hit takes no guitar techniques, accents or trills.", result.Message);
     }
 
     [Fact]

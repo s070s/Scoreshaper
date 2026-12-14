@@ -700,7 +700,7 @@ public class PianoRollEditCommandTests
         var result = RunTool(screen, toolId);
 
         Assert.False(result.Success);
-        Assert.Equal("Select notes first", result.Message);
+        Assert.Equal("Select notes first.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
 

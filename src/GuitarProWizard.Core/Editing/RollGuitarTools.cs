@@ -79,6 +79,11 @@ public static class RollGuitarTools
     private static EditResult Toggle(EditorScreen screen, RollTechnique technique)
     {
         var staff = StaffOf(screen);
+        if (staff.IsPercussion)
+        {
+            return EditResult.Refused(RollMarkTools.DrumRefusal);
+        }
+
         if (!staff.IsStringed)
         {
             return EditResult.Refused(NoStrings);

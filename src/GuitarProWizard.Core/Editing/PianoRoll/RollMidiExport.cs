@@ -44,7 +44,7 @@ public static class RollMidiExport
 {
     private const int RollStaff = 0;
     private const int RollVoice = 0;
-    private const string NoSelection = RollOperationSupport.NoneSelected + ".";
+    private const string NoSelection = RollOperationSupport.NoneSelected;
     private const string UnnamedSong = "Untitled";
     private const string NoNotesInTime = "There are no notes in the time selection.";
     private const string NoneInActiveTrack = "The selection has no notes in the active track. Choose \"The tracks of the selection\" to write the notes of the other tracks.";

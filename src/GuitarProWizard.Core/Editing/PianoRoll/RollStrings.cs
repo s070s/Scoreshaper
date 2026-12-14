@@ -49,7 +49,7 @@ public sealed record RollStringView(IReadOnlyList<int> OpenPitches, int Capo, in
 public static class RollStrings
 {
     private const string NoStrings = "This track has no strings.";
-    private const string NothingSelected = "Select a note first.";
+    private const string NothingSelected = RollOperationSupport.NoneSelected;
     private const string FretSeparator = "·";
 
     /// <summary>The strings of the staff, or null when it has none (a piano, a drum staff). <paramref name="fretLimit"/> is the track's own highest fret (FR-Q35); it never goes above what the song allows.</summary>

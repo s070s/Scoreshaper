@@ -18,7 +18,7 @@ public class PianoRollLanesColoursTests
     private const double ReadableContrast = 3;
     private const float QuietShare = 0.6f;
     private const int CornerInset = 4;
-    private const string NoneSelected = "Select notes first";
+    private const string NoneSelected = "Select notes first.";
     private const string Header = "\\title \"T\" . ";
     private const string Guitar = Header + ":4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | r r r r |";
     private const string FourStrings = Header + ":4 0.6 0.5 0.4 0.3 | r r r r |";

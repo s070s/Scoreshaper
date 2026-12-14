@@ -16,7 +16,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
 {
     private const int Quarter = 960;
     private const int Semitone = RollCurves.SemitoneWheel;
-    private const string NoneSelected = "Select notes first";
+    private const string NoneSelected = "Select notes first.";
     private const string Header = "\\title \"T\" . ";
     private const string OneNote = Header + ":4 3.5 r r r | r.1 |";
     private const string Chord = Header + ":4 (3.5 5.4) r r r | r.1 |";
@@ -327,9 +327,9 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         var vibrato = Tool(EditorAction.VibratoSettings);
         var copy = Tool(EditorAction.CopyCurve);
 
-        Assert.StartsWith("1 note get a slow-start glide into the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("shape", "Slow start")), StringComparison.Ordinal);
-        Assert.StartsWith("1 note get a straight glide out of the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("where", "End of the note")), StringComparison.Ordinal);
-        Assert.Equal("1 note get a quarter-tone sine vibrato, 4 swings in a beat.", vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields)));
+        Assert.StartsWith("1 note gets a slow-start glide into the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("shape", "Slow start")), StringComparison.Ordinal);
+        Assert.StartsWith("1 note gets a straight glide out of the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("where", "End of the note")), StringComparison.Ordinal);
+        Assert.Equal("1 note gets a quarter-tone sine vibrato, 4 swings in a beat.", vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields)));
         Assert.Equal("The curve of this note is copied.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
         Assert.Equal("Leave out bends (notes only)", RollMidiExportTool.Fields.Single(field => field.Kind == ToolFieldKind.Toggle).Label);
     }
