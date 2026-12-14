@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -147,6 +148,13 @@ public sealed partial class AudioViewModel
         catch (InvalidDataException error)
         {
             ChoiceProblem = error.Message;
+            Page = AudioPage.Choose;
+        }
+        catch (Exception error)
+        {
+            // Any other failure: back on screen 08 with one sentence, never stuck on the working screen.
+            CrashLog.Write(error, "Audio job");
+            ChoiceProblem = AudioFailures.Unexpected;
             Page = AudioPage.Choose;
         }
         finally
