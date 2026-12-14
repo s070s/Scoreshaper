@@ -1126,7 +1126,7 @@ the other way round. Nothing changes in a song file until you save.
 ### Open the roll
 
 - **F3** (or the **Piano roll** button in the toolbar) switches the music area between the score and the roll. **Split
-  view** in the **View** menu shows the roll under the score; **F3** then goes to the score only. The line between the two
+  view** in the **View** menu shows the roll under the score; **F3** then goes to the roll alone, and a second **F3** brings the score back. The line between the two
   can be dragged to give one of them more room.
 - In the split view **F6** moves the keyboard to the other half, and **Tab** in the roll goes back to the score.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.

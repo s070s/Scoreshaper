@@ -467,8 +467,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         return entries;
     }
 
-    /// <summary>F3: the score and the roll take turns; from the split view the score comes back.</summary>
-    private void SwitchPianoRoll() => MusicView = MusicView == MusicViewKind.Score ? MusicViewKind.Roll : MusicViewKind.Score;
+    /// <summary>F3 and the Piano roll line: the roll alone (from the score or the split view), or the score again when the roll is alone.</summary>
+    private void SwitchPianoRoll() => MusicView = MusicView == MusicViewKind.Roll ? MusicViewKind.Score : MusicViewKind.Roll;
 
     /// <summary>The Split view line: the roll goes under the score, or away again.</summary>
     private void ToggleSplitPianoRoll() => MusicView = MusicView == MusicViewKind.Split ? MusicViewKind.Score : MusicViewKind.Split;
