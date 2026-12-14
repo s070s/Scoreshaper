@@ -1041,7 +1041,8 @@
             <Border x:Name="DetailsStrip" Grid.Row="2" Margin="16,8,16,0" Padding="12,6" MaxHeight="96" CornerRadius="{StaticResource ControlRadius}"
                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" AutomationProperties.Name="Details of the selected row"
                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource ShowWhenTrue}}">
-              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+              <!-- Focusable, so Tab reaches the strip and the arrow keys scroll it when the details are longer than it. -->
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" AutomationProperties.Name="Details of the selected row">
                 <ItemsControl ItemsSource="{Binding SelectedDetails}" IsTabStop="False" AutomationProperties.Name="Details list">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>

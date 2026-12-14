@@ -157,8 +157,8 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>"" when Play can play this row, otherwise the plain reason (the Play button's tooltip).</summary>
     public string WhyNotPlayable { get; init; } = "";
 
-    /// <summary>The name shown while the row plays, like "song.gp, part 2".</summary>
-    public string PlayName => Part.Length > 0 ? $"{SongName}, part {Part}" : SongName;
+    /// <summary>The name shown while the row plays, like "song.gp, part Guitar · 3": the part as its first cell shows it.</summary>
+    public string PlayName => IsSongRow || PartText.Length == 0 ? SongName : $"{SongName}, part {PartText}";
 
     /// <summary>The second line of the Now playing bar: the part and its section, or how many parts a song has.</summary>
     public string NowPlayingDetail
