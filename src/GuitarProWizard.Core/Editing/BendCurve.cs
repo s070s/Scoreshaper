@@ -80,7 +80,7 @@ public sealed record BendSettings(
         }
 
         bool envelopeFits = AttackPercent is >= 0 and <= Whole && ReleasePercent is >= 0 and <= Whole && AttackPercent + ReleasePercent <= Whole;
-        return envelopeFits ? "" : "The attack and the release together are at most 100 percent of the cycle.";
+        return envelopeFits ? "" : "The attack and the release together are at most 100% of the cycle.";
     }
 }
 

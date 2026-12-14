@@ -23,7 +23,7 @@ public static class PracticeSpeeds
         {
             if (!int.TryParse(part, out int speed) || speed < Slowest || speed > Fastest)
             {
-                error = $"\"{part}\" is not a speed from {Slowest} to {Fastest} (percent of the song's tempo).";
+                error = $"\"{part}\" is not a speed from {Slowest} to {Fastest} (% of the song's tempo).";
                 return false;
             }
 

@@ -82,7 +82,7 @@ public sealed class AudioAddonJob : IAudioAddon
     }
 
     private static string DescribeTempo(BeatResult beats) =>
-        beats.Found.BeatSeconds.Count == 0 ? "no steady beat found" : $"{Math.Round(beats.Found.BeatsPerMinute)} bpm";
+        beats.Found.BeatSeconds.Count == 0 ? "no steady beat found" : $"{Math.Round(beats.Found.BeatsPerMinute)} BPM";
 
     private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 

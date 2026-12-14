@@ -97,7 +97,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("", problem);
         Assert.Equal(AudioTempo.Double, screen.Tempo);
-        Assert.Equal("240 bpm", screen.TempoText);
+        Assert.Equal("240 BPM", screen.TempoText);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.NotEqual("120", foundShown);
         Assert.Equal(foundShown, screen.FoundTempoNumber);
-        Assert.Equal(screen.TempoText, $"{Math.Round(WrittenTempo(screen.Leave().Path))} bpm");
+        Assert.Equal(screen.TempoText, $"{Math.Round(WrittenTempo(screen.Leave().Path))} BPM");
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class AudioResultScreenTests : IDisposable
         screen.ChooseTempo(AudioTempo.Half);
 
         Assert.Equal(AudioTempo.Half, screen.Tempo);
-        Assert.Equal("60 bpm", screen.TempoText);
+        Assert.Equal("60 BPM", screen.TempoText);
         Assert.Equal(60, WrittenTempo(screen.Leave().Path), 0);
     }
 
