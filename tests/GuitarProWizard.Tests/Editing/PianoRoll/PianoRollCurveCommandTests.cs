@@ -335,6 +335,19 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void VibratoSentence_NamesTheBendLimitOnlyWhenTheDepthIsCutByIt()
+    {
+        var screen = OpenSelected(OneNote);
+        var vibrato = Tool(EditorAction.VibratoSettings);
+
+        string quarterTone = vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields));
+        string wholeTone = vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields).With("depth", "Whole tone"));
+
+        Assert.DoesNotContain("bend limit", quarterTone, StringComparison.Ordinal);
+        Assert.EndsWith("The swing is cut at the bend limit of this track (2 semitones up, 1 semitone down).", wholeTone, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CopyCurve_WindowSentenceAsksForJustOneNote_WhenSeveralAreSelected()
     {
         var screen = OpenSelected(Both, 0, 1);

@@ -154,6 +154,20 @@ public class SettingsCompatibilityTests
         Assert.Equal(BuiltInPresets.DefaultPresetName, settings.PresetName);
     }
 
+    [Theory]
+    [InlineData("{ \"PresetName\": \"Kept\", \"Editor\": { \"RollBendLimits\": null } }")]
+    [InlineData("{ \"PresetName\": \"Kept\", \"Editor\": { \"RollBendLimits\": [ { \"TrackName\": null, \"UpSemitones\": 3 } ] } }")]
+    public void SettingsFile_WithAMissingBendLimitListOrTrackName_IsRejectedAsDamaged_SoTheLookupNeverMeetsNull(string json)
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), json);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(BuiltInPresets.DefaultPresetName, settings.PresetName);
+        Assert.NotNull(settings.Editor.RollBendLimits);
+    }
+
     [Fact]
     public void SettingsFile_WithoutFitTwoBarsPerLine_GetsTheNewDefault()
     {

@@ -8,6 +8,11 @@ public sealed class RollTapTempo
 {
     public const double ForgetAfterMilliseconds = 2000;
 
+    /// <summary>The shortest wait before the tapped tempo is set.</summary>
+    public const double LeastSettleMilliseconds = 1200;
+
+    private const double BeatsOfSilenceToSettle = 1.5;
+
     private const int MostTaps = 8;
     private const double MillisecondsPerMinute = 60000;
     private const int Decimals = 1;
@@ -40,6 +45,14 @@ public sealed class RollTapTempo
         double tempo = Math.Round(MillisecondsPerMinute / averageGap, Decimals);
         return Math.Clamp(tempo, TempoCommand.LowestTempo, TempoCommand.HighestTempo);
     }
+
+    /// <summary>
+    /// How long to wait after the last tap before the tapping counts as over: a gap clearly longer than the beat just tapped (1.5 beats), at least
+    /// <see cref="LeastSettleMilliseconds"/> and at most <see cref="ForgetAfterMilliseconds"/>, so a slow tempo is not set between two taps.
+    /// </summary>
+    public double SettleAfterMilliseconds => taps.Count < 2
+        ? LeastSettleMilliseconds
+        : Math.Clamp((taps[^1] - taps[0]) / (taps.Count - 1) * BeatsOfSilenceToSettle, LeastSettleMilliseconds, ForgetAfterMilliseconds);
 
     public void Reset() => taps.Clear();
 }

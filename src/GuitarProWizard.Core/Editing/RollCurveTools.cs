@@ -168,7 +168,14 @@ public static class RollCurveTools
         int count = SelectedCount(screen);
         return count == 0
             ? RollOperationSupport.NoneSelected
-            : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} swings in a beat.";
+            : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} swings in a beat.{CapSentence(settings, RollBendLimits.OfActiveTrack(screen))}";
+    }
+
+    /// <summary>The sentence that says the swing is cut by the track's bend limit (a swing goes as far down as up), or "" when the limit does not reach it.</summary>
+    private static string CapSentence(RollVibratoSettings settings, RollCurveLimit limit)
+    {
+        int mostCents = Math.Min(limit.UpSemitones, limit.DownSemitones) * BendSettings.CentsPerSemitone;
+        return settings.DepthCents > mostCents ? $" The swing is cut at the bend limit of this track ({RollCurves.Semitones(limit.UpSemitones)} up, {RollCurves.Semitones(limit.DownSemitones)} down)." : "";
     }
 
     private static EditResult CopyCurve(EditorScreen screen)

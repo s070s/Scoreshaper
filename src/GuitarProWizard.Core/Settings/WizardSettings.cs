@@ -70,12 +70,13 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.RollBendLimits,
             MidiInput.OnDevices, MidiInput.OffDevices,
         ];
         return inner.All(part => part != null)
             && Tracks.Operations.All(operation => operation != null)
-            && Input.KeyChoices.All(choice => choice is { File: not null, Key: not null });
+            && Input.KeyChoices.All(choice => choice is { File: not null, Key: not null })
+            && Editor.RollBendLimits.All(entry => entry is { TrackName: not null });
     }
 
     public WizardSettings Clone()

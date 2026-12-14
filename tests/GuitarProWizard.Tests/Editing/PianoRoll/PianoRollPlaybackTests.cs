@@ -187,6 +187,22 @@ public class PianoRollPlaybackTests : IDisposable
         Assert.Equal(120, tap.Tap(2000));
     }
 
+    [Theory]
+    [InlineData(500, 1200)]
+    [InlineData(1000, 1500)]
+    [InlineData(1500, 2000)]
+    public void Settle_WaitsMoreThanOneBeatOfSilence_AtLeast1200AndAtMostTheForgetTime(double gapMilliseconds, double expected)
+    {
+        var tap = new RollTapTempo();
+        tap.Tap(0);
+        tap.Tap(gapMilliseconds);
+
+        Assert.Equal(expected, tap.SettleAfterMilliseconds);
+    }
+
+    [Fact]
+    public void Settle_BeforeTheSecondTap_IsTheLeastWait() => Assert.Equal(RollTapTempo.LeastSettleMilliseconds, new RollTapTempo().SettleAfterMilliseconds);
+
     [Fact]
     public void Tap_AveragesTheLastTaps_SoOneUnevenTapMovesTheTempoLittle()
     {

@@ -16,9 +16,7 @@ public sealed partial class PianoRollViewModel
 {
     private const double PlayLineWidth = 2;
 
-    /// <summary>How long after the last tap the tapped tempo is set, so a run of taps makes one undo step (FR-M23).</summary>
-    private static readonly TimeSpan TapTempoSettleTime = TimeSpan.FromSeconds(1.2);
-
+    // The tapped tempo is set a moment after the last tap (RollTapTempo.SettleAfterMilliseconds), so a run of taps makes one undo step (FR-M23).
     private readonly RollTapTempo tapTempo = new();
     private DispatcherTimer? tapSettleTimer;
     private double tappedTempo;
@@ -331,7 +329,8 @@ public sealed partial class PianoRollViewModel
 
         tappedTempo = tempo;
         host.ShowNotice($"Tap tempo: {tempo} bpm. Stop tapping to set it.");
-        tapSettleTimer ??= new DispatcherTimer { Interval = TapTempoSettleTime };
+        tapSettleTimer ??= new DispatcherTimer();
+        tapSettleTimer.Interval = TimeSpan.FromMilliseconds(tapTempo.SettleAfterMilliseconds);
         tapSettleTimer.Tick -= SetTappedTempo;
         tapSettleTimer.Tick += SetTappedTempo;
         tapSettleTimer.Stop();
