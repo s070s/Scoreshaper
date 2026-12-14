@@ -1256,8 +1256,7 @@ More ways to work:
   Guitar Pro file rounds it with one warning when you save. Undo takes it back exactly.
 - The **grid step** list sets the distance between lines: **1/1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32** and
   **1/64**; the triplet steps **1/2 triplet**, **1/4 triplet**, **1/8 triplet** and **1/16 triplet**; and the dotted steps **1/4 dotted**,
-  **1/8 dotted** and **1/16 dotted**. The roll can also pick the finest straight step that still leaves room between the lines at
-  your zoom.
+  **1/8 dotted** and **1/16 dotted**.
 - A triplet step writes real triplets in the score when a whole beat (or half a beat) is filled that way.
 - A note that does not start on a written position keeps a small timing shift; see **What a Guitar Pro save keeps** under
   **The roll and your Guitar Pro file**.

@@ -10,7 +10,6 @@ public sealed record RollGridStep(string Name, int Ticks, bool IsTriplet, bool I
 /// </summary>
 public static class RollGrid
 {
-    private const double MinimumLineSpacingPixels = 12;
     private const int WholeTicks = 3840;
 
     /// <summary>The grid list in the order the roll shows it: straight steps, then triplet steps, then dotted steps.</summary>
@@ -31,21 +30,6 @@ public static class RollGrid
         new("1/8 dotted", WholeTicks / 8 * 3 / 2, false, true),
         new("1/16 dotted", WholeTicks / 16 * 3 / 2, false, true),
     ];
-
-    /// <summary>The grid step "follow zoom" picks: the finest straight step whose lines are at least 12 pixels apart (the whole note when none is).</summary>
-    public static int AutoStepTicks(double pixelsPerTick)
-    {
-        var straightSteps = Steps.Where(step => !step.IsTriplet && !step.IsDotted).OrderBy(step => step.Ticks);
-        foreach (var step in straightSteps)
-        {
-            if (step.Ticks * pixelsPerTick >= MinimumLineSpacingPixels)
-            {
-                return step.Ticks;
-            }
-        }
-
-        return WholeTicks;
-    }
 
     /// <summary>
     /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick after the last bar

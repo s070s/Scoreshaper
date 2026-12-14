@@ -36,20 +36,6 @@ public class PianoRollGridTests
         Assert.All(RollGrid.Steps.Take(7), step => Assert.False(step.IsTriplet || step.IsDotted));
     }
 
-    [Theory]
-    [InlineData(1.0, 60)]
-    [InlineData(0.2, 60)]
-    [InlineData(0.1, 120)]
-    [InlineData(0.05, 240)]
-    [InlineData(0.0125, 960)]
-    [InlineData(0.01, 1920)]
-    [InlineData(0.001, 3840)]
-    [InlineData(0.0, 3840)]
-    public void AutoStepTicks_IsTheFinestStraightStepWithLinesTwelvePixelsApart(double pixelsPerTick, int expectedTicks)
-    {
-        Assert.Equal(expectedTicks, RollGrid.AutoStepTicks(pixelsPerTick));
-    }
-
     // ----- Snap -----
 
     [Theory]
