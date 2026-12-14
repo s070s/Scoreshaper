@@ -1208,7 +1208,7 @@ the other way round. Nothing changes in a song file until you save.
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.5.0-roll.png)
 
 - The **tool bar** above the grid has the tools (**Pencil**, **Select**, **Erase**, **Stamp**, **Point**, **Cut** and **Brush**), **Snap**, the
-  **grid step**, **Scale Lock**, the scale and chord choices and **Velocity lane**.
+  **grid step**, **Scale Lock**, the scale choices and **Velocity lane**. The choices of the chosen tool (**Bend up** and **down** of **Point**, the chord, inversion, voicing and bass note of the **Stamp**) are at the end of the bar, so the rest keeps its place. On a drum track **Point**, **Stamp**, **Cut** and **Brush** are off and the **Pencil** is used.
 - The **ruler** along the top shows the section names, the bar numbers, the beats, where the tempo, the time signature or a repeat
   changes, and the chord names of the song (see **The ruler**).
 - The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
@@ -1525,7 +1525,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   you can read the curves alone. It changes only what you see.
 - The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most as far as the track's bend limit: **Bend up** and
-  **down**, next to the tools while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
+  **down**, at the end of the tool bar while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
   string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. **Double-click** or
   **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
