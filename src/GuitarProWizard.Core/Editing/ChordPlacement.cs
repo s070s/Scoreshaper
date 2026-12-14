@@ -25,7 +25,11 @@ internal static class ChordPlacement
     /// The guitar shapes found so far, for a command that places the same chords on many beats: a shape does not depend on the beat, so it is
     /// searched once for a staff and chord (a search for each of thousands of beats is slow).
     /// </param>
-    public static IReadOnlyList<ChordPlace>? Place(Staff staff, ChordSpec spec, int handPosition, ShapeCache? shapes = null)
+    public static IReadOnlyList<ChordPlace>? Place(Staff staff, ChordSpec spec, int handPosition, ShapeCache? shapes = null) =>
+        Place(staff, spec, handPosition, out _, shapes);
+
+    /// <summary>As above, and <paramref name="usedVoicing"/> is the voicing that was placed: not the chosen one when that could not be played.</summary>
+    public static IReadOnlyList<ChordPlace>? Place(Staff staff, ChordSpec spec, int handPosition, out ChordVoicing usedVoicing, ShapeCache? shapes = null)
     {
         foreach (var voicing in VoicingOrder(spec.Voicing))
         {
@@ -33,10 +37,12 @@ internal static class ChordPlacement
             var places = voicing == ChordVoicing.GuitarShape ? PlaceShape(staff, chosen, shapes) : PlaceVoiced(staff, chosen, handPosition);
             if (places is not null)
             {
+                usedVoicing = voicing;
                 return places;
             }
         }
 
+        usedVoicing = spec.Voicing;
         return null;
     }
 

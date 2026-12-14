@@ -118,10 +118,12 @@ public static class PitchSelect
     /// <summary>The MIDI number of a typed note name; the dialog has checked the name, so the 0 for a bad one is never used.</summary>
     private static int TypedPitch(string name) => NoteNames.TryParse(name, out int pitch) ? pitch : 0;
 
-    /// <summary>The pitch of the first selected note (the highest note of a selected beat that holds a chord); null when the selection holds no note.</summary>
+    /// <summary>The pitch of the earliest selected note in time: the lowest track, then bar, then beat (the highest note of a selected beat that holds a chord); null when the selection holds no note.</summary>
     public static int? SelectedNotePitch(Score score, Selection selection)
     {
-        foreach (var item in selection.Items)
+        var inTime = selection.Items.OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Bar).ThenBy(item => item.Position.Beat)
+            .ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Voice);
+        foreach (var item in inTime)
         {
             var beat = Selection.Find(score, item.Position);
             var notes = beat?.Notes.Where(note => item.IsWholeBeat || Selection.NoteKey(note) == item.NoteKey).ToList();

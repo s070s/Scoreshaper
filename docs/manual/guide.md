@@ -482,10 +482,10 @@ These tools change the selection, not the song.
 | Select with Offset... | **Ctrl+Shift+K** | Selects odd, even or every Nth beat after an offset. **Ctrl+Shift+L** opens it set to **Every Nth** with **Offset** 0, to select every second, third ... beat. |
 
 **Invert Selection** works inside the selected range, or the active track when nothing is selected. Doing it twice gives back
-the first selection.
+the first selection. When every note of the range is selected already, the selection stays and a sentence says there is nothing to invert.
 
 **Select by Pitch** has **Select notes** (**Above**, **Below** or **Between**), **Reference pitch** (a note name such as C4;
-middle C is C4), **Take the reference from the selected note** (then **Reference pitch** is hidden), **Second pitch** (for **Between** only), **Include the reference pitches**
+middle C is C4), **Take the reference from the selected note** (the earliest selected note in time; a chord gives its highest note; then **Reference pitch** is hidden), **Second pitch** (for **Between** only), **Include the reference pitches**
 and **Look in** (**Active track** or **Selection**).
 
 **Select by Criteria** has one row for each thing to test, and a row left on "Any", "Not used" or its full range tests nothing, so
@@ -554,7 +554,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Retrograde Inversion... | **Ctrl+Shift+U** | Mirrors the notes and plays them backwards. |
 | Rotate Pitches... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
 
-- **Mirror Pitches** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note** or **Typed
+- **Mirror Pitches** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note**, the earliest in time, a chord giving its highest note, or **Typed
   pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale**,
   **Root note**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
 - **Reverse Pitch Only** and **Retrograde** have no dialog. Pitch Only writes the same pitches in reverse order
@@ -575,7 +575,7 @@ These tools turn a melody round. A chord moves as one unit.
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash
   chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** (hidden for **Guitar shape**) and **Write
   above the beat** (**Chord name**, **Roman numeral** in the song key (counted from the first note of a minor key in a minor song, so Am is i in A minor), or **No label**). A beat that is tied, a track without strings and a
-  beat that cannot play the chord are skipped.
+  beat that cannot play the chord are skipped. When the chosen **Voicing** cannot be played, the next one is written, and the sentence under the settings and the result say so (for example "(as Guitar shape: Drop 3 cannot be played here)").
 - **Harmonize**: **Add** (**Third**, **Fourth**, **Fifth**, **Sixth**, **Octave**, **Triad**, **Seventh chord**), **Interval goes** (**Above** or
   **Below**; hidden for **Triad** and **Seventh chord**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,
   **Custom notes** and **Notes outside the scale first go**. The notes are in the scale, so a third above E in C major is G.

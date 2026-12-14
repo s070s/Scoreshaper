@@ -184,6 +184,21 @@ public class SelectByTests
     }
 
     [Fact]
+    public void ContradictingRows_AreNamedByThePreviewAndTheRun_NotCountedAsNoMatch()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectByCriteria)!;
+        var defaults = ToolValues.Defaults(tool.Fields);
+        var wrong = defaults.With("lowestVelocity", "100").With("highestVelocity", "50");
+
+        Assert.Equal("Lowest velocity is above Highest velocity.", tool.Preview!(screen, wrong));
+        Assert.Equal("Lowest velocity is above Highest velocity.", tool.Run(screen, wrong).Message);
+        Assert.Equal("Lowest pitch is above Highest pitch.", tool.Preview!(screen, defaults.With("lowestPitch", "C5").With("highestPitch", "C3")));
+        Assert.Equal("Shortest length is longer than Longest length.", tool.Preview!(screen, defaults.With("shortest", "Half").With("longest", "Eighth")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults));
+    }
+
+    [Fact]
     public void LengthsAreWords_AndBlackKeysShowBothSpellings_WhileSavedSettingsStillRead()
     {
         var shortest = SelectBy.Fields.Single(field => field.Key == "shortest");

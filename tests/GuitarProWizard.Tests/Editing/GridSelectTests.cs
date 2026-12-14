@@ -219,6 +219,21 @@ public class GridSelectTests
     }
 
     [Fact]
+    public void OffsetPreview_SaysWhatTheRunSays_WhenTheOffsetIsLongerThanTheSelection()
+    {
+        var screen = Open(EighthBars);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectWithOffset)!;
+        var values = ToolValues.Defaults(tool.Fields).With("offset", "9").With("offsetBy", "Beats");
+
+        string preview = tool.Preview!(screen, values);
+
+        Assert.Contains("longer than the selection", preview);
+        Assert.Equal(preview, tool.Run(screen, values).Message);
+        Assert.Equal("2 notes match.", tool.Preview!(screen, values.With("offset", "1")));
+    }
+
+    [Fact]
     public void BothGridTools_CallTheOddEvenRowPick()
     {
         Assert.Equal("Pick", GridSelect.Fields.Single(field => field.Key == "steps").Label);

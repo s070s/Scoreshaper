@@ -203,17 +203,27 @@ public sealed class Selection
     /// to the last selected beat in time, in the tracks from the first to the last selected one (so notes picked by a filter give back the others between
     /// them); with nothing selected it is the whole of <paramref name="activeTrack"/>. Rests are not selected, they are not notes. Whole-beat items count
     /// as all the notes of the beat. Inverting the result of an inversion again uses the same range, so it gives back the first selection (its notes).
+    /// "" when the selection changed; when no note is left to select the selection stays and the sentence says why.
     /// </summary>
-    public void Invert(Score score, int activeTrack)
+    public string Invert(Score score, int activeTrack)
     {
         var selected = Atoms(score, items);
         var alreadySelected = selected.ToHashSet();
         bool isInvertedResult = lastInversion is not null && alreadySelected.SetEquals(lastInversion.Result);
         var range = isInvertedResult ? lastInversion!.Range : NotesOfRange(score, selected, activeTrack);
         var inverted = range.Where(item => !alreadySelected.Contains(item)).ToList();
+        if (inverted.Count == 0)
+        {
+            return selected.Count == 0 ? NoNotesToInvert : EveryNoteSelected;
+        }
+
         lastInversion = new Inversion(range, inverted);
         Restore(inverted, inverted.Select(item => item.Position).FirstOrDefault());
+        return "";
     }
+
+    private const string EveryNoteSelected = "Every note of the selected range is selected, so there is nothing to invert. Select some of its notes first.";
+    private const string NoNotesToInvert = "The active track has no notes to select.";
 
     /// <summary>The notes of the beats from the first to the last of the selected items (in time and in tracks); the whole active track when nothing is selected.</summary>
     private static List<SelectedItem> NotesOfRange(Score score, List<SelectedItem> selected, int activeTrack)

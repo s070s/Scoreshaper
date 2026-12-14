@@ -105,8 +105,38 @@ public static class SelectBy
     }
 
     /// <summary>Selects the matches in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
-    public static string Run(Score score, Selection selection, int activeTrack, SelectByCriteria criteria, PitchSelectScope scope) =>
-        selection.CombineByMode(score, Find(score, selection, activeTrack, criteria, scope));
+    public static string Run(Score score, Selection selection, int activeTrack, SelectByCriteria criteria, PitchSelectScope scope)
+    {
+        string problem = ProblemOf(criteria);
+        return problem.Length > 0 ? problem : selection.CombineByMode(score, Find(score, selection, activeTrack, criteria, scope));
+    }
+
+    /// <summary>"" when the criteria can match something, else the sentence that names the rows that contradict each other (the run and the preview both say it).</summary>
+    public static string ProblemOf(SelectByCriteria criteria)
+    {
+        var filter = criteria.ToFilter();
+        if (filter.Problem().Length == 0)
+        {
+            return "";
+        }
+
+        if (filter.LowestPitch > filter.HighestPitch)
+        {
+            return criteria.Octave is null ? "Lowest pitch is above Highest pitch." : "Octave is outside the range of Lowest pitch and Highest pitch.";
+        }
+
+        if (filter.SmallestInterval > filter.LargestInterval)
+        {
+            return "Smallest step in semitones is above Largest step in semitones.";
+        }
+
+        if (filter.ShortestTicks > filter.LongestTicks)
+        {
+            return "Shortest length is longer than Longest length.";
+        }
+
+        return filter.LowestVelocity > filter.HighestVelocity ? "Lowest velocity is above Highest velocity." : filter.Problem();
+    }
 
     private const string NotesChoice = "Notes";
     private const string RestsChoice = "Rests";
@@ -230,6 +260,12 @@ public static class SelectBy
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         var criteria = ReadCriteria(values);
+        string problem = ProblemOf(criteria);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
         int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, criteria, ScopeOf(values)).Count;
         string noun = criteria.Target == NoteFilterTarget.Rests ? "rest" : "note";
         return $"{count} {noun}{(count == 1 ? " matches" : "s match")}.";

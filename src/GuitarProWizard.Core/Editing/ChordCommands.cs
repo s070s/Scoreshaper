@@ -40,10 +40,14 @@ internal static class ChordWriting
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
 
     /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
-    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, ShapeCache? shapes = null)
+    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, ShapeCache? shapes = null) => PlaceOn(beat, spec, out _, shapes);
+
+    /// <summary>As above, and <paramref name="usedVoicing"/> is the voicing that was placed (not the chosen one when that could not be played).</summary>
+    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, out ChordVoicing usedVoicing, ShapeCache? shapes = null)
     {
         var staff = beat.Voice.Bar.Staff;
-        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat), shapes) : null;
+        usedVoicing = spec.Voicing;
+        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat), out usedVoicing, shapes) : null;
     }
 
     /// <summary>
@@ -135,15 +139,21 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         var plan = new List<BeatChange>();
         var skipped = new List<Beat>();
         var shapes = sharedShapes ?? new ShapeCache();
+        string voicingNote = "";
         foreach (var beat in beats)
         {
-            var places = ChordWriting.PlaceOn(beat, spec, shapes);
+            var places = ChordWriting.PlaceOn(beat, spec, out var usedVoicing, shapes);
             if (places is null)
             {
                 skipped.Add(beat);
             }
             else
             {
+                if (voicingNote.Length == 0)
+                {
+                    voicingNote = ChordBuilderTool.FallbackNote(spec.Voicing, usedVoicing);
+                }
+
                 plan.Add(new BeatChange(beat, beat.Notes.ToList(), places, beat.Notes.FirstOrDefault()));
             }
         }
@@ -161,7 +171,13 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             RemoveAddedChords();
         }
 
-        return result.Success && skipped.Count > 0 ? result with { Message = RemapNotesCommand.SkippedSentence(skipped) } : result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        string message = string.Join(" ", new[] { skipped.Count > 0 ? RemapNotesCommand.SkippedSentence(skipped) : result.Message, voicingNote }.Where(part => part.Length > 0));
+        return message.Length > 0 ? result with { Message = message } : result;
     }
 
     public void Undo(Score score)

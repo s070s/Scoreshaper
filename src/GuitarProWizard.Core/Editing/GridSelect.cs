@@ -111,12 +111,17 @@ public static class GridSelect
             return "Every needs a number from 1 up.";
         }
 
-        bool offsetTooLong = offsetTicks > 0 && PointsFrom(score, selection, activeTrack, unit, target, offsetTicks).Count == 0
-            && Points(score, selection, activeTrack, unit, target, 1, 0).Count > 0;
-        return offsetTooLong
-            ? "The offset is longer than the selection, so no point is left. Use a shorter offset."
+        return IsOffsetTooLong(score, selection, activeTrack, unit, target, offsetTicks)
+            ? OffsetTooLongSentence
             : selection.CombineByMode(score, FindEvery(score, selection, activeTrack, unit, target, every, first, offsetTicks));
     }
+
+    private const string OffsetTooLongSentence = "The offset is longer than the selection, so no point is left. Use a shorter offset.";
+
+    /// <summary>Whether the offset leaves no grid point of a range that has some: the run refuses it and the preview says so.</summary>
+    private static bool IsOffsetTooLong(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int offsetTicks) =>
+        offsetTicks > 0 && PointsFrom(score, selection, activeTrack, unit, target, offsetTicks).Count == 0
+        && Points(score, selection, activeTrack, unit, target, 1, 0).Count > 0;
 
     /// <summary>Every grid point of the range that starts at or after the selection start plus <paramref name="offsetTicks"/> (the song start with nothing selected).</summary>
     private static List<SelectedItem> PointsFrom(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int offsetTicks)
@@ -239,8 +244,13 @@ public static class GridSelect
     {
         var target = TargetOf(values);
         var (every, first) = PatternOf(values);
-        int count = FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, every, first, OffsetTicksOf(screen.Score, screen.Selection, values)).Count;
-        return CountSentence(count, target);
+        int offsetTicks = OffsetTicksOf(screen.Score, screen.Selection, values);
+        if (IsOffsetTooLong(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, offsetTicks))
+        {
+            return OffsetTooLongSentence;
+        }
+
+        return CountSentence(FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, every, first, offsetTicks).Count, target);
     }
 
     private const int LargestEvery = 64;

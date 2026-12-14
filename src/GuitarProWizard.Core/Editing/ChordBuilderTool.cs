@@ -97,10 +97,37 @@ public static class ChordBuilderTool
         }
 
         var shapes = new ShapeCache();
-        int playable = beats.Count(beat => ChordWriting.PlaceOn(beat, spec, shapes) is not null);
+        int playable = 0;
+        string fallback = "";
+        foreach (var beat in beats)
+        {
+            if (ChordWriting.PlaceOn(beat, spec, out var usedVoicing, shapes) is null)
+            {
+                continue;
+            }
+
+            playable++;
+            if (fallback.Length == 0)
+            {
+                fallback = FallbackNote(spec.Voicing, usedVoicing);
+            }
+        }
+
         string name = ChordLabel.Name(spec, SongKey(screen.Score).UseFlats);
         string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
-        return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{skipped}.";
+        return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{(fallback.Length > 0 ? " " + fallback : "")}{skipped}.";
+    }
+
+    /// <summary>"(as Guitar shape: Drop 3 cannot be played here)" when the chord was written in another voicing than the chosen one; "" when it was written as chosen.</summary>
+    internal static string FallbackNote(ChordVoicing chosen, ChordVoicing used)
+    {
+        if (chosen == used)
+        {
+            return "";
+        }
+
+        string WordsOf(ChordVoicing voicing) => Array.Find(Voicings, entry => entry.Voicing == voicing).Words;
+        return $"(as {WordsOf(used)}: {WordsOf(chosen)} cannot be played here)";
     }
 
     private static ChordSpec Read(EditorScreen screen, ToolValues values)

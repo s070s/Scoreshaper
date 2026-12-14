@@ -103,6 +103,25 @@ public class ChordBuilderToolTests
     }
 
     [Fact]
+    public void ADropThreeThatCannotBePlayed_IsWrittenAsAGuitarShape_AndPreviewAndMessageSayIt()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var values = ToolValues.Defaults(Tool().Fields).With("root", "C").With("quality", "Major").With("voicing", "Drop 3");
+        const string note = "(as Guitar shape: Drop 3 cannot be played here)";
+
+        Assert.Equal($"4 beats become C {note}.", Tool().Preview!(screen, values));
+        var result = Tool().Run(screen, values);
+        Assert.True(result.Success);
+        Assert.Equal(note, result.Message);
+
+        var asChosen = Open(InC);
+        SelectBar(asChosen, 0);
+        Assert.Equal("4 beats become C.", Tool().Preview!(asChosen, values.With("voicing", "Guitar shape")));
+        Assert.Equal("", Tool().Run(asChosen, values.With("voicing", "Guitar shape")).Message);
+    }
+
+    [Fact]
     public void Tool_IsInTheHarmonyMenusWithCtrlShiftW_OkBuildsAndCancelChangesNothing()
     {
         using var folder = new TempFolder("chordbuilder");

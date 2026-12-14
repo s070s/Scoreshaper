@@ -56,6 +56,38 @@ public class SelectionInvertTests
     }
 
     [Fact]
+    public void Invert_WhenEveryNoteOfTheRangeIsSelected_KeepsTheSelectionAndSaysWhy()
+    {
+        var screen = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        var before = Notes(screen);
+
+        var result = Invert(screen);
+
+        Assert.False(result.Success);
+        Assert.Equal("Every note of the selected range is selected, so there is nothing to invert. Select some of its notes first.", result.Message);
+        Assert.Equal(before, Notes(screen));
+    }
+
+    [Fact]
+    public void FirstSelectedNote_IsTheEarliestInTime_WhateverOrderItWasPicked_AndAChordGivesItsHighestNote()
+    {
+        var screen = Open();
+        var later = BeatAt(screen, 0, 1, 0);
+        var earlier = BeatAt(screen, 0, 0, 1);
+        screen.Selection.Clear();
+        screen.Selection.Toggle(later, later.Notes[0]);
+        screen.Selection.Toggle(earlier, earlier.Notes[0]);
+
+        Assert.Equal((int)earlier.Notes[0].RealValue, PitchSelect.SelectedNotePitch(screen.Score, screen.Selection));
+
+        var chord = BeatAt(screen, 0, 0, 0);
+        screen.Selection.SelectBeat(chord);
+        screen.Selection.Toggle(later);
+        Assert.Equal(chord.Notes.Max(note => (int)note.RealValue), PitchSelect.SelectedNotePitch(screen.Score, screen.Selection));
+    }
+
+    [Fact]
     public void Invert_WithNothingSelected_SelectsEveryNoteOfTheActiveTrackOnly()
     {
         var screen = Open();
