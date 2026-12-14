@@ -61,7 +61,7 @@ public sealed partial class MainViewModel
     {
         int speed = SpeedChoices[Math.Clamp(PracticeSpeedIndex, 0, SpeedChoices.Length - 1)];
         BarRange? loopBars = IsLooping ? MarkedBars : null;
-        return new PracticeRequest(speed, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar);
+        return new PracticeRequest(speed, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent);
     }
 
     /// <summary>Where the sound starts: the loop's start, else the line's place (the very start keeps its count-in).</summary>

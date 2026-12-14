@@ -4,6 +4,8 @@ using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Tracks;
+using Melanchall.DryWetMidi.Common;
+using Dry = Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Tests.Playback;
 
@@ -105,10 +107,59 @@ public sealed class PracticePlaybackTests : IDisposable
         Assert.Equal(PitchesPerMelodicPart(originalSong), PitchesPerMelodicPart(practice));
         var clicks = practice.Parts.Single(part => part.IsDrums).Notes;
         Assert.Equal(beats, clicks.Count);
-        Assert.Equal(DrumSounds.CountInAccent, clicks[0].Pitch);
-        Assert.All(clicks.Skip(1), click => Assert.Equal(DrumSounds.CountInClick, click.Pitch));
+        Assert.Equal(ClickTrack.FirstBeatKey, clicks[0].Pitch);
+        Assert.All(clicks.Skip(1), click => Assert.Equal(ClickTrack.BeatKey, click.Pitch));
         Assert.All(clicks, click => Assert.True(click.StartTick < barTicks && click.EndTick <= barTicks));
         Assert.Equal(barTicks / beats, clicks[1].StartTick - clicks[0].StartTick);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(50)]
+    public void CountIn_ClicksAreTheMetronomesAtTheChosenVolume(int volumePercent)
+    {
+        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: volumePercent));
+
+        var clicks = DrumClicks(result);
+        Assert.Equal(4, clicks.Count);
+        // The song sets no drum channel volume, so the General MIDI default (100 of 127) is taken off and added back.
+        int accent = ClickTrack.VelocityOnChannel(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, volumePercent), ClickTrack.DefaultChannelVolume);
+        int beat = ClickTrack.VelocityOnChannel(ClickTrack.VelocityAt(ClickTrack.BeatVelocity, volumePercent), ClickTrack.DefaultChannelVolume);
+        Assert.Equal((ClickTrack.FirstBeatKey, accent), clicks[0]);
+        Assert.All(clicks.Skip(1), click => Assert.Equal((ClickTrack.BeatKey, beat), click));
+    }
+
+    [Fact]
+    public void CountIn_AtVolumeZero_HasNoClicksButStillShiftsTheMusic()
+    {
+        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: 0));
+
+        Assert.DoesNotContain(MidiFileReader.Read(result.Midi).Parts, part => part.IsDrums);
+        Assert.Equal(2.0, result.CountInLength.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
+    public void CountIn_KeepsItsLoudnessWhenTheSongTurnsTheDrumChannelDown()
+    {
+        var file = Dry.MidiFile.Read(new MemoryStream(FourFourSong()));
+        file.Chunks.OfType<Dry.TrackChunk>().First().Events.Insert(0, new Dry.ControlChangeEvent((SevenBitNumber)7, (SevenBitNumber)50) { Channel = (FourBitNumber)9 });
+        using var stream = new MemoryStream();
+        file.Write(stream);
+
+        var result = Make(stream.ToArray(), new PracticeRequest(CountIn: true));
+
+        var clicks = DrumClicks(result);
+        // 50 of 127 is a share of 0.39 of the loudness: the accent (110) and the beat (85) would need more than 127, so both are held at the MIDI most.
+        Assert.Equal(ClickTrack.VelocityOnChannel(ClickTrack.FirstBeatVelocity, 50), clicks[0].Velocity);
+        Assert.Equal(127, clicks[0].Velocity);
+        Assert.Equal(127, clicks[1].Velocity);
+    }
+
+    private static List<(int Pitch, int Velocity)> DrumClicks(PracticeResult result)
+    {
+        var file = Dry.MidiFile.Read(new MemoryStream(result.Midi));
+        return [.. file.Chunks.OfType<Dry.TrackChunk>().SelectMany(chunk => chunk.Events).OfType<Dry.NoteOnEvent>()
+            .Where(note => (int)note.Channel == 9).Select(note => ((int)note.NoteNumber, (int)note.Velocity))];
     }
 
     [Theory]

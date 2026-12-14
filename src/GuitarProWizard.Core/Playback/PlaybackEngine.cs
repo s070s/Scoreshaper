@@ -19,6 +19,12 @@ public interface ISoundOutput
     /// An output that does not track what it sent says false.
     /// </summary>
     bool HasSetting(int message) => false;
+
+    /// <summary>How many times the output has been opened. When it changes while a song plays, the device was closed and opened again, so it holds none of the settings. An output that is never closed says 0.</summary>
+    int Opened => 0;
+
+    /// <summary>True when the output is open or can be opened now (it tries again, at most once a second). An output that is always ready says true.</summary>
+    bool IsAvailable => true;
 }
 
 /// <summary>Clicks played before the song starts (a bar of the metronome): their times count from the start of the count-in.</summary>
@@ -43,6 +49,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     public const double TailMilliseconds = 1500;
     public const double LeadMilliseconds = 10;
     public const double LateLimitMilliseconds = 200;
+
+    /// <summary>An output that was open and stays closed this long while the song plays is lost (headphones pulled out, the device gone): the play stops and says so.</summary>
+    public const double OutputLostMilliseconds = 3000;
 
     /// <summary>
     /// The sound's note times are whole microseconds and a start from the score is not: a note this close to a start belongs to the start (at its front),
@@ -82,6 +91,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private (double Start, double End)? loop;
     private double lastPosition;
     private PlayReport report = new(0, 0, 0);
+    private int seenOpened;
+    private double? closedSince;
+    private bool hasLostOutput;
 
     /// <summary>How the notes went out since the last Play: for the sound log.</summary>
     public PlayReport Report
@@ -97,6 +109,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     /// <summary>Raised once when the song (or the played range) has ended by itself, on the thread that called <see cref="Pump"/>.</summary>
     public event Action? Finished;
+
+    /// <summary>Raised once, on the thread that called <see cref="Pump"/>, when the output was closed and stayed closed (see <see cref="OutputLostMilliseconds"/>): the play has stopped.</summary>
+    public event Action? OutputLost;
 
     public bool IsPlaying { get; private set; }
 
@@ -264,9 +279,18 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     public void Pump()
     {
         bool hasFinished;
+        bool hasLost;
         lock (gate)
         {
             hasFinished = PumpDue();
+            hasLost = hasLostOutput;
+            hasLostOutput = false;
+        }
+
+        if (hasLost)
+        {
+            OutputLost?.Invoke();
+            return;
         }
 
         if (hasFinished)
@@ -283,6 +307,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
 
         double now = clock.Milliseconds;
+        if (!KeepsOutput(now))
+        {
+            return false;
+        }
+
         double songTime = SongTimeAt(now);
         if (loop is { } range && songTime >= range.End)
         {
@@ -316,6 +345,61 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lastPosition = endAt;
         IsPlaying = false;
         return true;
+    }
+
+    /// <summary>
+    /// Looks at the output once per pump. An output that was opened again since the last pump holds none of the song's settings, so the chase of the place is sent again
+    /// (the notes that sound go on); one that was open and stays closed for <see cref="OutputLostMilliseconds"/> ends the play. False when the play ended.
+    /// </summary>
+    private bool KeepsOutput(double now)
+    {
+        bool wasOpened = seenOpened > 0;
+        if (wasOpened && !output.IsOpen && !output.IsAvailable)
+        {
+            closedSince ??= now;
+            if (now - closedSince.Value < OutputLostMilliseconds)
+            {
+                return true;
+            }
+
+            SilenceNotesWithoutOutput();
+            lastPosition = Math.Clamp(SongTimeAt(now - OutputDelayMilliseconds), floor, endAt);
+            IsPlaying = false;
+            hasLostOutput = true;
+            return false;
+        }
+
+        closedSince = null;
+        int opened = output.Opened;
+        if (opened != seenOpened)
+        {
+            seenOpened = opened;
+            if (wasOpened)
+            {
+                SendChase();
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The device is gone: what sounded is gone with it, so only the engine's own count of sounding notes is cleared (nothing is sent).</summary>
+    private void SilenceNotesWithoutOutput()
+    {
+        Array.Clear(sounding);
+        Array.Clear(soundingChunk);
+    }
+
+    /// <summary>Sends the settings of the place that plays now (not the ones the device already holds); no note is ended and no controller reset.</summary>
+    private void SendChase()
+    {
+        foreach (var setting in ChannelState.ChaseBefore(timeline!, next))
+        {
+            if (!output.HasSetting(setting.Packed))
+            {
+                output.Send(setting.Packed);
+            }
+        }
     }
 
     /// <summary>The time from which a note-on is left out: the end of a played range or of the loop, less the edge tolerance (nothing is left out when neither is set).</summary>
@@ -367,15 +451,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 ResetControllers();
             }
 
-            foreach (var setting in ChannelState.ChaseBefore(song, next))
-            {
-                if (!output.HasSetting(setting.Packed))
-                {
-                    output.Send(setting.Packed);
-                }
-            }
+            SendChase();
         }
 
+        seenOpened = output.Opened;
+        closedSince = null;
         isQuiet = false;
         (songStart, clockStart) = (from, clockMilliseconds ?? (clock.Milliseconds + LeadMilliseconds));
         (floor, lastPosition) = (from, from);

@@ -24,6 +24,7 @@ public sealed class SongPlayer : IDisposable
     public SongPlayer()
     {
         SoundDevice.Engine.Finished += OnEngineFinished;
+        SoundDevice.Engine.OutputLost += OnOutputLost;
     }
 
     /// <summary>False for a player of single notes (the Editor's typed notes, the Tuning window): its plays are not worth a line in sound.log.</summary>
@@ -166,6 +167,7 @@ public sealed class SongPlayer : IDisposable
     {
         Stop();
         SoundDevice.Engine.Finished -= OnEngineFinished;
+        SoundDevice.Engine.OutputLost -= OnOutputLost;
     }
 
     /// <summary>The sound of MIDI bytes, or null when they cannot be read (any thread).</summary>
@@ -197,6 +199,16 @@ public sealed class SongPlayer : IDisposable
         {
             WriteSoundLog();
             Finished?.Invoke("");
+        }
+    });
+
+    /// <summary>Raised on the sound thread: the output closed and stayed closed while this player's song played; the window gets the sentence and the song ends.</summary>
+    private void OnOutputLost() => dispatcher.BeginInvoke(() =>
+    {
+        if (isOwner && hasSound && !SoundDevice.Engine.IsPlaying)
+        {
+            WriteSoundLog();
+            Finished?.Invoke(SoundDevice.NoOutputSentence);
         }
     });
 

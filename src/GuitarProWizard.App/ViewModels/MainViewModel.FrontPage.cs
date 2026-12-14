@@ -438,6 +438,12 @@ public sealed partial class MainViewModel
     /// </summary>
     partial void OnSelectedAreaChanged(AppArea value)
     {
+        // The results' sound has its controls on the Start page only; the Editor's song pauses by itself when its page is hidden (EditorView).
+        if (value != AppArea.Start && PlayingRow is not null)
+        {
+            StopPlaying("");
+        }
+
         if (value == AppArea.Start && !IsRunning)
         {
             CountSongsAgain();

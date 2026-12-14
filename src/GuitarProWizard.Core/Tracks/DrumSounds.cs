@@ -9,10 +9,6 @@ namespace GuitarProWizard.Core.Tracks;
 /// </summary>
 public static class DrumSounds
 {
-    /// <summary>The count-in click on the first beat (General MIDI Hi Wood Block) and on the other beats (Low Wood Block).</summary>
-    public const int CountInAccent = 76;
-    public const int CountInClick = 77;
-
     /// <summary>Sounding pitch for any note; drum notes give their drum sound number (General MIDI).</summary>
     public static int SoundingPitch(Note note) => MusicReader.SoundingPitch(note);
 

@@ -27,6 +27,12 @@ public class PlaybackEngineTests
 
         public bool HasSetting(int message) => Holds.Contains(message);
 
+        /// <summary>How often the device was opened (a Windows output counts its openings).</summary>
+        public int Opened { get; set; }
+
+        /// <summary>False while the device cannot be opened again.</summary>
+        public bool IsAvailable { get; set; } = true;
+
         public void Send(int message)
         {
             int status = message & 0xFF;
@@ -209,6 +215,83 @@ public class PlaybackEngineTests
     {
         clock.Milliseconds = milliseconds;
         engine.Pump();
+    }
+
+    [Fact]
+    public void AnOutputOpenedAgainWhilePlaying_GetsTheSettingsOfThePlaceAgain_AndTheNotesGoOn()
+    {
+        var (engine, clock, output) = NewEngine();
+        output.Opened = 1;
+        engine.Play(Song(60, 62, 64), 0);
+        PumpAt(engine, clock, 1600);
+        output.Take();
+
+        output.Opened = 2;
+        PumpAt(engine, clock, 1610);
+
+        var sent = output.Take();
+        Assert.Contains("program 25", sent);
+        Assert.DoesNotContain(sent, word => word.StartsWith("off", StringComparison.Ordinal));
+        Assert.True(engine.IsPlaying);
+
+        PumpAt(engine, clock, 1620);
+        Assert.DoesNotContain("program 25", output.Take());
+    }
+
+    [Fact]
+    public void AnOutputOpenedForTheFirstTimeWhilePlaying_NeedsNoSecondChase()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62, 64), 700);
+        output.Take();
+
+        output.Opened = 1;
+        PumpAt(engine, clock, 1020);
+
+        Assert.DoesNotContain("program 25", output.Take());
+    }
+
+    [Fact]
+    public void AnOutputThatStaysClosedWhilePlaying_EndsThePlayAndSaysSo()
+    {
+        var (engine, clock, output) = NewEngine();
+        int lost = 0;
+        engine.OutputLost += () => lost++;
+        output.Opened = 1;
+        engine.Play(Song(60, 62, 64, 66, 67, 69, 71, 72, 74), 0);
+        PumpAt(engine, clock, 1600);
+
+        (output.IsOpen, output.IsAvailable) = (false, false);
+        PumpAt(engine, clock, 1700);
+        PumpAt(engine, clock, 1700 + PlaybackEngine.OutputLostMilliseconds - 1);
+
+        Assert.True(engine.IsPlaying);
+        Assert.Equal(0, lost);
+
+        PumpAt(engine, clock, 1700 + PlaybackEngine.OutputLostMilliseconds + 1);
+        PumpAt(engine, clock, 1700 + PlaybackEngine.OutputLostMilliseconds + 10);
+
+        Assert.False(engine.IsPlaying);
+        Assert.Equal(1, lost);
+    }
+
+    [Fact]
+    public void AnOutputThatCameBackWithinTheWait_KeepsPlaying()
+    {
+        var (engine, clock, output) = NewEngine();
+        int lost = 0;
+        engine.OutputLost += () => lost++;
+        output.Opened = 1;
+        engine.Play(Song(60, 62, 64, 66, 67, 69, 71, 72, 74), 0);
+        (output.IsOpen, output.IsAvailable) = (false, false);
+        PumpAt(engine, clock, 1700);
+
+        (output.IsOpen, output.IsAvailable) = (true, true);
+        output.Opened = 2;
+        PumpAt(engine, clock, 1700 + PlaybackEngine.OutputLostMilliseconds + 500);
+
+        Assert.True(engine.IsPlaying);
+        Assert.Equal(0, lost);
     }
 
     [Fact]

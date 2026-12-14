@@ -8,8 +8,9 @@ using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Core.Playback;
 
-/// <summary>What to practise: a speed (70, 85 or 100 percent), an optional count-in bar and an optional loop of bars (both bar numbers or neither).</summary>
-public sealed record PracticeRequest(int SpeedPercent = PracticeSpeeds.FullSpeed, bool CountIn = false, int? FirstBar = null, int? LastBar = null);
+/// <summary>What to practise: a speed (70, 85 or 100 percent), an optional count-in bar (its clicks as loud as the Editor's metronome volume says) and an optional loop of bars (both bar numbers or neither).</summary>
+public sealed record PracticeRequest(
+    int SpeedPercent = PracticeSpeeds.FullSpeed, bool CountIn = false, int? FirstBar = null, int? LastBar = null, int ClickVolumePercent = ClickTrack.LoudestVolumePercent);
 
 /// <summary>The loop as places in the practice MIDI: the player starts there and goes back to Start when it reaches End.</summary>
 public sealed record PracticeLoop(TimeSpan Start, TimeSpan End);
@@ -27,8 +28,7 @@ public sealed record PracticeResult(byte[] Midi, TimeSpan CountInLength, Practic
 public static class PracticePlayback
 {
     private const int DrumChannel = 9;
-    private const int AccentVelocity = 120;
-    private const int ClickVelocity = 90;
+    private const int VolumeController = 7;
     private const int ClickLengthShare = 4;
     private const double MicrosecondsPerMinute = 60_000_000;
     private const double DefaultBeatsPerMinute = 120;
@@ -123,7 +123,7 @@ public static class PracticePlayback
         }
 
         long shift = request.CountIn ? clock.FirstBeatTicks * clock.FirstBarBeats : 0;
-        byte[] practiceBytes = MakeBytes(midi, request.SpeedPercent, shift, clock);
+        byte[] practiceBytes = MakeBytes(midi, request, shift, clock);
         var practiceClock = new TempoClock(MidiFileReader.Read(practiceBytes));
         PracticeLoop? loop = null;
         if (request.FirstBar.HasValue)
@@ -140,7 +140,7 @@ public static class PracticePlayback
 
     private static TimeSpan TimeAt(TempoClock clock, long tick) => TimeSpan.FromSeconds(clock.SecondsAt(tick));
 
-    private static byte[] MakeBytes(byte[] midi, int speedPercent, long shift, TempoClock clock)
+    private static byte[] MakeBytes(byte[] midi, PracticeRequest request, long shift, TempoClock clock)
     {
         MidiFile file;
         using (var input = new MemoryStream(midi))
@@ -149,11 +149,11 @@ public static class PracticePlayback
         }
 
         var chunks = file.GetTrackChunks().ToList();
-        ScaleTempos(chunks, speedPercent);
+        ScaleTempos(chunks, request.SpeedPercent);
         if (shift > 0)
         {
             ShiftNotesAndLaterEvents(chunks, shift);
-            AddClicks(chunks[0], clock.FirstBeatTicks, clock.FirstBarBeats);
+            AddClicks(chunks[0], clock.FirstBeatTicks, clock.FirstBarBeats, request.ClickVolumePercent, DrumChannelVolume(chunks));
         }
 
         using var output = new MemoryStream();
@@ -206,17 +206,45 @@ public static class PracticePlayback
         }
     }
 
-    /// <summary>One click per beat on the drum channel, the first one louder and higher.</summary>
-    private static void AddClicks(TrackChunk chunk, long beatTicks, int beats)
+    /// <summary>The drum channel's volume at the start of the part (its last controller 7 there), or the General MIDI default when the part sets none.</summary>
+    private static int DrumChannelVolume(List<TrackChunk> chunks)
     {
+        int volume = ClickTrack.DefaultChannelVolume;
+        foreach (var chunk in chunks)
+        {
+            using var manager = chunk.ManageTimedEvents();
+            foreach (var timed in manager.Objects.Where(timed => timed.Time == 0))
+            {
+                if (timed.Event is ControlChangeEvent control && (int)control.Channel == DrumChannel && (int)control.ControlNumber == VolumeController)
+                {
+                    volume = control.ControlValue;
+                }
+            }
+        }
+
+        return volume;
+    }
+
+    /// <summary>
+    /// One click per beat on the drum channel, the first one louder and higher: the metronome's keys and loudness (<see cref="ClickTrack"/>) at the chosen volume, with
+    /// the velocity raised by what the drum channel's own volume takes off, so the clicks keep their loudness. No clicks at volume 0.
+    /// </summary>
+    private static void AddClicks(TrackChunk chunk, long beatTicks, int beats, int volumePercent, int channelVolume)
+    {
+        if (volumePercent <= ClickTrack.SilentVolumePercent)
+        {
+            return;
+        }
+
         long clickLength = Math.Max(1, beatTicks / ClickLengthShare);
         var channel = (FourBitNumber)DrumChannel;
         using var manager = chunk.ManageTimedEvents();
         for (int beat = 0; beat < beats; beat++)
         {
             bool isAccent = beat == 0;
-            var key = (SevenBitNumber)(isAccent ? DrumSounds.CountInAccent : DrumSounds.CountInClick);
-            var velocity = (SevenBitNumber)(isAccent ? AccentVelocity : ClickVelocity);
+            var key = (SevenBitNumber)(isAccent ? ClickTrack.FirstBeatKey : ClickTrack.BeatKey);
+            int wanted = ClickTrack.VelocityAt(isAccent ? ClickTrack.FirstBeatVelocity : ClickTrack.BeatVelocity, volumePercent);
+            var velocity = (SevenBitNumber)ClickTrack.VelocityOnChannel(wanted, channelVolume);
             long start = beat * beatTicks;
             manager.Objects.Add(new TimedEvent(new NoteOnEvent(key, velocity) { Channel = channel }, start));
             manager.Objects.Add(new TimedEvent(new NoteOffEvent(key, (SevenBitNumber)0) { Channel = channel }, start + clickLength));

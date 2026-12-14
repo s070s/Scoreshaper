@@ -27,6 +27,7 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
     private readonly object gate = new();
     private readonly Stopwatch sinceFailure = new();
     private IntPtr handle;
+    private int openings;
 
     // The settings the synth keeps through a reset of the controllers (instrument, bank, volume, pan), as last sent to it on each channel: a Play from the middle of a
     // song sends about 190 setting messages at 0.1 ms each, and most are what the synth holds already. Everything else is sent every time.
@@ -55,6 +56,18 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
             lock (gate)
             {
                 return TryOpen();
+            }
+        }
+    }
+
+    /// <summary>How many times the output has been opened: a number that went up while a song plays means the device was closed after a failed message and opened again.</summary>
+    public int Opened
+    {
+        get
+        {
+            lock (gate)
+            {
+                return openings;
             }
         }
     }
@@ -175,6 +188,7 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
             || (WavetableDevice() is { } device && midiOutOpen(out handle, device, IntPtr.Zero, IntPtr.Zero, 0) == NoError))
         {
             sinceFailure.Reset();
+            openings++;
             return true;
         }
 
