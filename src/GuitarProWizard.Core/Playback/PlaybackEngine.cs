@@ -45,7 +45,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     public const double LateLimitMilliseconds = 200;
 
     /// <summary>
-    /// The sound's note times are whole microseconds and a start from the score is not: a note this close to a start belongs to the start (at its front).
+    /// The sound's note times are whole microseconds and a start from the score is not: a note this close to a start belongs to the start (at its front),
+    /// and a note this close before the end of a range or loop belongs to what comes after it (no pluck that ends the same millisecond).
     /// </summary>
     public const double EdgeToleranceMilliseconds = 1;
     public const int SlowestSpeedPercent = 50;
@@ -285,7 +286,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         double songTime = SongTimeAt(now);
         if (loop is { } range && songTime >= range.End)
         {
-            SendUpTo(range.End, songTime - LateLimitMilliseconds, includesLimit: false);
+            SendUpTo(range.End, songTime - LateLimitMilliseconds, includesLimit: false, noteOnsBefore: NoteOnsBefore());
             SilenceNotes();
             double wrapClock = clockStart + ((range.End - songStart) / speed);
             // Far behind (the PC slept): start the loop now instead of going round it many times at once.
@@ -294,7 +295,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             songTime = SongTimeAt(now);
         }
 
-        SendUpTo(Math.Min(songTime, endAt), songTime - LateLimitMilliseconds);
+        SendUpTo(Math.Min(songTime, endAt), songTime - LateLimitMilliseconds, noteOnsBefore: NoteOnsBefore());
         if (songTime < endAt)
         {
             return false;
@@ -315,6 +316,18 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lastPosition = endAt;
         IsPlaying = false;
         return true;
+    }
+
+    /// <summary>The time from which a note-on is left out: the end of a played range or of the loop, less the edge tolerance (nothing is left out when neither is set).</summary>
+    private double NoteOnsBefore()
+    {
+        double limit = double.PositiveInfinity;
+        if (rangeEnd is { } end && end < timeline!.LengthMilliseconds)
+        {
+            limit = end - EdgeToleranceMilliseconds;
+        }
+
+        return loop is { } range ? Math.Min(limit, range.End - EdgeToleranceMilliseconds) : limit;
     }
 
     private bool LoopHasSettings((double Start, double End) range)
@@ -372,9 +385,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     /// <summary>
     /// Sends every message up to the time (the end of a loop is not included: its notes belong to the next time round).
-    /// A note-on older than <paramref name="lateBefore"/> is skipped: its time has passed.
+    /// A note-on older than <paramref name="lateBefore"/> is skipped: its time has passed; so is one at or after <paramref name="noteOnsBefore"/>.
     /// </summary>
-    private void SendUpTo(double milliseconds, double lateBefore, bool includesLimit = true)
+    private void SendUpTo(double milliseconds, double lateBefore, bool includesLimit = true, double noteOnsBefore = double.PositiveInfinity)
     {
         for (; countInNext < countInClicks.Count && countInStart + countInClicks[countInNext].Milliseconds <= milliseconds; countInNext++)
         {
@@ -384,6 +397,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         var events = timeline!.Events;
         for (; next < events.Count && (events[next].Milliseconds < milliseconds || (includesLimit && events[next].Milliseconds == milliseconds)); next++)
         {
+            if (events[next].IsNoteOn && events[next].Milliseconds >= noteOnsBefore)
+            {
+                continue;
+            }
+
             Send(events[next], events[next].Milliseconds < lateBefore);
             Count(events[next], lateBefore + LateLimitMilliseconds - events[next].Milliseconds);
         }

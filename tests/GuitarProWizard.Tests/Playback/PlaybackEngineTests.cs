@@ -387,6 +387,46 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void ARangeEndingJustBeforeANoteOn_DoesNotSendThatNoteOn()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62, 64), 0, until: 500);
+        PumpAt(engine, clock, 1010 + 450);
+        output.Take();
+
+        PumpAt(engine, clock, 1010 + 500);
+
+        Assert.DoesNotContain("on 62", output.Take());
+    }
+
+    [Fact]
+    public void ARangeEndingAFractionOfAMillisecondBeforeANoteOn_DoesNotSendThatNoteOn()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62, 64), 0, until: 500.4);
+        PumpAt(engine, clock, 1010 + 450);
+        output.Take();
+
+        PumpAt(engine, clock, 1010 + 501);
+
+        Assert.DoesNotContain("on 62", output.Take());
+    }
+
+    [Fact]
+    public void ALoopEndingAFractionOfAMillisecondBeforeANoteOn_DoesNotSendThatNoteOnInThatRound()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 500.4);
+        engine.Play(NotesOnly(60, 62, 64), 0);
+        PumpAt(engine, clock, 1010 + 450);
+        output.Take();
+
+        PumpAt(engine, clock, 1010 + 501);
+
+        Assert.DoesNotContain("on 62", output.Take());
+    }
+
+    [Fact]
     public void SilentChunks_LeaveTheirNotesOut_AndAMuteWhilePlayingEndsTheirSoundingNotes()
     {
         var (engine, clock, output) = NewEngine();
