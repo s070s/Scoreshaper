@@ -199,6 +199,23 @@ public class EditorOverlayTests
     }
 
     [Fact]
+    public void CtrlDrag_DrawsTheSameBoxAsAltDrag_AndTakesBackTheToggleOfThePress()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var start = Centre(TabNote(screen, 0, 1, 1));
+        var end = Centre(TabNote(screen, 0, 1, 2));
+
+        mouse.Press(start.X, start.Y, true, false);
+        mouse.Drag(end.X, end.Y);
+        Assert.NotNull(mouse.DragBox);
+        mouse.Release();
+
+        Assert.All(screen.Selection.Items, item => Assert.False(item.IsWholeBeat));
+        Assert.Equal([1, 2], screen.Selection.Items.Select(item => item.Position.Beat).Distinct().Order().ToArray());
+    }
+
+    [Fact]
     public void AltDrag_SelectsTheNotesInsideTheBox()
     {
         var screen = DrawnScreen();

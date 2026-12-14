@@ -369,7 +369,7 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 
 - Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
   beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
-  to select a range, or hold **Alt** and drag a box to select the notes inside it. **Ctrl+A** selects the whole song and **Esc** clears the selection.
+  to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
@@ -1066,12 +1066,12 @@ from the same table the program uses.
 | `Ctrl+Shift+R` | Remap Pitches: remap the notes' pitches by a table of rules |
 | `Ctrl+Shift+T` | Transpose Diatonically: move the notes up or down the scale |
 | `Ctrl+Shift+J` | Transpose Selection: move the notes by semitones and octaves |
-| `Ctrl+Shift+I` | Invert Intervals: mirror the notes around a pitch |
+| `Ctrl+Shift+I` | Invert Intervals: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
 | `Ctrl+Shift+Y` | Reverse Pitch Only: play the selected pitches backwards, rhythm kept |
-| `Ctrl+Shift+G` | Retrograde Selection: play the selected music backwards |
+| `Ctrl+Shift+G` | Retrograde Selection: play the selected music backwards; the piano roll's twin is Reverse order |
 | `Ctrl+Shift+U` | Retrograde Inversion: mirror the notes around a pitch and play them backwards |
 | `Ctrl+Shift+Q` | Rotate Selection: rotate the pitches over the rhythm |
-| `Ctrl+Shift+W` | Chord Builder: build chords on the selected beats |
+| `Ctrl+Shift+W` | Chord Builder: build chords on the selected beats; the piano roll's twin is Stamp: build chord |
 | `Ctrl+Shift+X` | Harmonize: add harmony notes or chords to the selected notes |
 | `Ctrl+Shift+4` | Change Velocity: make the notes louder or softer |
 | `Ctrl+Shift+5` | Set Velocity: give the notes one velocity |
@@ -1081,14 +1081,14 @@ from the same table the program uses.
 | `Ctrl+Shift+9` | Randomize: randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+F2` | Chord to Arpeggio: turn the selected chords into arpeggios |
 | `Ctrl+Shift+F3` | Chord to Strum: strum the selected chords: brush, rhythm, string order |
-| `Ctrl+Shift+F4` | To Trill: turn the selected notes into trills |
-| `Ctrl+Shift+F5` | Convert to Tremolo: turn the selected notes into tremolo picking |
+| `Ctrl+Shift+F4` | To Trill: turn the selected notes into trills; the piano roll's twin is Trill |
+| `Ctrl+Shift+F5` | Convert to Tremolo: turn the selected notes into tremolo picking; the piano roll's twin is Tremolo picking |
 | `Ctrl+F11` | Slides: add or remove slides on the selected notes |
 | `Ctrl+Shift+0` | Quantize: move the notes onto a grid |
-| `Ctrl+Shift+1` | Apply Swing: swing the off-beat notes |
+| `Ctrl+Shift+1` | Apply Swing: swing the off-beat notes; the piano roll's twin is Groove and swing |
 | `Ctrl+Shift+2` | Rhythmic Displacement: shift the music inside the selection |
-| `Ctrl+Shift+F7` | Bend and Vibrato: bend or vibrato the notes with a pitch-wheel curve |
-| `Ctrl+Shift+F8` | Pitch Bend Ramp: fade the bend from one amount to another |
+| `Ctrl+Shift+F7` | Bend and Vibrato: bend or vibrato the notes with a pitch-wheel curve; the piano roll's twin is Vibrato settings |
+| `Ctrl+Shift+F8` | Pitch Bend Ramp: fade the bend from one amount to another; the piano roll's twin is Ramp note |
 | `Ctrl+Shift+V` | Half/Double Time: double or halve the lengths of the selection |
 | `Shift+F2` | Map to Subdivision: rewrite each note as one short note followed by rests |
 | `Ctrl+Shift+F9` | Pattern Library: insert or save a pattern from the library |
@@ -1150,9 +1150,9 @@ from the same table the program uses.
 | `K` | Chop notes: slice the selected notes into even parts; the score's twin is Split Notes |
 | `T` | Tap tempo: tap to the beat to set the tempo of the cursor's bar |
 | `Shift+P` | Curve points: show or hide the points of the pitch curves |
-| `R` | Ramp note: add a pitch glide at the start or end of the selected notes |
+| `R` | Ramp note: add a pitch glide at the start or end of the selected notes; the score's twin is Pitch Bend Ramp |
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
-| `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato |
+| `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and Vibrato |
 | `Ctrl+A` | Select all the notes of the track |
 | `Ctrl+C` | Copy the selected notes |
 | `Ctrl+X` | Cut the selected notes |
@@ -1171,7 +1171,7 @@ from the same table the program uses.
 | `Drag the start or end of a note` | Change its length |
 | `Alt + drag a note` | Put it at the exact spot of the mouse, off the grid |
 | `Shift + drag a note` | Move a copy and leave the first note where it was |
-| `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool) |
+| `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool; Ctrl + drag draws the same box in the score) |
 | `Drag a handle of the selection box` | Stretch the selected notes inside the box (from 2 notes on, not on drums) |
 | `Drag the repeat button` | Repeat the selected notes to the right: a click makes one copy, a drag to the right makes more |
 | `Ctrl + click a note` | Add the note to the selection, or take it away |

@@ -89,6 +89,13 @@ public sealed class EditorMouse(EditorScreen screen)
             return;
         }
 
+        if (isAdding && !isBox)
+        {
+            // Ctrl and a drag draws a box here too, as in the piano roll: it takes back the toggle of the press, then adds what the box holds.
+            isBox = true;
+            screen.Selection.Restore(selectedBefore, anchorBefore);
+        }
+
         if (isBox)
         {
             var box = new SpotBox(Math.Min(x, pressPoint.X), Math.Min(y, pressPoint.Y), Math.Abs(x - pressPoint.X), Math.Abs(y - pressPoint.Y));
