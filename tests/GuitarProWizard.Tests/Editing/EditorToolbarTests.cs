@@ -84,6 +84,32 @@ public class EditorToolbarTests
     }
 
     [Fact]
+    public void Triplet_OnAQuintupletReplacesItInOneStep_AndTheMenuLinesRemoveOnlyTheirOwnKind()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Q\" . :8 3.6 3.6 3.6 3.6 3.6 r r r |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 4));
+        Assert.True(toolbar.Tuplet(5).Success, "quintuplet");
+        Assert.True(toolbar.IsTupletOf(5));
+        Assert.False(toolbar.IsTupletOf(3));
+        Assert.Equal("Remove quintuplet", menu.Items(MenuTarget.Note).Single(entry => entry.Label == "Lengths").Children!.Single(line => line.Label.EndsWith("quintuplet", StringComparison.Ordinal)).Label);
+        int steps = screen.History.UndoSteps;
+
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 2));
+        var result = toolbar.Triplet();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(steps + 1, screen.History.UndoSteps);
+        Assert.True(toolbar.IsTupletOf(3));
+        Assert.All(Enumerable.Range(0, 3), beat => Assert.Equal(3, (int)BeatAt(screen, 0, beat).TupletNumerator));
+        Assert.True(screen.Undo().Success);
+        Assert.True(toolbar.IsTupletOf(5));
+    }
+
+    [Fact]
     public void Tie_CopiesTheNoteBeforeOntoTheNoteUnderTheCursor_AndTheCursorStays()
     {
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Tie\" . \\track \"G\" :4 2.6 5.6 (7.6 4.5) 0.6 |"), "", SongPlace.New, [], []));

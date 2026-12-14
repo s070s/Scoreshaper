@@ -528,7 +528,7 @@ public partial class EditorView : UserControl
         }
     }
 
-    /// <summary>Enter opens the picked song, F2 renames it and Delete deletes it (each asks first; the Demo has neither). Delete is not in EditorKeys: there it deletes music.</summary>
+    /// <summary>Enter opens the picked song, F2 renames it and Delete (also Ctrl+Shift+Delete, the key of Delete song) deletes it (each asks first; the Demo has neither). Delete is not in EditorKeys: there it deletes music.</summary>
     private void OnSongTreeKeyDown(object sender, KeyEventArgs eventArgs)
     {
         if (SongTree.SelectedItem is not SongEntry song)
@@ -555,6 +555,8 @@ public partial class EditorView : UserControl
 
         eventArgs.Handled = true;
     }
+
+    private bool IsInSongTree(IInputElement? focused) => focused is DependencyObject element && (ReferenceEquals(element, SongTree) || SongTree.IsAncestorOf(element));
 
     private void OnTreeCanChangeFiles(object sender, CanExecuteRoutedEventArgs eventArgs)
     {
@@ -1139,11 +1141,14 @@ public partial class EditorView : UserControl
         return RollView.HandleKey(eventArgs);
     }
 
-    /// <summary>A key of EditorKeys that the window runs itself (files, bars, spelling, views, checking) works from any part of the Editor, except while a text box has the keyboard (Ctrl+Insert and Ctrl+Delete are copy and delete word there).</summary>
+    /// <summary>
+    /// A key of EditorKeys that the window runs itself (files, bars, spelling, views, checking) works from any part of the Editor, except while a text box or a drop-down list has the keyboard
+    /// (Ctrl+Insert and Ctrl+Delete are copy and delete word there) or the song list has it (its own keys pick, open, rename and delete the picked song: see OnSongTreeKeyDown).
+    /// </summary>
     private bool RunWindowKey(KeyEventArgs eventArgs)
     {
         var modifiers = Keyboard.Modifiers;
-        if (Model is null || modifiers.HasFlag(ModifierKeys.Alt) || Keyboard.FocusedElement is TextBoxBase)
+        if (Model is null || modifiers.HasFlag(ModifierKeys.Alt) || Keyboard.FocusedElement is TextBoxBase or ComboBox or ComboBoxItem || IsInSongTree(Keyboard.FocusedElement))
         {
             return false;
         }

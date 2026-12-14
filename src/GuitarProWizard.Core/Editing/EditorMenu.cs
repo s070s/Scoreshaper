@@ -104,7 +104,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         Key(EditorAction.Rest, toolbar.Rest),
         Key(EditorAction.Tie, toolbar.Tie, toolbar.IsTied ? "Untie" : null),
         Key(EditorAction.Dot, toolbar.ToggleDot, toolbar.HasDot ? "Remove dot" : null),
-        Key(EditorAction.Triplet, toolbar.Triplet, toolbar.IsTuplet ? "Remove triplet" : null),
+        Key(EditorAction.Triplet, toolbar.Triplet, toolbar.IsTupletOf(3) ? "Remove triplet" : null),
         new("Lengths", Children:
         [
             Key(EditorAction.SplitNote),
@@ -112,9 +112,9 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.HalveLengths),
             Key(EditorAction.DoubleLengths),
             Key(EditorAction.DoubleDot, label: toolbar.HasDoubleDot ? "Remove double dot" : null),
-            Key(EditorAction.Quintuplet),
-            Key(EditorAction.Sextuplet),
-            Key(EditorAction.Septuplet),
+            Key(EditorAction.Quintuplet, label: toolbar.IsTupletOf(5) ? "Remove quintuplet" : null),
+            Key(EditorAction.Sextuplet, label: toolbar.IsTupletOf(6) ? "Remove sextuplet" : null),
+            Key(EditorAction.Septuplet, label: toolbar.IsTupletOf(7) ? "Remove septuplet" : null),
         ]),
         Key(EditorAction.InsertMode),
         new("Accidental", Children:

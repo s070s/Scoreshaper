@@ -54,6 +54,9 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public bool IsTuplet => Current is { } beat && (beat.TupletNumerator > 1 || beat.TupletDenominator > 1);
 
+    /// <summary>The beat is in a tuplet of this many notes (a quintuplet is 5): only that kind is taken off by the same command again.</summary>
+    public bool IsTupletOf(int notes) => IsTuplet && Current!.TupletNumerator == notes;
+
     public bool IsRest => Current is { } beat && beat.Notes.Count == 0;
 
     /// <summary>Blue dot of the file name: the song has changes since it was opened or last saved (undo back to that point is clean).</summary>
@@ -84,9 +87,20 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// <summary>Every selected length halved or doubled; a longer note pushes the music after it on.</summary>
     public EditResult ScaleLengths(bool longer) => OnTargets(targets => new ScaleLengthsCommand(targets, longer));
 
-    /// <summary>A toggle: the beats from the cursor (or the selection) become a tuplet of <paramref name="notes"/> in the time of four, or stop being one.</summary>
-    public EditResult Tuplet(int notes) =>
-        OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOf(notes, targets), notes, LongTupletInTimeOf));
+    /// <summary>A toggle: the beats from the cursor (or the selection) become a tuplet of <paramref name="notes"/> in the time of four, or stop being one. A tuplet of another kind is replaced in one step.</summary>
+    public EditResult Tuplet(int notes) => OnTargets(targets => TupletStep(notes, LongTupletInTimeOf, targets));
+
+    /// <summary>The command of a tuplet key: takes the tuplet off when it is the same kind, else makes it (a tuplet of another kind goes first, in the same undo step).</summary>
+    private IEditCommand TupletStep(int notes, int inTimeOf, List<BeatPosition> targets)
+    {
+        var make = new TupletCommand(GroupOf(notes, targets), notes, inTimeOf);
+        if (!IsTuplet)
+        {
+            return make;
+        }
+
+        return IsTupletOf(notes) ? new RemoveTupletCommand(targets) : new EntryCommand([new RemoveTupletCommand(targets), make], make);
+    }
 
     /// <summary>The bars of the selection (or the cursor's bar) become whole-bar rests.</summary>
     public EditResult ClearBar() => OnTargets(targets => new ClearBarsCommand(targets));
@@ -112,7 +126,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return NewTriplet();
         }
 
-        return OnTargets(targets => IsTuplet ? new RemoveTupletCommand(targets) : new TupletCommand(GroupOf(FirstTupletNotes, targets), FirstTupletNotes, FirstTupletInTimeOf));
+        return OnTargets(targets => TupletStep(FirstTupletNotes, FirstTupletInTimeOf, targets));
     }
 
     /// <summary>With a selection every selected beat becomes a rest of its own length; else a rest of the current length goes in at the cursor.</summary>

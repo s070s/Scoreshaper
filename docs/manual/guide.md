@@ -405,7 +405,7 @@ sound changes.
 
 Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
 shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
-**Dot**, **Triplet** (**Remove triplet** on a triplet), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
+**Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another kind it makes the triplet instead), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
 **Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
 the selection. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the
 first ending of its repeat; on a bar that has an ending it says **Remove ending**), **Time signature...**, **Key signature...**,
