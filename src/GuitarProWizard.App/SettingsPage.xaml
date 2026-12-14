@@ -597,7 +597,7 @@
                   <ComboBox ItemsSource="{x:Static viewModels:Choices.Directions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Direction}" />
                 </app:SettingRow>
                 <TextBlock Style="{StaticResource SettingsHint}"
-                           Text="The key is found from the notes that are played, not from the key signature. Songs that fit several keys equally well wait under Keys in the results until you pick their key." />
+                           Text="The key is found from the notes that are played, not from the key signature. Songs that fit several keys equally well are not moved: press Choose keys above the results, pick each song's key and press Move chosen songs." />
               </StackPanel>
 
               <TextBlock Text="Retune" Style="{StaticResource GroupTitle}" />
