@@ -862,7 +862,6 @@ These keys work in ScoreShaper; the Editor's keys follow. Mouse and menu entries
 from the same table the program uses.
 
 <!-- keys:start -->
-
 **Everywhere**
 
 | Key | What it does |
@@ -925,8 +924,6 @@ from the same table the program uses.
 | `Ctrl+Down` | An octave lower on the staff |
 | `Tab` | Typing goes to the tab or the staff |
 | `Shift+Tab` | Typing goes to the tab or the staff, the other way |
-| `Ctrl+Shift+Up` | Previous track |
-| `Ctrl+Shift+Down` | Next track |
 | `Home` | Start of the bar |
 | `End` | End of the bar |
 | `Ctrl+Home` | Start of song |
@@ -936,6 +933,14 @@ from the same table the program uses.
 | `Ctrl+G` | Go to a bar |
 | `F6` | To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel |
 | `Shift+F6` | To the part before |
+
+**Track**
+
+| Key | What it does |
+|---|---|
+| `Ctrl+Shift+Up` | Previous track |
+| `Ctrl+Shift+Down` | Next track |
+| `Ctrl+Shift+Insert` | Add a track |
 
 **Select**
 
@@ -958,7 +963,6 @@ from the same table the program uses.
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
 | `Backspace` | Delete the note or the selection, as Delete does |
-| `Ctrl+Shift+Insert` | Add a track |
 | `Menu key` | Menu of the selected item |
 | `Shift+F10` | Menu of the selected item |
 
@@ -1166,7 +1170,6 @@ from the same table the program uses.
 | `Ctrl + mouse wheel` | Zoom in time |
 | `Alt + mouse wheel` | Zoom the rows |
 | `Shift + mouse wheel` | Scroll sideways |
-
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1**, **Ctrl+2** and **Ctrl+3** switch between **Start**, the **Editor** and **Audio**.
@@ -1676,6 +1679,8 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 ![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.5.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
+- **Keep the unsure note** (**F9**) makes the note sure as it is; **Delete the unsure note** (**Shift+F9**) removes it. The
+  **Check** menu in the menu bar has the same lines and **Accept all** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
 - **Accept all unsure notes** makes every note sure at once, without checking it. That is your choice: ScoreShaper has not

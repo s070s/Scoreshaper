@@ -75,6 +75,8 @@ public class AppKeysTests
         Assert.Contains(rows, row => row.Group == "File" && row.Caption == "F2");
         Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "F8");
         Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "Shift+F8");
+        Assert.Contains(rows, row => row.Group == "Track" && row.Caption == "Ctrl+Shift+Insert");
+        Assert.Contains(rows, row => row.Group == "Track" && row.Caption == "Ctrl+Shift+Up");
     }
 
     [Fact]

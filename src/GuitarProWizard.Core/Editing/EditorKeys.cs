@@ -293,6 +293,7 @@ public static class EditorKeys
     private const string BarGroup = "Bar";
     private const string ViewGroup = "View";
     private const string CheckGroup = "Check";
+    private const string TrackGroup = "Track";
 
     /// <summary>The heading of the piano roll's keys in the shortcuts window and the guide (BR-GI32).</summary>
     public const string RollGroup = "Piano roll";
@@ -341,8 +342,8 @@ public static class EditorKeys
         new("Down", true, false, EditorAction.OctaveDown, MoveGroup, "An octave lower on the staff"),
         new("Tab", false, false, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff"),
         new("Tab", false, true, EditorAction.SwitchStaff, MoveGroup, "Typing goes to the tab or the staff, the other way"),
-        new("Up", true, true, EditorAction.PreviousTrack, MoveGroup, "Previous track"),
-        new("Down", true, true, EditorAction.NextTrack, MoveGroup, "Next track"),
+        new("Up", true, true, EditorAction.PreviousTrack, TrackGroup, "Previous track"),
+        new("Down", true, true, EditorAction.NextTrack, TrackGroup, "Next track"),
         new("Home", false, false, EditorAction.BarStart, MoveGroup, "Start of the bar"),
         new("End", false, false, EditorAction.BarEnd, MoveGroup, "End of the bar"),
         new("Home", true, false, EditorAction.SongStart, MoveGroup, "Start of song"),
@@ -373,7 +374,7 @@ public static class EditorKeys
         new("W", true, false, EditorAction.CloseSong, FileGroup, "Close the song"),
         new("B", true, false, EditorAction.SelectBar, BarGroup, "Select the bar"),
         new("Insert", true, false, EditorAction.InsertBar, BarGroup, "Insert a bar before this one"),
-        new("Insert", true, true, EditorAction.AddTrack, EditGroup, "Add a track"),
+        new("Insert", true, true, EditorAction.AddTrack, TrackGroup, "Add a track"),
         new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar or the selected bars"),
         new("Delete", false, true, EditorAction.ClearBar, BarGroup, "Clear the bar: one whole-bar rest"),
         new("E", true, false, EditorAction.Ending, BarGroup, "First ending on the bar, or take it off"),
