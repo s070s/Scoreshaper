@@ -479,6 +479,7 @@ public partial class EditorView : UserControl
     {
         if (!IsVisible)
         {
+            Model?.PauseWhenHidden();
             return;
         }
 

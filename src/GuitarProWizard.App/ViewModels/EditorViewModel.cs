@@ -1761,6 +1761,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Play(atLoopStart: true);
     }
 
+    /// <summary>The Editor is no longer on screen (another area opened): the song stops sounding where it is, as Pause does, so nothing plays that the user cannot stop.</summary>
+    public void PauseWhenHidden()
+    {
+        if (transport?.IsPlaying == true)
+        {
+            EndSound(backToStart: false);
+        }
+    }
+
     [RelayCommand]
     private void StopPlay() => EndSound(backToStart: true);
 
