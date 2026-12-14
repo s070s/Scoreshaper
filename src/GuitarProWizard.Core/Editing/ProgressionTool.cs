@@ -196,7 +196,7 @@ public static class ProgressionTool
     private static string Label(string choice, ChordSpec spec, ScaleChoice key, bool useFlats) => choice switch
     {
         ChordBuilderTool.NameLabel => ChordLabel.Name(spec, useFlats),
-        ChordBuilderTool.RomanLabel => ChordLabel.Roman(spec, key.Root, useFlats),
+        ChordBuilderTool.RomanLabel => ChordLabel.Roman(spec, key.Root, useFlats, key.Scale.Name == DiatonicStep.NaturalMinorName),
         _ => "",
     };
 }

@@ -21,6 +21,9 @@ public static class ChordLabel
     // The step of the major scale above the key note, with its accidental: a small numeral for a minor-sounding chord.
     private static readonly string[] Numerals = ["I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII"];
 
+    // The same for a minor key counted from its first note (A in A minor): the numerals of the natural minor scale, so C in A minor is III and G is VII.
+    private static readonly string[] MinorKeyNumerals = ["I", "bII", "II", "III", "#III", "IV", "#IV", "V", "VI", "#VI", "VII", "#VII"];
+
     private static readonly int[] ThirdOffsets = [3, 4];
     private static readonly int[] FifthOffsets = [6, 7, 8];
     private static readonly int[] NaturalAdditions = [14, 17, 21];
@@ -29,10 +32,13 @@ public static class ChordLabel
     public static string Name(ChordSpec spec, bool useFlats) =>
         Note(spec.Root, useFlats) + spec.Quality.Suffix + Extras(spec) + Slash(spec, useFlats);
 
-    /// <summary>The Roman numeral of the chord in the major key that starts on <paramref name="keyClass"/> (0-11): "vi" for Am in C, "V7" for G7 in C.</summary>
-    public static string Roman(ChordSpec spec, int keyClass, bool useFlats)
+    /// <summary>
+    /// The Roman numeral of the chord in the key that starts on <paramref name="keyClass"/> (0-11): the major key by default ("vi" for Am in C, "V7" for G7 in C),
+    /// or the natural minor key when <paramref name="isMinorKey"/> ("i" for Am in A minor, "III" for C).
+    /// </summary>
+    public static string Roman(ChordSpec spec, int keyClass, bool useFlats, bool isMinorKey = false)
     {
-        string numeral = Numerals[KeyNames.Modulo(spec.Root - keyClass, MusicLimits.SemitonesPerOctave)];
+        string numeral = (isMinorKey ? MinorKeyNumerals : Numerals)[KeyNames.Modulo(spec.Root - keyClass, MusicLimits.SemitonesPerOctave)];
         int letterStart = numeral.Length - numeral.TrimStart('b', '#').Length;
         string written = numeral[..letterStart] + (spec.Quality.IsMinor ? numeral[letterStart..].ToLowerInvariant() : numeral[letterStart..]);
         return written + spec.Quality.RomanSuffix + Extras(spec) + Slash(spec, useFlats);

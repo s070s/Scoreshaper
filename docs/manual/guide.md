@@ -566,7 +566,7 @@ These tools turn a melody round. A chord moves as one unit.
 - **Chord Builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash
   chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** (hidden for **Guitar shape**) and **Write
-  above the beat** (**Chord name**, **Roman numeral** in the song key, or **No label**). A beat that is tied, a track without strings and a
+  above the beat** (**Chord name**, **Roman numeral** in the song key (counted from the first note of a minor key in a minor song, so Am is i in A minor), or **No label**). A beat that is tied, a track without strings and a
   beat that cannot play the chord are skipped.
 - **Harmonize**: **Add** (**Third**, **Fourth**, **Fifth**, **Sixth**, **Octave**, **Triad**, **Seventh chord**), **Interval goes** (**Above** or
   **Below**; hidden for **Triad** and **Seventh chord**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,

@@ -74,6 +74,22 @@ public class ChordBuilderToolTests
     }
 
     [Fact]
+    public void Run_RomanNumeral_InASongWrittenInMinor_CountsFromTheMinorKeysFirstNote()
+    {
+        var screen = Open(InC);
+        screen.Score.MasterBars[0].KeySignatureType = KeySignatureType.Minor;
+        SelectBar(screen, 0);
+        var values = ToolValues.Defaults(Tool().Fields).With("root", "A").With("quality", "Minor").With("label", "Roman numeral");
+
+        Assert.True(Tool().Run(screen, values).Success);
+        Assert.Equal("i", LabelOf(BeatOf(screen, 0, 0)));
+
+        SelectBar(screen, 1);
+        Assert.True(Tool().Run(screen, values.With("root", "C").With("quality", "Major")).Success);
+        Assert.Equal("III", LabelOf(BeatOf(screen, 1, 0)));
+    }
+
+    [Fact]
     public void Preview_NamesTheChord_CountsBeatsThatCannotPlayIt_AndSaysWhatIsWrongWithTheSettings()
     {
         var bass = Open(Bass);

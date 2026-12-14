@@ -19,6 +19,15 @@ public class ChordLabelTests
     private static string LabelOf(Beat beat) => beat.Voice.Bar.Staff.Chords!.Get(beat.ChordId!)!.Name;
 
     [Fact]
+    public void RomanNumeral_InAMinorKey_CountsFromAndUsesTheNaturalMinorNumerals()
+    {
+        Assert.Equal("i", ChordLabel.Roman(Spec("Minor", 9), 9, false, isMinorKey: true));
+        Assert.Equal("III", ChordLabel.Roman(Spec("Major", 0), 9, false, isMinorKey: true));
+        Assert.Equal("VII", ChordLabel.Roman(Spec("Major", 7), 9, false, isMinorKey: true));
+        Assert.Equal("iv", ChordLabel.Roman(Spec("Minor", 2), 9, false, isMinorKey: true));
+    }
+
+    [Fact]
     public void NameAndRomanNumeral_OfC_Am_AndG7_InCMajor()
     {
         Assert.Equal("C", ChordLabel.Name(Spec("Major", 0), false));

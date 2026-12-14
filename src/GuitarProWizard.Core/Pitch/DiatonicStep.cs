@@ -20,7 +20,7 @@ public readonly record struct ScaleChoice(Scale Scale, int Root);
 public static class DiatonicStep
 {
     private const int MajorScaleIndex = 0;
-    private const string NaturalMinorName = "Natural Minor";
+    internal const string NaturalMinorName = "Natural Minor";
     /// <summary>A minor key starts on the sixth note of its relative major: 9 semitones above its root.</summary>
     private const int MinorAboveRelativeMajor = 9;
 
