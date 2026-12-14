@@ -286,7 +286,7 @@ public static class Dialogs
 
     private static DetailsWindow? detailsWindow;
 
-    /// <summary>Opens the Details page (the log); when it is open already, brings it to the front.</summary>
+    /// <summary>Opens the Log page; when it is open already, brings it to the front.</summary>
     public static void ShowDetails(ViewModels.MainViewModel viewModel)
     {
         if (detailsWindow != null)

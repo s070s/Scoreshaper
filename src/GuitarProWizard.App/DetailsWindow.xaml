@@ -1,17 +1,17 @@
 <Window x:Class="GuitarProWizard.App.DetailsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Details"
+        Title="Log"
         Width="760" Height="560" MinWidth="480" MinHeight="320"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <DockPanel Margin="16">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-      <TextBlock Text="Details" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="Log" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
     </DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button Content="Copy" MinWidth="90" Margin="0,0,8,0" Click="OnCopyClick" AutomationProperties.Name="Copy the details"
+      <Button Content="Copy" MinWidth="90" Margin="0,0,8,0" Click="OnCopyClick" AutomationProperties.Name="Copy the log"
               ToolTip="Copy all lines of the log to the clipboard." />
       <Button Content="Open report folder" MinWidth="90" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open report folder"
               ToolTip="Open the folder with the newest report and log." ToolTipService.ShowOnDisabled="True" />

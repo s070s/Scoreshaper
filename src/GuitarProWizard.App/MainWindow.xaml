@@ -461,7 +461,7 @@
         </Border>
       </Grid>
 
-      <!-- ============ Run area: the notices, then one results card (header, table, details strip, Now playing bar, Details link) ============ -->
+      <!-- ============ Run area: the notices, then one results card (header, table, details strip, Now playing bar, Log link) ============ -->
       <Grid x:Name="RunArea" Grid.Column="2" Grid.RowSpan="3">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -1135,10 +1135,10 @@
                   <TextBlock x:Name="BarCounterText" Text="{Binding PreviewBarText}" FontWeight="SemiBold" TextAlignment="Right" />
                   <TextBlock Text="{Binding PreviewTimeText}" TextAlignment="Right" />
                   <TextBlock x:Name="JumpHintText" Text="{Binding PreviewJumpHint}" Style="{StaticResource Caption}" TextAlignment="Right" />
-                  <!-- In the one-line layout the Details link of the card moves here, under the time. -->
+                  <!-- In the one-line layout the Log link of the card moves here, under the time. -->
                   <TextBlock x:Name="BarDetailsLink" TextAlignment="Right" Visibility="Collapsed">
                     <!-- A link in a collapsed TextBlock still takes Tab; MainWindow.xaml.cs makes it focusable only in the one-line layout. -->
-                    <Hyperlink x:Name="BarDetailsHyperlink" Focusable="False" Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
+                    <Hyperlink x:Name="BarDetailsHyperlink" Focusable="False" Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Log" /></Hyperlink>
                   </TextBlock>
                 </StackPanel>
               </Grid>
@@ -1147,7 +1147,7 @@
             <!-- The log of the run opens on its own page. -->
             <Border x:Name="DetailsFooter" Grid.Row="4" Padding="16,6,16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <TextBlock>
-                <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Details" /></Hyperlink>
+                <Hyperlink Command="{Binding ShowDetailsCommand}" ToolTip="Open the log of this run, with Copy and Open report folder."><Run Text="Log" /></Hyperlink>
               </TextBlock>
             </Border>
           </Grid>

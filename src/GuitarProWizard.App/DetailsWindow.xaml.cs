@@ -9,7 +9,7 @@ using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
 
-/// <summary>The Details page: the log of the run with Copy and Open report folder. It stays open and follows the log while a run goes on.</summary>
+/// <summary>The Log page: the log of the run with Copy and Open report folder. It stays open and follows the log while a run goes on.</summary>
 public partial class DetailsWindow : Window
 {
     private readonly MainViewModel viewModel;
