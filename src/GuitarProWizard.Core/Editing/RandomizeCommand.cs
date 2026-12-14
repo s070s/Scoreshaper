@@ -158,11 +158,11 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             }
         }
 
-        return now with { OffsetTicks = start, LengthTicks = end - start == length ? now.LengthTicks : end - start };
+        return now with { OffsetTicks = start, LengthTicks = end - start == length ? now.LengthTicks : NoteLength.StoredTicks(note, end - start) };
     }
 
-    /// <summary>How long the note sounds now: its exact sound length, else the length the beat plays.</summary>
-    private static int SoundLength(Note note, NotePerformance now) => now.LengthTicks ?? (int)note.Beat.PlaybackDuration;
+    /// <summary>How long the note sounds now: its exact sound length, else the length it is written, with the notes tied after it.</summary>
+    private static int SoundLength(Note note, NotePerformance now) => now.LengthTicks ?? NoteLength.WrittenTicks(note);
 
     private static int Scaled(int value, int percent, double fraction) =>
         (int)Math.Round(value * (1 + (fraction * percent / PercentBase)), MidpointRounding.AwayFromZero);

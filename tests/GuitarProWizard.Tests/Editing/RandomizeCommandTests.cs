@@ -42,6 +42,21 @@ public class RandomizeCommandTests
     }
 
     [Fact]
+    public void Randomize_NoteStarts_KeepTheWholeLengthOfATiedNote()
+    {
+        // A quarter note tied to a quarter note in the same bar: the note sounds for 1920 ticks, not for its first 960.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 -.6 5.6 5.6 |");
+        var first = ScoreFacts.AllNotes(score).First();
+        var items = new List<SelectedItem> { new(NoteCommandTests.Beat(0, 0), null) };
+
+        Assert.True(new RandomizeCommand(items, new RandomizeSettings(StartTicks: 30), 3).Apply(score).Success);
+
+        // The start moves by at most 30 ticks and the end stays, so the sound stays about two quarters long.
+        int sound = NotePerformances.Get(first)!.LengthTicks ?? 2 * QuarterTicks;
+        Assert.InRange(sound, (2 * QuarterTicks) - 30, (2 * QuarterTicks) + 30);
+    }
+
+    [Fact]
     public void Randomize_APropertyThatIsOffIsUntouched()
     {
         var lengthOnly = VelocityTestSong.Make();

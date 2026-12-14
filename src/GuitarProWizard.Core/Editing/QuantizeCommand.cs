@@ -76,7 +76,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         changes.Clear();
         snapshot = null;
         movedBars = [];
-        var before = notes.ToDictionary(note => note, note => (Start: note.Beat.PlaybackStart, Length: note.Beat.DisplayDuration));
+        var before = notes.ToDictionary(note => note, note => (Start: note.Beat.PlaybackStart, Length: NoteLength.WrittenTicks(note)));
         var skipped = new List<Beat>();
         string moveProblem = settings.MoveWritten ? MoveWrittenBeats(notes, skipped) : "";
         if (moveProblem.Length > 0)
@@ -125,7 +125,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
     }
 
     /// <summary>Gives the note the offset (and with ends the sound length) that moves its sound toward the grid; its sound start and length before any written move are given.</summary>
-    private void QuantizeSound(Note note, double oldStart, double oldWrittenLength)
+    private void QuantizeSound(Note note, double oldStart, int oldWrittenLength)
     {
         var now = NotePerformances.Get(note) ?? new NotePerformance();
         double start = note.Beat.PlaybackStart;
@@ -135,14 +135,14 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         if (settings.IncludeEnds)
         {
             double oldEnd = oldSoundStart + (now.LengthTicks ?? oldWrittenLength);
-            length = SoundLength(start + offset, oldEnd, note.Beat.DisplayDuration);
+            length = NoteLength.StoredTicks(note, SoundLength(start + offset, oldEnd));
         }
 
         changes.Write(note, now with { OffsetTicks = offset, LengthTicks = length });
     }
 
-    /// <summary>The sound length that puts the end toward the grid point after the start; null when that is the written length.</summary>
-    private int? SoundLength(double soundStart, double oldEnd, double writtenLength)
+    /// <summary>The sound length that puts the end toward the grid point after the start.</summary>
+    private int SoundLength(double soundStart, double oldEnd)
     {
         double target = Math.Round(oldEnd / settings.GridTicks, MidpointRounding.AwayFromZero) * settings.GridTicks;
         if (target <= soundStart)
@@ -151,8 +151,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         }
 
         double end = oldEnd + ((target - oldEnd) * settings.Strength / PercentBase);
-        int length = Math.Max(1, (int)Math.Round(end - soundStart, MidpointRounding.AwayFromZero));
-        return length == (int)Math.Round(writtenLength) ? null : length;
+        return Math.Max(1, (int)Math.Round(end - soundStart, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>Moves the selected beats that start off the grid onto it, in the notation. "" or the refusal sentence; the beats left where they are go in <paramref name="skipped"/>.</summary>

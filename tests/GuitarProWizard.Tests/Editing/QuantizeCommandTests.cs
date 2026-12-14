@@ -131,6 +131,20 @@ public class QuantizeCommandTests
     }
 
     [Fact]
+    public void Quantize_WithEnds_TreatsATiedNoteAsOneSound()
+    {
+        // An eighth tied to a quarter (1440 ticks, ends at 1440) on a quarter grid: the end snaps to 960 or 1920 as one sound, not by the first piece (480).
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :8 3.6 :4 -.6 :4 5.6 :4 5.6 :8 5.6 |");
+        var first = ScoreFacts.AllNotes(score).First();
+        var items = new List<SelectedItem> { new(NoteCommandTests.Beat(0, 0), null) };
+
+        Assert.True(new QuantizeCommand(items, new QuantizeSettings(QuarterTicks, 100, IncludeEnds: true)).Apply(score).Success);
+
+        // 1440 is half way between 960 and 1920: rounds away from zero to 1920, which is longer than the written 1440.
+        Assert.Equal(1920, NotePerformances.Get(first)!.LengthTicks);
+    }
+
+    [Fact]
     public void Quantize_WithEndsWritesTheExactSoundLengthInAMidiSave()
     {
         using var folder = new TempFolder("quantizeends");
