@@ -22,6 +22,18 @@ public class BendToolTests
         NotePerformances.Get(ScoreFacts.AllNotes(screen.Score).ElementAt(note))?.Wheel ?? [];
 
     [Fact]
+    public void ANoteTiedToAnotherIsBentOverTheWholeHeldSound_NotJustItsFirstPiece()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 -.6 r.2 |"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var values = ToolValues.Defaults(Tool().Fields).With("repeats", "0");
+
+        Assert.True(Tool().Run(screen, values).Success);
+
+        Assert.True(WheelOf(screen, 0).Max(point => point.Tick) > Quarter);
+    }
+
+    [Fact]
     public void Dialog_EveryDefaultIsGood_AndOkGivesEachNoteTheCurveAsOneUndoStep_PitchAndRhythmStay()
     {
         var screen = Open();

@@ -47,6 +47,17 @@ public class BendRampTests
         Assert.Null(NotePerformances.Get(ScoreFacts.AllNotes(score).First()));
     }
 
+    [Fact]
+    public void ANoteTiedToAnotherPutsTheBendsTopAtTheMiddleOfTheWholeHeldSound()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 0.6 -.6 3.6 5.6 |");
+
+        Assert.True(Ramp(300, 300).Apply(score).Success);
+
+        var first = ScoreFacts.AllNotes(score).First();
+        Assert.Equal(Quarter, NotePerformances.Get(first)!.Wheel[^1].Tick);
+    }
+
     [Theory]
     [InlineData(RampCurve.SlowStart, 0, 171, 683, 1536)]
     [InlineData(RampCurve.FastStart, 0, 853, 1365, 1536)]

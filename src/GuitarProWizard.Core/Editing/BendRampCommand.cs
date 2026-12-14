@@ -60,7 +60,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
         double blended = (rampCents * influencePercent / PercentBase) + (nowCents * (PercentBase - influencePercent) / PercentBase);
         int target = Math.Clamp((int)Math.Round(blended * BendCurve.WheelPerSemitone / BendSettings.CentsPerSemitone, MidpointRounding.AwayFromZero), NotePerformance.MinWheel, NotePerformance.MaxWheel);
 
-        var points = currentPeak == 0 ? NewBend(now, note, target) : ScaledCurve(now.Wheel, currentPeak, target);
+        var points = currentPeak == 0 ? NewBend(note, target) : ScaledCurve(now.Wheel, currentPeak, target);
         if (!now.Wheel.SequenceEqual(points))
         {
             changes.Write(note, now with { PitchWheel = points });
@@ -70,14 +70,14 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
     /// <summary>The value of the curve's point that is farthest from the centre (0 for no curve).</summary>
     private static int SwingOf(IReadOnlyList<PitchWheelPoint> wheel) => wheel.Count == 0 ? 0 : wheel.MaxBy(point => Math.Abs(point.Value))!.Value;
 
-    private static IReadOnlyList<PitchWheelPoint> NewBend(NotePerformance now, Note note, int target)
+    private static IReadOnlyList<PitchWheelPoint> NewBend(Note note, int target)
     {
         if (target == 0)
         {
             return [];
         }
 
-        int length = now.LengthTicks ?? (int)note.Beat.DisplayDuration;
+        int length = NoteLength.SoundTicks(note);
         return [new PitchWheelPoint(0, 0), new PitchWheelPoint(length / 2, target)];
     }
 
