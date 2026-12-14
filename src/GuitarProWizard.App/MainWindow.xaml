@@ -998,7 +998,7 @@
                                         SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
                               <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->
                               <TextBlock Text="Choose the key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"
-                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                                 <TextBlock.Style>
                                   <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
