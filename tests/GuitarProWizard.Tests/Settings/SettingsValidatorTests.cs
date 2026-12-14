@@ -52,6 +52,21 @@ public sealed class SettingsValidatorTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(RetuneTarget.SameFrets, false)]
+    [InlineData(RetuneTarget.Off, false)]
+    [InlineData(RetuneTarget.DropD, true)]
+    public void RetuneTracks_AreCheckedOnlyWhenTheTargetUsesThem(RetuneTarget target, bool isProblem)
+    {
+        var settings = new WizardSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+        settings.Pitch.Retune = target;
+        settings.Pitch.RetuneTracks = "\"unfinished";
+
+        Assert.Equal(isProblem, ProblemsOf(settings, "Pitch.RetuneTracks").Count == 1);
+    }
+
     [Fact]
     public void UnreadableNumber_AsksForAWholeNumberInTheBoxsOwnRange()
     {

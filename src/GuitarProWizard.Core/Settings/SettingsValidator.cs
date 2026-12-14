@@ -308,7 +308,8 @@ public static class SettingsValidator
             problems.Add(new("Pitch.Retune", "Same frets follows a transpose. Choose By semitones or To key under Mode."));
         }
 
-        if (pitch.Retune == RetuneTarget.Off)
+        // Same frets moves every tab track, so the track rule (greyed on the page) is not used.
+        if (pitch.Retune is RetuneTarget.Off or RetuneTarget.SameFrets)
         {
             return;
         }
