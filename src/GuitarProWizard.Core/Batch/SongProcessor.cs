@@ -5,6 +5,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
@@ -218,7 +219,7 @@ public sealed partial class SongProcessor
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
         {
-            problem = error.Message;
+            problem = ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
         }
 
         if (problem.Length > 0)
@@ -620,7 +621,8 @@ public sealed partial class SongProcessor
         catch (UnauthorizedAccessException error)
         {
             partReport.Status = FileStatus.Failed;
-            partReport.Reason = error.Message;
+            partReport.Reason = ErrorText.Describe(error, "This part could not be saved");
+            AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
         }
         catch (Exception error)
         {

@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.CSharp.RuntimeBinder;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.App;
@@ -87,7 +88,7 @@ public static class RecycleBinShell
             }
             catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException)
             {
-                return error.Message;
+                return ErrorText.Reason(error);
             }
         }
 

@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 
@@ -260,7 +261,7 @@ public static class OutputCleaner
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return error.Message;
+            return ErrorText.Reason(error);
         }
     }
 

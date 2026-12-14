@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -104,7 +105,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception exception)
         {
-            return new DragList { LeftOutCount = selectedRows.Count, LeftOutText = $"Nothing could be prepared: {exception.Message}" };
+            return new DragList { LeftOutCount = selectedRows.Count, LeftOutText = ErrorText.Describe(exception, "Nothing could be prepared", ErrorText.TryAgainOrSupport) };
         }
     }
 

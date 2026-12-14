@@ -314,9 +314,9 @@ public static class Dialogs
             Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
             return "";
         }
-        catch (Win32Exception exception)
+        catch (Win32Exception)
         {
-            return $"Could not open {whatIsOpened}: {exception.Message}";
+            return $"Could not open {whatIsOpened}. Check that it is still there, then try again.";
         }
     }
 

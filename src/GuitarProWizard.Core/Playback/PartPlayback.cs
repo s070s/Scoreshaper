@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Settings;
@@ -60,7 +61,7 @@ public static partial class PartPlayback
         catch (Exception error)
         {
             // Any reader failure means this one part cannot be shown; the strip shows the sentence, never a crash.
-            problem = $"This part cannot be shown: {error.Message}";
+            problem = ErrorText.Describe(error, "This part cannot be shown", ErrorText.TryAgainOrSupport);
             return false;
         }
     }

@@ -1,6 +1,7 @@
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using Melanchall.DryWetMidi.Core;
@@ -68,7 +69,7 @@ public static class OutputValidator
         }
         catch (Exception error)
         {
-            return $"The Guitar Pro output could not be reopened: {error.Message}";
+            return ErrorText.Describe(error, "The Guitar Pro output could not be reopened", ErrorText.TryAgainOrSupport);
         }
 
         return CompareCounts(reopened, expected, "reopened Guitar Pro file");
@@ -95,7 +96,7 @@ public static class OutputValidator
         }
         catch (Exception error)
         {
-            return $"The MIDI output could not be reopened: {error.Message}";
+            return ErrorText.Describe(error, "The MIDI output could not be reopened", ErrorText.TryAgainOrSupport);
         }
 
         return reopened.GetTrackChunks().Any() ? "" : "The MIDI output has no tracks.";

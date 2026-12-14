@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
@@ -557,8 +558,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException)
         {
-            SetRunNotices([new NoticeItem($"The files could not be put back from the Recycle Bin: {error.Message} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
-            AddLog($"Undo failed: {error.Message}");
+            SetRunNotices([new NoticeItem($"{ErrorText.Describe(error, "The files could not be put back from the Recycle Bin")} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
+            AddLog($"Undo failed: {ErrorText.Details(error)}");
             return;
         }
 

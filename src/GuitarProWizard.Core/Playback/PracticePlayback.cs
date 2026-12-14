@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Tracks;
@@ -54,7 +55,7 @@ public static class PracticePlayback
         catch (Exception error)
         {
             // Any reader or writer failure means this one part cannot be practised; the window shows the sentence, never a crash.
-            problem = $"This part cannot be practised: {error.Message}";
+            problem = ErrorText.Describe(error, "This part cannot be practised", ErrorText.TryAgainOrSupport);
             return false;
         }
     }
@@ -75,7 +76,7 @@ public static class PracticePlayback
         }
         catch (Exception error)
         {
-            problem = $"This part cannot be practised: {error.Message}";
+            problem = ErrorText.Describe(error, "This part cannot be practised", ErrorText.TryAgainOrSupport);
             return false;
         }
 

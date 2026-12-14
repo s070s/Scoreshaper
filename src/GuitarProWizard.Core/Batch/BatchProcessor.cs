@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -492,7 +493,7 @@ public sealed class BatchProcessor
             {
                 // The new files are already saved; a report that cannot be written must not hide the results.
                 result.ReportFolder = "";
-                result.Notices.Add($"Could not save the report: {error.Message}");
+                result.Notices.Add(ErrorText.Describe(error, "The report could not be saved"));
             }
         }
 

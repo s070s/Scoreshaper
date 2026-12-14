@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
 
@@ -74,7 +75,7 @@ public sealed partial class MainViewModel : IDisposable
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            Dialogs.ShowProblem($"The songs folder cannot be watched: {error.Message}");
+            Dialogs.ShowProblem(ErrorText.Describe(error, "The songs folder cannot be watched"));
             return;
         }
 

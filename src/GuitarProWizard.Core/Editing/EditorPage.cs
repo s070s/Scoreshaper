@@ -2,6 +2,7 @@ using AlphaTab;
 using AlphaTab.Model;
 using AlphaTab.Rendering;
 using AlphaTab.Rendering.Utils;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using SkiaSharp;
@@ -237,7 +238,7 @@ public sealed class EditorPage : IDisposable
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
-                throw new InvalidDataException($"These bars could not be drawn: {failure.Message}", failure);
+                throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
             }
 
             return LinesOf(pieces, renderer.BoundsLookup!);

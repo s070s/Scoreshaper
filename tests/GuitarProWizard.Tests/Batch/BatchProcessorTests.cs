@@ -483,7 +483,7 @@ public sealed class BatchProcessorTests : IDisposable
 
         Assert.Equal(2, result.Successful);
         Assert.Equal("", result.ReportFolder);
-        Assert.Contains(result.Notices, notice => notice.StartsWith("Could not save the report", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("The report could not be saved", StringComparison.Ordinal));
     }
 
     [Fact]

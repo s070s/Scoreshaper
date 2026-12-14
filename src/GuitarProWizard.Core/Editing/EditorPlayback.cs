@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -55,7 +56,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         playedBars = [];
     }
 
-    private static string CannotPlay(Exception error) => $"This song cannot be played: {error.Message}";
+    private static string CannotPlay(Exception error) => ErrorText.Describe(error, "This song cannot be played", ErrorText.TryAgainOrSupport);
 
     /// <summary>Makes the song's sound unless it is still there from before. Problem is a short plain sentence when it cannot be played.</summary>
     public bool TryPrepare(out SoundTimeline? sound, out string problem)

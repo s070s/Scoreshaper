@@ -1,6 +1,7 @@
 using AlphaTab;
 using AlphaTab.Model;
 using AlphaTab.Rendering;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
@@ -93,7 +94,7 @@ public static class SheetRenderer
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
-                throw new InvalidDataException($"This part could not be drawn: {failure.Message}", failure);
+                throw new InvalidDataException($"This part could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
             }
 
             var missing = renderer.Canvas is SheetCanvas canvas ? canvas.MissingSymbols : [];

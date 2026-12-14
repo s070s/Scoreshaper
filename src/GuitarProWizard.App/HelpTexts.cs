@@ -57,7 +57,7 @@ public static class HelpTexts
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"Could not open the user guide: {error.Message}";
+            return ErrorText.Describe(error, "The user guide could not be opened");
         }
     }
 
@@ -71,7 +71,7 @@ public static class HelpTexts
         }
         catch (Win32Exception error)
         {
-            return OpenProblemText.For(target, error.NativeErrorCode, error.Message);
+            return OpenProblemText.For(target, error.NativeErrorCode);
         }
     }
 

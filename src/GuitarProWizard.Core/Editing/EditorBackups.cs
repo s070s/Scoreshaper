@@ -5,6 +5,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -138,7 +139,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         }
     }
 
-    private static string CannotWrite(Exception error) => $"The backup copy could not be written: {error.Message}";
+    private static string CannotWrite(Exception error) => ErrorText.Describe(error, "The backup copy could not be written");
 
     /// <summary>Deletes every backup copy of the song (it was saved, closed, renamed or deleted).</summary>
     public void Remove(BackupInfo info)

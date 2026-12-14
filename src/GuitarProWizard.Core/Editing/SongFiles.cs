@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Settings;
 
@@ -189,7 +190,7 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return error.Message;
+            return ErrorText.Describe(error, $"The file \"{Path.GetFileName(path)}\" could not be deleted");
         }
     }
 }

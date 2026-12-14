@@ -274,7 +274,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Dialogs.ShowMessage($"Could not save the preset: {exception.Message}");
+            Dialogs.ShowMessage(ErrorText.Describe(exception, "The preset could not be saved"));
             return false;
         }
 
@@ -333,7 +333,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return $"Could not change the saved presets: {exception.Message}";
+            return ErrorText.Describe(exception, "The saved presets could not be changed");
         }
 
         userPresets = LoadUserPresets();

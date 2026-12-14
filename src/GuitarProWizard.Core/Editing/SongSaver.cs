@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -71,7 +72,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
         catch (Exception error)
         {
-            return $"The song could not be written: {error.Message}";
+            return ErrorText.Describe(error, "The song could not be written");
         }
         finally
         {
@@ -188,7 +189,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         string name = Path.GetFileName(targetPath);
         return error is UnauthorizedAccessException
             ? $"The file \"{name}\" cannot be written: the folder or the file is read-only or open in another program. Nothing was saved."
-            : $"The file \"{name}\" could not be saved: {error.Message}";
+            : ErrorText.Describe(error, $"The file \"{name}\" could not be saved");
     }
 
     private static void RemoveQuietly(string path)

@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Audio;
@@ -86,7 +87,7 @@ public sealed class AudioSongSaver(string songsFolder, int? songLimit = null)
         }
         catch (InvalidDataException error)
         {
-            return $"The song could not be written: {error.Message}";
+            return ErrorText.Describe(error, "The song could not be written", ErrorText.TryAgainOrSupport);
         }
     }
 }

@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
 
@@ -135,7 +136,7 @@ public static class DragSelection
         catch (Exception error)
         {
             // Any reader, writer or disk failure means this one song cannot be dragged; the window shows the sentence, never a crash.
-            problem = SongProblemStart + error.Message;
+            problem = SongProblemStart + ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             return false;
         }
     }
@@ -189,7 +190,7 @@ public static class DragSelection
         }
         catch (Exception error)
         {
-            problem = PartsProblemStart + error.Message;
+            problem = PartsProblemStart + ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             return false;
         }
     }

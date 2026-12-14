@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Validation;
@@ -67,7 +68,7 @@ public static class DragMidi
         {
             // Any reader, writer or disk failure means this one part cannot be dragged; the window shows the sentence, never a crash.
             midiPath = null;
-            problem = ProblemStart + error.Message;
+            problem = ProblemStart + ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             return false;
         }
     }

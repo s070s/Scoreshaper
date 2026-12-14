@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -199,7 +200,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
         {
             // An IOException is, for example, a sheet of an earlier run that is still open in a PDF viewer.
-            problem = error.Message;
+            problem = ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
         }
 
         if (problem.Length > 0 || sheet?.Drawing == null)
