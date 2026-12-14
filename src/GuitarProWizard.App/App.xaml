@@ -848,6 +848,10 @@
                 <Trigger Property="HasItems" Value="True">
                   <Setter TargetName="Actions" Property="Visibility" Value="Collapsed" />
                 </Trigger>
+                <!-- The Demo cannot rename or delete a song: its rows have no Rename and Delete icons at all. -->
+                <DataTrigger Binding="{Binding Source={x:Static viewModels:EditorViewModel.CanChangeFiles}, Mode=OneWay}" Value="False">
+                  <Setter TargetName="Actions" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
                 </Trigger>
