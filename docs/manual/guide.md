@@ -701,26 +701,25 @@ These tools change how long a note sounds or is written.
 |---|---|---|
 | Arrange into Bars | **Shift+F12** | Lays the music out in the bars again. |
 | Fill with Rests | **Ctrl+4** | Fills the empty end of the bars with rests. |
+| Repeat Selected... | **Ctrl+5** | Puts copies of the selection straight after it. |
+| Repeat Last Tool | **Ctrl+6** | Runs the last tool again on the selection. |
+| Bar time signature... | no key | Sets a time signature from a bar on, until the next change. |
+| Bar key signature... | no key | Sets a key signature from a bar on, until the next change. |
+| Insert bars... | no key | Puts empty bars in every track before or after a bar. |
+| Delete bars... | no key | Takes bars out of every track. |
 
-Neither has a dialog.
+**Arrange into Bars**, **Fill with Rests** and **Repeat Last Tool** have no dialog. The last four are the piano roll's ruler tools:
+see **The play line, the ruler and loops** in the roll chapter.
 
 - **Arrange into Bars** lays the music of the selected bars out again in the bars as they are now, so bar lines fall where the time
   signatures say. A note across a new bar line is cut and tied; the order, lengths and rests stay; bars are added after the last
   selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. Tuplets, grace notes and a tie out of the range are refused.
 - **Fill with Rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
   signature (beats end on beats). Full bars and bars that are too long are left.
-
-#### Repeat
-
-| Tool | Key | What it does |
-|---|---|---|
-| Repeat Selected... | **Ctrl+5** | Puts copies of the selection straight after it. |
-| Repeat Last Tool | **Ctrl+6** | Runs the last tool again on the selection. |
-
-**Repeat Selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
-length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
-and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat Last Tool** is
-explained above.
+- **Repeat Selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
+  length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
+  and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat Last Tool** is
+  explained above.
 
 #### Drums and tracks
 
@@ -728,8 +727,14 @@ explained above.
 |---|---|---|
 | New Track | **Ctrl+7** | Copies the selection into a new track. |
 | New Part | **Ctrl+8** | Saves the selection as a new song. |
+| Fill drum row... | no key | Puts a hit on a drum row every N grid steps. |
+| Flam | no key | Adds or removes a flam on the selected drum hits. |
+| Drum roll... | no key | Adds or removes a roll on the selected drum hits. |
+| Ghost note | no key | Marks the selected notes as ghost notes, or takes the mark away. |
+| Move to track... | no key | Moves the selected notes to another track, same time and pitch. |
 
-Neither has a dialog.
+**New Track**, **New Part**, **Flam** and **Ghost note** have no dialog. The tools without a key are the piano roll's: see **Drums** and
+**Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
 
 - **New Track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
   sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
@@ -767,7 +772,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   (such as `Am F C G`; empty uses the song's chord names) and the **Seed**. It works on string tracks only. A pitch the track cannot play is never chosen.
 - **Euclidean Pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
   possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
-- **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern name**), **Scale**, **Root note**, **Custom
+- **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern**), **Scale**, **Root note**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with
   **Density** and the **Seed**, or the **First selected bar**) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
