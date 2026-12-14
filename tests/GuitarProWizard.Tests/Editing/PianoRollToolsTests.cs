@@ -80,7 +80,8 @@ public sealed class PianoRollToolsTests
         Assert.Equal(("Quantize settings...", "Shift+Q"), (menu.RollEntryFor(EditorAction.RollQuantizeSettings)!.Label, menu.RollEntryFor(EditorAction.RollQuantizeSettings)!.Shortcut));
         Assert.Equal(("Strum a chord", "G"), (menu.RollEntryFor(EditorAction.RollStrum)!.Label, menu.RollEntryFor(EditorAction.RollStrum)!.Shortcut));
         Assert.Equal(("Strum settings...", "Shift+G"), (menu.RollEntryFor(EditorAction.RollStrumSettings)!.Label, menu.RollEntryFor(EditorAction.RollStrumSettings)!.Shortcut));
-        Assert.Equal("Arpeggiate a chord...", menu.RollEntryFor(EditorAction.Arpeggio)!.Label);
+        Assert.Equal("Arpeggio settings...", menu.RollEntryFor(EditorAction.Arpeggio)!.Label);
+        Assert.Equal("Arpeggiate a chord", EditorTools.Registry.ForAction(EditorAction.ArpeggioLast)!.Label);
         Assert.Null(menu.RollEntryFor(EditorAction.Delete));
     }
 

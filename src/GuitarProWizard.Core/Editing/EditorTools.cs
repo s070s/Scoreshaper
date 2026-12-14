@@ -1195,7 +1195,7 @@ public static class EditorTools
             NoTrial = true,
         })
         // Arpeggio side button (FR-J06): the selected chords become arpeggios at once with the settings Chord to Arpeggio last had; its dialog is the Tools menu's Chord to Arpeggio.
-        .Register(new EditorTool("arpeggio-last", "Quick arpeggio", ArpeggioTool.Group,
+        .Register(new EditorTool("arpeggio-last", "Arpeggiate a chord", ArpeggioTool.Group,
             RollNoKey(EditorAction.ArpeggioLast, "Turn the selected chords into arpeggios with the last Chord to Arpeggio settings"),
             ArpeggioTool.Run)
         {
