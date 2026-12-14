@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
@@ -38,6 +39,14 @@ public sealed class ErrorTextTests
         Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DirectoryNotFoundException("Could not find a part of the path."), "Saving failed"));
         Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DriveNotFoundException("The drive Z was not found."), "Saving failed"));
         Assert.Equal("Saving failed: the file is not there any more. Check that it was not moved or deleted, then try again.", ErrorText.Describe(new FileNotFoundException("Could not find file."), "Saving failed"));
+    }
+
+    [Fact]
+    public void Describe_AWriterThatLeavesThePath_NamesTheFileWithoutTheSystemText()
+    {
+        var error = SafeFile.Denied(@"C:\songs\a - 01.gp", new UnauthorizedAccessException("Access to the path is denied."));
+
+        Assert.Equal("This part could not be saved (a - 01.gp): it is read-only or open in another program. Close it in the other program, then try again.", ErrorText.Describe(error, "This part could not be saved"));
     }
 
     [Fact]

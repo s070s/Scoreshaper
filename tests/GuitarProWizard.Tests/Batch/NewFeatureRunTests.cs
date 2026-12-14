@@ -419,7 +419,8 @@ public sealed class NewFeatureRunTests : IDisposable
             string reason = result.Files.Single().Parts.Single().Reason;
             Assert.Equal(FileStatus.Failed, result.Files.Single().Status);
             Assert.Contains(Path.GetFileName(written), reason, StringComparison.Ordinal);
-            Assert.Contains("Access is denied", reason, StringComparison.Ordinal);
+            Assert.Contains("read-only or open in another program", reason, StringComparison.Ordinal);
+            Assert.DoesNotContain("Access is denied", reason, StringComparison.Ordinal);
             Assert.DoesNotContain("Unexpected problem", reason, StringComparison.Ordinal);
         }
         finally

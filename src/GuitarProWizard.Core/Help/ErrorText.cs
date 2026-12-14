@@ -11,6 +11,9 @@ public static class ErrorText
     /// <summary>The next step for a problem that is not a file or folder problem (a reader or writer failure).</summary>
     public const string TryAgainOrSupport = "Try again; if it happens again, send log.txt through Help > Support.";
 
+    /// <summary>The key of <see cref="Exception.Data"/> where a writer leaves the path of the file it could not write, so the sentence can name the file.</summary>
+    public const string PathKey = "Path";
+
     private const string TryAgainOrChooseFolder = "Try again or choose another folder.";
     private const string InUse = "it is read-only or open in another program. Close it in the other program, then try again.";
     private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
@@ -21,7 +24,7 @@ public static class ErrorText
 
     /// <summary>"The song could not be written: it is read-only or open in another program. Close it in the other program, then try again."</summary>
     public static string Describe(Exception error, string whatFailed, string nextStepWhenUnknown = TryAgainOrChooseFolder) =>
-        $"{whatFailed}: {Reason(error, nextStepWhenUnknown)}";
+        $"{whatFailed}{NamedFile(error)}: {Reason(error, nextStepWhenUnknown)}";
 
     /// <summary>
     /// The reason and the next step, for a message that has its own start. A plain sentence of our own checks
@@ -42,6 +45,9 @@ public static class ErrorText
             _ => $"an unexpected problem. {nextStepWhenUnknown}",
         };
     }
+
+    private static string NamedFile(Exception error) =>
+        error.Data[PathKey] is string path && path.Length > 0 ? $" ({Path.GetFileName(path)})" : "";
 
     /// <summary>The technical text of the error, for log.txt only; it never goes into a message the musician reads.</summary>
     public static string Details(Exception error) => error.GetBaseException().Message;

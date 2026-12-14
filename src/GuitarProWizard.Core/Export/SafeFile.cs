@@ -35,8 +35,12 @@ public static class SafeFile
     }
 
     /// <summary>The same error with a sentence that names the file, for a read-only file or one open in another program.</summary>
-    public static UnauthorizedAccessException Denied(string path, Exception inner) =>
-        new($"Access is denied: \"{path}\" cannot be written (it may be read-only or open in another program).", inner);
+    public static UnauthorizedAccessException Denied(string path, Exception inner)
+    {
+        var denied = new UnauthorizedAccessException($"Access is denied: \"{path}\" cannot be written (it may be read-only or open in another program).", inner);
+        denied.Data[Help.ErrorText.PathKey] = path;
+        return denied;
+    }
 
     private static void TryDelete(string path)
     {
