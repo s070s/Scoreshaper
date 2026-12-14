@@ -488,12 +488,12 @@
                 <StackPanel Orientation="Horizontal">
                   <Button Content="{Binding Name}" MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                           CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track." />
-                  <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="Show" ToolTip="Show or hide this track." />
-                  <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="Mute"
+                  <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
+                  <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
                                 ToolTip="Mute: this track is silent when playing (until the song is closed)." />
-                  <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="Solo"
+                  <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
                                 ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
-                  <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="Track menu" ToolTip="The menu of this track." />
+                  <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
                 </StackPanel>
               </Border>
               <DataTemplate.Triggers>
