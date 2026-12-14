@@ -91,9 +91,27 @@ public static class RollGuitarTools
             return EditResult.Refused(RollOperationSupport.NoneSelected);
         }
 
+        if (technique == RollTechnique.HammerOnPullOff)
+        {
+            notes = NotesWithANextSelectedOneOnTheirString(notes);
+        }
+
         bool isOn = !notes.All(note => Has(note, technique));
         return screen.Apply(new RollTechniqueCommand(notes.Select(note => note.Item).ToList(), technique, isOn));
     }
+
+    /// <summary>
+    /// Several selected notes in a row on one string link to each other (5h7p5): the last of each run gets no mark, so it is left out and the on/off test
+    /// looks at the others only. A string with one selected note keeps it, so that note links to the next note of the song as before.
+    /// </summary>
+    private static List<RollNote> NotesWithANextSelectedOneOnTheirString(IReadOnlyList<RollNote> notes) =>
+    [
+        .. notes.GroupBy(note => (note.Voice, note.StringNumber)).SelectMany(onOneString =>
+        {
+            var inTimeOrder = onOneString.OrderBy(note => note.Start).ToList();
+            return inTimeOrder.Count == 1 ? inTimeOrder : inTimeOrder[..^1];
+        }),
+    ];
 
     private static bool Has(RollNote note, RollTechnique technique) => technique switch
     {

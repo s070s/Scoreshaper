@@ -1481,6 +1481,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Guitar** submenu of the roll's right-click menu holds **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead
   note**, **Slide**, **Tie to next** and **Untie**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
+- **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
 - **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes; the note keeps its pitch and moves to the fret
   where its string rings it as a harmonic (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named.
   **Other harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.

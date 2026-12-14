@@ -198,6 +198,21 @@ public sealed class RollGuitarToolsTests
     }
 
     [Fact]
+    public void HammerPullOff_OnSeveralNotesInARowOnOneString_LinksThemToEachOther_AndLeavesTheLastOneUnmarked_AndTogglesOff()
+    {
+        var screen = Open(":4 5.5 7.5 5.5 r | r.1 |");
+        screen.Selection.SelectNotes([.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Take(3).Select(beat => beat.Notes[0])]);
+
+        var on = Run(screen, "hammer-pull-off");
+
+        Assert.True(on.Success, on.Message);
+        Assert.Equal([true, true, false], NotesOf(screen).Take(3).Select(note => note.IsHammerPullOrigin));
+        var off = Run(screen, "hammer-pull-off");
+        Assert.True(off.Success, off.Message);
+        Assert.Equal([false, false, false], NotesOf(screen).Take(3).Select(note => note.IsHammerPullOrigin));
+    }
+
+    [Fact]
     public void ATechniqueTool_OnATrackWithoutStrings_RefusesInPlainWords()
     {
         var screen = Open(DrumNote);
