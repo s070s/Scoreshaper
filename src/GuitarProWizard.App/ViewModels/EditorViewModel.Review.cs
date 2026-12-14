@@ -52,7 +52,7 @@ public sealed partial class EditorViewModel
         IsSidePanelShown = true;
     }
 
-    /// <summary>F8 and the Next to check button: the cursor goes to the next unsure note.</summary>
+    /// <summary>F8 and the Next unsure note button: the cursor goes to the next unsure note.</summary>
     [RelayCommand]
     private void NextToCheck() => StepToCheck(next: true);
 

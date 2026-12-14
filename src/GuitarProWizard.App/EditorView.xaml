@@ -243,12 +243,12 @@
         <WrapPanel Margin="0,0,10,0">
           <Button Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}" MinWidth="64" Margin="0,0,4,0" AutomationProperties.Name="Play" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}" />
           <Button Content="Stop" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
-          <Button Content="First bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport first bar" ToolTip="{local:KeyText Text='Go to the first bar', Editor=SongStart}" />
+          <Button Content="Start of song" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.FirstBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport start of song" ToolTip="{local:KeyText Text='Go to the start of the song', Editor=SongStart}" />
           <Button Content="Previous bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
           <Button Content="Previous beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous beat" ToolTip="{local:KeyText Text='Go back one beat', Editor=PreviousBeat}" />
           <Button Content="Next beat" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBeat}" Margin="0,0,4,0" AutomationProperties.Name="Transport next beat" ToolTip="{local:KeyText Text='Go forward one beat', Editor=NextBeat}" />
           <Button Content="Next bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
-          <Button Content="Last bar" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport last bar" ToolTip="{local:KeyText Text='Go to the last beat of the song', Editor=SongEnd}" />
+          <Button Content="End of song" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.LastBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport end of song" ToolTip="{local:KeyText Text='Go to the last beat of the song (End of song)', Editor=SongEnd}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="{local:KeyText Text='Scroll with the play line again', Editor=Follow}" />
           <ToggleButton Content="Loop" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{x:Static vm:EditorViewModel.LoopToolTip}" />
@@ -316,15 +316,15 @@
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
       <StackPanel Grid.Row="3" Grid.Column="1">
-        <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous, Next to check and Accept all unsure notes. -->
+        <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous unsure note, Next unsure note and Accept all unsure notes. -->
         <local:InfoBar Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">
-              <Button Content="Previous" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous to check" ToolTip="{local:KeyText Text='Go to the unsure note before', Editor=PreviousToCheck}" />
-              <Button Style="{StaticResource AccentButtonStyle}" Command="{Binding NextToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Next to check"
+              <Button Content="Previous unsure note" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous unsure note" ToolTip="{local:KeyText Text='Go to the unsure note before', Editor=PreviousToCheck}" />
+              <Button Style="{StaticResource AccentButtonStyle}" Command="{Binding NextToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Next unsure note"
                       ToolTip="{Binding NextToCheckToolTip}">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="Next to check" />
+                  <TextBlock Text="Next unsure note" />
                   <TextBlock Text="{local:KeyText Editor=NextToCheck}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>

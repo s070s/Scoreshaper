@@ -8,7 +8,7 @@ public class EditorMenuBarTests
 
     private static readonly EditorMenuState OpenSong = new(true, true, true, true, true, true, true, true, true);
 
-    private static readonly string[] OffInTheDemo = ["Save", "Save as...", "Save a copy...", "Delete song...", "Rename file...", "Undo", "Next to check", "Keep note"];
+    private static readonly string[] OffInTheDemo = ["Save", "Save as...", "Save a copy...", "Delete song...", "Rename file...", "Undo", "Next unsure note", "Keep note"];
 
     private static IEnumerable<MenuBarItem> AllItems() => EditorMenuBar.Menus.SelectMany(menu => menu.Lines);
 
@@ -55,6 +55,21 @@ public class EditorMenuBarTests
         Assert.DoesNotContain(null, letters);
         Assert.Equal(letters.Count, letters.Distinct().Count());
         Assert.Null(new MenuBarMenu("Other", []).AccessLetter);
+    }
+
+    [Theory]
+    [InlineData(EditorAction.SongStart, "Start of song")]
+    [InlineData(EditorAction.SongEnd, "End of song")]
+    [InlineData(EditorAction.PreviousBeat, "Previous beat")]
+    [InlineData(EditorAction.NextBeat, "Next beat")]
+    [InlineData(EditorAction.PreviousBar, "Previous bar")]
+    [InlineData(EditorAction.NextBar, "Next bar")]
+    [InlineData(EditorAction.PreviousToCheck, "Previous unsure note")]
+    [InlineData(EditorAction.NextToCheck, "Next unsure note")]
+    public void AMove_HasOneNameInTheMenuAndInTheKeyWords(EditorAction action, string name)
+    {
+        Assert.Equal(name, EditorMenuBar.LabelOf(action));
+        Assert.Equal(name, EditorKeys.All.First(row => row.Action == action).Words);
     }
 
     [Fact]

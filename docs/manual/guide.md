@@ -833,8 +833,8 @@ that continue a tie carry no values of their own. A negative timing shift on the
 ### Play
 
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
-began. **First bar**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **Last bar** move the cursor; **Ctrl+Page
-up** and **Ctrl+Page down** go a bar back or forward. **Last bar** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
+began. **Start of song**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **End of song** move the cursor; **Ctrl+Page
+up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** you can show the play line as a
 whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.
 
@@ -902,7 +902,7 @@ program uses.
 
 | Key | What it does |
 |---|---|
-| `Left` | Beat before |
+| `Left` | Previous beat |
 | `Right` | Next beat |
 | `Up` | String up, or higher note on the staff |
 | `Down` | String down, or lower note on the staff |
@@ -914,8 +914,8 @@ program uses.
 | `Ctrl+Shift+Down` | Next track |
 | `Home` | Start of the bar |
 | `End` | End of the bar |
-| `Ctrl+Home` | Start of the song |
-| `Ctrl+End` | Last beat of the song |
+| `Ctrl+Home` | Start of song |
+| `Ctrl+End` | End of song |
 | `Page Up` | Page up |
 | `Page Down` | Page down |
 | `Ctrl+G` | Go to a bar |
@@ -999,15 +999,15 @@ program uses.
 | `F11` | Count-in on or off |
 | `Ctrl+Shift+Page Down` | Play 10 % slower |
 | `Ctrl+Shift+Page Up` | Play 10 % faster |
-| `Ctrl+Page Up` | Back one bar |
-| `Ctrl+Page Down` | Forward one bar |
+| `Ctrl+Page Up` | Previous bar |
+| `Ctrl+Page Down` | Next bar |
 
 **Check**
 
 | Key | What it does |
 |---|---|
-| `F8` | Next unsure note of a song made from audio |
-| `Shift+F8` | Unsure note before |
+| `F8` | Next unsure note |
+| `Shift+F8` | Previous unsure note |
 | `F9` | Keep the unsure note |
 | `Shift+F9` | Delete the unsure note |
 | `Ctrl+F9` | Accept all unsure notes |
@@ -1614,9 +1614,9 @@ A song made from audio opens in the Editor with a **check bar** at the top. It s
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
 
-![A song made from audio in the Editor: the check bar with Previous, Next to check and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.5.0-audio-check.png)
+![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.5.0-audio-check.png)
 
-- **Next to check** (**F8**) jumps to the next note to check; **Previous** goes back.
+- **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
 - **Accept all unsure notes** makes every note sure at once, without checking it. That is your choice: ScoreShaper has not
