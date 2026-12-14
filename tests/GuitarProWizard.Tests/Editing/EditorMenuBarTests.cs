@@ -181,4 +181,14 @@ public class EditorMenuBarTests
             [EditorMenuBar.OpenSongLine, EditorMenuBar.SaveAsLine, EditorMenuBar.SaveCopyLine, EditorMenuBar.RenameFileLine, EditorMenuBar.DeleteSongLine, EditorMenuBar.CloseSongLine]);
         Assert.All(new[] { EditorMenuBar.OpenSongLine, EditorMenuBar.SaveAsLine, EditorMenuBar.SaveCopyLine, EditorMenuBar.RenameFileLine, EditorMenuBar.DeleteSongLine, EditorMenuBar.CloseSongLine }, label => Assert.Contains(label, labels));
     }
+
+    [Theory]
+    [InlineData(0, "No delay")]
+    [InlineData(25, "25 ms later")]
+    [InlineData(300, "300 ms later")]
+    public void LineDelayLabel_NamesEachChoiceOfThePlayLineLaterList(int milliseconds, string expected)
+    {
+        Assert.Equal("Play line later", EditorMenuBar.LineDelayMenuLine);
+        Assert.Equal(expected, EditorMenuBar.LineDelayLabel(milliseconds));
+    }
 }

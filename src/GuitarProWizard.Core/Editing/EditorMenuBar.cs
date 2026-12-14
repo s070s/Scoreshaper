@@ -127,6 +127,12 @@ public static class EditorMenuBar
     public const string HearNotesLine = "Hear notes as you type";
     public const string MuteHiddenTracksLine = "Mute hidden tracks";
 
+    /// <summary>The More menu list that draws the play line later, for sound that reaches the ears late.</summary>
+    public const string LineDelayMenuLine = "Play line later";
+
+    /// <summary>The line of one choice of the Play line later list: "No delay", "25 ms later", ...</summary>
+    public static string LineDelayLabel(int milliseconds) => milliseconds <= 0 ? "No delay" : $"{milliseconds} ms later";
+
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
 

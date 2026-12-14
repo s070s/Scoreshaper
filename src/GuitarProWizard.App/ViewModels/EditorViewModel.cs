@@ -1713,7 +1713,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(LineDelayMilliseconds), settings => settings.LineDelayMilliseconds = value);
     }
 
-    public const string LineDelayToolTip = "Play line timing: when the line runs ahead of the sound you hear, draw it later.";
+    public const string LineDelayToolTip = "Play line later: when the line runs ahead of the sound you hear, draw it later.";
 
     public static string LoopToolTip => EditorKeys.WithKey("Loop: play the selection, or the whole song, again and again", EditorAction.ToggleLoop);
 

@@ -40,6 +40,7 @@ public partial class EditorView : UserControl
     {
         InitializeComponent();
         BuildMenuBar();
+        BuildLineDelayMenu();
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
@@ -614,6 +615,33 @@ public partial class EditorView : UserControl
         if ((sender as FrameworkElement)?.DataContext is SongEntry song)
         {
             Model?.Files.TogglePin(song);
+        }
+    }
+
+    /// <summary>Fills the More menu's "Play line later" list with one tick line per delay; the ticks follow the song's setting each time it opens.</summary>
+    private void BuildLineDelayMenu()
+    {
+        foreach (int milliseconds in EditorViewModel.LineDelayChoices)
+        {
+            var line = new MenuItem { Header = EditorMenuBar.LineDelayLabel(milliseconds), Tag = milliseconds, IsCheckable = true, StaysOpenOnClick = false };
+            line.Click += OnLineDelayClick;
+            LineDelayMenu.Items.Add(line);
+        }
+
+        LineDelayMenu.SubmenuOpened += (_, _) =>
+        {
+            foreach (MenuItem line in LineDelayMenu.Items)
+            {
+                line.IsChecked = Model is { } model && line.Tag is int milliseconds && milliseconds == model.LineDelayMilliseconds;
+            }
+        };
+    }
+
+    private void OnLineDelayClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is MenuItem { Tag: int milliseconds } && Model is { } model)
+        {
+            model.LineDelayMilliseconds = milliseconds;
         }
     }
 
