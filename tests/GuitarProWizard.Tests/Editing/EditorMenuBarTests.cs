@@ -8,7 +8,7 @@ public class EditorMenuBarTests
 
     private static readonly EditorMenuState OpenSong = new(true, true, true, true, true, true, true, true, true);
 
-    private static readonly string[] OffInTheDemo = ["Save", "Save as...", "Save a copy...", "Delete song...", "Rename file...", "Undo", "Next unsure note", "Keep note"];
+    private static readonly string[] OffInTheDemo = ["Save", "Save as…", "Save a copy…", "Delete song…", "Rename file…", "Undo", "Next unsure note", "Keep note"];
 
     private static IEnumerable<MenuBarItem> AllItems() => EditorMenuBar.Menus.SelectMany(menu => menu.Lines);
 
@@ -36,12 +36,12 @@ public class EditorMenuBarTests
     }
 
     [Fact]
-    public void Menus_HaveLabelsOfOneToThreeWords_NoUnderscore_AndTheSevenMenusOfTheAudit()
+    public void Menus_HaveLabelsOfOneToFiveWords_NoUnderscore_AndTheSevenMenusOfTheAudit()
     {
         Assert.All(AllItems(), item =>
         {
             Assert.DoesNotContain('_', item.Label);
-            Assert.InRange(item.Label.Split(' ').Length, 1, 3);
+            Assert.InRange(item.Label.Split(' ').Length, 1, 5); // five: the two play switches that say plainly what they do
         });
         Assert.Equal(["File", "Edit", "Note", "Bar", "Track", "View", "Play"], EditorMenuBar.Menus.Take(7).Select(menu => menu.Title));
     }
@@ -80,7 +80,7 @@ public class EditorMenuBarTests
 
         bool On(string label, EditorMenuState state) => EditorMenuBar.IsEnabled(AllItems().Single(item => item.Label == label), state);
 
-        Assert.True(On("Open song...", noSong));
+        Assert.True(On("Open song…", noSong));
         Assert.True(On("New song", noSong));
         Assert.False(On("Cut", noSong));
         Assert.False(On("Time signature...", noSong));
@@ -158,5 +158,27 @@ public class EditorMenuBarTests
         Assert.False(EditorTools.IsEnabled(ToolTestSamples.Insert, OpenSong with { HasSelection = false }));
         Assert.True(EditorTools.IsEnabled(ToolTestSamples.Mark, OpenSong with { HasSelection = false }));
         Assert.False(EditorTools.IsEnabled(ToolTestSamples.Mark, OpenSong with { HasSong = false, HasSelection = true }));
+    }
+
+    [Fact]
+    public void PlayMenu_NamesTheThreeSwitchesAsTheMoreMenuDoes()
+    {
+        var labels = EditorMenuBar.Menus.Single(menu => menu.Title == "Play").Lines.Select(item => item.Label).ToList();
+
+        Assert.Contains("Play line as a bar", labels);
+        Assert.Contains("Hear notes as you type", labels);
+        Assert.Contains("Mute hidden tracks", labels);
+        Assert.Equal(["Play line as a bar", "Hear notes as you type", "Mute hidden tracks"],
+            [EditorMenuBar.PlayLineAsBarLine, EditorMenuBar.HearNotesLine, EditorMenuBar.MuteHiddenTracksLine]);
+    }
+
+    [Fact]
+    public void FileMenu_UsesOneNamePerAction_WithTheOneSignEllipsisWhereAWindowOpens()
+    {
+        var labels = EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Select(item => item.Label).ToList();
+
+        Assert.Equal(["Open song…", "Save as…", "Save a copy…", "Rename file…", "Delete song…", "Close song"],
+            [EditorMenuBar.OpenSongLine, EditorMenuBar.SaveAsLine, EditorMenuBar.SaveCopyLine, EditorMenuBar.RenameFileLine, EditorMenuBar.DeleteSongLine, EditorMenuBar.CloseSongLine]);
+        Assert.All(new[] { EditorMenuBar.OpenSongLine, EditorMenuBar.SaveAsLine, EditorMenuBar.SaveCopyLine, EditorMenuBar.RenameFileLine, EditorMenuBar.DeleteSongLine, EditorMenuBar.CloseSongLine }, label => Assert.Contains(label, labels));
     }
 }

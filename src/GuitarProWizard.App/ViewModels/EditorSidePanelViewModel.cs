@@ -22,7 +22,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     /// <param name="askKeepFrets">Asks the capo or tuning question (the sound cannot be kept) and says whether to keep the frets instead.</param>
     /// <param name="showTuningWindow">Shows the tuning window and says whether Apply was pressed.</param>
     /// <param name="confirm">Asks a yes or no question before a change (a new instrument for a track with notes).</param>
-    /// <param name="hearNote">Plays the note under the cursor after a change of its string, fret or length (when the "Hear entered notes" switch is on).</param>
+    /// <param name="hearNote">Plays the note under the cursor after a change of its string, fret or length (when the "Hear notes as you type" switch is on).</param>
     public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Action<int> stepBar, Func<string, bool> askKeepFrets, Func<TuningWindowState, bool> showTuningWindow,
         Action hearNote, Func<string, bool> confirm)
     {

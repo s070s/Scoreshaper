@@ -34,7 +34,7 @@ public interface IPianoRollHost
 
     /// <summary>
     /// Plays the pitches together on the entry player with the sound of the track (the drum sounds of a drum view on MIDI channel 10), at <paramref name="velocity"/>
-    /// or the usual preview loudness when null; only when "Hear entered notes" is on and nothing plays (FR-C09 to C13).
+    /// or the usual preview loudness when null; only when "Hear notes as you type" is on and nothing plays (FR-C09 to C13).
     /// </summary>
     void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity);
 

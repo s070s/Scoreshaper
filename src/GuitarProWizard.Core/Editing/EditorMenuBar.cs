@@ -109,9 +109,23 @@ public static class EditorMenuBar
     /// <summary>Key rows that have no line in the bar.</summary>
     public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu];
 
-    /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file...").</summary>
+    /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
     public const string RenameTrackLine = "Rename track...";
     public const string DuplicateTrackLine = "Duplicate track";
+
+    // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
+    // A line that opens a window or asks first ends in the one-sign ellipsis.
+    public const string OpenSongLine = "Open song…";
+    public const string SaveAsLine = "Save as…";
+    public const string SaveCopyLine = "Save a copy…";
+    public const string RenameFileLine = "Rename file…";
+    public const string DeleteSongLine = "Delete song…";
+    public const string CloseSongLine = "Close song";
+
+    /// <summary>The three play switches: the same words in the Play menu and in the More menu.</summary>
+    public const string PlayLineAsBarLine = "Play line as a bar";
+    public const string HearNotesLine = "Hear notes as you type";
+    public const string MuteHiddenTracksLine = "Mute hidden tracks";
 
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
@@ -127,17 +141,17 @@ public static class EditorMenuBar
     [
         new("File",
         [
-            Line("Open song...", EditorAction.OpenSong),
+            Line(OpenSongLine, EditorAction.OpenSong),
             Line("New song", EditorAction.NewSong),
             Line("Save", EditorAction.Save),
-            Line("Save as...", EditorAction.SaveAs),
-            Line("Save a copy...", EditorAction.SaveCopy),
+            Line(SaveAsLine, EditorAction.SaveAs),
+            Line(SaveCopyLine, EditorAction.SaveCopy),
             Separator,
-            Line("Rename file...", EditorAction.RenameSong),
-            Line("Delete song...", EditorAction.DeleteSong),
+            Line(RenameFileLine, EditorAction.RenameSong),
+            Line(DeleteSongLine, EditorAction.DeleteSong),
             Line("Show in folder", EditorAction.ShowInFolder),
             Separator,
-            Line("Close song", EditorAction.CloseSong),
+            Line(CloseSongLine, EditorAction.CloseSong),
         ]),
         new("Edit",
         [
@@ -253,9 +267,9 @@ public static class EditorMenuBar
             Line("Next bar", EditorAction.NextBar),
             Line("Follow", EditorAction.Follow),
             Separator,
-            new("Line as bar", Setting: MenuSetting.PlayLineAsBar),
-            new("Hear entered notes", Setting: MenuSetting.HearEnteredNotes),
-            new("Mute hidden tracks", Setting: MenuSetting.MuteHiddenTracks),
+            new(PlayLineAsBarLine, Setting: MenuSetting.PlayLineAsBar),
+            new(HearNotesLine, Setting: MenuSetting.HearEnteredNotes),
+            new(MuteHiddenTracksLine, Setting: MenuSetting.MuteHiddenTracks),
             Separator,
             new("Loop", EditorAction.ToggleLoop, Setting: MenuSetting.PlayLoops),
             new("Metronome", EditorAction.ToggleMetronome, Setting: MenuSetting.Metronome),

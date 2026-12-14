@@ -272,11 +272,11 @@ Nothing changes in a song file until you save.
 
 ### Open a song or start a new one
 
-- **Open song...** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads. You can also drag a song file onto the
+- **Open song…** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads. You can also drag a song file onto the
   Editor.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
-  it and press Enter, to open it. Right-click a song for **Open**, **Pin to top** (or **Unpin**), **Rename…**, **Delete…**
+  it and press Enter, to open it. Right-click a song for **Open**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
@@ -420,7 +420,7 @@ first ending of its repeat; on a bar that has an ending it says **Remove ending*
 **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
 asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
-file is renamed with **Rename file...** (**F2**) in the **File** menu.
+file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
 ### Score tools
 
@@ -839,8 +839,8 @@ that continue a tie carry no values of their own. A negative timing shift on the
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. **Start of song**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **End of song** move the cursor; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
-preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** you can show the play line as a
-whole bar, hear notes as you enter them, and silence the tracks you hide. A change to the song stops the sound.
+preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes as you type** and
+**Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
@@ -853,12 +853,12 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 
 - **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). If the file is already there,
   ScoreShaper asks first and the old version goes to the Recycle Bin. A new song, or a song of another kind, asks for a name:
-  **More** has **Save as...** (go on with the new file) and **Save a copy...** (keep working on this song). A MIDI file
+  **More** has **Save as…** (go on with the new file) and **Save a copy…** (keep working on this song). A MIDI file
   always has its repeats written out, so every pass is in the file. Some score tools write exact MIDI values (velocity, timing, sound
   length, bends, keyswitches) that a Guitar Pro file cannot hold: a Guitar Pro save rounds them and warns once (see **What a Guitar Pro save keeps**). Every saved file is opened again and checked before it
   replaces the old one.
-- **Rename file...** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
-  asks before it replaces it. **Delete song...** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
+- **Rename file…** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
+  asks before it replaces it. **Delete song…** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
   question, and the button then reads **Delete for good**.
 - Leaving a song with unsaved changes asks whether to save them.
@@ -1298,7 +1298,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Hear notes
 
-With **Hear entered notes** on (the **More** list of **Play**), a note is heard when you click a key of the keyboard,
+With **Hear notes as you type** on (under **More**, and in the **Play** menu), a note is heard when you click a key of the keyboard,
 draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one.
 
@@ -1308,7 +1308,7 @@ sounds as one.
 while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
 **Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
 or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
-Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear entered notes** must be on.
+Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as you type** must be on.
 **Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
 **Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
