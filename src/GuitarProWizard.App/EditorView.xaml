@@ -407,8 +407,21 @@
                         Background="Transparent" Visibility="Collapsed" DragCompleted="OnRollSplitterDragCompleted" AutomationProperties.Name="Resize the piano roll"
                         ToolTip="Drag to make the piano roll taller or shorter." />
           <local:PianoRollView x:Name="RollView" Grid.Row="2" DataContext="{Binding PianoRoll}" Visibility="Collapsed" />
-          <TextBlock Grid.RowSpan="3" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
+          <!-- The empty Editor, built like the empty Start area: an icon, a headline, one line and the two ways to begin. -->
+          <StackPanel Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16"
+                      Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}">
+            <local:IconText Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"
+                            IsHitTestVisible="False" Foreground="{DynamicResource SystemFillColorSolidNeutralBrush}" />
+            <TextBlock Text="Open a song to edit it" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"
+                       FontSize="{StaticResource SubtitleFontSize}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <TextBlock Text="Nothing changes until you save." HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+              <Button Style="{StaticResource AccentButtonStyle}" Content="{x:Static edit:EditorMenuBar.OpenSongLine}" Command="{Binding OpenSongCommand}" Margin="0,0,8,0"
+                      AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
+              <Button Content="New song" Command="{Binding NewSongCommand}" AutomationProperties.Name="New song" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
+            </StackPanel>
+          </StackPanel>
         </Grid>
       </Grid>
 
