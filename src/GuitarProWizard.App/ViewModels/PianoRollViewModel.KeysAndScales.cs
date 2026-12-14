@@ -176,9 +176,19 @@ public sealed partial class PianoRollViewModel
         }
     }
 
+    /// <summary>
+    /// Fold keeps the rows of one scale, so it is off while the scale follows a song that changes key (the later keys' notes would be hidden); choosing a
+    /// scale in the list makes it work again.
+    /// </summary>
+    public bool CanFold => HasLitScale && CurrentScaleView()?.ChangesKey != true;
+
+    public string FoldToolTip => HasLitScale && !CanFold
+        ? "Fold needs one scale for the whole song. This song changes key, so choose a scale in the list instead of Song key"
+        : "Show only the rows of the lit scale. The notes stay as they are; notes off the scale are hidden";
+
     public bool IsFolded
     {
-        get => editorSettings().RollFoldToScale;
+        get => editorSettings().RollFoldToScale && CanFold;
         set
         {
             editorSettings().RollFoldToScale = value;
@@ -194,7 +204,7 @@ public sealed partial class PianoRollViewModel
     private void ApplyFold()
     {
         RollScale? wanted = null;
-        if (editorSettings().RollFoldToScale && !IsDrumTrack && Model is not null)
+        if (IsFolded && Model is not null)
         {
             wanted = CurrentScaleView()?.ScaleAt(0);
         }
@@ -303,6 +313,11 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(refusal);
         }
 
+        if (!CanFold)
+        {
+            return EditResult.Refused(FoldToolTip);
+        }
+
         IsFolded = !IsFolded;
         return EditResult.Done([]);
     }
@@ -340,7 +355,7 @@ public sealed partial class PianoRollViewModel
     {
         lines.Add(new RollMenuLine(KeyListLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowKeyGuesses), IsEnabled: !IsDrumTrack));
         lines.Add(new RollMenuLine(OffScaleLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowOutOfScaleList), IsEnabled: HasLitScale));
-        lines.Add(new RollMenuLine(FoldLabel, IsChecked: IsFolded, Run: () => RunKeyTool(((IRollViewHost)this).ToggleFoldToScale), IsEnabled: HasLitScale));
+        lines.Add(new RollMenuLine(FoldLabel, IsChecked: IsFolded, Run: () => RunKeyTool(((IRollViewHost)this).ToggleFoldToScale), IsEnabled: CanFold));
     }
 
     private void RunKeyTool(Func<EditResult> tool)
@@ -358,5 +373,8 @@ public sealed partial class PianoRollViewModel
         ApplyFold();
         RefreshOutOfScale();
         OnPropertyChanged(nameof(HasLitScale));
+        OnPropertyChanged(nameof(CanFold));
+        OnPropertyChanged(nameof(FoldToolTip));
+        OnPropertyChanged(nameof(IsFolded));
     }
 }

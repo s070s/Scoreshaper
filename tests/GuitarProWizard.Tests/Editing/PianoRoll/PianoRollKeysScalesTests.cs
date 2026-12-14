@@ -450,4 +450,24 @@ public class PianoRollKeysScalesTests
         Assert.True(editor.RollShowDegrees);
         Assert.True(editor.RollFoldToScale);
     }
+
+    [Theory]
+    [InlineData(":4 r r r r | \\ks G r r r r |", true)]
+    [InlineData("\\ks G :4 r r r r | r r r r |", false)]
+    public void TheSongKeyScaleChangesKey_OnlyWhenALaterBarHasOtherNotes(string bars, bool changes)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bars);
+
+        Assert.Equal(changes, RollScaleView.Following(score).ChangesKey);
+        Assert.False(RollScaleView.Of(RollScale.MajorOn(0)).ChangesKey);
+        Assert.False(RollScaleView.Off.ChangesKey);
+    }
+
+    [Fact]
+    public void ARelativeMinorKeyChange_LightsTheSameRows_SoItIsNoKeyChange()
+    {
+        var view = new RollScaleView(RollScaleMode.FollowSong, null, [RollScale.MajorOn(0), RollScale.NaturalMinorOn(9)]);
+
+        Assert.False(view.ChangesKey);
+    }
 }

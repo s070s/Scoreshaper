@@ -121,6 +121,8 @@ public enum RollScaleMode
 /// </summary>
 public sealed record RollScaleView(RollScaleMode Mode, RollScale? Chosen = null, IReadOnlyList<RollScale>? BarScales = null)
 {
+    private const int NotesPerOctave = 12;
+
     /// <summary>The light tint of the rows in the scale.</summary>
     public static SKColor DefaultTint { get; } = new(70, 140, 230, 40);
 
@@ -133,6 +135,12 @@ public sealed record RollScaleView(RollScaleMode Mode, RollScale? Chosen = null,
     public static RollScaleView Of(RollScale chosen) => new(RollScaleMode.Chosen, chosen);
 
     public SKColor Tint { get; init; } = DefaultTint;
+
+    /// <summary>True when the scale follows the song's key and the song changes key to a key with other notes: the bars do not all light the same rows (C major and A minor do).</summary>
+    public bool ChangesKey => Mode == RollScaleMode.FollowSong && BarScales is { Count: > 0 } && BarScales.Any(scale => !SameNotes(scale, BarScales[0]));
+
+    private static bool SameNotes(RollScale first, RollScale second) =>
+        Enumerable.Range(0, NotesPerOctave).All(pitchClass => first.Contains(pitchClass) == second.Contains(pitchClass));
 
     /// <summary>The scale to light up in a bar (counted from 0), or null when nothing is lit there.</summary>
     public RollScale? ScaleAt(int bar) => Mode switch
