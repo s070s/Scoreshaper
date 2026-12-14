@@ -268,7 +268,7 @@ Nothing changes in a song file until you save.
 
 ### Open a song or start a new one
 
-- **Open song…** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads. You can also drag a song file onto the
+- **Open song...** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads. You can also drag a song file onto the
   Editor.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
@@ -849,12 +849,12 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 
 - **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). If the file is already there,
   ScoreShaper asks first and the old version goes to the Recycle Bin. A new song, or a song of another kind, asks for a name:
-  **More** has **Save as…** (go on with the new file) and **Save a copy…** (keep working on this song). A MIDI file
+  **More** has **Save as...** (go on with the new file) and **Save a copy...** (keep working on this song). A MIDI file
   always has its repeats written out, so every pass is in the file. Some score tools write exact MIDI values (velocity, timing, sound
   length, bends, keyswitches) that a Guitar Pro file cannot hold: a Guitar Pro save rounds them and warns once (see **What a Guitar Pro save keeps**). Every saved file is opened again and checked before it
   replaces the old one.
-- **Rename…** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
-  asks before it replaces it. **Delete…** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
+- **Rename file...** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
+  asks before it replaces it. **Delete song...** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
   question, and the button then reads **Delete for good**.
 - Leaving a song with unsaved changes asks whether to save them.
@@ -1294,7 +1294,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Hear notes
 
-With **Hear notes as I enter them** on (the **More** list of **Play**), a note is heard when you click a key of the keyboard,
+With **Hear entered notes** on (the **More** list of **Play**), a note is heard when you click a key of the keyboard,
 draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one.
 
@@ -1304,7 +1304,7 @@ sounds as one.
 while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
 **Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
 or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
-Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as I enter them** must be on.
+Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear entered notes** must be on.
 **Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
 **Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held

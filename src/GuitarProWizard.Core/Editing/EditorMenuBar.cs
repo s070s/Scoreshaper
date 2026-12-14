@@ -127,14 +127,14 @@ public static class EditorMenuBar
     [
         new("File",
         [
-            Line("Open song", EditorAction.OpenSong),
+            Line("Open song...", EditorAction.OpenSong),
             Line("New song", EditorAction.NewSong),
             Line("Save", EditorAction.Save),
-            Line("Save as", EditorAction.SaveAs),
-            Line("Save a copy", EditorAction.SaveCopy),
+            Line("Save as...", EditorAction.SaveAs),
+            Line("Save a copy...", EditorAction.SaveCopy),
             Separator,
             Line("Rename file...", EditorAction.RenameSong),
-            Line("Delete song", EditorAction.DeleteSong),
+            Line("Delete song...", EditorAction.DeleteSong),
             Line("Show in folder", EditorAction.ShowInFolder),
             Separator,
             Line("Close song", EditorAction.CloseSong),

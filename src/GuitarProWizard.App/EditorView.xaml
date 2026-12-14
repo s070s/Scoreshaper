@@ -192,15 +192,15 @@
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
-                <MenuItem Icon="&#xE792;" Header="Save as…" Command="{Binding SaveAsCommand}" InputGestureText="{local:KeyText Editor=SaveAs}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
-                <MenuItem Icon="&#xE8C8;" Header="Save a copy…" Command="{Binding SaveCopyCommand}" InputGestureText="{local:KeyText Editor=SaveCopy}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
-                <MenuItem Icon="&#xE70F;" Header="Rename…" Command="{Binding RenameSongCommand}" InputGestureText="{local:KeyText Editor=RenameSong}" ToolTip="Rename this song's file. Asks first." />
-                <MenuItem Icon="&#xE74D;" Header="Delete…" Command="{Binding DeleteSongCommand}" InputGestureText="{local:KeyText Editor=DeleteSong}" ToolTip="Move this song's file to the Recycle Bin. Asks first." />
+                <MenuItem Icon="&#xE792;" Header="Save as..." Command="{Binding SaveAsCommand}" InputGestureText="{local:KeyText Editor=SaveAs}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
+                <MenuItem Icon="&#xE8C8;" Header="Save a copy..." Command="{Binding SaveCopyCommand}" InputGestureText="{local:KeyText Editor=SaveCopy}" ToolTip="Save a copy as a new Guitar Pro or MIDI file and keep working on this song." />
+                <MenuItem Icon="&#xE70F;" Header="Rename file..." Command="{Binding RenameSongCommand}" InputGestureText="{local:KeyText Editor=RenameSong}" ToolTip="Rename this song's file. Asks first." />
+                <MenuItem Icon="&#xE74D;" Header="Delete song..." Command="{Binding DeleteSongCommand}" InputGestureText="{local:KeyText Editor=DeleteSong}" ToolTip="Move this song's file to the Recycle Bin. Asks first." />
                 <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowSongInFolderCommand}" InputGestureText="{local:KeyText Editor=ShowInFolder}" ToolTip="Open the folder of this song in Explorer with the file selected." />
-                <MenuItem Header="Play line as a bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
-                <MenuItem Header="Hear notes as I enter them" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
-                <MenuItem Header="Mute tracks I hide" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
-                <MenuItem Icon="&#xE711;" Header="Close" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" />
+                <MenuItem Header="Line as bar" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
+                <MenuItem Header="Hear entered notes" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
+                <MenuItem Header="Mute hidden tracks" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
+                <MenuItem Icon="&#xE711;" Header="Close song" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" />
               </ContextMenu>
             </Button.ContextMenu>
           </Button>
@@ -227,7 +227,7 @@
           <!-- Narrow window: the files panel is behind this folder button (the text toggle on the right is for the wide window). -->
           <ToggleButton x:Name="FilesFolderToggle" DockPanel.Dock="Left" Style="{StaticResource ToolbarToggle}" Content="&#xE8B7;" IsChecked="{Binding IsFilesPanelShown}"
                         Visibility="Collapsed" Margin="0,0,8,0" AutomationProperties.Name="Files folder" ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
-          <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song…" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
+          <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="Open song..." Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
           <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
           <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
