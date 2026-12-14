@@ -127,7 +127,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         foreach (var (beat, remove, add, _) in resized)
         {
             remove.ToList().ForEach(beat.RemoveNote);
-            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret));
+            var dynamics = NoteCommand.DynamicsAt(beat);
+            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret).Dynamics = dynamics);
             NoteCommand.NumberNotes(beat);
         }
     }

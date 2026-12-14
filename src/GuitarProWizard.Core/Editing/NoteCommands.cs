@@ -108,6 +108,9 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         return note;
     }
 
+    /// <summary>The loudness a note with no source note gets on this beat: that of the notes already on it, else the beat's own dynamics.</summary>
+    internal static DynamicValue DynamicsAt(Beat beat) => beat.Notes.Count > 0 ? beat.Notes[0].Dynamics : beat.Dynamics;
+
     /// <summary>Gives a new note the loudness and techniques of the note it comes from: dynamics, the exact MIDI values, palm mute, let ring, staccato, accent and ghost.</summary>
     internal static void CopySound(Note from, Note to)
     {

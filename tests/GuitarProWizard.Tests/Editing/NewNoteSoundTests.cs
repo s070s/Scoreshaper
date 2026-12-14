@@ -87,4 +87,21 @@ public class NewNoteSoundTests
         Assert.True(result.Success, result.Message);
         AssertSameSound(score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes.Single());
     }
+
+    [Fact]
+    public void ResizedBeat_NewNotesWithNoSourceNoteTakeTheDynamicsOfTheBeat()
+    {
+        // Reverse puts the two-note chord on the last beat, which had one soft note: the added note is soft too.
+        var screen = Open("\\title \"S\" . :4 (3.6 5.5) 5.6 7.6 0.6 |");
+        var last = BeatOf(screen.Score, 0, 3);
+        last.Dynamics = DynamicValue.PP;
+        last.Notes[0].Dynamics = DynamicValue.PP;
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = screen.Apply(new ReversePitchesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, last.Notes.Count);
+        Assert.All(last.Notes, note => Assert.Equal(DynamicValue.PP, note.Dynamics));
+    }
 }
