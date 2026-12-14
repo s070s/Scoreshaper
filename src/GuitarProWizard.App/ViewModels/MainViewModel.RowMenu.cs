@@ -10,6 +10,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private const string FileGoneText = "Nothing was opened: the file of this part is not there any more.";
+    private const string SongGoneText = "Nothing was opened: the original song file is not there any more.";
 
     // ----- The menu items that need a file -----
 
@@ -40,13 +41,19 @@ public sealed partial class MainViewModel
         OpenWithDefaultProgramCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>The path of the chosen row's file, or "" after a notice that says why there is none.</summary>
-    private string FileOfSelectedRow()
+    /// <summary>
+    /// The path of the chosen row's file, or "" after a notice that says why there is none. With wholeSong a song row gives
+    /// the original song file (like its drag does); a part, and Show in folder, use the part's output.
+    /// </summary>
+    private string FileOfSelectedRow(bool wholeSong = false)
     {
-        string? path = ResultRowActions.TargetFile(OutputsOfSelectedRow());
+        bool isSongRow = SelectedResult is { HasParts: true };
+        string? path = wholeSong && isSongRow
+            ? ResultRowActions.SongFile(SelectedResult!.SourcePath)
+            : ResultRowActions.TargetFile(OutputsOfSelectedRow());
         if (path == null)
         {
-            ShowDragNotice(FileGoneText);
+            ShowDragNotice(wholeSong && isSongRow ? SongGoneText : FileGoneText);
             return "";
         }
 
@@ -54,11 +61,11 @@ public sealed partial class MainViewModel
         return path;
     }
 
-    /// <summary>Enter and "Open in the editor": the Editor area opens with this part (unsaved changes there ask first).</summary>
+    /// <summary>Enter and "Open in the editor": the Editor area opens with this part, or with the original song for a song row (unsaved changes there ask first).</summary>
     [RelayCommand(CanExecute = nameof(SelectedRowHasFile))]
     private void OpenInEditor()
     {
-        string path = FileOfSelectedRow();
+        string path = FileOfSelectedRow(wholeSong: true);
         if (path.Length > 0)
         {
             OpenSongInEditorArea(path);
@@ -79,7 +86,7 @@ public sealed partial class MainViewModel
     [RelayCommand(CanExecute = nameof(SelectedRowHasFile))]
     private void OpenWithDefaultProgram()
     {
-        string path = FileOfSelectedRow();
+        string path = FileOfSelectedRow(wholeSong: true);
         if (path.Length > 0)
         {
             ShowDragNotice(HelpTexts.OpenWithWindows(path));

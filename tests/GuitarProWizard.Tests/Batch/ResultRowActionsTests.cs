@@ -18,6 +18,21 @@ public sealed class ResultRowActionsTests : IDisposable
     }
 
     [Fact]
+    public void SongFile_ExistingOriginal_IsThatFile()
+    {
+        string original = Touch("song.gp");
+
+        Assert.Equal(original, ResultRowActions.SongFile(original));
+    }
+
+    [Fact]
+    public void SongFile_MissingOrEmptyPath_IsNull()
+    {
+        Assert.Null(ResultRowActions.SongFile(Path.Combine(temp.Path, "gone.gp")));
+        Assert.Null(ResultRowActions.SongFile(""));
+    }
+
+    [Fact]
     public void HasFile_WrittenPartWithAMusicFile_IsTrue() =>
         Assert.True(ResultRowActions.HasFile(FileStatus.Success, ["a.gp", "a.pdf"]));
 

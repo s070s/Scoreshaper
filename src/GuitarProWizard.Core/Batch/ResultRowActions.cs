@@ -29,6 +29,9 @@ public static class ResultRowActions
         bool hasGuitarProCopy = outputs.Contains(guitarProCopy, StringComparer.OrdinalIgnoreCase) && File.Exists(guitarProCopy);
         return hasGuitarProCopy ? guitarProCopy : chosen;
     }
+
+    /// <summary>The original song file of a song row (what Open in the editor and Open with your default program use there); null when it is not on the disk any more.</summary>
+    public static string? SongFile(string sourcePath) => sourcePath.Length > 0 && File.Exists(sourcePath) ? sourcePath : null;
 }
 
 /// <summary>
