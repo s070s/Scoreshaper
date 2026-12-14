@@ -649,7 +649,11 @@
                 </DockPanel.Style>
                 <!-- Find a song or part (Ctrl+F while the keyboard is in this area) and the All / Failed / Skipped chips. -->
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
-                  <StackPanel Orientation="Horizontal">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <Grid Width="260" Margin="0,0,12,0">
                       <TextBox x:Name="ResultSearchBox" Text="{Binding ResultSearch, UpdateSourceTrigger=PropertyChanged}"
                                AutomationProperties.Name="Find a song or part" ToolTip="{app:KeyText Text='Find a song or part', App=FindSong}" />
@@ -676,13 +680,14 @@
                                  AutomationProperties.Name="{Binding SkippedChipText}" ToolTip="Show only the songs that were left out." />
                   </StackPanel>
                   <!-- Until the first drag out of the table. -->
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding ShowDragHint, Converter={StaticResource ShowWhenTrue}}">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,6,0" VerticalAlignment="Center">
+                  <!-- Right of the search and chips, trimmed when the room is short; MainWindow.xaml.cs hides it on a card under 800 px wide. -->
+                  <DockPanel x:Name="DragHint" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding ShowDragHint, Converter={StaticResource ShowWhenTrue}}">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,6,0" VerticalAlignment="Center">
                       <Rectangle Width="2" Height="12" Margin="0,0,2,0" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
                       <Rectangle Width="2" Height="12" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
                     </StackPanel>
-                    <TextBlock Text="Drag parts into your music program" Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" />
-                  </StackPanel>
+                    <TextBlock Text="Drag parts into your music program" Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
                 </Grid>
                 <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}">
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
@@ -1041,9 +1046,14 @@
             <Border x:Name="NowPlayingBar" Grid.Row="3" Height="64" Margin="0,8,0,0" Padding="16,0" BorderThickness="0,1,0,0"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <Grid>
+                <!-- The second row holds the practice controls only when the card is narrow (MainWindow.xaml.cs, WindowLayout.NowPlayingNeedsTwoLines). -->
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="40" />
-                  <ColumnDefinition Width="200" />
+                  <ColumnDefinition x:Name="NowPlayingTitleColumn" Width="200" />
                   <ColumnDefinition Width="*" MinWidth="120" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="112" />
@@ -1105,7 +1115,7 @@
                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
                 </Grid>
                 <!-- Practice: loop the marked bars, speed and a count-in bar (speed and count-in apply from the next Play). -->
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel x:Name="PracticeControls" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
                   <StackPanel.Resources>
                     <Style x:Key="CountInToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolbarToggle}">
                       <Setter Property="Width" Value="NaN" />

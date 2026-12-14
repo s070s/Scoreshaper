@@ -18,6 +18,25 @@ public class WindowLayoutTests
         Assert.Equal(expected, WindowLayout.ModeForWidth(width));
     }
 
+    [Theory]
+    [InlineData(540, true)]
+    [InlineData(720, true)]
+    [InlineData(799, true)]
+    [InlineData(800, false)]
+    [InlineData(1000, false)]
+    [InlineData(0, false)]
+    public void NowPlayingBar_HasTwoLinesOnlyWhenTheCardIsUnder800Wide(double cardWidth, bool expected)
+    {
+        Assert.Equal(expected, WindowLayout.NowPlayingNeedsTwoLines(cardWidth));
+    }
+
+    [Fact]
+    public void NowPlayingTitleColumn_ShrinksFrom200To160WithTwoLines()
+    {
+        Assert.Equal(200, WindowLayout.NowPlayingTitleColumnWidth(false));
+        Assert.Equal(160, WindowLayout.NowPlayingTitleColumnWidth(true));
+    }
+
     [Fact]
     public void TheSmallestWindow_IsCompact()
     {

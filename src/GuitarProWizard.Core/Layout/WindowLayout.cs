@@ -42,6 +42,21 @@ public static class WindowLayout
     public const double NarrowStagesWidth = 220;
     public const double CompactStagesWidth = 190;
 
+    /// <summary>A results card narrower than this puts the practice controls of the Now playing bar on a second line and drops the drag hint above the table.</summary>
+    public const double NowPlayingTwoLinesBelowWidth = 800;
+
+    /// <summary>The height the second line (Loop, Speed, Count-in) adds to the Now playing bar.</summary>
+    public const double PracticeLineHeight = 40;
+
+    public const double NowPlayingTitleWidth = 200;
+    public const double NarrowNowPlayingTitleWidth = 160;
+
+    /// <summary>True for a results card too narrow for the one-line Now playing bar. A width of 0 (not laid out yet) is not narrow.</summary>
+    public static bool NowPlayingNeedsTwoLines(double cardWidth) => cardWidth > 0 && cardWidth < NowPlayingTwoLinesBelowWidth;
+
+    /// <summary>The width of the title column of the Now playing bar: shorter when the bar has two lines, so the notes strip keeps its room.</summary>
+    public static double NowPlayingTitleColumnWidth(bool hasTwoLines) => hasTwoLines ? NarrowNowPlayingTitleWidth : NowPlayingTitleWidth;
+
     public static LayoutMode ModeForWidth(double windowWidth)
     {
         if (windowWidth < CompactBelowWidth)

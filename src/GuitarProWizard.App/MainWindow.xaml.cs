@@ -47,6 +47,12 @@ public partial class MainWindow : Window
 
     private bool fitQueued;
 
+    /// <summary>The height of the Now playing bar for one line of controls (it is taller by WindowLayout.PracticeLineHeight with two lines).</summary>
+    private double nowPlayingOneLineHeight = BarHeight;
+
+    /// <summary>True while the results card is too narrow for the one-line Now playing bar (WindowLayout.NowPlayingNeedsTwoLines).</summary>
+    private bool nowPlayingHasTwoLines;
+
     /// <summary>The layout the window has now (null before the first one), for the pages that are built later.</summary>
     private LayoutMode? layoutMode;
 
@@ -72,6 +78,7 @@ public partial class MainWindow : Window
         LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
         RunArea.SizeChanged += (_, _) => QueueFitCompactPage();
         ResultsArea.SizeChanged += (_, _) => PlaceDragTip();
+        NowPlayingBar.SizeChanged += (_, _) => OnNowPlayingBarResized();
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         GettingStartedBody.SizeChanged += (_, _) => QueueFitCompactPage();
@@ -198,7 +205,7 @@ public partial class MainWindow : Window
             BarDetailsLink.Visibility = Visibility.Visible;
             BarDetailsHyperlink.Focusable = true;
             CardTitleText.FontSize = (double)FindResource("BodyFontSize");
-            NowPlayingBar.Height = CompactBarHeight;
+            nowPlayingOneLineHeight = CompactBarHeight;
             DetailsStrip.MaxHeight = CompactDetailsHeight;
             DetailsStrip.Margin = new Thickness(16, 4, 16, 0);
             NowPlayingBar.Margin = new Thickness(0);
@@ -216,7 +223,7 @@ public partial class MainWindow : Window
             BarDetailsLink.Visibility = Visibility.Collapsed;
             BarDetailsHyperlink.Focusable = false;
             CardTitleText.FontSize = (double)FindResource("SubtitleFontSize");
-            NowPlayingBar.Height = BarHeight;
+            nowPlayingOneLineHeight = BarHeight;
             DetailsStrip.MaxHeight = DetailsHeight;
             DetailsStrip.Margin = new Thickness(16, 8, 16, 0);
             NowPlayingBar.Margin = new Thickness(0, 8, 0, 0);
@@ -231,6 +238,35 @@ public partial class MainWindow : Window
         }
 
         ActionBarCaptionText.Visibility = isCompact ? Visibility.Collapsed : Visibility.Visible;
+        ArrangeNowPlayingBar();
+    }
+
+    private void OnNowPlayingBarResized()
+    {
+        if (WindowLayout.NowPlayingNeedsTwoLines(NowPlayingBar.ActualWidth) == nowPlayingHasTwoLines)
+        {
+            return;
+        }
+
+        ArrangeNowPlayingBar();
+        QueueFitCompactPage();
+    }
+
+    /// <summary>
+    /// A narrow results card puts Loop, Speed and Count-in on a second line under the title and notes, gives the title less width and drops
+    /// the drag hint above the table, so no part is cut off. A wide card keeps the one-line bar.
+    /// </summary>
+    private void ArrangeNowPlayingBar()
+    {
+        nowPlayingHasTwoLines = WindowLayout.NowPlayingNeedsTwoLines(NowPlayingBar.ActualWidth);
+        NowPlayingBar.Height = nowPlayingOneLineHeight + (nowPlayingHasTwoLines ? WindowLayout.PracticeLineHeight : 0);
+        NowPlayingTitleColumn.Width = new GridLength(WindowLayout.NowPlayingTitleColumnWidth(nowPlayingHasTwoLines));
+        DragHint.Margin = new Thickness(nowPlayingHasTwoLines ? 0 : 12, 0, 0, 0);
+        DragHint.MaxWidth = nowPlayingHasTwoLines ? 0 : double.PositiveInfinity;
+        Grid.SetRow(PracticeControls, nowPlayingHasTwoLines ? 1 : 0);
+        Grid.SetColumn(PracticeControls, nowPlayingHasTwoLines ? 1 : 3);
+        Grid.SetColumnSpan(PracticeControls, nowPlayingHasTwoLines ? 3 : 1);
+        PracticeControls.Margin = nowPlayingHasTwoLines ? new Thickness(52, 0, 0, 8) : new Thickness(0, 0, 12, 0);
     }
 
     /// <summary>
