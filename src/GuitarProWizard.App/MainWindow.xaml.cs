@@ -419,7 +419,8 @@ public partial class MainWindow : Window
             : null;
         bool isPreviewKey = appKey?.Action == AppKeyAction.Preview;
         bool isProcessKey = appKey?.Action == AppKeyAction.Process;
-        if (e.IsRepeat || !(isPreviewKey || isProcessKey))
+        // F5 and Ctrl+Enter belong to the Start area; elsewhere they must not start a run on the hidden page.
+        if (!viewModel.ShowStartArea || e.IsRepeat || !(isPreviewKey || isProcessKey))
         {
             return;
         }
