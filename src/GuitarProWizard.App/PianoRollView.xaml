@@ -58,8 +58,8 @@
           </DataTemplate>
         </ToggleButton.ContentTemplate>
       </ToggleButton>
-      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPoint}" IsChecked="{Binding IsPointTool}" Focusable="False" Margin="2,0,0,0"
-                    ToolTip="Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it" AutomationProperties.Name="Point tool">
+      <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollPoint}" IsChecked="{Binding IsPointTool}" IsEnabled="{Binding CanUsePoint}" Focusable="False" Margin="2,0,0,0"
+                    ToolTip="{Binding PointToolTip}" AutomationProperties.Name="Point tool">
         <ToggleButton.ContentTemplate>
           <DataTemplate>
             <Grid Width="26" Height="26">
@@ -159,7 +159,7 @@
       <!-- The scale the roll lights up, and Scale Lock. -->
       <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleChoice}" IsEnabled="{Binding CanUseScale}" MinWidth="110" Margin="12,0,0,0" VerticalAlignment="Center"
                 ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list" AutomationProperties.Name="Scale" />
-      <ComboBox ItemsSource="{Binding ScaleRoots}" SelectedItem="{Binding ScaleRoot}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
+      <ComboBox ItemsSource="{Binding ScaleRoots}" SelectedItem="{Binding ScaleRoot}" IsEnabled="{Binding CanUseScale}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding ShowsScaleRoot, Converter={StaticResource ShowWhenTrue}}"
                 ToolTip="The first note of the scale" AutomationProperties.Name="Scale root" />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Scale Lock" IsChecked="{Binding IsScaleLocked}" IsEnabled="{Binding CanLockScale}" Focusable="False" Margin="6,0,0,0"

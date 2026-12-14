@@ -50,7 +50,7 @@ public sealed partial class PianoRollViewModel
     // ----- Tool bar -----
 
     /// <summary>The tool now: the one held with its key (X for Erase), else the chosen one.</summary>
-    public RollTool Tool => heldTool ?? editorSettings().RollTool;
+    public RollTool Tool => heldTool ?? RollDrumMenu.ToolOn(editorSettings().RollTool, IsDrumTrack);
 
     public bool IsPencilTool
     {
@@ -98,6 +98,13 @@ public sealed partial class PianoRollViewModel
         get => Tool == RollTool.Point;
         set => ChooseTool(RollTool.Point, value);
     }
+
+    /// <summary>Point works on the pitch curves of pitched notes; a drum staff has none, so its button is off there.</summary>
+    public bool CanUsePoint => !IsDrumTrack;
+
+    public string PointToolTip => IsDrumTrack
+        ? "Point: pitch curves cannot be edited on a drum track"
+        : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it";
 
     public string PencilToolTip => IsDrumTrack
         ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it"

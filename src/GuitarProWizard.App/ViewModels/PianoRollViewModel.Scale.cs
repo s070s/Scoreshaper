@@ -343,6 +343,9 @@ public sealed partial class PianoRollViewModel
     private void NotifyTrackKindChanged()
     {
         OnPropertyChanged(nameof(CanUseStamp));
+        OnPropertyChanged(nameof(CanUsePoint));
+        OnPropertyChanged(nameof(PointToolTip));
+        NotifyToolChanged();
         NotifyBendLimitChanged();
         OnPropertyChanged(nameof(StampToolTip));
         OnPropertyChanged(nameof(CanUseCutAndBrush));
