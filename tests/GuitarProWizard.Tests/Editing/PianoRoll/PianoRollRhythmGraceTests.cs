@@ -254,6 +254,21 @@ public class PianoRollRhythmGraceTests
         Assert.All(OffsetsOf(pushed), offset => Assert.Equal(-FeelTicks, offset));
     }
 
+    [Theory]
+    [InlineData("\\ts 6 8 :8 0.6 2.6 3.6 5.6 0.6 2.6 |", new[] { 0, 3 })]
+    [InlineData("\\ts 3 8 :8 0.6 2.6 3.6 |", new[] { 0, 1, 2 })]
+    [InlineData("\\ts 2 2 :4 0.6 2.6 3.6 5.6 |", new[] { 0, 2 })]
+    public void Groove_AccentFallsOnTheBeatsOfTheBarsTimeSignature(string bar, int[] accentedNotes)
+    {
+        var screen = Open(Header + bar);
+        var velocitiesBefore = AllNotes(ModelOf(screen)).Select(note => note.Velocity).ToList();
+
+        Assert.True(Run(screen, "groove-and-swing", ("accent", "20")).Success);
+
+        var after = AllNotes(ModelOf(screen)).Select(note => note.Velocity).ToList();
+        Assert.Equal(velocitiesBefore.Select((velocity, index) => accentedNotes.Contains(index) ? Math.Min(127, velocity + 20) : velocity), after);
+    }
+
     [Fact]
     public void Groove_IsMidiOnly_AGuitarProSaveRoundsItAndWarnsOnce_AndRedoRepeatsTheApply()
     {
