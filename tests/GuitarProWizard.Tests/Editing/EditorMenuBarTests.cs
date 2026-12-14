@@ -218,4 +218,21 @@ public class EditorMenuBarTests
         });
         Assert.All(playPreferences, setting => Assert.True(EditorMenuBar.IsEnabled(AllItems().First(item => item.Setting == setting), noSong)));
     }
+
+    [Fact]
+    public void OnOffLines_AllCarryASetting_SoEveryOneShowsATick_AndSelectionModeNamesItsMode()
+    {
+        var withTick = new[] { EditorAction.InsertMode, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.ToggleLayout };
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+
+        Assert.All(withTick, action =>
+        {
+            var line = AllItems().Single(item => item.Action == action);
+            Assert.NotEqual(MenuSetting.None, line.Setting);
+            Assert.True(EditorMenuBar.IsTickOnly(line.Setting));
+        });
+        Assert.True(EditorMenuBar.IsEnabled(AllItems().Single(item => item.Action == EditorAction.ToggleFiles), noSong));
+        Assert.False(EditorMenuBar.IsEnabled(AllItems().Single(item => item.Action == EditorAction.ToggleFretboard), noSong));
+        Assert.Equal("Selection mode: Add", EditorMenuBar.SelectionModeLine(SelectionMode.Add));
+    }
 }

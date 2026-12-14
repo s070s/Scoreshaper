@@ -617,6 +617,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return true;
         }
 
+        if (key.Action == EditorAction.ClearSelection)
+        {
+            pointer = null; // the faint note and its hint go until the pointer moves again
+        }
+
         var before = screen.Cursor.Position;
         bool wasPlaying = transport?.IsPlaying == true;
         int shownTracksBefore = screen.ShownTracks.Count;

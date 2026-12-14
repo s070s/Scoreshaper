@@ -147,7 +147,10 @@ public sealed partial class EditorViewModel
         toolRunner.Last.Last is not null,
         screen is not null && screen.LaneClipboard.Count > 0);
 
-    /// <summary>Whether a checkable line of the Play menu is on.</summary>
+    /// <summary>The words of the Selection mode line: the mode that is on.</summary>
+    public string SelectionModeLine => EditorMenuBar.SelectionModeLine(screen?.Selection.Mode ?? SelectionMode.New);
+
+    /// <summary>Whether a checkable line of the menu bar is on.</summary>
     public bool IsSettingOn(MenuSetting setting) => setting switch
     {
         MenuSetting.PlayLineAsBar => IsBarPlayLine,
@@ -162,13 +165,19 @@ public sealed partial class EditorViewModel
         MenuSetting.VelocityLane => PianoRoll.IsLaneShown,
         MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
         MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
+        MenuSetting.InsertMode => screen?.Entry.IsInsertMode == true,
+        MenuSetting.FilesPanel => IsFilesPanelShown,
+        MenuSetting.DetailsPanel => IsSidePanelShown,
+        MenuSetting.Fretboard => IsFretboardShown,
+        MenuSetting.Percussion => IsPercussionShown,
+        MenuSetting.PageLayout => IsPageLayout,
         _ => false,
     };
 
     /// <summary>A line of the menu bar was chosen: it does what its key (or its line of the track menu) does.</summary>
     public void RunMenuBarItem(MenuBarItem item)
     {
-        if (item.Setting != MenuSetting.None)
+        if (item.Setting != MenuSetting.None && !EditorMenuBar.IsTickOnly(item.Setting))
         {
             SwitchSetting(item.Setting);
         }

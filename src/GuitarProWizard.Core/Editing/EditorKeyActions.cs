@@ -61,6 +61,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.ExtendRight => Extend(cursor.NextBeat),
             EditorAction.SelectAll => SelectAll(),
             EditorAction.SelectionMode => NextSelectionMode(),
+            EditorAction.ClearSelection => ClearSelection(),
             EditorAction.Undo => screen.Undo(),
             EditorAction.Redo => screen.Redo(),
             EditorAction.Copy => Copy(),
@@ -197,6 +198,13 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     private EditResult SelectAll()
     {
         screen.Selection.SelectSong(screen.Score);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>Esc: nothing is selected any more (the cursor stays where it is).</summary>
+    private EditResult ClearSelection()
+    {
+        screen.Selection.Clear();
         return EditResult.Done([]);
     }
 

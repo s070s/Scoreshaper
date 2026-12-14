@@ -765,6 +765,11 @@ public partial class EditorView : UserControl
             {
                 line.Icon = model.IsSettingOn(item.Setting) ? CheckMarkIcon : null;
             }
+
+            if (item.Action == EditorAction.SelectionMode)
+            {
+                line.Header = model.SelectionModeLine;
+            }
         }
     }
 

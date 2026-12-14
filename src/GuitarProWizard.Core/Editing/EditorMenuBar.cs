@@ -34,6 +34,14 @@ public enum MenuSetting
 
     /// <summary>The piano roll shows its velocity lane under the notes.</summary>
     VelocityLane,
+
+    // The next lines only show a tick for what their key does (choosing one runs the key's action, see IsTickOnly).
+    InsertMode,
+    FilesPanel,
+    DetailsPanel,
+    Fretboard,
+    Percussion,
+    PageLayout,
 }
 
 /// <summary>
@@ -174,6 +182,7 @@ public static class EditorMenuBar
             Line("Select left", EditorAction.ExtendLeft),
             Line("Select right", EditorAction.ExtendRight),
             Line("Selection mode", EditorAction.SelectionMode),
+            Line("Clear selection", EditorAction.ClearSelection),
         ]),
         new("Note",
         [
@@ -192,7 +201,7 @@ public static class EditorMenuBar
             Line("Join notes", EditorAction.JoinNotes),
             Line("Halve lengths", EditorAction.HalveLengths),
             Line("Double lengths", EditorAction.DoubleLengths),
-            Line("Insert mode", EditorAction.InsertMode),
+            Line("Insert mode", EditorAction.InsertMode, setting: MenuSetting.InsertMode),
             Line("Tab or staff", EditorAction.SwitchStaff),
             Separator,
             Line("Spell sharp", EditorAction.SpellSharp),
@@ -240,9 +249,9 @@ public static class EditorMenuBar
             Line("Zoom in", EditorAction.ZoomIn),
             Line("Zoom out", EditorAction.ZoomOut),
             new("Fit width", Setting: MenuSetting.FitWidth),
-            Line("Page or line", EditorAction.ToggleLayout),
-            Line("Files panel", EditorAction.ToggleFiles),
-            Line("Details panel", EditorAction.ToggleDetails),
+            Line("Page or line", EditorAction.ToggleLayout, setting: MenuSetting.PageLayout),
+            Line("Files panel", EditorAction.ToggleFiles, setting: MenuSetting.FilesPanel),
+            Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous beat", EditorAction.PreviousBeat),
@@ -257,8 +266,8 @@ public static class EditorMenuBar
             Line("End of song", EditorAction.SongEnd),
             Line("Page up", EditorAction.PageUp),
             Line("Page down", EditorAction.PageDown),
-            Line("Fretboard", EditorAction.ToggleFretboard),
-            Line("Percussion", EditorAction.TogglePercussion),
+            Line("Fretboard", EditorAction.ToggleFretboard, setting: MenuSetting.Fretboard),
+            Line("Percussion", EditorAction.TogglePercussion, setting: MenuSetting.Percussion),
             Line("Piano roll", EditorAction.SwitchPianoRoll, setting: MenuSetting.PianoRoll),
             Line("Split view", EditorAction.SplitPianoRoll, setting: MenuSetting.PianoRollSplit),
             new("Velocity lane", Setting: MenuSetting.VelocityLane),
@@ -313,11 +322,19 @@ public static class EditorMenuBar
         return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, [FindToolLine, Separator, .. groups])];
     }
 
+    /// <summary>The setting only shows a tick: choosing its line runs the key action of the line (the switch itself is the key's).</summary>
+    public static bool IsTickOnly(MenuSetting setting) =>
+        setting is MenuSetting.InsertMode or MenuSetting.FilesPanel or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout;
+
+    /// <summary>The words of the Selection mode line, which says the mode that is on ("Selection mode: Add").</summary>
+    public static string SelectionModeLine(SelectionMode mode) => $"Selection mode: {mode}";
+
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
     {
         // The track and view switches need a song; the Play and More switches are preferences and stay on.
-        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.FitWidth or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane)
+        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.FitWidth or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout)
         {
             return state.HasSong;
         }

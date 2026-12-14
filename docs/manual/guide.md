@@ -369,7 +369,7 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 
 - Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
   beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
-  to select a range, or hold **Alt** and drag a box to select the notes inside it. **Ctrl+A** selects the whole song.
+  to select a range, or hold **Alt** and drag a box to select the notes inside it. **Ctrl+A** selects the whole song and **Esc** clears the selection.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
@@ -452,7 +452,7 @@ Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remo
 
 **Select mode: New, Add or Subtract**
 
-The **Select** switch in the toolbar (also **Edit**, **Selection mode**, or **F7** to go to the next one) says what a click, a
+The **Select** switch in the toolbar (also **Edit**, **Selection mode**, which names the mode that is on, or **F7** to go to the next one) says what a click, a
 drag and every select tool do with the selection you have:
 
 - **New** replaces it. This is how selecting always worked.
@@ -962,6 +962,7 @@ from the same table the program uses.
 | `Shift+Left` | Select more to the left |
 | `Shift+Right` | Select more to the right |
 | `Ctrl+A` | Select the whole song |
+| `Esc` | Clear the selection and close the hint |
 | `F7` | Selection mode: New, Add or Subtract |
 
 **Edit**

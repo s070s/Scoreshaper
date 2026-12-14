@@ -279,6 +279,22 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void EscapeInTheScore_ClearsTheSelection_AndTheRollKeepsItsOwnEscape()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 3.6 3.6 3.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = keys.Do(EditorKeys.Find("Escape", false, false)!, "Escape");
+
+        Assert.True(result.Success);
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.Equal(EditorAction.RollCancel, EditorKeys.Find("Escape", false, false, EditorKeyScope.Roll)?.Action);
+    }
+
+    [Fact]
     public void NextToCheck_IsRunByTheWindow_LikeItsPreviousAndKeepKeys()
     {
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.NextToCheck));
