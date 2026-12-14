@@ -58,7 +58,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
     /// <summary>The text of the button that does the delete.</summary>
     public static string DeleteButtonText(bool hasBin) => hasBin ? "Move to Recycle Bin" : "Delete for good";
 
-    /// <summary>Rename: asks for the name, asks to replace a song that has it, asks about unsaved changes of the open song, then renames.</summary>
+    /// <summary>Rename: asks for the name, asks to replace a song that has it, asks about unsaved changes only when it replaces the open song, then renames.</summary>
     public FileOutcome Rename(string path, string openSongPath)
     {
         if (demo)
@@ -91,7 +91,9 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         }
 
         bool affectsOpenSong = IsOpenSong(openSongPath, path) || (replaces && IsOpenSong(openSongPath, newPath));
-        if (affectsOpenSong && !questions.LeaveOpenSong())
+        // The renamed song itself stays open with its changes, so only a song that gets replaced closes and needs the question.
+        bool openSongRenamed = IsOpenSong(openSongPath, path);
+        if (affectsOpenSong && !openSongRenamed && !questions.LeaveOpenSong())
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
@@ -105,7 +107,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         // Backup copies are named after the old path, so they would never be found again.
         backups?.RemoveFor(path);
-        return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: IsOpenSong(openSongPath, path));
+        return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: openSongRenamed);
     }
 
     /// <summary>Delete: asks, asks about unsaved changes of the open song, then moves the file to the Recycle Bin (for good only on a drive without one).</summary>

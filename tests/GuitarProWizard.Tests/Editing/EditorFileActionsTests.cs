@@ -139,17 +139,30 @@ public class EditorFileActionsTests
     }
 
     [Fact]
-    public void Rename_OfTheOpenSongAsksAboutItsChangesFirstAndCancelChangesNothing()
+    public void Rename_OfTheOpenSongKeepsItsChangesSoItDoesNotAskAboutThem()
     {
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
+        var questions = new FakeQuestions(name: "b", leaves: false);
 
-        var kept = Actions(new FakeQuestions(name: "b", leaves: false), []).Rename(path, path);
-        var renamed = Actions(new FakeQuestions(name: "b"), []).Rename(path, path);
+        var renamed = Actions(questions, []).Rename(path, path);
 
-        Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
         Assert.Equal((FileOutcomeKind.Renamed, true), (renamed.Kind, renamed.OpenSongAffected));
         Assert.True(renamed.OpenSongRenamed);
+        Assert.DoesNotContain("leave", questions.Asked);
+    }
+
+    [Fact]
+    public void Rename_OverTheOpenSongAsksAboutItsChangesAndCancelChangesNothing()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        string open = SongFile(folder, "b.gp");
+
+        var kept = Actions(new FakeQuestions(name: "b", leaves: false), []).Rename(path, open);
+
+        Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
+        Assert.True(File.Exists(path));
     }
 
     [Fact]
