@@ -1,7 +1,7 @@
 SCORESHAPER - QUICK START
 
 ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
-riffs, removes duplicates, changes tracks, transposes and retunes, makes practice-speed versions,
+riffs, leaves out repeated music, changes tracks, transposes and retunes, makes practice-speed versions,
 and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). Your original files are only read,
 never changed (unless you choose to move exact copies to the Recycle Bin).
 
@@ -80,7 +80,7 @@ Choose a sound file, press "Find the notes", then "Check the notes" to open the 
 GOOD TO KNOW
 - While "Verify files" is on (as it is to begin with), every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
-- "Delete..." moves only the .gp, .mid and .pdf files and the reports in the save folder to the
+- "Delete results…" moves only the .gp, .mid and .pdf files and the reports in the save folder to the
   Recycle Bin (use "Restore" there to get them back), and asks first.
 - PDF sheets are checked note by note against their part; only the sheet is tidied, the .gp and
   .mid files keep their rests as written.

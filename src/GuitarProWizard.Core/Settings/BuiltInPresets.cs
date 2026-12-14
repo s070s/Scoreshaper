@@ -7,7 +7,7 @@ public static class BuiltInPresets
     public const string CustomPresetName = "Custom";
     public const string PrintableSheetsPresetName = "Printable practice sheets, whole band on one sheet";
     public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per instrument";
-    public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, one set of files per instrument";
+    public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, repeats left out, one set of files per instrument";
     public const string OneBarRiffsPresetName = "1-bar riffs from all songs, repeats left out";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
@@ -52,6 +52,7 @@ public static class BuiltInPresets
         ["Split guitar, bass and drums separately"] = FilesPerInstrumentPresetName,
         ["Split every track separately"] = FilesPerInstrumentPresetName,
         ["Split every instrument separately"] = FilesPerInstrumentPresetName,
+        ["Practice parts of about 16 bars, one set of files per instrument"] = FilesPerInstrumentPresetName,
         ["Guitars only"] = "Whole songs, guitars only",
         ["Bass only"] = "Whole songs, bass only",
         ["Drums only"] = "Whole songs, drums only",

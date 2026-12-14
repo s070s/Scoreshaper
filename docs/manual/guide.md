@@ -1813,7 +1813,7 @@ ScoreShaper comes with 40 presets in groups: **Practice parts**, **Print sheets*
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does. Presets are named by the result you get.
 
-For a song with two guitar tracks, **Practice parts of about 16 bars, one set of files per instrument** gives one
+For a song with two guitar tracks, **Practice parts of about 16 bars, repeats left out, one set of files per instrument** gives one
 guitar file; set **Files** on the **Tracks** page to "File per track" to get two.
 
 ### Old preset names
@@ -1849,9 +1849,10 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Plain notes only | Whole songs, plain notes only |
 | One file per instrument | Whole songs, one file per instrument |
 | One file per track | Whole songs, one file per track |
-| Split guitar, bass and drums separately | Practice parts of about 16 bars, one set of files per instrument |
-| Split every track separately | Practice parts of about 16 bars, one set of files per instrument |
-| Split every instrument separately | Practice parts of about 16 bars, one set of files per instrument |
+| Split guitar, bass and drums separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
+| Split every track separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
+| Split every instrument separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
+| Practice parts of about 16 bars, one set of files per instrument | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
 | Guitars only | Whole songs, guitars only |
 | Bass only | Whole songs, bass only |
 | Drums only | Whole songs, drums only |
@@ -1870,7 +1871,7 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 
 Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file)
 still works with them and gives the same files as before. The three old "Split ... separately" presets became the one preset
-**Practice parts of about 16 bars, one set of files per instrument**; the old
+**Practice parts of about 16 bars, repeats left out, one set of files per instrument**; the old
 names "Split guitar, bass and drums separately" and "Split every track separately" still set the matching
 choices (only guitars, bass and drums; one file per track). A saved setup with one of these two old names opens
 as **Custom**, because its values differ from the new preset.

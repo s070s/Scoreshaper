@@ -14,7 +14,7 @@ public sealed class PresetRenameTests : IDisposable
     private const string OldGuitarBassDrums = "Split guitar, bass and drums separately";
     private const string OldEveryTrack = "Split every track separately";
     private const string OldEveryInstrument = "Split every instrument separately";
-    private const string MergedPreset = "Practice parts of about 16 bars, one set of files per instrument";
+    private const string MergedPreset = "Practice parts of about 16 bars, repeats left out, one set of files per instrument";
 
     /// <summary>The rename table of the guide: old name, new name.</summary>
     public static TheoryData<string, string> RenameTable() => new()
@@ -51,6 +51,7 @@ public sealed class PresetRenameTests : IDisposable
         { OldGuitarBassDrums, MergedPreset },
         { OldEveryTrack, MergedPreset },
         { OldEveryInstrument, MergedPreset },
+        { "Practice parts of about 16 bars, one set of files per instrument", MergedPreset },
         { "Guitars only", "Whole songs, guitars only" },
         { "Bass only", "Whole songs, bass only" },
         { "Drums only", "Whole songs, drums only" },
@@ -124,14 +125,20 @@ public sealed class PresetRenameTests : IDisposable
     }
 
     [Fact]
-    public void MergedPreset_ExplainsTheTwoGuitarExample()
+    public void MergedPreset_HasOneSentence_AndTheGuideExplainsTheTwoGuitarExample()
     {
         string description = PresetGuide.Describe(MergedPreset).Description;
 
-        Assert.Contains("two guitar tracks", description);
-        Assert.Contains("one file per instrument", description);
-        Assert.Contains("one file per track", description);
-        Assert.Contains("\"File per instrument\" or \"File per track\" under \"Files\" on the Tracks page", description);
+        Assert.StartsWith("Cuts each song into parts of about 16 bars, leaves out music that repeats, and saves a set of files for each kind of instrument (guitars, bass, drums …).", description, StringComparison.Ordinal);
+        Assert.DoesNotContain("two guitar tracks", description);
+    }
+
+    [Fact]
+    public void PrintAndRepeatPresets_AreDescribedOnTheirOwn()
+    {
+        Assert.DoesNotContain("the one above", PresetGuide.Describe(BuiltInPresets.PrintableSheetsPresetName).Description);
+        Assert.DoesNotContain("the one above", PresetGuide.Describe("Whole songs, repeats left out in any key").Description);
+        Assert.Contains("C Major / A Minor", PresetGuide.Describe("Songs moved to C Major").Description);
     }
 
     [Fact]
