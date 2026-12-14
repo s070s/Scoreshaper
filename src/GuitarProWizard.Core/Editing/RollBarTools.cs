@@ -33,13 +33,13 @@ public static class RollBarTools
     [
         ToolField.Number(BarKey, "From bar", FirstBarNumber, FirstBarNumber, MostBarNumber),
         ToolField.Number(BeatsKey, "Beats in a bar", 4, 1, MostBeats),
-        ToolField.Choice(UnitKey, "Note value of a beat", DefaultUnit, Units),
+        ToolField.Choice(UnitKey, "Note value of a beat", DefaultUnit, Units).NamesAreData(),
     ];
 
     public static IReadOnlyList<ToolField> KeySignatureFields { get; } =
     [
         ToolField.Number(BarKey, "From bar", FirstBarNumber, FirstBarNumber, MostBarNumber),
-        ToolField.Choice(KeyKey, "Key", KeyPick.CMajor.Text, KeyChoices),
+        ToolField.Choice(KeyKey, "Key", KeyPick.CMajor.Text, KeyChoices).NamesAreData(),
     ];
 
     public static IReadOnlyList<ToolField> InsertFields { get; } =

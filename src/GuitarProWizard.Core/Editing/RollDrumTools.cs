@@ -19,7 +19,7 @@ public static class RollDrumTools
     /// <summary>The settings of Fill a drum row: which drum (the row of the selected hit to begin with) and how many grid steps between the hits.</summary>
     public static IReadOnlyList<ToolField> FillFields { get; } =
     [
-        ToolField.Choice(DrumKey, "Drum", SelectedRowChoice, [SelectedRowChoice, .. EuclidTool.DrumSounds.Select(drum => drum.Words)]),
+        ToolField.Choice(DrumKey, "Drum", SelectedRowChoice, [SelectedRowChoice, .. EuclidTool.DrumSounds.Select(drum => drum.Words)]).WithKeys(["selected-row", .. EuclidTool.DrumKeys]),
         ToolField.Number(EveryKey, "Every (grid steps)", DefaultEvery, RollOperations.FewestFillSteps, RollOperations.MostFillSteps),
     ];
 

@@ -33,9 +33,9 @@ public static class RollRhythmTools
     public static IReadOnlyList<ToolField> GrooveFields { get; } =
     [
         ToolField.Number(SwingKey, "Swing (percent, 0 = straight)", DefaultSwing, 0, SwingMarks.RollMostPercent),
-        ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice),
+        ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
         ToolField.Number(AccentKey, "Accent on the beat (velocity added)", DefaultAccent, 0, GrooveCommand.MostAccent),
-        ToolField.Choice(FeelKey, "Feel", EvenChoice, EvenChoice, LaidBackChoice, PushingChoice),
+        ToolField.Choice(FeelKey, "Feel", EvenChoice, EvenChoice, LaidBackChoice, PushingChoice).WithKeys("even", "laid-back", "pushing"),
     ];
 
     public static EditResult ChopNotes(EditorScreen screen, ToolValues values) =>

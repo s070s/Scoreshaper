@@ -118,11 +118,11 @@ public static class RollViewTools
 
     /// <summary>The setting of Colour notes by: what decides the colour of a note; Velocity to begin with (FR-K24).</summary>
     public static IReadOnlyList<ToolField> ColourByFields { get; } =
-        [ToolField.Choice(ColourByKey, "Colour by", RollNoteColours.NameOf(RollNoteColours.Default), RollNoteColours.Choices.Select(choice => choice.Name).ToArray())];
+        [ToolField.Choice(ColourByKey, "Colour by", RollNoteColours.NameOf(RollNoteColours.Default), RollNoteColours.Choices.Select(choice => choice.Name).ToArray()).NamesAreData()];
 
     /// <summary>The setting of Lane shows: the velocities of the notes, or their written dynamics (FR-K06).</summary>
     public static IReadOnlyList<ToolField> LaneShowsFields { get; } =
-        [ToolField.Choice(LaneShowsKey, "Lane shows", RollDynamicsLane.NameOf(RollDynamicsLane.Default), RollDynamicsLane.Choices.Select(choice => choice.Name).ToArray())];
+        [ToolField.Choice(LaneShowsKey, "Lane shows", RollDynamicsLane.NameOf(RollDynamicsLane.Default), RollDynamicsLane.Choices.Select(choice => choice.Name).ToArray()).NamesAreData()];
 
     public static EditResult LoopTimeSelection(EditorScreen screen, ToolValues values) => Run(screen, host => host.LoopTimeSelection());
 

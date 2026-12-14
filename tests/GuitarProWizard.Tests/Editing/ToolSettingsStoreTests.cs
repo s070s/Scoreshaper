@@ -120,6 +120,14 @@ public class ToolSettingsStoreTests
         });
     }
 
+    [Fact]
+    public void EveryToolChoice_SavesAFixedKey_OrIsMarkedAsNamesOfData()
+    {
+        var withoutKeys = AllChoiceFields().Where(field => field.ChoiceKeys is null && !field.ChoicesAreNames).Select(field => field.Key + ": " + field.Label).ToList();
+
+        Assert.True(withoutKeys.Count == 0, "These drop-downs save their shown words; give them WithKeys(...) or NamesAreData(): " + string.Join("; ", withoutKeys));
+    }
+
     private static IEnumerable<ToolField> AllChoiceFields() =>
         EditorTools.Registry.All.SelectMany(tool => tool.Fields).Where(field => field.Kind == ToolFieldKind.Choice);
 

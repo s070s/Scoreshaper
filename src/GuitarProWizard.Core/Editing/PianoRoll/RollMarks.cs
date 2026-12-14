@@ -102,6 +102,9 @@ public static class RollMarks
     /// <summary>The words of the "show only" drop-down: any technique, each technique, then nothing.</summary>
     public static IReadOnlyList<string> ChoiceWords { get; } = [AnyChoice, .. NamedMarks.Select(entry => entry.Words), NothingChoice];
 
+    /// <summary>The fixed keys of <see cref="ChoiceWords"/> that a settings file keeps: "any", the name of each mark, then "nothing".</summary>
+    public static IReadOnlyList<string> ChoiceKeys { get; } = ["any", .. NamedMarks.Select(entry => entry.Mark.ToString()), "nothing"];
+
     /// <summary>The marks a "show only" choice stands for (None for nothing).</summary>
     public static RollMark FromChoice(string words)
     {

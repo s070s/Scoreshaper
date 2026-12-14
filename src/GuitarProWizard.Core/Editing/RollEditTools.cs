@@ -42,10 +42,10 @@ public static class RollEditTools
     /// <summary>The settings of Exact timing nudge: the unit, how many of it (or the exact place), and which part of the note moves.</summary>
     public static IReadOnlyList<ToolField> NudgeFields { get; } =
     [
-        ToolField.Choice(UnitKey, "Unit", GridStepsUnit, MillisecondsUnit, TicksUnit, GridStepsUnit, ExactPositionUnit),
+        ToolField.Choice(UnitKey, "Unit", GridStepsUnit, MillisecondsUnit, TicksUnit, GridStepsUnit, ExactPositionUnit).WithKeys("milliseconds", "ticks", "grid-steps", "exact-position"),
         ToolField.Number(AmountKey, "Amount (minus moves earlier)", 1, -MostAmount, MostAmount).ShownOnlyWhen(values => values.Text(UnitKey) != ExactPositionUnit),
         ToolField.Text(PositionKey, "Place (bar.beat.tick)", DefaultPosition, PositionProblem).ShownOnlyWhen(UnitKey, ExactPositionUnit),
-        ToolField.Choice(PartKey, "What moves", WholeNotePart, WholeNotePart, StartOnlyPart, EndOnlyPart),
+        ToolField.Choice(PartKey, "What moves", WholeNotePart, WholeNotePart, StartOnlyPart, EndOnlyPart).WithKeys("whole-note", "start-only", "end-only"),
     ];
 
     /// <summary>The settings of Fixed length percent: the sound length as a percentage of the written length.</summary>

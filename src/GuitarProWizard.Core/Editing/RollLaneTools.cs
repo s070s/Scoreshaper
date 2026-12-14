@@ -17,7 +17,7 @@ public static class RollLaneTools
     private const string NothingCopied = "Copy the velocities of some notes first.";
 
     /// <summary>The setting of Copy lane values: copy the velocities of the selected notes, or paste them.</summary>
-    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice)];
+    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice).WithKeys("copy", "paste")];
 
     public static EditResult CopyOrPasteLaneValues(EditorScreen screen, ToolValues values) =>
         values.Text(ActionKey) == PasteChoice ? PasteLaneValues(screen) : CopyLaneValues(screen);

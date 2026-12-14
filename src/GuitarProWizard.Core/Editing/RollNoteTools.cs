@@ -40,13 +40,13 @@ public static class RollNoteTools
     /// <summary>The settings of Stamp: build a chord on a selected note (FR-B22): the chord type, its inversion and its voicing.</summary>
     public static IReadOnlyList<ToolField> ChordFields { get; } =
     [
-        ToolField.Choice(ChordKey, "Chord", RollChordStamp.DefaultType.Name, RollStampChoices.AllTypes.Select(type => type.Name).ToArray()),
-        ToolField.Choice(InversionKey, "Inversion", RollStampChoices.InversionNames[0], RollStampChoices.InversionNames.ToArray()),
-        ToolField.Choice(VoicingKey, "Voicing", RollStampChoices.NameOf(ChordVoicing.GuitarShape), RollStampChoices.Voicings.Select(entry => entry.Name).ToArray()),
+        ToolField.Choice(ChordKey, "Chord", RollChordStamp.DefaultType.Name, RollStampChoices.AllTypes.Select(type => type.Name).ToArray()).NamesAreData(),
+        ToolField.Choice(InversionKey, "Inversion", RollStampChoices.InversionNames[0], RollStampChoices.InversionNames.ToArray()).NamesAreData(),
+        ToolField.Choice(VoicingKey, "Voicing", RollStampChoices.NameOf(ChordVoicing.GuitarShape), RollStampChoices.Voicings.Select(entry => entry.Name).ToArray()).NamesAreData(),
     ];
 
     /// <summary>The settings of Set length: the roll's grid step, or one of the grid steps by name.</summary>
-    public static IReadOnlyList<ToolField> LengthFields { get; } = [ToolField.Choice(LengthKey, "Length", GridStepChoice, LengthChoices)];
+    public static IReadOnlyList<ToolField> LengthFields { get; } = [ToolField.Choice(LengthKey, "Length", GridStepChoice, LengthChoices).WithKeysThenNames("grid-step")];
 
     public static EditResult DuplicateAfter(EditorScreen screen, ToolValues values) =>
         Run(screen, (model, selection) => RollOperations.DuplicateAfter(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));

@@ -52,12 +52,12 @@ public static class RollCurveTools
     /// <summary>The settings of Ramp note (FR-F17): which end of the note, and the shape of the glide.</summary>
     public static IReadOnlyList<ToolField> RampFields { get; } =
     [
-        ToolField.Choice(WhereKey, "Where", StartChoice, StartChoice, EndChoice),
-        ToolField.Choice(ShapeKey, "Shape", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice),
+        ToolField.Choice(WhereKey, "Where", StartChoice, StartChoice, EndChoice).WithKeys("start", "end"),
+        ToolField.Choice(ShapeKey, "Shape", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
     ];
 
     /// <summary>The setting of Copy curve (FR-F15): copy the curve of one note, or paste it onto the selected notes.</summary>
-    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice)];
+    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice).WithKeys("copy", "paste")];
 
     /// <summary>The setting of Bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
     public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.Text(PresetKey, "Preset name", "")];
@@ -65,10 +65,10 @@ public static class RollCurveTools
     /// <summary>The settings of the vibrato (FR-G03): shape, depth, speed and fade. The defaults are a sine, a quarter tone and 4 swings in a beat.</summary>
     public static IReadOnlyList<ToolField> VibratoFields { get; } =
     [
-        ToolField.Choice(ShapeKey, "Shape", VibratoShapes[0].Words, [.. VibratoShapes.Select(entry => entry.Words)]),
-        ToolField.Choice(DepthKey, "Depth", Depths[1].Words, [.. Depths.Select(entry => entry.Words)]),
+        ToolField.Choice(ShapeKey, "Shape", VibratoShapes[0].Words, [.. VibratoShapes.Select(entry => entry.Words)]).WithKeys("sine", "triangle", "square", "saw"),
+        ToolField.Choice(DepthKey, "Depth", Depths[1].Words, [.. Depths.Select(entry => entry.Words)]).WithKeys("eighth-tone", "quarter-tone", "semitone", "whole-tone"),
         ToolField.Number(SpeedKey, "Speed (swings in a beat)", RollVibratoSettings.Default.CyclesPerBeat, RollVibratoSettings.FewestCyclesPerBeat, RollVibratoSettings.MostCyclesPerBeat),
-        ToolField.Choice(FadeKey, "Fade", NoFadeChoice, NoFadeChoice, FadeInChoice, FadeOutChoice),
+        ToolField.Choice(FadeKey, "Fade", NoFadeChoice, NoFadeChoice, FadeInChoice, FadeOutChoice).WithKeys("none", "in", "out"),
     ];
 
     public static EditResult RemoveBends(EditorScreen screen, ToolValues values) =>

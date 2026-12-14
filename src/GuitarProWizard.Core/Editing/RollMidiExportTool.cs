@@ -28,8 +28,8 @@ public static class RollMidiExportTool
     /// <summary>Which notes, which tracks (the active track to begin with), and whether to leave the bends out.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(RangeKey, "Write", SelectedNotesChoice, SelectedNotesChoice, TimeSelectionChoice),
-        ToolField.Choice(TracksKey, "Tracks", ActiveTrackChoice, ActiveTrackChoice, SelectionTracksChoice, AllTracksChoice),
+        ToolField.Choice(RangeKey, "Write", SelectedNotesChoice, SelectedNotesChoice, TimeSelectionChoice).WithKeys("selected-notes", "time-selection"),
+        ToolField.Choice(TracksKey, "Tracks", ActiveTrackChoice, ActiveTrackChoice, SelectionTracksChoice, AllTracksChoice).WithKeys("active-track", "selection-tracks", "all-tracks"),
         ToolField.Toggle(NotesOnlyKey, "Notes-only MIDI export (no bends)", false),
     ];
 
