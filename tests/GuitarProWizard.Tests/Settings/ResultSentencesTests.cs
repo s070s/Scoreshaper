@@ -142,8 +142,58 @@ public class ResultSentencesTests
     [Fact]
     public void Library_SaysWhetherFiltersApply()
     {
-        Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings()));
-        Assert.Equal("only songs that match the filters are processed.", ResultSentences.Library(new LibrarySettings { Tunings = "Drop D" }));
+        Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings { WriteCatalog = false }));
+        Assert.Equal("only songs that match the filters are processed.", ResultSentences.Library(new LibrarySettings { Tunings = "Drop D", WriteCatalog = false }));
+    }
+
+    [Fact]
+    public void Output_CatalogOnly_SaysNoSongFilesAreWritten()
+    {
+        var output = new OutputSettings { Format = OutputFormat.CatalogOnly };
+
+        Assert.Equal("no song files are written; only the catalog is made.", ResultSentences.Output(output, new SheetSettings { MakeSheets = true }, new TrackSettings()));
+    }
+
+    [Fact]
+    public void Output_NamesFormatSheetsAndFoldersFromTheSwitches()
+    {
+        var output = new OutputSettings
+        {
+            Format = OutputFormat.GuitarPro,
+            FolderPerSong = true,
+            FolderPerInstrument = true,
+            FolderPerTrack = true,
+            IfFileExists = ExistingFileMode.Overwrite,
+        };
+        var sheets = new SheetSettings { MakeSheets = true, OnePdfPerSong = true };
+
+        Assert.Equal(
+            "the new files are Guitar Pro files, each part with a PDF sheet and one PDF per song, in a folder per instrument, then per song. If a file is already there: it is replaced.",
+            ResultSentences.Output(output, sheets, new TrackSettings()));
+        Assert.Contains("in a folder per instrument, then per song, then per track.",
+            ResultSentences.Output(output, sheets, new TrackSettings { OutputFiles = OutputFilesMode.OnePerTrack }));
+    }
+
+    [Fact]
+    public void Output_NoFoldersNoSheets_SaysAllInTheSaveFolder()
+    {
+        var output = new OutputSettings { Format = OutputFormat.Midi, FolderPerSong = false };
+
+        string sentence = ResultSentences.Output(output, new SheetSettings { MakeSheets = false }, new TrackSettings());
+
+        Assert.StartsWith("the new files are MIDI files, all in the save folder", sentence);
+        Assert.DoesNotContain("PDF", sentence);
+    }
+
+    [Fact]
+    public void Library_SaysSameMusicAndCatalogWhenOn()
+    {
+        var library = new LibrarySettings { SkipSameMusic = true, WriteCatalog = true };
+
+        Assert.Equal(
+            "every song is processed. A song with the same music as an earlier one is skipped. A catalog of all songs is written to _reports.",
+            ResultSentences.Library(library));
+        Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings { WriteCatalog = false }));
     }
 
     [Fact]

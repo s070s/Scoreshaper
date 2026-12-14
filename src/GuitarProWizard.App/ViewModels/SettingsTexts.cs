@@ -37,7 +37,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultNotation => ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format != OutputFormat.CatalogOnly);
 
-    public string ResultOutput => ResultSentences.Output(Current.Output);
+    public string ResultOutput => ResultSentences.Output(Current.Output, Current.Sheets, Current.Tracks);
 
     public string ResultLibrary => ResultSentences.Library(Current.Library);
 

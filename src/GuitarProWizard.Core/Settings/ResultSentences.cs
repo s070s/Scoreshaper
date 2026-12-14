@@ -153,17 +153,34 @@ public static class ResultSentences
         return $"{keeps} {pdf}";
     }
 
-    public static string Output(OutputSettings output)
+    public static string Output(OutputSettings output, SheetSettings sheets, TrackSettings tracks)
     {
+        if (output.Format == OutputFormat.CatalogOnly)
+        {
+            return "no song files are written; only the catalog is made.";
+        }
+
         string files = output.Format switch
         {
             OutputFormat.GuitarProAndMidi => "Guitar Pro and MIDI files",
             OutputFormat.GuitarPro => "Guitar Pro files",
-            OutputFormat.Midi => "MIDI files",
-            _ => "no song files (only the catalog)",
+            _ => "MIDI files",
         };
-        string folders = output.FolderPerSong ? "each song in its own folder" : "all in the save folder";
-        return $"the new files are {files}, {folders}. If a file is already there: {IfExists(output.IfFileExists)}.";
+        string pdfs = !sheets.MakeSheets ? ""
+            : sheets.OnePdfPerSong ? ", each part with a PDF sheet and one PDF per song" : ", each part with a PDF sheet";
+        return $"the new files are {files}{pdfs}, {FoldersText(output, tracks)}. If a file is already there: {IfExists(output.IfFileExists)}.";
+    }
+
+    /// <summary>The folders a new file goes in, from the same switches as the batch's output folder (instrument, the input's subfolders, song, track).</summary>
+    private static string FoldersText(OutputSettings output, TrackSettings tracks)
+    {
+        var levels = new List<string>();
+        AddIf(levels, output.FolderPerInstrument, "per instrument");
+        AddIf(levels, output.FolderPerSong, "per song");
+        AddIf(levels, output.FolderPerTrack && tracks.OutputFiles != OutputFilesMode.AllTogether, "per track");
+        return levels.Count == 0
+            ? "all in the save folder, keeping the input subfolders"
+            : $"in a folder {string.Join(", then ", levels)}";
     }
 
     public static string Library(LibrarySettings library)
@@ -176,7 +193,9 @@ public static class ResultSentences
             _ => "",
         };
         string songs = filters.IsActive ? "only songs that match the filters are processed." : "every song is processed.";
-        return copies.Length == 0 ? songs : $"{songs} {copies}";
+        string sameMusic = library.SkipSameMusic ? "A song with the same music as an earlier one is skipped." : "";
+        string catalog = library.WriteCatalog ? "A catalog of all songs is written to _reports." : "";
+        return string.Join(" ", new[] { songs, copies, sameMusic, catalog }.Where(sentence => sentence.Length > 0));
     }
 
     /// <summary>What the Look page does now; Windows' own dark or light setting and animation setting are given, so the sentence can say what "follows Windows" means today.</summary>
