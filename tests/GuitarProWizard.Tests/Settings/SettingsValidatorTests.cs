@@ -115,6 +115,39 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void ANumberOfAnotherSplitMethod_IsNotChecked()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Split.Method = SplitMethod.BySections;
+        settings.Split.BarsPerPart = 0;
+        settings.Split.BeatsPerPart = 0;
+        settings.Split.NumberOfParts = 0;
+        settings.Split.EmptyBarsInRow = 0;
+
+        Assert.Empty(ProblemsOf(settings, "Split.BarsPerPart"));
+        Assert.Empty(ProblemsOf(settings, "Split.BeatsPerPart"));
+        Assert.Empty(ProblemsOf(settings, "Split.NumberOfParts"));
+        Assert.Empty(ProblemsOf(settings, "Split.EmptyBarsInRow"));
+    }
+
+    [Theory]
+    [InlineData(SplitMethod.EveryNBars, "Split.BarsPerPart")]
+    [InlineData(SplitMethod.EveryNBeats, "Split.BeatsPerPart")]
+    [InlineData(SplitMethod.EqualParts, "Split.NumberOfParts")]
+    [InlineData(SplitMethod.ByEmptyBars, "Split.EmptyBarsInRow")]
+    public void TheNumberOfTheChosenSplitMethod_IsChecked(SplitMethod method, string field)
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Split.Method = method;
+        settings.Split.BarsPerPart = 0;
+        settings.Split.BeatsPerPart = 0;
+        settings.Split.NumberOfParts = 0;
+        settings.Split.EmptyBarsInRow = 0;
+
+        Assert.NotEmpty(ProblemsOf(settings, field));
+    }
+
+    [Fact]
     public void QuotedPath_IsAccepted()
     {
         var settings = SettingsWith($"\"{songs}\"", Path.Combine(temp.Path, "out"));

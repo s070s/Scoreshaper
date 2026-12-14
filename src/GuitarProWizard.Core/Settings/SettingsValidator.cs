@@ -187,10 +187,23 @@ public static class SettingsValidator
 
     private static void CheckSplit(SplitSettings split, List<SettingsProblem> problems)
     {
-        CheckNumber(problems, "Split.BarsPerPart", split.BarsPerPart);
-        CheckNumber(problems, "Split.BeatsPerPart", split.BeatsPerPart);
-        CheckNumber(problems, "Split.NumberOfParts", split.NumberOfParts);
-        CheckNumber(problems, "Split.EmptyBarsInRow", split.EmptyBarsInRow);
+        // Only the number of the chosen method is checked: a wrong number left in an unused (greyed) box cannot block a run.
+        switch (split.Method)
+        {
+            case SplitMethod.EveryNBars:
+                CheckNumber(problems, "Split.BarsPerPart", split.BarsPerPart);
+                break;
+            case SplitMethod.EveryNBeats:
+                CheckNumber(problems, "Split.BeatsPerPart", split.BeatsPerPart);
+                break;
+            case SplitMethod.EqualParts:
+                CheckNumber(problems, "Split.NumberOfParts", split.NumberOfParts);
+                break;
+            case SplitMethod.ByEmptyBars:
+                CheckNumber(problems, "Split.EmptyBarsInRow", split.EmptyBarsInRow);
+                break;
+        }
+
         // "Whole song" and "Every N beats" never use the part rules (they are greyed in the window), so they cannot block a run.
         if (SettingRules.UsesPartRules(split.Method))
         {
