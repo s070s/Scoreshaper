@@ -81,8 +81,8 @@ public static class Choices
     public static IReadOnlyList<Choice<SheetGapLimit>> SheetGapLimits { get; } =
     [
         new(SheetGapLimit.Off, "Off"),
-        new(SheetGapLimit.ThirtySecond, "Up to 1/32"),
-        new(SheetGapLimit.Sixteenth, "Up to 1/16"),
+        new(SheetGapLimit.ThirtySecond, "Up to a 32nd"),
+        new(SheetGapLimit.Sixteenth, "Up to a 16th"),
     ];
 
     public static IReadOnlyList<Choice<OutputFormat>> OutputFormats { get; } =

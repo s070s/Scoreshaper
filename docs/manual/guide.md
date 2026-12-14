@@ -181,7 +181,7 @@ still writes the report and the riff list for the songs already done.
    - **Hide extra voice** (on): a second voice that only holds rests in a bar is not drawn.
    - **Multi-bar rests** (on): several empty bars in a row become one bar with the number of bars.
    - **Hide empty staves** (on): a track with nothing to play on a line leaves that line.
-   - **Join tiny rests (MIDI files)** (off): a rest of up to 1/32 or 1/16 right after a note joins the note, when that gives a
+   - **Join tiny rests (MIDI files)** (off): a rest of up to a 32nd or a 16th right after a note joins the note, when that gives a
      normal note value. This helps MIDI files whose notes end a little early. A note's start never moves.
 
 Every sheet is checked before it is saved: the tidied copy must hold exactly the part's notes – same start,
