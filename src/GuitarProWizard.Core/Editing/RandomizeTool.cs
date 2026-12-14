@@ -26,6 +26,8 @@ public static class RandomizeTool
     private const string SemitonesChoice = "Semitones";
     private const string ScaleStepsChoice = "Scale steps";
     private const int DefaultPercent = 20;
+    private const int DefaultVelocityPoints = 8;
+    private const int MostVelocityPoints = 63;
     private const int DefaultTicks = 30;
     private const int MostTicks = 480;
     private const int DefaultPitchRange = 2;
@@ -39,7 +41,7 @@ public static class RandomizeTool
         ToolField.Toggle(LengthOnKey, "Randomize length", false),
         ToolField.Number(LengthKey, "Length changes by up to (percent)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(LengthOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(VelocityOnKey, "Randomize velocity", true),
-        ToolField.Number(VelocityKey, "Velocity changes by up to (percent)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(VelocityOnKey, ToolField.ToggleText(true)),
+        ToolField.Number(VelocityKey, "Velocity changes by up to", DefaultVelocityPoints, 1, MostVelocityPoints).ShownOnlyWhen(VelocityOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(StartsOnKey, "Randomize note starts", false),
         ToolField.Number(StartsKey, "Starts move by up to (ticks)", DefaultTicks, 1, MostTicks).ShownOnlyWhen(StartsOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(EndsOnKey, "Randomize note ends", false),

@@ -16,8 +16,8 @@ public static class HumanizeTool
     /// <summary>The settings of the Humanize dialog: how far velocity and timing may move either way (0 leaves that one alone).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(VelocityKey, "Velocity up or down by at most", DefaultVelocityRange, 0, MostVelocityRange),
-        ToolField.Number(TimingKey, "Timing earlier or later by at most (ticks)", DefaultTimingTicks, 0, MostTimingTicks),
+        ToolField.Number(VelocityKey, "Velocity changes by up to", DefaultVelocityRange, 0, MostVelocityRange),
+        ToolField.Number(TimingKey, "Starts move by up to (ticks)", DefaultTimingTicks, 0, MostTimingTicks),
         HumanizeNotes.SeedField,
     ];
 

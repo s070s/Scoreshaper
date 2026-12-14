@@ -637,13 +637,13 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 
 | Tool | Key | What it does |
 |---|---|---|
-| Humanize... | **Ctrl+Shift+8** | Makes velocity and timing slightly random. |
+| Humanize... | **Ctrl+Shift+8** | Makes velocity and timing slightly random (the quick version of Randomize). |
 | Randomize... | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
 
-- **Humanize**: **Velocity up or down by at most**, **Timing earlier or later by at most (ticks)** (a quarter note is 960 ticks) and
+- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks)** (a quarter note is 960 ticks) and
   **Seed (Roll picks a new one)**. The notation stays on the grid; only the sound is moved.
 - **Randomize**: each property has an on/off box and its own amount: **Randomize length** (**Length changes by up to (percent)**),
-  **Randomize velocity** (percent), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks)**, **Ends
+  **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks)**, **Ends
   move by up to (ticks)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
   and **Root note** for the scale steps), with the **Seed**. A pitch stays playable; a beat that cannot be is skipped.
 

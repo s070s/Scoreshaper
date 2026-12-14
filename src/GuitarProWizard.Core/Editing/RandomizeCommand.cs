@@ -10,14 +10,14 @@ public sealed record RandomPitchRange(int Amount, ScaleChoice? Scale = null);
 /// What a Randomize run changes: a property is off when its amount is null, and left alone then.
 /// </summary>
 /// <param name="LengthPercent">How long each note sounds may change by up to this percent, either way (the sound length, MIDI only).</param>
-/// <param name="VelocityPercent">Each velocity may change by up to this percent of itself, either way, kept to 1-127.</param>
+/// <param name="VelocityPoints">Each velocity may change by up to this many points (as in Humanize), either way, kept to 1-127.</param>
 /// <param name="StartTicks">Each note may start up to this many ticks earlier or later (its MIDI timing offset); its end stays where it is unless the ends move too.</param>
 /// <param name="EndTicks">Each note may end up to this many ticks earlier or later (its MIDI sound length); its start stays where it is unless the starts move too.</param>
 /// <param name="Pitch">Each pitch may change inside this range (<see cref="RandomPitchRange"/>); a beat with no playable result keeps its pitches and is listed.</param>
-public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPercent = null, int? StartTicks = null, int? EndTicks = null, RandomPitchRange? Pitch = null)
+public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityPoints = null, int? StartTicks = null, int? EndTicks = null, RandomPitchRange? Pitch = null)
 {
     /// <summary>True when a property other than the pitch is on (these are the per-note MIDI values).</summary>
-    public bool IsAnyValueOn => LengthPercent is not null || VelocityPercent is not null || StartTicks is not null || EndTicks is not null;
+    public bool IsAnyValueOn => LengthPercent is not null || VelocityPoints is not null || StartTicks is not null || EndTicks is not null;
 
     /// <summary>True when at least one property is on.</summary>
     public bool IsAnyOn => IsAnyValueOn || Pitch is not null;
@@ -121,12 +121,12 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
 
     private int? NewVelocity(Note note, NotePerformance now, double fraction)
     {
-        if (settings.VelocityPercent is not { } percent)
+        if (settings.VelocityPoints is not { } points)
         {
             return now.Velocity;
         }
 
-        int velocity = VelocityNotes.Clamp(Scaled(VelocityNotes.Of(note), percent, fraction));
+        int velocity = VelocityNotes.Clamp(VelocityNotes.Of(note) + (int)Math.Round(fraction * points, MidpointRounding.AwayFromZero));
         return velocity == VelocityNotes.Of(note) ? now.Velocity : velocity;
     }
 

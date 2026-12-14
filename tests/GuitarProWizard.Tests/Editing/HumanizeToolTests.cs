@@ -14,6 +14,18 @@ public class HumanizeToolTests
     private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.Humanize)!;
 
     [Fact]
+    public void Humanize_AndRandomizeSayTheSameThingTheSameWay()
+    {
+        var randomize = EditorTools.Registry.ForAction(EditorAction.Randomize)!;
+        string Label(EditorTool tool, string key) => tool.Fields.Single(field => field.Key == key).Label;
+
+        Assert.Equal(Label(randomize, "velocity"), Label(Tool(), "velocity"));
+        Assert.Equal(Label(randomize, "starts"), Label(Tool(), "timing"));
+        Assert.Equal("8", Tool().Fields.Single(field => field.Key == "velocity").Default);
+        Assert.Equal("8", randomize.Fields.Single(field => field.Key == "velocity").Default);
+    }
+
+    [Fact]
     public void Humanize_DialogDefaultsAreGood_AndThePreviewSaysWhatHappens()
     {
         var screen = OpenWithVelocities();

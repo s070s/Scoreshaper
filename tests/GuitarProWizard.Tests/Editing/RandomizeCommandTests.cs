@@ -20,19 +20,19 @@ public class RandomizeCommandTests
         [.. ScoreFacts.AllNotes(score).Take(VelocityTestSong.Start.Length).Select(note => NotePerformances.Get(note)?.LengthTicks ?? QuarterTicks)];
 
     [Fact]
-    public void Randomize_LengthAndVelocityStayInsideTheirPercentNoteByNote_AndNotationAndOffsetStay()
+    public void Randomize_LengthAndVelocityStayInsideTheirAmountsNoteByNote_AndNotationAndOffsetStay()
     {
         var score = VelocityTestSong.Make();
         var factsBefore = EditTestHelper.NoteFacts(score);
 
-        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 20, VelocityPercent: 25)).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 20, VelocityPoints: 25)).Apply(score).Success);
 
         var lengths = Lengths(score);
         var velocities = VelocityTestSong.Velocities(score);
         for (int index = 0; index < lengths.Length; index++)
         {
             Assert.InRange(lengths[index], QuarterTicks * 80 / 100, QuarterTicks * 120 / 100);
-            Assert.InRange(velocities[index], Math.Max(1, (int)Math.Floor(VelocityTestSong.Start[index] * 0.75)), Math.Min(127, (int)Math.Ceiling(VelocityTestSong.Start[index] * 1.25)));
+            Assert.InRange(velocities[index], Math.Max(1, VelocityTestSong.Start[index] - 25), Math.Min(127, VelocityTestSong.Start[index] + 25));
         }
 
         Assert.NotEqual(Enumerable.Repeat(QuarterTicks, 4), lengths);
@@ -63,7 +63,7 @@ public class RandomizeCommandTests
         var velocityOnly = VelocityTestSong.Make();
 
         Assert.True(Randomize(new RandomizeSettings(LengthPercent: 50)).Apply(lengthOnly).Success);
-        Assert.True(Randomize(new RandomizeSettings(VelocityPercent: 50)).Apply(velocityOnly).Success);
+        Assert.True(Randomize(new RandomizeSettings(VelocityPoints: 50)).Apply(velocityOnly).Success);
 
         Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(lengthOnly));
         Assert.All(ScoreFacts.AllNotes(velocityOnly).Take(4), note => Assert.Null(NotePerformances.Get(note)!.LengthTicks));
@@ -80,7 +80,7 @@ public class RandomizeCommandTests
         Assert.True(Randomize(new RandomizeSettings(30, 30), 42).Apply(first).Success);
         Assert.True(Randomize(new RandomizeSettings(30, 30), 42).Apply(second).Success);
         Assert.True(Randomize(new RandomizeSettings(30, 30), 43).Apply(other).Success);
-        Assert.True(Randomize(new RandomizeSettings(VelocityPercent: 30), 42).Apply(velocityOnly).Success);
+        Assert.True(Randomize(new RandomizeSettings(VelocityPoints: 30), 42).Apply(velocityOnly).Success);
 
         Assert.Equal(Lengths(first), Lengths(second));
         Assert.Equal(VelocityTestSong.Velocities(first), VelocityTestSong.Velocities(second));
@@ -89,11 +89,11 @@ public class RandomizeCommandTests
     }
 
     [Fact]
-    public void Randomize_AFullPercentKeepsVelocitiesInside1To127_AndLengthsAtLeastOneTick()
+    public void Randomize_TheMostKeepsVelocitiesInside1To127_AndLengthsAtLeastOneTick()
     {
         var score = VelocityTestSong.Make();
 
-        Assert.True(Randomize(new RandomizeSettings(100, 100), 21).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(100, 63), 21).Apply(score).Success);
 
         Assert.All(VelocityTestSong.Velocities(score), velocity => Assert.InRange(velocity, 1, 127));
         Assert.All(Lengths(score), length => Assert.InRange(length, 1, 2 * QuarterTicks));
@@ -104,7 +104,7 @@ public class RandomizeCommandTests
     {
         using var folder = new TempFolder("randomize");
         var score = VelocityTestSong.Make();
-        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 40, VelocityPercent: 40)).Apply(score).Success);
+        Assert.True(Randomize(new RandomizeSettings(LengthPercent: 40, VelocityPoints: 40)).Apply(score).Success);
         string path = Path.Combine(folder.Path, "song.mid");
 
         Assert.Equal("", VelocityTestSong.SaveAs(score, path, out string warning));
@@ -205,8 +205,8 @@ public class RandomizeCommandTests
 
     private static int[] Pitches(Score score) => [.. ScoreFacts.AllNotes(score).Take(4).Select(note => (int)note.RealValue)];
 
-    private static RandomizeCommand RandomPitch(RandomPitchRange range, int seed, int? velocityPercent = null) =>
-        new(FirstBeats(), new RandomizeSettings(VelocityPercent: velocityPercent, Pitch: range), seed);
+    private static RandomizeCommand RandomPitch(RandomPitchRange range, int seed, int? velocityPoints = null) =>
+        new(FirstBeats(), new RandomizeSettings(VelocityPoints: velocityPoints, Pitch: range), seed);
 
     [Fact]
     public void Randomize_SemitoneRangeKeepsEveryPitchInsideTheRange_OnAPlayableStringAndFret()
@@ -282,7 +282,7 @@ public class RandomizeCommandTests
     public void Randomize_PitchTogetherWithVelocityIsOneUndoStep_ThatRestoresTheSongExactly()
     {
         var score = TestSongs.FromAlphaTex(MiddleTex);
-        var command = RandomPitch(new RandomPitchRange(4), 9, velocityPercent: 40);
+        var command = RandomPitch(new RandomPitchRange(4), 9, velocityPoints: 40);
         var before = EditTestHelper.SavedContent(score);
 
         Assert.True(command.Apply(score).Success);
