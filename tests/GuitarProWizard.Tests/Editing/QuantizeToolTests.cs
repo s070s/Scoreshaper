@@ -15,6 +15,12 @@ public class QuantizeToolTests
     private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.Quantize)!;
 
     [Fact]
+    public void Quantize_LastSwitchSaysItMovesWrittenNotesOntoTheGrid()
+    {
+        Assert.Equal("Also move written notes onto the grid", Tool().Fields.Single(field => field.Key == "written").Label);
+    }
+
+    [Fact]
     public void Quantize_DialogDefaultsAreGood_AndThePreviewSaysWhatOkDoes()
     {
         var screen = OpenWithOffsets();

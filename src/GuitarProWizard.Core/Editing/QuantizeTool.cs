@@ -22,7 +22,7 @@ public static class QuantizeTool
         ToolField.Choice(GridKey, "Grid", DefaultGrid, [.. QuantizeGrid.Names]).WithKeys([.. QuantizeGrid.Keys]),
         ToolField.Number(StrengthKey, "Strength (percent)", FullStrength, 0, FullStrength),
         ToolField.Toggle(EndsKey, "Snap note ends too", false),
-        ToolField.Toggle(WrittenKey, "Move written notes off the grid", false),
+        ToolField.Toggle(WrittenKey, "Also move written notes onto the grid", false),
     ];
 
     /// <summary>Quantizes the selected notes, as one undo step. A success message names the beats left where they are.</summary>

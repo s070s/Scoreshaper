@@ -658,7 +658,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Map to Subdivision... | **Shift+F2** | Writes each note as one short note and rests. |
 
 - **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (percent)** (100 puts the note exactly on the grid, less moves it part of the
-  way), **Snap note ends too** and **Move written notes off the grid** (also changes the notation of notes that were written off the
+  way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
 - **Apply Swing**: **Swing the off-beat** (**Eighths** or **Sixteenths**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
