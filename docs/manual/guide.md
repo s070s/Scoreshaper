@@ -1055,7 +1055,7 @@ from the same table the program uses.
 | `Ctrl+Shift+5` | Set Velocity: give the notes one velocity |
 | `Ctrl+Shift+6` | Velocity Ramp: fade the notes from one velocity to another |
 | `Ctrl+Shift+7` | Compress/Expand Velocity: squeeze or widen the range of the velocities |
-| `Ctrl+Shift+8` | Humanize: make velocity and timing slightly random |
+| `Ctrl+Shift+8` | Humanize: make velocity and timing slightly random (the quick version of Randomize) |
 | `Ctrl+Shift+9` | Randomize: randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+F2` | Chord to Arpeggio: turn the selected chords into arpeggios |
 | `Ctrl+Shift+F3` | Chord to Strum: strum the selected chords: brush, rhythm, string order |
