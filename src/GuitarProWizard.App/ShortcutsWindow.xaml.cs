@@ -7,7 +7,6 @@ namespace GuitarProWizard.App;
 /// <summary>The keyboard shortcuts window: Everywhere, Start and results, the Editor and the piano roll (keys and mouse), each line with a key cap; the search box narrows the lines.</summary>
 public partial class ShortcutsWindow : Window
 {
-    private const double CapHeight = 24;
     private const double CapMaxWidth = 230;
     private const double LineGap = 6;
 
@@ -100,19 +99,14 @@ public partial class ShortcutsWindow : Window
     {
         var words = new TextBlock { Text = row.Words, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         // A mouse gesture is a sentence ("Drag the start or end of a note"), so the cap may wrap.
-        var cap = new Border
+        // The key cap is the KeyCap style of App.xaml; it grows in height, so a sentence wraps inside it.
+        var cap = new ContentControl
         {
-            MinWidth = CapHeight,
-            MinHeight = CapHeight,
+            Style = (Style)Application.Current.FindResource("KeyCap"),
             MaxWidth = CapMaxWidth,
-            Padding = new Thickness(7, 0, 7, 0),
-            CornerRadius = new CornerRadius(4),
-            BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = row.Caption, FontSize = 12, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Content = new TextBlock { Text = row.Caption, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
         };
-        cap.SetResourceReference(Border.BorderBrushProperty, "ControlStrongStrokeColorDefaultBrush");
-        cap.SetResourceReference(Border.BackgroundProperty, "ControlFillColorDefaultBrush");
         var content = new DockPanel { Margin = new Thickness(0, LineGap, 0, LineGap) };
         DockPanel.SetDock(cap, Dock.Right);
         content.Children.Add(cap);

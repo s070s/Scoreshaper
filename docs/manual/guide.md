@@ -840,7 +840,7 @@ that continue a tie carry no values of their own. A negative timing shift on the
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
-preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes while entering them** and
+preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes while entering them** and
 **Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
@@ -1751,7 +1751,7 @@ you need the full version.
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
-**Custom** (**Reset to the preset** at the top of the window puts the settings back to the preset), except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
+**Custom** (**Reset to the preset** at the top of the window puts the settings back to the preset), except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (the second three-dot button, next to **More actions**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
 Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.

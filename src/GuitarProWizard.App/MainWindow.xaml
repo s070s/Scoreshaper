@@ -53,7 +53,7 @@
                 ToolTip="Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen."
                 Click="OnMenuButtonClick">
           <Button.ContextMenu>
-            <ContextMenu>
+            <ContextMenu Style="{StaticResource IconContextMenu}">
               <MenuItem Header="User guide" InputGestureText="{app:KeyText App=Guide}" Command="{Binding OpenGuideCommand}" />
               <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
@@ -431,14 +431,10 @@
                         ToolTip="{Binding StopRunHint}" />
               </StackPanel>
               <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Button Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"
-                        ToolTip="More: watch the songs folder, or delete the results." Click="OnMenuButtonClick">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource ButtonLabel}" Text="More" />
-                    <app:IconText Style="{StaticResource ButtonLabel}" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
-                  </StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#xE712;" Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More actions"
+                        ToolTip="More actions" Click="OnMenuButtonClick">
                   <Button.ContextMenu>
-                    <ContextMenu>
+                    <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Header="{Binding WatchButtonText}" Command="{Binding ToggleWatchCommand}"
                                 ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
                       <MenuItem Header="Delete results…" Command="{Binding CleanOutputFolderCommand}"
@@ -449,7 +445,7 @@
                 <Button Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="4" AutomationProperties.Name="Preset menu"
                         ToolTip="Preset menu: save the current settings as a preset." Click="OnMenuButtonClick">
                   <Button.ContextMenu>
-                    <ContextMenu>
+                    <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Header="Save as preset…" Command="{Binding SavePresetCommand}"
                                 ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
                     </ContextMenu>
@@ -956,7 +952,7 @@
                                 <Grid Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center">
                                   <Ellipse x:Name="Circle" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1.5" />
                                   <app:IconText x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11" HorizontalAlignment="Center"
-                                                VerticalAlignment="Center" Foreground="White" Visibility="Collapsed" />
+                                                VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" Visibility="Collapsed" />
                                 </Grid>
                                 <TextBlock Text="{Binding Label}" AutomationProperties.Name="{Binding ReaderText}" VerticalAlignment="Center" />
                               </StackPanel>

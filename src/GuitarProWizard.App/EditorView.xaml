@@ -191,7 +191,7 @@
           <!-- The page's one accent button. In the Demo it is off, as are Save as and Save a copy. -->
           <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Command="{Binding SaveCommand}" Margin="4,0" AutomationProperties.Name="Save"
                   ToolTip="{x:Static vm:EditorViewModel.SaveToolTip}" />
-          <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="Save as, rename, delete, close and play options">
+          <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More actions" ToolTip="More actions">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
                 <MenuItem Icon="&#xE792;" Header="{x:Static edit:EditorMenuBar.SaveAsLine}" Command="{Binding SaveAsCommand}" InputGestureText="{local:KeyText Editor=SaveAs}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />

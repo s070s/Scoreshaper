@@ -573,7 +573,7 @@
 
       <!-- Key cap (Shortcuts window, buttons): 22 px high, 1-px outline with a 2-px lower border. Content = the key. -->
       <Style x:Key="KeyCap" TargetType="ContentControl">
-        <Setter Property="Height" Value="22" />
+        <Setter Property="MinHeight" Value="22" />
         <Setter Property="MinWidth" Value="22" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -649,7 +649,7 @@
               <Border x:Name="Surface" MinHeight="32" Margin="4,1" CornerRadius="{StaticResource ControlRadius}" Background="Transparent" SnapsToDevicePixels="True">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="36" />
+                    <ColumnDefinition x:Name="IconColumn" Width="36" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
@@ -674,6 +674,10 @@
                 </Grid>
               </Border>
               <ControlTemplate.Triggers>
+                <!-- A menu where no line has an icon (see IconMenus) drops the empty icon column. -->
+                <DataTrigger Binding="{Binding Path=(app:IconMenus.HasIcons), RelativeSource={RelativeSource Self}}" Value="False">
+                  <Setter TargetName="IconColumn" Property="Width" Value="8" />
+                </DataTrigger>
                 <Trigger Property="HasItems" Value="True">
                   <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
                 </Trigger>
@@ -696,6 +700,7 @@
         <Setter Property="MinWidth" Value="220" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource IconMenuItem}" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="app:IconMenus.Track" Value="True" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ContextMenu">
