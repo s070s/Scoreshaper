@@ -92,6 +92,8 @@ public sealed class PartPreview : FrameworkElement
     private bool isMarking;
     private double pressX;
     private int pressBar;
+    // The band shown while a drag is on; MarkedBars (and so the practice loop) changes only when the drag ends.
+    private BarRange? dragRange;
     private readonly BarMarker marker = new();
     // A held arrow key moves the line on its own, like a drag, until the key comes up.
     private bool isKeyHeld;
@@ -235,9 +237,10 @@ public sealed class PartPreview : FrameworkElement
             drawingContext.DrawImage(picture, size);
         }
 
-        if (MarkedBars != null && Preview != null && MarkBrush != null)
+        BarRange? shownMark = dragRange ?? MarkedBars;
+        if (shownMark != null && Preview != null && MarkBrush != null)
         {
-            BandEdges band = StripBars.EdgesOf(Preview, MarkedBars, ActualWidth);
+            BandEdges band = StripBars.EdgesOf(Preview, shownMark, ActualWidth);
             drawingContext.PushOpacity(MarkOpacity);
             drawingContext.DrawRectangle(MarkBrush, null, new Rect(band.Left, 0, Math.Max(1, band.Right - band.Left), ActualHeight));
             drawingContext.Pop();
@@ -289,11 +292,13 @@ public sealed class PartPreview : FrameworkElement
             return;
         }
 
+        bool wasMarking = isMarking;
         isDragging = false;
         ReleaseMouseCapture();
-        if (isMarking)
+        if (wasMarking)
         {
             isMarking = false;
+            CommitDragMark();
             return;
         }
 
@@ -362,6 +367,7 @@ public sealed class PartPreview : FrameworkElement
     {
         base.OnLostMouseCapture(e);
         // A mark made so far stays; a jump that was not finished does not happen.
+        CommitDragMark();
         isDragging = false;
         isMarking = false;
     }
@@ -389,12 +395,26 @@ public sealed class PartPreview : FrameworkElement
     private void ShowMark(int fromBar, int toBar)
     {
         marker.Set(fromBar, toBar);
-        MarkedBars = marker.Range;
+        dragRange = marker.Range;
+        InvalidateVisual();
+    }
+
+    private void CommitDragMark()
+    {
+        if (dragRange == null)
+        {
+            return;
+        }
+
+        MarkedBars = dragRange;
+        dragRange = null;
+        InvalidateVisual();
     }
 
     private void ClearMark()
     {
         marker.Clear();
+        dragRange = null;
         MarkedBars = null;
     }
 
