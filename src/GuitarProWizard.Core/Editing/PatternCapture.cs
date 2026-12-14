@@ -13,8 +13,11 @@ public static class PatternCapture
 {
     private const string MajorName = "Major";
 
-    /// <summary>The notes of the selection, or null with the sentence that says why there is nothing to save.</summary>
-    public static PatternNotes? FromSelection(Score score, IReadOnlyList<SelectedItem> items, out string problem)
+    /// <summary>
+    /// The notes of the selection, or null with the sentence that says why there is nothing to save. <paramref name="onlyRestsSentence"/> is that sentence for a
+    /// selection of rests only, for a tool that reads the notes without saving them ("" says nothing to save).
+    /// </summary>
+    public static PatternNotes? FromSelection(Score score, IReadOnlyList<SelectedItem> items, out string problem, string onlyRestsSentence = "")
     {
         var places = items.GroupBy(item => item.Position).ToList();
         var beats = new List<(Beat Beat, List<Note> Kept)>();
@@ -54,7 +57,7 @@ public static class PatternCapture
         int length = (int)Math.Round(beats[^1].Beat.AbsoluteDisplayStart + beats[^1].Beat.DisplayDuration - origin);
         if (steps.Count == 0)
         {
-            problem = "The selection has only rests, so there is nothing to save.";
+            problem = onlyRestsSentence.Length > 0 ? onlyRestsSentence : "The selection has only rests, so there is nothing to save.";
             return null;
         }
 

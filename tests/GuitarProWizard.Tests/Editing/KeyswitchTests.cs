@@ -205,6 +205,7 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.Equal("Action", Tool().Fields[0].Label);
         Assert.StartsWith("Check a technique under Map", Tool().Run(screen, Values("Add keyswitches")).Message);
 
         Assert.Equal("2 notes get a keyswitch 20 ticks before the note (960 = one beat).", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));

@@ -106,7 +106,7 @@ public static class PolyrhythmTool
         string lines = values.Text(LinesKey);
         int notes = lines switch { LineBOnly => plan.Value.B.Steps.Count, LineAOnly => plan.Value.A.Steps.Count, _ => plan.Value.A.Steps.Count + plan.Value.B.Steps.Count };
         string where = lines == TwoTracks ? "the selected bars and a new track" : "the selected bars";
-        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} notes go into {where}.";
+        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
     }
 
     /// <summary>The two lines over the selected bars, or null with the sentence that says why not.</summary>
@@ -131,16 +131,16 @@ public static class PolyrhythmTool
         bool needB = lines != LineAOnly;
         List<PatternStep> noSteps = [];
         problem = "";
-        var stepsA = needA ? LineSteps(span, values, perBeat, PitchAKey, DrumAKey, NotesAKey, "A", out problem) : noSteps;
-        var stepsB = stepsA is null || !needB ? noSteps : LineSteps(span, values, perBeat, PitchBKey, DrumBKey, NotesBKey, "B", out problem);
+        var stepsA = needA ? LineSteps(screen.Score, span, values, perBeat, PitchAKey, DrumAKey, NotesAKey, "A", out problem) : noSteps;
+        var stepsB = stepsA is null || !needB ? noSteps : LineSteps(screen.Score, span, values, perBeat, PitchBKey, DrumBKey, NotesBKey, "B", out problem);
         return stepsA is null || stepsB is null ? null : (Notes(span, isDrum, stepsA), Notes(span, isDrum, stepsB), span);
     }
 
     /// <summary>One line over every bar: its sound first, then its notes; null and the sentence when either cannot be made.</summary>
-    private static List<PatternStep>? LineSteps(GeneratorSpan span, ToolValues values, bool perBeat, string pitchKey, string drumKey, string notesKey, string line, out string problem)
+    private static List<PatternStep>? LineSteps(Score score, GeneratorSpan span, ToolValues values, bool perBeat, string pitchKey, string drumKey, string notesKey, string line, out string problem)
     {
         int? sound = SoundOf(span.Staff, values, pitchKey, drumKey, out problem);
-        return sound is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(notesKey), sound.Value, line, out problem);
+        return sound is null ? null : LineSteps(score, span.Start.Bar, span.BarTicks, perBeat, values.Int(notesKey), sound.Value, line, out problem);
     }
 
     private static PatternNotes Notes(GeneratorSpan span, bool isDrum, List<PatternStep> steps) => new(span.Ticks, isDrum, 0, "Major", steps);
@@ -165,17 +165,19 @@ public static class PolyrhythmTool
     }
 
     /// <summary>The notes of one line over every bar: the span (a beat, or the bar) is divided evenly into <paramref name="notes"/> notes, written plain or as a tuplet.</summary>
-    private static List<PatternStep>? LineSteps(IReadOnlyList<int> barTicks, bool perBeat, int notes, int sound, string line, out string problem)
+    private static List<PatternStep>? LineSteps(Score score, int firstBar, IReadOnlyList<int> barTicks, bool perBeat, int notes, int sound, string line, out string problem)
     {
         problem = "";
         var steps = new List<PatternStep>();
         int barStart = 0;
-        foreach (int ticks in barTicks)
+        for (int index = 0; index < barTicks.Count; index++)
         {
+            int ticks = barTicks[index];
             int unit = perBeat ? BeatTicks : ticks;
             if (perBeat && ticks % BeatTicks != 0)
             {
-                problem = "A bar here is not a whole number of beats: choose one bar as the span.";
+                var masterBar = score.MasterBars[firstBar + index];
+                problem = $"A {masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator} bar is not a whole number of beats: choose one bar as the span.";
                 return null;
             }
 

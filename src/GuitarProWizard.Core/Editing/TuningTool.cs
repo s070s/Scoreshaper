@@ -67,7 +67,7 @@ public static class TuningTool
         StringsField,
         ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd).WithKeys("low", "high").ShownOnlyWhen(values => StringCount(values) != AsNow),
         ToolField.NoteList(TuningKey, "Tuning", "", Tunings.MostStrings, CheckTuning).Explained("A note per string, lowest string first. Leave it empty to keep the tuning as it is now."),
-        ToolField.Choice(KeepKey, "Notes", KeepSound, KeepSound, KeepFrets).WithKeys("sound", "frets"),
+        ToolField.Choice(KeepKey, "Existing notes", KeepSound, KeepSound, KeepFrets).WithKeys("sound", "frets"),
         ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning).WithKeys("use-settings", "load", "save", "rename", "delete"),
         ToolField.Text(NameKey, "Saved tuning name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
@@ -161,9 +161,9 @@ public static class TuningTool
         }
 
         string notes = string.Join(" ", Enumerable.Range(0, state.StringCount).Select(state.NoteName));
-        string kept = values.Text(KeepKey) == KeepFrets ? "The notes keep their frets" : "The notes keep their sound";
+        string kept = values.Text(KeepKey) == KeepFrets ? "the notes keep their frets" : "the notes keep their sound";
         string saved = Store.Names.Count == 0 ? "" : $" Saved tunings: {string.Join(", ", Store.Names)}.";
-        string saves = action == SaveTuning ? $" It is saved as {values.Text(NameKey).Trim()}; the song is not changed." : $" {kept}.";
+        string saves = action == SaveTuning ? $" it is saved as {values.Text(NameKey).Trim()}; the song is not changed." : $" {kept}.";
         return $"{state.StringCount} strings, {state.TuningName} ({notes});{saves}{saved}";
     }
 

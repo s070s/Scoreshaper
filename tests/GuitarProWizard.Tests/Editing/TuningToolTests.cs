@@ -107,6 +107,17 @@ public sealed class TuningToolTests : IDisposable
     }
 
     [Fact]
+    public void Preview_ContinuesInLowerCaseAfterTheSemicolon_AndTheRowIsCalledExistingNotes()
+    {
+        var screen = Open(Song);
+
+        string preview = TuningTool.Preview(screen, Values(strings: "7", end: "Low end"));
+
+        Assert.Contains("); the notes keep their sound.", preview);
+        Assert.Equal("Existing notes", TuningTool.Fields.Single(field => field.Key == "keep").Label);
+    }
+
+    [Fact]
     public void Run_NotesThatFitNoStringAreListedAndNothingChanges_KeepTheFretsWritesThemAnyway()
     {
         var screen = Open(LowSong);

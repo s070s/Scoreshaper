@@ -27,6 +27,6 @@ public static class RepeatTool
         }
 
         int copies = values.Int(CopiesKey);
-        return $"{copies} {(copies == 1 ? "copy" : "copies")} of the selection go straight after it; the music after it moves on.";
+        return $"{copies} {(copies == 1 ? "copy" : "copies")} of the selection {(copies == 1 ? "goes" : "go")} straight after it; the music after it moves on.";
     }
 }

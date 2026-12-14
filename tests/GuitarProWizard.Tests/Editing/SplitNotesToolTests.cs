@@ -19,6 +19,17 @@ public class SplitNotesToolTests
     private static List<bool> IsTied(EditorScreen screen) => [.. ScoreFacts.AllNotes(screen.Score).Select(note => note.IsTieDestination)];
 
     [Fact]
+    public void Split_NamesItsRowsInFull_AndThePiecesAreEitherPlayedAgainOrTied()
+    {
+        var pieces = Tool().Fields.Single(field => field.Key == "pieces");
+
+        Assert.Equal(["Split at", "Subdivision", "Pieces"], Tool().Fields.Select(field => field.Label));
+        Assert.Equal(["Played again", "Tied"], pieces.Choices);
+        // A settings file keeps the key, so a saved choice still reads.
+        Assert.Equal("Played again", pieces.ShownTextOf("attack"));
+    }
+
+    [Fact]
     public void Split_DialogDefaultsAreGood_AndThePreviewSaysWhatOkDoes()
     {
         var screen = Open();

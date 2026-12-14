@@ -30,6 +30,14 @@ public class PolyrhythmToolTests
     private static List<(int, string, int, int)> Notes(int count, int value, string tuplet, int ticks, int pitch) =>
         [.. Enumerable.Repeat((value, tuplet, ticks, pitch), count)];
 
+    [Fact]
+    public void ABarOfSevenEighths_IsNamedByItsTimeSignature_WhenTheSpanIsOneBeat()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" \\ts 7 8 :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 |");
+
+        Assert.Equal("A 7/8 bar is not a whole number of beats: choose one bar as the span.", PolyrhythmTool.Preview(screen, Values(("span", "One beat"))));
+    }
+
     [Theory]
     [InlineData("3", "2", "One beat", 12, "3:2", 320, 8, "1:1", 480)]
     [InlineData("4", "3", "One beat", 16, "1:1", 240, 12, "3:2", 320)]

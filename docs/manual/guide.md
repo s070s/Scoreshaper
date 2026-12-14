@@ -698,9 +698,9 @@ These tools change how long a note sounds or is written.
 - **Close Gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines.
   Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"). One undo takes it back.
-- **Soloize**: **Keep the** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
+- **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
   the others are taken out; a beat that loses all notes becomes a rest. A tied note is never taken out.
-- **Split Notes**: **Split** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **The pieces are** (**Attack
+- **Split Notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
   again** or **Tied**). A tied note, a tuplet, a grace note and a drum note are skipped and named.
 
 #### Bars and repeats
@@ -808,12 +808,12 @@ These tools change the track under the cursor and need only an open song.
 | Keyswitch... | **Ctrl+F10** | Adds keyswitch notes from a technique map. |
 
 - **Tuning**: **Strings** (**As now**, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
-  lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
+  lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Existing notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
   **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes chosen there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
 - **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
-- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: check it and pick its keyswitch note and octave; none checked = the track's map), **Lead time (ticks before
+- **Keyswitch**: **Action** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: check it and pick its keyswitch note and octave; none checked = the track's map), **Lead time (ticks before
   the note; 960 = one beat)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
 
 #### What a Guitar Pro save keeps

@@ -19,6 +19,12 @@ public class SoloizeToolTests
     private static List<int> Frets(EditorScreen screen) => [.. ScoreFacts.AllNotes(screen.Score).Where(note => note.Beat.Voice.Bar.Index == 0).Select(note => (int)note.Fret)];
 
     [Fact]
+    public void Soloize_NamesItsRowsInFull_SoNoSentenceIsBrokenMidWay()
+    {
+        Assert.Equal(["Note to keep"], Tool().Fields.Select(field => field.Label));
+    }
+
+    [Fact]
     public void Soloize_DialogDefaultsAreGood_AndThePreviewSaysWhatOkDoes()
     {
         var screen = Open();

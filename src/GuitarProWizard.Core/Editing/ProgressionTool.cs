@@ -83,7 +83,8 @@ public static class ProgressionTool
         }
 
         int bars = plan.Value.Span.BarTicks.Count;
-        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, false)));
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, useFlats)));
         return $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
     }
 
@@ -133,7 +134,7 @@ public static class ProgressionTool
             int stepTicks = StepTicks(values.Text(RhythmKey), slotTicks, beatTicks);
             if (span.BarTicks[bar] % perBar != 0 || slotTicks % stepTicks != 0 || !CanWrite(stepTicks, values.Text(RhythmKey) == Held))
             {
-                problem = $"Bar {span.Start.Bar + bar + 1} cannot be shared by {perBar} chords of a written length: change the chords per bar or the rhythm.";
+                problem = $"Bar {span.Start.Bar + bar + 1} cannot be shared by {perBar} {(perBar == 1 ? "chord" : "chords")} of a written length: change the chords per bar or the rhythm.";
                 return null;
             }
 

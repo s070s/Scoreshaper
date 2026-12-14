@@ -12,7 +12,7 @@ public static class SoloizeTool
     /// <summary>The settings of the Soloize dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(KeepKey, "Keep the", HighestChoice, HighestChoice, LowestChoice, LoudestChoice, FirstChoice).WithKeys("highest", "lowest", "loudest", "first"),
+        ToolField.Choice(KeepKey, "Note to keep", HighestChoice, HighestChoice, LowestChoice, LoudestChoice, FirstChoice).WithKeys("highest", "lowest", "loudest", "first"),
     ];
 
     /// <summary>Soloizes the selected notes, as one undo step.</summary>

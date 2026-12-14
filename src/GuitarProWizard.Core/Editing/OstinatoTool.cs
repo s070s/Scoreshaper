@@ -76,7 +76,8 @@ public static class OstinatoTool
 
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
-        string chords = string.Join(" ", plan.Value.Chords.Select(chord => chord is null ? "-" : ChordLabel.Name(chord, false)));
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        string chords = string.Join(" ", plan.Value.Chords.Select(chord => chord is null ? "-" : ChordLabel.Name(chord, useFlats)));
         return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
     }
 
@@ -107,10 +108,22 @@ public static class OstinatoTool
         var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
         var sentences = new List<string>();
         AddSentence(sentences, unknown.Count > 0, $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.");
-        string bareBars = string.Join(", bar ", bare.Take(MostBarsNamed));
-        string moreBars = bare.Count > MostBarsNamed ? $" and {bare.Count - MostBarsNamed} more" : "";
-        AddSentence(sentences, bare.Count > 0, $"No chord before bar {bareBars}{moreBars}: the motif stays as written there.");
+        AddSentence(sentences, bare.Count > 0, $"{BarsWithoutChord(bare)}: the motif stays as written there.");
         return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, string.Join(" ", sentences));
+    }
+
+    /// <summary>"Bars 1 and 2 have no chord yet" (five bars named at most, then "and 3 more"); "Bar 4 has no chord yet" for one.</summary>
+    private static string BarsWithoutChord(List<int> bars)
+    {
+        if (bars.Count == 0)
+        {
+            return "";
+        }
+
+        var named = bars.Take(MostBarsNamed).Select(bar => bar.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        string list = bars.Count > MostBarsNamed ? $"{string.Join(", ", named)} and {bars.Count - MostBarsNamed} more"
+            : named.Count == 1 ? named[0] : $"{string.Join(", ", named.Take(named.Count - 1))} and {named[^1]}";
+        return bars.Count == 1 ? $"Bar {list} has no chord yet" : $"Bars {list} have no chord yet";
     }
 
     /// <summary>The notes of the first selected bar, in the track and voice of the selection.</summary>
@@ -118,7 +131,7 @@ public static class OstinatoTool
     {
         var inFirstBar = screen.Selection.Items.Where(item => item.Position.Track == span.Start.Track && item.Position.Staff == span.Start.Staff
             && item.Position.Voice == span.Start.Voice && item.Position.Bar == span.Start.Bar).ToList();
-        return PatternCapture.FromSelection(screen.Score, inFirstBar, out problem);
+        return PatternCapture.FromSelection(screen.Score, inFirstBar, out problem, "The first selected bar has only rests.");
     }
 
     /// <summary>The melodic notes of a library pattern, moved from the key it was saved in to <paramref name="key"/>, degree by degree.</summary>

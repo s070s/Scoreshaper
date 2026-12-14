@@ -74,9 +74,29 @@ public class OstinatoToolTests
 
         var bare = Open(1);
         var message = OstinatoTool.Run(bare, Values(("chords", "- F"))).Message;
-        Assert.Equal("No chord before bar 1: the motif stays as written there.", message);
+        Assert.Equal("Bar 1 has no chord yet: the motif stays as written there.", message);
         Assert.Equal([52, 53, 55, 57], Pitches(bare, 0, 0));
         Assert.Equal([57, 59, 60, 62], Pitches(bare, 0, 1));
+    }
+
+    [Fact]
+    public void Preview_SpellsTheChordsByTheSongsKey_BbInFMajorAndNotASharp()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" \\ks F :4 2.4 {ch \"F\"} 3.4 5.4 7.4 | 2.4 {ch \"Bb\"} 3.4 5.4 7.4 | 2.4 {ch \"Eb\"} 3.4 5.4 7.4 |"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 2);
+
+        Assert.Equal("The motif repeats over 3 bars on the chords F Bb Eb and goes into the selected bars.", OstinatoTool.Preview(screen, Values(("root", "F"))));
+    }
+
+    [Fact]
+    public void SeveralBarsWithoutAChord_AreNamedInOneSentence_AndARestFirstBarSaysSo()
+    {
+        var bare = Open(1);
+        Assert.Equal("Bars 1 and 2 have no chord yet: the motif stays as written there.", OstinatoTool.Run(bare, Values(("chords", "- -"))).Message);
+
+        var rests = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :1 r | :4 2.4 3.4 5.4 7.4 |"), "", SongPlace.New, [], []));
+        rests.Selection.SelectBars(rests.Score, 0, 0, 0, 1);
+        Assert.Equal("The first selected bar has only rests.", OstinatoTool.Run(rests, Values()).Message);
     }
 
     [Fact]
