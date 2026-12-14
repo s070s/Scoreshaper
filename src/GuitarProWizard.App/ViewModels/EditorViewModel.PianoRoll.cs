@@ -416,7 +416,26 @@ public sealed partial class EditorViewModel : IPianoRollHost
     public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity)
     {
         bool isHeard = transport is { HearsEntries: true, IsPlaying: false };
-        if (screen is null || !isHeard || track < 0 || track >= screen.Score.Tracks.Count)
+        if (isHeard)
+        {
+            PlayPreview(track, pitches, isDrums, velocity);
+        }
+    }
+
+    public string HearChord(int track, IReadOnlyList<int> pitches)
+    {
+        if (transport?.IsPlaying == true)
+        {
+            return "Stop playing to hear the chord.";
+        }
+
+        PlayPreview(track, pitches, isDrums: false, velocity: null);
+        return "";
+    }
+
+    private void PlayPreview(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity)
+    {
+        if (screen is null || track < 0 || track >= screen.Score.Tracks.Count)
         {
             return;
         }

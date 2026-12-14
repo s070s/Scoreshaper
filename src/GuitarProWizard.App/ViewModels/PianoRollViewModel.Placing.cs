@@ -92,8 +92,8 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(CannotHearChord);
         }
 
-        Hear(pitches, null);
-        return EditResult.Done([]);
+        string problem = host.HearChord(ModelTrack, pitches);
+        return problem.Length == 0 ? EditResult.Done([]) : EditResult.Refused(problem);
     }
 
     // ----- Side tool bar -----

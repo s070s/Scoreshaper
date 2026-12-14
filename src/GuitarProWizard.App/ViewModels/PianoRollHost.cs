@@ -38,6 +38,12 @@ public interface IPianoRollHost
     /// </summary>
     void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity);
 
+    /// <summary>
+    /// Plays the chord of Hear stamp chord on the entry player whatever "Hear notes as you type" says, because it is an explicit request; "" when it sounds,
+    /// else the sentence that says why not (the song is playing).
+    /// </summary>
+    string HearChord(int track, IReadOnlyList<int> pitches);
+
     /// <summary>Stops every sound at once: the song, and the notes of the entry player (FR-M16).</summary>
     void StopAllSound();
 
