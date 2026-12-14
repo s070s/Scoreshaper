@@ -33,7 +33,7 @@
         </ToggleButton.ContentTemplate>
       </ToggleButton>
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollSelect}" IsChecked="{Binding IsSelectTool}" Focusable="False" Margin="2,0,0,0"
-                    ToolTip="Select: drag a box round notes to select them" AutomationProperties.Name="Select tool">
+                    ToolTip="Select: drag a box round notes to select them." AutomationProperties.Name="Select tool">
         <ToggleButton.ContentTemplate>
           <DataTemplate>
             <Grid Width="26" Height="26">
@@ -46,7 +46,7 @@
         </ToggleButton.ContentTemplate>
       </ToggleButton>
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="{local:KeyText Editor=RollErase}" IsChecked="{Binding IsEraseTool}" Focusable="False" Margin="2,0,0,0"
-                    ToolTip="Erase: drag over notes to remove them" AutomationProperties.Name="Erase tool">
+                    ToolTip="Erase: drag over notes to remove them." AutomationProperties.Name="Erase tool">
         <ToggleButton.ContentTemplate>
           <DataTemplate>
             <Grid Width="26" Height="26">
@@ -111,20 +111,20 @@
         </ToggleButton.ContentTemplate>
       </ToggleButton>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Snap" IsChecked="{Binding SnapsToGrid}" Focusable="False" Margin="12,0,0,0"
-                    ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid" AutomationProperties.Name="Snap to the grid" />
+                    ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid." AutomationProperties.Name="Snap to the grid" />
       <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
-                ToolTip="The grid step: where notes snap to, and the lines the roll draws" AutomationProperties.Name="Grid step" />
+                ToolTip="The grid step: where notes snap to, and the lines the roll draws." AutomationProperties.Name="Grid step" />
       <!-- The scale the roll lights up, and Scale Lock. -->
       <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleChoice}" IsEnabled="{Binding CanUseScale}" MinWidth="110" Margin="12,0,0,0" VerticalAlignment="Center"
-                ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list" AutomationProperties.Name="Scale" />
+                ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list." AutomationProperties.Name="Scale" />
       <ComboBox ItemsSource="{Binding ScaleRoots}" SelectedItem="{Binding ScaleRoot}" IsEnabled="{Binding CanUseScale}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding ShowsScaleRoot, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="The first note of the scale" AutomationProperties.Name="Scale root" />
+                ToolTip="The first note of the scale." AutomationProperties.Name="Scale root" />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Scale Lock" IsChecked="{Binding IsScaleLocked}" IsEnabled="{Binding CanLockScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="New and moved notes snap to the lit scale. Hold Ctrl while you drag to place a note off the scale" AutomationProperties.Name="Scale Lock" />
+                    ToolTip="New and moved notes snap to the lit scale. Hold Ctrl while you drag to place a note off the scale." AutomationProperties.Name="Scale Lock" />
       <!-- The three likeliest keys of the notes, with how sure each is; a click lights that key's scale. -->
       <ToggleButton x:Name="KeysButton" Style="{StaticResource TextToggle}" Content="Keys" IsChecked="{Binding IsKeyListOpen}" IsEnabled="{Binding CanUseScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="Show the three likeliest keys of the notes (of the time chosen on the ruler, else the whole track) and pick one" AutomationProperties.Name="Likeliest keys" />
+                    ToolTip="Show the three likeliest keys of the notes (of the time chosen on the ruler, else the whole track) and pick one." AutomationProperties.Name="Likeliest keys" />
       <Popup IsOpen="{Binding IsKeyListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=KeysButton}" Placement="Bottom" StaysOpen="False">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
@@ -135,7 +135,7 @@
                 <DataTemplate>
                   <Button Content="{Binding Label}" HorizontalContentAlignment="Left" Margin="0,2,0,0"
                           Command="{Binding DataContext.ApplyKeyGuessCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                          ToolTip="Light up this key's scale" AutomationProperties.Name="{Binding Label}" />
+                          ToolTip="Light up this key's scale." AutomationProperties.Name="{Binding Label}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -143,20 +143,20 @@
         </Border>
       </Popup>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Degrees" IsChecked="{Binding ShowsDegrees}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="Number the rows of the lit scale in the key column, 1 for its first note" AutomationProperties.Name="Scale degree numbers" />
+                    ToolTip="Number the rows of the lit scale in the key column, 1 for its first note." AutomationProperties.Name="Scale degree numbers" />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Fold" IsChecked="{Binding IsFolded}" IsEnabled="{Binding CanFold}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="{Binding FoldToolTip}" AutomationProperties.Name="Fold to scale" />
       <!-- The notes outside the lit scale, each with a button that snaps it to the nearest scale note. -->
       <ToggleButton x:Name="OffScaleButton" Style="{StaticResource TextToggle}" Content="{Binding OutOfScaleText}" IsChecked="{Binding IsOutOfScaleListOpen}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="List the notes outside the lit scale and snap them into it" AutomationProperties.Name="Off scale notes" />
+                    ToolTip="List the notes outside the lit scale and snap them into it." AutomationProperties.Name="Off scale notes" />
       <Popup IsOpen="{Binding IsOutOfScaleListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OffScaleButton}" Placement="Bottom" StaysOpen="False">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="260">
             <StackPanel Orientation="Horizontal">
-              <Button Content="Snap all into the scale" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back"
+              <Button Content="Snap all into the scale" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back."
                       AutomationProperties.Name="Snap all notes into the scale" />
-              <Button Content="Delete all" Margin="6,0,0,0" Command="{Binding DeleteAllOutOfScaleCommand}" ToolTip="Delete every note on the list. One undo takes it back"
+              <Button Content="Delete all" Margin="6,0,0,0" Command="{Binding DeleteAllOutOfScaleCommand}" ToolTip="Delete every note on the list. One undo takes it back."
                       AutomationProperties.Name="Delete all notes off the scale" />
             </StackPanel>
             <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
@@ -166,10 +166,10 @@
                     <DockPanel Margin="0,2,0,0">
                       <Button DockPanel.Dock="Right" Content="Delete" Margin="6,0,0,0" MinWidth="56"
                               Command="{Binding DataContext.DeleteOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                              ToolTip="Delete this note" AutomationProperties.Name="{Binding Text, StringFormat=Delete {0}}" />
+                              ToolTip="Delete this note." AutomationProperties.Name="{Binding Text, StringFormat=Delete {0}}" />
                       <Button DockPanel.Dock="Right" Content="Snap" Margin="12,0,0,0" MinWidth="56"
                               Command="{Binding DataContext.SnapOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                              ToolTip="Move this note to its nearest scale note" AutomationProperties.Name="{Binding Text, StringFormat=Snap {0}}" />
+                              ToolTip="Move this note to its nearest scale note." AutomationProperties.Name="{Binding Text, StringFormat=Snap {0}}" />
                       <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                     </DockPanel>
                   </DataTemplate>
@@ -180,11 +180,11 @@
         </Border>
       </Popup>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Velocity lane" IsChecked="{Binding IsLaneShown}" Focusable="False" Margin="12,0,0,0"
-                    ToolTip="Show how loud each note is, under the notes. Drag the bars to change it" AutomationProperties.Name="Velocity lane" />
+                    ToolTip="Show how loud each note is, under the notes. Drag the bars to change it." AutomationProperties.Name="Velocity lane" />
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
-              ToolTip="The tempo at the play line (or at the cursor). Click to change the tempo of the bar: the song's tempo marks do the rest" AutomationProperties.Name="Tempo" />
+              ToolTip="The tempo at the play line (or the cursor). Click to set a new tempo from this bar on." AutomationProperties.Name="Tempo" />
       <Button Content="Tap" Command="{Binding TapTheTempoCommand}" Focusable="False" Margin="4,0,0,0" VerticalAlignment="Center"
-              ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop" AutomationProperties.Name="Tap tempo" />
+              ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop." AutomationProperties.Name="Tap tempo" />
       <!-- Record (FR-N06): plays the song from the cursor and records the MIDI keyboard into the active track; the same button stops the take. -->
       <Button Content="{Binding RecordButtonText}" Command="{Binding ToggleRecordingCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
               ToolTip="{Binding RecordButtonToolTip}" AutomationProperties.Name="Record" />
@@ -193,15 +193,15 @@
       <StackPanel Orientation="Horizontal" Margin="12,0,0,0" Visibility="{Binding IsPointTool, Converter={StaticResource ShowWhenTrue}}">
         <TextBlock Text="Bend up" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding BendSemitoneChoices}" SelectedItem="{Binding BendUp}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
-                  ToolTip="How many semitones a pitch curve of this track may go up" AutomationProperties.Name="Bend up" />
+                  ToolTip="How many semitones a pitch curve of this track may go up." AutomationProperties.Name="Bend up" />
         <TextBlock Text="down" Margin="8,0,0,0" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding BendSemitoneChoices}" SelectedItem="{Binding BendDown}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
-                  ToolTip="How many semitones a pitch curve of this track may go down" AutomationProperties.Name="Bend down" />
+                  ToolTip="How many semitones a pitch curve of this track may go down." AutomationProperties.Name="Bend down" />
       </StackPanel>
       <!-- The Stamp's chord: its type (grouped in families), inversion and voicing; shown while the Stamp tool is chosen. -->
       <ComboBox ItemsSource="{Binding StampChordItems}" SelectedValue="{Binding StampChordName}" SelectedValuePath="Name" DisplayMemberPath="Name" MinWidth="110" Margin="12,0,0,0"
                 VerticalAlignment="Center" Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="The chord the Stamp places, by family" AutomationProperties.Name="Stamp chord type">
+                ToolTip="The chord the Stamp places, by family." AutomationProperties.Name="Stamp chord type">
         <ComboBox.GroupStyle>
           <GroupStyle>
             <GroupStyle.HeaderTemplate>
@@ -214,16 +214,16 @@
       </ComboBox>
       <ComboBox ItemsSource="{Binding StampInversions}" SelectedItem="{Binding StampInversion}" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="Which tone of the chord is the lowest" AutomationProperties.Name="Stamp inversion" />
+                ToolTip="Which tone of the chord is the lowest." AutomationProperties.Name="Stamp inversion" />
       <ComboBox ItemsSource="{Binding StampVoicings}" SelectedItem="{Binding StampVoicing}" MinWidth="100" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play" AutomationProperties.Name="Stamp voicing" />
+                ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play." AutomationProperties.Name="Stamp voicing" />
       <ComboBox ItemsSource="{Binding StampBassModes}" SelectedItem="{Binding StampBassMode}" MinWidth="140" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="Place the whole chord, only its bass note (the lowest), or the chord with a second bass note an octave below" AutomationProperties.Name="Stamp bass note mode" />
+                ToolTip="Place the whole chord, only its bass note (the lowest), or the chord with a second bass note an octave below." AutomationProperties.Name="Stamp bass note mode" />
       <ToggleButton Style="{StaticResource ToolbarToggle}" IsChecked="{Binding IsStampPreviewOn}" Focusable="False" Margin="6,0,0,0"
                     Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                    ToolTip="Chord preview: on, the Stamp plays each chord it places. The wheel changes the chord; with Shift held it changes the inversion, with Ctrl held the chord family"
+                    ToolTip="Chord preview: on, the Stamp plays each chord it places. The wheel changes the chord; with Shift held it changes the inversion, with Ctrl held the chord family."
                     AutomationProperties.Name="Stamp chord preview on or off">
         <Grid Width="26" Height="26">
           <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -262,7 +262,7 @@
           <DockPanel Margin="0,0,0,2">
             <Rectangle DockPanel.Dock="Left" Width="4" Margin="0,2,4,2" Fill="{Binding Swatch}" />
             <Button DockPanel.Dock="Left" Padding="3,2" Focusable="False" Command="{Binding DataContext.ToggleTrackEyeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Show faint notes of {0}}" ToolTip="Show this track's notes faintly in the piano roll, or hide them (the active track always shows)">
+                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Show faint notes of {0}}" ToolTip="Show this track's notes faintly in the piano roll, or hide them (the active track always shows).">
               <Path x:Name="Eye" Width="16" Height="12" Stretch="Uniform" StrokeThickness="1.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                     Data="M1,8 C4,3 12,3 15,8 C12,13 4,13 1,8 Z M8,6 A2,2 0 1 0 8,10 A2,2 0 1 0 8,6 Z" />
             </Button>
@@ -307,7 +307,7 @@
     </Label>
     <!-- The record dot: red while a take runs, next to the input light. -->
     <Label Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Padding="0" Margin="0,4,22,0" HorizontalAlignment="Right" VerticalAlignment="Center"
-           ToolTip="Recording" AutomationProperties.Name="Recording" Visibility="{Binding IsRecording, Converter={StaticResource ShowWhenTrue}}">
+           ToolTip="Recording." AutomationProperties.Name="Recording" Visibility="{Binding IsRecording, Converter={StaticResource ShowWhenTrue}}">
       <Ellipse Width="10" Height="10" Fill="{DynamicResource SystemFillColorCriticalBrush}" />
     </Label>
   </Grid>

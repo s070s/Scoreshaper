@@ -26,7 +26,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const double MiddleZoomFactor = 1.25;
     private const int SaveAfterMilliseconds = 500;
     private const int LowestPitch = 0;
-    private const string IdleHint = "Wheel: up and down. Shift+wheel: sideways. Ctrl+wheel: zoom time. Alt+wheel: zoom pitch. Middle button drag: move.";
+    private const string IdleHint = "Wheel: up and down. Shift+wheel: sideways. Ctrl+wheel: zoom time. Alt+wheel: zoom the rows. Middle button drag: move.";
     private const string NoTrackHint = "Add a track first";
     private const string NoDrumRow = "No drum";
     private const string EmptyTrackHint = "Click with the Pencil to add notes";
@@ -687,10 +687,17 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // A notice is shown alone: next to the long wheel hint the status line is too short and cuts the hint off.
+        if (editNotice.Length > 0)
+        {
+            StatusText = editNotice;
+            return;
+        }
+
         string hint = Model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
         string chord = ChordStatusText();
         string shown = chord.Length == 0 ? hint : $"{chord}   {hint}";
-        StatusText = editNotice.Length == 0 ? shown : $"{editNotice}   {shown}";
+        StatusText = shown;
     }
 
     /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>

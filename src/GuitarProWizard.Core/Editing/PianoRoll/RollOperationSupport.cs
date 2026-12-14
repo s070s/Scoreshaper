@@ -166,6 +166,12 @@ internal static class RollOperationSupport
 
     public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
+    /// <summary>The count with its noun and the verb that agrees with it: "1 note gets", "2 notes get".</summary>
+    public static string Plural(int count, string noun, string verbForOne, string verbForMany) => $"{Plural(count, noun)} {(count == 1 ? verbForOne : verbForMany)}";
+
+    /// <summary>The word with "a" or "an" before it, by its first letter: "an Augmented", "a Major".</summary>
+    public static string WithArticle(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? $"an {word}" : $"a {word}";
+
     /// <summary>
     /// The command for the removals and additions, one undo step. Same-pitch notes that the change makes overlap are shortened first (D-overlap).
     /// </summary>

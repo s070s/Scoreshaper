@@ -232,8 +232,8 @@ public sealed partial class PianoRollViewModel
     public bool CanUseStamp => !IsDrumTrack;
 
     public string StampToolTip => IsDrumTrack
-        ? "Stamp: chords cannot be placed on a drum track"
-        : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar";
+        ? "Stamp: chords cannot be placed on a drum track."
+        : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar.";
 
     private static ListCollectionView StampChordView()
     {

@@ -184,8 +184,8 @@ public sealed partial class PianoRollViewModel
     public bool CanFold => HasLitScale && CurrentScaleView()?.ChangesKey != true;
 
     public string FoldToolTip => HasLitScale && !CanFold
-        ? "Fold needs one scale for the whole song. This song changes key, so choose a scale in the list instead of Song key"
-        : "Show only the rows of the lit scale. The notes stay as they are; notes off the scale are hidden";
+        ? "Fold needs one scale for the whole song. This song changes key, so choose a scale in the list instead of Song key."
+        : "Show only the rows of the lit scale. The notes stay as they are; notes off the scale are hidden.";
 
     public bool IsFolded
     {

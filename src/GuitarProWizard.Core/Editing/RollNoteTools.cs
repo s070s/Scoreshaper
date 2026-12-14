@@ -127,7 +127,7 @@ public static class RollNoteTools
     public static string PreviewChord(EditorScreen screen, ToolValues values)
     {
         int count = SelectedNoteCount(screen);
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} become the root of a {values.Text(ChordKey)} chord.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "becomes", "become")} the root of {RollOperationSupport.WithArticle(values.Text(ChordKey))} chord.";
     }
 
     /// <summary>Select note underneath (FR-C16): the next note down a stack of notes on top of each other becomes the selection. Only the selection changes.</summary>
@@ -160,7 +160,7 @@ public static class RollNoteTools
         }
 
         int count = SelectedNoteCount(screen);
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get the pitch {NoteNames.ToName(pitch)}.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the pitch {NoteNames.ToName(pitch)}.";
     }
 
     /// <summary>The sentence under the Set length settings: how many notes get which length.</summary>

@@ -86,12 +86,12 @@ public sealed partial class PianoRollViewModel
     public bool CanUseCutAndBrush => !IsDrumTrack;
 
     public string CutToolTip => IsDrumTrack
-        ? "Cut: notes cannot be cut on a drum track"
-        : "Cut: click a note to split it, drag across notes to slice them. Ctrl on release deletes the part after the cut, Shift the part before";
+        ? "Cut: notes cannot be cut on a drum track."
+        : "Cut: click a note to split it, drag across notes to slice them. Ctrl on release deletes the part after the cut, Shift the part before.";
 
     public string BrushToolTip => IsDrumTrack
-        ? "Brush: notes cannot be painted on a drum track"
-        : "Brush: drag across rows to paint notes of the grid step";
+        ? "Brush: notes cannot be painted on a drum track."
+        : "Brush: drag across rows to paint notes of the grid step.";
 
     public bool IsPointTool
     {
@@ -103,12 +103,12 @@ public sealed partial class PianoRollViewModel
     public bool CanUsePoint => !IsDrumTrack;
 
     public string PointToolTip => IsDrumTrack
-        ? "Point: pitch curves cannot be edited on a drum track"
-        : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it";
+        ? "Point: pitch curves cannot be edited on a drum track."
+        : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it.";
 
     public string PencilToolTip => IsDrumTrack
-        ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it"
-        : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it";
+        ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it."
+        : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it.";
 
     public bool SnapsToGrid
     {
