@@ -267,7 +267,7 @@ internal sealed class NotePerformanceRounding
         AddPart(parts, counts.LengthDropped, "sound length dropped");
         AddPart(parts, counts.Offset, "timing offset dropped");
         AddPart(parts, counts.Keyswitch, "keyswitch dropped");
-        AddPart(parts, counts.TrillSpeed, "trill speed dropped, it plays as sixteenths");
+        AddPart(parts, counts.TrillSpeed, "trill speed dropped, it plays as 1/16 notes");
         if (counts.Swing > 0)
         {
             parts.Add($"swing became a triplet-feel mark ({counts.Swing} {(counts.Swing == 1 ? "bar" : "bars")})");

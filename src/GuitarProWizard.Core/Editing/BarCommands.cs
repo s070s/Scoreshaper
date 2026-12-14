@@ -379,7 +379,7 @@ public sealed class TimeSignatureCommand : IEditCommand
         int newUnit = source is null ? unit : (int)source.TimeSignatureDenominator;
         if (newBeats < 1 || newBeats > MostBeats || !Units.Contains(newUnit))
         {
-            return EditResult.Refused($"A time signature has 1 to {MostBeats} beats of a whole, half, quarter, 8th, 16th or 32nd note.");
+            return EditResult.Refused($"A time signature has 1 to {MostBeats} beats of 1/1, 1/2, 1/4, 1/8, 1/16 or 1/32.");
         }
 
         var run = FindRun(score);

@@ -189,7 +189,7 @@
                         <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
                         <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
                         <CheckBox Content="MIDI (.mid, .midi)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
-                                  ToolTip="Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
+                                  ToolTip="Strings and frets are chosen by the app, and timing is rounded to 1/32 notes." />
                         <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
                                   ToolTip="For example from MuseScore, Sibelius or Finale." />
                         <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"

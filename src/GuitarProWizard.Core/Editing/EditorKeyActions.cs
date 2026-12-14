@@ -147,7 +147,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             return toolbar.SetLength(length);
         }
 
-        return EditResult.Refused(shorter ? "This is already a 64th note, the shortest length." : "This is already a whole note, the longest length.");
+        return EditResult.Refused(shorter ? "This is already a 1/64 note, the shortest length." : "This is already a 1/1 note, the longest length.");
     }
 
     private EditResult ToggleInsertMode()

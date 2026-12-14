@@ -269,8 +269,8 @@ public class BarCommandTests
     [Fact]
     public void TimeSignature_ABadSignatureIsRefused()
     {
-        AssertRefused(TwoBars, new TimeSignatureCommand(1, 33, 4), "A time signature has 1 to 32 beats of a whole, half, quarter, 8th, 16th or 32nd note.");
-        AssertRefused(TwoBars, new TimeSignatureCommand(1, 3, 3), "A time signature has 1 to 32 beats of a whole, half, quarter, 8th, 16th or 32nd note.");
+        AssertRefused(TwoBars, new TimeSignatureCommand(1, 33, 4), "A time signature has 1 to 32 beats of 1/1, 1/2, 1/4, 1/8, 1/16 or 1/32.");
+        AssertRefused(TwoBars, new TimeSignatureCommand(1, 3, 3), "A time signature has 1 to 32 beats of 1/1, 1/2, 1/4, 1/8, 1/16 or 1/32.");
         AssertRefused(TwoBars, new TimeSignatureCommand(1, 4, 4), "Bar 2 has this time signature already.");
         AssertRefused(TwoBars, TimeSignatureCommand.Remove(0), "The first bar needs a time signature.");
         AssertRefused(TwoBars, new TimeSignatureCommand(2, 3, 4), "The song has bars 1 to 2.");

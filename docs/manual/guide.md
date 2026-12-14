@@ -177,13 +177,13 @@ still writes the report and the riff list for the songs already done.
    - **Fit at least 2 bars per line** (on by default): with bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars (busy songs: 2 bars per line instead of 1, fewer pages). The notes never get smaller than about two thirds of the
      chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
-   - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 16th rests on a beat become
-     one 8th rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
+   - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 1/16 rests on a beat become
+     one 1/8 rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
    - **Hide extra voice** (on): a second voice that only holds rests in a bar is not drawn.
    - **Multi-bar rests** (on): several empty bars in a row become one bar with the number of bars.
    - **Hide empty staves** (on): a track with nothing to play on a line leaves that line.
-   - **Join tiny rests (MIDI files)** (off): a rest of up to a 32nd or a 16th right after a note joins the note, when that gives a
+   - **Join tiny rests (MIDI files)** (off): a rest of up to a 1/32 or a 1/16 right after a note joins the note, when that gives a
      normal note value. This helps MIDI files whose notes end a little early. A note's start never moves.
 
 Every sheet is checked before it is saved: the tidied copy must hold exactly the part's notes – same start,
@@ -347,7 +347,7 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
   that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
   to the next empty bar, and a note that no longer fits its bar is tied over the bar line. Several selected rests in a row
-  are divided again: four quarter rests made **1/8** are eight eighth rests. A tied note is untied first, in the same undo
+  are divided again: four 1/4 rests made **1/8** are eight 1/8 rests. A tied note is untied first, in the same undo
   step. **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
   takes that note's string and fret; on a chord, only the note on the cursor's string is tied) and **Rest** puts a rest
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
@@ -501,7 +501,7 @@ signature's note: a quarter in 4/4, an eighth in 6/8. In **Select odd/even beats
 counted from each bar start; a note that is off the grid is never picked. In **Select with offset** with **Pick** on **Every Nth** you choose **Every** (every
 2nd, 3rd ...) and with **Offset** 0 the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
 takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with offset** has **Pick**
-(**Odd**, **Even** or **Every Nth**, with **Every**), **Offset** and **Offset in** (grid steps, beats, eighths, sixteenths or
+(**Odd**, **Even** or **Every Nth**, with **Every**), **Offset** and **Offset in** (grid steps, beats, 1/8, 1/16 or
 triplets), counted from the start of the selection. An offset longer than the selection is refused. With nothing selected these
 tools look at the active track.
 
@@ -593,14 +593,14 @@ These tools turn a melody round. A chord moves as one unit.
 | Slides… | **Ctrl+F11** | Adds or removes slides. |
 
 - **Chord to arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
-  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (1/8 to 1/32, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
 - **Chord to strum**: **Direction** (used when no strum rhythm is typed) (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
 - **To trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
-  (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
+  (1/16, 1/32 or 1/64) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
 - **Convert to tremolo**: **Speed** (**1/8**, **1/16** or **1/32**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
@@ -673,7 +673,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
   the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.
 - **Map to subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
-  becomes rests, so later music stays put. Example: a quarter note with 1/16 becomes a sixteenth and three sixteenth rests. A beat the grid does not fit is left and named.
+  becomes rests, so later music stays put. Example: a 1/4 note with 1/16 becomes a 1/16 note and three 1/16 rests. A beat the grid does not fit is left and named.
 
 #### Note length
 
@@ -775,7 +775,7 @@ All of them (except the **Pattern library** itself) have **Saved patterns**: pic
   (with **Scale**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
   with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat last tool** never repeats a save, rename, move or delete.
-- **Random pattern**: **Step length** (quarter to thirty-second), **Density (%)**, **Longest note (steps)**, **Lowest
+- **Random pattern**: **Step length** (1/4 to 1/32), **Density (%)**, **Longest note (steps)**, **Lowest
   note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Random pattern number**. It works on string tracks only. A pitch the track cannot play is never chosen.
 - **Euclidean pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
@@ -829,7 +829,7 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 - A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways. **A curve that only goes down (below the note) is dropped.**
 - A **keyswitch** is dropped. (A technique mark such as palm mute stays.)
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
-- A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than sixteenths plays as sixteenths. A MIDI file keeps the speed.
+- A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
 
 Your open song keeps the exact values after a Guitar Pro save, so you can still save a MIDI file with them. Two more limits of
 the MIDI file: a pitch wheel works on a whole channel, so notes that sound together on a track bend together; and the notes
@@ -1518,7 +1518,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   where its string rings it as a harmonic (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named.
   **Other harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
   **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
-  slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at an eighth, sixteenth or thirty-second speed, and **Trill**
+  slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at a 1/8, 1/16 or 1/32 speed, and **Trill**
   gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
   tapping, pick strokes, slap, pop and trills need a track with strings, and every one of these tools is refused on a drum track.
 - **Accent** (a normal or a heavy one) and **Staccato** also work on a track without strings. Each mark is written over the note as small letters:
@@ -1568,11 +1568,11 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
-  **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
+  **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 1/64 note are refused.
   Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
   **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,
   **Duplicate after** and **Repeat selected**, **Join notes** and **Join** (**J** in the score). The roll's tool works on the notes selected in the roll.
-  **Groove and swing** gives the part a swing (50 to 75%, 50 = straight, as in **Apply swing**; the off-beat eighths or sixteenths start later), an accent
+  **Groove and swing** gives the part a swing (50 to 75%, 50 = straight, as in **Apply swing**; the off-beat 1/8 or 1/16 notes start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
   It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to arpeggio** tool has the same
   swing setting.

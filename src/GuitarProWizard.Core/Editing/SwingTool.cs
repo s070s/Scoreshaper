@@ -33,7 +33,7 @@ public static class SwingTool
             return "Nothing changes: 50% is straight.";
         }
 
-        return $"The off-beat {(UnitOf(values) == SwingUnit.Eighth ? "eighths" : "sixteenths")} of {notes.Count} selected {(notes.Count == 1 ? "note" : "notes")} start later ({values.Int(AmountKey)}%).";
+        return $"The off-beat {(UnitOf(values) == SwingUnit.Eighth ? "1/8" : "1/16")} notes of {notes.Count} selected {(notes.Count == 1 ? "note" : "notes")} start later ({values.Int(AmountKey)}%).";
     }
 
     private static SwingUnit UnitOf(ToolValues values) => values.Text(UnitKey) == SixteenthsChoice ? SwingUnit.Sixteenth : SwingUnit.Eighth;

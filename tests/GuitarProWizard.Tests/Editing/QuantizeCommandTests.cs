@@ -206,7 +206,7 @@ public class QuantizeCommandTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat whose new length cannot be written as one note: bar 1 beat 5. Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.", result.Message);
+        Assert.Equal("Skipped 1 beat whose new length cannot be written as one note: bar 1 beat 5. Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.", result.Message);
         Assert.Equal([(0, 4), (960, 8), (1440, 8), (1920, 16), (2160, 16), (2400, 4), (3360, 8)], Rhythm(score));
 
         command.Undo(score);

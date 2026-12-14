@@ -90,7 +90,7 @@ public class RhythmCommandTests
     [Fact]
     public void SetLength_OutsideWholeTo64thOrOnANoBeatIsRefused()
     {
-        AssertRefused(Song(FullBar), new SetLengthCommand(At(0), Duration.OneHundredTwentyEighth), "A length goes from a whole note to a 64th note.");
+        AssertRefused(Song(FullBar), new SetLengthCommand(At(0), Duration.OneHundredTwentyEighth), "A length goes from a 1/1 note to a 1/64 note.");
         AssertRefused(Song(FullBar), new SetLengthCommand(At(9), Duration.Eighth), "There is no such beat in this song.");
         AssertRefused(Song(FullBar), new SetLengthCommand([], Duration.Eighth), "Select a note or rest first.");
     }
@@ -131,8 +131,8 @@ public class RhythmCommandTests
     {
         AssertProven(Song("0.6 2.6 |"), () => new ScaleLengthsCommand(At(0, 1), true), "0.6.2 2.6.2 |");
         AssertProven(Song(FullBar), () => new ScaleLengthsCommand(At(0), true), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |");
-        AssertRefused(Song("0.6.1 |"), new ScaleLengthsCommand(At(0), true), "This note is already a whole note, the longest length.");
-        AssertRefused(Song("0.6.64 r.64 |"), new ScaleLengthsCommand(At(0), false), "This note is already a 64th note, the shortest length.");
+        AssertRefused(Song("0.6.1 |"), new ScaleLengthsCommand(At(0), true), "This note is already a 1/1 note, the longest length.");
+        AssertRefused(Song("0.6.64 r.64 |"), new ScaleLengthsCommand(At(0), false), "This note is already a 1/64 note, the shortest length.");
     }
 
     [Fact]

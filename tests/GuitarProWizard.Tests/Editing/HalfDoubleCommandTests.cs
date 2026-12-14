@@ -56,7 +56,7 @@ public class HalfDoubleCommandTests
         var result = DoubleTime(0, 5, 6, 7).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 2 beats whose new length cannot be written as one note: bar 1 beat 7, bar 1 beat 8. Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.", result.Message);
+        Assert.Equal("Skipped 2 beats whose new length cannot be written as one note: bar 1 beat 7, bar 1 beat 8. Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.", result.Message);
         var expected = TestSongs.FromAlphaTex("\\title \"T\" . :4 1.6 2.6 3.6 :8 4.6 :16 5.6 :64 6.6 7.6 7.6 r");
         Assert.Equal(EditTestHelper.NoteFacts(expected), EditTestHelper.NoteFacts(score));
     }
@@ -64,7 +64,7 @@ public class HalfDoubleCommandTests
     [Fact]
     public void DoubleTime_RefusesWhenNoSelectedLengthCanBeWritten()
     {
-        AssertRefused("\\title \"T\" . :4 1.6 2.6 3.6 :8 4.6 :16 5.6 :32 6.6 :64 7.6 7.6 |", DoubleTime(0, 6, 7), "Skipped 2 beats whose new length cannot be written as one note: bar 1 beat 7, bar 1 beat 8. Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.");
+        AssertRefused("\\title \"T\" . :4 1.6 2.6 3.6 :8 4.6 :16 5.6 :32 6.6 :64 7.6 7.6 |", DoubleTime(0, 6, 7), "Skipped 2 beats whose new length cannot be written as one note: bar 1 beat 7, bar 1 beat 8. Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.");
     }
 
     [Fact]

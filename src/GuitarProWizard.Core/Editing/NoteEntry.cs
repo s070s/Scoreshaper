@@ -69,7 +69,7 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
 
         if (length < Duration.Whole || length > Duration.SixtyFourth)
         {
-            return EditResult.Refused("A length goes from a whole note to a 64th note.");
+            return EditResult.Refused("A length goes from a 1/1 note to a 1/64 note.");
         }
 
         flow = VoiceFlow.For(beat, out string problem);

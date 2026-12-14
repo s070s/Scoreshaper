@@ -37,7 +37,7 @@ public static class BarLayout
             bool fitsGrid = thirtySeconds * signature.Denominator == ThirtySecondsPerWhole * signature.Numerator && thirtySeconds > 0;
             if (!fitsGrid && !warnedAboutSignature)
             {
-                warnings.Add($"Time signature {signature.Numerator}/{signature.Denominator} does not fit the 32nd-note grid; bars were rounded.");
+                warnings.Add($"Time signature {signature.Numerator}/{signature.Denominator} does not fit the 1/32 grid; bars were rounded.");
                 warnedAboutSignature = true;
             }
 

@@ -23,8 +23,8 @@ public class SwingToolTests
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
 
-        Assert.Equal("The off-beat eighths of 8 selected notes start later (66%).", Tool().Preview!(screen, defaults));
-        Assert.Equal("The off-beat sixteenths of 8 selected notes start later (75%).", Tool().Preview!(screen, defaults.With("unit", "1/16").With("amount", "75")));
+        Assert.Equal("The off-beat 1/8 notes of 8 selected notes start later (66%).", Tool().Preview!(screen, defaults));
+        Assert.Equal("The off-beat 1/16 notes of 8 selected notes start later (75%).", Tool().Preview!(screen, defaults.With("unit", "1/16").With("amount", "75")));
         Assert.Equal("Nothing changes: 50% is straight.", Tool().Preview!(screen, defaults.With("amount", "50")));
     }
 

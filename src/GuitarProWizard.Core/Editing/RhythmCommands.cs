@@ -210,7 +210,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         if (duration < Duration.Whole || duration > Duration.SixtyFourth)
         {
-            return "A length goes from a whole note to a 64th note.";
+            return "A length goes from a 1/1 note to a 1/64 note.";
         }
 
         return dots < 0 || dots > MostDots ? "A note has no dot, one dot or two dots." : "";
@@ -484,7 +484,7 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
         string problem = CheckLength(Scaled(beat), (int)beat.Dots);
         if (problem.Length > 0)
         {
-            return longer ? "This note is already a whole note, the longest length." : "This note is already a 64th note, the shortest length.";
+            return longer ? "This note is already a 1/1 note, the longest length." : "This note is already a 1/64 note, the shortest length.";
         }
 
         return base.Check(beat);
@@ -602,7 +602,7 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
             return problem;
         }
 
-        return beat.Duration == Duration.SixtyFourth ? "This note is already a 64th note, the shortest length, so it cannot be split." : "";
+        return beat.Duration == Duration.SixtyFourth ? "This note is already a 1/64 note, the shortest length, so it cannot be split." : "";
     }
 
     protected override void Prepare(List<Beat> beats) => secondHalves.Clear();

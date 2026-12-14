@@ -130,7 +130,7 @@
                     <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
                     <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
                     <CheckBox Content="MIDI (.mid, .midi)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
-                              ToolTip="Strings and frets are chosen by the app, and timing is rounded to 32nd notes." />
+                              ToolTip="Strings and frets are chosen by the app, and timing is rounded to 1/32 notes." />
                     <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
                               ToolTip="For example from MuseScore, Sibelius or Finale." />
                     <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
@@ -700,7 +700,7 @@
                   </StackPanel>
                 </Expander.Header>
                 <StackPanel Margin="0,8,0,0">
-                  <app:SettingRow Title="Simplify rests" Description="Write rests as the fewest rests the beat allows, for example two 16th rests on a beat become one 8th rest."
+                  <app:SettingRow Title="Simplify rests" Description="Write rests as the fewest rests the beat allows, for example two 1/16 rests on a beat become one 1/8 rest."
                                   IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
                     <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetTidyRests}" />
                   </app:SettingRow>

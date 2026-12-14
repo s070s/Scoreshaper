@@ -20,7 +20,7 @@ public class LengthActionTests
     [Fact]
     public void Split_ASixtyFourthIsRefused()
     {
-        AssertRefused(Song("0.6.64 |"), new SplitCommand(At(0)), "This note is already a 64th note, the shortest length, so it cannot be split.");
+        AssertRefused(Song("0.6.64 |"), new SplitCommand(At(0)), "This note is already a 1/64 note, the shortest length, so it cannot be split.");
     }
 
     [Fact]
