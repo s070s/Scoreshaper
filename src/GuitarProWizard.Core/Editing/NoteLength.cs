@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class NoteLength
 {
     /// <summary>The group of the note-length tools in the Tools menus.</summary>
-    public const string Group = "Note Length";
+    public const string Group = "Note length";
 
     /// <summary>How long the note is written: its beat, and the beats of the notes tied after it. Ticks (a quarter note is 960).</summary>
     internal static int WrittenTicks(Note note)

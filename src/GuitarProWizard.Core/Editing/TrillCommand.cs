@@ -35,7 +35,7 @@ public sealed record TrillSettings(TrillSecond Second, Duration Speed, ScaleChoi
 /// </summary>
 public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSettings settings) : NoteEffectCommand(items)
 {
-    public override string Description => "To Trill";
+    public override string Description => "To trill";
 
     protected override string NothingChangesSentence => "The selected notes are trills like this already.";
 

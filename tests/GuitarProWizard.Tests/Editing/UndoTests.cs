@@ -341,12 +341,29 @@ public class UndoTests(ITestOutputHelper output)
 
         Assert.All(descriptions, description =>
         {
-            Assert.DoesNotContain(codeWords, word => description.Contains(word, StringComparison.Ordinal));
+            // "Half/Double time" is the tool's own name, not the Duration word leaking out.
+            string withoutToolNames = description.Replace("Half/Double time", "", StringComparison.Ordinal);
+            Assert.DoesNotContain(codeWords, word => withoutToolNames.Contains(word, StringComparison.Ordinal));
             Assert.DoesNotMatch(@"\d+ in \d+", description);
         });
         Assert.Equal("Write as sharp", new SpellingCommand(Beat(0, 0), 1, NoteAccidentalMode.ForceSharp).Description);
         Assert.Equal("Insert 1 bar", new InsertBarsCommand(1, 1).Description);
         Assert.Equal("Make triplet", new TupletCommand(At(0), 3, 2).Description);
+    }
+
+    [Fact]
+    public void ToolUndoDescriptions_AreTheToolsNameInSentenceCase()
+    {
+        Assert.Equal("Half/Double time", new HalfDoubleCommand([], true).Description);
+        Assert.Equal("Half/Double time", new HalfDoubleCommand([], false).Description);
+        Assert.Equal("Chord to strum", new StrumCommand([], new StrumSettings(StrumDirection.Down, 240, LetRingChoice.Leave)).Description);
+        Assert.Equal("To trill", new TrillCommand([], new TrillSettings(TrillSecond.SemitoneUp, Duration.ThirtySecond)).Description);
+        Assert.Equal("Convert to tremolo", new TremoloCommand([], Duration.Sixteenth).Description);
+        Assert.Equal("Compress/expand velocity", new CompressVelocityCommand([], null, 50).Description);
+        Assert.Equal("Slides", new SlideCommand([], SlideKind.Shift).Description);
+        Assert.Equal("Slides", new SlideCommand([], SlideKind.None).Description);
+        Assert.Equal("Bend and vibrato", new BendCommand([], new BendSettings()).Description);
+        Assert.Equal("Map to subdivision", new MapSubdivisionCommand([], "1/16").Description);
     }
 
     [Fact]

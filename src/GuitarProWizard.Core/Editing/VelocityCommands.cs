@@ -191,7 +191,7 @@ public sealed class CompressVelocityCommand(IReadOnlyList<SelectedItem> items, i
 {
     private const int PercentBase = 100;
 
-    public override string Description => "Compress velocity";
+    public override string Description => "Compress/expand velocity";
 
     protected override string NothingChangesSentence => "No selected note changes with this ratio.";
 

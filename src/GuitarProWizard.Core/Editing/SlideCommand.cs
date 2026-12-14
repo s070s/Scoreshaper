@@ -28,7 +28,7 @@ public enum SlideKind
 /// </summary>
 public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind kind) : NoteEffectCommand(items)
 {
-    public override string Description => kind == SlideKind.None ? "Remove slides" : "Set slide";
+    public override string Description => "Slides";
 
     protected override string NothingChangesSentence => kind == SlideKind.None ? "The selected notes have no slide." : "The selected notes have this slide already.";
 

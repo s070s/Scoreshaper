@@ -480,7 +480,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     private static IEnumerable<EditorAction> NoteMenuLineActions() =>
         RollNoteTools.NoteMenuActions.Where(action => !RollNoteTools.NoteMenuSubmenuGroups.Contains(GroupOf(action)));
 
-    /// <summary>The note tools of the Roll rhythm, Pitch and Pitch Bend groups as one submenu each, named like the Tools menu's groups; an empty group has none.</summary>
+    /// <summary>The note tools of the Roll rhythm, Pitch and Pitch bend groups as one submenu each, named like the Tools menu's groups; an empty group has none.</summary>
     private static IEnumerable<MenuEntry> NoteMenuSubmenus(EditorMenu menu)
     {
         foreach (string group in RollNoteTools.NoteMenuSubmenuGroups)

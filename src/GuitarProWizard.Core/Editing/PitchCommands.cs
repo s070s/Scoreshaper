@@ -506,7 +506,7 @@ internal static class MovePlanner
             collected.AddRange(notes.Where(note => !collected.Contains(note)));
         }
 
-        return notesByBeat.Count == 0 ? "The selection has no note to move." : "";
+        return notesByBeat.Count == 0 ? "The selection has no notes." : "";
     }
 
     /// <summary>"" when the note's pitch can be changed by moving it, else the sentence that says why not.</summary>

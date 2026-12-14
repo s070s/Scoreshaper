@@ -12,7 +12,7 @@ public sealed class BendCommand(IReadOnlyList<SelectedItem> items, BendSettings 
 {
     private readonly PerformanceChanges changes = new();
 
-    public string Description => "Pitch bend";
+    public string Description => "Bend and vibrato";
 
     public EditResult Apply(Score score)
     {

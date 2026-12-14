@@ -296,7 +296,7 @@ public class PitchCommandTests
     {
         AssertRefused(Song("3.6 -.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The note in bar 1 is tied or a harmonic, so it cannot be moved here.");
         AssertRefused(Song("12.6{nh} 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The note in bar 1 is tied or a harmonic, so it cannot be moved here.");
-        AssertRefused(Song("r 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The selection has no note to move.");
+        AssertRefused(Song("r 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The selection has no notes.");
         AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([], 1), "Nothing is selected.");
         AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([OneNote(0, 0, SecondLowestString)], 1), "A selected note is no longer in the song.");
         AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(3, 0)], 1), "A selected note is no longer in the song.");

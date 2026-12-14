@@ -20,7 +20,7 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
     private int targetCount;
     private IdSource? ids;
 
-    public override string Description => $"Map to {grid}";
+    public override string Description => "Map to subdivision";
 
     public override EditResult Apply(Score score)
     {

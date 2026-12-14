@@ -207,7 +207,7 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
     private bool isSplit;
     private BeatSnapshot? snapshot;
 
-    public string Description => "Strum";
+    public string Description => "Chord to strum";
 
     public EditResult Apply(Score score)
     {

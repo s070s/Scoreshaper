@@ -156,7 +156,7 @@ public sealed class PianoRollToolsTests
         Assert.All(techniques.Except(anyTrack), action => Assert.Contains(action, RollNoteTools.GuitarMenuActions));
         Assert.All(anyTrack, action => Assert.Contains(action, RollNoteTools.NoteMenuActions));
         Assert.Empty(RollNoteTools.GuitarMenuActions.Intersect(RollNoteTools.NoteMenuActions));
-        Assert.Equal(["Roll rhythm", "Pitch", "Pitch Bend"], RollNoteTools.NoteMenuSubmenuGroups);
+        Assert.Equal(["Roll rhythm", "Pitch", "Pitch bend"], RollNoteTools.NoteMenuSubmenuGroups);
         Assert.All(RollNoteTools.NoteMenuSubmenuGroups, group => Assert.Contains(EditorTools.Registry.All, tool => tool.Group == group && RollNoteTools.NoteMenuActions.Contains(tool.Action)));
     }
 

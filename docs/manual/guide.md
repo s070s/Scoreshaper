@@ -608,7 +608,7 @@ These tools turn a melody round. A chord moves as one unit.
 
 **Chord to Arpeggio** and **Chord to Strum** also have **Saved patterns** (see **Generate**) to save their settings and use them again.
 
-#### Pitch Bend
+#### Pitch bend
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -675,7 +675,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Map to Subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
   becomes rests, so later music stays put. Example: a quarter note with 1/16 becomes a sixteenth and three sixteenth rests. A beat the grid does not fit is left and named.
 
-#### Note Length
+#### Note length
 
 These tools change how long a note sounds or is written.
 
@@ -1512,7 +1512,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   **Move to string**, **Set fret**, **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead note**, **Natural harmonic**, **Other harmonics**,
   **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. **Accent** and **Staccato**
   stay lines of the right-click menu, because they work on any track. The other note tools of the right-click menu are in submenus named like the
-  groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch Bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
+  groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
 - **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes; the note keeps its pitch and moves to the fret
@@ -1549,7 +1549,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
   **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
   turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
-  (**Pitch Bend**) and **Find a tool**, one undo step each, and greyed out on a drum track. A curve that only goes below the note (a ramp, a slide down) is kept by a **.mid** save; a **.gp** save drops it (**Ramp note** and **Tension curve** make such curves).
+  (**Pitch bend**) and **Find a tool**, one undo step each, and greyed out on a drum track. A curve that only goes below the note (a ramp, a slide down) is kept by a **.mid** save; a **.gp** save drops it (**Ramp note** and **Tension curve** make such curves).
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
   deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
   at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
@@ -1582,7 +1582,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   grace note; not on a drum track) and **Off scale notes** (lists the notes outside the lit scale, to snap them into it or
   delete them; not on a drum track). Grace notes show in the roll as short, slim notes just before their main note; they cannot be
   dragged.
-- **Pitch Bend**: the curve tools of **Pitch curves** (**Remove bends**, **Make note plain**, **Copy curve**, **Ramp note**,
+- **Pitch bend**: the curve tools of **Pitch curves** (**Remove bends**, **Make note plain**, **Copy curve**, **Ramp note**,
   **Bend preset**, **Tension curve**, **Vibrato quick key**, **Vibrato settings** and **Delete vibrato**).
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,

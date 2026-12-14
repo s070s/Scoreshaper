@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class BendTool
 {
     /// <summary>The group of the pitch bend tools in the Tools menus.</summary>
-    public const string Group = "Pitch Bend";
+    public const string Group = "Pitch bend";
 
     private const string DirectionKey = "direction";
     private const string DepthKey = "depth";

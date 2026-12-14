@@ -14,7 +14,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
 
-    public override string Description => halfTime ? "Slow the music" : "Speed up the music";
+    public override string Description => "Half/Double time";
 
     protected override string Verb => "changed";
 

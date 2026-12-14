@@ -14,7 +14,7 @@ public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration s
     private const int FewestStrokes = 1;
     private const int MostStrokes = 3;
 
-    public override string Description => "Convert to Tremolo";
+    public override string Description => "Convert to tremolo";
 
     protected override string NothingChangesSentence => "The selected beats have this tremolo picking already.";
 
