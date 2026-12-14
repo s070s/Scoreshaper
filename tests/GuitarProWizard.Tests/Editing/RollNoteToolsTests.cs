@@ -120,6 +120,23 @@ public sealed class RollNoteToolsTests
     }
 
     [Fact]
+    public void SetLength_ATripletStep_TellsTheLayoutToWriteATuplet_AndAStraightStepDoesNot()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectSong(screen.Score);
+        var model = RollModel.Build(screen.Score, 0, 0, 0);
+        var selection = model.NotesInBar(0).Select(note => note.Item).ToList();
+        int tripletTicks = RollChoices.GridStepNamed("1/8 triplet").Ticks;
+
+        var triplet = RollOperations.SetLength(screen.Score, model, selection, tripletTicks, isTriplet: true);
+        var straight = RollOperations.SetLength(screen.Score, model, selection, RollChoices.GridStepNamed("1/8").Ticks);
+
+        Assert.True(triplet.Command!.TripletGrid);
+        Assert.Equal(tripletTicks, triplet.Command.GridStepTicks);
+        Assert.False(straight.Command!.TripletGrid);
+    }
+
+    [Fact]
     public void SetPitch_GivesTheTypedPitch_AndRefusesAWordThatIsNoNote()
     {
         var screen = Open(OneNote);

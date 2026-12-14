@@ -176,6 +176,19 @@ public class PianoRollRhythmGraceTests
         Assert.Equal(Quarter, notes[^1].Start + notes[^1].SoundTicks);
     }
 
+    [Fact]
+    public void Chop_AQuarterInThreeParts_IsWrittenAsATripletOfEighths()
+    {
+        var screen = Open(OneQuarter);
+        SelectFirstBeatNote(screen);
+
+        var result = Run(screen, "chop-notes", ("parts", "3"));
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(3, beats.Count(beat => beat.TupletNumerator == 3 && beat.Notes.Count == 1));
+    }
+
     // ----- Groove and swing (FR-H08) -----
 
     [Fact]

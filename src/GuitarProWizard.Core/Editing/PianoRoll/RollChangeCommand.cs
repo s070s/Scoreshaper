@@ -51,6 +51,11 @@ public sealed class RollChangeCommand(
 
     public string Description => description;
 
+    /// <summary>The grid step the notes were placed on, in ticks (0 = none), and whether it is a triplet step.</summary>
+    public int GridStepTicks => gridStepTicks;
+
+    public bool TripletGrid => tripletGrid;
+
     /// <summary>Valid after Apply: the selection items of the notes the command made or moved, in the order of the additions.</summary>
     public IReadOnlyList<SelectedItem> Placed => placed;
 

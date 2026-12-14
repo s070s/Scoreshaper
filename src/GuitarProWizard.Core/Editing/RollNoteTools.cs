@@ -68,8 +68,8 @@ public static class RollNoteTools
 
     public static EditResult SetLength(EditorScreen screen, ToolValues values)
     {
-        int ticks = LengthTicks(screen, values);
-        return Run(screen, (model, selection) => RollOperations.SetLength(screen.Score, model, selection, ticks));
+        var step = LengthStep(screen, values);
+        return Run(screen, (model, selection) => RollOperations.SetLength(screen.Score, model, selection, step.Ticks, step.IsTriplet));
     }
 
     public static EditResult SetPitch(EditorScreen screen, ToolValues values)
@@ -142,11 +142,8 @@ public static class RollNoteTools
 
     internal static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, RollStaff, RollVoice);
 
-    private static int LengthTicks(EditorScreen screen, ToolValues values)
-    {
-        var step = RollGrid.Steps.FirstOrDefault(candidate => candidate.Name == values.Text(LengthKey));
-        return step?.Ticks ?? screen.RollGridChoice.Ticks;
-    }
+    private static RollGridStep LengthStep(EditorScreen screen, ToolValues values) =>
+        RollGrid.Steps.FirstOrDefault(candidate => candidate.Name == values.Text(LengthKey)) ?? screen.RollGridChoice;
 
     private static int SelectedNoteCount(EditorScreen screen)
     {

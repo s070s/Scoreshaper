@@ -38,7 +38,20 @@ public static partial class RollOperations
 
         var removals = chosen.Notes.Select(note => note.Item).ToList();
         var pieces = chosen.Notes.SelectMany(note => PiecesOf(note, EvenCutPoints(note, parts))).ToList();
-        return RollOperationSupport.Make(model, chosen, removals, pieces, "Chop notes");
+        var (stepTicks, tripletGrid) = TripletPartsOf(chosen.Notes, parts);
+        return RollOperationSupport.Make(model, chosen, removals, pieces, "Chop notes", stepTicks, tripletGrid);
+    }
+
+    /// <summary>
+    /// 3, 6 or 12 parts of notes that are all one plain value (a whole, half, quarter... note, written as sounded) are triplet steps: the layout then writes them
+    /// as a 3:2 tuplet. Anything else keeps its exact lengths and writes no tuplet (0, false).
+    /// </summary>
+    private static (int StepTicks, bool TripletGrid) TripletPartsOf(IReadOnlyList<RollNote> notes, int parts)
+    {
+        int ticks = notes[0].WrittenTicks;
+        bool isPlainValue = RollGrid.Steps.Any(step => step.Ticks == ticks && !step.IsTriplet && !step.IsDotted) && notes.All(note => note.WrittenTicks == ticks && note.SoundTicks == ticks);
+        bool isTripletParts = parts is 3 or 6 or 12 && ticks % parts == 0;
+        return isPlainValue && isTripletParts ? (ticks / parts, true) : (0, false);
     }
 
     /// <summary>The note's start, the points that cut it into even parts, and its end.</summary>

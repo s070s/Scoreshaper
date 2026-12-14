@@ -196,9 +196,9 @@ public static partial class RollOperations
 
     /// <summary>
     /// Set length (FR-E42): every selected note gets this written and sound length. A length that no written note can show is kept exactly for
-    /// playback and written as the notes that add up to it (D-odd, <see cref="VoiceLayout"/>).
+    /// playback and written as the notes that add up to it (D-odd, <see cref="VoiceLayout"/>). A triplet step (<paramref name="isTriplet"/>) is written as a 3:2 tuplet.
     /// </summary>
-    public static RollOperationResult SetLength(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int ticks)
+    public static RollOperationResult SetLength(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int ticks, bool isTriplet = false)
     {
         if (ticks <= 0)
         {
@@ -219,7 +219,7 @@ public static partial class RollOperations
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart)).ToList();
-        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length");
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length", ticks, isTriplet);
     }
 
     /// <summary>
