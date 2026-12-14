@@ -26,6 +26,21 @@ public class StrumToolTests
     }
 
     [Fact]
+    public void Rhythm_CallsTheDashAHold_AndAHoldMakesTheStrumBeforeItTwiceAsLongWithNoRest()
+    {
+        Assert.Equal("Strum rhythm (D down, U up, - hold, > accent; none = one strum)", Tool().Fields.Single(field => field.Key == "rhythm").Label);
+        var screen = Open(WithChord);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("rhythm", "D-D-"));
+
+        Assert.True(result.Success, result.Message);
+        var beats = Beats(screen);
+        Assert.Equal([Duration.Quarter, Duration.Quarter], beats.Take(2).Select(beat => beat.Duration));
+        Assert.All(beats, beat => Assert.False(beat.IsEmpty));
+    }
+
+    [Fact]
     public void Run_SetsTheBrush_ThenAPatternFromTheDialog_EachAsOneUndoStep()
     {
         var screen = Open(WithChord);

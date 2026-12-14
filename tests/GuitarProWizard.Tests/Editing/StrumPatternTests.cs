@@ -94,7 +94,7 @@ public class StrumPatternTests
     {
         var score = TestSongs.FromAlphaTex(Song(HalfChord));
         var settings = new StrumSettings(StrumDirection.Keep, StrumSettings.FastTicks, LetRingChoice.On, "D>----UDU");
-        Assert.Equal("Strum rhythm: type D, U and - (up to 32 of them) starting with D or U, such as D-DU-UDU; a > after a letter accents it.", StrumRhythm.Problem("-D"));
+        Assert.Equal("Strum rhythm: type D, U and - for a hold (up to 32 of them) starting with D or U, such as D-DU-UDU; a > after a letter accents it.", StrumRhythm.Problem("-D"));
 
         Assert.True(new StrumCommand(Items(0), settings).Apply(score).Success);
 

@@ -117,7 +117,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
 internal sealed record Strum(int Slot, bool IsDown, bool IsAccented);
 
 /// <summary>
-/// A strum rhythm as guitarists write it: D is a downstroke, U an upstroke, - a slot with no new strum (the strum before rings on), and a &gt; after a stroke
+/// A strum rhythm as guitarists write it: D is a downstroke, U an upstroke, - a hold, a slot with no new strum (the strum before rings on and lasts through it, no rest is written), and a &gt; after a stroke
 /// accents it. The chord's length is cut into as many equal slots as the rhythm has letters and dashes, so D-DU-UDU is eight eighth notes of a half
 /// note: down, down, up, up, down, up. It must start with D or U.
 /// </summary>
@@ -137,7 +137,7 @@ public static class StrumRhythm
         var rhythm = Parse(text, out int slots);
         if (rhythm.Count == 0 || slots > MostSlots)
         {
-            return $"Strum rhythm: type D, U and - (up to {MostSlots} of them) starting with D or U, such as D-DU-UDU; a > after a letter accents it.";
+            return $"Strum rhythm: type D, U and - for a hold (up to {MostSlots} of them) starting with D or U, such as D-DU-UDU; a > after a letter accents it.";
         }
 
         return "";

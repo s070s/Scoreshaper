@@ -44,7 +44,7 @@ public static class StrumTool
         ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("downstroke", "upstroke", "no-brush", "keep-brush").ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("fast", "medium", "slow", "very-slow"),
         ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]).WithKeys("leave", "on", "off"),
-        ToolField.StepPattern(RhythmKey, "Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem),
+        ToolField.StepPattern(RhythmKey, "Strum rhythm (D down, U up, - hold, > accent; none = one strum)", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem),
         ToolField.OrderList(OrderKey, "String order (1 is the highest string; none = by direction)", "", StrumRhythm.MostStrings, StrumRhythm.OrderProblem),
         .. ToolLibrary.Fields,
     ];
