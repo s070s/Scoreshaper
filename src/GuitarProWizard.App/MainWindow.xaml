@@ -988,7 +988,7 @@
                           <DataTemplate>
                             <Grid>
                               <ComboBox ItemsSource="{Binding Candidates}" MinWidth="140" IsEnabled="{Binding CanChoose}" ToolTipService.ShowOnDisabled="True"
-                                        ToolTip="This song was already moved to its key."
+                                        ToolTip="{Binding KeyTip}"
                                         AutomationProperties.Name="Choose the key"
                                         SelectedItem="{Binding ChosenKey, UpdateSourceTrigger=PropertyChanged}" />
                               <!-- A plain combo box has no placeholder; this text shows only while no key is picked. -->

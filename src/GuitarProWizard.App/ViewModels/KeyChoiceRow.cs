@@ -36,6 +36,9 @@ public sealed partial class KeyChoiceRow : ObservableObject
     /// <summary>False once the song was moved: its key can no longer be changed here.</summary>
     public bool CanChoose => !IsMoved;
 
+    /// <summary>The tooltip of the key list: what it is for while the song waits, why it is greyed after the move.</summary>
+    public string KeyTip => CanChoose ? "Pick the key this song is in." : "This song was already moved to its key.";
+
     /// <summary>The line under the song name: the tied keys while it waits, what happened after the move.</summary>
     public string InfoText => IsMoved ? MovedText : FitText;
 
