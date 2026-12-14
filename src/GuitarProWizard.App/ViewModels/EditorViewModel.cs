@@ -73,7 +73,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.backupMinutes = backupMinutes;
         backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
-        SidePanel = new EditorSidePanelViewModel(RunPanel, StepBar, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
+        SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll);
@@ -897,24 +897,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         // A box takes the song's value back once it has handed over its text: a refused or tidied entry is put right.
         Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, RefreshToolbar);
-    }
-
-    /// <summary>The side panel's Previous bar and Next bar buttons: the cursor goes to the start of that bar, which scrolls into view.</summary>
-    private void StepBar(int steps)
-    {
-        if (sidePanel is null || screen is null)
-        {
-            return;
-        }
-
-        sidePanel.StepBar(steps);
-        if (screen.ShowCursor())
-        {
-            Redraw();
-            return;
-        }
-
-        UpdateOverlay();
     }
 
     /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>

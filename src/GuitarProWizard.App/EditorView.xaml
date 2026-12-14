@@ -284,27 +284,15 @@
           <ListBoxItem Content="Add" Focusable="False" AutomationProperties.Name="Add to selection" />
           <ListBoxItem Content="Subtract" Focusable="False" AutomationProperties.Name="Subtract from selection" />
         </ListBox>
-        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
+        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
         <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
           <Border PreviewKeyDown="OnTracksListKeyDown" Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding TrackChoices}" KeyboardNavigation.TabNavigation="Local">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,0,6" ToolTip="Show or hide this track.">
-                      <TextBlock Text="{Binding Name}" />
-                    </CheckBox>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
               <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" Margin="0,0,0,10"
                         AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
-              <Button Content="+ Add track..." HorizontalAlignment="Left" Margin="0,0,0,10" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
+              <Button Content="+ Add track..." HorizontalAlignment="Left" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
                       ToolTip="{local:KeyText Text='Add a track: choose its sound, name and tuning', Editor=AddTrack}" />
-              <TextBlock Text="Active track" Margin="0,0,0,4" />
-              <ComboBox x:Name="ActiveTrackBox" ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
-                        PreviewKeyDown="OnActiveTrackKeyDown" AutomationProperties.Name="Active track" ToolTip="The track that edits go to. Choosing one puts the cursor in it, at the same bar. A click on its staff chooses it too." />
             </StackPanel>
           </Border>
         </Popup>
@@ -497,7 +485,7 @@
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
                   <StackPanel Orientation="Horizontal">
                     <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track.">
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Make this the active track: the cursor goes into it and edits go to it.">
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
@@ -564,10 +552,6 @@
               <TextBlock Text="Bar" Style="{StaticResource SectionTitle}" />
             </DockPanel>
             <ItemsControl ItemsSource="{Binding BarFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-              <Button Content="Previous bar" Command="{Binding PreviousBarCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
-              <Button Content="Next bar" Command="{Binding NextBarCommand}" AutomationProperties.Name="Next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
-            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>

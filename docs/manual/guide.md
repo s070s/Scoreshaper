@@ -298,9 +298,10 @@ Nothing changes in a song file until you save.
   last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
-- The **track strip** under the music lists every track: a click on its name puts the cursor in it (the track with the
-  cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos it and **...** opens its
-  track menu.
+- The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
+  into it and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos
+  it and **...** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
+  track list the eye shows or hides a track's **faint notes** in the roll; a click on the name makes it the active track, as in the strip.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch Range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
@@ -328,7 +329,7 @@ Nothing changes in a song file until you save.
 Click a note or a place in a bar to put the cursor there (the faint note over an empty string only shows where; type a fret or a letter A-G to write it). **Tab** switches where typing goes: to the tab or to the
 staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
 also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
-cursor: choose a track in **Active track** (the cursor goes there, in the same bar), click its staff, or press
+cursor: click the track's name in the track strip (the cursor goes there, in the same bar), click its staff, or press
 **Ctrl+Shift+Down** for the next track and **Ctrl+Shift+Up** for the previous one.
 
 - On the tab, type the fret: a digit **0** to **9** sets or adds the note on the cursor's string. The other notes of the
