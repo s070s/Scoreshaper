@@ -72,7 +72,9 @@ public sealed record MenuBarItem(
 public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items)
 {
     /// <summary>Every line that does something, the lines of its submenus included (no separators, no submenu titles).</summary>
-    public IEnumerable<MenuBarItem> Lines => Items.SelectMany(item => item.IsGroup ? item.Children! : [item]).Where(item => !item.IsSeparator);
+    public IEnumerable<MenuBarItem> Lines => Items.SelectMany(LinesOf).Where(item => !item.IsSeparator);
+
+    private static IEnumerable<MenuBarItem> LinesOf(MenuBarItem item) => item.IsGroup ? item.Children!.SelectMany(LinesOf) : [item];
 
     // Alt and this letter open the menu. Track takes R, so T stays with Tools (used far more).
     private static readonly Dictionary<string, char> AccessLetters = new()
@@ -117,7 +119,7 @@ public sealed record EditorMenuState(
 public static class EditorMenuBar
 {
     /// <summary>Key rows that have no line in the bar.</summary>
-    public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu];
+    public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu, EditorAction.RollSlide];
 
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
     public const string RenameTrackLine = "Rename track...";
@@ -324,8 +326,13 @@ public static class EditorMenuBar
             return BaseMenus;
         }
 
-        var groups = tools.All.GroupBy(tool => tool.Group)
-            .Select(group => new MenuBarItem(group.Key, Children: group.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList()));
+        var groups = tools.ScoreMenuGroups().Select(GroupLine).ToList();
+        var rollGroups = tools.RollMenuGroups().Select(GroupLine).ToList();
+        if (rollGroups.Count > 0)
+        {
+            groups.Add(new MenuBarItem(ToolRegistry.PianoRollMenuTitle, Children: rollGroups));
+        }
+
         return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, [FindToolLine, Separator, .. groups])];
     }
 
@@ -335,6 +342,8 @@ public static class EditorMenuBar
 
     /// <summary>The words of the Selection mode line, which says the mode that is on ("Selection mode: Add").</summary>
     public static string SelectionModeLine(SelectionMode mode) => $"Selection mode: {mode}";
+    private static MenuBarItem GroupLine(IGrouping<string, EditorTool> group) =>
+        new(group.Key, Children: group.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList());
 
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)

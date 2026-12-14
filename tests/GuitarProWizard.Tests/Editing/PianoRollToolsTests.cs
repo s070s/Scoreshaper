@@ -133,9 +133,10 @@ public sealed class PianoRollToolsTests
         var (menu, _, _) = OpenMenu(OpenWithAllNotesSelected(), folder);
 
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var listed = tools.Children!.SelectMany(group => group.Children!).Select(entry => entry.Action).ToHashSet();
+        // The piano roll's tools are one level deeper, in the Piano roll submenu; its Slide line is left out because Slides is the same tool.
+        var listed = tools.Children!.SelectMany(group => group.Children!.SelectMany(child => child.Children ?? [child])).Select(entry => entry.Action).ToHashSet();
 
-        Assert.All(EditorTools.Registry.All, tool => Assert.Contains(tool.Action, listed));
+        Assert.All(EditorTools.Registry.All.Where(tool => tool.Action != EditorAction.RollSlide), tool => Assert.Contains(tool.Action, listed));
         EditorAction[] required =
         [
             EditorAction.InvertSelection, EditorAction.SelectByPitch, EditorAction.SelectByCriteria, EditorAction.SelectOddEven, EditorAction.SelectAlternating,

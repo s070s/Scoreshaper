@@ -419,7 +419,11 @@ file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
 The **score tools** change many notes at once: move them to another scale, make them softer, swing them, turn chords into
 arpeggios, fill bars with a pattern and more. They are in the **Tools** menu of the menu bar (after **Check**) and in the
-right-click menu under **Tools**. Both list the tools in the same groups, with the key beside each tool. A tool that has
+right-click menu under **Tools**. Both list the tools in the same groups, with the key beside each tool; the groups hold score tools only,
+and the tools of the piano roll are together in one submenu, **Tools** → **Piano roll**, with their own groups inside. Where a score tool and a
+roll tool do nearly the same job (**Invert Intervals** and **Flip upside down**, **Retrograde Selection** and **Reverse order**, **Chord Builder** and
+**Stamp: build chord**, **To Trill** and **Trill**, **Convert to Tremolo** and **Tremolo picking**, **Apply Swing** and **Groove and swing**,
+**Bend and Vibrato** and **Vibrato settings**, **Pitch Bend Ramp** and **Ramp note**), the key list names the twin in its words. A tool that has
 settings ends in "..." and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
 tools, selected music. The tools that only need a song are the ones that select, **Pattern Library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).

@@ -443,7 +443,7 @@ public class PianoRollLanesColoursTests
         using var folder = new TempFolder("lane-paste-line");
         var toolbar = new EditorToolbar(screen);
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values));
-        MenuEntry PasteLine() => menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle).Children!.SelectMany(group => group.Children!).Single(entry => entry.Action == EditorAction.PasteLaneValues);
+        MenuEntry PasteLine() => menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle).Children!.SelectMany(group => group.Children!.SelectMany(child => child.Children ?? [child])).Single(entry => entry.Action == EditorAction.PasteLaneValues);
 
         Assert.False(EditorTools.IsEnabled(paste, empty));
         Assert.True(EditorTools.IsEnabled(paste, empty with { HasLaneValues = true }));

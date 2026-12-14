@@ -132,17 +132,23 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>The Tools submenu: one submenu per tool group (as in the menu bar), a line per tool with its key. Nothing when no tool is registered.</summary>
     private IEnumerable<MenuEntry> ToolItems()
     {
-        var listed = (registry ?? EditorTools.Registry).All;
-        if (tools is null || listed.Count == 0)
+        var known = registry ?? EditorTools.Registry;
+        if (tools is null || known.All.Count == 0)
         {
             return [];
         }
 
-        var groups = listed.GroupBy(tool => tool.Group)
-            .Select(group => new MenuEntry(group.Key, Children: group.Select(ToolEntry).ToList()))
-            .ToList();
+        var groups = known.ScoreMenuGroups().Select(GroupEntry).ToList();
+        var rollGroups = known.RollMenuGroups().Select(GroupEntry).ToList();
+        if (rollGroups.Count > 0)
+        {
+            groups.Add(new MenuEntry(ToolRegistry.PianoRollMenuTitle, Children: rollGroups));
+        }
+
         return [new MenuEntry(EditorMenuBar.ToolsMenuTitle, Children: groups)];
     }
+
+    private MenuEntry GroupEntry(IGrouping<string, EditorTool> group) => new(group.Key, Children: group.Select(ToolEntry).ToList());
 
     private MenuEntry ToolEntry(EditorTool tool) =>
         new(tool.MenuLabel, EditorKeys.ShortcutOf(tool.Key), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);

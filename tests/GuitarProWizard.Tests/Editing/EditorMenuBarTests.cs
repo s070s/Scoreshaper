@@ -251,4 +251,36 @@ public class EditorMenuBarTests
         Assert.Equal("Metronome volume", EditorMenuBar.MetronomeVolumeMenuLine);
         Assert.Equal(expected, EditorMenuBar.MetronomeVolumeLabel(percent));
     }
+    [Fact]
+    public void ToolsMenu_HoldsScoreToolsInItsGroups_AndEveryRollToolUnderOnePianoRollSubmenu()
+    {
+        var tools = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle).Items.Where(item => item.IsGroup).ToList();
+        var pianoRoll = tools.Single(item => item.Label == ToolRegistry.PianoRollMenuTitle);
+        var scoreLines = tools.Where(item => item != pianoRoll).SelectMany(group => group.Children!).Select(line => line.Action!.Value).ToList();
+        var rollLines = pianoRoll.Children!.SelectMany(group => group.Children!).Select(line => line.Action!.Value).ToList();
+
+        Assert.All(scoreLines, action => Assert.DoesNotContain(EditorTools.Registry.ForAction(action)!.Id, RollToolIds));
+        Assert.All(rollLines, action => Assert.Contains(EditorTools.Registry.ForAction(action)!.Id, RollToolIds));
+        Assert.Contains(EditorAction.Slides, scoreLines);
+        Assert.DoesNotContain(EditorAction.RollSlide, rollLines);
+        Assert.Contains(EditorAction.FlipUpsideDown, rollLines);
+        Assert.Equal(["Pitch", "Selection"], tools.Where(item => item != pianoRoll && item.Label is "Pitch" or "Selection").Select(item => item.Label).Distinct().Order());
+    }
+
+    [Theory]
+    [InlineData(EditorAction.InvertIntervals, "Flip upside down")]
+    [InlineData(EditorAction.FlipUpsideDown, "Invert Intervals")]
+    [InlineData(EditorAction.Trill, "Trill")]
+    [InlineData(EditorAction.RollTrill, "To Trill")]
+    [InlineData(EditorAction.Swing, "Groove and swing")]
+    [InlineData(EditorAction.BendRamp, "Ramp note")]
+    [InlineData(EditorAction.Bend, "Vibrato settings")]
+    public void ToolWithATwin_NamesTheTwinInItsKeyWords(EditorAction action, string twin)
+    {
+        string words = EditorKeys.All.Single(row => row.Action == action).Words;
+
+        Assert.Contains($"twin is {twin}", words);
+    }
+
+    private static HashSet<string> RollToolIds => EditorTools.Registry.All.Where(EditorTools.Registry.IsRollTool).Select(tool => tool.Id).ToHashSet();
 }
