@@ -132,7 +132,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ICollectionView PresetView { get; }
 
     /// <summary>One plain sentence about what the chosen preset does.</summary>
-    public string SelectedPresetDescription => PresetItems.FirstOrDefault(item => item.Name == SelectedPreset)?.Description ?? "";
+    public string SelectedPresetDescription => (PresetItems.FirstOrDefault(item => item.Name == SelectedPreset) ?? PresetGuide.Describe(SelectedPreset ?? BuiltInPresets.CustomPresetName)).Description;
 
     /// <summary>Fields that are on the front page (the three step cards), so their problems are always shown next to them.</summary>
     private const string InputFolderField = "Input.InputFolder";
@@ -350,13 +350,12 @@ public sealed partial class MainViewModel : ObservableObject
         return "";
     }
 
-    /// <summary>Rebuilds the preset list (built-in, then saved, then Custom) and selects the given one.</summary>
+    /// <summary>Rebuilds the preset list (built-in, then saved) and selects the given one; a name not in the list means Custom, which only the button shows.</summary>
     private void RefreshPresetNames(string presetToSelect)
     {
         isChangingQuietly = true;
         var names = new List<string>(BuiltInPresets.Names);
         names.AddRange(userPresets.Keys.Order().Where(name => !BuiltInPresets.IsReservedName(name)));
-        names.Add(BuiltInPresets.CustomPresetName);
         PresetItems.Clear();
         foreach (string name in names)
         {
