@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -35,7 +36,8 @@ public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPos
         {
             var staff = source.Voice.Bar.Staff;
             var (family, program) = SoundFor(staff);
-            addTrack = new AddTrackCommand(family, program, name);
+            // The pitches were chosen for the source staff's strings, so the new track is tuned like it (a drum track has none).
+            addTrack = new AddTrackCommand(family, program, name, staff.IsPercussion ? null : Tunings.LowToHigh(staff));
             var added = addTrack.Apply(score);
             if (!added.Success)
             {

@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -187,5 +188,19 @@ public class RandomPatternToolTests
         Assert.True(line.Run!().Success);
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal(4, Pitches(screen, 0, 1).Count(pitch => pitch >= 0));
+    }
+
+    [Fact]
+    public void NewTrack_IsTunedLikeTheSelectedTrack()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song.Replace("\\track \"A\"", "\\track \"A\" \\tuning E4 B3 G3 D3 A2 D2")), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 2);
+
+        var result = RandomPatternTool.Run(screen, Values(("target", "New track")));
+
+        Assert.True(result.Success, result.Message);
+        int[] dropD = [38, 45, 50, 55, 59, 64];
+        Assert.Equal(dropD, Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
+        Assert.Equal(dropD, Tunings.LowToHigh(screen.Score.Tracks[1].Staves[0]));
     }
 }

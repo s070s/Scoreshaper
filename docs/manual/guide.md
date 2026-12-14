@@ -739,7 +739,7 @@ Neither has a dialog.
 #### Generate
 
 The generators write notes into the **selected bars** (they replace what is there) or into a **New track** (**Write into**). A new
-track copies the sound of a guitar or bass track and has the default tuning; a new drum track is refused. In a drum track a hit
+track copies the sound and the tuning of the selected guitar or bass track; a new drum track is refused. In a drum track a hit
 is a drum sound (**Drum sound (in a drum track)**). In a string track a hit is a note of the **Pitch of a hit**.
 
 | Tool | Key | What it does |
