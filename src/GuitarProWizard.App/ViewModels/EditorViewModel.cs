@@ -85,6 +85,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             saveSettings();
         };
         toolRunner.TrialChanged = Redraw;
+        toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: true);
         playTimer.Tick += (_, _) => OnPlayTick();
         prepareTimer.Tick += (_, _) =>
         {

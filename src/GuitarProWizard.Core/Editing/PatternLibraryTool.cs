@@ -49,6 +49,20 @@ public static class PatternLibraryTool
         ToolField.Choice(ScaleKey, "Scale of that key", "Major", ScaleCatalog.Names).NamesAreData().ShownOnlyWhen(ActionKey, InsertAction),
     ];
 
+    /// <summary>The Action is not remembered: the dialog opens on "Insert the pattern" every time, so a plain OK never deletes or overwrites a pattern.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [ActionKey];
+
+    /// <summary>The question before a delete: it cannot be undone (the library is not in the undo history); none for every other action.</summary>
+    public static (string Question, string Button)? Question(ToolValues values)
+    {
+        string name = values.Text(NameKey).Trim();
+        bool isDelete = values.Text(ActionKey) == DeleteAction && name.Length > 0;
+        return isDelete ? ($"Delete the pattern {name}?\n\nThis cannot be undone.", "Delete") : null;
+    }
+
+    /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat Last Tool leaves them out.</summary>
+    public static bool ChangesSong(ToolValues values) => values.Text(ActionKey) == InsertAction;
+
     /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {

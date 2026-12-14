@@ -758,7 +758,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Move
   into the key** (with **Scale of that key**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
-  with ScoreShaper can be inserted but not changed. Only an insert changes the song.
+  with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat Last Tool** never repeats a save, rename, move or delete.
 - **Random Pattern**: **Note grid** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
   pitch**, **Highest pitch**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Seed**. It works on string tracks only. A pitch the track cannot play is never chosen.

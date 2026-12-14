@@ -50,6 +50,54 @@ public class PatternLibraryToolTests
     }
 
     [Fact]
+    public void Delete_AsksFirstAndKeepsThePatternOnNo_AndTheActionIsNeverRemembered_NorRepeated()
+    {
+        WithLibrary(store =>
+        {
+            using var folder = new TempFolder("patterntoolsettings");
+            var screen = Open();
+            Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("action", "Save the selection as the pattern").With("name", "Mine")).Success);
+            var asked = new List<string>();
+            bool answer = false;
+            var settings = new ToolSettingsStore(folder.Path);
+            var runner = new ToolRunner(settings, request => request.Values.With("action", "Delete the pattern").With("name", "Mine"))
+            {
+                Confirm = (question, _) =>
+                {
+                    asked.Add(question);
+                    return answer;
+                },
+            };
+
+            runner.Run(Tool(), screen);
+            Assert.Equal(["Delete the pattern Mine?\n\nThis cannot be undone."], asked);
+            Assert.NotNull(store.Find(PatternKinds.Notes, "Mine"));
+
+            answer = true;
+            Assert.True(runner.Run(Tool(), screen).Success);
+            Assert.Null(store.Find(PatternKinds.Notes, "Mine"));
+
+            // The next opening, in this run or after a restart, starts on Insert; Repeat Last Tool has nothing to repeat.
+            Assert.Equal("Insert the pattern", settings.Load(Tool()).Text("action"));
+            Assert.Equal("Insert the pattern", new ToolSettingsStore(folder.Path).Load(Tool()).Text("action"));
+            Assert.False(runner.RepeatLast(screen, EditorTools.Registry).Success);
+        });
+    }
+
+    [Fact]
+    public void AnActionSavedByAnEarlierVersion_IsIgnored_ButTheOtherSettingsAreKept()
+    {
+        using var folder = new TempFolder("patterntoolold");
+        var settings = new ToolSettingsStore(folder.Path);
+        settings.Save(Tool().Id, ToolValues.Defaults(Tool().Fields).With("action", "Delete the pattern").With("name", "Old"));
+
+        var loaded = settings.Load(Tool());
+
+        Assert.Equal("Insert the pattern", loaded.Text("action"));
+        Assert.Equal("Old", loaded.Text("name"));
+    }
+
+    [Fact]
     public void Insert_WritesTheSavedPatternIntoTheSongKeyAsOneUndoStep()
     {
         WithLibrary(_ =>

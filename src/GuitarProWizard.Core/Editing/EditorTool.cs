@@ -42,6 +42,21 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>True for a tool whose run has an effect outside the undo history (a file dialog or file, playback, a view or setting): its dialog never shows the change before OK, because Cancel could not take it back.</summary>
     public bool NoTrial { get; init; }
 
+    /// <summary>The keys of the fields the dialog does not remember: each opening starts them on their defaults (a field whose saved value could be harmful on a plain OK).</summary>
+    public IReadOnlyList<string> ForgottenKeys { get; init; } = [];
+
+    /// <summary>
+    /// The question to ask before a run with these settings, with the words of its main button, from the settings the dialog was closed with;
+    /// null asks nothing (also when the property is null). Answering no cancels the run like Cancel.
+    /// </summary>
+    public Func<ToolValues, (string Question, string Button)?>? Question { get; init; }
+
+    /// <summary>
+    /// Whether a run with these settings changes the song (null: it always does). A run that does not (the library actions of the Pattern Library)
+    /// is not recorded as the last tool, so Repeat Last Tool never repeats it.
+    /// </summary>
+    public Func<ToolValues, bool>? ChangesSong { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

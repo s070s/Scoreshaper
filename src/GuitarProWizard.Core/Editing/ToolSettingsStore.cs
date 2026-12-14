@@ -24,14 +24,18 @@ public sealed class ToolSettingsStore
     }
 
     /// <summary>The tool's saved settings where they still suit its fields; the defaults for a tool never used, or a field that is new.</summary>
-    public ToolValues Load(EditorTool tool) => ToolValues.Merge(tool.Fields, saved.GetValueOrDefault(tool.Id));
+    public ToolValues Load(EditorTool tool) => ToolValues.Merge(tool.Fields, WithoutForgotten(tool, saved.GetValueOrDefault(tool.Id)));
 
     /// <summary>Remembers the settings of a tool (also in the file, for the next start); a choice with fixed keys is kept as its key.</summary>
     public void Save(EditorTool tool, ToolValues values)
     {
-        saved[tool.Id] = values.SavedTexts(tool.Fields);
+        saved[tool.Id] = WithoutForgotten(tool, values.SavedTexts(tool.Fields))!;
         Write();
     }
+
+    /// <summary>The saved texts without the fields the tool does not remember (also those an older version saved).</summary>
+    private static Dictionary<string, string>? WithoutForgotten(EditorTool tool, Dictionary<string, string>? texts) =>
+        texts?.Where(entry => !tool.ForgottenKeys.Contains(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value);
 
     /// <summary>Remembers these texts as they are, for a tool id.</summary>
     public void Save(string toolId, ToolValues values)

@@ -51,6 +51,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>A dialog showed a change or took it back: the window draws the music again.</summary>
     public Action? TrialChanged { get; set; }
 
+    /// <summary>Asks a question (the first paragraph is its title) with the words of the main button; the window supplies it. Unset, every question is answered yes.</summary>
+    public Func<string, string, bool> Confirm { get; set; } = (_, _) => true;
+
     private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
 
     /// <summary>
@@ -98,10 +101,16 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
+        if (tool.Question?.Invoke(chosen) is var (question, button) && !Confirm(question, button))
+        {
+            trial.Cancel();
+            return EditResult.Done([]);
+        }
+
         settings.Save(tool, chosen);
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)
         {
-            Last.Record(tool.Id, chosen);
+            RecordIfSongChanged(tool, chosen);
             return kept;
         }
 
@@ -140,9 +149,17 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         var result = tool.Run(screen, values);
         if (result.Success)
         {
-            Last.Record(tool.Id, values);
+            RecordIfSongChanged(tool, values);
         }
 
         return result;
+    }
+
+    private void RecordIfSongChanged(EditorTool tool, ToolValues values)
+    {
+        if (tool.ChangesSong?.Invoke(values) ?? true)
+        {
+            Last.Record(tool.Id, values);
+        }
     }
 }
