@@ -53,7 +53,7 @@ public static class AppKeys
         new("F5", false, AppKeyAction.Preview, StartGroup, "Preview"),
         new("Enter", true, AppKeyAction.Process, StartGroup, "Process"),
         new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or stop"),
-        new("Enter", false, AppKeyAction.OpenInEditor, StartGroup, "Open in the editor"),
+        new("Enter", false, AppKeyAction.OpenInEditor, StartGroup, "Open in the Editor"),
         new("C", true, AppKeyAction.CopyAsMidi, StartGroup, "Copy as MIDI"),
         new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song"),
     ];

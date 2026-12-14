@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>What Save does next for a target file.</summary>
 public enum SaveStep
 {
-    /// <summary>The Demo editor never saves.</summary>
+    /// <summary>The Demo Editor never saves.</summary>
     Blocked,
 
     /// <summary>The file cannot be saved as it is (a new song, or a type other than .gp and .mid): the musician picks a file first.</summary>
@@ -24,8 +24,8 @@ public enum SaveStep
 /// </summary>
 public static class EditorSaving
 {
-    /// <summary>The line of the Demo editor, next to the Buy button.</summary>
-    public const string DemoLine = "The Demo editor does not save. The full version saves your songs.";
+    /// <summary>The line of the Demo Editor, next to the Buy button.</summary>
+    public const string DemoLine = "The Demo Editor does not save. The full version saves your songs.";
 
     /// <summary>The file types of Save as, in the order of the file dialog's choices.</summary>
     public static readonly IReadOnlyList<string> SaveEndings = [GuitarProWriter.Extension, MidiWriter.Extension];

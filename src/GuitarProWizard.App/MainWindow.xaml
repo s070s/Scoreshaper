@@ -143,7 +143,7 @@
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="Your songs" FontWeight="SemiBold" />
                   <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
-                             Text="Runs only read them. The editor changes a song only when you save it." />
+                             Text="Runs only read them. The Editor changes a song only when you save it." />
                   <!-- Only in the one-line layout: the count moves under the title, since the line under the box is left out there. -->
                   <TextBlock Style="{StaticResource Caption}" Tag="CompactCount" Visibility="Collapsed" Text="{Binding SongCountShortText}" />
                 </StackPanel>
@@ -706,7 +706,7 @@
                   <DataGrid.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Icon="&#xE768;" Header="Play" InputGestureText="{app:KeyText App=PlayOrStop}" Command="{Binding PlayCommand}" />
-                      <MenuItem Icon="&#xE70F;" Header="Open in the editor" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
+                      <MenuItem Icon="&#xE70F;" Header="Open in the Editor" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
                       <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="{app:KeyText App=CopyAsMidi}" Command="{Binding CopyAsMidiCommand}" />
                       <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowInFolderCommand}" />
                       <MenuItem Icon="&#xE8A7;" Header="Open with your default program" Command="{Binding OpenWithDefaultProgramCommand}" />
@@ -1181,7 +1181,7 @@
     <app:TeachingTip x:Name="EditorTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,124,0,0"
                      TipName="editor-rail" Title="Edit songs in the Editor" ArrowMargin="26,0,0,0" GotIt="OnEditorTipGotIt"
                      Visibility="{Binding ShowEditorTip, Converter={StaticResource ShowWhenTrue}}"
-                     Content="Open a song here to change it. Runs only read songs; the editor changes a song when you save it." />
+                     Content="Open a song here to change it. Runs only read songs; the Editor changes a song when you save it." />
 
     <!-- Points at the Audio rail item once, after the Editor tip. -->
     <app:TeachingTip x:Name="AudioTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,184,0,0"

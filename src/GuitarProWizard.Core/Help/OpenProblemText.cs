@@ -16,7 +16,7 @@ public static class OpenProblemText
         bool hasNoProgram = nativeErrorCode == NoAssociationErrorCode && fileEnding.Length > 1;
         if (hasNoProgram)
         {
-            return $"Windows has no program for {fileEnding} files. Use Open in the editor, or install a program that opens them.";
+            return $"Windows has no program for {fileEnding} files. Use Open in the Editor, or install a program that opens them.";
         }
 
         return $"Could not open {target}: {windowsMessage}";

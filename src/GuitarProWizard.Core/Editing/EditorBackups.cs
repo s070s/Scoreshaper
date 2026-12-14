@@ -44,7 +44,7 @@ public sealed class SpoiledBackups
 /// temporary name first so a crash never leaves a half file; the last three of a song are kept. A small ".song" file next to the copies says
 /// which song they belong to. A copy still there at the next start means the Editor did not close normally. The folder is passed in, so tests never touch the real one.
 /// </summary>
-/// <param name="isDemo">The Demo editor never saves, so it keeps no backup copies and offers none.</param>
+/// <param name="isDemo">The Demo Editor never saves, so it keeps no backup copies and offers none.</param>
 public sealed class EditorBackups(string folder, bool? isDemo = null)
 {
     public const int DefaultMinutes = 5;

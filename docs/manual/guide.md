@@ -46,7 +46,7 @@ Then press **Preview** to see every part and file name without writing anything,
 work as soon as a songs folder is chosen. The results appear on the right (below the cards in a narrow window), one row per
 part. **Open folder** opens the save folder. **More** (next to Process) holds **Watch folder** and **Delete results…**; the
 three dots hold **Save as preset…**. The gear at the top right opens **All settings**, a page with a list of setting groups at the left and the settings of the chosen
-group as cards (described under [Settings reference](#settings-reference)); **Done** or the arrow in its corner goes back to the three steps.
+group as cards (described under [Settings reference](#settings-reference)); **Done** or the arrow (**Back**) in its corner closes **All settings** and shows the page you were on.
 
 The question mark at the top right opens the **Help** menu: **User guide** (this guide), **Editor guide**, **Quick start** (a short
 page on the first run), **Show the Get started list** (brings back the checklist in the empty results area after its cross closed it),
@@ -108,8 +108,8 @@ ignored.
   starts later) applies from the next **Play**.
 - **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
   matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
-  **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the editor** (or press
-  **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**. On a song row **Open in the editor** and **Open with your
+  **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the Editor** (or press
+  **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**. On a song row **Open in the Editor** and **Open with your
   default program** open the original song file; **Show in folder** shows the folder of its parts.
 - **The Get started list.** While the results table is empty it shows a checklist of the first steps; each step ticks itself when you do it. The cross
   closes the list, and **Help** > **Show the Get started list** brings it back.
@@ -859,7 +859,7 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
   saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. A song that is saved,
   closed, renamed or deleted loses its copies.
-- **Demo**: the Demo editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
+- **Demo**: the Demo Editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
   backups. Closing a song there says that the changes are lost. The full version saves.
 
 ### All the keys
@@ -886,7 +886,7 @@ from the same table the program uses.
 | `F5` | Preview |
 | `Ctrl+Enter` | Process |
 | `Space` | Play or stop |
-| `Enter` | Open in the editor |
+| `Enter` | Open in the Editor |
 | `Ctrl+C` | Copy as MIDI |
 | `Ctrl+F` | Find a song |
 
@@ -1671,15 +1671,15 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
 
    The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
-   you check the notes in the editor before the song can go into a run (not with **Drums**, which can go into runs straight away).
+   you check the notes in the Editor before the song can go into a run (not with **Drums**, which can go into runs straight away).
 3. **Find the notes.** Press **Find the notes**. Finding takes about 30 seconds for each minute of sound; a progress bar
    and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
-   **sure** (both checks agree) and how many are **to check in the editor**; a caution line names notes that were left out because
+   **sure** (both checks agree) and how many are **to check in the Editor**; a caution line names notes that were left out because
    the instrument cannot play them. With **Drums** it shows only the number of drum hits found, and the song can go into runs
    straight away. It also shows the **tempo** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
      happens often.
-   - The key is suggested from the notes. Change it here or later in the editor.
+   - The key is suggested from the notes. Change it here or later in the Editor.
 
    **Later** and **Check the notes** save the song in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.

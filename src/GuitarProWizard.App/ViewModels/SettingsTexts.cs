@@ -24,8 +24,8 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultSongs => $"{ResultSentences.Songs(Current.Input)} {ResultSentences.Backups(Current.Output, ProductInfo.IsDemo)}";
 
-    /// <summary>The Demo editor keeps no backup copies, so the interval is greyed there.</summary>
-    public string BackupReason => ProductInfo.IsDemo ? "The Demo editor does not save, so it keeps no backup copies." : "";
+    /// <summary>The Demo Editor keeps no backup copies, so the interval is greyed there.</summary>
+    public string BackupReason => ProductInfo.IsDemo ? "The Demo Editor does not save, so it keeps no backup copies." : "";
 
     public string ResultSplit => ResultSentences.Split(Current.Split);
 

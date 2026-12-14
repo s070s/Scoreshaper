@@ -39,7 +39,7 @@ public static class GetStartedList
         GetStartedStep.Process => "Process",
         GetStartedStep.PlayPart => "Play a part",
         GetStartedStep.DragPart => "Drag a part into your music program",
-        _ => "Open a part in the editor",
+        _ => "Open a part in the Editor",
     };
 
     private static string NameOf(GetStartedStep step) => StepNamePrefix + step.ToString().ToLowerInvariant();

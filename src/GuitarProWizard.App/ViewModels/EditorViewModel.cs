@@ -1450,7 +1450,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Save, Save as and Save a copy work when a song is open, and never in the Demo (BR-003).</summary>
     public bool CanSave => screen is not null && !ProductInfo.IsDemo;
 
-    /// <summary>The Demo editor's line and its Buy button show while a song is open.</summary>
+    /// <summary>The Demo Editor's line and its Buy button show while a song is open.</summary>
     public bool ShowsDemoLine => screen is not null && ProductInfo.IsDemo;
 
     public static string DemoLine => EditorSaving.DemoLine;

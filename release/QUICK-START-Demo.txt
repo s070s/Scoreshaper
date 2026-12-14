@@ -89,7 +89,7 @@ folder, for example from your downloads, until you press "Stop watching".
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in this folder).
 
 EDITOR
-"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it and play it. The Demo editor never saves, renames or deletes a song, and it keeps no backup copies; the full version does all three. Closing a song with changes says the changes are lost.
+"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it and play it. The Demo Editor never saves, renames or deletes a song, and it keeps no backup copies; the full version does all three. Closing a song with changes says the changes are lost.
 The user guide has the Editor and Piano roll chapters, with every key and tool; F1 in the Editor opens it at the right place, and "Keyboard shortcuts" in the View menu lists every key.
 
 AUDIO

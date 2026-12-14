@@ -265,7 +265,7 @@ public class PianoRollSaveRulesTests
         Assert.Equal(SaveStep.Blocked, EditorSaving.StepFor(target, isDemo: true));
         Assert.True(rig.Screen.History.IsModified);
         Assert.Equal(1, rig.Screen.History.UndoSteps);
-        Assert.Contains("The Demo editor does not save", EditorSaving.DemoLine);
+        Assert.Contains("The Demo Editor does not save", EditorSaving.DemoLine);
     }
 
     [Fact]

@@ -25,7 +25,7 @@ public static class AudioChoice
     public static string SavePlace { get; } = $"Your songs \\ {EditorFiles.FromAudioFolder}";
 
     /// <summary>The line under the choices: checking comes before any run, and the Demo's limit when this is the Demo.</summary>
-    public static string CheckLine { get; } = WithDemoLimit("You check the notes in the editor before the song can go into a run.");
+    public static string CheckLine { get; } = WithDemoLimit("You check the notes in the Editor before the song can go into a run.");
 
     /// <summary>The same line for Drums: the hits are not checked, so the song can go into runs straight away.</summary>
     public static string DrumsCheckLine { get; } = WithDemoLimit("The drum hits are not checked one by one, so the song can go into runs straight away.");

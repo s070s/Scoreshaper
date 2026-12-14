@@ -23,12 +23,12 @@ public static class ResultSentences
         return $"{kinds} songs {where} are read. They are only read, never changed.";
     }
 
-    /// <summary>What the backup interval does; the Demo editor never saves, so it keeps no copies.</summary>
+    /// <summary>What the backup interval does; the Demo Editor never saves, so it keeps no copies.</summary>
     public static string Backups(OutputSettings output, bool isDemo)
     {
         if (isDemo)
         {
-            return "The Demo editor does not save, so it keeps no backup copies.";
+            return "The Demo Editor does not save, so it keeps no backup copies.";
         }
 
         return $"A song you changed in the Editor and have not saved is copied every {Count(output.BackupMinutes, "minute")}; the last {EditorBackups.KeepPerSong} copies are kept until you save or close it.";

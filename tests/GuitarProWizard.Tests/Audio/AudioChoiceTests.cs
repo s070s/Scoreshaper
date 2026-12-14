@@ -48,7 +48,7 @@ public sealed class AudioChoiceTests
     public void Texts_SayWhereTheSongIsSavedAndThatCheckingComesFirst()
     {
         Assert.Equal(@"Your songs \ From audio", AudioChoice.SavePlace);
-        Assert.Contains("check the notes in the editor before the song can go into a run", AudioChoice.CheckLine);
+        Assert.Contains("check the notes in the Editor before the song can go into a run", AudioChoice.CheckLine);
         Assert.Equal(ProductInfo.IsDemo, AudioChoice.CheckLine.Contains($"up to {ProductInfo.DemoSongsPerRun} songs per run"));
     }
 
@@ -149,7 +149,7 @@ public sealed class AudioChoiceTests
     {
         Assert.Equal(4, AudioAddonScreen.Stages.Count);
         Assert.Equal("WAV, MP3, FLAC or M4A", AudioAddonScreen.Stages[0].Hint);
-        Assert.Equal("In the editor", AudioAddonScreen.Stages[3].Hint);
+        Assert.Equal("In the Editor", AudioAddonScreen.Stages[3].Hint);
         Assert.Equal("Find the notes", AudioAddonScreen.Stages[2].ToString());
     }
 }

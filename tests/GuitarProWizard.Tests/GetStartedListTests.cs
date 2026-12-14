@@ -80,7 +80,7 @@ public class GetStartedListTests
         string[] labels = [.. GetStartedList.Steps.Select(GetStartedList.LabelOf)];
 
         Assert.Equal(
-            ["Choose your songs folder", "Preview", "Process", "Play a part", "Drag a part into your music program", "Open a part in the editor"],
+            ["Choose your songs folder", "Preview", "Process", "Play a part", "Drag a part into your music program", "Open a part in the Editor"],
             labels);
         Assert.DoesNotContain(labels, label => label.Contains('_'));
     }

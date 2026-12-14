@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Batch;
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
-/// The right-click menu of a result row (Play and Copy as MIDI have their own files): Open in the editor, Show in folder,
+/// The right-click menu of a result row (Play and Copy as MIDI have their own files): Open in the Editor, Show in folder,
 /// Open with your default program, and the drag hint line and tip.
 /// </summary>
 public sealed partial class MainViewModel
@@ -61,7 +61,7 @@ public sealed partial class MainViewModel
         return path;
     }
 
-    /// <summary>Enter and "Open in the editor": the Editor area opens with this part, or with the original song for a song row (unsaved changes there ask first).</summary>
+    /// <summary>Enter and "Open in the Editor": the Editor area opens with this part, or with the original song for a song row (unsaved changes there ask first).</summary>
     [RelayCommand(CanExecute = nameof(SelectedRowHasFile))]
     private void OpenInEditor()
     {

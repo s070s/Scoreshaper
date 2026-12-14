@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
-/// What the right-click menu of a result row does with the row's file: Open in the editor, Show in folder and Open with
+/// What the right-click menu of a result row does with the row's file: Open in the Editor, Show in folder and Open with
 /// your default program all use the same file, and are greyed when the row has none (failed, skipped, stopped, preview only).
 /// </summary>
 public static class ResultRowActions
@@ -30,7 +30,7 @@ public static class ResultRowActions
         return hasGuitarProCopy ? guitarProCopy : chosen;
     }
 
-    /// <summary>The original song file of a song row (what Open in the editor and Open with your default program use there); null when it is not on the disk any more.</summary>
+    /// <summary>The original song file of a song row (what Open in the Editor and Open with your default program use there); null when it is not on the disk any more.</summary>
     public static string? SongFile(string sourcePath) => sourcePath.Length > 0 && File.Exists(sourcePath) ? sourcePath : null;
 }
 

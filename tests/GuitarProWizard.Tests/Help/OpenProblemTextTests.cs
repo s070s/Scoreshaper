@@ -9,7 +9,7 @@ public sealed class OpenProblemTextTests
     {
         string text = OpenProblemText.For(@"C:\songs\Song - 01 - Intro.gp", OpenProblemText.NoAssociationErrorCode, "No application is associated with the specified file for this operation.");
 
-        Assert.Equal("Windows has no program for .gp files. Use Open in the editor, or install a program that opens them.", text);
+        Assert.Equal("Windows has no program for .gp files. Use Open in the Editor, or install a program that opens them.", text);
     }
 
     [Fact]

@@ -37,7 +37,7 @@ public sealed class AudioAddonScreen
         new("Sound file", "WAV, MP3, FLAC or M4A"),
         new("What is in it", "One instrument, or drums"),
         new("Find the notes", "About 30 seconds a minute"),
-        new("Check the notes", "In the editor"),
+        new("Check the notes", "In the Editor"),
     ];
 
     public static IReadOnlyList<string> StageNames { get; } = Stages.Select(stage => stage.Name).ToList();

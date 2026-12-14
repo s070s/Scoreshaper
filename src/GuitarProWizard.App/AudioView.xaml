@@ -263,7 +263,7 @@
             <Border Grid.Column="4" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes to check">
                 <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesToCheck}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
-                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="to check in the editor" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="to check in the Editor" />
               </StackPanel>
             </Border>
           </Grid>
