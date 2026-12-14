@@ -39,7 +39,7 @@ public sealed class FolderWatcher : IDisposable
         {
             IncludeSubdirectories = includeSubfolders,
             InternalBufferSize = EventBufferBytes,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
         };
         watcher.Created += (_, change) => Notice(change.FullPath);
         watcher.Changed += (_, change) => Notice(change.FullPath);
@@ -67,6 +67,12 @@ public sealed class FolderWatcher : IDisposable
 
     private void Notice(string path)
     {
+        if (includeSubfolders && Directory.Exists(path))
+        {
+            NoticeFolderContent(path);
+            return;
+        }
+
         if (!IsSongFile(path))
         {
             return;
@@ -75,6 +81,28 @@ public sealed class FolderWatcher : IDisposable
         lock (watchLock)
         {
             watched.Notice(path, DateTime.Now);
+        }
+    }
+
+    /// <summary>
+    /// A folder moved or copied in reports one event for the folder, not for the songs inside it; its songs are taken
+    /// as new whatever their last-write time is (a moved file keeps its old one).
+    /// </summary>
+    private void NoticeFolderContent(string folder)
+    {
+        try
+        {
+            foreach (string path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(IsSongFile))
+            {
+                lock (watchLock)
+                {
+                    watched.Notice(path, DateTime.Now);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The folder is gone or not reachable right now; the songs inside it are noticed by their own events.
         }
     }
 
