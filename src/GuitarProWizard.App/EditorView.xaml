@@ -283,7 +283,9 @@
               <ItemsControl ItemsSource="{Binding TrackChoices}" KeyboardNavigation.TabNavigation="Local">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" Margin="0,0,0,6" ToolTip="Show or hide this track." />
+                    <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,0,6" ToolTip="Show or hide this track.">
+                      <TextBlock Text="{Binding Name}" />
+                    </CheckBox>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -488,8 +490,10 @@
               <Border x:Name="TrackCard" Margin="0,0,6,6" Padding="6,4" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
                       BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
                 <StackPanel Orientation="Horizontal">
-                  <Button Content="{Binding Name}" MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track." />
+                  <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track.">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </Button>
                   <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
                   <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
                                 ToolTip="Mute: this track is silent when playing (until the song is closed)." />

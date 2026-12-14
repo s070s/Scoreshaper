@@ -38,7 +38,9 @@
             <ItemsControl x:Name="ChoiceItems" ItemsSource="{Binding Choices, ElementName=Root}" AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat=Found {0}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <CheckBox Content="{Binding Text}" IsChecked="{Binding IsTicked}" Margin="4,2" />
+                  <CheckBox IsChecked="{Binding IsTicked}" Margin="4,2">
+                    <TextBlock Text="{Binding Text}" />
+                  </CheckBox>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

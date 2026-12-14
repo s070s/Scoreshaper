@@ -432,7 +432,9 @@
                   <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <CheckBox Content="{Binding Text}" IsChecked="{Binding IsTicked}" Margin="0,2" />
+                        <CheckBox IsChecked="{Binding IsTicked}" Margin="0,2">
+                          <TextBlock Text="{Binding Text}" />
+                        </CheckBox>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
