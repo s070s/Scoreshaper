@@ -201,7 +201,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
    the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
-3. Press **Stop watching** (or **Stop** in the green notice) to end. Settings are locked while watching, and watching is always off when ScoreShaper
+3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching.
 

@@ -42,22 +42,11 @@
       </StackPanel>
     </Grid>
 
-    <Grid Grid.Row="1" IsEnabled="{Binding IsIdle}">
+    <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="220" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <!-- While a run is going the pages are greyed; the tooltip says why (only then, so it does not show while they work). -->
-      <Grid.Style>
-        <Style TargetType="Grid">
-          <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding IsIdle}" Value="False">
-              <Setter Property="ToolTip" Value="Settings are locked during a run." />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Grid.Style>
 
       <ListBox x:Name="Navigation" Margin="0,0,16,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedSettingsTab}"
                ItemContainerStyle="{StaticResource NavItem}" AutomationProperties.Name="Settings pages">
@@ -94,6 +83,18 @@
       </ListBox>
 
       <Grid Grid.Column="1">
+        <Grid IsEnabled="{Binding IsIdle}">
+        <!-- The run pages are greyed while a run goes on (the page list, Look and MIDI input stay usable); the tooltip says why (only then). -->
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                <Setter Property="ToolTip" Value="Settings are locked during a run." />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
         <!-- ============ Songs and files ============ -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Songs and files settings"
                       Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=0}">
@@ -845,6 +846,7 @@
               </StackPanel>
             </Grid>
           </ScrollViewer>
+        </Grid>
 
         <!-- ============ Look ============ -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Look settings"
