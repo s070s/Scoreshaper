@@ -25,6 +25,10 @@ public static class EuclidTool
     private const int MostSteps = 64;
 
     /// <summary>The drum sounds the dialog offers with their General MIDI numbers.</summary>
+    /// <summary>The fixed keys of <see cref="DrumSounds"/> that a settings file keeps instead of the shown words.</summary>
+    internal static readonly string[] DrumKeys =
+        ["kick", "side-stick", "snare", "hand-clap", "closed-hi-hat", "pedal-hi-hat", "low-tom", "open-hi-hat", "mid-tom", "crash", "high-tom", "ride"];
+
     public static readonly (string Words, int Sound)[] DrumSounds =
     [
         ("Kick", 36), ("Side stick", 37), ("Snare", 38), ("Hand clap", 39), ("Closed hi-hat", 42), ("Pedal hi-hat", 44),
@@ -43,9 +47,9 @@ public static class EuclidTool
         ToolField.Number(HitsKey, "Hits", DefaultHits, 1, MostSteps),
         ToolField.Number(StepsKey, "Steps", DefaultSteps, 1, MostSteps),
         ToolField.Number(RotationKey, "Rotation (steps later, negative = earlier)", 0, -MostSteps, MostSteps),
-        ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]),
+        ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
         ToolField.Pitch(PitchKey, "Pitch of a hit", "E2"),
-        ToolField.Choice(DrumKey, "Drum sound (in a drum track)", DrumSounds[0].Words, [.. DrumSounds.Select(sound => sound.Words)]),
+        ToolField.Choice(DrumKey, "Drum sound (in a drum track)", DrumSounds[0].Words, [.. DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,
     ];

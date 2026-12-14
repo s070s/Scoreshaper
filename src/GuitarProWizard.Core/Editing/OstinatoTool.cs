@@ -37,10 +37,10 @@ public static class OstinatoTool
     /// <summary>The settings of the Ostinato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(MotifKey, "Motif", FirstBarChoice, FirstBarChoice, LibraryChoice),
+        ToolField.Choice(MotifKey, "Motif", FirstBarChoice, FirstBarChoice, LibraryChoice).WithKeys("first-bar", "library"),
         ToolField.SavedName(MotifNameKey, "Motif pattern", () => PatternLibraryTool.Store.Names(PatternKinds.Notes)).ShownOnlyWhen(MotifKey, LibraryChoice),
-        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
-        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames).NamesAreData(),
+        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords (none = the song's chord names)", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true),
         GeneratorSpan.TargetField,

@@ -18,7 +18,7 @@ internal static class ToolLibrary
     /// <summary>The two dialog rows: what to do with the library, and the pattern's name.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ActionKey, "Pattern library", UseSettings, UseSettings, LoadPattern, SavePattern),
+        ToolField.Choice(ActionKey, "Pattern library", UseSettings, UseSettings, LoadPattern, SavePattern).WithKeys("use-settings", "load", "save"),
         ToolField.Text(NameKey, "Library pattern name", ""),
     ];
 

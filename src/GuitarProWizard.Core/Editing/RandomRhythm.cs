@@ -15,6 +15,9 @@ public static class RandomRhythm
     /// <summary>The grids the tool offers, with the length of one step in ticks.</summary>
     internal static readonly (string Words, int Ticks)[] Grids = [("Quarter", 960), ("Eighth", 480), ("Sixteenth", 240), ("Thirty-second", 120)];
 
+    /// <summary>The fixed keys of <see cref="Grids"/> that a settings file keeps instead of the shown words.</summary>
+    internal static readonly string[] GridKeys = ["quarter", "eighth", "sixteenth", "thirty-second"];
+
     private const int PercentBase = 100;
 
     /// <summary>The notes over the bars (<paramref name="barTicks"/> = the length of each bar), in time order; rests are the time between them.</summary>

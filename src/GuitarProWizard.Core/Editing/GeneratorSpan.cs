@@ -16,7 +16,7 @@ internal sealed record GeneratorSpan(Staff Staff, BeatPosition Start, IReadOnlyL
 
     public const string TargetKey = "target";
 
-    public static ToolField TargetField { get; } = ToolField.Choice(TargetKey, "Write into", SelectedBars, SelectedBars, NewTrack);
+    public static ToolField TargetField { get; } = ToolField.Choice(TargetKey, "Write into", SelectedBars, SelectedBars, NewTrack).WithKeys("selected-bars", "new-track");
 
     public int Ticks => BarTicks.Sum();
 

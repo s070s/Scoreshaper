@@ -49,12 +49,12 @@ public static class PolyrhythmTool
     [
         ToolField.Number(NotesAKey, "Line A notes in the span", 3, 1, MostNotes),
         ToolField.Number(NotesBKey, "Line B notes in the span", 2, 1, MostNotes),
-        ToolField.Choice(SpanKey, "Span", BeatSpan, BeatSpan, BarSpan),
-        ToolField.Choice(LinesKey, "Write", LineAOnly, LineAOnly, LineBOnly, TwoVoices, TwoTracks),
+        ToolField.Choice(SpanKey, "Span", BeatSpan, BeatSpan, BarSpan).WithKeys("beat", "bar"),
+        ToolField.Choice(LinesKey, "Write", LineAOnly, LineAOnly, LineBOnly, TwoVoices, TwoTracks).WithKeys("line-a", "line-b", "two-voices", "two-tracks"),
         ToolField.Pitch(PitchAKey, "Pitch of line A", "E2"),
         ToolField.Pitch(PitchBKey, "Pitch of line B", "B2"),
-        ToolField.Choice(DrumAKey, "Drum sound of line A (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
-        ToolField.Choice(DrumBKey, "Drum sound of line B (in a drum track)", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]),
+        ToolField.Choice(DrumAKey, "Drum sound of line A (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys),
+        ToolField.Choice(DrumBKey, "Drum sound of line B (in a drum track)", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys),
         .. ToolLibrary.Fields,
     ];
 
