@@ -25,14 +25,17 @@
       <TextBox Text="{Binding Text, ElementName=Root, UpdateSourceTrigger=PropertyChanged}"
                AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat={}{0} filter}" />
     </DockPanel>
-    <Popup x:Name="ChoicesPopup" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+    <Popup x:Name="ChoicesPopup" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+           Opened="OnChoicesOpened">
+      <!-- A pop-up is not in the window's Tab order: the keyboard moves in on Opened, Tab cycles inside, Esc closes it and gives the keyboard back. -->
       <Border Width="300" Margin="0,4,0,8" Padding="8" CornerRadius="8" BorderThickness="1"
+              KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnChoicesKeyDown"
               Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
         <StackPanel>
           <TextBlock Text="{Binding StatusText, ElementName=Root}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="4,0,4,6"
                      AutomationProperties.LiveSetting="Polite" />
           <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Choices, ElementName=Root}" AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat=Found {0}}">
+            <ItemsControl x:Name="ChoiceItems" ItemsSource="{Binding Choices, ElementName=Root}" AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat=Found {0}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <CheckBox Content="{Binding Text}" IsChecked="{Binding IsTicked}" Margin="4,2" />

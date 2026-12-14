@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace GuitarProWizard.App;
 
@@ -25,6 +27,25 @@ public partial class FilterListBox : UserControl
     public FilterListBox()
     {
         InitializeComponent();
+    }
+
+    /// <summary>The keyboard moves to the first tick box as soon as the list opens (a pop-up is outside the window's Tab order).</summary>
+    private void OnChoicesOpened(object? sender, EventArgs eventArgs)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ChoiceItems.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)));
+    }
+
+    /// <summary>Esc closes the list and gives the keyboard back to the arrow button.</summary>
+    private void OnChoicesKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != Key.Escape)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        ChoicesPopup.IsOpen = false;
+        Opener.Focus();
     }
 
     public string Text
