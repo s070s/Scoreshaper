@@ -533,7 +533,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
 - **Remap Pitches**: the dialog lists each note found in the selection once (`D2 becomes`, then a note and an octave);
   change the ones that should change. A saved table of rules from 2.1 still loads: its rules for every octave or for
   intervals are named under the rows and kept. With only drum notes selected the rows are drums (**Snare becomes**, then a
-  drum of the kit) and the hits change drum; a drum the track's kit lacks is named and left as it was. The rules are written as text, separated by commas: `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
+  drum of the kit) and the hits change drum; a drum the track's kit lacks is named and left as it was. With pitched notes and drum hits selected together, the dialog shows both kinds of rows and OK changes both in one undo step. The rules are written as text, separated by commas: `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
   major third up from the note before into a perfect fourth (intervals `m2` to `P8`; for a chord the lowest notes are compared).
   Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** keeps a table for next time: pick or type a name, then
   **Load** (puts its rules in **Rules**), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. A note that lands on a note of the

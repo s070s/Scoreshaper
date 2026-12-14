@@ -59,6 +59,28 @@ public sealed class PitchRemapToolTests : IDisposable
     }
 
     [Fact]
+    public void GuitarAndDrumsSelectedTogether_BothChangeInOneUndoStep_WithoutASkippedMessage()
+    {
+        var screen = Open("\\title \"T\" . \\track \"Guitar\" :4 0.6 0.5 0.4 0.3 | \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |");
+        screen.Selection.SelectBars(screen.Score, 0, 1, 0, 0);
+        int[] DrumSounds() => [.. screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(GuitarProWizard.Core.Music.MusicReader.SoundingPitch)];
+        int[] GuitarPitches() => [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)];
+
+        var result = Tool().Run(screen, Values("D3>E3, D2>C2"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal([40, 45, 52, 55], GuitarPitches());
+        Assert.Equal([36, 42, 36, 42], DrumSounds());
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([40, 45, 50, 55], GuitarPitches());
+        Assert.Equal([36, 42, 38, 42], DrumSounds());
+        Assert.Equal("No selected note or drum hit changes with this table.", Tool().Run(screen, Values("C>C")).Message);
+    }
+
+    [Fact]
     public void Rows_OnePerPitchFound_ShowWhatTheTableGivesThem_AndKeepTheRulesNoRowShows()
     {
         var (rows, kept) = RemapRows.Read("D>G, D2>A2, M3>P4, B5>C6", [38, 40, 50]);
