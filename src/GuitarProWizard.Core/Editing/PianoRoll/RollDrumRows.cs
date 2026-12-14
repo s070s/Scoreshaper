@@ -6,7 +6,21 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// One row of a drum staff in the roll: the drum sound (a General MIDI drum number), its name, the place of its drum in the track's own drum list
 /// (the number a note of the track stores; -1 when the list has no such drum, and on a staff that is not a drum staff) and whether the voice has a hit on it.
 /// </summary>
-public sealed record RollDrumRow(int Sound, string Name, int ArticulationIndex, bool HasHits);
+public sealed record RollDrumRow(int Sound, string Name, int ArticulationIndex, bool HasHits)
+{
+    /// <summary>The kit pieces' names made short enough for the key column, which is 48 pixels wide (the pane and the tools keep the full names).</summary>
+    private static readonly Dictionary<int, string> ColumnNames = new()
+    {
+        [37] = "Stick",
+        [39] = "Clap",
+        [42] = "Hi-hat",
+        [44] = "Pedal HH",
+        [46] = "Open HH",
+    };
+
+    /// <summary>The name the key column shows: a short one for the kit pieces whose name would be cut, else the name.</summary>
+    public string ColumnName => ColumnNames.GetValueOrDefault(Sound) ?? Name;
+}
 
 /// <summary>
 /// The rows of a drum staff in the piano roll (FR-R01 to FR-R05, FR-R13, FR-R16, FR-R18, BR-GC13, BR-GC28): drum names instead of piano keys, in the order of the

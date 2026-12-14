@@ -153,7 +153,7 @@ internal static class RollKeyColumnPainter
         RollDrawing.DrawText(canvas, $"Capo {strings.Capo}", CapoTextX, middleY, font, paint);
     }
 
-    /// <summary>Paints the name of the row: on a drum staff the drum's name (FR-R01), cut to fit the column; else the C names. <paramref name="value"/> is the row's pitch, or its slot on a drum staff.</summary>
+    /// <summary>Paints the name of the row: on a drum staff the drum's short column name (FR-R01, <see cref="RollDrumRow.ColumnName"/>), cut to fit the column if need be; else the C names. <paramref name="value"/> is the row's pitch, or its slot on a drum staff.</summary>
     private static void PaintName(SKCanvas canvas, RollPaintInput input, int value, SKFont font, SKPaint paint)
     {
         string? name = DrumRowName(input, value) ?? (input.IsDrumStaff ? DrumName(input, value) : NoteNameOfRow(input, value));
@@ -177,7 +177,7 @@ internal static class RollKeyColumnPainter
 
     /// <summary>The name of the drum row of the slot, or null when the view has no drum rows (or no row at the slot).</summary>
     private static string? DrumRowName(RollPaintInput input, int slot) =>
-        input.View.DrumRows is { } rows && rows.SoundAtSlot(slot) is { } sound ? rows.RowOf(sound)?.Name : null;
+        input.View.DrumRows is { } rows && rows.SoundAtSlot(slot) is { } sound ? rows.RowOf(sound)?.ColumnName : null;
 
     /// <summary>The name cut at its end, with a dot, until it fits the key column.</summary>
     private static string FittedName(string name, SKFont font)

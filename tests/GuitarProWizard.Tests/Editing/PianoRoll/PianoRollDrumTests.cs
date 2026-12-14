@@ -124,6 +124,16 @@ public class PianoRollDrumTests
     // ----- Rows (FR-R01 to R03, R13, R16, R18, GC13, GC28) -----
 
     [Fact]
+    public void Rows_OfAKit_HaveShortColumnNames_ThatNeedNoCutting()
+    {
+        var rig = new Rig(FullKit);
+        var names = rig.Rows.Rows.Select(row => row.ColumnName).ToList();
+
+        Assert.Equal(["Kick", "Snare", "Hi-hat", "Pedal HH", "Open HH", "Low tom", "Mid tom", "Crash", "High tom", "Ride"], names);
+        Assert.All(names, name => Assert.True(name.Length <= 8, name));
+    }
+
+    [Fact]
     public void Rows_OfAKit_ArePaneNamesInPaneOrder_WithTheKickAtTheBottom_AndTheHiHatsTogether()
     {
         var rig = new Rig(FullKit);
