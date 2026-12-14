@@ -301,9 +301,9 @@
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                               <DataTemplate>
-                                <StackPanel>
+                                <StackPanel ToolTip="{Binding Description}">
                                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                  <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                               </DataTemplate>
                             </ListBox.ItemTemplate>
