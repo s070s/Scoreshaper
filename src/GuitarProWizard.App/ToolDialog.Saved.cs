@@ -50,7 +50,7 @@ public partial class ToolDialog
         }
 
         OnChanged();
-        ProblemText.Text = $"Loaded the {saved.Word} {name}.";
+        DoneText.Text = $"Loaded the {saved.Word} {name}.";
     }
 
     private void SaveSaved(ISavedToolItems saved, string name) => Report(saved, saved.Save(name, ReadValues()), $"Saved the {saved.Word} {name}.", name);
@@ -87,7 +87,8 @@ public partial class ToolDialog
     /// <summary>Says how the action went and shows the saved names as they are now.</summary>
     private void Report(ISavedToolItems saved, string problem, string done, string nameAfter)
     {
-        ProblemText.Text = problem.Length > 0 ? problem : done;
+        DoneText.Text = problem.Length > 0 ? "" : done;
+        ProblemText.Text = problem;
         if (problem.Length == 0 && savedNames is not null)
         {
             savedNames.ItemsSource = saved.Names;

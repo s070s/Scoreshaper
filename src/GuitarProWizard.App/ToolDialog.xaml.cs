@@ -237,6 +237,7 @@ public partial class ToolDialog : Window
         bool isReady = values.Problem(request.Tool.Fields).Length == 0;
         PreviewText.Text = isReady ? request.Preview(values) : "";
         ProblemText.Text = "";
+        DoneText.Text = "";
         trialTimer.Stop();
         trialTimer.Start();
     }
