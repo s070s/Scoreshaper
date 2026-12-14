@@ -445,6 +445,7 @@ public static class EditorTools
             PitchRangeTool.Run)
         {
             Needs = ToolNeeds.Song,
+            NoTrial = true, // the red notes are the track's range, drawn after OK, so the Show the change box would do nothing
             Fields = PitchRangeTool.Fields,
             Preview = PitchRangeTool.Preview,
         })

@@ -109,6 +109,15 @@ public class ToolTrialTests
     }
 
     [Fact]
+    public void PitchRange_HasNoShowTheChangeBox_BecauseItsRedNotesAreNeverShownBeforeOk()
+    {
+        var tool = EditorTools.Registry.ForId("pitch-range")!;
+
+        Assert.True(tool.NoTrial);
+        Assert.False(ToolTrial.CanTry(tool, ToolValues.Defaults(tool.Fields)));
+    }
+
+    [Fact]
     public void EveryRollViewPlaybackAndFileTool_IsNeverTried_BecauseCancelCannotTakeItsEffectBack()
     {
         var outsideTheUndoHistory = EditorTools.Registry.All.Where(tool =>
