@@ -146,6 +146,6 @@ public class AppKeysTests
     [Fact]
     public void SpaceRow_SaysItAlsoOpensAndClosesASong()
     {
-        Assert.Contains(AppKeys.Rows(), row => row.Caption == "Space" && row.Words == "Play or stop a part; open or close a song");
+        Assert.Contains(AppKeys.Rows(), row => row.Caption == "Space" && row.Words == "Play or pause a part; open or close a song");
     }
 }

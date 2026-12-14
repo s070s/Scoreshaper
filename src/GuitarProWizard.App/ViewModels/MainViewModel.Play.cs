@@ -10,14 +10,15 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// Play: listen to the selected part of the Parts list with Windows' built-in sound. One part plays at a time; the
-/// same button stops it. Nothing is written to the output folder (every part plays from a temporary MIDI copy).
+/// same button pauses it (Play goes on from the same place) and Stop goes back to the start. Nothing is written to the output folder (every part plays from a temporary MIDI copy).
 /// </summary>
 public sealed partial class MainViewModel
 {
     private const string PlayWord = "Play";
-    private const string StopWord = "Stop";
+    private const string PauseWord = "Pause";
     private const string PickPartText = "Select a part in the list first, then press Play to hear it.";
-    private static readonly string StopText = AppKeys.WithKey("Stop the sound", AppKeyAction.PlayOrStop);
+    private static readonly string PauseText = AppKeys.WithKey("Pause the sound; Play goes on from the same place", AppKeyAction.PlayOrStop);
+    public const string StopToolTip = "Stop the sound and go back to the start of the part";
     private static readonly string PlayText = AppKeys.WithKey("Hear the selected part with Windows' simple built-in sound (not Guitar Pro's sound)", AppKeyAction.PlayOrStop);
 
     private readonly SongPlayer player = new();
@@ -27,7 +28,7 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(NowPlayingTitle), nameof(NowPlayingDetail))]
-    [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PlayCommand), nameof(StopSoundCommand))]
     private ResultRow? selectedResult;
 
     [ObservableProperty]
@@ -40,7 +41,7 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(NowPlayingDetail))]
     private string playProblem = "";
 
-    /// <summary>True while the Now playing bar's button stops the sound (its icon is Stop).</summary>
+    /// <summary>True while the Now playing bar's button pauses the sound (its icon is Pause).</summary>
     public bool IsPlayingSound => StopsSound;
 
     private const string NothingSelectedText = "Nothing selected";
@@ -118,7 +119,7 @@ public sealed partial class MainViewModel
     /// <summary>The button stops the sound when the selected part is the one playing (or nothing is selected).</summary>
     private bool StopsSound => PlayingRow != null && (SelectedResult == null || SelectedResult == PlayingRow);
 
-    public string PlayButtonText => StopsSound ? StopWord : PlayWord;
+    public string PlayButtonText => StopsSound ? PauseWord : PlayWord;
 
     /// <summary>Why Play is off, or what it does.</summary>
     public string PlayToolTip
@@ -127,7 +128,7 @@ public sealed partial class MainViewModel
         {
             if (StopsSound)
             {
-                return StopText;
+                return PauseText;
             }
 
             if (SelectedResult == null)
@@ -170,9 +171,8 @@ public sealed partial class MainViewModel
         switchPending = false;
         if (StopsSound)
         {
+            // Pause: the line stays where it is, so Play goes on from there.
             StopPlaying("");
-            // After Stop the line is back at 0:00; a place the musician picks while nothing plays is where Play starts.
-            PreviewSeconds = 0;
             return;
         }
 
@@ -186,6 +186,17 @@ public sealed partial class MainViewModel
         PerfLog.PlayRequested("Practice play");
         await StartPlayAsync(row);
     }
+
+    /// <summary>Stops the sound and puts the line back at 0:00, so the next Play starts from the beginning.</summary>
+    [RelayCommand(CanExecute = nameof(CanStop))]
+    private void StopSound()
+    {
+        switchPending = false;
+        StopPlaying("");
+        PreviewSeconds = 0;
+    }
+
+    private bool CanStop() => SelectedResult != null;
 
     /// <summary>Makes the practice file of the row (speed, count-in and loop as chosen now) and starts it; the previous sound must have been stopped.</summary>
     private async Task StartPlayAsync(ResultRow row)

@@ -90,7 +90,7 @@ ignored.
   where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
   the songs that failed, or only the songs that were left out.
 - **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
-  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
+  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a pause icon (press it again and **Play** goes on from the same place), the stop icon next to it goes back to the start, and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
   files, from a copy made in memory. Nothing is written
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
@@ -105,7 +105,7 @@ ignored.
   hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
-  line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (70%, 85% or 100%) is heard at once: a part that
+  line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (the same list as the Editor: 50 to 150 percent in tens, and 85%) is heard at once: a part that
   plays starts again at the same place. **Count-in** (one bar of clicks before the music, once before the loop's first bar when the loop
   starts later) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says.
 - **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
@@ -832,7 +832,7 @@ that continue a tie carry no values of their own. A negative timing shift on the
 ### Play
 
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
-began. **Start of song**, **Previous bar**, **Previous beat**, **Next beat**, **Next bar** and **End of song** move the cursor; **Ctrl+Page
+began. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150 percent in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear the notes I enter** and
 **Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
@@ -887,7 +887,7 @@ from the same table the program uses.
 |---|---|
 | `F5` | Preview |
 | `Ctrl+Enter` | Process |
-| `Space` | Play or stop a part; open or close a song |
+| `Space` | Play or pause a part; open or close a song |
 | `Enter` | Open in the Editor |
 | `Ctrl+C` | Copy as MIDI |
 | `Ctrl+F` | Find a song or part |

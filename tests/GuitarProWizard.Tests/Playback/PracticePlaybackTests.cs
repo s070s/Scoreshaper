@@ -230,7 +230,7 @@ public sealed class PracticePlaybackTests : IDisposable
     public void NoLoopRequested_GivesNoLoop() => Assert.Null(Make(FourFourSong(), new PracticeRequest(70)).Loop);
 
     [Theory]
-    [InlineData(50, 0, 0)]
+    [InlineData(45, 0, 0)]
     [InlineData(100, 0, 2)]
     [InlineData(100, 3, 2)]
     [InlineData(100, 1, 4)]
@@ -297,7 +297,7 @@ public sealed class PracticePlaybackTests : IDisposable
         string midiPath = Path.Combine(temp.Path, "Song.mid");
         File.WriteAllBytes(midiPath, FourFourSong());
 
-        Assert.False(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(60), out var result, out string problem));
+        Assert.False(PracticePlayback.TryPrepare([midiPath], new PracticeRequest(45), out var result, out string problem));
 
         Assert.Null(result);
         Assert.NotEqual("", problem);

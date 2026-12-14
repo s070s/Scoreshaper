@@ -5,14 +5,14 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
-/// Practice controls of the Now playing bar: marked bars, a loop over them, a speed of 70, 85 or 100 percent and a
+/// Practice controls of the Now playing bar: marked bars, a loop over them, a speed from the list the Editor offers too and a
 /// count-in bar. Count-in is read when a part starts to play (it applies from the next Play); a new speed or a change of the loop
 /// starts the part again, because its speed, start and end come from the practice file that Play makes.
 /// </summary>
 public sealed partial class MainViewModel
 {
-    private static readonly int[] SpeedChoices = [70, 85, 100];
-    private const int FullSpeedIndex = 2;
+    /// <summary>The speeds the list offers: the same as the Editor's.</summary>
+    public static IReadOnlyList<int> SpeedChoices => PlaybackSpeeds.Choices;
 
     /// <summary>The loop goes back this much before its end (the timer ticks every 33 ms and the second player needs a moment to start), so the beat holds.</summary>
     private static readonly TimeSpan LoopLead = TimeSpan.FromMilliseconds(50);
@@ -33,9 +33,9 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool isLooping;
 
-    /// <summary>The place of the 70 / 85 / 100 % choice (100 % first time).</summary>
+    /// <summary>The playing speed in percent of the song's tempo (100 first time).</summary>
     [ObservableProperty]
-    private int practiceSpeedIndex = FullSpeedIndex;
+    private int practiceSpeedPercent = PracticeSpeeds.FullSpeed;
 
     /// <summary>True when the next Play starts with one bar of clicks.</summary>
     [ObservableProperty]
@@ -59,9 +59,8 @@ public sealed partial class MainViewModel
     /// <summary>The request of the next Play: the chosen speed and count-in, and the marked bars while the loop is on.</summary>
     private PracticeRequest CurrentPracticeRequest()
     {
-        int speed = SpeedChoices[Math.Clamp(PracticeSpeedIndex, 0, SpeedChoices.Length - 1)];
         BarRange? loopBars = IsLooping ? MarkedBars : null;
-        return new PracticeRequest(speed, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent);
+        return new PracticeRequest(PracticeSpeedPercent, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent);
     }
 
     /// <summary>Where the sound starts: the loop's start, else the line's place (the very start keeps its count-in).</summary>
@@ -80,7 +79,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>A new speed while the selected part plays starts it again at the same place with that speed.</summary>
-    partial void OnPracticeSpeedIndexChanged(int value) => RestartPlaying();
+    partial void OnPracticeSpeedPercentChanged(int value) => RestartPlaying();
 
     /// <summary>A change of the mark or of the loop button while a part plays starts that part again, from the loop's start or the line.</summary>
     private void RestartForLoop()

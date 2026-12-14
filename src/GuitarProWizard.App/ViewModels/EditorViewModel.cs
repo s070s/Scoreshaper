@@ -27,7 +27,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
     private const int PlayTickMilliseconds = 40;
-    private const int SpeedStep = 10;
     private const int LineDelayStep = 25;
     private const int MostLineDelay = 300;
 
@@ -1772,9 +1771,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(HasCountIn), settings => settings.CountIn = value);
     }
 
-    /// <summary>The speed choices: 50 to 150 percent in tens.</summary>
-    public static IReadOnlyList<int> SpeedChoices { get; } =
-        [.. Enumerable.Range(0, ((PlaybackEngine.FastestSpeedPercent - PlaybackEngine.SlowestSpeedPercent) / SpeedStep) + 1).Select(step => PlaybackEngine.SlowestSpeedPercent + (step * SpeedStep))];
+    /// <summary>The speed choices: the same list as the Start area's Now playing bar.</summary>
+    public static IReadOnlyList<int> SpeedChoices => PlaybackSpeeds.Choices;
 
     /// <summary>The speed the Editor plays at, in percent of the song's tempo; a change while playing goes on without a jump.</summary>
     public int PlaySpeedPercent
@@ -1889,8 +1887,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Slower or faster by one step of 10 percent.</summary>
-    private void StepSpeed(int steps) => PlaySpeedPercent = Math.Clamp(PlaySpeedPercent + (steps * SpeedStep), PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
+    /// <summary>Slower or faster by one choice of the speed list.</summary>
+    private void StepSpeed(int steps) => PlaySpeedPercent = PlaybackSpeeds.Step(PlaySpeedPercent, steps);
 
     private void ApplyPlaySettings()
     {

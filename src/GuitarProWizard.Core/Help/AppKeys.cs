@@ -52,7 +52,7 @@ public static class AppKeys
         new("F1", true, AppKeyAction.Shortcuts, EverywhereGroup, "This list (Ctrl+/ works too)"),
         new("F5", false, AppKeyAction.Preview, StartGroup, "Preview"),
         new("Enter", true, AppKeyAction.Process, StartGroup, "Process"),
-        new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or stop a part; open or close a song"),
+        new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or pause a part; open or close a song"),
         new("Enter", false, AppKeyAction.OpenInEditor, StartGroup, "Open in the Editor"),
         new("C", true, AppKeyAction.CopyAsMidi, StartGroup, "Copy as MIDI"),
         new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song or part"),

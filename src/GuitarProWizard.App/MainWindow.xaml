@@ -705,14 +705,14 @@
                   </DataGrid.CommandBindings>
                   <DataGrid.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
-                      <!-- Says Stop, with the stop icon, while the part plays, like the button in the Now playing bar. -->
+                      <!-- Says Pause, with the pause icon, while the part plays, like the button in the Now playing bar. -->
                       <MenuItem Header="{Binding PlayButtonText}" InputGestureText="{app:KeyText App=PlayOrStop}" Command="{Binding PlayCommand}">
                         <MenuItem.Style>
                           <Style TargetType="MenuItem" BasedOn="{StaticResource IconMenuItem}">
                             <Setter Property="Icon" Value="&#xE768;" />
                             <Style.Triggers>
-                              <DataTrigger Binding="{Binding PlayButtonText}" Value="Stop">
-                                <Setter Property="Icon" Value="&#xE71A;" />
+                              <DataTrigger Binding="{Binding PlayButtonText}" Value="Pause">
+                                <Setter Property="Icon" Value="&#xE769;" />
                               </DataTrigger>
                             </Style.Triggers>
                           </Style>
@@ -1065,27 +1065,32 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="40" />
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition x:Name="NowPlayingTitleColumn" Width="200" />
                   <ColumnDefinition Width="*" MinWidth="120" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="112" />
                 </Grid.ColumnDefinitions>
-                <!-- Plays the selected row; it is off, with the reason as its tooltip, when the row has no file to play. -->
-                <Button Grid.Column="0" Width="40" Height="40"
-                        Command="{Binding PlayCommand}" AutomationProperties.Name="{Binding PlayButtonText}"
-                        ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True">
-                  <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                      <Setter Property="Content" Value="&#xE768;" />
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsPlayingSound}" Value="True">
-                          <Setter Property="Content" Value="&#xE71A;" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Button.Style>
-                </Button>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                  <!-- Plays the selected row, or pauses it (Play goes on from the same place); it is off, with the reason as its tooltip, when the row has no file to play. -->
+                  <Button Width="40" Height="40"
+                          Command="{Binding PlayCommand}" AutomationProperties.Name="{Binding PlayButtonText}"
+                          ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True">
+                    <Button.Style>
+                      <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                        <Setter Property="Content" Value="&#xE768;" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsPlayingSound}" Value="True">
+                            <Setter Property="Content" Value="&#xE769;" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                  </Button>
+                  <!-- Stops the sound and puts the line back at 0:00, like the Editor's Stop. -->
+                  <Button Style="{StaticResource IconButton}" Width="40" Height="40" Margin="4,0,0,0" Content="&#xE71A;" Command="{Binding StopSoundCommand}"
+                          AutomationProperties.Name="Stop" ToolTip="{x:Static viewModels:MainViewModel.StopToolTip}" />
+                </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                   <TextBlock Text="{Binding NowPlayingTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
                   <TextBlock Text="{Binding NowPlayingDetail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingDetail}" />
@@ -1129,29 +1134,12 @@
                 </Grid>
                 <!-- Practice: loop the marked bars, speed and a count-in bar (speed and count-in apply from the next Play). -->
                 <StackPanel x:Name="PracticeControls" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                  <StackPanel.Resources>
-                    <Style x:Key="CountInToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolbarToggle}">
-                      <Setter Property="Width" Value="NaN" />
-                      <Setter Property="MinWidth" Value="32" />
-                      <Setter Property="ContentTemplate">
-                        <Setter.Value>
-                          <DataTemplate>
-                            <TextBlock Text="{Binding}" Margin="8,0" FontSize="{StaticResource CaptionFontSize}" />
-                          </DataTemplate>
-                        </Setter.Value>
-                      </Setter>
-                    </Style>
-                  </StackPanel.Resources>
                   <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" Margin="0,0,8,0" IsChecked="{Binding IsLooping}"
                                 IsEnabled="{Binding HasMarkedBars}" AutomationProperties.Name="Loop"
                                 ToolTip="Repeat the marked bars. Drag across the picture to mark bars, click it to clear them." ToolTipService.ShowOnDisabled="True" />
-                  <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding PracticeSpeedIndex}" Margin="0,0,8,0"
-                           AutomationProperties.Name="Speed" ToolTip="Playing speed.">
-                    <ListBoxItem Content="70%" />
-                    <ListBoxItem Content="85%" />
-                    <ListBoxItem Content="100%" />
-                  </ListBox>
-                  <ToggleButton Style="{StaticResource CountInToggle}" Content="Count-in" IsChecked="{Binding IsCountIn}" AutomationProperties.Name="Count-in"
+                  <ComboBox ItemsSource="{x:Static viewModels:MainViewModel.SpeedChoices}" SelectedItem="{Binding PracticeSpeedPercent}" ItemStringFormat="{}Speed {0}%" MinWidth="110" Margin="0,0,8,0"
+                            AutomationProperties.Name="Speed" ToolTip="Playing speed." />
+                  <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding IsCountIn}" AutomationProperties.Name="Count-in"
                                 ToolTip="One bar of clicks before the music, from the next Play." />
                 </StackPanel>
                 <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right">

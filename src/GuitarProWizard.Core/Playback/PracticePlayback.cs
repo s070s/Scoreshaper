@@ -9,7 +9,7 @@ using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Core.Playback;
 
-/// <summary>What to practise: a speed (70, 85 or 100 percent), an optional count-in bar (its clicks as loud as the Editor's metronome volume says) and an optional loop of bars (both bar numbers or neither).</summary>
+/// <summary>What to practise: a speed (one of <see cref="PlaybackSpeeds.Choices"/>), an optional count-in bar (its clicks as loud as the Editor's metronome volume says) and an optional loop of bars (both bar numbers or neither).</summary>
 public sealed record PracticeRequest(
     int SpeedPercent = PracticeSpeeds.FullSpeed, bool CountIn = false, int? FirstBar = null, int? LastBar = null, int ClickVolumePercent = ClickTrack.LoudestVolumePercent);
 
@@ -34,7 +34,7 @@ public static class PracticePlayback
     private const double MicrosecondsPerMinute = 60_000_000;
     private const double DefaultBeatsPerMinute = 120;
 
-    private static readonly int[] AllowedSpeeds = [70, 85, 100];
+    private static readonly IReadOnlyList<int> AllowedSpeeds = PlaybackSpeeds.Choices;
 
     private const string NoNotesText = "This part has no notes to practise.";
 
