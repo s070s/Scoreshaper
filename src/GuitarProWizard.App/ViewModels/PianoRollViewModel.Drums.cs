@@ -91,18 +91,18 @@ public sealed partial class PianoRollViewModel
 
         if (hit.Pitch >= 0)
         {
-            Hear([hit.Pitch], null);
+            Hear([hit.Pitch], null, isRequested: true);
         }
 
         return true;
     }
 
     /// <summary>Plays the pitches together with the track's sound, the drum sounds of a drum track on channel 10; <paramref name="velocity"/> null is the usual preview loudness (FR-C13).</summary>
-    private void Hear(IReadOnlyList<int> pitches, int? velocity)
+    private void Hear(IReadOnlyList<int> pitches, int? velocity, bool isRequested = false)
     {
         if (pitches.Count > 0 && ModelTrack >= 0)
         {
-            host.HearPitches(ModelTrack, pitches, IsDrumTrack, velocity);
+            host.HearPitches(ModelTrack, pitches, IsDrumTrack, velocity, isRequested);
         }
     }
 }

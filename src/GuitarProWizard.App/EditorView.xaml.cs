@@ -78,6 +78,8 @@ public partial class EditorView : UserControl
             model.CommitPendingInput = CommitPanelInput;
             model.PropertyChanged -= OnEditorPropertyChanged;
             model.PropertyChanged += OnEditorPropertyChanged;
+            model.PianoRoll.MyScalesRequested -= OpenMyScales;
+            model.PianoRoll.MyScalesRequested += OpenMyScales;
             ApplyMusicView();
             if (filesNeedFirstLook)
             {
@@ -403,7 +405,10 @@ public partial class EditorView : UserControl
     private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => FocusMusic();
 
     /// <summary>The My scales button of the Fretboard pane: the scales window, then the Scale list read again.</summary>
-    private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs)
+    private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs) => OpenMyScales();
+
+    /// <summary>The My scales window of the button and of the roll's right-click menu.</summary>
+    private void OpenMyScales()
     {
         if (ScaleCatalog.CustomScales is not { } store)
         {

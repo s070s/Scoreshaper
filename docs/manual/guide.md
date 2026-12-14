@@ -1183,7 +1183,7 @@ from the same table the program uses.
 | `Double-click a note` | Select every note of that pitch in the bar |
 | `Esc, or a right-click, while dragging` | Put the notes back as they were |
 | `Click a faint note` | Make its track the active track |
-| `Click a key of the keyboard` | Hear its note |
+| `Click a key of the keyboard` | Hear its note, whatever **Hear the notes I enter** says |
 | `Double-click a key of the keyboard` | Select every note of that pitch |
 | `Click the ruler` | Put the cursor there |
 | `Double-click the ruler` | Select the notes that start in that bar |
@@ -1227,7 +1227,7 @@ the other way round. Nothing changes in a song file until you save.
   changes, and the chord names of the song (see **The ruler**).
 - The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
   the last edit did or why it did not work.
-- The **keyboard** at the left names every C. Click a key to hear its note.
+- The **keyboard** at the left names every C. Click a key to hear its note (it sounds even when **Hear the notes I enter** is off).
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
   **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that all the notes of the track fit. Drag with the
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
@@ -1335,7 +1335,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 ### Scales and Scale Lock
 
 - The **scale** list lights the rows of a scale: **Off** (none), **Song key**, or one scale of the list (it holds the scales you made
-  in **My scales…**).
+  in **My scales…**). **My scales…** is a line of the roll's right-click menu, and a button of the **Fretboard** pane.
 - **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
@@ -1382,9 +1382,8 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Hear notes
 
-With **Hear the notes I enter** on (under **More**, and in the **Play** menu), a note is heard when you click a key of the keyboard,
-draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
-sounds as one.
+With **Hear the notes I enter** on (under **More**, and in the **Play** menu), a note is heard when you draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
+sounds as one. A click on a key of the keyboard always sounds, because it asks to hear.
 
 ### Play notes with the computer keyboard
 

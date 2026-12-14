@@ -42,6 +42,7 @@ public partial class MyScalesWindow : Window
     private void ShowSaved(string? pick)
     {
         SavedList.ItemsSource = store.Names;
+        EmptyHint.Visibility = store.Names.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SavedList.SelectedItem = pick;
     }
 

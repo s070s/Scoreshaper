@@ -18,6 +18,7 @@ public sealed partial class PianoRollViewModel
     private const string KeyListLabel = "Likeliest keys";
     private const string OffScaleLabel = "Off scale notes";
     private const string FoldLabel = "Fold to scale";
+    private const string MyScalesLabel = "My scales…";
     private const string DrumTrackHasNoScale = "A drum track has no keys or scales.";
     private const string NoScaleLit = "Choose a scale in the Scale box first.";
     private const string NoKeyGuessHeader = "No notes to guess a key from";
@@ -356,7 +357,11 @@ public sealed partial class PianoRollViewModel
         lines.Add(new RollMenuLine(KeyListLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowKeyGuesses), IsEnabled: !IsDrumTrack));
         lines.Add(new RollMenuLine(OffScaleLabel, Run: () => RunKeyTool(((IRollViewHost)this).ShowOutOfScaleList), IsEnabled: HasLitScale));
         lines.Add(new RollMenuLine(FoldLabel, IsChecked: IsFolded, Run: () => RunKeyTool(((IRollViewHost)this).ToggleFoldToScale), IsEnabled: CanFold));
+        lines.Add(new RollMenuLine(MyScalesLabel, Run: () => MyScalesRequested?.Invoke()));
     }
+
+    /// <summary>The roll's My scales line was chosen: the Editor opens the scales window and reads the Scale lists again.</summary>
+    public event Action? MyScalesRequested;
 
     private void RunKeyTool(Func<EditResult> tool)
     {

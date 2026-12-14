@@ -15,6 +15,8 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class PianoRollViewModel
 {
     private const string MergeTitle = "Choose a MIDI file to merge into the track";
+    private const string KeyboardPianoOnNotice = "Keyboard piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave.";
+    private const string HearNotesOffSentence = "Hear the notes I enter is off, so nothing sounds.";
 
     private readonly RollComputerKeyboard computerKeyboard = new();
     private readonly RollStepEntry stepEntry = new();
@@ -164,7 +166,7 @@ public sealed partial class PianoRollViewModel
         entersKeyboardNotes &= isKeyboardPiano;
         ResetKeyboardInput();
         host.ShowNotice(isKeyboardPiano
-            ? "Keyboard piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave."
+            ? KeyboardPianoOnNotice + (editorSettings().HearEnteredNotes ? "" : " " + HearNotesOffSentence)
             : "Keyboard piano is off.");
         return EditResult.Done([]);
     }

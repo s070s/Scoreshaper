@@ -398,9 +398,9 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Combine(screen.Score, items, combine);
     }
 
-    public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity)
+    public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, bool isRequested = false)
     {
-        bool isHeard = transport is { HearsEntries: true, IsPlaying: false };
+        bool isHeard = transport is { IsPlaying: false } && (isRequested || transport.HearsEntries);
         if (isHeard)
         {
             PlayPreview(track, pitches, isDrums, velocity);
