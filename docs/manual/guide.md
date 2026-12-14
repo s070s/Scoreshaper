@@ -850,7 +850,7 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
   question, and the button then reads **Delete for good**.
 - Leaving a song with unsaved changes asks whether to save them.
-- **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings**, **Output**, **Minutes between backups**,
+- **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings** > **Songs and files** > **Minutes between backups**,
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
   saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. A song that is saved,
   closed, renamed or deleted loses its copies.
@@ -1652,7 +1652,7 @@ Press the gear at the top right (**All settings**) to see every group of setting
 Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.
 
-**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, and the save folder.
+**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, the save folder, and how often the Editor keeps backup copies.
 
 **Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
 By sections (markers in the file or found from the music), By repeats, Into [N] equal parts, At [N] empty bars in a row.
@@ -1709,6 +1709,11 @@ one file always stays: the shortest name, then the oldest, then the first by pat
 The tuning and key filters are drop-downs of the values found in your songs, read in the background when the page opens
 ("Reading songs…", with a **Stop** button); a typed value still works, and keys are written as C Major or A Minor. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
 out from the speed and variety of the busiest track.
+
+**Look** – the **Theme** (light or dark window, or as Windows has it), the **Main colour** (of Process, the play line and selected notes) and **Motion** (whether notices fade in).
+
+**MIDI input** – the MIDI keyboards that are connected, each with a switch to use it in the piano roll, and **Recording**
+(**Timing offset** and **Tidy takes**).
 
 ## Presets
 

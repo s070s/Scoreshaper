@@ -74,7 +74,7 @@
         </Button>
         <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
                 AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
-                ToolTip="{app:KeyText Text='All settings: splitting, repeats, tracks, pitch, notation, file names and the library', App=Settings}" />
+                ToolTip="{app:KeyText Text='All settings: songs and folders, splitting, repeats, tracks, pitch, notation, output, library, look and MIDI input', App=Settings}" />
       </StackPanel>
     </Grid>
 

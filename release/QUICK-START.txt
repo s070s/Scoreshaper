@@ -101,7 +101,7 @@ the song file until you save.
 - Ctrl+S saves as Guitar Pro (.gp) or MIDI (.mid); a MIDI file always has its repeats written out. When the file is
   already there, ScoreShaper asks first and the old version goes to the Recycle Bin. "Rename..." (F2) and "Delete..."
   also ask first; Delete moves the file to the Recycle Bin (a drive without one says so and deletes for good).
-- A song with unsaved changes is copied every 5 minutes (1 to 30, All settings > Output) to
+- A song with unsaved changes is copied every 5 minutes (1 to 30, All settings > Songs and files > Minutes between backups) to
   %LocalAppData%\ScoreShaper\Backups; the last 3 copies of each song are kept. After a crash ScoreShaper offers to
   restore them.
 - F3 switches the music between the score and the piano roll (a note grid with a keyboard at the left): draw, move and erase
